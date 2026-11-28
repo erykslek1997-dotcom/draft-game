@@ -4,8 +4,6 @@ import { computeOffensiveProfile } from './offensiveProfile';
 import { boxRatesForSpan, leagueFtRateForSpan } from './boxRatesLookup';
 import { rimPressureEvidenceWeight } from '../data/historicalRimPressureEvidence';
 import { computeFinishing } from './finishing';
-import { envVar } from './env';
-import { draftPool } from '../data/draftPool';
 
 /**
  * "Rim pressure" — how much a player forces the defense to send help at the rim / build its game
@@ -105,7 +103,7 @@ function freeThrowRateFactor(span: PlayerSpan): number {
  * rim data alone decides — a guard or wing who lives at the rim reads what his shots say.
  * On (the user, 2026-11-18): judges unchanged (SRS 0.841, offense 0.8041), AI rosters' Overall spread
  * 2.49 → 2.69. `RIM_DATA=0` = the label gate; pre-1997 keeps the label proxy below. */
-const RIM_DATA = envVar('RIM_DATA') !== '0';
+const RIM_DATA = true;
 export function rimPressure(span: PlayerSpan): number {
   const prof0 = RIM_DATA ? computeOffensiveProfile(span) : null;
   const elig = RIM_DATA && prof0!.hasZoneData ? 1 : ARCH_ELIGIBILITY[span.offensiveArchetype];
@@ -472,51 +470,9 @@ const RIM_TEAM_OREB_BONUS_MAX = 12;
  */
 const DOMINANT_RIM = { from: 70, full: 95, share: 0.4 };
 
-/**
- * 2026-11-28 (`RIMP_POS`, 0 = off; the user: "rimP skalowalne do pozycji z różnymi wpływami na zespół"): rim pressure
- * is one scale built for bigs (C median 19, SF 6, PG 3), so Erving 1980-82 reads 36 — the 95th percentile of
- * small forwards. `rimPressurePercentile` is his standing at his own position. In the team's rim pressure a
- * perimeter attacker moves `RIMP_POS_W` of the way to the big who stands at the same percentile: his drives
- * collapse the defense the way a big's rolls do. Bigs keep their own scale (rolls, lobs, put-backs).
- */
-export const RIMP_POS = Number(envVar('RIMP_POS') ?? 0);
-// `RIMP_GROUP` = 1 (the user: "podział na wysokich i niskich"): two groups, bigs (PF/C) and smalls (PG/SG/SF), instead of five positions.
-const RIMP_GROUP = envVar('RIMP_GROUP') === '1';
-const isBigPos = (p: PlayerSpan) => p.primaryPosition === 'C' || p.primaryPosition === 'PF';
-function rimGroup(p: PlayerSpan): string { return RIMP_GROUP ? (isBigPos(p) ? 'big' : 'small') : p.primaryPosition; }
-let rimByPos: Record<string, number[]> | null = null;
-function rimDistribution(): Record<string, number[]> {
-  if (rimByPos) return rimByPos;
-  const by: Record<string, number[]> = {};
-  for (const p of draftPool) (by[rimGroup(p)] ??= []).push(rimPressureForFit(p));
-  for (const v of Object.values(by)) v.sort((a, b) => a - b);
-  rimByPos = by;
-  return by;
-}
-const pctMemo = new Map<string, number>();
-export function rimPressurePercentile(span: PlayerSpan): number {
-  const hit = pctMemo.get(span.id);
-  if (hit !== undefined) return hit;
-  const v = rimDistribution()[rimGroup(span)] ?? [];
-  const x = rimPressureForFit(span);
-  let lo = 0, hi = v.length;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (v[m] < x) lo = m + 1; else hi = m; }
-  const pct = v.length ? (100 * lo) / v.length : 0;
-  pctMemo.set(span.id, pct);
-  return pct;
-}
-function rimForTeam(span: PlayerSpan): number {
-  const own = rimPressureForFit(span);
-  if (RIMP_POS <= 0 || span.primaryPosition === 'C' || span.primaryPosition === 'PF') return own;
-  const big = rimDistribution()[RIMP_GROUP ? 'big' : 'C'] ?? [];
-  if (!big.length) return own;
-  const equiv = big[Math.min(big.length - 1, Math.floor((rimPressurePercentile(span) / 100) * (big.length - 1)))];
-  return own + RIMP_POS * Math.max(0, equiv - own);
-}
-
 export function rimPressureTeam(starters: PlayerSpan[]): number {
   if (starters.length === 0) return 0;
-  const each = starters.map(rimForTeam);
+  const each = starters.map(rimPressureForFit);
   const mean = each.reduce((sum, v) => sum + v, 0) / each.length;
   const best = Math.max(...each);
   const ramp = clamp((best - DOMINANT_RIM.from) / (DOMINANT_RIM.full - DOMINANT_RIM.from), 0, 1);

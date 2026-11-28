@@ -1,7 +1,6 @@
 import { normalizePlayerName } from '../data/schema';
 import { USER_TAL_CEILING, USER_TAL_NUDGE, USER_TAL_TARGET, USER_TIER_CALIBRATION, USER_TIER_REVIEW_2, USER_WINDOW_ORDER, USER_WINDOW_TIERS } from '../data/userTierCalibration';
 import type { OverallTier } from './grades';
-import { envVar } from './env';
 
 /**
  * 2026-09-27, the user's tier table (`userTierCalibration.ts`) turned into displayed TAL.
@@ -20,7 +19,7 @@ import { envVar } from './env';
  * the user's own call and none above. Measured with the engine blocks off (below): real SRS 0.8463 →
  * 0.8478, game 0.8070 → 0.8149 (bands alone 0.8492 / 0.8042). `TIER_BANDS_LABEL=0` restores the old
  * bands. Measured without the table at all: 0.8473 / 0.8181 (the table is the user's call, kept). */
-const BANDS_ON_LABELS = envVar('TIER_BANDS_LABEL') !== '0';
+const BANDS_ON_LABELS = true;
 const TIER_BANDS: Partial<Record<OverallTier, readonly [number, number]>> = BANDS_ON_LABELS ? {
   GOAT: [104, 105],
   'Legend': [96, 99],
@@ -196,7 +195,7 @@ export function labelTierTop(tier: OverallTier): number | undefined {
  * the displayed number (`grades.ts`), no low-volume ceiling, no grade ceiling or small-role cap on
  * TAL (`talent.ts`). The user's own calls (the table, named ceilings, nudges, holds) stay.
  * `ENGINE_BLOCKS_OFF=0` puts them back. */
-export const ENGINE_BLOCKS_OFF = envVar('ENGINE_BLOCKS_OFF') !== '0';
+export const ENGINE_BLOCKS_OFF = true;
 export const UNCALIBRATED_DISPLAY_MAX = ENGINE_BLOCKS_OFF ? Infinity : 79;
 export const UNCALIBRATED_TIER_MAX: OverallTier = ENGINE_BLOCKS_OFF ? 'GOAT' : 'All-star';
 

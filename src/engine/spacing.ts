@@ -6,7 +6,6 @@ import { players } from '../data/players';
 import { draftPool } from '../data/draftPool';
 import { preZoneShootingSkill, onPreZoneHandList } from './preZoneShooting';
 import preLineTwinsData from '../data/preLineSpacingTwins.json';
-import { envVar } from './env';
 
 /**
  * SPACING — "how much does this player's shooting bend a defense," on the same 0-100 display
@@ -216,10 +215,10 @@ const ARCHETYPE_SELF_CREATION: Partial<Record<OffensiveArchetype, number>> = {
 /** Ramped on FGA, not a cliff: a low-usage player carrying a creator tag isn't creating much. */
 const SELF_CREATION_USAGE_FLOOR = 11;
 const SELF_CREATION_USAGE_FULL = 16;
-const SELF_CREATION_ACCURACY_DISCOUNT = Number(envVar('SC_ACC') ?? 0.035);
-const SELF_CREATION_VOLUME_KICKER = Number(envVar('SC_VOL') ?? 0.3);
+const SELF_CREATION_ACCURACY_DISCOUNT = 0.035;
+const SELF_CREATION_VOLUME_KICKER = 0.3;
 const SELF_CREATION_RAW_VOLUME_GATE = 7;
-const SELF_CREATION_BONUS = Number(envVar('SC_BONUS') ?? 4);
+const SELF_CREATION_BONUS = 4;
 /** The bonus needs a real shooter under it — without these floors it lifts high-usage guards who
  * simply miss a lot (Westbrook, Wade), which is the exact failure `VOLUME_ACCURACY_HEADROOM`
  * exists to prevent. */
@@ -229,7 +228,7 @@ const SELF_CREATION_BONUS_MIN_VOLUME = 4;
 /** Exported for `scripts/compareSelfCreationMeasured.ts`, which weighs this archetype proxy
  * against the measured unassisted-shot rates in `selfCreationLookup.ts`. */
 export function selfCreationRate(span: PlayerSpan): number {
-  const archetypeWeight = pullUpLevel(span) ?? (envVar('SKILL_CREATE_NOSPACE') === '1' ? null : selfCreatorLevel(span)) ?? ARCHETYPE_SELF_CREATION[span.offensiveArchetype] ?? 0;
+  const archetypeWeight = pullUpLevel(span) ?? (false ? null : selfCreatorLevel(span)) ?? ARCHETYPE_SELF_CREATION[span.offensiveArchetype] ?? 0;
   if (archetypeWeight === 0) return 0;
   const usage = (span.fga - SELF_CREATION_USAGE_FLOOR) / (SELF_CREATION_USAGE_FULL - SELF_CREATION_USAGE_FLOOR);
   return archetypeWeight * Math.max(0, Math.min(1, usage));
@@ -278,29 +277,6 @@ function realVolumeFloorCapPoints(): number {
   return WALKING_GRAVITY_FLOOR - 0.1;
 }
 
-/**
- * Manual Walking-gravity floors, by player and season range — spans whose *shot profile* the
- * box score can't express. All the user's calls. A floor, never a ceiling: a span already
- * scoring higher keeps its own number.
- *
- * `endYearFrom`/`endYearTo` are season END years (2020 = the 2019-20 season), matched against
- * `spanEndYears`. A span qualifies only when a **strict majority** of its seasons fall inside the
- * range. "Any overlap" drags in a trailing span from before the player developed the shot, and so
- * does "at least half" for the two-season spans that make up most of the dataset — both were
- * tried, and both handed Walking gravity to Jokić's 2018-20 (1.5 real 3PA/game) and Towns's
- * 2015-17 (2.2), off a single overlapping season each.
- *
- * Larry Bird's range is the one deviation from what was written: the user wrote "2012 to 2026",
- * copied from the Durant line above it — Bird's career is 1980-1992, so that's what's used here.
- */
-const MANUAL_WALKING_GRAVITY: ReadonlyArray<{ player: string; endYearFrom: number; endYearTo: number }> = [
-  { player: 'Nikola Jokic', endYearFrom: 2020, endYearTo: 2026 },
-  { player: 'Dirk Nowitzki', endYearFrom: 2000, endYearTo: 2012 },
-  { player: 'Kevin Durant', endYearFrom: 2012, endYearTo: 2026 },
-  { player: 'Larry Bird', endYearFrom: 1980, endYearTo: 1992 },
-  { player: 'Victor Wembanyama', endYearFrom: 2024, endYearTo: 2026 },
-  { player: 'Karl-Anthony Towns', endYearFrom: 2017, endYearTo: 2026 },
-];
 
 /**
  * The one player whose shooting gets its own tier above Walking gravity, at the user's request.
@@ -311,14 +287,7 @@ const MANUAL_WALKING_GRAVITY: ReadonlyArray<{ player: string; endYearFrom: numbe
  */
 const SHOOTING_ANOMALY_PLAYER = 'Stephen Curry';
 
-/** True for the one player `SHOOTING_ANOMALY_PLAYER` names — exported so `scoring.ts` can apply
- * the team-level floor below without a second copy of the name to keep in sync. */
-// 2026-11-27 (the user: "usuńmy efekt Currego na skład" — no name exceptions): `CURRY_RULE=0` turns the named
-// shooting-anomaly rules off everywhere; Curry is then read like any other shooter.
-const CURRY_RULE = (envVar('CURRY_RULE') ?? '0') === '1';
-export function isShootingAnomalyPlayer(span: PlayerSpan): boolean {
-  return CURRY_RULE && normalizePlayerName(span.playerName) === normalizePlayerName(SHOOTING_ANOMALY_PLAYER);
-}
+
 
 /**
  * Team spacing cannot read below this while the shooting-anomaly player is on the floor — the
@@ -401,18 +370,6 @@ export interface SpacingBreakdown {
   tier: SpacingTier;
 }
 
-// 2026-11-27 (no name exceptions; the user: Bird 1982-84 too high): `SPC_MANUAL_WG=0` drops the named walking-gravity list.
-const SPC_MANUAL_WG = (envVar('SPC_MANUAL_WG') ?? '0') === '1';
-function hasManualWalkingGravity(span: PlayerSpan): boolean {
-  if (!SPC_MANUAL_WG) return false;
-  const name = normalizePlayerName(span.playerName);
-  const entry = MANUAL_WALKING_GRAVITY.find((e) => normalizePlayerName(e.player) === name);
-  if (!entry) return false;
-  const years = spanEndYears(span.spanLabel);
-  if (years.length === 0) return false;
-  const inRange = years.filter((y) => y >= entry.endYearFrom && y <= entry.endYearTo).length;
-  return inRange * 2 > years.length;
-}
 
 /**
  * `selfCreationOverride` exists only so `scripts/compareSelfCreationMeasured.ts` can score a span
@@ -420,13 +377,13 @@ function hasManualWalkingGravity(span: PlayerSpan): boolean {
  * ladders here (a copy would drift). Omitting it is the production path and behaves exactly as
  * before — nothing in `src/` passes it.
  */
-const ERA_VOLUME_SHARE = Number(envVar('SPC_ERA') ?? 1);
-const SPC_ERA_POW = Number(envVar('SPC_ERA_POW') ?? 0.7);
-const SPC_SMOOTH_DOWN = (envVar('SPC_SMOOTH_DOWN') ?? '1') === '1';
+const ERA_VOLUME_SHARE = 1;
+const SPC_ERA_POW = 0.7;
+const SPC_SMOOTH_DOWN = true;
 const ACCURATE_LOW_VOLUME = {
-  lift: Number(envVar('SPC_LIFT') ?? 2),
+  lift: 2,
   fromAccuracy: 6,
-  fadeAt: Number(envVar('SPC_FADE') ?? 8),
+  fadeAt: 8,
 };
 function rawSpacingBreakdown(span: PlayerSpan, selfCreationOverride?: number): SpacingBreakdown {
   const position = span.primaryPosition;
@@ -469,7 +426,6 @@ function rawSpacingBreakdown(span: PlayerSpan, selfCreationOverride?: number): S
   ) {
     points = Math.min(points, realVolumeFloorCapPoints());
   }
-  if (hasManualWalkingGravity(span)) points = Math.max(points, WALKING_GRAVITY_FLOOR);
 
   return { scaledThreePA, accuracyPoints, volumePoints, rawVolumePoints, points, tier: tierForPoints(span, points) };
 }
@@ -499,8 +455,8 @@ function tierForPoints(span: PlayerSpan, points: number): SpacingTier {
  * whose percentage dipped a few points (Terry Porter 1995-97 15 -> 57); real shooters barely move
  * (Reggie Miller 94, Glen Rice 93, Tim Hardaway 72). Every spacing consumer reads this.
  */
-const SPC_RECENT = Number(envVar('SPC_RECENT') ?? 0.3);
-const SMOOTH_WEIGHT_BY_DISTANCE: readonly number[] = (envVar('SPC_SMOOTH') ?? '0.34,0.2,0.1,0.03').split(',').map(Number);
+const SPC_RECENT = 0.3;
+const SMOOTH_WEIGHT_BY_DISTANCE: readonly number[] = ('0.34,0.2,0.1,0.03').split(',').map(Number);
 const SHORTENED_LINE_SMOOTH_DISCOUNT = 0.9;
 
 let windowsByPlayerYears: Map<string, PlayerSpan> | null = null;
@@ -547,7 +503,7 @@ const PRE_LINE_TWIN_OVER_HAND = new Set(['tiny archibald', 'earl monroe']);
 /** 2026-11-25 (the user: Chenier 1973-75 Shooting B+ at TS 48.6%): measurement knob, off. The twins'
  * estimate scaled by efficiency against the era's position-adjusted TS: x (1 + PRELINE_TS x gap). On at 5
  * (the user: estimated players must not jump ahead of proven ones); no judge covers 1974-79 teams. */
-const PRELINE_TS = Number(envVar('PRELINE_TS') ?? 5);
+const PRELINE_TS = 5;
 function preLineTsScale(span: PlayerSpan): number {
   if (!PRELINE_TS) return 1;
   const gap = span.box.tsPct - positionAdjustedTsBaseline(span.primaryPosition, span.fga, span.spanLabel);
@@ -570,7 +526,7 @@ function preLinePoints(span: PlayerSpan): number {
  * projected shooter never reads as more than a cautious modern twin. Full through 1988, fading to none by
  * 1996 (the line's volume caught up). `SPC_FT_FLOOR` = share of that floor (0 = off).
  */
-const SPC_FT_FLOOR = Number(envVar('SPC_FT_FLOOR') ?? 1);
+const SPC_FT_FLOOR = 1;
 const FT_FLOOR_TABLE: Record<'G' | 'F' | 'C', [number, number][]> = {
   G: [[0.625, 1], [0.675, 14], [0.725, 21], [0.775, 28], [0.825, 40], [0.875, 53], [0.925, 65]],
   F: [[0.625, 0], [0.675, 8], [0.725, 18], [0.775, 22], [0.825, 45], [0.875, 57], [0.925, 80]],

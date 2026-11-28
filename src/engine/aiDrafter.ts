@@ -1,5 +1,5 @@
 import { isTwilightWindow } from './veteran';
-import { isRimProtector, isPerimeterDefender, usageWeight, isSelfCreatorFull, skill, isCreator, dataUsageDemand } from './skills';
+import { isRimProtector, isPerimeterDefender, usageWeight, isSelfCreatorFull, isCreator, dataUsageDemand } from './skills';
 import { isPlusShooter } from './shooting';
 import type { PlayerSpan, Position } from '../data/schema';
 import { positionCompetence, positionCompetenceScore, realSecondaryPositions, FULL_SCORE } from './positionCompetence';
@@ -53,8 +53,8 @@ import { envVar } from './env';
 // AI pick can be traced to the exact term that inflated (or sank) its score.
 // ---------------------------------------------------------------------------
 let aiDraftDebug = false;
-const AI_NEED = Number(envVar('AI_NEED') ?? 1);
-const AI_BENCH_WASTE = Number(envVar('AI_BENCH_WASTE') ?? 0);
+const AI_NEED = 1;
+const AI_BENCH_WASTE = 0;
 function benchFgaWaste(p: PlayerSpan, roster: PlayerSpan[]): number {
   const starters = Object.values(bestPrimaryAssignment(roster).assignment).filter((x): x is PlayerSpan => !!x);
   const mySlots = (['PG', 'SG', 'SF', 'PF', 'C'] as const).filter((sl) => { const c = positionCompetence(p, sl); return c === 'natural' || c === 'full'; });
@@ -341,12 +341,8 @@ function greatestPeakTierBonus(p: PlayerSpan): number {
   if (!entry) return 0;
   const below = entry.tal - effectiveTalent(p);
   const share = Math.max(0, Math.min(1, 1 - (below - GREATEST_PEAK_WINDOW.full) / (GREATEST_PEAK_WINDOW.none - GREATEST_PEAK_WINDOW.full)));
-  return (PEAK_BONUS_OVERRIDE.get(normalizePlayerName(p.playerName)) ?? GREATEST_PEAK_TIER_BONUS[entry.tier]) * share;
+  return GREATEST_PEAK_TIER_BONUS[entry.tier] * share;
 }
-/** 2026-11-21 (the user, Shaq at pick 14 behind every tier-2 legend: "Shaq nie powinien spadać tak
- * nisko" — seen in the mini mode): `AI_SHAQ_BONUS` sets his legend bonus between tier 1 (60) and
- * tier 2 (35). Off until measured in the normal draft. */
-const PEAK_BONUS_OVERRIDE = new Map<string, number>(envVar('AI_SHAQ_BONUS') ? [[normalizePlayerName("Shaquille O'Neal"), Number(envVar('AI_SHAQ_BONUS'))]] : []);
 /**
  * 2026-11-04, the user ("Shaq 00-02 jest tańszy, dlaczego AI woli tego droższego?"): the legend
  * bonus went to the peak window only, so Shaq 2000-02 (TAL 96, 1.4 FGA cheaper) gave up 35 points
@@ -1105,17 +1101,8 @@ const ELITE_PERIMETER_ENGINE_ARCHETYPES = new Set(['Primary Ball Handler', 'Shot
  *  - scorer (sub-96 creator must prove elite offense): selfCreation ≥ 89 and handling < 86 — a scorer, not the playmaker.
  *  - offBallShooter (specialist discount): spotUp or offBall ≥ 70, handling < 70, selfCreation < 76.
  */
-function aiRole(p: PlayerSpan, kind: 'post' | 'engine' | 'scorer' | 'offBallShooter', label: () => boolean): boolean {
-  if (envVar('SKILL_AI') !== '1') return label();
-  const h = skill(p, 'handling');
-  if (h === null) return label();
-  const sc = skill(p, 'selfCreation') ?? 0, post = skill(p, 'post') ?? 0;
-  switch (kind) {
-    case 'post': return post >= 85;
-    case 'engine': return (h >= 86 || sc >= 89) && post < 85;
-    case 'scorer': return sc >= 89 && h < 86;
-    case 'offBallShooter': return ((skill(p, 'spotUp') ?? 0) >= 70 || (skill(p, 'offBall') ?? 0) >= 70) && h < 70 && sc < 76;
-  }
+function aiRole(_p: PlayerSpan, _kind: 'post' | 'engine' | 'scorer' | 'offBallShooter', label: () => boolean): boolean {
+  return label();
 }
 const ELITE_PERIMETER_ENGINE_TALENT_FLOOR = 96;
 const ELITE_PERIMETER_ENGINE_OFFENSE_FLOOR = 90;
@@ -1706,7 +1693,7 @@ const USER_VALIDATED_PEAK_SPANS = new Map<string, string>([
  * — in this pool one FGA buys ~2.5-3 TAL of role player (top 30 at 4/6/8 FGA: 56/67/71), weighed
  * by his ~20 minutes against a star's ~36.
  */
-const WINDOW_FGA_RATE = Number(envVar('WINDOW_FGA_RATE') ?? 1.6);
+const WINDOW_FGA_RATE = 1.6;
 
 /**
  * 2026-11-04, the user ("jakby uznać wszystkie spany do 5 TAL różnicy za równe temu w peaku?
@@ -1717,8 +1704,8 @@ const WINDOW_FGA_RATE = Number(envVar('WINDOW_FGA_RATE') ?? 1.6);
  * spends what cap is left on the better windows.
  */
 // 2026-11-19: on (15 / 0.3) — 10 drafts: spread 3.13 → 3.41, stars' 90th-percentile pick 25 → 22, Kawhi 2015-17 taken.
-const AI_WIN_OTAL = Number(envVar('AI_WIN_OTAL') ?? 15);
-const AI_WIN_OW = Number(envVar('AI_WIN_OW') ?? 0.3);
+const AI_WIN_OTAL = 15;
+const AI_WIN_OW = 0.3;
 const WINDOW_EQUAL = { within: 5, withinBelowStar: 3, starPeak: 88, keepComfortable: 0.5, keepTight: 0.2 };
 
 function uniqueRankedPlayers<T extends { player: PlayerSpan; value: number; talent: number; windowValue: number; windowTalentCredit: number }>(ranked: T[]): T[] {
@@ -1994,53 +1981,53 @@ export function completeRosterGreedy(roster: PlayerSpan[], byTalent: PlayerSpan[
  * order (taste and noise included), so GMs still differ.
  */
 const STAR_GUARD = { minTal: 96, gap: 5 };
-const AI_BENCH_ROLES = Number(envVar('AI_BENCH_ROLES') ?? 4);
+const AI_BENCH_ROLES = 4;
 // 2026-11-20 (the user: weak reserves at 10+ minutes "do 0%?"): a role is filled only by a player of
 // `AI_BENCH_ROLE_MINTAL`+ TAL; none left, the planner takes the pick (0 = no floor).
-const AI_LEGEND_ROUNDS = Number(envVar('AI_LEGEND_ROUNDS') ?? 1);
-const AI_LEGEND_MARGIN = Number(envVar('AI_LEGEND_MARGIN') ?? 0);
-const AI_STAR_GAP = { gap: Number(envVar('AI_STAR_GAP') ?? 0), tal: 88, rounds: Number(envVar('AI_STAR_ROUNDS') ?? 4) };
-const AI_OLD = { points: Number(envVar('AI_OLD') ?? 0), starTal: 85 };
-const AI_NO_WEAK = Number(envVar('AI_NO_WEAK') ?? 62);
-const AI_BENCH_ROLE_MINTAL = Number(envVar('AI_BENCH_ROLE_MINTAL') ?? 60);
-const AI_BENCH_ROLE_D = Number(envVar('AI_BENCH_ROLE_D') ?? 70);
-const AI_BENCH_SCORER = envVar('AI_BENCH_SCORER') === '1';
-const AI_BENCH_GREEDY = Number(envVar('AI_BENCH_GREEDY') ?? 0);
-const AI_BENCH_RESERVE = Number(envVar('AI_BENCH_RESERVE') ?? 6);
-const AI_BENCH_SHORTLIST = Number(envVar('AI_BENCH_SHORTLIST') ?? 40);
-const AI_STAR_SWAP = Number(envVar('AI_STAR_SWAP') ?? 0);
-const AI_BIG_BENCH = envVar('AI_BIG_BENCH') === '1';
-const AI_GLUE_SLACK = Number(envVar('AI_GLUE_SLACK') ?? 5);
-const AI_NEED_FLOOR = Number(envVar('AI_NEED_FLOOR') ?? 0);
-const AI_LAST_BEST = Number(envVar('AI_LAST_BEST') ?? 0);
+const AI_LEGEND_ROUNDS = 1;
+const AI_LEGEND_MARGIN = 0;
+const AI_STAR_GAP = { gap: 0, tal: 88, rounds: 4 };
+const AI_OLD = { points: 0, starTal: 85 };
+const AI_NO_WEAK = 62;
+const AI_BENCH_ROLE_MINTAL = 60;
+const AI_BENCH_ROLE_D = 70;
+const AI_BENCH_SCORER = false;
+const AI_BENCH_GREEDY = 0;
+const AI_BENCH_RESERVE = 6;
+const AI_BENCH_SHORTLIST = 40;
+const AI_STAR_SWAP = 0;
+const AI_BIG_BENCH = false;
+const AI_GLUE_SLACK = 5;
+const AI_NEED_FLOOR = 0;
+const AI_LAST_BEST = 0;
 export const AI_PLAN = {
   // 2026-11-19 (the user: "zrób żeby wszystko dobrze było w grze"): on everywhere, not only in the
   // worker — auto-finish and the page's fallback pick drafted unplanned (a weaker AI). AI_PLAN=0 turns it off.
-  on: (envVar('AI_PLAN') ?? '1') === '1',
+  on: true,
   // The structured test plans from the first pick (the user: two centres in the first two rounds,
   // Embiid left as a 19.9-FGA glue).
   fromRoster: STRUCTURED_AI ? 0 : 2,
-  alternatives: Number(envVar('AI_PLAN_ALT') ?? (STRUCTURED_AI ? 8 : 14)),
+  alternatives: STRUCTURED_AI ? 8 : 14,
   cheapFga: 7,
-  talentAlternatives: Number(envVar('AI_PLAN_TAL') ?? 0),
+  talentAlternatives: 0,
   /** The structured test (STRUCT=1, structuredRoster.ts) also tries the best players on few shots. */
   glueFga: 4,
   reserveGlue: STRUCTURED_AI,
   reserveGlueFga: 2.5,
-  nearTal: Number(envVar('STRUCT_NEAR') ?? 3),
+  nearTal: 3,
   nearFga: 1,
-  scarceRole: Number(envVar('STRUCT_SCARCE') ?? -1),
+  scarceRole: -1,
   glueAlternatives: STRUCTURED_AI ? 4 : 0,
-  structuralPerPair: Number(envVar('AI_PLAN_SPAIR') ?? 2),
-  structuralPerSlot: Number(envVar('AI_PLAN_SSLOT') ?? 1),
-  cheapAlternatives: Number(envVar('AI_PLAN_CHEAP') ?? (STRUCTURED_AI ? 4 : 6)),
+  structuralPerPair: 2,
+  structuralPerSlot: 1,
+  cheapAlternatives: STRUCTURED_AI ? 4 : 6,
   passes: 2,
-  warmPasses: Number(envVar('AI_PLAN_WARM') ?? 1),
+  warmPasses: 1,
   crowdCost: 1.5,
-  benchCost: Number(envVar('AI_PLAN_BENCH') ?? 1),
-  benchFloor: Number(envVar('AI_PLAN_BENCH_FLOOR') ?? 68),
-  benchMinO: Number(envVar('AI_PLAN_BENCH_MINO') ?? 55),
-  benchOCost: Number(envVar('AI_PLAN_BENCH_O') ?? 0),
+  benchCost: 1,
+  benchFloor: 68,
+  benchMinO: 55,
+  benchOCost: 0,
   share: ['AI_PLAN_SHARE', 'JOINT'].some((k) => (envVar(k) ?? '0') === '1'),
 };
 /** Each team's plan from its last turn (normalized names), by draft and team (`planPick`). */
@@ -2288,7 +2275,7 @@ function complementScore(gaps: FiveGaps, p: PlayerSpan): number {
   );
 }
 
-const BENCH_OFFENSE = { floor: 50, share: Number(envVar('BENCH_OFF') ?? 0.3), specialistD: 90 };
+const BENCH_OFFENSE = { floor: 50, share: 0.3, specialistD: 90 };
 function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm: number): number {
   if (!BENCH_OFFENSE.share) return 0;
   const o = computeOffensiveTalent(p);
@@ -2302,7 +2289,7 @@ function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm:
   return -BENCH_OFFENSE.share * ((BENCH_OFFENSE.floor - o) / BENCH_OFFENSE.floor) * talentTerm;
 }
 /** See `veteranEarly` in the candidate value. */
-const VETERAN_AI = { earlyRounds: 5, share: Number(envVar('VET_AI') ?? 0.15) };
+const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
 export function pickForAi(
   roster: PlayerSpan[],

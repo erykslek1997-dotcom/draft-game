@@ -9,7 +9,6 @@ import type { PlayerSpan } from '../data/schema';
 import { RIM_PROTECTOR_ROLES, PERIMETER_DEFENDER_ROLES } from '../data/schema';
 import skillsData from '../data/skills.json';
 import skillsPreData from '../data/skillsPre.json';
-import { envVar } from './env';
 
 const SKILLS = skillsData as Record<string, Record<string, number>>;
 /** 2026-11-18: windows before 1996-97 (`scripts/buildSkillsPre.ts`: models on box + advanced fitted on
@@ -17,7 +16,7 @@ const SKILLS = skillsData as Record<string, Record<string, number>>;
  * three-based skills left out before 1979-80, help without the advanced numbers left out).
  * On (2026-11-18, all from data): judges unchanged, AI rosters' spread 2.84 → 2.96. `SKILL_PRE=0` =
  * no skills before 1996-97 (every rule keeps its label there). */
-const SKILL_PRE = envVar('SKILL_PRE') !== '0';
+const SKILL_PRE = true;
 const PRE = skillsPreData as Record<string, Record<string, number>>;
 const MASKED = skillsMaskedData as Record<string, Record<string, number>>;
 export type Skill = 'selfCreation' | 'handling' | 'rimPressure' | 'post' | 'roll' | 'spotUp' | 'pullUp3' | 'stretch' | 'offBall' | 'offGlass' | 'rimProtect' | 'pointOfAttack' | 'activity' | 'help' | 'defGlass';
@@ -34,7 +33,7 @@ export function skill(span: { id: string }, key: Skill): number | null {
  * Before then, the label. On (the user, 2026-11-18): judges unchanged (Defense vs real DRtg 0.8046 both),
  * one rule in one place. `SKILL_RIM=0` = the label everywhere.
  */
-const SKILL_RIM = envVar('SKILL_RIM') !== '0';
+const SKILL_RIM = true;
 const RIM_SKILL_THRESHOLD = 93;
 export function isRimProtector(span: { id: string; defensiveRole: string }): boolean {
   const v = SKILL_RIM ? skill(span, 'rimProtect') : null;
@@ -50,7 +49,7 @@ export function isRimProtector(span: { id: string; defensiveRole: string }): boo
  * 1996-97, the label. On (the user, 2026-11-18): Overall vs real SRS 0.8711 → 0.8717, Defense vs DRtg
  * 0.8046 both, AI rosters' weak backups at 10+ minutes 28% → 25%. `SKILL_PERIM=0` = the label.
  */
-const SKILL_PERIM = envVar('SKILL_PERIM') !== '0';
+const SKILL_PERIM = true;
 const PERIM_SKILL_THRESHOLD = 66.75;
 export function isPerimeterDefender(span: { id: string; defensiveRole: string; primaryPosition: string }): boolean {
   const poa = SKILL_PERIM ? skill(span, 'pointOfAttack') : null, help = SKILL_PERIM ? skill(span, 'help') : null;
@@ -66,7 +65,7 @@ export function isPerimeterDefender(span: { id: string; defensiveRole: string; p
  * over those windows, 0-100. On (the user, 2026-11-18): engine judges unchanged, the game's defense vs
  * real DRtg 0.7786 → 0.7796, real fives' defense in the sim 0.557 → 0.562. `SKILL_SWITCH=0` = the table.
  */
-const SKILL_SWITCH = envVar('SKILL_SWITCH') !== '0';
+const SKILL_SWITCH = true;
 export function switchRoleScore(span: { id: string }): number | null {
   if (!SKILL_SWITCH) return null;
   const poa = skill(span, 'pointOfAttack'), help = skill(span, 'help');
@@ -81,7 +80,7 @@ export function switchRoleScore(span: { id: string }): number | null {
  * Before 1996-97, the label. On (the user, 2026-11-18): judges unchanged (D-TAL 0.824 → 0.825).
  * `SKILL_LOWACT=0` = the label.
  */
-const SKILL_LOWACT = envVar('SKILL_LOWACT') !== '0';
+const SKILL_LOWACT = true;
 export function isLowActivity(span: { id: string; defensiveRole: string }): boolean {
   const act = SKILL_LOWACT ? skill(span, 'activity') : null, help = SKILL_LOWACT ? skill(span, 'help') : null;
   if (act === null || help === null) return span.defensiveRole === 'Low Activity';
@@ -98,10 +97,10 @@ export function isLowActivity(span: { id: string; defensiveRole: string }): bool
  * On, smooth (the user, 2026-11-18: "jak wszystko z danych to wszystko"): judges unchanged.
  * `SKILL_CREATE=1` the threshold variant, `=0` the labels; null / the label before 1996-97.
  */
-const SKILL_CREATE = envVar('SKILL_CREATE') !== '0';
+const SKILL_CREATE = true;
 /** `SKILL_CREATE=2`: the smooth variant — handling relieves the shot-first cost gradually and a bench
  * creator needs handling ≥ 80 (Kobe, McGrady count as part playmakers). */
-const CREATE_SMOOTH = envVar('SKILL_CREATE') !== '1';
+const CREATE_SMOOTH = true;
 const SELF_LEVELS: [number, number][] = [[95, 1], [89, 0.85], [85, 0.8], [76, 0.55]];
 export function selfCreatorLevel(span: { id: string }): number | null {
   const v = SKILL_CREATE ? skill(span, 'selfCreation') : null;
@@ -140,7 +139,7 @@ export function isCreator(span: { id: string; offensiveArchetype: string }): boo
  * labels' 0.7678 (odd seasons 0.7776 / 0.7775); a 27-setting search of the credit's constants found
  * nothing that held out of sample. `SKILL_PULLUP=0` = the label.
  */
-const SKILL_PULLUP = envVar('SKILL_PULLUP') !== '0';
+const SKILL_PULLUP = true;
 const PULLUP_LEVELS: [number, number][] = [[94, 1], [89, 0.85], [85, 0.8], [76, 0.55]];
 export function pullUpLevel(span: { id: string }): number | null {
   const v = SKILL_PULLUP ? skill(span, 'pullUp3') : null;
@@ -155,7 +154,7 @@ export function pullUpLevel(span: { id: string }): number | null {
  * On (2026-11-18, all from data): judges unchanged (raw offense 0.7672 vs 0.7674). `SKILL_SPACER=0` =
  * the label; before 1996-97, the label.
  */
-const SKILL_SPACER = envVar('SKILL_SPACER') !== '0';
+const SKILL_SPACER = true;
 export function isSpacer(span: { id: string; offensiveArchetype: string }, labels: readonly string[]): boolean {
   const v = SKILL_SPACER ? skill(span, 'stretch') : null;
   return v === null ? labels.includes(span.offensiveArchetype) : v >= 67;
@@ -177,7 +176,7 @@ import { estimatedMinutesPerGame } from './minutesPerGame';
 import { spanEndYears } from './era';
 import { realSpan } from './realAdvancedLookup';
 import { HIGH_USAGE_ARCHETYPE_WEIGHT } from '../data/schema';
-const SKILL_USAGE = envVar('SKILL_USAGE') === '1';
+const SKILL_USAGE = false;
 const SHOT_CREATOR_MEAN_DEMAND = 0.571;
 /**
  * 2026-11-26 (the user's center brief: Kareem 1971-73 read as a low-usage screening big — no USG% before
@@ -186,7 +185,7 @@ const SHOT_CREATOR_MEAN_DEMAND = 0.571;
  * the league's points a game, plus assists a 36 (scripts/_usgfit.ts: 8,029 windows, fit on 1997+, hold-out
  * r 0.89 on 1978-96).
  */
-const USG_EST = envVar('USG_EST') !== '0';
+const USG_EST = true;
 const LEAGUE_PTS = leaguePtsData as Record<string, number>;
 function estimatedUsage(span: PlayerSpan): number {
   const ys = spanEndYears(span.spanLabel);

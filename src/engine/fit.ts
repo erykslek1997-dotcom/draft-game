@@ -1,6 +1,5 @@
 import { players } from '../data/players';
 import { isShotFirst, playmakingRelief, selfCreatorLevel, switchRoleScore, dataUsageDemand } from './skills';
-import { envVar } from './env';
 import { rimProtectionByNumbers } from './rimProtection';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
 import {
@@ -19,7 +18,7 @@ import { playmakingScoreForPlayer } from './playmakingLookup';
 import { primaryStarters } from './rotation';
 import { buildRoleFitContext, computeShadowRoleProfile } from './roleFitShadow';
 import { isPlusShooter } from './shooting';
-import { computeSpacing, isShootingAnomalyPlayer, selfCreationRate } from './spacing';
+import { computeSpacing, selfCreationRate } from './spacing';
 import { buildSelfCreationYearMap, measuredSelfCreationForSpan } from './selfCreationLookup';
 import { usageForSpan, type UsageSpanValue } from './usageLookup';
 import { computeDefensiveTalent, computeOffensiveTalent } from './talent';
@@ -584,8 +583,8 @@ const DEMAND_IDEAL_LOW = 0.8;
 const DEMAND_IDEAL_HIGH = 1.9;
 // 2026-11-21 (the user: "spróbowałbym usunąć systemy i dopasowania"): `FIT_CROWD` / `FIT_SYSOVER` scale
 // the crowded-ball cost and the three-systems penalty (1 = as before), for measuring.
-const DEMAND_CROWDING_COST = 32 * Number(envVar('FIT_CROWD') ?? 0);
-const FIT_SYSOVER = Number(envVar('FIT_SYSOVER') ?? 0);
+const DEMAND_CROWDING_COST = 32 * 0;
+const FIT_SYSOVER = 0;
 const DEMAND_VACUUM_COST = 100;
 function demandBalance(onBallDemand: number, primarySignal: number): number {
   if (onBallDemand < DEMAND_IDEAL_LOW) {
@@ -740,7 +739,7 @@ function starterOnBallDemand(profile: ShadowRoleProfile, span: PlayerSpan): numb
     return realUsageDemand(realUsage);
   }
   // 2026-11-18: before 1996-97, Basketball-Reference USG% and the selfCreation skill (SKILL_USAGE).
-  const dataDemand = envVar('SKILL_USAGE') === '1' ? dataUsageDemand(span) : null;
+  const dataDemand = false ? dataUsageDemand(span) : null;
   if (dataDemand !== null) return dataDemand;
 
   const demandScale = fgaDemandScale(span.fga);
@@ -969,7 +968,6 @@ export function fitScore(team: Team, options: { bottleneckScale?: number } = {})
   const hardNonSpacerCount = starters.filter((player) => computeSpacing(player) < HARD_NON_SPACER_FLOOR).length;
   const plusShooterCount = starters.filter(isPlusShooter).length;
   const rimGravityScorerCount = starters.filter(isRimGravityScorer).length;
-  const hasShootingAnomaly = starters.some(isShootingAnomalyPlayer);
   const frontcourt = starterEntries.filter((entry) => entry.slot === 'PF' || entry.slot === 'C').map((entry) => entry.player);
   const frontcourtNonSpacerCount = frontcourt.filter((player) => computeSpacing(player) < FRONTCOURT_SPACING_FLOOR).length;
 
@@ -988,7 +986,7 @@ export function fitScore(team: Team, options: { bottleneckScale?: number } = {})
   const spacingCompatibility = Math.round(spacingScore(team));
   const compressingStarters = shortfalls.filter((value) => value >= 0.5).length;
   if (compressingStarters >= 2) notes.push(`${compressingStarters} non-spacing starters compress the starting lineup.`);
-  if (rimGravityScorerCount > 0 && plusShooterCount < 2 && !hasShootingAnomaly) {
+  if (rimGravityScorerCount > 0 && plusShooterCount < 2) {
     notes.push('Rim gravity does not have enough shooting support.');
   }
 

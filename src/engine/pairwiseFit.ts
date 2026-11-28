@@ -3,11 +3,10 @@ import { computeSpacing } from './spacing';
 import { computeOffensiveTalent } from './talent';
 import { isPlusShooter } from './shooting';
 import { playmakingScoreForPlayer } from './playmakingLookup';
-import { rimPressureForFit, rimPressurePercentile, RIMP_POS } from './rimPressure';
+import { rimPressureForFit } from './rimPressure';
 import { teamSpacingValue } from './midrangeGravity';
 import { eraBaseline } from './era';
 import { boxRatesForSpan } from './boxRatesLookup';
-import { envVar } from './env';
 import { skill } from './skills';
 
 /**
@@ -193,7 +192,7 @@ export function pairwiseFitNotes(
   //    a pick-and-roll and an iso creator all demanding primacy at once ("gra do kilku bramek").
   const systems = offensiveSystemBuckets(starters, demandByPlayer);
   // 2026-11-25 (NOTES_FIX): the system-overload penalty is off (`FIT_SYSOVER=0`), so its note goes too.
-  if (systems.length >= 3 && !(NOTES_FIX && Number(envVar('FIT_SYSOVER') ?? 0) === 0)) {
+  if (systems.length >= 3 && !(NOTES_FIX && 0 === 0)) {
     notes.push(
       `The starting five commits to ${systems.length} different offensive systems at once (${systems.map((s) => STYLE_LABEL[s]).join(', ')}) — no single one gets enough reps to become the identity.`,
     );
@@ -307,7 +306,7 @@ export function offensiveSystemOverloadPenalty(starters: PlayerSpan[], demandByP
  * archetype, part for any other big) or pop gravity (his real spacing value), whichever is larger.
  */
 const SURROUNDING_SPACING_WEIGHT = 0.4;
-const NOTES_FIX = envVar('NOTES_FIX') !== '0';
+const NOTES_FIX = true;
 const ROLL_SCREENER_ARCHETYPES: readonly OffensiveArchetype[] = ['Roll & Cut Big', 'Versatile Big', 'Post Scorer'];
 const OFF_ARCHETYPE_ROLL_SHARE = 0.6;
 const UNTAGGED_POP_SHARE = 0.85;
@@ -330,7 +329,7 @@ const LEAD_SHOOTING_FULL = 60;
 /** 2026-11-18 (labels → data, `SKILL_PNR=1`): how real a ball-screen lead he is from the handling
  * skill (0.6 at the median and below, 1 at 95) instead of the label factor; the roll share likewise
  * from the roll skill (0.6 → 1). */
-const SKILL_PNR = (envVar('SKILL_PNR') ?? '1') === '1';
+const SKILL_PNR = true;
 function initiatorFactor(player: PlayerSpan): number {
   const h = SKILL_PNR ? skill(player, 'handling') : null;
   if (h !== null) return 0.6 + 0.4 * Math.max(0, Math.min(1, (h - 50) / 45));
@@ -350,13 +349,11 @@ function initiatorRating(player: PlayerSpan): number {
  * the roller and the popper — his playmaking, at this share. Measured with the stagger and the relief
  * below on 600 real team-seasons / the game: SRS 0.822 -> 0.823, game 0.805 -> 0.797; the user's
  * Curry–Klay–Pierce–Green–Bam Fit 58 -> 77 ("fit 77 to w sumie dość wysoko, więc chyba ok"). */
-const SHORT_ROLL_SHARE = Number(envVar('SR_SHARE') ?? 0.8);
-const SHORT_ROLL_RELIEF = (envVar('SR_RELIEF') ?? '1') === '1';
+const SHORT_ROLL_SHARE = 0.8;
+const SHORT_ROLL_RELIEF = true;
 /** Team spacing a surrounding player needs to count as a real shooter beside the short roll. */
 const SHORT_ROLL_SHOOTER = 70;
-const SR_CUT = Number(envVar('SR_CUT') ?? 35);
-// With `RIMP_POS` on, the rim attacker is read at his own position: percentile `SR_CUT_PCT`+.
-const SR_CUT_PCT = Number(envVar('SR_CUT_PCT') ?? 85);
+const SR_CUT = 35;
 function screenerGravity(player: PlayerSpan, slot: Position): number {
   const roll = rimPressureForFit(player) * rollShare(player);
   const popTagged = player.offensiveArchetype === 'Stretch Big' || player.offensiveArchetype === 'Versatile Big' || isPlusShooter(player);
@@ -365,7 +362,7 @@ function screenerGravity(player: PlayerSpan, slot: Position): number {
   return Math.max(roll, pop, shortRoll) * (slot === 'PF' || slot === 'C' ? 1 : NON_BIG_SCREENER_SHARE);
 }
 
-const PNR_BEST_LEAD = Number(envVar('PNR_BEST_LEAD') ?? 0.1);
+const PNR_BEST_LEAD = 0.1;
 
 export function mismatchStructureScore(
   starters: PlayerSpan[],
@@ -394,7 +391,7 @@ export function mismatchStructureScore(
   }));
   return Math.max(pnr, Math.round(Math.min(100, post)));
 }
-const PNR_POST = Number(envVar('PNR_POST') ?? 0);
+const PNR_POST = 0;
 
 function mismatchForLead(starters: PlayerSpan[], slots: Position[], ratings: number[], leadIndex: number): number {
   const hasBig = slots.some((slot, index) => index !== leadIndex && (slot === 'PF' || slot === 'C'));
@@ -420,7 +417,7 @@ function mismatchForLead(starters: PlayerSpan[], slots: Position[], ratings: num
   // 2026-11-28 (`SR_CUT`, 0 = off; the user: "akcja 4v3 i chociażby Erving ścina pod kosz"): beside the short roll a
   // rim attacker (rim pressure `SR_CUT`+) is a second threat as real as a shooter — he counts toward the two the relief needs.
   const threats = SR_CUT > 0
-    ? starters.filter((_, i) => i !== leadIndex && i !== screenerIndex).filter((p) => teamSpacingValue(p) >= SHORT_ROLL_SHOOTER || (RIMP_POS > 0 && SR_CUT_PCT > 0 ? rimPressurePercentile(p) >= SR_CUT_PCT : rimPressureForFit(p) >= SR_CUT)).length
+    ? starters.filter((_, i) => i !== leadIndex && i !== screenerIndex).filter((p) => teamSpacingValue(p) >= SHORT_ROLL_SHOOTER || rimPressureForFit(p) >= SR_CUT).length
     : surroundingValues.filter((v) => v >= SHORT_ROLL_SHOOTER).length;
   if (SHORT_ROLL_RELIEF && isShortRoll && threats >= 2) {
     surroundingValues = [...surroundingValues].sort((a, b) => b - a).slice(0, surroundingValues.length - 1);
@@ -441,7 +438,7 @@ function mismatchForLead(starters: PlayerSpan[], slots: Position[], ratings: num
  * 1977-78 on). One point of TS over the league or 0.5 of AST/TOV over 2.0 counts the same; ±6 such
  * points is the full swing of `LEAD_EFFICIENCY` either way. `LEAD_EFF` overrides it (measurement).
  */
-const LEAD_EFFICIENCY = Number(envVar('LEAD_EFF') ?? 0);
+const LEAD_EFFICIENCY = 0;
 function leadEfficiency(lead: PlayerSpan): number {
   if (LEAD_EFFICIENCY === 0) return 1;
   const relTs = (lead.box.tsPct - eraBaseline(lead.spanLabel).avgTs) * 100;

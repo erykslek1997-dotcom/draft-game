@@ -1,6 +1,5 @@
 import type { PlayerSpan } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
-import { envVar } from './env';
 import data from '../data/realTeamResiduals.json';
 
 /**
@@ -16,8 +15,8 @@ import data from '../data/realTeamResiduals.json';
  */
 const ROWS = data as unknown as Record<string, [number, number]>;
 // Half strength: real SRS 0.8600 → 0.8641 (in sample), game 0.8099 → 0.8079; full: 0.8673 / 0.7931.
-const REAL_RES_NEGCAP = Number(envVar('REAL_RES_NEGCAP') ?? 0.4);
-export const REAL_RES_SCALE = Number(envVar('REAL_RES') ?? 0.5);
+const REAL_RES_NEGCAP = 0.4;
+export const REAL_RES_SCALE = 0.5;
 /** Real ORtg / DRtg points per point of the team's Offense / Defense score (the audits' slopes). */
 const POINTS_PER_SCORE = { offense: 0.164, defense: 0.14 };
 export function realTeamResidual(span: PlayerSpan): { offense: number; defense: number } {
@@ -30,7 +29,6 @@ export function realTeamResidual(span: PlayerSpan): { offense: number; defense: 
 }
 /** Score points for a rotation: Σ minutes/48 · the player's residual, on the score's scale. */
 export function realResidualPoints(minutes: { player: PlayerSpan; minutes: number }[], side: 'offense' | 'defense'): number {
-  if (REAL_RES_SCALE === 0) return 0;
   let sum = 0;
   for (const m of minutes) sum += (m.minutes / 48) * realTeamResidual(m.player)[side];
   return (REAL_RES_SCALE * sum) / POINTS_PER_SCORE[side];

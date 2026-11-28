@@ -1,5 +1,4 @@
 import type { DefensiveRole, PlayerSpan, Position } from '../data/schema';
-import { envVar } from './env';
 import { skill } from './skills';
 import { eraBaseline, eraBlocksPerGame, LEAGUE_PACE_BASELINE, reboundAvailabilityFactor, stealRateEraResidual } from './era';
 
@@ -61,7 +60,7 @@ const DEFENSIVE_ROLE_TYPICAL_ACTIVITY: Record<DefensiveRole, number> = {
   'Low Activity': 1, // unused — base weight is 0
 };
 /** 2026-11-18, labels → data (measuring): the role tag's share of the box defense read (1 = as is). */
-const DEF_ROLE_WEIGHT = Number(envVar('DEF_ROLEW') ?? 1);
+const DEF_ROLE_WEIGHT = 1;
 const ROLE_SCALE_MIN = 0.5;
 const ROLE_SCALE_MAX = 1.8;
 
@@ -156,7 +155,7 @@ export function defensiveBoxParts(span: PlayerSpan): {
  * instead of its tag — 0.5 rim protection + 0.3 point of attack + 0.2 help, set to the tag term's own
  * mean (3.59) and spread (3.45) over those windows, floored at 0. `DEF_ROLE_SKILL=1` on.
  */
-const DEF_ROLE_SKILL = envVar('DEF_ROLE_SKILL') === '1';
+const DEF_ROLE_SKILL = false;
 const SKILL_ROLE = { mean: 3.591, sd: 3.45, compMean: 0.501, compSd: 0.18 };
 function skillRoleWeight(span: PlayerSpan): number | null {
   if (!DEF_ROLE_SKILL) return null;

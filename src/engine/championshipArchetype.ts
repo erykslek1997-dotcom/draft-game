@@ -1,6 +1,6 @@
 import type { PlayerSpan, ShadowRoleProfile } from '../data/schema';
 import { playmakingScoreForPlayer } from './playmakingLookup';
-import { computeSpacing, isShootingAnomalyPlayer } from './spacing';
+import { computeSpacing } from './spacing';
 
 export type ChampionshipArchetype =
   | 'Two-way engine'
@@ -113,7 +113,7 @@ export function championshipStructureForRoster(
   const secondary = creation[1] ?? 0;
   const creationRedundancy = clamp(secondary * 0.85 + (creation.filter((value) => value >= 50).length >= 3 ? 12 : 0));
 
-  const shooters = starters.filter((player) => computeSpacing(player) >= 55 || isShootingAnomalyPlayer(player)).length;
+  const shooters = starters.filter((player) => computeSpacing(player) >= 55).length;
   const rimAnchors = profiles.filter((profile) => profile.incumbentDefensiveRole === 'Anchor Big' || profile.incumbentDefensiveRole === 'Mobile Big').length;
   const perimeterDefenders = profiles.filter((profile) => ['Point of Attack', 'Wing Stopper', 'Chaser'].includes(profile.incumbentDefensiveRole)).length;
   const lowActivity = profiles.filter((profile) => profile.incumbentDefensiveRole === 'Low Activity').length;

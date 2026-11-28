@@ -38,7 +38,7 @@ import { envVar } from './env';
 import { skill, type Skill } from './skills';
 import { usageForSpan } from './usageLookup';
 /** See `tierCalibration.ts` ENGINE_BLOCKS_OFF (2026-11-12, on): no grade ceiling, no small-role cap. */
-const ENGINE_BLOCKS_OFF = envVar('ENGINE_BLOCKS_OFF') !== '0';
+const ENGINE_BLOCKS_OFF = true;
 
 export { computeDefensiveImpact };
 // D-TAL lives in its own file now (it has its own calibration — see defensiveTalent.ts), but
@@ -2049,10 +2049,10 @@ function namedTalPenalty(span: PlayerSpan): number {
  * `BIG_REB_REF` (and `BIG_BLK_W` per block over `BIG_BLK_REF`) comes off, both ways, windows from 1980
  * on (pace makes older rebound counts incomparable). Measurement knobs, 0 = off.
  */
-const BIG_REB_W = Number(envVar('BIG_REB_W') ?? 0.6);
-const BIG_REB_REF = Number(envVar('BIG_REB_REF') ?? 7.7);
-const BIG_BLK_W = Number(envVar('BIG_BLK_W') ?? 0);
-const BIG_BLK_REF = Number(envVar('BIG_BLK_REF') ?? 1.05);
+const BIG_REB_W = 0.6;
+const BIG_REB_REF = 7.7;
+const BIG_BLK_W = 0;
+const BIG_BLK_REF = 1.05;
 function bigBoxAdjustment(span: PlayerSpan): number {
   if ((!BIG_REB_W && !BIG_BLK_W) || (span.primaryPosition !== 'C' && span.primaryPosition !== 'PF')) return 0;
   if (Math.min(...spanEndYears(span.spanLabel)) < 1980) return 0;
@@ -2226,14 +2226,14 @@ const DEFENSE_CREDIT_MAX_LIFT = 12;
  * forecast 0.671 -> 0.674. It replaced the old hard rule (under O-TAL 60 the credit stopped at TAL 69,
  * which gave OG Anunoby 2024-26's D 85 nothing). `DEF_GATE_O1=0` turns the gate off.
  */
-const DEF_GATE_O0 = Number(envVar('DEF_GATE_O0') ?? 45);
-const DEF_GATE_O1 = Number(envVar('DEF_GATE_O1') ?? 55);
+const DEF_GATE_O0 = 45;
+const DEF_GATE_O1 = 55;
 function defenseCreditGate(otal: number): number {
   return DEF_GATE_O1 > DEF_GATE_O0 ? clamp01((otal - DEF_GATE_O0) / (DEF_GATE_O1 - DEF_GATE_O0)) : 1;
 }
 /** First season (end year) with steals and blocks in the box score. */
 const DEFENSE_CREDIT_STOCKS_FROM = 1974;
-const CARRY_INTO_TAL = (envVar('CARRY_TAL') ?? '1') !== '0';
+const CARRY_INTO_TAL = true;
 
 export function defenseCreditLift(span: PlayerSpan, tal: number): number {
   const fade = clamp01((DEFENSE_CREDIT_FADE_TO - tal) / (DEFENSE_CREDIT_FADE_TO - DEFENSE_CREDIT_FADE_FROM));
@@ -2410,12 +2410,12 @@ const offensiveTalentCache = new Map<string, number>();
  * guards' shooting, and cutting the shooting premiums (gravity, three-level) costs it more (full
  * correction with them halved 0.7904, off 0.7834), so they stay. `OTAL_POS_SHARE`, default 0.5. */
 const OTAL_POSITION_FIT: Record<string, readonly [number, number]> = { PG: [1.0378, 0.996], SG: [0.906, 2.153], SF: [0.9302, 4.588], PF: [0.939, 3.935], C: [1.1362, -9.004] };
-const OTAL_POSITION_SHARE = Number(envVar('OTAL_POS_SHARE') ?? 0.5);
+const OTAL_POSITION_SHARE = 0.5;
 /** 2026-11-13 (the user on Kirilenko vs George: "niski wolumen … PG wysoki wolumen, więcej
  * samokreacji"; Kobe "trzyma wysoką podłogę ofensywy"): TAL's self-creation bonus reaches O-TAL too,
  * ×1.3 (O-TAL points per TAL point). Real SRS 0.8560 → 0.8565, game 0.8094 → 0.8087 (×2.6: 0.8559 /
  * 0.8048). `OTAL_SELF=0` turns it off. */
-const OTAL_SELF_CREATION = Number(envVar('OTAL_SELF') ?? 1.3);
+const OTAL_SELF_CREATION = 1.3;
 function onPositionNeutralOffense(position: string, value: number): number {
   const [a, b] = OTAL_POSITION_FIT[position] ?? [1, 0];
   return value + OTAL_POSITION_SHARE * (a * value + b - value);
@@ -2512,7 +2512,7 @@ export function computeUncappedOffensiveTalent(rawSpan: PlayerSpan): number {
  *    and handling < 70 and selfCreation < 76 — he scores without running the offense or creating his own shot.
  */
 function talentGate(span: PlayerSpan, kind: 'finisher' | 'playmaker' | 'creator' | 'offBallRole', label: () => boolean): boolean {
-  if ((envVar('SKILL_TAL') ?? '1') !== '1') return label();
+  if (false) return label();
   const g = (k: Skill) => skill(span, k);
   const h = g('handling');
   if (h === null) return label();

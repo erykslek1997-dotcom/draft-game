@@ -28,22 +28,21 @@ import { computeOffensiveTalent } from './talent';
 import { teamSpacingValue } from './midrangeGravity';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 
-const W = Number(envVar('REVIEW_W') ?? 1);
+const W = 1;
 const REV_DROP = (envVar('REV_DROP') ?? '').split(',').filter(Boolean);
 // 2026-11-19 (the user, Curry + Wade + Draymond: "zbyt mocny duet żeby to nie działało"): an elite
 // spot-up shooter (Curry) plays off the ball, so he is not a third ball-holder, and beside him a
 // second playmaker is the point forward he needs, not a repeat. A co-star scorer (usage 0.5+) is
 // never an "extra playmaker".
-const REV_STAR = envVar('REV_STAR') !== '0';
+const REV_STAR = true;
 // 2026-11-21 (the user: Porter and Pierce shoot threes, they play off the ball): the spot-up level that takes a
 // player out of the ball-holder count (90 = only a Curry; 65 = any real catch-and-shoot threat).
-const REV_OFFBALL_SPOT = Number(envVar('REV_OFFBALL_SPOT') ?? 80);
+const REV_OFFBALL_SPOT = 80;
 // 2026-11-21: the usage that makes a ball-holder for the "three with the ball" rule (J. Williams 0.43).
-const REV_BALL_USE = Number(envVar('REV_BALL_USE') ?? 0.5);
-const REV_PAINT = envVar('REV_PAINT') ?? 'mid';
-const REV_BENCH_3D = envVar('REV_BENCH_3D') !== '0';
-const REV_PM_SPC = Number(envVar('REV_PM_SPC') ?? 80);
-const REV_PM_ENGINE = Number(envVar('REV_PM_ENGINE') ?? 0.45);
+const REV_BALL_USE = 0.5;
+const REV_BENCH_3D = true;
+const REV_PM_SPC = 80;
+const REV_PM_ENGINE = 0.45;
 const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
 // 2026-11-26 (the user's center brief: Kareem 1971-73 escaped the paint-crowd rule on the missing spot-up
 // skill read as 50): with `REV_SPOT_EST=1` a window without the three-based skill (before 1979-80) reads its
@@ -52,13 +51,13 @@ const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition
 // how much a player holds the ball — his ball share (USG% and AST%: Stockton, Magic, Jokic hold it by passing),
 // 0 at 0.15 and full at 0.25 — and, for a big, his own scoring load as well (a post-up starts with a pass too:
 // Shaq, Duncan); graded, the three-ball count is their sum. Off-ball stars stay out.
-const REV_BALL_SRC = envVar('REV_BALL_SRC') ?? 'share';
-const REV_SPOT_EST = envVar('REV_SPOT_EST') !== '0';
+const REV_BALL_SRC = 'share';
+const REV_SPOT_EST = true;
 // 2026-11-27 (the user: LeBron 2011-13, listed PF, read as a post big holding the ball): `REV_BIG_REAL=1` keeps
 // the big's usage path for players who don't create on the perimeter (handling below `REV_BIG_HANDLING`);
 // a point forward is read by his ball share like any wing. 0 = off.
-const REV_BIG_REAL = (envVar('REV_BIG_REAL') ?? '1') === '1';
-const REV_BIG_HANDLING = Number(envVar('REV_BIG_HANDLING') ?? 85);
+const REV_BIG_REAL = true;
+const REV_BIG_HANDLING = 85;
 const s = (p: PlayerSpan, k: Parameters<typeof skill>[1], d = 50) => skill(p, k) ?? (REV_SPOT_EST && k === 'spotUp' ? teamSpacingValue(p) : d);
 
 export function reviewRuleHits(five: PlayerSpan[]): Record<string, number> {
@@ -68,7 +67,7 @@ export function reviewRuleHits(five: PlayerSpan[]): Record<string, number> {
   // Giannis, Wade.
   // 2026-11-21 (REV_PAINT: 1 = as before, 'mid' = a guard / wing with an elite mid-range zone (post 90+:
   // Wade, Westbrook) scores before the paint, 0 = the rule off; the user: Wade beside Shaq won 2006).
-  const paint = REV_PAINT === '0' ? 0 : five.filter((p) => s(p, 'rimPressure', 0) >= 85 && s(p, 'spotUp') < 40 && use(p) >= 0.45 && !(REV_PAINT === 'mid' && !isBig(p) && s(p, 'post', 0) >= 90)).length;
+  const paint = five.filter((p) => s(p, 'rimPressure', 0) >= 85 && s(p, 'spotUp') < 40 && use(p) >= 0.45 && !(!isBig(p) && s(p, 'post', 0) >= 90)).length;
   const offBallStar = (p: PlayerSpan) => REV_STAR && s(p, 'spotUp') >= REV_OFFBALL_SPOT;
   const holds = (p: PlayerSpan) => Math.max(Math.min(1, Math.max(0, (ballShare(p) - 0.15) / 0.1)), isBig(p) && !(REV_BIG_REAL && s(p, 'handling', 0) >= REV_BIG_HANDLING) ? Math.min(1, Math.max(0, (use(p) - 0.4) / 0.2)) : 0);
   const ball = REV_BALL_SRC === 'share'
@@ -110,7 +109,7 @@ export function reviewRuleHits(five: PlayerSpan[]): Record<string, number> {
 }
 
 export function reviewAdjustment(five: PlayerSpan[]): number {
-  if (W === 0 || five.length < 5) return 0;
+  if (five.length < 5) return 0;
   const h = reviewRuleHits(five);
   // 2026-11-25 (`REV_DROP`, comma list, measurement only): leave out the named rules.
   for (const k of REV_DROP) h[k] = 0;
