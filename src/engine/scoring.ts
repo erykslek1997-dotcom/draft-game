@@ -2593,3 +2593,80 @@ export function rankTeams(teams: Team[]): { team: Team; breakdown: ScoreBreakdow
   scored.sort((a, b) => b.breakdown.overallExact - a.breakdown.overallExact);
   return scored.map((entry, index) => ({ ...entry, rank: index + 1 }));
 }
+
+/**
+ * 2026-11-28 (the user: "pasek z odcinkami… pokazuje dlaczego taki wynik"): Offense and Defense split into the
+ * parts the score is really built from, in score points that add up exactly to the shown number. Every
+ * adjustment (floors, style bonuses, penalties, glass, the real-team residual, the knee) is its own signed
+ * part on the final scale; what is left is the blend itself, shared among its inputs by weight × value.
+ */
+export interface ScorePart { key: string; label: string; points: number }
+function shareBase(base: number, inputs: { key: string; label: string; w: number }[]): ScorePart[] {
+  const total = inputs.reduce((s, x) => s + Math.max(0, x.w), 0);
+  return inputs.map((x) => ({ key: x.key, label: x.label, points: total > 0 ? (base * Math.max(0, x.w)) / total : 0 }));
+}
+function finishParts(score: number, base: { key: string; label: string; w: number }[], adj: ScorePart[]): ScorePart[] {
+  const kept = adj.filter((a) => Math.abs(a.points) >= 0.05);
+  const rest = score - kept.reduce((s, a) => s + a.points, 0);
+  return [...shareBase(rest, base), ...kept];
+}
+export function offenseParts(team: Team): ScorePart[] {
+  const c = offenseScoreComponents(team);
+  const k = DEFENSE_SD / OFFENSE_RAW_SD;
+  const rawBlend =
+    c.otal * OFFENSE_OTAL_BLEND_WEIGHT + (c.spacing + c.engineSpacingCover + c.interiorSpacingCover) * OFFENSE_SPACING_BLEND_WEIGHT +
+    c.playmaking * OFFENSE_PLAYMAKING_BLEND_WEIGHT + c.mismatchStructure * OFFENSE_MISMATCH_STRUCTURE_BLEND_WEIGHT +
+    c.rimPressure * OFFENSE_RIM_PRESSURE_BLEND_WEIGHT + c.selfCreation * OFFENSE_SELF_CREATION_BLEND_WEIGHT;
+  const bonus = offensiveCohesion(team).offenseScoreBonus * OFF_COH + superstarEngineBonus(team);
+  const blended = Math.max(0, Math.min(OFFENSE_RAW_TOP, rawBlend + bonus));
+  const weak = weakOffensiveStarterPenalty(team) * OFF_WEAK;
+  const capped = Math.max(0, blended - weak);
+  const raw0 = ELITE_ENGINE_FLOOR_ON ? Math.max(capped, eliteOffensiveEngineFloorContribution(team)) : capped;
+  const starO = Math.max(0, ...primaryStarters(team).map((e) => teamOffensiveTalent(e.player)));
+  const raw1 = raw0 + OFF_FLOOR_W * Math.max(0, 0.9 * starO - raw0);
+  const topO = primaryStarters(team).map((e) => teamOffensiveTalent(e.player)).sort((a, b) => b - a);
+  const pairO = topO[1] >= 88 ? (topO[0] + topO[1]) / 2 : 0;
+  const five = primaryStarters(team).map((e) => e.player);
+  const pair = OFF_PAIR_W * Math.max(0, 0.9 * pairO - raw1);
+  const styles: [string, string, number][] = [
+    ['motion', 'Motion offense', motionOffense(five).points], ['insideOut', 'Inside-out', insideOutOffense(five).points],
+    ['helio', 'One engine, shooters around', helioOffense(five).points], ['pnr', 'Pick-and-roll duo', pnrOffense(five).points],
+    ['showtime', 'Showtime', showtimeOffense(five).points], ['iso', 'Isolation scorer', isoOffense(five).points],
+    ['twoPost', 'Two post players crowd the paint', twoPostOffense(five)],
+  ];
+  const score = offenseScoreBreakdown(team).score;
+  const adj: ScorePart[] = [
+    { key: 'bonus', label: 'Superstar engine', points: k * (blended - Math.max(0, Math.min(OFFENSE_RAW_TOP, rawBlend))) },
+    { key: 'weak', label: 'A weak offensive starter', points: -k * (blended - capped) },
+    { key: 'floor', label: 'Star scorer floor', points: k * (raw1 - capped) },
+    { key: 'pair', label: 'Two elite scorers', points: k * pair },
+    ...styles.map(([key, label, p]) => ({ key, label, points: k * p })),
+    { key: 'glass', label: 'Offensive rebounding', points: teamGlass(team).offensePoints * OFFENSIVE_GLASS_SHARE },
+    { key: 'real', label: 'Real-team results', points: realResidualPoints(allAssignments(team), 'offense') },
+  ];
+  return finishParts(score, [
+    { key: 'otal', label: 'Offensive talent', w: c.otal * OFFENSE_OTAL_BLEND_WEIGHT },
+    { key: 'playmaking', label: 'Playmaking', w: c.playmaking * OFFENSE_PLAYMAKING_BLEND_WEIGHT },
+    { key: 'spacing', label: 'Spacing', w: (c.spacing + c.engineSpacingCover + c.interiorSpacingCover) * OFFENSE_SPACING_BLEND_WEIGHT },
+    { key: 'mismatch', label: 'Pick-and-roll & mismatches', w: c.mismatchStructure * OFFENSE_MISMATCH_STRUCTURE_BLEND_WEIGHT },
+  ], adj);
+}
+export function defenseParts(team: Team): ScorePart[] {
+  const k = DEFENSE_SD / DEFENSE_RAW_SD;
+  const linear = teamDefensiveTalentScore(team);
+  const hunt = DEF_PARTS.hunt ? defensiveHuntability(team).penalty : 0;
+  const coh = DEF_PARTS.cohesion ? defensiveCohesion(team).defenseScoreBonus * DEF_COHESION_SCALE : 0;
+  const style = defenseStyleBonus(primaryStarters(team).map((a) => a.player));
+  const adjusted = linear - hunt + coh + style;
+  const clamped = Math.max(0, Math.min(100, adjusted));
+  const kneed = Math.max(0, Math.min(100, DEF_PARTS.knee ? applyDefenseKnee(adjusted) : adjusted));
+  const score = defenseScore(team);
+  return finishParts(score, [{ key: 'dtal', label: 'Defensive talent', w: 1 }], [
+    { key: 'hunt', label: 'A defender to hunt', points: -k * hunt },
+    { key: 'cohesion', label: 'Elite defensive unit', points: k * coh },
+    { key: 'style', label: 'Defensive scheme', points: k * style },
+    { key: 'knee', label: 'Diminishing returns at the top', points: k * (kneed - clamped) },
+    { key: 'glass', label: 'Defensive rebounding & fouls', points: DEF_PARTS.glass ? teamGlass(team).defensePoints : 0 },
+    { key: 'real', label: 'Real-team results', points: realResidualPoints(allAssignments(team), 'defense') },
+  ]);
+}

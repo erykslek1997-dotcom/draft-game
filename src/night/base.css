@@ -520,3 +520,17 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 /* a name that picks its form by the room it has (FitName): a block at full width, so the room is
    the box and not the text in it */
 .fit-name { display: block; width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* 2026-11-28 (the user: "A bardzo fajne że pokazuje dlaczego taki wynik"): Offense/Defense as a bar split into what
+   the score is built from; penalties hang off the end, hatched red. */
+.profile .seg { position: relative; display: flex; height: 8px; background: var(--rule); }
+.profile .seg i { position: static; display: block; height: 100%; }
+.profile .seg i + i { box-shadow: -2px 0 0 var(--bg); }
+.profile .seg em { position: absolute; top: -3px; bottom: -3px; border: 1.5px solid var(--red); background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--red) 40%, transparent) 3px 6px); }
+.profile tr.parts td { padding: 0 0 10px; border-bottom: 1px solid var(--rule); }
+.profile tr.has-parts td { border-bottom: 0; }
+.seg-leg { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: var(--ink3); }
+.seg-leg span { white-space: nowrap; }
+.seg-leg b { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
+.seg-leg span.neg { color: var(--red); }
+.seg-leg em { font-style: normal; font-family: var(--num); color: var(--ink); }
+.seg-leg span.neg em { color: var(--red); }
