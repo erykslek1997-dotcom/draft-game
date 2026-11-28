@@ -218,6 +218,7 @@ function displayExtraDefenseBonus(span: PlayerSpan): number {
  * display-only release of corroborated real signal the additive cap clips (`displayExtraDefenseBonus`). */
 const DT_PRE_STOCKS = Number(envVar('DT_PRE_STOCKS') ?? 0);
 const DT_PRE_CAP = envVar('DT_PRE_CAP') === '1';
+const DT_PRE_SHRINK = Number(envVar('DT_PRE_SHRINK') ?? 0);
 function firstCountedWindow(span: PlayerSpan): PlayerSpan | undefined {
   return draftPool
     .filter((s) => s.playerName === span.playerName && spanEndYears(s.spanLabel).length && Math.min(...spanEndYears(s.spanLabel)) >= 1974)
@@ -1409,7 +1410,10 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // 2026-11-28 (`DT_PRE_CAP`; the user: Kareem 1970-72 at 97 "za mocny"): a window read from the pre-1974 steals /
   // blocks estimate stays at or under the player's first counted window (Kareem's 1972-74 read 88).
   const firstCounted = DT_PRE_STOCKS && DT_PRE_CAP && eraStocksEstimate(span) ? firstCountedWindow(span) : undefined;
-  const result = firstCounted ? Math.min(result0, computeDefensiveTalent(firstCounted)) : result0;
+  const result1 = firstCounted ? Math.min(result0, computeDefensiveTalent(firstCounted)) : result0;
+  // 2026-11-28 (`DT_PRE_SHRINK`; the user: Frazier ~85, Kareem not 97): a window read from the estimate is an
+  // estimate — it moves that share of the way back to 50.
+  const result = DT_PRE_STOCKS && DT_PRE_SHRINK && eraStocksEstimate(span) ? Math.round(50 + (result1 - 50) * (1 - DT_PRE_SHRINK)) : result1;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
   return result;
 }
