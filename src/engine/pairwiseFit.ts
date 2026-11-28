@@ -354,7 +354,7 @@ const SHORT_ROLL_SHARE = Number(envVar('SR_SHARE') ?? 0.8);
 const SHORT_ROLL_RELIEF = (envVar('SR_RELIEF') ?? '1') === '1';
 /** Team spacing a surrounding player needs to count as a real shooter beside the short roll. */
 const SHORT_ROLL_SHOOTER = 70;
-const SR_CUT = Number(envVar('SR_CUT') ?? 0);
+const SR_CUT = Number(envVar('SR_CUT') ?? 35);
 // With `RIMP_POS` on, the rim attacker is read at his own position: percentile `SR_CUT_PCT`+.
 const SR_CUT_PCT = Number(envVar('SR_CUT_PCT') ?? 85);
 function screenerGravity(player: PlayerSpan, slot: Position): number {
