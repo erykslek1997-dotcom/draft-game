@@ -379,7 +379,8 @@ const FIT_COMPONENT_TIP: Record<keyof FitScoreResult['components'], string> = {
   defensiveRoleCoverage: 'One defensive job was left thin. Aim for both a rim protector and a wing who can take the other team’s best scorer.',
   switchability: 'The lineup struggled to switch. Opponents can pull your slowest big or smallest guard into pick-and-rolls — defenders who guard several positions help.',
   huntResistance: 'Opponents had a clear matchup to target. Every weaker defender you start becomes their go-to — cover him with help or limit his minutes.',
-  defensiveCohesion: 'The defenders didn’t quite add up to a unit. Pair a paint anchor with perimeter stoppers instead of stacking one kind.',
+  // 2026-11-28 (the user: 25/100 with no weak starter): this reads how close the whole rotation is to an elite unit (mean D-TAL 70 -> 90), not a weakness.
+  defensiveCohesion: 'Solid, but not an elite defensive unit. The bonus grows as the whole rotation — bench minutes too — gets closer to all-defense level.',
   rimPressureTeam: 'Too reliant on jump shooting — the lineup lacked an inside finisher. A slasher or a big who scores at the rim and draws fouls would balance it.',
   reboundingBalance: 'Rebounding was a weakness. One real rebounder in the frontcourt would help.',
   sizeCoverage: 'The lineup was undersized for its positions. Bigger bodies at the forward spots help against physical teams.',
