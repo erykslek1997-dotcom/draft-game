@@ -25,7 +25,7 @@ import { computeOffensiveTalent, computeDefensiveTalent } from './talent';
 // the displayed badge shows), not raw `computeTalent` — see that function's own docstring
 // (grades.ts) for why.
 import { effectiveTalent } from './grades';
-import { autoAssignRotation, bestPrimaryAssignment, projectedStarterValue, totalMinutesForPlayer, MAX_MINUTES_PER_PLAYER, GAME_MINUTES } from './rotation';
+import { autoAssignRotation, projectedStarterValue, totalMinutesForPlayer, MAX_MINUTES_PER_PLAYER, GAME_MINUTES } from './rotation';
 import { maxSustainableMinutes } from './durability';
 import { computeOffensivePortability, computeDefensivePortability } from './portability';
 import { computeSpacing } from './spacing';
@@ -54,15 +54,6 @@ import { envVar } from './env';
 // ---------------------------------------------------------------------------
 let aiDraftDebug = false;
 const AI_NEED = 1;
-const AI_BENCH_WASTE = 0;
-function benchFgaWaste(p: PlayerSpan, roster: PlayerSpan[]): number {
-  const starters = Object.values(bestPrimaryAssignment(roster).assignment).filter((x): x is PlayerSpan => !!x);
-  const mySlots = (['PG', 'SG', 'SF', 'PF', 'C'] as const).filter((sl) => { const c = positionCompetence(p, sl); return c === 'natural' || c === 'full'; });
-  if (!mySlots.length) return 0;
-  const t = effectiveTalent(p);
-  const blocked = mySlots.every((sl) => starters.some((st) => st.primaryPosition === sl && effectiveTalent(st) >= t - 3));
-  return blocked ? AI_BENCH_WASTE * p.fga * (1 - 14 / 34) : 0;
-}
 export function setAiDraftDebug(on: boolean): void {
   aiDraftDebug = on;
 }
@@ -1985,21 +1976,14 @@ const AI_BENCH_ROLES = 4;
 // 2026-11-20 (the user: weak reserves at 10+ minutes "do 0%?"): a role is filled only by a player of
 // `AI_BENCH_ROLE_MINTAL`+ TAL; none left, the planner takes the pick (0 = no floor).
 const AI_LEGEND_ROUNDS = 1;
-const AI_LEGEND_MARGIN = 0;
 const AI_STAR_GAP = { gap: 0, tal: 88, rounds: 4 };
 const AI_OLD = { points: 0, starTal: 85 };
 const AI_NO_WEAK = 62;
 const AI_BENCH_ROLE_MINTAL = 60;
 const AI_BENCH_ROLE_D = 70;
-const AI_BENCH_SCORER = false;
-const AI_BENCH_GREEDY = 0;
 const AI_BENCH_RESERVE = 6;
-const AI_BENCH_SHORTLIST = 40;
-const AI_STAR_SWAP = 0;
-const AI_BIG_BENCH = false;
 const AI_GLUE_SLACK = 5;
 const AI_NEED_FLOOR = 0;
-const AI_LAST_BEST = 0;
 export const AI_PLAN = {
   // 2026-11-19 (the user: "zrób żeby wszystko dobrze było w grze"): on everywhere, not only in the
   // worker — auto-finish and the page's fallback pick drafted unplanned (a weaker AI). AI_PLAN=0 turns it off.
@@ -2812,7 +2796,7 @@ function pickForAiSized(
       // 2026-11-19 (the user: "dlaczego łapie to backup centra na 12 minut"): the malus is for a cheap
       // defensive star drafted early to start; a backup centre behind a starter owes no points
       // (`AI_BIG_BENCH=1`: off for a C when a C already starts).
-      lowUsageBigMalus: AI_BIG_BENCH && needs.starterPlayers.some((s) => s.primaryPosition === 'C') ? 0 : -lowUsageBigMalus(p),
+      lowUsageBigMalus: -lowUsageBigMalus(p),
       eliteLowUsageDraftMalus: -eliteLowUsageDraftMalus(p),
       highVolumeNonElitePenalty: -highVolumeNonElitePenalty(p),
       elitePerimeterEngineBonus: elitePerimeterEngineBonus(p),
@@ -2840,7 +2824,7 @@ function pickForAiSized(
       // in the bench rounds a candidate whose every real position already has a starter at least as
       // good will play a backup's minutes — his shots cost what they'd buy elsewhere (`AI_BENCH_WASTE`
       // per FGA). A cheap backup (Ben Wallace behind Duncan) costs little.
-      benchFgaWaste: inBenchRound && AI_BENCH_WASTE ? -benchFgaWaste(p, roster) : 0,
+      benchFgaWaste: 0,
     };
     const value =
       talentTerm - fgaCost + Object.values(adjustments).reduce((s, v) => s + v, 0);
@@ -3054,8 +3038,7 @@ function pickForAiSized(
       const bigNoSpace = (p: PlayerSpan) => (p.primaryPosition === 'PF' || p.primaryPosition === 'C') && teamSpacingValue(p) < 30;
       const big = (p: PlayerSpan) => (p.primaryPosition === 'PF' || p.primaryPosition === 'C') && computeDefensiveTalent(p) >= AI_BENCH_ROLE_D && !(bigNoSpace(p) && bench.some(bigNoSpace));
       // `AI_BENCH_SCORER`: a fourth job, a reserve who scores (O-TAL 65+) — the Microwave of the unit.
-      const scorer = (p: PlayerSpan) => computeOffensiveTalent(p) >= 65;
-      const roles = [guard, wing, big, ...(AI_BENCH_SCORER ? [scorer] : [])].filter((r) => !bench.some(r));
+      const roles = [guard, wing, big].filter((r) => !bench.some(r));
       const room = capLimit - spent - (slots - 1) * AI_BENCH_RESERVE;
       const taken = new Set(roster.map((r) => normalizePlayerName(r.playerName)));
       for (const role of roles) {
@@ -3065,19 +3048,6 @@ function pickForAiSized(
           .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
         if (pick) return pick;
       }
-    }
-    if (AI_BENCH_GREEDY > 0 && slots <= AI_BENCH_GREEDY && roster.length >= 5) {
-      // Room for the picks after this one at a real backup's price (`AI_BENCH_RESERVE` shots each), not
-      // the 3-shot minimum: taking it all now left Danny Young (43) and Theo Ratliff (53) 25-29 minutes.
-      const room = capLimit - spent - (slots - 1) * AI_BENCH_RESERVE;
-      const taken = new Set(roster.map((r) => normalizePlayerName(r.playerName)));
-      const fits = available.filter((p) => !taken.has(normalizePlayerName(p.playerName)) && p.fga <= room && effectiveTalent(p) < STRUCTURE_STAR_TAL
-        && (!structureHoles || (canStillComplete([...roster, p], rosterSize, capLimit - spent - p.fga) && keepsRoles(roster, p))));
-      const byTal = [...fits].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
-      const shortlist = [...new Set([...byTal.slice(0, AI_BENCH_SHORTLIST), ...byTal.filter((p) => p.fga <= 4).slice(0, 10)])];
-      let top: { p: PlayerSpan; v: number } | null = null;
-      for (const p of shortlist) { const v = teamScorer([...roster, p]); if (!top || v > top.v) top = { p, v }; }
-      if (top) return top.p;
     }
     // 2026-11-05, the user ("KD czy Nash z ławki nieakceptowalne"): in the structured test a player's
     // window goes where his roster has room — a window whose own position is still open, within
@@ -3122,8 +3092,7 @@ function pickForAiSized(
       // 2026-11-19 (the user: Barkley prime, Grant Hill, Bobby Jones never drafted — every team had a
       // four by round three): a player clearly better than the starter at his spot (`AI_STAR_SWAP` TAL+)
       // takes the job; the starter becomes his backup, so the star still starts.
-      if (starter && AI_STAR_SWAP > 0 && effectiveTalent(p) >= effectiveTalent(starter) + AI_STAR_SWAP) return true;
-      return !starter || (effectiveTalent(p) <= effectiveTalent(starter) && effectiveTalent(p) < STRUCTURE_STAR_TAL);
+            return !starter || (effectiveTalent(p) <= effectiveTalent(starter) && effectiveTalent(p) < STRUCTURE_STAR_TAL);
     });
     const board = unlocked.length > 0 ? unlocked : fullBoard;
     // 2026-11-05, the user ("Czy AI nie mogą sobie z góry zaplanować salary glue? Jest więcej niż 16
@@ -3153,15 +3122,6 @@ function pickForAiSized(
       // last pick for an undrafted player in the cap gained 1.6 Overall a team — Aşık 42 for DeAndre
       // Jordan 77 with 6 shots left): among the players who leave the fewest breaks and fit the cap,
       // the one the team score rates highest, not the best talent of the cheapest.
-      if (best && AI_LAST_BEST > 0 && teamScorer) {
-        const fits = fullBoard
-          .filter((p) => p.fga <= capLimit - spent && readStructure([...roster, p]).problems.length === best!.breaks)
-          .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))
-          .slice(0, AI_LAST_BEST);
-        let top = { p: best.p, v: teamScorer([...roster, best.p]) };
-        for (const p of fits) { const v = teamScorer([...roster, p]); if (v > top.v + 1e-6) top = { p, v }; }
-        return top.p;
-      }
       if (best) return best.p;
     }
     const full = () => planPick(roster, board, capLimit - spent, slots, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed);
@@ -3200,7 +3160,7 @@ function pickForAiSized(
     // the plan prefers stars that fit it, and the legend would fall past every team (0 = off).
     if (planned && roster.length < AI_LEGEND_ROUNDS) {
       const legend = board
-        .filter((p) => GREATEST_PEAK_TIER_BY_NAME.has(normalizePlayerName(p.playerName)) && effectiveTalent(p) >= effectiveTalent(planned!.pick) - AI_LEGEND_MARGIN && p.fga <= capLimit - spent)
+        .filter((p) => GREATEST_PEAK_TIER_BY_NAME.has(normalizePlayerName(p.playerName)) && effectiveTalent(p) >= effectiveTalent(planned!.pick) && p.fga <= capLimit - spent)
         .sort((a, b) => effectiveTalent(b) - effectiveTalent(a) || greatestPeakTierBonus(b) - greatestPeakTierBonus(a))[0];
       if (legend && legend.id !== planned.pick.id && (!structureHoles || keepsRoles(roster, legend))) planned = { ...planned, pick: legend };
     }

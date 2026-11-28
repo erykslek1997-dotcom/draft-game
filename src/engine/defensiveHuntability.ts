@@ -2,7 +2,7 @@ import { RIM_PROTECTOR_ROLES, type Position, type PlayerSpan, type DefensiveRole
 import { isRimProtector } from './skills';
 import { eraBlocksPerGame } from './era';
 import { draftPool } from '../data/draftPool';
-import { computeDefensiveTalent, hasEraOverrideDefenseFloor } from './defensiveTalent';
+import { computeDefensiveTalent, isEstimatedAnchor } from './defensiveTalent';
 import { effectiveTalent } from './grades';
 import { athleticismScoreForSpan } from './athleticismLookup';
 import { allAssignments, primaryStarters, GAME_MINUTES } from './rotation';
@@ -37,7 +37,7 @@ const starterCaliberByPosition: Record<Position, PlayerSpan[]> = Object.fromEntr
       (p) =>
         p.primaryPosition === pos &&
         effectiveTalent(p) >= STARTER_TAL_FLOOR &&
-        !hasEraOverrideDefenseFloor(p.playerName),
+        !isEstimatedAnchor(p),
     ),
   ]),
 ) as Record<Position, PlayerSpan[]>;

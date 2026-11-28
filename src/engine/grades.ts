@@ -1312,7 +1312,6 @@ const smoothedDisplayCache = new Map<string, number>();
  * (docs/tal-gates-2026-11-25.md). Judges unchanged without them.
  */
 const LIFT_FOLLOWS_OD = true;
-const LIFT_SPLIT = false;
 
 /**
  * How a named adjustment on this window's displayed TAL splits into O-TAL and D-TAL: by where
@@ -1328,9 +1327,6 @@ function namedShiftForSpan(span: PlayerSpan): { offense: number; defense: number
   // O-TAL / D-TAL with it; a tabled player's engine number is read on the label scale first, so the
   // scale change itself is no lift. Cuts by the table leave O / D alone (the user wants Kevin
   // Johnson's offense higher, not lower); named ceilings and peak targets keep both directions.
-  const o = Math.max(1, (ctx.otalUncapped ?? ctx.otal) - 50);
-  const d = Math.max(1, ctx.dtal - 50);
-  const share = o / (o + d);
   // A lifted card moves O / D only as far as their blend (60 / 40, as TAL weighs them) still falls
   // short of the card's number — Vin Baker's O 69 already read above his lifted 61 — and both by the
   // same points.
@@ -1345,7 +1341,6 @@ function namedShiftForSpan(span: PlayerSpan): { offense: number; defense: number
   const move = Math.min(short, shown - engine);
   // 2026-11-22 (LIFT_SPLIT=1, the user: Bowen's offense D+ vs OG's C- "too small a gap"): the lift goes to the
   // side that earned it, by the O / D share above, keeping the 60 / 40 blend's total.
-  if (LIFT_SPLIT) { const k = move / (0.6 * share + 0.4 * (1 - share)); return { offense: k * share, defense: k * (1 - share) }; }
   return { offense: move, defense: move };
 }
 registerNamedShift(namedShiftForSpan);

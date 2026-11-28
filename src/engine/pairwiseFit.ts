@@ -5,8 +5,6 @@ import { isPlusShooter } from './shooting';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import { rimPressureForFit } from './rimPressure';
 import { teamSpacingValue } from './midrangeGravity';
-import { eraBaseline } from './era';
-import { boxRatesForSpan } from './boxRatesLookup';
 import { skill } from './skills';
 
 /**
@@ -377,21 +375,8 @@ export function mismatchStructureScore(
   const top = Math.max(...ratings);
   const leads = ratings.map((r, i) => (i === ratings.indexOf(top) || (PNR_BEST_LEAD > 0 && r >= top * (1 - PNR_BEST_LEAD)) ? i : -1)).filter((i) => i >= 0);
   const pnr = Math.max(...leads.map((leadIndex) => mismatchForLead(starters, slots, ratings, leadIndex)));
-  // 2026-11-22 (PNR_POST, 0 = off; the user, Wade + Duncan: "co jest złego w tym duecie"): a team can
-  // run its half-court through a post hub instead of a pick-and-roll — a big with a real post game,
-  // shooters around him — and the better of the two structures counts.
-  if (PNR_POST <= 0) return pnr;
-  const spacing = starters.map(teamSpacingValue);
-  const post = Math.max(0, ...starters.map((p, i) => {
-    if (slots[i] !== 'PF' && slots[i] !== 'C') return 0;
-    const postSkill = skill(p, 'post') ?? 0;
-    if (postSkill < 75) return 0;
-    const around = spacing.filter((_, j) => j !== i);
-    return (postSkill * (1 - SURROUNDING_SPACING_WEIGHT) + (around.reduce((a, b) => a + b, 0) / around.length) * SURROUNDING_SPACING_WEIGHT) * PNR_POST;
-  }));
-  return Math.max(pnr, Math.round(Math.min(100, post)));
+  return pnr;
 }
-const PNR_POST = 0;
 
 function mismatchForLead(starters: PlayerSpan[], slots: Position[], ratings: number[], leadIndex: number): number {
   const hasBig = slots.some((slot, index) => index !== leadIndex && (slot === 'PF' || slot === 'C'));
@@ -429,21 +414,6 @@ function mismatchForLead(starters: PlayerSpan[], slots: Position[], ratings: num
   // pairing is only as dangerous as the man running it — scaled by the lead's own rating.
   const initiatorQuality = INITIATOR_QUALITY_FLOOR + (1 - INITIATOR_QUALITY_FLOOR) * Math.min(1, ratings[leadIndex] / INITIATOR_QUALITY_FULL);
   const leadShooting = LEAD_SHOOTING_FLOOR + (1 - LEAD_SHOOTING_FLOOR) * Math.min(1, spacing[leadIndex] / LEAD_SHOOTING_FULL);
-  return Math.round(Math.min(100, structure) * initiatorQuality * leadShooting * leadEfficiency(starters[leadIndex]));
+  return Math.round(Math.min(100, structure) * initiatorQuality * leadShooting);
 }
 
-/**
- * 2026-11-06, the user ("powinno oceniać czy główny playmaker jest efficient"): the lead's true
- * shooting against his era's league, and his assists to turnovers (where turnovers are recorded,
- * 1977-78 on). One point of TS over the league or 0.5 of AST/TOV over 2.0 counts the same; ±6 such
- * points is the full swing of `LEAD_EFFICIENCY` either way. `LEAD_EFF` overrides it (measurement).
- */
-const LEAD_EFFICIENCY = 0;
-function leadEfficiency(lead: PlayerSpan): number {
-  if (LEAD_EFFICIENCY === 0) return 1;
-  const relTs = (lead.box.tsPct - eraBaseline(lead.spanLabel).avgTs) * 100;
-  const tov = boxRatesForSpan(lead)?.tovPerGame ?? null;
-  const astTov = tov && tov > 0 ? (lead.box.apg / tov - 2) * 2 : 0;
-  const points = relTs + astTov;
-  return 1 + LEAD_EFFICIENCY * Math.max(-1, Math.min(1, points / 6));
-}
