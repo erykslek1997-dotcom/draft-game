@@ -44,6 +44,17 @@ function nearestEstimate(span: PlayerSpan): [number, number] | null {
   return [e[0], e[1]];
 }
 
+/** 2026-11-28 (`DT_PRE_STOCKS`; the user: Russell and Wilt read 64 / 66 without their named floors): the
+ * estimate in the era's own per-game numbers, for a window with no recorded steals or blocks — what
+ * D-TAL reads instead of the zeros. null when the window has its own counts. */
+export function eraStocksEstimate(span: PlayerSpan): { spg: number; bpg: number } | null {
+  const ys = years(span);
+  if (!ys.length || Math.min(...ys) >= FIRST_FULL || (span.box.spg > 0 && span.box.bpg > 0)) return null;
+  const e = nearestEstimate(span);
+  if (!e) return null;
+  return { spg: span.box.spg > 0 ? span.box.spg : e[0], bpg: span.box.bpg > 0 ? span.box.bpg : e[1] };
+}
+
 /** Steals and blocks a game in today's terms, as the game reads them. */
 export function gameStocks(span: PlayerSpan): { spg: number; bpg: number } {
   let c = cache.get(span);

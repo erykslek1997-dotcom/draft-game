@@ -1,6 +1,7 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { envVar } from './env';
+import { eraStocksEstimate } from './preStocks';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
 import { athleticismScoreForSpan } from './athleticismLookup';
@@ -215,7 +216,10 @@ function displayExtraDefenseBonus(span: PlayerSpan): number {
 /** The raw defensive value D-TAL's ladder reads: the shared box-score defensive impact, with
  * rebounding's tail trimmed, corrected by real DARKO plus-minus in both directions, plus a
  * display-only release of corroborated real signal the additive cap clips (`displayExtraDefenseBonus`). */
-function displayDefenseRaw(span: PlayerSpan): number {
+const DT_PRE_STOCKS = Number(envVar('DT_PRE_STOCKS') ?? 0);
+function displayDefenseRaw(span0: PlayerSpan): number {
+  const est = DT_PRE_STOCKS ? eraStocksEstimate(span0) : null;
+  const span = est ? { ...span0, box: { ...span0.box, spg: span0.box.spg + DT_PRE_STOCKS * (est.spg - span0.box.spg), bpg: span0.box.bpg + DT_PRE_STOCKS * (est.bpg - span0.box.bpg) } } : span0;
   return (
     computeDefensiveImpact(span) +
     darkoDefenseBonus(span) +
