@@ -480,11 +480,15 @@ const DOMINANT_RIM = { from: 70, full: 95, share: 0.4 };
  * collapse the defense the way a big's rolls do. Bigs keep their own scale (rolls, lobs, put-backs).
  */
 export const RIMP_POS = Number(envVar('RIMP_POS') ?? 0);
+// `RIMP_GROUP` = 1 (the user: "podział na wysokich i niskich"): two groups, bigs (PF/C) and smalls (PG/SG/SF), instead of five positions.
+const RIMP_GROUP = envVar('RIMP_GROUP') === '1';
+const isBigPos = (p: PlayerSpan) => p.primaryPosition === 'C' || p.primaryPosition === 'PF';
+function rimGroup(p: PlayerSpan): string { return RIMP_GROUP ? (isBigPos(p) ? 'big' : 'small') : p.primaryPosition; }
 let rimByPos: Record<string, number[]> | null = null;
 function rimDistribution(): Record<string, number[]> {
   if (rimByPos) return rimByPos;
   const by: Record<string, number[]> = {};
-  for (const p of draftPool) (by[p.primaryPosition] ??= []).push(rimPressureForFit(p));
+  for (const p of draftPool) (by[rimGroup(p)] ??= []).push(rimPressureForFit(p));
   for (const v of Object.values(by)) v.sort((a, b) => a - b);
   rimByPos = by;
   return by;
@@ -493,7 +497,7 @@ const pctMemo = new Map<string, number>();
 export function rimPressurePercentile(span: PlayerSpan): number {
   const hit = pctMemo.get(span.id);
   if (hit !== undefined) return hit;
-  const v = rimDistribution()[span.primaryPosition] ?? [];
+  const v = rimDistribution()[rimGroup(span)] ?? [];
   const x = rimPressureForFit(span);
   let lo = 0, hi = v.length;
   while (lo < hi) { const m = (lo + hi) >> 1; if (v[m] < x) lo = m + 1; else hi = m; }
@@ -504,7 +508,7 @@ export function rimPressurePercentile(span: PlayerSpan): number {
 function rimForTeam(span: PlayerSpan): number {
   const own = rimPressureForFit(span);
   if (RIMP_POS <= 0 || span.primaryPosition === 'C' || span.primaryPosition === 'PF') return own;
-  const big = rimDistribution().C ?? [];
+  const big = rimDistribution()[RIMP_GROUP ? 'big' : 'C'] ?? [];
   if (!big.length) return own;
   const equiv = big[Math.min(big.length - 1, Math.floor((rimPressurePercentile(span) / 100) * (big.length - 1)))];
   return own + RIMP_POS * Math.max(0, equiv - own);
