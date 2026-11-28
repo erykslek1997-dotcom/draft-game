@@ -1,5 +1,4 @@
 import type { DefensiveRole, PlayerSpan, Position } from '../data/schema';
-import { skill } from './skills';
 import { eraBaseline, eraBlocksPerGame, LEAGUE_PACE_BASELINE, reboundAvailabilityFactor, stealRateEraResidual } from './era';
 
 /**
@@ -155,14 +154,8 @@ export function defensiveBoxParts(span: PlayerSpan): {
  * instead of its tag — 0.5 rim protection + 0.3 point of attack + 0.2 help, set to the tag term's own
  * mean (3.59) and spread (3.45) over those windows, floored at 0. `DEF_ROLE_SKILL=1` on.
  */
-const DEF_ROLE_SKILL = false;
-const SKILL_ROLE = { mean: 3.591, sd: 3.45, compMean: 0.501, compSd: 0.18 };
-function skillRoleWeight(span: PlayerSpan): number | null {
-  if (!DEF_ROLE_SKILL) return null;
-  const rp = skill(span, 'rimProtect'), poa = skill(span, 'pointOfAttack'), help = skill(span, 'help');
-  if (rp === null || poa === null || help === null) return null;
-  const comp = (0.5 * rp + 0.3 * poa + 0.2 * help) / 100;
-  return Math.max(0, SKILL_ROLE.mean + ((comp - SKILL_ROLE.compMean) * SKILL_ROLE.sd) / SKILL_ROLE.compSd);
+function skillRoleWeight(_span: PlayerSpan): number | null {
+  return null;
 }
 
 export function computeDefensiveImpact(span: PlayerSpan): number {

@@ -1012,7 +1012,6 @@ function poissonAtLeast(mean: number, n: number): number {
  * the first shot is the head start). */
 const BREAK_AFTER_STEAL = 0.62;
 const BREAK_AFTER_REBOUND = 0.38;
-const BREAK_RIM_BONUS = 0;
 const BREAK_THREE_RATE = 0.12;
 const BREAK_FOUL = 1.3;
 /** After an offensive rebound: a putback at the rim, or the ball back out on a 14-second clock —
@@ -1057,7 +1056,7 @@ interface Clash {
 function buildClash(off: CourtPlayer[], defCourt: CourtPlayer[]): Clash {
   const defSpans = defCourt.map((c) => c.player.span);
   const fdRaw = fiveDefense(defSpans);
-  const fd = DEF_OVERLAP && fdRaw.perimeter > OVERLAP_REF.perimeter ? { ...fdRaw, perimeter: OVERLAP_REF.perimeter + (fdRaw.perimeter - OVERLAP_REF.perimeter) * rimOverlap(fdRaw.rim) } : fdRaw;
+  const fd = fdRaw;
   const guard = assignMatchups(off.map((c) => c.player.span), off.map((c) => c.usage), defSpans);
   const offOreb = off.reduce((s, c) => s + defenderProfile(c.player.span).oreb36, 0);
   const switchZ = Math.max(-2.5, Math.min(2.5, (fiveSwitchability(defSpans, STARTER_SLOTS) - REF_SWITCH.mean) / REF_SWITCH.sd));
@@ -1110,10 +1109,7 @@ const ROLE_WEIGHT = {
  * ~0.7-1 point worse than the sim said): drives a good on-ball defender stops, a rim protector behind
  * him would mostly have stopped too. The five's perimeter pressure above the median shrinks with its rim
  * protection above the median. `SIM_DEF_OVERLAP` 0 = off. */
-const DEF_OVERLAP = 0;
 /** Medians of a random five's `fiveDefense` rim and perimeter (2000 fives from the pool). */
-const OVERLAP_REF = { rim: -0.15, perimeter: -1.16 };
-const rimOverlap = (rim: number) => 1 / (1 + DEF_OVERLAP * Math.max(0, rim - OVERLAP_REF.rim));
 const DEF_SECOND = 1;
 function roleWeightedDefAnchor(defSpans: PlayerSpan[], fd: FiveDefense): number {
   if (defSpans.length === 0) return 0;
@@ -1209,7 +1205,7 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
     const foul = c.foul * m.foul * DEFENSE_TUNING.shootingFoul * BREAK_FOUL;
     const foulP = r3 * foul + (1 - r3) * foul * Math.max(0.5, 1 + RIM_TUNING.foul * cl.rimZ);
     const p3 = c.threePct * half(m.three) * t;
-    const p2 = Math.min(0.85, c.rimPct + BREAK_RIM_BONUS) * half(m.rim) * t;
+    const p2 = Math.min(0.85, c.rimPct) * half(m.rim) * t;
     const field = r3 * 3 * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * BREAK_FOUL * ft) / 2);
     breakValue += w * ((1 - foulP) * field + foulP * (r3 * 3 + (1 - r3) * 2) * ft);
     breakMiss += w * (1 - foulP) * (r3 * (1 - p3) + (1 - r3) * (1 - p2));
@@ -1860,7 +1856,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
       const base = three
         ? (shot.threePct + (next === 'reset' ? RESET_THREE_PCT : 0)) * defended(mods.three)
         : atRim
-          ? Math.min(0.85, shot.rimPct + (fresh ? BREAK_RIM_BONUS : next === 'putback' ? PUTBACK_BONUS : 0)) * defended(mods.rim)
+          ? Math.min(0.85, shot.rimPct + (!fresh && next === 'putback' ? PUTBACK_BONUS : 0)) * defended(mods.rim)
           : shot.midPct * defended(mods.mid);
       // Set up by a pass or his own; his percentages above are the average of the two.
       // His real share holds his late-clock shots too, which are never set up: the others make up for it.

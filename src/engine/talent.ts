@@ -2051,12 +2051,10 @@ function namedTalPenalty(span: PlayerSpan): number {
  */
 const BIG_REB_W = 0.6;
 const BIG_REB_REF = 7.7;
-const BIG_BLK_W = 0;
-const BIG_BLK_REF = 1.05;
 function bigBoxAdjustment(span: PlayerSpan): number {
-  if ((!BIG_REB_W && !BIG_BLK_W) || (span.primaryPosition !== 'C' && span.primaryPosition !== 'PF')) return 0;
+  if (!BIG_REB_W || (span.primaryPosition !== 'C' && span.primaryPosition !== 'PF')) return 0;
   if (Math.min(...spanEndYears(span.spanLabel)) < 1980) return 0;
-  return -(BIG_REB_W * (span.box.rpg - BIG_REB_REF) + BIG_BLK_W * (span.box.bpg - BIG_BLK_REF));
+  return -(BIG_REB_W * (span.box.rpg - BIG_REB_REF));
 }
 /** 2026-11-25 overnight (the user: "wszystkie bramki jakie mamy"): measurement knob, a comma list of
  * TAL pipeline steps to switch off — usage, bridge, ceiling, named, reduced, credit, lowusage,

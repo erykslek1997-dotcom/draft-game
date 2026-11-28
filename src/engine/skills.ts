@@ -176,7 +176,6 @@ import { estimatedMinutesPerGame } from './minutesPerGame';
 import { spanEndYears } from './era';
 import { realSpan } from './realAdvancedLookup';
 import { HIGH_USAGE_ARCHETYPE_WEIGHT } from '../data/schema';
-const SKILL_USAGE = false;
 const SHOT_CREATOR_MEAN_DEMAND = 0.571;
 /**
  * 2026-11-26 (the user's center brief: Kareem 1971-73 read as a low-usage screening big — no USG% before
@@ -203,11 +202,11 @@ export function dataUsageDemand(span: PlayerSpan): number | null {
   return Math.min(1.3, Math.max(0, (usg - 0.14) / 0.2)) * (0.5 + 0.5 * self);
 }
 export function usageWeight(span: PlayerSpan): number {
-  const d = SKILL_USAGE ? dataUsageDemand(span) : null;
+  const d = null;
   return d !== null ? Math.min(1.5, d / SHOT_CREATOR_MEAN_DEMAND) : HIGH_USAGE_ARCHETYPE_WEIGHT[span.offensiveArchetype] ?? 0;
 }
 /** A bench scorer who goes and gets his own shot: the selfCreation skill (level ≥ 0.85), else the label. */
 export function isSelfCreatorFull(span: PlayerSpan): boolean {
-  const lvl = SKILL_USAGE ? selfCreatorLevel(span) : null;
+  const lvl = null;
   return lvl !== null ? lvl >= 0.85 : (HIGH_USAGE_ARCHETYPE_WEIGHT[span.offensiveArchetype] ?? 0) >= 1;
 }

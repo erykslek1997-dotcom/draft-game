@@ -21,7 +21,7 @@ import {
   MARGIN_PER_CONTENDING_TEAM,
   type CheapestLookup,
 } from './positions';
-import { pickForAi, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, seedPlanMemory, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
+import { pickForAi, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
 import { scoreTeam } from './scoring';
 import { autoAssignRotation } from './rotation';
 import { mulberry32, mixSeed, randomSeed } from './rng';
@@ -46,11 +46,8 @@ if (STRUCTURED_AI) setAiStructureHoles((roster) => readStructure(roster).problem
  * unset, the flat hole cost. */
 function structureCost(roster: PlayerSpan[]): number {
   const s = readStructure(roster);
-  const holes = s.problems.filter((p) => !p.startsWith('glue')).length;
   const bench = benchPriorityCost(s.backups) + starterFloorCost(s.starters);
-  if (STRUCTURE_GLUE_COST_PER_FGA <= 0) return STRUCTURE_PROBLEM_COST * s.problems.length + bench;
-  const over = s.glue.reduce((sum, p) => sum + Math.max(0, p.fga - STRUCTURE.glueFga), 0);
-  return STRUCTURE_PROBLEM_COST * holes + STRUCTURE_GLUE_COST_PER_FGA * over + bench;
+  return STRUCTURE_PROBLEM_COST * s.problems.length + bench;
 }
 /**
  * 2026-11-05, the user ("z ławki najważniejszy Guard, później SF/PF i na końcu C"): the AI's shots on
@@ -104,7 +101,6 @@ function structuredTeamValue(roster: PlayerSpan[]): number {
   const spacingShort = FLOORS.spacing > 0 ? Math.max(0, FLOORS.spacing - scored.spacingScore) : 0;
   return scored.overallExact - structureCost(roster) - FLOORS.perSpacing * spacingShort;
 }
-const STRUCTURE_GLUE_COST_PER_FGA = 0;
 const STRUCTURE_PROBLEM_COST = 6;
 const teamScoreMemo = new Map<string, number>();
 setAiTeamScorer((roster) => {
@@ -130,7 +126,7 @@ setAiClassicTeamScorer((roster) => {
   return value;
 });
 import type { DraftHistoryEntry, Team } from './types';
-import { readStructure, structuredRotation, STRUCTURE } from './structuredRoster';
+import { readStructure, structuredRotation } from './structuredRoster';
 import { STRUCTURED_AI } from './structuredMode';
 import { buildJointPlan } from './jointPlan';
 
@@ -755,24 +751,10 @@ function planClaimsFor(seed: number): Map<string, string> {
  * once, at the first CPU pick, from a simulated draft: every CPU team's planned players, its plan
  * memory seeded from them.
  */
-const JOINT_ON = false;
 function jointClaims(state: DraftState): Map<string, string> {
   const claims = planClaimsFor(state.seed);
-  if (!JOINT_ON || claims.has(JOINT_BUILT)) return claims;
-  const order: number[] = [];
-  for (let k = state.history.length; k < ROUNDS * TEAM_COUNT; k++) order.push(snakeOrderIndex(Math.floor(k / TEAM_COUNT), k % TEAM_COUNT));
-  const joint = buildJointPlan(state.teams, order, availablePlayers(state), draftCapLimit(state));
-  for (const team of state.teams) {
-    const names = joint.plans.get(team.id);
-    if (!names) continue;
-    for (const name of names) claims.set(name, team.id);
-    seedPlanMemory(mixSeed(state.seed, 0x7b00 + team.draftSlot), team.id, names);
-  }
-  claims.set(JOINT_BUILT, `${joint.ms}ms, ${joint.failures.size} plans failing a gate`);
-  lastJointPlan = joint;
   return claims;
 }
-const JOINT_BUILT = '__joint_plan_built__';
 /** The last joint plan built (for the test scripts' report). */
 export let lastJointPlan: ReturnType<typeof buildJointPlan> | null = null;
 
