@@ -30,7 +30,7 @@ import { rimPressureForFit, rimPressureTeam } from './rimPressure';
 import { teamSpacingValue } from './midrangeGravity';
 import { secondaryDefensiveRoleStrength } from '../data/defensiveRoleProfiles';
 // Boolean predicate only (is this player a hard whole-career era override).
-import { hasEraOverrideDefenseFloor } from './defensiveTalent';
+import { isEstimatedAnchor } from './defensiveTalent';
 import { registerNeighbourWindows } from './neighbourWindows';
 import { interiorStrength, spacingScore } from './scoring';
 import { eraBaseline, LEAGUE_PACE_BASELINE } from './era';
@@ -484,12 +484,12 @@ function defensiveRoleEvidence(profile: ShadowRoleProfile, roles: DefensiveRole[
     // structurally broken (no steals or blocks on record), so the 80 floor — meant as "credible,
     // not elite" — becomes a hard ceiling on a Russell/Wilt-tier rim layer. When the incumbent
     // role is a rim/wing job AND the player carries a whole-career era override
-    // (`hasEraOverrideDefenseFloor`), raise the floor to 92: still short of the box-verified
+    // (`isEstimatedAnchor`), raise the floor to 92: still short of the box-verified
     // elite scores, but no longer capping a confirmed all-time anchor at "credible".
     const player = playerById(profile.playerId);
     const eraFloor =
       player &&
-      hasEraOverrideDefenseFloor(player.playerName) &&
+      isEstimatedAnchor(player) &&
       (profile.incumbentDefensiveRole === 'Anchor Big' ||
         profile.incumbentDefensiveRole === 'Mobile Big' ||
         profile.incumbentDefensiveRole === 'Wing Stopper')

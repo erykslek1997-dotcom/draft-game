@@ -1,7 +1,7 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
-import { envVar } from './env';
 import { eraStocksEstimate } from './preStocks';
+import { envVar } from './env';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
 import { athleticismScoreForSpan } from './athleticismLookup';
@@ -216,16 +216,14 @@ function displayExtraDefenseBonus(span: PlayerSpan): number {
 /** The raw defensive value D-TAL's ladder reads: the shared box-score defensive impact, with
  * rebounding's tail trimmed, corrected by real DARKO plus-minus in both directions, plus a
  * display-only release of corroborated real signal the additive cap clips (`displayExtraDefenseBonus`). */
-const DT_PRE_STOCKS = Number(envVar('DT_PRE_STOCKS') ?? 0);
-const DT_PRE_CAP = envVar('DT_PRE_CAP') === '1';
-const DT_PRE_SHRINK = Number(envVar('DT_PRE_SHRINK') ?? 0);
-function firstCountedWindow(span: PlayerSpan): PlayerSpan | undefined {
-  return draftPool
-    .filter((s) => s.playerName === span.playerName && spanEndYears(s.spanLabel).length && Math.min(...spanEndYears(s.spanLabel)) >= 1974)
-    .sort((a, b) => a.spanLabel.localeCompare(b.spanLabel))[0];
-}
+// 2026-11-28 (the user: Russell / Wilt / Kareem / Frazier): before 1973-74 no steals or blocks were counted; D-TAL
+// reads `preStocks.ts`'s estimate instead of the zeros (it replaced the named floors for Russell and Wilt), and a
+// window read from it moves `DT_PRE_SHRINK` of the way back to 50 — an estimate, not a count (Kareem 1969-71 88,
+// Frazier 1968-70 85). Judges held (series 0.5630 -> 0.5633).
+const DT_PRE_STOCKS = 1;
+const DT_PRE_SHRINK = 0.25;
 function displayDefenseRaw(span0: PlayerSpan): number {
-  const est = DT_PRE_STOCKS ? eraStocksEstimate(span0) : null;
+  const est = eraStocksEstimate(span0);
   const span = est ? { ...span0, box: { ...span0.box, spg: span0.box.spg + DT_PRE_STOCKS * (est.spg - span0.box.spg), bpg: span0.box.bpg + DT_PRE_STOCKS * (est.bpg - span0.box.bpg) } } : span0;
   return (
     computeDefensiveImpact(span) +
@@ -306,50 +304,14 @@ const NAMED_DTAL_FLOOR: ReadonlyMap<string, number> = new Map(
   ]),
 );
 
-/**
- * 2026-09-07, user ("trzeba naprawić Billa Russella", + the Backpicks GOAT scouting report):
- * every span of one player, not one span. Steals and blocks were not official box-score fields
- * until 1973-74, so `computeDefensiveImpact` is permanently missing two of its three inputs for
- * Russell's entire career — it reads him at impact ~20 (a rotation big) when the surviving
- * evidence is unanimous that he is the greatest defensive player in the sport's history:
- * BPM2 defense +3.6..+4.9 (the highest SUSTAINED defensive BPM2 in this project's whole archive),
- * a WOWY swing of ~22 points of margin (35-win pace without him, 59-win with), a peak five-year
- * team defensive rating 9.2 pts better than league average that the scouting report states no
- * other five-year stretch in NBA history has matched. He is a flat S on defense — the same
- * D-TAL cluster as Ben Wallace / Hakeem / Robinson (98-100) — in every season he played. This
- * feeds `eliteDefenseTalBonus` in talent.ts (capped +15), which is the intended, bounded channel
- * for "exceptional on exactly one side"; his offense stays whatever his real box line produces
- * (O-TAL ~52-59 in his prime — a good-passing, elite-OREB, low-usage hub, "Draymond level" per
- * the same report), which is the user's explicit ask: fixed S on D, stat-driven O.
- * Same one-player exception shape as Curry's gravity cap / Magic's SF override in talent.ts.
- */
-// 2026-11-28 (`NAMED_OFF`, measurement only: floor,bonus): leave out the named D-TAL rules.
-const NAMED_OFF = new Set((envVar('NAMED_OFF') ?? '').split(',').filter(Boolean));
-const NAMED_DTAL_FLOOR_ALL_SPANS: ReadonlyMap<string, number> = new Map([
-  [normalizePlayerName('Bill Russell'), 99],
-  // 2026-09-07, D1S2 human-vote review (Drużyna 6 = Wilt/Rodman/Cooper/Anunoby/PG read DEF 59,
-  // ranked 6th by the judges): same pre-1974 no-stocks problem as Russell. Wilt's D-TAL swings
-  // 67-85 across his four spans purely on box-rebound volume while BPM2 defense is a flat +3.5
-  // to +4.3 (sustained top-~20 all-time) and he anchored the 1967 76ers and 1972 Lakers, two of
-  // the best defenses of their eras. Floored at 84 — a notch below Russell's 99 (Wilt's defense
-  // was "dominant rim deterrent", not "the best 5-year team-D stretch in history"), and
-  // deliberately UNDER the `eliteDefenseTalBonus` trigger (85): his peak span is 1966-68, already
-  // TAL 96 / GOAT-rank 5 (one better than Backpicks' 8), so this must NOT feed TAL. Display +
-  // team-defense (`providerStrength` / huntability) only. Costs D1 human-vote overall ~0.025
-  // (concentrated in one Wilt team the engine already over-ranks) for +0.026 D1S2 / +0.036 D1 on
-  // the defense sub-metric — user's explicit call after seeing the tradeoff.
-  [normalizePlayerName('Wilt Chamberlain'), 84],
-]);
 
 /**
- * True for a player whose D-TAL is a hard-coded whole-career era override (`NAMED_DTAL_FLOOR_ALL_SPANS`)
- * rather than a box-score measurement. `defensiveHuntability.ts` uses this to keep such a player
- * OUT of its empirical "realistic starter defense" cohort bars — a dozen spans pinned at the
- * ceiling by fiat would drag the position/role percentile bars every other player is measured
- * against, which those bars are explicitly not supposed to reflect.
+ * 2026-11-28: a pre-1974 window the D-TAL reads from the steals / blocks estimate at an anchor's level (85+) —
+ * its box-based role scores are structurally empty, so the role readers trust its D-TAL instead (was a
+ * named list: Russell, Wilt).
  */
-export function hasEraOverrideDefenseFloor(playerName: string): boolean {
-  return !NAMED_OFF.has('floor') && NAMED_DTAL_FLOOR_ALL_SPANS.has(normalizePlayerName(playerName));
+export function isEstimatedAnchor(span: PlayerSpan): boolean {
+  return eraStocksEstimate(span) !== null && computeDefensiveTalent(span) >= 85;
 }
 
 /** Same 2026-08-16 memoization as `talent.ts`'s `computeOffensiveTalent` (see that function's own
@@ -965,7 +927,6 @@ function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   );
   const namedFloor = Math.max(
     NAMED_DTAL_FLOOR.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0,
-    (NAMED_OFF.has('floor') ? 0 : NAMED_DTAL_FLOOR_ALL_SPANS.get(normalizePlayerName(span.playerName)) ?? 0),
   );
   const floors = {
     named: namedFloor,
@@ -1003,6 +964,8 @@ const playoffDefensiveTalentCache = new Map<string, number>();
  * 2026-10-29, the user: P.J. Tucker (+22, best window TAL 59) — guarded 1 through 5 for contenders,
  * strength and versatility the box and his stocks (`scripts/auditLowStockDefense.ts`) do not see.
  */
+// 2026-11-28 (`NAMED_OFF=bonus`, measurement only): leave out the named D-TAL bonuses.
+const NAMED_OFF = new Set((envVar('NAMED_OFF') ?? '').split(',').filter(Boolean));
 const NAMED_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
   [normalizePlayerName('Shawn Marion'), 10],
   [normalizePlayerName('P.J. Tucker'), 22],
@@ -1407,13 +1370,9 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const final0 = Math.round(Math.min(100, withHustleBonus(span, blended)) - modernRulesDefenseCut(span));
   const final1a = DT_RAPM ? Math.round(towardRapm(span, final0)) : final0;
   const result0 = Math.round(minutesShrink(span, final1a));
-  // 2026-11-28 (`DT_PRE_CAP`; the user: Kareem 1970-72 at 97 "za mocny"): a window read from the pre-1974 steals /
-  // blocks estimate stays at or under the player's first counted window (Kareem's 1972-74 read 88).
-  const firstCounted = DT_PRE_STOCKS && DT_PRE_CAP && eraStocksEstimate(span) ? firstCountedWindow(span) : undefined;
-  const result1 = firstCounted ? Math.min(result0, computeDefensiveTalent(firstCounted)) : result0;
   // 2026-11-28 (`DT_PRE_SHRINK`; the user: Frazier ~85, Kareem not 97): a window read from the estimate is an
   // estimate — it moves that share of the way back to 50.
-  const result = DT_PRE_STOCKS && DT_PRE_SHRINK && eraStocksEstimate(span) ? Math.round(50 + (result1 - 50) * (1 - DT_PRE_SHRINK)) : result1;
+  const result = eraStocksEstimate(span) ? Math.round(50 + (result0 - 50) * (1 - DT_PRE_SHRINK)) : result0;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
   return result;
 }

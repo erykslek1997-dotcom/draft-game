@@ -19,7 +19,6 @@ import { draftPool } from '../data/draftPool';
 import seasonsData from '../data/preStocksSeasons.json';
 import { spanEndYears } from './era';
 import { modernBox } from './modernBox';
-import { envVar } from './env';
 
 const ON = true;
 const FIRST_FULL = 1974;
@@ -48,18 +47,12 @@ function nearestEstimate(span: PlayerSpan): [number, number] | null {
 /** 2026-11-28 (`DT_PRE_STOCKS`; the user: Russell and Wilt read 64 / 66 without their named floors): the
  * estimate in the era's own per-game numbers, for a window with no recorded steals or blocks — what
  * D-TAL reads instead of the zeros. null when the window has its own counts. */
-const DT_PRE_CAP_STOCKS = envVar('DT_PRE_CAP') === '1';
 export function eraStocksEstimate(span: PlayerSpan): { spg: number; bpg: number } | null {
   const ys = years(span);
   if (!ys.length || Math.min(...ys) >= FIRST_FULL || (span.box.spg > 0 && span.box.bpg > 0)) return null;
   const e = nearestEstimate(span);
   if (!e) return null;
-  // Not above what he did once it was recorded (Kareem 1971-72 read 5.4 blocks, 3.5 in his first counted season).
-  const firstCounted = draftPool
-    .filter((s) => s.playerName === span.playerName && years(s).length && Math.min(...years(s)) >= FIRST_FULL)
-    .sort((a, b) => mid(a) - mid(b))[0];
-  const capS = firstCounted && DT_PRE_CAP_STOCKS ? firstCounted.box.spg : Infinity, capB = firstCounted && DT_PRE_CAP_STOCKS ? firstCounted.box.bpg : Infinity;
-  return { spg: span.box.spg > 0 ? span.box.spg : Math.min(e[0], capS), bpg: span.box.bpg > 0 ? span.box.bpg : Math.min(e[1], capB) };
+  return { spg: span.box.spg > 0 ? span.box.spg : e[0], bpg: span.box.bpg > 0 ? span.box.bpg : e[1] };
 }
 
 /** Steals and blocks a game in today's terms, as the game reads them. */
