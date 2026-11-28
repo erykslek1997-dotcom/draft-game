@@ -1,5 +1,6 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
+import { envVar } from './env';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
 import { athleticismScoreForSpan } from './athleticismLookup';
@@ -311,6 +312,8 @@ const NAMED_DTAL_FLOOR: ReadonlyMap<string, number> = new Map(
  * the same report), which is the user's explicit ask: fixed S on D, stat-driven O.
  * Same one-player exception shape as Curry's gravity cap / Magic's SF override in talent.ts.
  */
+// 2026-11-28 (`NAMED_OFF`, measurement only: floor,bonus): leave out the named D-TAL rules.
+const NAMED_OFF = new Set((envVar('NAMED_OFF') ?? '').split(',').filter(Boolean));
 const NAMED_DTAL_FLOOR_ALL_SPANS: ReadonlyMap<string, number> = new Map([
   [normalizePlayerName('Bill Russell'), 99],
   // 2026-09-07, D1S2 human-vote review (Drużyna 6 = Wilt/Rodman/Cooper/Anunoby/PG read DEF 59,
@@ -335,7 +338,7 @@ const NAMED_DTAL_FLOOR_ALL_SPANS: ReadonlyMap<string, number> = new Map([
  * against, which those bars are explicitly not supposed to reflect.
  */
 export function hasEraOverrideDefenseFloor(playerName: string): boolean {
-  return NAMED_DTAL_FLOOR_ALL_SPANS.has(normalizePlayerName(playerName));
+  return !NAMED_OFF.has('floor') && NAMED_DTAL_FLOOR_ALL_SPANS.has(normalizePlayerName(playerName));
 }
 
 /** Same 2026-08-16 memoization as `talent.ts`'s `computeOffensiveTalent` (see that function's own
@@ -951,7 +954,7 @@ function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   );
   const namedFloor = Math.max(
     NAMED_DTAL_FLOOR.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0,
-    NAMED_DTAL_FLOOR_ALL_SPANS.get(normalizePlayerName(span.playerName)) ?? 0,
+    (NAMED_OFF.has('floor') ? 0 : NAMED_DTAL_FLOOR_ALL_SPANS.get(normalizePlayerName(span.playerName)) ?? 0),
   );
   const floors = {
     named: namedFloor,
@@ -1147,7 +1150,7 @@ export function computeDefensiveTalentBase(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = playoffDefensiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
-  const bonus = (NAMED_DTAL_BONUS.get(normalizePlayerName(span.playerName)) ?? 0) + (NAMED_SPAN_DTAL_BONUS.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0);
+  const bonus = NAMED_OFF.has('bonus') ? 0 : (NAMED_DTAL_BONUS.get(normalizePlayerName(span.playerName)) ?? 0) + (NAMED_SPAN_DTAL_BONUS.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0);
   const measured = computeDefensiveTalentRegularSeason(span) + playoffImpactForSpan(span).defense + bonus;
   const floored = Math.max(measured, recognizedDefenderFloor(span), rimProtectorFloor(span), boxEliteConfirmedFloor(span), neutralDataFloor(span));
   const result = Math.max(0, Math.min(100, Math.round(floored)));
