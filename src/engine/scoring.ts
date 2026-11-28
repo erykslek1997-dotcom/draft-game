@@ -553,7 +553,7 @@ function selfCreationProxy(player: PlayerSpan): number {
 // archetype proxy gave 0 to every Versatile Big, Secondary Ball Handler and Movement Shooter. `SC_SKILL_FB` = 1 reads the
 // player's selfCreation skill on the measured scale instead (7.4 + 0.562 × skill: r 0.90 over 3692 measured windows), never
 // under the proxy. 0 = off.
-const SC_SKILL_FB = envVar('SC_SKILL_FB') === '1';
+const SC_SKILL_FB = envVar('SC_SKILL_FB') !== '0';
 function starterSelfCreation(player: PlayerSpan): number {
   const measured = measuredSelfCreationForSpan(player, selfCreationFgByYear);
   const proxy = selfCreationProxy(player);
@@ -1218,7 +1218,7 @@ const TWO_POST_USE = Number(envVar('OFF_TWO_POST_USE') ?? 0.5);
 const TWO_POST_SPC = Number(envVar('OFF_TWO_POST_SPC') ?? 85);
 // 2026-11-28 (the user: Hakeem 92-94 -4 next to LeBron 2012-14 listed PF): a frontcourt handler (handling
 // `OFF_TWO_POST_HANDLE`+, as in the stair rule) runs it from the perimeter, not the block. 0 = off.
-const TWO_POST_HANDLE = Number(envVar('OFF_TWO_POST_HANDLE') ?? 0);
+const TWO_POST_HANDLE = Number(envVar('OFF_TWO_POST_HANDLE') ?? 85);
 function twoPostOffense(five: PlayerSpan[]): number {
   if (!TWO_POST) return 0;
   // Real cases (scripts/_twopost.ts): Spurs 1990 Cummings + Robinson -2.1, Pelicans 2018 Davis + Cousins -1.0 ORtg
