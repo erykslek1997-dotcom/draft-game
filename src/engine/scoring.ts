@@ -10,10 +10,8 @@ import { positionFitMultiplier, STARTER_SLOTS, isUpwardSlide } from './positions
 import { computeOffensiveTalent, computeUncappedOffensiveTalent, computeDefensiveTalent, computeDefensiveImpact, computeTalent } from './talent';
 import { isPlusShooter } from './shooting';
 import {
-  isShootingAnomalyPlayer,
   spacingBreakdown,
   selfCreationRate,
-  SHOOTING_ANOMALY_TEAM_SPACING_FLOOR,
   WALKING_GRAVITY_FLOOR,
   computeSpacing,
 } from './spacing';
@@ -209,20 +207,13 @@ const DEFENSE_SCORE_ANCHORS = { worst: 5, best: 102 };
  */
 const SPACING_SCORE_ANCHORS = { worst: 20, best: 90 };
 
-/**
- * 2026-11-27 (the user: "czy powinna być mechanika która pozwala przekroczyć 100" — two elite shooters read the
- * same spacing as one): `UNCAP` (comma list of spc, off, def, tal) lets that score pass 100, each point above
- * counted at `UNCAP_W`. Empty = every cap as before.
- */
-const UNCAP = new Set(('').split(',').filter(Boolean));
-const UNCAP_W = 0.5;
-function capTop(v: number, key: string): number {
-  if (v <= 100) return v;
-  return UNCAP.has(key) ? 100 + UNCAP_W * (v - 100) : 100;
+/** Every score tops out at 100. (2026-11-28: `UNCAP`, which let a score pass 100 at a discount, was measured and removed.) */
+function capTop(v: number): number {
+  return v <= 100 ? v : 100;
 }
 function rescaleToFullRange(raw: number, anchors: { worst: number; best: number }): number {
   const scaled = ((raw - anchors.worst) / (anchors.best - anchors.worst)) * 100;
-  return Math.max(0, anchors === SPACING_SCORE_ANCHORS ? capTop(scaled, 'spc') : Math.min(100, scaled));
+  return Math.max(0, anchors === SPACING_SCORE_ANCHORS ? capTop(scaled) : Math.min(100, scaled));
 }
 
 /**
@@ -303,7 +294,7 @@ export function talentScore(team: Team): number {
   const floorPenalty = Math.max(0, STARTER_FLOOR_THRESHOLD - weakestStarter) * STARTER_FLOOR_PENALTY_PER_POINT;
   // 2026-11-25 (`TAL_CAP`, 100 = as before; Curry vs Stockton beside Jordan + LeBron: an all-star five's mean
   // TAL passes 100 and the cap erased a 5-point TAL difference).
-  return Math.round(Math.max(0, UNCAP.has('tal') ? capTop(average - floorPenalty, 'tal') : Math.min(TAL_CAP, average - floorPenalty)));
+  return Math.round(Math.max(0, Math.min(TAL_CAP, average - floorPenalty)));
 }
 
 /**
@@ -1311,7 +1302,7 @@ export function offenseScoreBreakdown(team: Team): OffenseScoreBreakdown {
   const fivePlayers = primaryStarters(team).map((e) => e.player);
   const raw = raw1 + OFF_PAIR_W * Math.max(0, 0.9 * pairO - raw1) + motionOffense(fivePlayers).points + insideOutOffense(fivePlayers).points + helioOffense(fivePlayers).points + pnrOffense(fivePlayers).points + showtimeOffense(fivePlayers).points + isoOffense(fivePlayers).points + twoPostOffense(fivePlayers);
   // 2026-10-07: offensive rebounding, on the final scale (see teamGlass.ts).
-  const score = Math.round(Math.max(0, capTop((UNCAP.has('off') ? offenseOnScaleUncapped(raw) : calibrateOffenseToDefenseScale(raw)) + teamGlass(team).offensePoints * OFFENSIVE_GLASS_SHARE + realResidualPoints(allAssignments(team), 'offense'), 'off')));
+  const score = Math.round(Math.max(0, capTop(calibrateOffenseToDefenseScale(raw) + teamGlass(team).offensePoints * OFFENSIVE_GLASS_SHARE + realResidualPoints(allAssignments(team), 'offense'))));
   return { ...components, score, raw };
 }
 
@@ -1351,10 +1342,6 @@ const DEFENSE_RAW_MEAN = 77.4;
 const DEFENSE_RAW_SD = 8.2;
 const DEFENSE_MEAN = 74.1;
 const DEFENSE_SD = 9.31;
-/** Also maps each offense ingredient bar, so the bars and the Offense score share one scale. */
-function offenseOnScaleUncapped(raw: number): number {
-  return Math.max(0, DEFENSE_MEAN + (raw - OFFENSE_RAW_MEAN) * (DEFENSE_SD / OFFENSE_RAW_SD));
-}
 export function calibrateOffenseToDefenseScale(raw: number): number {
   return Math.max(0, Math.min(100, DEFENSE_MEAN + (raw - OFFENSE_RAW_MEAN) * (DEFENSE_SD / OFFENSE_RAW_SD)));
 }
@@ -1457,7 +1444,7 @@ export function defenseScore(team: Team): number {
     defenseStyleBonus(primaryStarters(team).map((a) => a.player));
   const kneed = Math.max(0, Math.min(100, DEF_PARTS.knee ? applyDefenseKnee(adjusted) : adjusted));
   // 2026-10-07: defensive rebounding and fouls, on the final scale past the knee (see teamGlass.ts).
-  return Math.round(Math.max(0, capTop(DEFENSE_MEAN + (kneed - DEFENSE_RAW_MEAN) * (DEFENSE_SD / DEFENSE_RAW_SD) + (DEF_PARTS.glass ? teamGlass(team).defensePoints : 0) + realResidualPoints(allAssignments(team), 'defense'), 'def')));
+  return Math.round(Math.max(0, capTop(DEFENSE_MEAN + (kneed - DEFENSE_RAW_MEAN) * (DEFENSE_SD / DEFENSE_RAW_SD) + (DEF_PARTS.glass ? teamGlass(team).defensePoints : 0) + realResidualPoints(allAssignments(team), 'defense'))));
 }
 
 /**
@@ -1512,15 +1499,6 @@ const MULTI_GRAVITY_TEAM_SPACING_CAP = 97;
  * whatever the other starters did. Gravity still lifts the five, by at most this much (raw points,
  * before the display rescale); Curry's own rules are unchanged. */
 const GRAVITY_FLOOR_MAX_LIFT = 8;
-/** 2026-09-30, engine calibration session 5 (the user, on Curry with Wade, Gasol and Mourning
- * reading Spacing 93, and Curry with Iguodala, Barkley and Wilt 93): Curry still lifts a five
- * further than anyone (his "Curry + another gravity shooter = 100" rule stands for a real
- * shooting lineup), but non-shooting starters beside him now cost too — a ceiling of their own,
- * higher than everyone else's 58/65. */
-function curryNonSpacerCeiling(hardNonSpacers: number): number {
-  if (hardNonSpacers <= 1) return 100;
-  return hardNonSpacers === 2 ? 80 : 70;
-}
 // A non-Curry walking-gravity shooter raises the offense's geometry substantially, but cannot
 // supply Curry's off-ball/on-ball floor by himself. This sits at a strong, not elite, raw team
 // spacing level; it is blended only across the shooter's actual starter minutes below.
@@ -1692,8 +1670,6 @@ function spacingScoreExact(team: Team): number {
     // disappear. Preserve the user's Curry + another gravity threat = 100 rule; other duos get a
     // strong bounded floor (see `MULTI_WALKING_GRAVITY_TEAM_SPACING_FLOOR`'s own note) and still
     // pay for non-shooters around them over the minutes the threats aren't both on the floor.
-    const hasCurry = gravityThreatAssignments.some(({ player }) => isShootingAnomalyPlayer(player));
-    if (hasCurry) return curryNonSpacerCeiling(hardNonSpacerCount);
     const uniqueThreats = [...new Map(gravityThreatAssignments.map((entry) => [entry.player.id, entry])).values()];
     const avgThreatShare =
       uniqueThreats.reduce((sum, { minutes }) => sum + Math.max(0, Math.min(1, minutes / STARTER_MINUTES)), 0) /
@@ -1722,12 +1698,10 @@ function spacingScoreExact(team: Team): number {
   if (distinctGravityThreatIds.size === 1) {
     const threatMinutes = gravityThreatAssignments.reduce((sum, { minutes }) => sum + minutes, 0);
     const threatShare = Math.max(0, Math.min(1, threatMinutes / STARTER_MINUTES));
-    const isCurry = isShootingAnomalyPlayer(gravityThreatAssignments[0]!.player);
-    const floor = isCurry ? SHOOTING_ANOMALY_TEAM_SPACING_FLOOR : SINGLE_WALKING_GRAVITY_TEAM_SPACING_FLOOR;
-    const floored = isCurry ? Math.max(base, floor) : Math.min(Math.max(base, floor), base + GRAVITY_FLOOR_MAX_LIFT);
+    const floored = Math.min(Math.max(base, SINGLE_WALKING_GRAVITY_TEAM_SPACING_FLOOR), base + GRAVITY_FLOOR_MAX_LIFT);
     const withGravityFloor = base * (1 - threatShare) + floored * threatShare;
     const baseScore = rescaleToFullRange(withGravityFloor, SPACING_SCORE_ANCHORS);
-    return isCurry ? Math.min(curryNonSpacerCeiling(hardNonSpacerCount), baseScore) : Math.min(MULTI_GRAVITY_TEAM_SPACING_CAP, nonSpacerCeiling, baseScore);
+    return Math.min(MULTI_GRAVITY_TEAM_SPACING_CAP, nonSpacerCeiling, baseScore);
   }
 
   const baseScore = rescaleToFullRange(base, SPACING_SCORE_ANCHORS);
@@ -2258,19 +2232,6 @@ const BALL_HANDLER_OVERALL_PER_ORTG = 0.75 / 0.85;
 const BALL_HANDLER_REF = 0.54;
 
 /**
- * 2026-11-27 (the user: no benefit from two players who both drive AND organise — Magic + LeBron).
- * Real five-man units 2013-14 on (`scripts/_drive.ts`, 955 units): with two drive-creators (real AST%
- * and rim pressure both high) the unit's ORtg lands 2.8 below what its Offense and tracked ball shares
- * predict (90% -4.9 … -0.7). `DRIVE_DUP` = ORtg a 100 trips at a full pair (0 = off).
- */
-const DRIVE_DUP = 0;
-const DRIVE_DUP_REF = 0;
-export function driveCreator(p: PlayerSpan): number {
-  const a = Math.max(0, Math.min(1, (astPctForSpan(p) - 15) / 20));
-  const r = Math.max(0, Math.min(1, ((skill(p, 'rimPressure') ?? 50) - 55) / 30));
-  return a * r;
-}
-/**
  * 2026-11-27 (the user: Magic + LeBron double up — two big organisers; Nash or CP3 beside a star shoot
  * and can play off the ball). Real units 2013-14 on (`scripts/_drive.ts`): a second passer at 30-40%
  * AST% costs ~5 ORtg at 40% (90% -9.8 … +1.0); when one of the two organisers does not shoot
@@ -2305,40 +2266,6 @@ export function orgDupAdjustment(team: Team): number {
   if (!ORG_DUP) return 0;
   return -(orgDupCost(primaryStarters(team).map((s) => s.player)) - ORG_DUP_REF) * BALL_HANDLER_OVERALL_PER_ORTG;
 }
-/**
- * 2026-11-27 (the user: Jokic's passing should carry a role five): real five-man units 2013-14 on
- * (`scripts/_drive.ts`) — beyond the five's Offense, its best playmaker (handling skill) is worth
- * +0.76 ORtg per 10 points (90% +0.30 … +1.23). `PM_BEST` = ORtg per 10 (0 = off), around `PM_BEST_REF`.
- */
-const PM_BEST = 0;
-const PM_BEST_REF = 90;
-export function bestPlaymakerAdjustment(team: Team): number {
-  if (!PM_BEST) return 0;
-  const best = Math.max(0, ...primaryStarters(team).map((s) => skill(s.player, 'handling') ?? 50));
-  return (PM_BEST * (best - PM_BEST_REF)) / 10 * BALL_HANDLER_OVERALL_PER_ORTG;
-}
-/**
- * 2026-11-27 (the user: "czy powinna być oddzielna mechanika na spacing i 3pt?"): real five-man units 2013-14 on
- * (`scripts/_drive.ts`) — beyond the five's Offense, the starters' mean catch-and-shoot skill (spot-up) is worth
- * +1.0 ORtg per 10 points (90% +0.56 … +1.53); once it is in, spacing as a whole and pull-up threes add nothing.
- * `SPOT_W` = ORtg per 10 points of mean spot-up over `SPOT_REF` (0 = off).
- */
-const SPOT_W = 0;
-const SPOT_REF = 50;
-export function spotUpAdjustment(team: Team): number {
-  if (!SPOT_W) return 0;
-  const st = primaryStarters(team).map((e) => skill(e.player, 'spotUp') ?? teamSpacingValue(e.player));
-  if (st.length === 0) return 0;
-  const mean = st.reduce((a, b) => a + b, 0) / st.length;
-  return (SPOT_W * (mean - SPOT_REF)) / 10 * BALL_HANDLER_OVERALL_PER_ORTG;
-}
-export function driveDupAdjustment(team: Team): number {
-  if (!DRIVE_DUP) return 0;
-  const dc = primaryStarters(team).map((s) => driveCreator(s.player)).sort((a, b) => b - a);
-  const pair = Math.max(0, Math.min(1, ((dc[1] ?? 0) - 0.4) / 0.2));
-  return -(DRIVE_DUP * pair - DRIVE_DUP_REF) * BALL_HANDLER_OVERALL_PER_ORTG;
-}
-
 /**
  * 2026-11-11, the audit (the user: "ławka z 4 solidnych graczy jest gorzej oceniana niż 3 lepszych +
  * ktoś kto nie gra"): `benchDepthScore` reads only the reserves who play, so the last man on the
@@ -2523,10 +2450,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     // 2026-11-19: the second unit's offense (see BENCH_OFF).
     d('benchOff', () => benchOffenseAdjustment(team)) +
     d('benchRole', () => benchRoleAdjustment(team)) +
-    d('driveDup', () => driveDupAdjustment(team)) +
     d('orgDup', () => orgDupAdjustment(team)) +
-    d('pmBest', () => bestPlaymakerAdjustment(team)) +
-    d('spotUp', () => spotUpAdjustment(team)) +
     d('hunt', () => HUNT_W * (fit0.components.huntResistance - HUNT_REF));
   const overall = Math.round(overallExact);
   const certainty = dataCertaintyAdjustment(team);

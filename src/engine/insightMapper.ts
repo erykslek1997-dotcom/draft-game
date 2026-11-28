@@ -7,7 +7,7 @@ import type { PlayerTeamFeature, TeamFeatureSnapshot } from './insights';
 import { STARTER_SLOTS, ROSTER_SIZE, positionFitMultiplier, positionDistance } from './positions';
 import { computeOffensiveTalent, computeDefensiveTalent } from './talent';
 import { effectiveTalent } from './grades';
-import { computeSpacing, isShootingAnomalyPlayer } from './spacing';
+import { computeSpacing } from './spacing';
 import { isPlusShooter } from './shooting';
 import { computeDurability } from './durability';
 import { playableMinutesCap, MINUTES_CAP_TOLERANCE } from './rotationRoleMinutes';
@@ -110,7 +110,7 @@ function toPlayerFeature(
     // APPROXIMATION: role-tag-or-stat-threshold, not a dedicated "is this a real spacer" flag —
     // matches how `fitScore` itself treats a real plus-shooter (`isPlusShooter`) or a lone
     // shooting anomaly (Curry) as "spacing solved," rather than reading the archetype tag alone.
-    isSpacingArchetype: isPlusShooter(p) || isShootingAnomalyPlayer(p),
+    isSpacingArchetype: isPlusShooter(p),
     isRimProtectorRole: isRimProtector(p),
     isPerimeterDefenderRole: isPerimeterDefender(p),
     threePct: p.box.threePct,
@@ -215,7 +215,6 @@ export function buildTeamFeatureSnapshot(team: Team): TeamFeatureSnapshot {
   const avgBenchSpacing = benchSpans.length > 0 ? benchSpans.reduce((s, p) => s + computeSpacing(p), 0) / benchSpans.length : avgStarterSpacing;
 
   const starterPlusShooters = starterSpans.filter(isPlusShooter);
-  const hasShootingAnomaly = starterSpans.some(isShootingAnomalyPlayer);
   const allPlusShooters = rotationPlayers.filter((p) => p.isSpacingArchetype);
   const totalShooterMinutes = allPlusShooters.reduce((s, p) => s + p.minutes, 0);
   const topShooterMinutes = allPlusShooters.length > 0 ? Math.max(...allPlusShooters.map((p) => p.minutes)) : 0;
@@ -371,10 +370,10 @@ export function buildTeamFeatureSnapshot(team: Team): TeamFeatureSnapshot {
     spacingCount: allPlusShooters.length,
     starterSpacingCount: starterPlusShooters.length,
     spacingStrength: normalize(avgStarterSpacing, SPACING_LO, SPACING_HI),
-    starterSpacingStrength: hasShootingAnomaly ? 1 : normalize(avgStarterSpacing, SPACING_LO, SPACING_HI),
+    starterSpacingStrength: normalize(avgStarterSpacing, SPACING_LO, SPACING_HI),
     benchSpacingStrength: normalize(avgBenchSpacing, SPACING_LO, SPACING_HI),
     nonSpacerCount: rotationPlayers.filter((p) => !p.isSpacingArchetype).length,
-    starterNonSpacerCount: starterSpans.filter((p) => !isPlusShooter(p) && !isShootingAnomalyPlayer(p)).length,
+    starterNonSpacerCount: starterSpans.filter((p) => !isPlusShooter(p)).length,
     plusShooterCount: allPlusShooters.length,
     starterPlusShooterCount: starterPlusShooters.length,
     topShooterMinuteShare: totalShooterMinutes > 0 ? topShooterMinutes / totalShooterMinutes : 0,

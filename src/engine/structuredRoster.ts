@@ -12,7 +12,6 @@ import { midrangeGravitySpacing, PRE_ZONE_MIDRANGE_SHARE } from './midrangeGravi
 import { preZoneShootingSkill } from './preZoneShooting';
 import starterShareData from '../data/starterShare.json';
 import type { Rotation } from './types';
-import { envVar } from './env';
 import { capBenchMinutes, ROT_WEAK_MAX } from './rotation';
 
 /**
@@ -321,8 +320,8 @@ function bestBench(starters: Partial<Record<Position, PlayerSpan>>, rest: Player
   return { starters, backups: picked.backups, glue, problems };
 }
 
-const ROT_STAR_MIN = Number(envVar('ROT_STAR_MIN') ?? STRUCTURE.starterMinutes);
-const ROT_START_MIN = Number(envVar('ROT_START_MIN') ?? STRUCTURE.starterMinutes);
+const ROT_STAR_MIN = STRUCTURE.starterMinutes;
+const ROT_START_MIN = STRUCTURE.starterMinutes;
 const BACKUP_SHIFT = { margin: 5, minutes: 10, max: 28, fit: 0.8 };
 const ROT_NINTH = 60;
 const NINTH_MINUTES = 10;

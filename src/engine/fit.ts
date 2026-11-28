@@ -18,7 +18,7 @@ import { playmakingScoreForPlayer } from './playmakingLookup';
 import { primaryStarters } from './rotation';
 import { buildRoleFitContext, computeShadowRoleProfile } from './roleFitShadow';
 import { isPlusShooter } from './shooting';
-import { computeSpacing, isShootingAnomalyPlayer, selfCreationRate } from './spacing';
+import { computeSpacing, selfCreationRate } from './spacing';
 import { buildSelfCreationYearMap, measuredSelfCreationForSpan } from './selfCreationLookup';
 import { usageForSpan, type UsageSpanValue } from './usageLookup';
 import { computeDefensiveTalent, computeOffensiveTalent } from './talent';
@@ -968,7 +968,6 @@ export function fitScore(team: Team, options: { bottleneckScale?: number } = {})
   const hardNonSpacerCount = starters.filter((player) => computeSpacing(player) < HARD_NON_SPACER_FLOOR).length;
   const plusShooterCount = starters.filter(isPlusShooter).length;
   const rimGravityScorerCount = starters.filter(isRimGravityScorer).length;
-  const hasShootingAnomaly = starters.some(isShootingAnomalyPlayer);
   const frontcourt = starterEntries.filter((entry) => entry.slot === 'PF' || entry.slot === 'C').map((entry) => entry.player);
   const frontcourtNonSpacerCount = frontcourt.filter((player) => computeSpacing(player) < FRONTCOURT_SPACING_FLOOR).length;
 
@@ -987,7 +986,7 @@ export function fitScore(team: Team, options: { bottleneckScale?: number } = {})
   const spacingCompatibility = Math.round(spacingScore(team));
   const compressingStarters = shortfalls.filter((value) => value >= 0.5).length;
   if (compressingStarters >= 2) notes.push(`${compressingStarters} non-spacing starters compress the starting lineup.`);
-  if (rimGravityScorerCount > 0 && plusShooterCount < 2 && !hasShootingAnomaly) {
+  if (rimGravityScorerCount > 0 && plusShooterCount < 2) {
     notes.push('Rim gravity does not have enough shooting support.');
   }
 

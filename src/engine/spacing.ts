@@ -277,29 +277,6 @@ function realVolumeFloorCapPoints(): number {
   return WALKING_GRAVITY_FLOOR - 0.1;
 }
 
-/**
- * Manual Walking-gravity floors, by player and season range — spans whose *shot profile* the
- * box score can't express. All the user's calls. A floor, never a ceiling: a span already
- * scoring higher keeps its own number.
- *
- * `endYearFrom`/`endYearTo` are season END years (2020 = the 2019-20 season), matched against
- * `spanEndYears`. A span qualifies only when a **strict majority** of its seasons fall inside the
- * range. "Any overlap" drags in a trailing span from before the player developed the shot, and so
- * does "at least half" for the two-season spans that make up most of the dataset — both were
- * tried, and both handed Walking gravity to Jokić's 2018-20 (1.5 real 3PA/game) and Towns's
- * 2015-17 (2.2), off a single overlapping season each.
- *
- * Larry Bird's range is the one deviation from what was written: the user wrote "2012 to 2026",
- * copied from the Durant line above it — Bird's career is 1980-1992, so that's what's used here.
- */
-const MANUAL_WALKING_GRAVITY: ReadonlyArray<{ player: string; endYearFrom: number; endYearTo: number }> = [
-  { player: 'Nikola Jokic', endYearFrom: 2020, endYearTo: 2026 },
-  { player: 'Dirk Nowitzki', endYearFrom: 2000, endYearTo: 2012 },
-  { player: 'Kevin Durant', endYearFrom: 2012, endYearTo: 2026 },
-  { player: 'Larry Bird', endYearFrom: 1980, endYearTo: 1992 },
-  { player: 'Victor Wembanyama', endYearFrom: 2024, endYearTo: 2026 },
-  { player: 'Karl-Anthony Towns', endYearFrom: 2017, endYearTo: 2026 },
-];
 
 /**
  * The one player whose shooting gets its own tier above Walking gravity, at the user's request.
@@ -310,14 +287,7 @@ const MANUAL_WALKING_GRAVITY: ReadonlyArray<{ player: string; endYearFrom: numbe
  */
 const SHOOTING_ANOMALY_PLAYER = 'Stephen Curry';
 
-/** True for the one player `SHOOTING_ANOMALY_PLAYER` names — exported so `scoring.ts` can apply
- * the team-level floor below without a second copy of the name to keep in sync. */
-// 2026-11-27 (the user: "usuńmy efekt Currego na skład" — no name exceptions): `CURRY_RULE=0` turns the named
-// shooting-anomaly rules off everywhere; Curry is then read like any other shooter.
-const CURRY_RULE = false;
-export function isShootingAnomalyPlayer(span: PlayerSpan): boolean {
-  return CURRY_RULE && normalizePlayerName(span.playerName) === normalizePlayerName(SHOOTING_ANOMALY_PLAYER);
-}
+
 
 /**
  * Team spacing cannot read below this while the shooting-anomaly player is on the floor — the
@@ -400,18 +370,6 @@ export interface SpacingBreakdown {
   tier: SpacingTier;
 }
 
-// 2026-11-27 (no name exceptions; the user: Bird 1982-84 too high): `SPC_MANUAL_WG=0` drops the named walking-gravity list.
-const SPC_MANUAL_WG = false;
-function hasManualWalkingGravity(span: PlayerSpan): boolean {
-  if (!SPC_MANUAL_WG) return false;
-  const name = normalizePlayerName(span.playerName);
-  const entry = MANUAL_WALKING_GRAVITY.find((e) => normalizePlayerName(e.player) === name);
-  if (!entry) return false;
-  const years = spanEndYears(span.spanLabel);
-  if (years.length === 0) return false;
-  const inRange = years.filter((y) => y >= entry.endYearFrom && y <= entry.endYearTo).length;
-  return inRange * 2 > years.length;
-}
 
 /**
  * `selfCreationOverride` exists only so `scripts/compareSelfCreationMeasured.ts` can score a span
@@ -468,7 +426,6 @@ function rawSpacingBreakdown(span: PlayerSpan, selfCreationOverride?: number): S
   ) {
     points = Math.min(points, realVolumeFloorCapPoints());
   }
-  if (hasManualWalkingGravity(span)) points = Math.max(points, WALKING_GRAVITY_FLOOR);
 
   return { scaledThreePA, accuracyPoints, volumePoints, rawVolumePoints, points, tier: tierForPoints(span, points) };
 }

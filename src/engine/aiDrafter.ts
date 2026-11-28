@@ -341,12 +341,8 @@ function greatestPeakTierBonus(p: PlayerSpan): number {
   if (!entry) return 0;
   const below = entry.tal - effectiveTalent(p);
   const share = Math.max(0, Math.min(1, 1 - (below - GREATEST_PEAK_WINDOW.full) / (GREATEST_PEAK_WINDOW.none - GREATEST_PEAK_WINDOW.full)));
-  return (PEAK_BONUS_OVERRIDE.get(normalizePlayerName(p.playerName)) ?? GREATEST_PEAK_TIER_BONUS[entry.tier]) * share;
+  return GREATEST_PEAK_TIER_BONUS[entry.tier] * share;
 }
-/** 2026-11-21 (the user, Shaq at pick 14 behind every tier-2 legend: "Shaq nie powinien spadać tak
- * nisko" — seen in the mini mode): `AI_SHAQ_BONUS` sets his legend bonus between tier 1 (60) and
- * tier 2 (35). Off until measured in the normal draft. */
-const PEAK_BONUS_OVERRIDE = new Map<string, number>(envVar('AI_SHAQ_BONUS') ? [[normalizePlayerName("Shaquille O'Neal"), Number(envVar('AI_SHAQ_BONUS'))]] : []);
 /**
  * 2026-11-04, the user ("Shaq 00-02 jest tańszy, dlaczego AI woli tego droższego?"): the legend
  * bonus went to the peak window only, so Shaq 2000-02 (TAL 96, 1.4 FGA cheaper) gave up 35 points
@@ -2011,7 +2007,7 @@ export const AI_PLAN = {
   // The structured test plans from the first pick (the user: two centres in the first two rounds,
   // Embiid left as a 19.9-FGA glue).
   fromRoster: STRUCTURED_AI ? 0 : 2,
-  alternatives: Number(envVar('AI_PLAN_ALT') ?? (STRUCTURED_AI ? 8 : 14)),
+  alternatives: STRUCTURED_AI ? 8 : 14,
   cheapFga: 7,
   talentAlternatives: 0,
   /** The structured test (STRUCT=1, structuredRoster.ts) also tries the best players on few shots. */
@@ -2024,7 +2020,7 @@ export const AI_PLAN = {
   glueAlternatives: STRUCTURED_AI ? 4 : 0,
   structuralPerPair: 2,
   structuralPerSlot: 1,
-  cheapAlternatives: Number(envVar('AI_PLAN_CHEAP') ?? (STRUCTURED_AI ? 4 : 6)),
+  cheapAlternatives: STRUCTURED_AI ? 4 : 6,
   passes: 2,
   warmPasses: 1,
   crowdCost: 1.5,

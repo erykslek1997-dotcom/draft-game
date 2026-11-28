@@ -1,5 +1,5 @@
 import type { PlayerSpan, Position } from '../data/schema';
-import { isLowActivity, skill, type Skill } from './skills';
+import { isLowActivity } from './skills';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
 import { athleticismScoreForSpan } from './athleticismLookup';
@@ -7,7 +7,6 @@ import { ratingSpan } from './ratingPosition';
 import { normalizePlayerName } from '../data/schema';
 import { realSpan } from './realAdvancedLookup';
 import { apbrDrapmAround } from './apbrRapmLookup';
-import DTAL_COMPOSITE from '../data/dtalComposite.json';
 import DRAPM_ESTIMATE from '../data/drapmEstimate.json';
 import preBpmDwsData from '../data/preBpmDefensiveWinShares.json';
 import { draftPool } from '../data/draftPool';
@@ -1018,9 +1017,6 @@ const NAMED_SPAN_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
   // guard, to an A- on his card.
   ...spanBonus('Derrick White', ['2021-23', '2022-24', '2023-25', '2024-26'], 7),
 ]);
-/** 2026-11-04, the user ("Dlaczego Manu ma 90 obrony"): named ceilings on the final D-TAL — a fine
- * team defender, not Pippen's level. */
-const NAMED_DTAL_CAP: ReadonlyMap<string, number> = new Map([[normalizePlayerName('Manu Ginóbili'), 85]]);
 
 /**
  * 2026-09-30, engine calibration session 1 (the user, on Brook Lopez 66 / Mikal Bridges 66 /
@@ -1373,10 +1369,6 @@ function towardRapm(span: PlayerSpan, d: number): number {
   const w = r.poss / (r.poss + 30000);
   return d + Math.max(-DT_RAPM_CAP, Math.min(DT_RAPM_CAP, DT_RAPM * w * (implied - d)));
 }
-/** 2026-11-27, D-TAL rebuild (measurement): `DT_COMP` of the way toward the combined source D-TAL
- * (`scripts/_dens.ts` ZS=1 POSW=1 WRITE=…: z-scores within position, weights by era and position group, no source
- * over 40%, rank-mapped onto the current distribution). 0 = off. */
-const DT_COMP = 0;
 const DT_MIN = 0.5;
 const DT_MIN_FULL = 32;
 function minutesShrink(span: PlayerSpan, d: number): number {
@@ -1398,40 +1390,10 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // and the neighbour blend that would otherwise swallow it, and only here — the D-TAL the team
   // scores and the card read — so a player's TAL and tier stay put.
   const blended = Math.max(0, Math.min(100, Math.round(onPositionNeutralDefense(span.primaryPosition, smoothed))));
-  // 2026-11-20 (the user: Mbah a Moute, Chuck Hayes, Charlie Ward at 85-89 with no All-Defense): with
-  // award data for the window and no recognition, the hustle bonus and the floors stop at `DT_NOREC_CAP`.
-  const noRecCap = DT_NOREC_CAP < 100 && hasDefenseAwardCoverage(span) && individualDefenseRate(span) === 0 ? DT_NOREC_CAP : 100;
-  const final0 = Math.round(Math.min((DT_MIN ? undefined : NAMED_DTAL_CAP.get(normalizePlayerName(span.playerName))) ?? 100, noRecCap, withHustleBonus(span, blended)) - modernRulesDefenseCut(span));
+  const final0 = Math.round(Math.min(100, withHustleBonus(span, blended)) - modernRulesDefenseCut(span));
   const final1a = DT_RAPM ? Math.round(towardRapm(span, final0)) : final0;
-  const comp = DT_COMP ? (DTAL_COMPOSITE as Record<string, number>)[span.id] : undefined;
-  const final1 = comp === undefined ? final1a : Math.round(final1a + DT_COMP * (comp - final1a));
-  const final = DT_MIN ? Math.round(minutesShrink(span, final1)) : final1;
-  const result = DT_SKILL > 0 ? withSkillDefense(span, final) : final;
+  const result = Math.round(minutesShrink(span, final1a));
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
   return result;
 }
 
-/**
- * 2026-11-18 (the user's review, principle 4: Paul George 2018-20 82 → 2019-21 62, Iguodala 2011-13
- * 88 → 2014-16 63 with help 91-97, Manu at 85 five windows running): D-TAL moves `DT_SKILL` of the
- * way to a read from the defensive skills — guards and wings 0.45 point of attack + 0.35 help + 0.2
- * activity, bigs 0.45 rim protection + 0.3 help + 0.15 defensive glass + 0.1 activity — put on the
- * D-TAL scale by position (each side's mean and spread over the pool's windows with the skills,
- * `scripts/_dskill.ts`; r with today's D-TAL 0.73-0.81). A window without the skills keeps its D-TAL.
- */
-const DT_SKILL = 0;
-const DT_NOREC_CAP = 100;
-const SKILL_DEF_SCALE: Record<string, [number, number, number, number]> = {
-  PG: [55.0, 20.2, 38.3, 18.9], SG: [49.8, 20.9, 38.0, 18.8], SF: [51.1, 21.2, 40.0, 18.7], PF: [60.4, 14.2, 40.4, 19.2], C: [73.9, 12.7, 49.8, 22.0],
-};
-function withSkillDefense(span: PlayerSpan, dtal: number): number {
-  const g = (k: Skill) => skill(span, k);
-  const poa = g('pointOfAttack'), rim = g('rimProtect'), act = g('activity');
-  const sc = SKILL_DEF_SCALE[span.primaryPosition];
-  if (poa === null || rim === null || act === null || !sc) return dtal;
-  const help = g('help') ?? 50;
-  const big = span.primaryPosition === 'C' || span.primaryPosition === 'PF';
-  const comp = big ? 0.45 * rim + 0.3 * help + 0.15 * (g('defGlass') ?? 50) + 0.1 * act : 0.45 * poa + 0.35 * help + 0.2 * act;
-  const fromSkills = sc[2] + ((comp - sc[0]) / sc[1]) * sc[3];
-  return Math.round(Math.max(0, Math.min(100, dtal + DT_SKILL * (fromSkills - dtal))));
-}
