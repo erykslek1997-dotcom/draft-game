@@ -352,7 +352,7 @@ function mapRungs(score: number, S: readonly number[], V: readonly number[]): nu
 /** 2026-09-26: graded, from the user's rated list (`historicalRimPressureEvidence.ts`) — a
  * `mocny` slasher reads fully against the real-slasher group, `dobry` 75%, `sredni` 50%, the
  * rest of the way against all perimeter players. */
-function perimeterRimProxy(span: PlayerSpan): number {
+export function perimeterRimProxy(span: PlayerSpan): number {
   const f = perimeterRimFeatures(span);
   if (!f) return 0;
   const score = perimeterRimScore(f);
