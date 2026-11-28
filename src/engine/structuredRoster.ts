@@ -195,7 +195,7 @@ export function bigThreat(p: PlayerSpan): boolean {
  * Williams 2017-19 13%; Manu 2006-08 40% and Crawford 2008-10 45% pass.
  */
 const IRL_ROLE = { benchBelow: 0.3 };
-const OFFPOS = { on: (envVar('STRUCT_OFFPOS') ?? '1') === '1', share: 0.5, otherShare: 0.8, fit: 0.95 };
+const OFFPOS = { on: true, share: 0.5, otherShare: 0.8, fit: 0.95 };
 const IRL = starterShareData as unknown as Record<string, [number, number]>;
 export function starterShareIrl(p: PlayerSpan): number | undefined {
   const share = IRL[`${normalizePlayerName(p.playerName)}|${p.spanLabel}`]?.[0];
@@ -211,7 +211,7 @@ export function startedIrl(p: PlayerSpan): boolean {
 }
 
 /** A star never comes off the bench (the user: "KD czy Nash z ławki nieakceptowalne"). */
-export const STRUCTURE_STAR_TAL = Number(envVar('STAR_TAL') ?? 82);
+export const STRUCTURE_STAR_TAL = 82;
 
 /**
  * The structured reading of a roster, and what breaks it. The starter at each slot is always the
@@ -323,8 +323,8 @@ function bestBench(starters: Partial<Record<Position, PlayerSpan>>, rest: Player
 
 const ROT_STAR_MIN = Number(envVar('ROT_STAR_MIN') ?? STRUCTURE.starterMinutes);
 const ROT_START_MIN = Number(envVar('ROT_START_MIN') ?? STRUCTURE.starterMinutes);
-const BACKUP_SHIFT = { margin: 5, minutes: Number(envVar('ROT_BACKUP_SHIFT') ?? 10), max: 28, fit: Number(envVar('ROT_BACKUP_FIT') ?? 0.8) };
-const ROT_NINTH = Number(envVar('ROT_NINTH') ?? 60);
+const BACKUP_SHIFT = { margin: 5, minutes: 10, max: 28, fit: 0.8 };
+const ROT_NINTH = 60;
 const NINTH_MINUTES = 10;
 const QUALITY_SHIFT = { margin: 5, minutes: 6, starterFloor: 30, backupMax: 30 };
 // 2026-11-06, the user ("nie może być czegoś takiego jak 'no one else here'", then "GOAT 42, legend

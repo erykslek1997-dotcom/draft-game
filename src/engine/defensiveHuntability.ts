@@ -7,7 +7,7 @@ import { effectiveTalent } from './grades';
 import { athleticismScoreForSpan } from './athleticismLookup';
 import { allAssignments, primaryStarters, GAME_MINUTES } from './rotation';
 import type { Team } from './types';
-import { envVar, processEnv } from './env';
+import { processEnv } from './env';
 
 /**
  * 2026-09-05, user-reported: a flat D-TAL ceiling (60, for every position alike) doesn't mean
@@ -51,7 +51,7 @@ const starterCaliberByPosition: Record<Position, PlayerSpan[]> = Object.fromEntr
  * genuinely weak defenders (which a p40 bar started to do — D1 rank correlation moved the wrong
  * way, and Kyle Korver-tier liabilities began slipping through).
  */
-const HUNTABLE_COHORT_PERCENTILE = Number(envVar('HUNT_PCT') ?? 0.45);
+const HUNTABLE_COHORT_PERCENTILE = 0.45;
 function cohortBar(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length * HUNTABLE_COHORT_PERCENTILE)];
@@ -142,7 +142,7 @@ function rimProtectorBar(player: PlayerSpan): number | null {
 // 0.8043 → 0.8042 (39: 0.776 / 0.8578 / 0.7992; 47: 0.774 / 0.8575 / 0.8064). It mostly lowers the
 // big men's bars (C 78, PF 61 → 44): a center at 70 is not who real offenses hunt. A position-scaled
 // bar (the cohort's 30th / 35th percentile) read worse on all three.
-const HUNT_BAR_CAP = Number(envVar('HUNT_BAR_CAP') ?? 44);
+const HUNT_BAR_CAP = 44;
 function averageDtalFor(player: PlayerSpan): number {
   return Math.min(HUNT_BAR_CAP, averageDtalForUncapped(player));
 }
@@ -232,7 +232,7 @@ const MAX_HUNTABILITY_PENALTY = 20;
 const ANCHOR_DTAL_GATE = 88;
 const ANCHOR_DTAL_FULL = 100;
 const ANCHOR_MINUTES_FOR_FULL = 30;
-const MAX_ANCHOR_DAMPENING = Number(envVar('HUNT_ANCHOR') ?? 0.35);
+const MAX_ANCHOR_DAMPENING = 0.35;
 /**
  * 2026-10-28, step 6.1 (the user: Nash beside Kawhi, Howard and Bell reads Defense 69 — "the weak
  * defender pays twice"): an elite perimeter stopper covers too, not only a rim protector. Real

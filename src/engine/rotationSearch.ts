@@ -1,4 +1,3 @@
-import { envVar } from './env';
 import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS } from './rosterConstants';
 import { autoAssignRotation, MAX_MINUTES_PER_PLAYER } from './rotation';
@@ -88,5 +87,5 @@ function clone(r: Rotation): Rotation {
 
 /** The player's auto rotation: searched (`ROT_SEARCH`, on unless '0'), else the plain auto rotation. */
 export function playerAutoRotation(roster: PlayerSpan[]): Rotation {
-  return envVar('ROT_SEARCH') !== '0' ? searchedRotation(roster) : autoAssignRotation(roster);
+  return true ? searchedRotation(roster) : autoAssignRotation(roster);
 }

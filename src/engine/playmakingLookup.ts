@@ -2,7 +2,6 @@ import type { PlayerSpan } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
 import { resolveSourceName, seasonEndYearOf } from '../data/sourceNameResolver';
 import playmakingData from '../data/awards/playmaking.json';
-import { envVar } from './env';
 import { skill } from './skills';
 
 /**
@@ -37,7 +36,7 @@ for (const r of rows) {
  * moves it that share of the way to the window's own handling skill (AST% × √(AST%/USG%) − ½ TOV%,
  * era percentile), put on the export's scale (median 49 → 58.5, p90 89 → 87.8). 0 = off.
  */
-const PM_SKILL = Number(envVar('PM_SKILL') ?? 0);
+const PM_SKILL = 0;
 export function playmakingScoreForPlayer(span: PlayerSpan): number | null {
   const row = byName.get(normalizePlayerName(span.playerName));
   const old = row ? row.score : null;

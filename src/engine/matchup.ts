@@ -1,4 +1,3 @@
-import { envVar } from './env';
 import type { Team } from './types';
 import { projectedNetRating } from './netRatingProjection';
 import { fitScore } from './fit';
@@ -102,7 +101,7 @@ export type StyleClashKey = 'rim' | 'spacing' | 'star' | 'glass';
  * in the playoffs.
  */
 export type MatchupContext = 'single' | 'season' | 'playoffs';
-const STYLE_WEIGHT: Record<MatchupContext, number> = { single: 0, season: 0.5 * Number(envVar('MU_STYLE') ?? 0), playoffs: Number(envVar('MU_STYLE') ?? 0) };
+const STYLE_WEIGHT: Record<MatchupContext, number> = { single: 0, season: 0.5 * 0, playoffs: 0 };
 
 /**
  * Pairwise matchup projection — "how would roster A actually do against roster B," the one large
@@ -141,7 +140,7 @@ const STYLE_WEIGHT: Record<MatchupContext, number> = { single: 0, season: 0.5 * 
  * Overall said (+0.18 sd per sd of hunt resistance), in the simulated playoffs it barely mattered (+0.02). In a
  * series the other side prepares for the weakest defender, so in the playoffs only each side's penalty costs it.
  */
-const PO_HUNT = Number(envVar('PO_HUNT') ?? 0);
+const PO_HUNT = 0;
 function playoffHuntMargin(teamA: Team, teamB: Team, cacheA: MatchupTeamCache | undefined, cacheB: MatchupTeamCache | undefined, context: MatchupContext): number {
   if (context !== 'playoffs' || !PO_HUNT) return 0;
   const pen = (t: Team, c?: MatchupTeamCache) => (c?.huntability ?? defensiveHuntability(t)).penalty;
@@ -219,8 +218,8 @@ const MARGIN_STD_DEV = 13.822;
 // 2026-09-30, engine calibration session 1 (the user: two teams at overall 83 held 33% and 19%
 // title odds): 0.7 still let the net-rating regression — which leans on projected DRTG — swing the
 // title race between teams the ranking calls even. 0.85 keeps it as texture only.
-const OVERALL_MARGIN_WEIGHT = Number(envVar('MU_OVR_W') ?? 0.85);
-const MU_MISMATCH = Number(envVar('MU_MISMATCH') ?? 1);
+const OVERALL_MARGIN_WEIGHT = 0.85;
+const MU_MISMATCH = 1;
 const OVERALL_POINTS_PER_UNIT = 1.0;
 // 2026-10-02, stage 2: in league play one overall point was worth ~1 point of margin, so seasons
 // bunched around 41-41 (best team ~50 wins, worst ~30) and #1 vs #8 was close to a coin flip.

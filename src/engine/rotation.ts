@@ -18,7 +18,6 @@ import { cardTierMinutesCap, minuteProfileForSpan, playableMinutesCap, MINUTES_C
 import { teamSpacingValue } from './midrangeGravity';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import type { Rotation, SlotAssignment, Team } from './types';
-import { envVar } from './env';
 
 export const GAME_MINUTES = 48;
 /** Exported so `scoring.ts`'s Curry spacing floor can treat a normal starter workload as "fully
@@ -231,12 +230,12 @@ const STARTER_OFFENSE_FLOOR = { floor: 50, perPoint: 0.015, min: 0.7 };
 /** 2026-11-11: a veteran window (`veteran.ts`) starts only when clearly the better option — its
  * starter value is `VETERAN_STARTER_KEEP` of the rest; off the bench he is worth what he is. */
 const VETERAN_STARTER_KEEP = 0.95;
-const ROT_PIN_FLEX = (envVar('ROT_PIN_FLEX') ?? '1') === '1';
+const ROT_PIN_FLEX = true;
 // 2026-11-27 (the user: "piątka to najlepszych pięciu, pozycje do nich" — Curry, Jordan, Kawhi,
 // Magic, Shaq started Mikal Bridges at the four, because the pin held Kawhi at the three and Magic
 // could not take it): with `ROT_PIN_ANY` a pinned star may also start at any slot he plays at least
 // at the partial line (fit >= 0.92), so the search can move him over for another star.
-const ROT_PIN_ANY = (envVar('ROT_PIN_ANY') ?? '1') === '1';
+const ROT_PIN_ANY = true;
 function starterOffenseFactor(player: PlayerSpan): number {
   if (spacesTheFloor(player)) return 1;
   const gap = Math.max(0, STARTER_OFFENSE_FLOOR.floor - computeOffensiveTalent(player));
@@ -451,7 +450,7 @@ const SWAP_SPACING_NEED = 60;
  * drużyny"): a starter let in only by the stopper path (`isStopperOnlyStarter`, below the Starter
  * tier) needs the whole five to average `STOPPER_LINEUP_SPACING` (60, the user) spacing with him in it.
  */
-const STOPPER_LINEUP_SPACING = Number(envVar('STOPPER_SPACING') ?? 60);
+const STOPPER_LINEUP_SPACING = 60;
 function stopperLineupOk(lineup: Partial<Record<Position, PlayerSpan>>): boolean {
   const five = STARTER_SLOTS.map((slot) => lineup[slot]).filter((p): p is PlayerSpan => p !== undefined);
   const stoppers = five.filter((p) => isStopperOnlyStarter(p) && !STARTER_ELIGIBLE_TIERS.has(overallTierForSpan(tierContextWithSixthMan(p))));
@@ -842,7 +841,7 @@ export function autoAssignRotation(roster: PlayerSpan[]): Rotation {
   return cloneRotation(result);
 }
 
-const ROT_FILL_EMPTY = (envVar('ROT_FILL_EMPTY') ?? '1') === '1';
+const ROT_FILL_EMPTY = true;
 function autoAssignRotationUncached(roster: PlayerSpan[]): Rotation {
   const primaryBySlot = bestPrimaryAssignment(roster).assignment;
 
@@ -891,10 +890,10 @@ function autoAssignRotationUncached(roster: PlayerSpan[]): Rotation {
  * its starter — was tried and dropped: starters split slots, so it demoted 30-minute starters.)
  */
 const BENCH_HARD_CAP = 30;
-const ROT_WEAK_TAL = Number(envVar('ROT_WEAK_TAL') ?? 60);
-const ROT_WEAK_STARTER_MAX = Number(envVar('ROT_WEAK_STARTER_MAX') ?? 40);
+const ROT_WEAK_TAL = 60;
+const ROT_WEAK_STARTER_MAX = 40;
 /** Applied by the AI's structured rotation only (passed as `weakMax`); the player's rotation keeps its minutes. */
-export const ROT_WEAK_MAX = Number(envVar('ROT_WEAK_MAX') ?? 9);
+export const ROT_WEAK_MAX = 9;
 /** 2026-11-12 (the user, Fort Worth: Gerald Wallace 36 beside five 36-minute starters — "OBA"): a
  * bench player always plays less than the shortest-playing starter, and never past
  * `BENCH_HARD_CAP`; `BENCH_CAP_FLOOR` keeps a 22-minute starter from squeezing the bench to nothing. */
@@ -1228,7 +1227,7 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
  * backup. Keep the stored lineup identity authoritative; use the first valid positive-minute
  * assignment as a defensive fallback for malformed/imported rotations.
  */
-const ROT_DISTINCT = (envVar('ROT_DISTINCT') ?? '0') === '1';
+const ROT_DISTINCT = false;
 export function primaryStarters(team: Team): ResolvedSlotAssignment[] {
   if (!team.rotation) return [];
   const result: ResolvedSlotAssignment[] = [];

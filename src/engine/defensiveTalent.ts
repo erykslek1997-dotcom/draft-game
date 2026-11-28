@@ -22,7 +22,6 @@ import { playoffImpactForSpan } from './playoffImpact';
 import { namedShiftFor, namedShiftRegistered } from './namedShift';
 import { blendWithNeighbours, neighbourWindowsFor, neighbourWindowsRegistered, onNeighbourWindowsRegistered } from './neighbourWindows';
 import { withHustleBonus } from '../data/hustleDefenders';
-import { envVar } from './env';
 
 /**
  * D-TAL — "how good is this player defensively," 0-100, per position.
@@ -596,13 +595,13 @@ const TEAM_D_FLOOR_LOW_ACTIVITY_STRENGTH = 1.5;
 // 2026-11-19 (the user, Billups 2003-05 71 → 2004-06 49: "przeskok z okienka 71 na 49 nie ma sensu"):
 // a low-activity defender's team-defense floor was all or nothing at strength 1.5. Now it ramps from
 // his own read at the minimum strength to the full floor at 1.5 (`TD_LOWACT_RAMP=0` = the old cliff).
-const TD_LOWACT_RAMP = envVar('TD_LOWACT_RAMP') !== '0';
+const TD_LOWACT_RAMP = true;
 // 2026-11-19 (the user: "advanced w obronie liczone od pozycji"): defensive plus-minus reads guards
 // low and centers high by construction (rebounds, blocks). Each position's median over the pool's
 // windows is taken off before a threshold reads it (`DT_POSREL=0` = raw). Medians (scripts/_posd.ts):
 // DBPM PG −0.13 SG −0.20 SF −0.06 PF −0.02 C +0.56; on/off DDPM PG/SG −0.5, C +1.0; RAPTOR PG −0.58
 // SG −0.52 SF −0.13 C +1.10. Billups 2002-04: DDPM −1.0 → −0.5, RAPTOR −0.12 → +0.46.
-const DT_POSREL = envVar('DT_POSREL') !== '0';
+const DT_POSREL = true;
 const POS_MEDIAN = {
   dbpm: { PG: -0.13, SG: -0.2, SF: -0.06, PF: -0.02, C: 0.56 },
   ddpm: { PG: -0.5, SG: -0.5, SF: 0, PF: 0, C: 1.0 },
@@ -756,7 +755,7 @@ export function defensiveTalentTrace(rawSpan: PlayerSpan) {
  * ladder at that percentile, and the ladder moves `DBPM_SOURCE.share` of the way there. Position
  * first: +0.4 is above the median at SG, below it at C.
  */
-const DBPM_SOURCE = { share: Number(envVar('DT_DBPM') ?? 0.75), minMinutes: 2000, recognizedShare: Number(envVar('DT_DBPM_REC') ?? 0), cap: Number(envVar('DT_DBPM_CAP') ?? 15), career: Number(envVar('DT_DBPM_CAREER') ?? 0.5), trackingShare: Number(envVar('DT_DBPM_TRACK') ?? 0.5) };
+const DBPM_SOURCE = { share: 0.75, minMinutes: 2000, recognizedShare: 0, cap: 15, career: 0.5, trackingShare: 0.5 };
 /**
  * 2026-11-12, later (the user: "czy +0,4 = 56 to prawidłowe stosowanie"): the DBPM percentile read on
  * the box ladder put Reggie Miller 1993-95 (+0.4, the 55th percentile of shooting guards) at 50, the
@@ -812,7 +811,7 @@ function careerShrunkDbpm(span: PlayerSpan, own: number): number {
  * 0.8463, game 0.8069 → 0.8070. Cap 25 read the judges a little better (0.554, game 0.8118) but
  * put Oscar's prime at 32-42; the sources call his defense neutral, not poor (Thinking Basketball:
  * "fairly neutral", "a question mark"), so 15 (Oscar 39-52, Unseld 45-47, Bellamy −15). */
-const DBPM_BRIDGE = { share: Number(envVar('DT_BRIDGE') ?? 0.75), cap: Number(envVar('DT_BRIDGE_CAP') ?? 15), minMinutes: Number(envVar('DT_BRIDGE_MIN') ?? 2000), halfLife: Number(envVar('DT_BRIDGE_HL') ?? 3) };
+const DBPM_BRIDGE = { share: 0.75, cap: 15, minMinutes: 2000, halfLife: 3 };
 /** The bridged window's DBPM: his 1974+ windows, each by its minutes and halved every `halfLife`
  * years between the two windows' middles (0: the plain career mean), so a long career's last
  * seasons do not speak for its first (Kareem 1971-73 reads his 1972-74 2.5, not the career's 1.6
@@ -848,7 +847,7 @@ function bridgedDbpmOf(span: PlayerSpan): { dbpm: number; minutes: number } | nu
  * mixed with DBPM's reading half way (`TRACK_REAL_SHARE` 0.5). Real SRS 0.8578 → 0.8581, game
  * 0.8081 → 0.8090, real team DRtg 0.770 → 0.770 (all the way: 0.8559 / 0.8131 / 0.762). Middleton
  * 2019-21 48 → 53, Bosh 2007-09 43 → 44, Edwards 2023-25 54 → 51. */
-const TRACK_REAL_SHARE = Number(envVar('TRACK_REAL_SHARE') ?? 0.5);
+const TRACK_REAL_SHARE = 0.5;
 let realSourcePools: Map<string, { excess: number[]; dtal: number[] }> | null = null;
 function realSourcesImplied(span: PlayerSpan): number | undefined {
   const own = realDefenseExcessDetail(span)?.blendedExcess;
@@ -1003,7 +1002,7 @@ const NAMED_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
   [normalizePlayerName('Mookie Blaylock'), -9],
   // 2026-11-05, the user ("dlaczego Conley ma tylko 48"): a sound on-ball defender whose quiet box
   // (1.2-1.3 steals, no blocks) and a fading 2013 All-Defense read him in the 40s-50s after 2014.
-  ...(envVar('DT_CONLEY') === '0' ? [] : [[normalizePlayerName('Mike Conley'), 8] as [string, number]]),
+  ...(false ? [] : [[normalizePlayerName('Mike Conley'), 8] as [string, number]]),
 ]);
 /** 2026-11-06, the user ("Klay niedoceniony w D", Curry–Klay–Green at Fit 58): Klay's prime windows —
  * the Warriors' point-of-attack and wing stopper on the best perimeter scorer — read 55-74 off a quiet
@@ -1042,13 +1041,13 @@ const NAMED_DTAL_CAP: ReadonlyMap<string, number> = new Map([[normalizePlayerNam
  */
 const RECOGNIZED_DEFENDER_FLOOR_MIN = 60;
 const RECOGNIZED_DEFENDER_FLOOR_MAX = 88;
-const RECOGNIZED_DEFENDER_FULL_RATE = Number(envVar('DT_RFULL') ?? 0.6);
+const RECOGNIZED_DEFENDER_FULL_RATE = 0.6;
 // 2026-11-05 (11c, the user: LeBron 2012-14 at 82, Kobe 2001-03 at 82 with All-Defense 1st teams):
 // the recognized-defender floor reaches its top at a 0.6 rate (two 1st-team seasons of three) instead
 // of 0.75 — LeBron 2012-14 82 -> 86, Kobe 2001-03 82 -> 87.
 /** 2026-10-30 (being measured, the user on Malone 1991-93 at 58 beside his 1997-99 at 88): how much
  * the accolade floor counts — 1 as before, 0 off. */
-const DTAL_RULES = { recognitionShare: Number(envVar('DT_RECOG') ?? 1), carry: true };
+const DTAL_RULES = { recognitionShare: 1, carry: true };
 function recognizedDefenderFloor(span: PlayerSpan): number {
   const rate = individualDefenseRate(span);
   if (rate <= 0 || DTAL_RULES.recognitionShare <= 0) return 0;
@@ -1063,7 +1062,7 @@ function recognizedDefenderFloor(span: PlayerSpan): number {
  * Kobe 1996-2013 (DBPM 0.0, teams defended 33 points of D-TAL worse than his 83) loses it; Kirilenko
  * (2.5) keeps it. A window with no DBPM (before 1973-74) keeps half. On (the user, 2026-11-18): D-TAL judge 0.810 → 0.824, game 0.65 → 0.69, lineups 0.543 → 0.548, SRS ±0.001. `DT_RCONF=0` = the old floor.
  */
-const RECOGNITION_CONFIRM = { on: envVar('DT_RCONF') !== '0', lo: Number(envVar('DT_RCONF_LO') ?? 0), hi: Number(envVar('DT_RCONF_HI') ?? 2) };
+const RECOGNITION_CONFIRM = { on: true, lo: 0, hi: 2 };
 function recognitionConfirmed(span: PlayerSpan): number {
   const r = realSpan(span);
   if (r?.dbpm == null) return 0.5;
@@ -1172,7 +1171,7 @@ export function computeDefensiveTalentBase(rawSpan: PlayerSpan): number {
  *   `NEIGHBOUR_WINDOW_SHARE` of the result.
  * The neighbouring windows come from `neighbourWindows.ts` (registered by fit.ts).
  */
-const NEIGHBOUR_WINDOW_SHARE = Number(envVar('DT_NEIGH') ?? 0);
+const NEIGHBOUR_WINDOW_SHARE = 0;
 onNeighbourWindowsRegistered(() => shiftedDefensiveTalentCache.clear());
 
 function neighbourAwareFloor(span: PlayerSpan): number {
@@ -1199,7 +1198,7 @@ const CARRY_DWS_SLACK = 0.5;
  * matched it and carried the floor: only a window whose own DBPM is genuinely positive carries. */
 const CARRY_MIN_DBPM = 0.5;
 const CARRY_PRE_BPM_DISCOUNT = 4;
-const CARRY_PRE_BPM_GAP_COST = Number(envVar('CARRY_GAP') ?? 8);
+const CARRY_PRE_BPM_GAP_COST = 8;
 let windowsByName: Map<string, PlayerSpan[]> | null = null;
 const carryCache = new Map<string, number>();
 function accoladeFloor(span: PlayerSpan): number {
@@ -1307,7 +1306,7 @@ function modernRulesDefenseCut(span: PlayerSpan): number {
  * way to the player's other windows, each weighed down by half every `halfLife` years between the
  * windows' middles — replacing the one-season neighbour blend when on.
  */
-const CAREER_DEFENSE = { share: Number(envVar('DT_CAREER_SHARE') ?? 0), halfLife: Number(envVar('DT_CAREER_HL') ?? 3), upOnly: envVar('DT_CAREER_UP') === '1' };
+const CAREER_DEFENSE = { share: 0, halfLife: 3, upOnly: false };
 const windowsByPlayer = new Map<string, PlayerSpan[]>();
 function careerDefenseAround(span: PlayerSpan): number | undefined {
   const key = normalizePlayerName(span.playerName);
@@ -1339,7 +1338,7 @@ const shiftedDefensiveTalentCache = new Map<string, number>();
  * read under their DBPM (−3.9, −7.5 at the top). Real team DRtg judge 0.768 → 0.770 (full: 0.771),
  * real SRS 0.8560 → 0.8567, game 0.8094 → 0.8080 (full 0.8046). `DTAL_POS_SHARE`, default 0.5. */
 const DTAL_POSITION_FIT: Record<string, readonly [number, number]> = { PG: [0.9555, 2.189], SG: [0.9705, -0.793], SF: [0.9166, 2.577], PF: [0.918, 3.337], C: [1.1123, -1.993] };
-const DTAL_POSITION_SHARE = Number(envVar('DTAL_POS_SHARE') ?? 0.5);
+const DTAL_POSITION_SHARE = 0.5;
 function onPositionNeutralDefense(position: string, value: number): number {
   const [a, b] = DTAL_POSITION_FIT[position] ?? [1, 0];
   return value + DTAL_POSITION_SHARE * (a * value + b - value);
@@ -1355,12 +1354,12 @@ function onPositionNeutralDefense(position: string, value: number): number {
  * window ± `DT_RAPM_REACH` seasons, possession-weighted; 50 + `DT_RAPM_SCALE` per point), weighted by sample
  * (poss / (poss + 30000)), at most ±`DT_RAPM_CAP`. RAPM is the one source that takes the teammates out. 0 = off.
  */
-const DT_RAPM = Number(envVar('DT_RAPM') ?? 1);
-const DT_RAPM_SCALE = Number(envVar('DT_RAPM_SCALE') ?? 20);
-const DT_RAPM_CAP = Number(envVar('DT_RAPM_CAP') ?? 12);
-const DT_RAPM_REACH = Number(envVar('DT_RAPM_REACH') ?? 2);
-const DT_RAPM_EST = Number(envVar('DT_RAPM_EST') ?? 1);
-const DT_RAPM_EST_TO = Number(envVar('DT_RAPM_EST_TO') ?? 1996);
+const DT_RAPM = 1;
+const DT_RAPM_SCALE = 20;
+const DT_RAPM_CAP = 12;
+const DT_RAPM_REACH = 2;
+const DT_RAPM_EST = 1;
+const DT_RAPM_EST_TO = 1996;
 function towardRapm(span: PlayerSpan, d: number): number {
   const real = apbrDrapmAround(span, DT_RAPM_REACH);
   // 2026-11-27 (`DT_RAPM_EST`, 0 = off): where there is no RAPM (before 1997, after 2019), a box-score estimate of it
@@ -1377,9 +1376,9 @@ function towardRapm(span: PlayerSpan, d: number): number {
 /** 2026-11-27, D-TAL rebuild (measurement): `DT_COMP` of the way toward the combined source D-TAL
  * (`scripts/_dens.ts` ZS=1 POSW=1 WRITE=…: z-scores within position, weights by era and position group, no source
  * over 40%, rank-mapped onto the current distribution). 0 = off. */
-const DT_COMP = Number(envVar('DT_COMP') ?? 0);
-const DT_MIN = Number(envVar('DT_MIN') ?? 0.5);
-const DT_MIN_FULL = Number(envVar('DT_MIN_FULL') ?? 32);
+const DT_COMP = 0;
+const DT_MIN = 0.5;
+const DT_MIN_FULL = 32;
 function minutesShrink(span: PlayerSpan, d: number): number {
   if (d <= 50) return d;
   const mpg = realSpan(span)?.mpg;
@@ -1420,8 +1419,8 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
  * D-TAL scale by position (each side's mean and spread over the pool's windows with the skills,
  * `scripts/_dskill.ts`; r with today's D-TAL 0.73-0.81). A window without the skills keeps its D-TAL.
  */
-const DT_SKILL = Number(envVar('DT_SKILL') ?? 0);
-const DT_NOREC_CAP = Number(envVar('DT_NOREC_CAP') ?? 100);
+const DT_SKILL = 0;
+const DT_NOREC_CAP = 100;
 const SKILL_DEF_SCALE: Record<string, [number, number, number, number]> = {
   PG: [55.0, 20.2, 38.3, 18.9], SG: [49.8, 20.9, 38.0, 18.8], SF: [51.1, 21.2, 40.0, 18.7], PF: [60.4, 14.2, 40.4, 19.2], C: [73.9, 12.7, 49.8, 22.0],
 };

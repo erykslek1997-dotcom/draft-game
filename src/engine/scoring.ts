@@ -26,9 +26,6 @@ import { positionCompetence, PARTIAL_POSITION_GRACE_MINUTES } from './positionCo
 import { buildSelfCreationYearMap, measuredSelfCreationForSpan } from './selfCreationLookup';
 import { maxSustainableMinutes, durabilityValueFactor } from './durability';
 import { displayTalentForSpan, effectiveTalent, overallTierForSpan, tierRank } from './grades';
-import { realSpan } from './realAdvancedLookup';
-import { apbrRapmForSpan } from './apbrRapmLookup';
-import { draftPool } from '../data/draftPool';
 import { tierContextWithSixthMan } from './sixthMan';
 import { minuteProfileForSpan, minutesOverrunPenalty, MINUTES_CAP_TOLERANCE } from './rotationRoleMinutes';
 import {
@@ -217,8 +214,8 @@ const SPACING_SCORE_ANCHORS = { worst: 20, best: 90 };
  * same spacing as one): `UNCAP` (comma list of spc, off, def, tal) lets that score pass 100, each point above
  * counted at `UNCAP_W`. Empty = every cap as before.
  */
-const UNCAP = new Set((envVar('UNCAP') ?? '').split(',').filter(Boolean));
-const UNCAP_W = Number(envVar('UNCAP_W') ?? 0.5);
+const UNCAP = new Set(('').split(',').filter(Boolean));
+const UNCAP_W = 0.5;
 function capTop(v: number, key: string): number {
   if (v <= 100) return v;
   return UNCAP.has(key) ? 100 + UNCAP_W * (v - 100) : 100;
@@ -288,9 +285,9 @@ export function talentOnDefenseScale(talent: number): number {
   return Math.max(0, Math.min(100, TALENT_DISPLAY_AT_MEAN + (talent - TALENT_RAW_MEAN) * TALENT_DISPLAY_PER_POINT));
 }
 
-const TAL_P = Number(envVar('TAL_P') ?? 1);
-const TAL_LIFT = Number(envVar('TAL_LIFT') ?? 1);
-const TAL_CAP = Number(envVar('TAL_CAP') ?? 100);
+const TAL_P = 1;
+const TAL_LIFT = 1;
+const TAL_CAP = 100;
 export function talentScore(team: Team): number {
   // 2026-11-25 (`TAL_LIFT`, 1 = the card's number; the TAL audit: players whose card is lifted over the
   // engine's TAL — named floors, holds, the All-Star floor — have teams below what Overall says, r -0.20).
@@ -334,7 +331,7 @@ export function talentScore(team: Team): number {
  *  - the reserves' minute-weighted O-TAL under `floor`, per 10 points short (at most `cap`).
  * `BENCH_OFF_W=0` = off.
  */
-const BENCH_OFF = { w: Number(envVar('BENCH_OFF_W') ?? 0), noOff: 50, minMin: 10, floor: 58, cap: 1.5 };
+const BENCH_OFF = { w: 0, noOff: 50, minMin: 10, floor: 58, cap: 1.5 };
 export function benchOffenseAdjustment(team: Team): number {
   if (BENCH_OFF.w === 0) return 0;
   const bench = benchWithMinutes(team).filter(({ minutes }) => minutes >= BENCH_OFF.minMin);
@@ -349,10 +346,9 @@ export function benchOffenseAdjustment(team: Team): number {
  * (DeAndre Jordan 62 as a finisher), so the unit's jobs are read instead — `BENCH_ROLE_W` Overall
  * points for a second unit (reserves at 10+ minutes) with no plus shooter, again for none who
  * creates, and again for two bigs at 10+ minutes who don't space (team spacing under 30). */
-const BENCH_ROLE_W = Number(envVar('BENCH_ROLE_W') ?? 1);
-const BENCH_STAGGER = envVar('BENCH_STAGGER') !== '0';
+const BENCH_ROLE_W = 1;
+const BENCH_STAGGER = true;
 export function benchRoleAdjustment(team: Team): number {
-  if (BENCH_ROLE_W === 0) return 0;
   const bench = benchWithMinutes(team).filter(({ minutes }) => minutes >= BENCH_OFF.minMin).map((x) => x.player);
   if (bench.length === 0) return 0;
   const noShooter = bench.some((p) => isPlusShooter(p)) ? 0 : 1;
@@ -553,7 +549,7 @@ function selfCreationProxy(player: PlayerSpan): number {
 // archetype proxy gave 0 to every Versatile Big, Secondary Ball Handler and Movement Shooter. `SC_SKILL_FB` = 1 reads the
 // player's selfCreation skill on the measured scale instead (7.4 + 0.562 × skill: r 0.90 over 3692 measured windows), never
 // under the proxy. 0 = off.
-const SC_SKILL_FB = envVar('SC_SKILL_FB') !== '0';
+const SC_SKILL_FB = true;
 function starterSelfCreation(player: PlayerSpan): number {
   const measured = measuredSelfCreationForSpan(player, selfCreationFgByYear);
   const proxy = selfCreationProxy(player);
@@ -613,7 +609,7 @@ function teamSelfCreationQuality(starters: PlayerSpan[]): number {
 // 2026-11-12 (measuring, the offense judge — real ORtg against the league, 600 team-seasons: the
 // Offense blend r 0.619, team O-TAL alone 0.768): `OFF_MIX` moves that share of the spacing,
 // playmaking and mismatch weights onto O-TAL.
-const OFF_MIX = Number(envVar('OFF_MIX') ?? 0.5);
+const OFF_MIX = 0.5;
 /**
  * 2026-11-26 (the user: a strong team with no off-the-dribble creator — "czy powinien być top2"; scripts/
  * _creator.ts, 520 real teams 1997+: best self-creation skill in the top quarter beat Overall by +0.41 SRS,
@@ -621,8 +617,8 @@ const OFF_MIX = Number(envVar('OFF_MIX') ?? 0.5);
  * the scale — the best starter's selfCreation skill, (v - `CREATOR_MID`) / 10, clamped to ±1. 1997+
  * skills only (no skill = 0). Measurement knob, 0 = off.
  */
-const CREATOR_W = Number(envVar('CREATOR_W') ?? 1);
-const CREATOR_MID = Number(envVar('CREATOR_MID') ?? 90);
+const CREATOR_W = 1;
+const CREATOR_MID = 90;
 export function creatorAdjustment(team: Team): number {
   if (!CREATOR_W) return 0;
   const v = primaryStarters(team).map((e) => skill(e.player, 'selfCreation')).filter((x): x is number => x !== null);
@@ -632,10 +628,10 @@ export function creatorAdjustment(team: Team): number {
 // 2026-11-26 (`STAR_W`, Overall points per TAL point, 0 = off; top-end plan step 2.1): the best starter's TAL
 // (the card's number, past 100) over `STAR_REF`. On the forecast judge the best player's TAL predicted SRS beyond
 // the five's mean (+0.070 SRS a point ≈ +0.27 Overall); the mean alone hid a star's 17 TAL points as ~1.
-const STAR_W = Number(envVar('STAR_W') ?? 0.27);
-const STAR_REF = Number(envVar('STAR_REF') ?? 95);
-const WEAK_W = Number(envVar('WEAK_W') ?? 0);
-const WEAK_REF = Number(envVar('WEAK_REF') ?? 75);
+const STAR_W = 0.27;
+const STAR_REF = 95;
+const WEAK_W = 0;
+const WEAK_REF = 75;
 export function starAdjustment(team: Team): number {
   if (!STAR_W && !WEAK_W) return 0;
   const t = primaryStarters(team).map((e) => effectiveTalent(e.player) * durabilityValueFactor(e.player));
@@ -709,7 +705,7 @@ export interface OffenseScoreBreakdown extends OffenseScoreComponents {
 // cost of a genuinely bad-shooting frontcourt. `fitScore(team)` is computed once and reused for
 // `mismatchStructure` below too, instead of the pre-existing redundant second call.
 // `SPC_ENGINE_BONUS` (measurement, 2026-11-27): the elite engine's spacing cover, 0 = off.
-const OFFENSE_SPACING_ELITE_ENGINE_BONUS = Number(envVar('SPC_ENGINE_BONUS') ?? 0);
+const OFFENSE_SPACING_ELITE_ENGINE_BONUS = 0;
 
 /**
  * 2026-09-30, engine calibration session 5 (the user: "czasem spacing u niektórych drużyn ssie i nie
@@ -749,9 +745,9 @@ export function interiorStrength(rimPressure: number, rebounding: number, size: 
  */
 /** 2026-11-18 (measuring, the supporting cast: real offense beats both engine and game when the rest of
  * the top eight is strong): `OFF_STAR_FLAT` blends these weights toward an even 20% each (0 = as is). */
-const OFF_STAR_FLAT = Number(envVar('OFF_STAR_FLAT') ?? 0);
+const OFF_STAR_FLAT = 0;
 const STAR_OTAL_WEIGHTS = [0.3, 0.24, 0.18, 0.15, 0.13].map((w) => w + (0.2 - w) * OFF_STAR_FLAT);
-const STAR_OTAL_BENCH_SHARE = Number(envVar('OFF_BENCH_SHARE') ?? 0.18);
+const STAR_OTAL_BENCH_SHARE = 0.18;
 
 /**
  * 2026-11-19 (the user's review: Jordan's team at Offense 59, Kobe + Tatum + Love at 93 — "za dużo
@@ -762,13 +758,12 @@ const STAR_OTAL_BENCH_SHARE = Number(envVar('OFF_BENCH_SHARE') ?? 0.18);
  * (shooting, cutting) always counts. `OFF_TOP` adds that much to the best player's weight in the
  * star-weighted blend (30% today), so the star lifts the team more.
  */
-const OFF_BALL = Number(envVar('OFF_BALL') ?? 0.35); // 2026-11-26: 0.2 -> 0.35 with OFF_BALL_SRC=share (offense vs ORtg 0.7934 -> 0.7943, judges held, AI picks 30/30)
-const OFF_TOP = Number(envVar('OFF_TOP') ?? 0);
-const OFF_BALL_SHOOT = Number(envVar('OFF_BALL_SHOOT') ?? 0.5);
+const OFF_BALL = 0.35; // 2026-11-26: 0.2 -> 0.35 with OFF_BALL_SRC=share (offense vs ORtg 0.7934 -> 0.7943, judges held, AI picks 30/30)
+const OFF_TOP = 0;
+const OFF_BALL_SHOOT = 0.5;
 const BALL_RANK_KEEP = [1, 0.7, 0.4, 0.2, 0.2];
-const OFF_BALL_ORDER = envVar('OFF_BALL_ORDER') ?? 'usage';
-const OFF_BALL_SRC = envVar('OFF_BALL_SRC') ?? 'share';
-const OFF_BALL_SHARE_FULL = Number(envVar('OFF_BALL_SHARE_FULL') ?? 0.27);
+const OFF_BALL_SRC = 'share';
+const OFF_BALL_SHARE_FULL = 0.27;
 function ballBudgetValues(entries: { player: PlayerSpan; value: number }[]): number[] {
   if (!OFF_BALL) return entries.map((e) => e.value);
   // `OFF_BALL_SHOOT`: a catch-and-shoot scorer's usage is partly off the ball (Dirk, Klay) — that share of
@@ -782,7 +777,7 @@ function ballBudgetValues(entries: { player: PlayerSpan; value: number }[]): num
   // 2026-11-19 (the user, Jordan + Nash at Offense 77): the ball goes to the best scorers first, so the
   // budget ranks by O-TAL (`OFF_BALL_ORDER=value`), not by usage — by usage Nash (0.38) ranked fourth
   // behind Walton and Pierce and lost a quarter of his 96.
-  const order = OFF_BALL_ORDER === 'value' ? [...entries].sort((a, b) => b.value - a.value) : [...entries].sort((a, b) => share(b.player) - share(a.player));
+  const order = [...entries].sort((a, b) => share(b.player) - share(a.player));
   return order.map((e, rank) => {
     const on = share(e.player);
     const keep = 1 - OFF_BALL * (1 - BALL_RANK_KEEP[Math.min(rank, BALL_RANK_KEEP.length - 1)]);
@@ -960,7 +955,7 @@ export function offensiveCohesion(team: Team): OffensiveCohesionResult {
  * 0.67; Jokic vs Gobert in the same shell still 15 Offense apart (24 with it; 5 when it was added —
  * the star-weighted O-TAL since carries most of it). AI rosters' Overall spread 2.61 → 2.49: to be
  * widened by AI variety, not by this term. `OFF_SUPERSTAR=1` = the old term. */
-const OFF_SUPERSTAR = Number(envVar('OFF_SUPERSTAR') ?? 0);
+const OFF_SUPERSTAR = 0;
 const MAX_SUPERSTAR_ENGINE_BONUS = 6;
 const NO_SUPERSTAR_ENGINE_MALUS = 2;
 const SUPERSTAR_ENGINE_OTAL_START = 85;
@@ -1141,7 +1136,7 @@ const OFFENSIVE_GLASS_SHARE = 0.5;
 /** 2026-11-13 (Nash's ceiling: beside Kobe, Dirk and Shaq, Nash, Lillard and Jrue all read Offense 91
  * — the raw blend sat at its 100 cap): the raw offense blend's top before the scale, 110. Game judge
  * 0.8043 → 0.8052, real SRS unchanged (130 reads the same). */
-const OFFENSE_RAW_TOP = Number(envVar('OFF_RAW_TOP') ?? 110);
+const OFFENSE_RAW_TOP = 110;
 /**
  * 2026-11-13, the Offense add-ons taken off one at a time against real teams (`scripts/_offAudit.ts`,
  * 600 team-seasons): the elite-engine floor (72 raw for any five with a star scorer) was the one that
@@ -1150,19 +1145,19 @@ const OFFENSE_RAW_TOP = Number(envVar('OFF_RAW_TOP') ?? 110);
  * far above 72 and do not move (Nash beside four defenders reads the same). `ENGINE_FLOOR=1` brings it
  * back. Cohesion, the superstar bonus and the weak-starter penalty stay (dropping cohesion: game 0.7922).
  */
-const ELITE_ENGINE_FLOOR_ON = envVar('ENGINE_FLOOR') === '1';
-const OFF_FLOOR_W = Number(envVar('OFF_FLOOR_W') ?? 0.15);
-const OFF_PAIR_W = Number(envVar('OFF_PAIR_W') ?? 0.15);
+const ELITE_ENGINE_FLOOR_ON = false;
+const OFF_FLOOR_W = 0.15;
+const OFF_PAIR_W = 0.15;
 /** 2026-11-18, measuring the supporting cast: the scorers' cohesion bonus and the weak-starter penalty (1 = as is). */
-const OFF_COH = Number(envVar('OFF_COH') ?? 0); // 2026-11-19: off — it paid for a second and third elite scorer, the overload the user's review penalises; real ORtg r 0.766 → 0.769 without it.
-const OFF_WEAK = Number(envVar('OFF_WEAK') ?? 1);
+const OFF_COH = 0; // 2026-11-19: off — it paid for a second and third elite scorer, the overload the user's review penalises; real ORtg r 0.766 → 0.769 without it.
+const OFF_WEAK = 1;
 /**
  * 2026-11-20 (the user: "5 solidnych all-around graczy… Motion albo Princeton offense"; docs/motion-offense.md):
  * a five with no heliocentric star where everyone can score, shoot and pass, and a big who passes from
  * the elbow, runs a read-and-react offense the star-weighted O-TAL does not see. Five conditions, each
  * worth `MOTION.w / 5` raw points; none without the first (`OFF_MOTION_W`, 0 = off).
  */
-const MOTION = { min: Number(envVar('OFF_MOTION_MIN') ?? 4), w: Number(envVar('OFF_MOTION_W') ?? 4), heliUse: 0.5, minO: Number(envVar('OFF_MOTION_MINO') ?? 60), spacing: 55, pm: 70, bigPm: 75 };
+const MOTION = { min: 4, w: 4, heliUse: 0.5, minO: 60, spacing: 55, pm: 70, bigPm: 75 };
 export function motionOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (MOTION.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const use = (p: PlayerSpan) => dataUsageDemand(p) ?? 0.3;
@@ -1186,7 +1181,7 @@ export function motionOffense(five: PlayerSpan[]): { points: number; met: number
  * shooters to kick it out to, the other big out of his way. Up to `INSIDE.w` raw points, only with the
  * anchor and at least `INSIDE.min` of the other conditions (`OFF_INSIDE_W`, 0 = off).
  */
-const INSIDE = { w: Number(envVar('OFF_INSIDE_W') ?? 0), min: Number(envVar('OFF_INSIDE_MIN') ?? 2), shooters: Number(envVar('OFF_INSIDE_SHOOT') ?? 3) };
+const INSIDE = { w: 0, min: 2, shooters: 3 };
 export function insideOutOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (INSIDE.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const use = (p: PlayerSpan) => dataUsageDemand(p) ?? 0.3;
@@ -1206,19 +1201,19 @@ export function insideOutOffense(five: PlayerSpan[]): { points: number; met: num
  * `HELIO.use`+, handling 90+) and four who space the floor for him. Up to `HELIO.w` raw points as the
  * shooters around him reach `HELIO.shooters` (`OFF_HELIO_W`, 0 = off).
  */
-const HELIO = { w: Number(envVar('OFF_HELIO_W') ?? 3), use: 0.6, shooters: Number(envVar('OFF_HELIO_SHOOT') ?? 4), spacing: 55 };
-const HELIO_NEG = Number(envVar('OFF_HELIO_NEG') ?? 4);
+const HELIO = { w: 3, use: 0.6, shooters: 4, spacing: 55 };
+const HELIO_NEG = 4;
 /**
  * 2026-11-25 (`OFF_TWO_POST`, 0 = off; the user: Kidd + Barkley + Embiid — two bigs who want the ball on the
  * block): two frontcourt starters who live on the ball (usage `TWO_POST_USE`+, shooting or not) cost raw offense points.
  */
-const TWO_POST = Number(envVar('OFF_TWO_POST') ?? 4);
-const TWO_POST_USE = Number(envVar('OFF_TWO_POST_USE') ?? 0.5);
+const TWO_POST = 4;
+const TWO_POST_USE = 0.5;
 // 2026-11-27 (Durant 2012-14 listed PF, spacing 99): a frontcourt shooter (spacing `OFF_TWO_POST_SPC`+) is not on the block. 0 = off.
-const TWO_POST_SPC = Number(envVar('OFF_TWO_POST_SPC') ?? 85);
+const TWO_POST_SPC = 85;
 // 2026-11-28 (the user: Hakeem 92-94 -4 next to LeBron 2012-14 listed PF): a frontcourt handler (handling
 // `OFF_TWO_POST_HANDLE`+, as in the stair rule) runs it from the perimeter, not the block. 0 = off.
-const TWO_POST_HANDLE = Number(envVar('OFF_TWO_POST_HANDLE') ?? 85);
+const TWO_POST_HANDLE = 85;
 function twoPostOffense(five: PlayerSpan[]): number {
   if (!TWO_POST) return 0;
   // Real cases (scripts/_twopost.ts): Spurs 1990 Cummings + Robinson -2.1, Pelicans 2018 Davis + Cousins -1.0 ORtg
@@ -1245,7 +1240,7 @@ export function helioOffense(five: PlayerSpan[]): { points: number; met: number 
  * (spacing 55+), with `PNR.shooters`+ shooters among the other three. `PNR.w` raw points (`OFF_PNR_W`,
  * 0 = off). The pairing read (`mismatchStructure`) already scores the pair; this is the full action.
  */
-const PNR = { w: Number(envVar('OFF_PNR_W') ?? 0), shooters: Number(envVar('OFF_PNR_SHOOT') ?? 2) };
+const PNR = { w: 0, shooters: 2 };
 export function pnrOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (PNR.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const pm = (p: PlayerSpan) => playmakingScoreForPlayer(p) ?? 0;
@@ -1261,7 +1256,7 @@ export function pnrOffense(five: PlayerSpan[]): { points: number; met: number } 
  * 2026-11-20 (docs/motion-offense.md, style 5 — Lakers 1985-87): an elite passer (playmaking 92+) and
  * three who finish at the rim (rim pressure 75+). `OFF_SHOW_W` raw points, 0 = off.
  */
-const SHOW = { w: Number(envVar('OFF_SHOW_W') ?? 0), finishers: Number(envVar('OFF_SHOW_FIN') ?? 3) };
+const SHOW = { w: 0, finishers: 3 };
 export function showtimeOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (SHOW.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const passer = five.find((p) => (playmakingScoreForPlayer(p) ?? 0) >= 92);
@@ -1273,7 +1268,7 @@ export function showtimeOffense(five: PlayerSpan[]): { points: number; met: numb
  * 2026-11-20 (style 8 — isolation scorers): two or more who create their own shot (self-creation 85+)
  * with the floor spaced (3+ shooters among the five). `OFF_ISO_W` raw points, 0 = off.
  */
-const ISO = { w: Number(envVar('OFF_ISO_W') ?? 0) };
+const ISO = { w: 0 };
 export function isoOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (ISO.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const creators = five.filter((p) => (skill(p, 'selfCreation') ?? 0) >= 85).length;
@@ -1284,8 +1279,8 @@ export function isoOffense(five: PlayerSpan[]): { points: number; met: number } 
 // 2026-11-26 (the user: "Curry powinien mieć atak bliski 100… wypłaszczenie które pozwala przekroczyć 100"):
 // the team offense reads O-TAL past the 100 display cap — above `OFF_SOFTCAP_AT` the uncapped value
 // counts at `OFF_SOFTCAP` per point (Curry 112 -> 105 at 0.5; Stockton 95 unchanged). 0 = off.
-const OFF_SOFTCAP = Number(envVar('OFF_SOFTCAP') ?? 0.5);
-const OFF_SOFTCAP_AT = Number(envVar('OFF_SOFTCAP_AT') ?? 95);
+const OFF_SOFTCAP = 0.5;
+const OFF_SOFTCAP_AT = 95;
 export function teamOffensiveTalent(p: PlayerSpan): number {
   const c = computeOffensiveTalent(p);
   if (OFF_SOFTCAP <= 0 || c < OFF_SOFTCAP_AT) return c;
@@ -1349,9 +1344,9 @@ export function offenseScoreBreakdown(team: Team): OffenseScoreBreakdown {
 // (`scripts/_offmean.ts`); the mean follows so an average five keeps its Offense and only the shape moves.
 // 2026-11-19: on with the three offense changes (no cohesion bonus, ball budget 0.5, star floor 0.15) the
 // raw field of 160 AI-drafted teams moved 83.72 → 77.47; the mean follows (85 − 6.25).
-const OFFENSE_RAW_MEAN = Number(envVar('OFF_RAW_MEAN') ?? 78.75);
+const OFFENSE_RAW_MEAN = 78.75;
 // `OFF_RAW_MEAN` / `OFF_RAW_SD` (measurement): re-centre and re-spread the raw field after a change to the blend.
-const OFFENSE_RAW_SD = Number(envVar('OFF_RAW_SD') ?? 8.5);
+const OFFENSE_RAW_SD = 8.5;
 const DEFENSE_RAW_MEAN = 77.4;
 const DEFENSE_RAW_SD = 8.2;
 const DEFENSE_MEAN = 74.1;
@@ -1384,7 +1379,7 @@ export function offenseScore(team: Team): number {
  * 2008, a center's at 0.88 and 1.20 (the user: before the modern game one on-ball defender mattered
  * more; with switching it is the rim). Linear through 1 around 2001. */
 const DEFENSE_ERA_WEIGHT = { PG: [1.19, 0.75], C: [0.88, 1.2] } as Record<string, [number, number]>;
-const DEFENSE_POSITION_SHARE = Number(envVar('DEF_POS_W') ?? 0);
+const DEFENSE_POSITION_SHARE = 0;
 const positionWeightedDefense = (p: PlayerSpan) => {
   const d = computeDefensiveTalent(p);
   const w = DEFENSE_ERA_WEIGHT[p.primaryPosition];
@@ -1392,14 +1387,14 @@ const positionWeightedDefense = (p: PlayerSpan) => {
   const ys = spanEndYears(p.spanLabel);
   const year = ys.length ? ys[Math.floor(ys.length / 2)] : 2001;
   // `DEF_POS_ERA=0`: the modern weights in every era (the user: the rim protector matters most in both).
-  const t = envVar('DEF_POS_ERA') === '0' ? 1 : Math.max(0, Math.min(1, (year - 1994) / (2008 - 1994)));
+  const t = false ? 1 : Math.max(0, Math.min(1, (year - 1994) / (2008 - 1994)));
   return 50 + (1 + DEFENSE_POSITION_SHARE * (w[0] + (w[1] - w[0]) * t - 1)) * (d - 50);
 };
 /** 2026-11-18, defense by on-court role — the engine side of `liveGame.ts`'s `roleWeightedDefAnchor`
  * (same knobs, so the game and the engine weigh a defender alike): the team's main rim protector
  * (best `defenderProfile` rim among its starters) weighs `SIM_ROLE_RIM`, everyone else by the slot he
  * plays (`SIM_ROLE_PG`, `SIM_ROLE_PF`). A weighted mean, so the scale stays put. On since 2026-11-18 at 1.6 / 0.6 (the user: better draft feel, direction right). */
-const ROLE_W = { rim: Number(envVar('SIM_ROLE_RIM') ?? 1.6), PG: Number(envVar('SIM_ROLE_PG') ?? 0.6), PF: Number(envVar('SIM_ROLE_PF') ?? 1) };
+const ROLE_W = { rim: 1.6, PG: 0.6, PF: 1 };
 const ROLE_ON = ROLE_W.rim !== 1 || ROLE_W.PG !== 1 || ROLE_W.PF !== 1;
 export function teamDefensiveTalentScore(team: Team): number {
   let roleWeight: ((p: PlayerSpan, slot: Position) => number) | undefined;
@@ -1421,7 +1416,7 @@ const DEF_PARTS = { hunt: !DEF_OFF.has('hunt'), cohesion: !DEF_OFF.has('cohesion
 /** 2026-11-13, measurement (the user's call pending): the structure bonus's share of Defense. Real SRS /
  * game / real team DRtg at 1: 0.8577 / 0.8050 / 0.775; 0.5: 0.8582 / 0.8063 / 0.778; 0: 0.8587 / 0.8090 / 0.780. */
 // 2026-11-14, the user ("to co poprawia wprowadzamy"): off.
-const DEF_COHESION_SCALE = Number(envVar('DEF_COH') ?? 0);
+const DEF_COHESION_SCALE = 0;
 /**
  * 2026-11-20 (docs/defense-styles.md; the user: "kilka styli które łapią się w def cohesion"): a five
  * built for one defensive scheme gets `DEF_STYLE.w` raw points for each it fits (the best one counts):
@@ -1431,7 +1426,7 @@ const DEF_COHESION_SCALE = Number(envVar('DEF_COH') ?? 0);
  *  - paint: two bigs at D-TAL 75+.
  * `DEF_STYLE_W` (0 = off); `DEF_STYLE_ONLY` = one style's name to measure it alone.
  */
-const DEF_STYLE = { w: Number(envVar('DEF_STYLE_W') ?? 0), only: envVar('DEF_STYLE_ONLY') ?? '' };
+const DEF_STYLE = { w: 0, only: '' };
 export function defenseStyleBonus(five: PlayerSpan[]): number {
   if (DEF_STYLE.w === 0 || five.length < 5) return 0;
   const d = (p: PlayerSpan) => computeDefensiveTalent(p);
@@ -1625,7 +1620,7 @@ function restSpacesForCenter(starterAssignments: ReturnType<typeof primaryStarte
  * 0.8029, full 0.8382 / 0.8013 — half holds both judges; Conley, Miller, Marion, AD and Shaq read
  * spacing 52 (47 before), Hayes and Przybilla in their place stay 47.
  */
-const INTERIOR_GRAVITY = { rimStart: 60, rimFull: 95, oStart: 70, oFull: 90, scale: Number(envVar('INTERIOR_GRAVITY') ?? 0.5) };
+const INTERIOR_GRAVITY = { rimStart: 60, rimFull: 95, oStart: 70, oFull: 90, scale: 0.5 };
 const interiorGravityMemo = new Map<string, number>();
 export function interiorGravity(player: PlayerSpan): number {
   let hit = interiorGravityMemo.get(player.id);
@@ -2191,14 +2186,14 @@ const Q_SUM = (0.271 * WM('W_TAL') + 0.17 * WM('W_BENCH')) / 0.441;
 const QUALITY_TALENT_WEIGHT = (0.271 / 0.441) * WM('W_TAL') / Q_SUM;
 const QUALITY_BENCH_WEIGHT = (0.17 / 0.441) * WM('W_BENCH') / Q_SUM;
 const QUALITY_ROTATION_WEIGHT = 0;
-const F_SUM = (0.18 * WM('W_FIT') + (0.13 + Number(envVar('OD_SHIFT') ?? 0)) * WM('W_OFF') + (0.21 - Number(envVar('OD_SHIFT') ?? 0)) * WM('W_DEF')) / 0.52;
+const F_SUM = (0.18 * WM('W_FIT') + (0.13 + 0) * WM('W_OFF') + (0.21 - 0) * WM('W_DEF')) / 0.52;
 const FIT_COHERENCE_WEIGHT = (0.18 / 0.52) * WM('W_FIT') / F_SUM;
 // 2026-10-29 (audit follow-up step 2, `scripts/measureDefenseLean.ts`; the user: "Fair"): real teams
 // leaning to defense (Defense 8+ over Offense) beat their Overall by 0.63 SRS inside their decade.
 // 0.04 of the composite moved from Offense to Defense: that miss 0.63 -> 0.23 (offense-leaning
 // -0.05 -> 0.02), Overall vs real SRS r 0.7725 -> 0.7756, vs the bench leagues' mechanics margin R²
 // 0.559 -> 0.581 (0.06 gave 0.7761 / 0.580). Was .17 / .17.
-const OD_SHIFT = Number(envVar('OD_SHIFT') ?? 0);
+const OD_SHIFT = 0;
 const FIT_OFFENSE_WEIGHT = ((0.13 + OD_SHIFT) / 0.52) * WM('W_OFF') / F_SUM;
 const FIT_DEFENSE_WEIGHT = ((0.21 - OD_SHIFT) / 0.52) * WM('W_DEF') / F_SUM;
 
@@ -2268,8 +2263,8 @@ const BALL_HANDLER_REF = 0.54;
  * and rim pressure both high) the unit's ORtg lands 2.8 below what its Offense and tracked ball shares
  * predict (90% -4.9 … -0.7). `DRIVE_DUP` = ORtg a 100 trips at a full pair (0 = off).
  */
-const DRIVE_DUP = Number(envVar('DRIVE_DUP') ?? 0);
-const DRIVE_DUP_REF = Number(envVar('DRIVE_DUP_REF') ?? 0);
+const DRIVE_DUP = 0;
+const DRIVE_DUP_REF = 0;
 export function driveCreator(p: PlayerSpan): number {
   const a = Math.max(0, Math.min(1, (astPctForSpan(p) - 15) / 20));
   const r = Math.max(0, Math.min(1, ((skill(p, 'rimPressure') ?? 50) - 55) / 30));
@@ -2282,14 +2277,14 @@ export function driveCreator(p: PlayerSpan): number {
  * (spacing < 75, none at 50) ~10 (90% -16 … -3.5, 15 units). `ORG_DUP` = ORtg at a full pair of
  * non-shooters (both of the two; a shooter beside him plays off the ball). 0 = off.
  */
-const ORG_DUP = Number(envVar('ORG_DUP') ?? 10);
-const ORG_DUP_REF = Number(envVar('ORG_DUP_REF') ?? 0);
+const ORG_DUP = 10;
+const ORG_DUP_REF = 0;
 // 2026-11-27 (`ORG_FROM`, the user: "25%?"): the second passer's AST% where the cost starts (full 10 points on).
-const ORG_FROM = Number(envVar('ORG_FROM') ?? 30);
-const ORG_STAIR = Number(envVar('ORG_STAIR') ?? 1);
-const ORG3_FROM = Number(envVar('ORG3_FROM') ?? 25);
-const ORG4_FROM = Number(envVar('ORG4_FROM') ?? 20);
-const ORG_STAIR_PERIM = (envVar('ORG_STAIR_PERIM') ?? '1') === '1';
+const ORG_FROM = 30;
+const ORG_STAIR = 1;
+const ORG3_FROM = 25;
+const ORG4_FROM = 20;
+const ORG_STAIR_PERIM = true;
 export function orgDupCost(five: PlayerSpan[]): number {
   if (!ORG_DUP || five.length < 2) return 0;
   const pas = five.map((p) => ({ a: astPctForSpan(p), sp: computeSpacing(p) })).sort((x, y) => y.a - x.a);
@@ -2315,8 +2310,8 @@ export function orgDupAdjustment(team: Team): number {
  * (`scripts/_drive.ts`) — beyond the five's Offense, its best playmaker (handling skill) is worth
  * +0.76 ORtg per 10 points (90% +0.30 … +1.23). `PM_BEST` = ORtg per 10 (0 = off), around `PM_BEST_REF`.
  */
-const PM_BEST = Number(envVar('PM_BEST') ?? 0);
-const PM_BEST_REF = Number(envVar('PM_BEST_REF') ?? 90);
+const PM_BEST = 0;
+const PM_BEST_REF = 90;
 export function bestPlaymakerAdjustment(team: Team): number {
   if (!PM_BEST) return 0;
   const best = Math.max(0, ...primaryStarters(team).map((s) => skill(s.player, 'handling') ?? 50));
@@ -2328,8 +2323,8 @@ export function bestPlaymakerAdjustment(team: Team): number {
  * +1.0 ORtg per 10 points (90% +0.56 … +1.53); once it is in, spacing as a whole and pull-up threes add nothing.
  * `SPOT_W` = ORtg per 10 points of mean spot-up over `SPOT_REF` (0 = off).
  */
-const SPOT_W = Number(envVar('SPOT_W') ?? 0);
-const SPOT_REF = Number(envVar('SPOT_REF') ?? 50);
+const SPOT_W = 0;
+const SPOT_REF = 50;
 export function spotUpAdjustment(team: Team): number {
   if (!SPOT_W) return 0;
   const st = primaryStarters(team).map((e) => skill(e.player, 'spotUp') ?? teamSpacingValue(e.player));
@@ -2354,7 +2349,7 @@ export function driveDupAdjustment(team: Team): number {
  * directly: game 0.81 -> 0.78). Needs a real bench (`minBench`), so a starters-only draft is untouched.
  */
 const BENCH_FLOOR = {
-  per: Number(envVar('BENCH_FLOOR_PER') ?? 0.05),
+  per: 0.05,
   ref: 41,
   minBench: 3,
 };
@@ -2372,13 +2367,13 @@ export function weakestReserveTalent(team: Team): number | null {
  * the draft board numbers stay put; the era discount lives in Overall (the whole-of-Siła-epoki card
  * version is post-launch). Centred on 2003 so the league's mean Overall barely moves.
  */
-const ERA_PER_YEAR = Number(envVar('ERA_K') ?? -0.073);
-const ERA_PIVOT = Number(envVar('ERA_PIVOT') ?? 2003);
+const ERA_PER_YEAR = -0.073;
+const ERA_PIVOT = 2003;
 // 2026-11-22 (ERA_ROT=1, the user: "liczone z ławkami czy bez?"): the mean year over the whole rotation by minutes.
-const ERA_ROT = envVar('ERA_ROT') === '1';
+const ERA_ROT = false;
 // 2026-11-27 (the user: "Frazier też grał w szybkiej koszykówce"): the drift was fitted on 1973-74 on and read
 // linearly back; `ERA_FLOOR` stops the lift growing before that year (0 = linear all the way back).
-const ERA_FLOOR = Number(envVar('ERA_FLOOR') ?? 1980);
+const ERA_FLOOR = 1980;
 const eraYear = (y: number) => (ERA_FLOOR ? Math.max(ERA_FLOOR, y) : y);
 export function eraAdjustment(team: Team): number {
   if (ERA_ROT) {
@@ -2391,38 +2386,6 @@ export function eraAdjustment(team: Team): number {
   if (!years.length) return 0;
   const mean = years.reduce((a, b) => a + b, 0) / years.length;
   return ERA_PER_YEAR * (mean - ERA_PIVOT);
-}
-
-/**
- * 2026-11-25 (`OVR_BPM`, 0 = off; Wednesday calibration item 3): what the players' real BPM over their
- * windows says beyond their TAL. Each rotation player's window BPM against the BPM his TAL implies
- * (one line fitted over the pool), weighted by minutes; no BPM (before 1973-74) counts as agreeing.
- * On a forecast (windows before the season, scripts/_baseline.ts PRIOR=1) the engine and BPM tie and
- * the blend is better — so the engine keeps its own read and BPM corrects it.
- */
-const OVR_BPM = Number(envVar('OVR_BPM') ?? 0);
-// 2026-11-25 (`OVR_BPM_SRC=rapm`): the same correction from APBRmetrics single-season RAPM (1997-2019).
-const BPM_SRC = envVar('OVR_BPM_SRC') ?? 'bpm';
-let bpmLine: { a: number; b: number } | null = null;
-function bpmImplied(span: PlayerSpan): number {
-  if (!bpmLine) {
-    let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (const p of draftPool) { const y = BPM_SRC === 'rapm' ? apbrRapmForSpan(p)?.net : realSpan(p)?.bpm; if (typeof y !== 'number' || !Number.isFinite(y)) continue; const x = effectiveTalent(p); n++; sx += x; sy += y; sxx += x * x; sxy += x * y; }
-    const b = n > 1 ? (n * sxy - sx * sy) / (n * sxx - sx * sx) : 0;
-    bpmLine = { a: n ? (sy - b * sx) / n : 0, b };
-  }
-  return bpmLine.a + bpmLine.b * effectiveTalent(span);
-}
-export function bpmAdjustment(team: Team): number {
-  if (!OVR_BPM) return 0;
-  let sum = 0, min = 0;
-  for (const a of allAssignments(team)) {
-    if (a.minutes <= 0) continue;
-    const y = BPM_SRC === 'rapm' ? apbrRapmForSpan(a.player)?.net : realSpan(a.player)?.bpm;
-    const r = typeof y === 'number' && Number.isFinite(y) ? Math.max(-6, Math.min(6, y - bpmImplied(a.player))) : 0;
-    sum += r * a.minutes; min += a.minutes;
-  }
-  return min ? OVR_BPM * sum / min : 0;
 }
 
 export function benchFloorAdjustment(team: Team): number {
@@ -2483,11 +2446,11 @@ function secondUnit(team: Team): Team | null {
   return { ...team, rotation: { ...team.rotation, slots } };
 }
 /** The share of the spacing bottleneck the second unit pays (`U2_BOTTLENECK`, measurement). */
-const U2_BOTTLENECK = Number(envVar('U2_BOTTLENECK') ?? 1);
-const SC_BENCH = envVar('SC_BENCH') ?? 'f';
+const U2_BOTTLENECK = 1;
+const SC_BENCH = 'f';
 /** 2026-11-06 (on by default; `STAGGER=0` for the all-backups unit): the bench as it really comes in — each slot's backup beside the four
  * starters, weighted by his minutes there — instead of all five backups at once. */
-const STAGGER = envVar('STAGGER') !== '0';
+const STAGGER = true;
 function staggeredFit(team: Team, starters: number): number {
   if (!team.rotation) return starters;
   let total = 0;
@@ -2514,9 +2477,9 @@ function benchShare(team: Team): number {
 // playoffs, rate for the playoffs): a rotation with a defender to hunt won fewer real playoff series than its Overall
 // said (reports/realism.txt). 0.3 took the 317 real playoff teams 0.550 -> 0.565 and real SRS 0.873 -> 0.875.
 // Around `HUNT_REF` (a drafted five's typical reading), so the drafted field keeps its level.
-const HUNT_W = Number(envVar('HUNT_W') ?? 0.15);
-const HUNT_REF = Number(envVar('HUNT_REF') ?? 90);
-const TRAITS_ON = envVar('TRAITS') !== '0';
+const HUNT_W = 0.15;
+const HUNT_REF = 90;
+const TRAITS_ON = true;
 const OVR_DROP = new Set((envVar('OVR_DROP') ?? '').split(',').filter(Boolean));
 export function scoreTeam(team: Team): ScoreBreakdown {
   const talent = talentScore(team);
@@ -2560,7 +2523,6 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     // 2026-11-19: the second unit's offense (see BENCH_OFF).
     d('benchOff', () => benchOffenseAdjustment(team)) +
     d('benchRole', () => benchRoleAdjustment(team)) +
-    d('bpm', () => bpmAdjustment(team)) +
     d('driveDup', () => driveDupAdjustment(team)) +
     d('orgDup', () => orgDupAdjustment(team)) +
     d('pmBest', () => bestPlaymakerAdjustment(team)) +

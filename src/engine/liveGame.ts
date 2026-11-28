@@ -28,7 +28,6 @@ import { teamSpacingValue } from './midrangeGravity';
 import { fiveSwitchability, fitScore, FIT_WEIGHTS } from './fit';
 import { buildSelfCreationYearMap, measuredSelfCreationForSpan } from './selfCreationLookup';
 import { assignMatchups, defenderProfile, fiveDefense, REFERENCE, type DefenderProfile, type FiveDefense } from './liveDefense';
-import { envVar } from './env';
 
 /**
  * 2026-09-28, the user (Daily Slot Machine 2.0: "możemy zrobić symulacje live? Z statystami"):
@@ -234,7 +233,7 @@ function rates(span: PlayerSpan) {
   return r;
 }
 /** Largest share by which a team's shooting is nudged toward the engine's margin. */
-const MAX_NUDGE = Number(envVar('LIVE_NUDGE') ?? 0.3);
+const MAX_NUDGE = 0.3;
 /** A usage-driven change in true shooting moves three-point accuracy about two-thirds as much. */
 const THREE_PCT_PER_TS = 0.67;
 /**
@@ -394,7 +393,7 @@ const PRE_LINE_THREE: Record<Position, { rate: [number, number]; pct: [number, n
   PF: { rate: [-0.391, 0.828], pct: [0.173, 0.241] },
   C: { rate: [-0.321, 0.583], pct: [0.227, 0.17] },
 };
-const PRE3_ON = envVar('SIM_PRE3') !== '0';
+const PRE3_ON = true;
 const gameThreeCache = new WeakMap<PlayerSpan, { rate: number; pct: number }>();
 function gameThree(span: PlayerSpan): { rate: number; pct: number } {
   let g = gameThreeCache.get(span);
@@ -632,8 +631,8 @@ const DEFENSE_TUNING = {
   threeRate: 0.08,
   tov: 0.05,
   // 2026-11-25 (`SIM_REB` / `SIM_FOUL`; the score dropped team glass — measured against the game judge).
-  reb: Number(envVar('SIM_REB') ?? 0.1),
-  foul: Number(envVar('SIM_FOUL') ?? 0.3),
+  reb: 0.1,
+  foul: 0.3,
   refRim: 1.26,
   /** A player's real percentages already hold his breaks and putbacks; the half court gives back
    * what the game now adds there, so his season lands on his own numbers. */
@@ -658,7 +657,7 @@ const DEFENSE_TUNING = {
  * the ball beyond that (best playmaking of the five: mean 92.8, spread 5.2).
  */
 const OFFENSE_TUNING = {
-  ownTurnovers: Number(envVar('SIM_OWN_TOV') ?? 0.6),
+  ownTurnovers: 0.6,
   handler: 0.09,
 };
 const REF_FIVE_TURNOVERS = 0.1267;
@@ -742,14 +741,14 @@ function handlerZ(off: CourtPlayer[]): number {
  * player also pays his own-shot gap, `setupEdge`) and goes in `LATE_TUNING.penalty` less often.
  */
 const LATE_TUNING = {
-  share: Number(envVar('SIM_LATE_SHARE') ?? 0.09),
+  share: 0.09,
   /** How much of what a player's late shots lose comes back on all of his shots (`courtFor`): his
    * real percentages already hold them. 1 = all of it. */
   giveBack: 1,
   reset: 1.8,
   defense: 0.15,
   handler: 0.15,
-  penalty: Number(envVar('SIM_LATE_PENALTY') ?? 0.06),
+  penalty: 0.06,
   creatorPower: 1.5,
 };
 /**
@@ -763,7 +762,7 @@ const LATE_TUNING = {
  * create, ~0 for a creator, and no general gain for giving the ball up.
  */
 const STAR_TUNING = {
-  usageCostMax: Number(envVar('SIM_USAGE_COST') ?? 0.15),
+  usageCostMax: 0.15,
   usageCostMin: 0,
   creatorShare: 0.6,
 };
@@ -790,7 +789,7 @@ const SCALE_TUNING = {
  * points per 1.0 of its players' real usage added up, against the drafted fives' `ref`, so the
  * league's shooting stays where it was and only the differences between fives move.
  */
-const OVERLOAD_TUNING = { perOverload: Number(envVar('SIM_OVERLOAD') ?? 0.05), ref: 1.14 };
+const OVERLOAD_TUNING = { perOverload: 0.05, ref: 1.14 };
 function usageGiveUpScale(span: PlayerSpan, ownShare: number): number {
   const shooter = Math.max(0, Math.min(1, (teamSpacingValue(span) - 35) / 25));
   const creator = Math.min(1, ownShare / STAR_TUNING.creatorShare);
@@ -802,7 +801,7 @@ function usageGiveUpScale(span: PlayerSpan, ownShare: number): number {
  * threes) is 70% of the usual for the best scorers (O-TAL 100), rising to the full cut at 85 and
  * below (the user: "70% ok"). A bad defense helps everyone alike.
  */
-const STAR_RESIST = { share: Number(envVar('SIM_STAR_RESIST') ?? 0.3), from: 85, to: 100 };
+const STAR_RESIST = { share: 0.3, from: 85, to: 100 };
 const starCache = new WeakMap<PlayerSpan, number>();
 function defenseResist(span: PlayerSpan): number {
   let r = starCache.get(span);
@@ -992,7 +991,7 @@ const TROUBLE_SOFTEN = 0.6;
  * 300 Mini games (CP3-Kobe-LeBron-Duncan-Howard vs Nash-Allen-Pierce-KG-Shaq): games with a
  * technical 248 → 148, technicals 811 → 269, Howard at six 44% → 25%; the judges don't move
  * (real 0.8382, game 0.8029 at 1 and 0.5 alike: they read the per-100 mechanics). */
-const TROUBLE_FOUL_SHARE = Number(envVar('TROUBLE_FOUL') ?? 0.3);
+const TROUBLE_FOUL_SHARE = 0.3;
 /** Fouls that put a defender in trouble, by quarter. */
 const TROUBLE_FOULS = [2, 3, 4, 5];
 /** Chance a Poisson count with mean `mean` reaches `n`. */
@@ -1104,18 +1103,18 @@ function buildClash(off: CourtPlayer[], defCourt: CourtPlayer[]): Clash {
  * slot he plays on the floor. Weights are renormalised to a mean of 1, so the league stays put.
  */
 const ROLE_WEIGHT = {
-  rim: Number(envVar('SIM_ROLE_RIM') ?? 1.6),
-  slot: { PG: Number(envVar('SIM_ROLE_PG') ?? 0.6), SG: 1, SF: 1, PF: Number(envVar('SIM_ROLE_PF') ?? 1), C: 1 } as Record<Position, number>,
+  rim: 1.6,
+  slot: { PG: 0.6, SG: 1, SF: 1, PF: 1, C: 1 } as Record<Position, number>,
 };
 /** 2026-11-18, overlap (real fives: an elite on-ball guard next to a decent-or-better center defended
  * ~0.7-1 point worse than the sim said): drives a good on-ball defender stops, a rim protector behind
  * him would mostly have stopped too. The five's perimeter pressure above the median shrinks with its rim
  * protection above the median. `SIM_DEF_OVERLAP` 0 = off. */
-const DEF_OVERLAP = Number(envVar('SIM_DEF_OVERLAP') ?? 0);
+const DEF_OVERLAP = 0;
 /** Medians of a random five's `fiveDefense` rim and perimeter (2000 fives from the pool). */
 const OVERLAP_REF = { rim: -0.15, perimeter: -1.16 };
 const rimOverlap = (rim: number) => 1 / (1 + DEF_OVERLAP * Math.max(0, rim - OVERLAP_REF.rim));
-const DEF_SECOND = Number(envVar('SIM_DEF_SECOND') ?? 1);
+const DEF_SECOND = 1;
 function roleWeightedDefAnchor(defSpans: PlayerSpan[], fd: FiveDefense): number {
   if (defSpans.length === 0) return 0;
   const anchorIdx = fd.profiles.reduce((best, p, i) => (p.rim > fd.profiles[best].rim ? i : best), 0);
@@ -1249,12 +1248,12 @@ const ANCHOR_TUNING = {
   // engine's Offense showed none of it): x2.5. Real SRS 0.827 → 0.844, real ORtg 0.717 → 0.773, game vs
   // engine R² 0.68 kept; x3.5 SRS 0.847 but R² 0.66, x5 R² 0.60. Overload / usage cost / second handler /
   // the scorer terms moved the miss by 0.01-0.09 at most.
-  otal: 0.0016 * Number(envVar('SIM_A_OTAL') ?? 3.5),
+  otal: 0.0016 * 3.5,
   /** FG points per point of two-point % above his position's drafted average (negative: the box
    * score's efficiency counts for less). */
-  two: -0.0025 * Number(envVar('SIM_A_TWO') ?? 1),
+  two: -0.0025 * 1,
   /** FG points per point scored per 36 above the drafted average. */
-  pts36: -0.0031 * Number(envVar('SIM_A_PTS') ?? 1),
+  pts36: -0.0031 * 1,
   /** FG points per rebound per 36 above the drafted average. */
   reb36: 0.0034,
   /** FG points per unit of three-point attempt rate above the drafted average. */
@@ -1264,7 +1263,7 @@ const ANCHOR_TUNING = {
   // little of D-TAL: sim vs real SRS 0.8204 → 0.8283, sim defense vs real DRtg 0.803 → 0.809, and the
   // game judge (Overall vs the mechanics) 0.8079 → 0.8161. Dropping the scorer terms (`pts36`, `two`)
   // read real offense better (0.717 → 0.749) but took the game judge to 0.770 — not shipped.
-  dtal: 0.0018 * Number(envVar('SIM_A_DTAL') ?? 1.5),
+  dtal: 0.0018 * 1.5,
 };
 /** The drafted rotations' minute-weighted averages (60 AI drafts), so the anchor moves a five
  * against the others and leaves the league's shooting where it was. */

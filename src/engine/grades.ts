@@ -26,7 +26,6 @@ import { computeDurability } from './durability';
 import { spanEndYears } from './era';
 import { allStarSelectionsIn } from './allStarLookup';
 import { shortSeasonsIn } from './boxRatesLookup';
-import { envVar } from './env';
 import { TAYLOR_VALIDATED_NAMES } from './taylorValidatedNames';
 import { playoffTalentTerm } from './playoffImpact';
 import { realValueTierFloor } from './realValueFloor';
@@ -1312,8 +1311,8 @@ const smoothedDisplayCache = new Map<string, number>();
  * read took over the role players' ceilings, the stars' ones no longer bound anyone
  * (docs/tal-gates-2026-11-25.md). Judges unchanged without them.
  */
-const LIFT_FOLLOWS_OD = envVar('LIFT_OD') !== '0';
-const LIFT_SPLIT = envVar('LIFT_SPLIT') === '1';
+const LIFT_FOLLOWS_OD = true;
+const LIFT_SPLIT = false;
 
 /**
  * How a named adjustment on this window's displayed TAL splits into O-TAL and D-TAL: by where
@@ -1407,17 +1406,17 @@ export function displayTalentForSpan(ctx: TierGateContext): number {
  * With `WIN_GAP` a window reads at most the player's best displayed window minus the engine's own
  * gap (computeTalent, near-peak gaps halved as in `STAR_WINDOWS`).
  */
-const WIN_GAP = (envVar('WIN_GAP') ?? '1') === '1';
+const WIN_GAP = true;
 /**
  * 2026-11-27 (the user: "oceniamy pod playoffs" — Embiid 2021-23 at 94 with a playoff BPM of −0.2 against
  * 9.2 in the season): a window's TAL moves by `PO_TAL` of what its playoff BPM gap says, against the
  * stars' typical gap (−0.32, TAL 84+ windows), at 1.69 TAL per BPM point (TAL on BPM, 1974+), weighted by
  * the sample's reliability (minutes / (minutes + 500) × source quality), at most ±`PO_TAL_MAX`. 0 = off.
  */
-const PO_TAL = Number(envVar('PO_TAL') ?? 0.5);
-const CERT_K74 = Number(envVar('CERT_K74') ?? 0.1);
-const CERT_KPRE = Number(envVar('CERT_KPRE') ?? 0.15);
-const PO_TAL_MAX = Number(envVar('PO_TAL_MAX') ?? 6);
+const PO_TAL = 0.5;
+const CERT_K74 = 0.1;
+const CERT_KPRE = 0.15;
+const PO_TAL_MAX = 6;
 const PO_TAL_REF = -0.32;
 function playoffTalShift(playerName: string, spanLabel: string): number {
   const po = playoffBpm2ForSpan({ playerName, spanLabel } as PlayerSpan);
@@ -1425,14 +1424,14 @@ function playoffTalShift(playerName: string, spanLabel: string): number {
   return Math.max(-PO_TAL_MAX, Math.min(PO_TAL_MAX, PO_TAL * po.reliability * (po.bpmDeltaVsRs - PO_TAL_REF) * 1.69));
 }
 
-const WIN_GAP_MIX = Number(envVar('WIN_GAP_MIX') ?? 0.5);
+const WIN_GAP_MIX = 0.5;
 // Only windows already in the star band, and only players whose peak the cap really pulled down.
-const WIN_GAP_FROM = Number(envVar('WIN_GAP_FROM') ?? 80);
-const WIN_GAP_CAPPED = Number(envVar('WIN_GAP_CAPPED') ?? 5);
+const WIN_GAP_FROM = 80;
+const WIN_GAP_CAPPED = 5;
 const enginePeakCache = new Map<string, { tal: number; shown: number; smooth: Map<string, number> }>();
 // A lone dip between two better windows (George 2016-18 at engine 79 between 89 and 94) is read no
 // lower than the neighbours' mean minus `WIN_GAP_DIP` — the gap follows the career, not one window.
-const WIN_GAP_DIP = Number(envVar('WIN_GAP_DIP') ?? 3);
+const WIN_GAP_DIP = 3;
 let inWindowGap = false;
 function windowGapCap(ctx: TierGateContext, value: number): number {
   if (inWindowGap) return value;
@@ -1466,8 +1465,8 @@ function windowGapCap(ctx: TierGateContext, value: number): number {
  * (`shortSeasonsIn`) reads at most the top of the label tier below its own — All-star and up only.
  * Best windows moved: Wembanyama 2024-26 93 → 89, Oladipo 2017-19 85 → 83, Kirilenko 2003-05 84 → 83.
  */
-const SHORT_SEASON_FROM = Number(envVar('SHORT_FROM') ?? 78);
-const SHORT_PEN = Number(envVar('SHORT_PEN') ?? 3);
+const SHORT_SEASON_FROM = 78;
+const SHORT_PEN = 3;
 function shortSeasonCap(playerName: string | undefined, spanLabel: string | undefined, value: number): number {
   if (!playerName || !spanLabel || value < SHORT_SEASON_FROM || shortSeasonsIn(playerName, spanLabel).length === 0) return value;
   // 2026-11-26 (the user: Wembanyama 2023-25 89 -> 83 when his engine TAL moved 88 -> 86 across the MVP
@@ -1592,7 +1591,7 @@ function roleContextShift(ctx: TierGateContext, tal: number): number {
 /** 2026-11-13 (the user: "Robert Williams grał około 25 minut na mecz, czy tacy gracze powinni mieć
  * all star talent"): outside the user's table, a window under `MIN_ALLSTAR_MPG` minutes a game reads
  * at most the top of Starter (77). 0 = off. */
-const MIN_ALLSTAR_MPG = Number(envVar('MIN_ALLSTAR_MPG') ?? 28);
+const MIN_ALLSTAR_MPG = 28;
 function minutesCeiling(ctx: TierGateContext): number {
   if (MIN_ALLSTAR_MPG <= 0 || !ctx.playerName || ctx.minutes === undefined || ctx.minutes >= MIN_ALLSTAR_MPG) return Infinity;
   return tierCalibrationFor(ctx.playerName) ? Infinity : 77;
@@ -1624,7 +1623,7 @@ function displayTalentUnheld(ctx: TierGateContext): number {
 // 2026-11-13: lifts at most `maxLift` (the user: Johnny Green 33 → 78 "gruba przesada"); 20, not 10,
 // keeps the pyramid (All-star best windows 64 at 10, 90 at 20 against 72 All-NBA; real 0.8572 → 0.8578,
 // game 0.8089 → 0.8081).
-const ALL_STAR_FLOOR = { selections: Number(envVar('AS_FLOOR') ?? 2), tal: 78, maxLift: Number(envVar('AS_MAX_LIFT') ?? 20) };
+const ALL_STAR_FLOOR = { selections: 2, tal: 78, maxLift: 20 };
 
 /**
  * 2026-11-13 (the user's TAL Board review: Kevin Johnson O 81 / D 40 above Billups O 82 / D 80, Jaylen
@@ -1635,7 +1634,7 @@ const ALL_STAR_FLOOR = { selections: Number(envVar('AS_FLOOR') ?? 2), tal: 78, m
  * wins over the placement. `BAND_BY_OD=0` turns the placement off (targets stay).
  */
 // Measured with the rest of 2026-11-13's package: real 0.8571 → 0.8572, game 0.8077 → 0.8089.
-const BAND_BY_OD = envVar('BAND_BY_OD') !== '0';
+const BAND_BY_OD = true;
 const bandPlaceCache = new Map<string, number | null>();
 const tierBlendRange = new Map<OverallTier, [number, number]>();
 function reviewedSpanOf(name: string): PlayerSpan | undefined {
