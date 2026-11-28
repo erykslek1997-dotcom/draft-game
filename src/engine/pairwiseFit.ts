@@ -3,7 +3,7 @@ import { computeSpacing } from './spacing';
 import { computeOffensiveTalent } from './talent';
 import { isPlusShooter } from './shooting';
 import { playmakingScoreForPlayer } from './playmakingLookup';
-import { rimPressureForFit } from './rimPressure';
+import { rimPressureForFit, rimPressurePercentile, RIMP_POS } from './rimPressure';
 import { teamSpacingValue } from './midrangeGravity';
 import { eraBaseline } from './era';
 import { boxRatesForSpan } from './boxRatesLookup';
@@ -354,6 +354,9 @@ const SHORT_ROLL_SHARE = Number(envVar('SR_SHARE') ?? 0.8);
 const SHORT_ROLL_RELIEF = (envVar('SR_RELIEF') ?? '1') === '1';
 /** Team spacing a surrounding player needs to count as a real shooter beside the short roll. */
 const SHORT_ROLL_SHOOTER = 70;
+const SR_CUT = Number(envVar('SR_CUT') ?? 35);
+// With `RIMP_POS` on, the rim attacker is read at his own position: percentile `SR_CUT_PCT`+.
+const SR_CUT_PCT = Number(envVar('SR_CUT_PCT') ?? 85);
 function screenerGravity(player: PlayerSpan, slot: Position): number {
   const roll = rimPressureForFit(player) * rollShare(player);
   const popTagged = player.offensiveArchetype === 'Stretch Big' || player.offensiveArchetype === 'Versatile Big' || isPlusShooter(player);
@@ -414,7 +417,12 @@ function mismatchForLead(starters: PlayerSpan[], slots: Position[], ratings: num
   // the dunker spot — out of the play's way, so his spacing doesn't count against it.
   const screener = starters[screenerIndex];
   const isShortRoll = (playmakingScoreForPlayer(screener) ?? 0) * SHORT_ROLL_SHARE >= Math.max(rimPressureForFit(screener), teamSpacingValue(screener));
-  if (SHORT_ROLL_RELIEF && isShortRoll && surroundingValues.filter((v) => v >= SHORT_ROLL_SHOOTER).length >= 2) {
+  // 2026-11-28 (`SR_CUT`, 0 = off; the user: "akcja 4v3 i chociażby Erving ścina pod kosz"): beside the short roll a
+  // rim attacker (rim pressure `SR_CUT`+) is a second threat as real as a shooter — he counts toward the two the relief needs.
+  const threats = SR_CUT > 0
+    ? starters.filter((_, i) => i !== leadIndex && i !== screenerIndex).filter((p) => teamSpacingValue(p) >= SHORT_ROLL_SHOOTER || (RIMP_POS > 0 && SR_CUT_PCT > 0 ? rimPressurePercentile(p) >= SR_CUT_PCT : rimPressureForFit(p) >= SR_CUT)).length
+    : surroundingValues.filter((v) => v >= SHORT_ROLL_SHOOTER).length;
+  if (SHORT_ROLL_RELIEF && isShortRoll && threats >= 2) {
     surroundingValues = [...surroundingValues].sort((a, b) => b - a).slice(0, surroundingValues.length - 1);
   }
   const surroundingSpacing = surroundingValues.reduce((sum, value) => sum + value, 0) / surroundingValues.length;

@@ -3,7 +3,9 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { recordDraft } from '../online/career';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
-import { rankTeams, offenseScoreBreakdown, teamDefensiveTalentScore, calibrateOffenseToDefenseScale, talentOnDefenseScale, type ScoreBreakdown } from '../engine/scoring';
+import { rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown } from '../engine/scoring';
+import { SegBar, SegLegend } from './ScoreParts';
+import { cx } from '../night/ui';
 import { evaluateLeague, type TeamLeagueEvaluation } from '../engine/leagueSimulation';
 import { engineTeamViews, seasonOutlook, seasonSeed, simulateLivePlayoffsAsync, simulateLiveSeasonAsync, type SimProgress } from '../engine/liveSeason';
 import { STARTER_SLOTS } from '../engine/positions';
@@ -60,7 +62,6 @@ import { maskText } from './bombMask';
 import { deskLedger } from './deskLedger';
 import type { PlayerSpan } from '../data/schema';
 import { CAP_LIMIT } from '../engine/positions';
-import { MetricTable } from './MetricTable';
 import { Actions, Btn, Dialog, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName } from '../night/ui';
 import { effectiveTalent } from '../engine/grades';
 import { LeagueMark } from '../night/league';
@@ -379,7 +380,8 @@ const FIT_COMPONENT_TIP: Record<keyof FitScoreResult['components'], string> = {
   defensiveRoleCoverage: 'One defensive job was left thin. Aim for both a rim protector and a wing who can take the other team’s best scorer.',
   switchability: 'The lineup struggled to switch. Opponents can pull your slowest big or smallest guard into pick-and-rolls — defenders who guard several positions help.',
   huntResistance: 'Opponents had a clear matchup to target. Every weaker defender you start becomes their go-to — cover him with help or limit his minutes.',
-  defensiveCohesion: 'The defenders didn’t quite add up to a unit. Pair a paint anchor with perimeter stoppers instead of stacking one kind.',
+  // 2026-11-28 (the user: 25/100 with no weak starter): this reads how close the whole rotation is to an elite unit (mean D-TAL 70 -> 90), not a weakness.
+  defensiveCohesion: 'Solid, but not an elite defensive unit. The bonus grows as the whole rotation — bench minutes too — gets closer to all-defense level.',
   rimPressureTeam: 'Too reliant on jump shooting — the lineup lacked an inside finisher. A slasher or a big who scores at the rim and draws fouls would balance it.',
   reboundingBalance: 'Rebounding was a weakness. One real rebounder in the frontcourt would help.',
   sizeCoverage: 'The lineup was undersized for its positions. Bigger bodies at the forward spots help against physical teams.',
@@ -577,50 +579,22 @@ function weakDefendersFor(team: Team): { name: string; slot: Position; dtal: num
 /** "Show what's behind each score": the ingredient bars, the season profile and every metric. */
 function ScoreDetails({ team, breakdown, fit, field }: { team: Team; breakdown: ScoreBreakdown; fit: FitScoreResult; field: () => TeamMetricValues[] }) {
   const [all, setAll] = useState(false);
-  const offenseDetail = offenseScoreBreakdown(team);
-  const defenseTalent = Math.round(teamDefensiveTalentScore(team));
   const weakDefenders = weakDefendersFor(team);
   const profile = seasonProfile(breakdown, fit);
   return (
     <>
-      <div className="split">
-        <section>
-          <H3 note={`score ${Math.round(breakdown.offenseScore)}`}>Offense details</H3>
-          <MetricTable
-            rows={[
-              { label: 'O-TAL', value: offenseScale(offenseDetail.otal), hint: 'Team offensive talent.' },
-              { label: 'Creation', value: offenseScale(fit.components.creationStructure), hint: 'Half-court shot creation the roster can generate on its own.' , info: true },
-              { label: 'Rim pressure', value: offenseScale(fit.components.rimPressureTeam), hint: 'How much the five collectively bends a defense at the rim.' , info: true },
-              { label: 'Playmaking', value: offenseScale(offenseDetail.playmaking), hint: 'Passing and table-setting: how well the roster creates shots for others, not just for itself.' },
-              { label: 'Title structure', value: fit.components.championshipStructure, hint: "How closely the roster's shape matches real championship rosters." , info: true },
-            ]}
-          />
-        </section>
-        <section>
-          <H3 note={`score ${Math.round(breakdown.defenseScore)}`}>Defense details</H3>
-          <MetricTable
-            rows={[
-              { label: 'D-TAL', value: defenseTalent, hint: 'Team defensive talent: the minutes-weighted D-TAL the Defense score starts from, before hunting risk and team structure.' },
-              { label: 'Role coverage', value: fit.components.defensiveRoleCoverage, hint: 'Whether someone covers each defensive job (point of attack, wing, rim) — not how well; that is the Defense score.' },
-              { label: 'Switchability', value: fit.components.switchability, hint: 'How freely the roster can switch across a screen without a mismatch.' , info: true },
-              { label: 'Hunt resistance', value: fit.components.huntResistance, hint: 'How well the roster hides its weakest defender in a playoff series.' },
-              { label: 'Rebounding', value: fit.components.reboundingBalance, hint: 'Two-way rebounding balance.' , info: true },
-              { label: 'Size', value: fit.components.sizeCoverage, hint: 'Functional positional size across the lineup.' , info: true },
-            ]}
-          />
-          {weakDefenders.length > 0 && (
-            <p className="empty-note" style={{ marginTop: 8 }}>
-              Weakest links:{' '}
-              {weakDefenders.map((row, i) => (
-                <span key={row.name}>
-                  {i > 0 && ' · '}
-                  <b>{shortenName(row.name)}</b> defense {row.rating} at {row.slot} ({row.minutes} min)
-                </span>
-              ))}
-            </p>
-          )}
-        </section>
-      </div>
+      {/* 2026-11-28: the Offense/Defense detail tables became the split bars above; the weakest links stay. */}
+      {weakDefenders.length > 0 && (
+        <p className="empty-note" style={{ marginTop: 8 }}>
+          Weakest links:{' '}
+          {weakDefenders.map((row, i) => (
+            <span key={row.name}>
+              {i > 0 && ' · '}
+              <b>{shortenName(row.name)}</b> defense {row.rating} at {row.slot} ({row.minutes} min)
+            </span>
+          ))}
+        </p>
+      )}
       <section>
         {/* 2026-10-29 (playtest 8: "wygląda jak dodany od niechcenia"): the season profile is a row of
             its own, like the scores above; the note on Role coverage went to that row's hint. */}
@@ -649,14 +623,6 @@ function ScoreDetails({ team, breakdown, fit, field }: { team: Team; breakdown: 
       )}
     </>
   );
-}
-
-/** 2026-09-30, engine calibration session 1 (the user: "Offense 74 przy składnikach 86–100 —
- * kafelek w innej skali niż paski"): the Offense score is the ingredients' blend mapped onto the
- * Defense score's scale (`calibrateOffenseToDefenseScale`); the ingredient bars go through the same
- * mapping, so the score always sits among its bars. */
-function offenseScale(value: number): number {
-  return Math.round(calibrateOffenseToDefenseScale(value));
 }
 
 export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, challenger, daily, bomb, syncPlayoffs, online }: Props) {
@@ -1049,6 +1015,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   }
   const myPicks = history.filter((h) => h.teamId === hero.team.id).sort((x, y) => x.pickNumber - y.pickNumber);
   const prof = profileRows(hero.breakdown);
+  const heroOffenseParts = offenseParts(heroTeam);
+  const heroDefenseParts = defenseParts(heroTeam);
   const weakest = [...prof].sort((x, y) => x.value - (fieldMedians[x.label === 'Bench' ? 'Bench Depth' : x.label] ?? 0) - (y.value - (fieldMedians[y.label === 'Bench' ? 'Bench Depth' : y.label] ?? 0)))[0];
   const strongest = [...prof].sort((x, y) => y.value - (fieldMedians[y.label === 'Bench' ? 'Bench Depth' : y.label] ?? 0) - (x.value - (fieldMedians[x.label === 'Bench' ? 'Bench Depth' : x.label] ?? 0)))[0];
   // 2026-10-29 (playtest 5: "Two layers: Kawhi on the wing, Chet at the rim" as the headline, no
@@ -1390,21 +1358,39 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           <H3 note="yours · grade vs the field">{hero.rank === 1 ? 'Why you won' : 'Why you finished here'}</H3>
           <table className="profile">
             <tbody>
-              {prof.map((r) => (
-                <tr key={r.label} className={r === weakest ? 'weak' : r === strongest ? 'good' : undefined}>
-                  <td className="l">{r.label}</td>
-                  <td className="v">
-                    {Math.round(r.value)}
-                    {r === weakest && <span className="visually-hidden"> weak</span>}
-                  </td>
-                  <td className="b">{r.grade}</td>
-                  <td>
-                    <div className="bar">
-                      <i style={{ width: `${Math.max(0, Math.min(100, r.value))}%` }} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {prof.map((r) => {
+                // 2026-11-28 (the user: "pokazuje dlaczego taki wynik"): Offense and Defense split into their parts.
+                const parts = r.label === 'Offense' ? heroOffenseParts : r.label === 'Defense' ? heroDefenseParts : null;
+                return (
+                  <Fragment key={r.label}>
+                    <tr className={cx(r === weakest ? 'weak' : r === strongest ? 'good' : undefined, parts && 'has-parts')}>
+                      <td className="l">{r.label}</td>
+                      <td className="v">
+                        {Math.round(r.value)}
+                        {r === weakest && <span className="visually-hidden"> weak</span>}
+                      </td>
+                      <td className="b">{r.grade}</td>
+                      <td>
+                        {parts ? (
+                          <SegBar parts={parts} />
+                        ) : (
+                          <div className="bar">
+                            <i style={{ width: `${Math.max(0, Math.min(100, r.value))}%` }} />
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                    {parts && (
+                      <tr className="parts">
+                        <td />
+                        <td colSpan={3}>
+                          <SegLegend parts={parts} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
           <div className="sd-left">

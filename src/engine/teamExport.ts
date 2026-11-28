@@ -44,7 +44,7 @@ export function exportLeagueText(
       `Offense: raw ${off.raw.toFixed(1)} · O-TAL ${r(off.otal)} · Creation ${r(c.creationStructure)} · Rim ${r(c.rimPressureTeam)} · Playmaking ${r(off.playmaking)} · Self-creation ${r(off.selfCreation)} · Mismatch ${r(off.mismatchStructure)}`,
     );
     lines.push(
-      `Defense: D-TAL ${r(teamDefensiveTalentScore(team))} · Coverage ${r(c.defensiveRoleCoverage)} · Switch ${r(c.switchability)} · Hunt ${r(c.huntResistance)} · Cohesion ${r(c.defensiveCohesion)} · Reb ${r(c.reboundingBalance)}`,
+      `Defense: D-TAL ${r(teamDefensiveTalentScore(team))} · Coverage ${r(c.defensiveRoleCoverage)} · Switch ${r(c.switchability)} · Hunt ${r(c.huntResistance)} · Elite-unit bonus ${r(c.defensiveCohesion)} · Reb ${r(c.reboundingBalance)}`,
     );
     const style = teamStyleFor(fit.inputs.primaryArchetype, fit.inputs.secondaryArchetype, fit.inputs.archetypeReport?.failureMode ?? null, b.defenseScore, b.offenseScore);
     const archetypes = [fit.inputs.primaryArchetype, fit.inputs.secondaryArchetype]
