@@ -217,6 +217,12 @@ function displayExtraDefenseBonus(span: PlayerSpan): number {
  * rebounding's tail trimmed, corrected by real DARKO plus-minus in both directions, plus a
  * display-only release of corroborated real signal the additive cap clips (`displayExtraDefenseBonus`). */
 const DT_PRE_STOCKS = Number(envVar('DT_PRE_STOCKS') ?? 0);
+const DT_PRE_CAP = envVar('DT_PRE_CAP') === '1';
+function firstCountedWindow(span: PlayerSpan): PlayerSpan | undefined {
+  return draftPool
+    .filter((s) => s.playerName === span.playerName && spanEndYears(s.spanLabel).length && Math.min(...spanEndYears(s.spanLabel)) >= 1974)
+    .sort((a, b) => a.spanLabel.localeCompare(b.spanLabel))[0];
+}
 function displayDefenseRaw(span0: PlayerSpan): number {
   const est = DT_PRE_STOCKS ? eraStocksEstimate(span0) : null;
   const span = est ? { ...span0, box: { ...span0.box, spg: span0.box.spg + DT_PRE_STOCKS * (est.spg - span0.box.spg), bpg: span0.box.bpg + DT_PRE_STOCKS * (est.bpg - span0.box.bpg) } } : span0;
@@ -1399,7 +1405,11 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const blended = Math.max(0, Math.min(100, Math.round(onPositionNeutralDefense(span.primaryPosition, smoothed))));
   const final0 = Math.round(Math.min(100, withHustleBonus(span, blended)) - modernRulesDefenseCut(span));
   const final1a = DT_RAPM ? Math.round(towardRapm(span, final0)) : final0;
-  const result = Math.round(minutesShrink(span, final1a));
+  const result0 = Math.round(minutesShrink(span, final1a));
+  // 2026-11-28 (`DT_PRE_CAP`; the user: Kareem 1970-72 at 97 "za mocny"): a window read from the pre-1974 steals /
+  // blocks estimate stays at or under the player's first counted window (Kareem's 1972-74 read 88).
+  const firstCounted = DT_PRE_STOCKS && DT_PRE_CAP && eraStocksEstimate(span) ? firstCountedWindow(span) : undefined;
+  const result = firstCounted ? Math.min(result0, computeDefensiveTalent(firstCounted)) : result0;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
   return result;
 }
