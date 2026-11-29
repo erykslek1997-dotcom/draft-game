@@ -24,6 +24,7 @@ import {
 import { pickForAi, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
 import { scoreTeam } from './scoring';
 import { autoAssignRotation } from './rotation';
+import { aiMaxOn, AI_MAX_STRATEGY } from './aiMax';
 import { mulberry32, mixSeed, randomSeed } from './rng';
 import { dailyRuleBlocks } from './dailyDraft';
 import { effectiveTalent } from './grades';
@@ -703,14 +704,15 @@ function resolveAutomatedPick(state: DraftState): DraftState | null {
   // One generator instance for both `pickForAi` calls below: if the preferred pick is rejected and
   // the AI re-runs over the legal subset, that second lottery just draws the next value from the
   // same stream — still fully determined by the seed.
-  const rng = mulberry32(mixSeed(state.seed, pickNumber));
+  const max = aiMaxOn();
+  const rng = max ? () => 0 : mulberry32(mixSeed(state.seed, pickNumber));
   const ruleset: AiDraftRuleset = {
     // Auto-finish for a human with the Bomb still to come: his slot and caps are already spoken for.
     rosterSize: ROSTER_SIZE - (bombAhead ? 1 : 0),
     capLimit: draftCapLimit(state) - (bombAhead?.fga ?? 0),
-    strategy: strategyForDraftSlot(state.seed, team.draftSlot),
-    profile: aiProfileForTeam(state.seed, team),
-    profileStrength: aiProfileStrengthForSlot(state.seed, team.draftSlot),
+    strategy: max ? AI_MAX_STRATEGY : strategyForDraftSlot(state.seed, team.draftSlot),
+    profile: max ? 'balanced' : aiProfileForTeam(state.seed, team),
+    profileStrength: max ? 0 : aiProfileStrengthForSlot(state.seed, team.draftSlot),
     boardSeed: mixSeed(state.seed, 0x7b00 + team.draftSlot),
     planTeam: team.id,
     planClaims: jointClaims(state),
