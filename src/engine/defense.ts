@@ -114,6 +114,7 @@ function reboundTrim(span: PlayerSpan): number {
  * two can never drift.
  */
 const STL_G = Number(envVar('STL_G') ?? '1');
+const ROLE_FLAT = envVar('ROLE_FLAT') !== undefined ? Number(envVar('ROLE_FLAT')) : null;
 export function defensiveBoxParts(span: PlayerSpan): {
   stealActivity: number;
   blockActivity: number;
@@ -149,7 +150,13 @@ export function defensiveBoxParts(span: PlayerSpan): {
       : baseWeight *
         Math.max(ROLE_SCALE_MIN, Math.min(ROLE_SCALE_MAX, activity / DEFENSIVE_ROLE_TYPICAL_ACTIVITY[defensiveRole]));
 
-  return { stealActivity, blockActivity, activity, rebounding, roleWeight: skillRoleWeight(span) ?? roleWeight * DEF_ROLE_WEIGHT };
+  // 2026-12-02 (`ROLE_FLAT`, measurement; the user: "role obronne do przeanalizowania"): a perimeter role is read off
+  // steals alone (rawPlayerData.ts `classifyDefense`), so its weight — itself scaled by activity — counted the steals two
+  // more times. With the knob every guard/wing role weighs the same flat `ROLE_FLAT` points.
+  const perimeterRole = defensiveRole === 'Point of Attack' || defensiveRole === 'Wing Stopper' || defensiveRole === 'Chaser' || defensiveRole === 'Helper' || defensiveRole === 'Low Activity';
+  const perimeterSpan = span.primaryPosition === 'PG' || span.primaryPosition === 'SG' || span.primaryPosition === 'SF';
+  const flat = ROLE_FLAT !== null && perimeterRole && perimeterSpan ? ROLE_FLAT : null;
+  return { stealActivity, blockActivity, activity, rebounding, roleWeight: flat ?? skillRoleWeight(span) ?? roleWeight * DEF_ROLE_WEIGHT };
 }
 
 /**

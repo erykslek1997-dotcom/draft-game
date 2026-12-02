@@ -45,6 +45,7 @@ import { fitScore, ELITE_SCORING_GRAVITY_OTAL, ELITE_PRIMARY_CREATOR_THRESHOLD }
 import { STARTER_STANDARD_TAL, isJustifiedRoleStarter } from './starterStandard';
 import spanContext from '../data/spanContext.json';
 import { envVar } from './env';
+import { positionAdjustedTsBaseline } from './era';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 import { reviewAdjustment } from './reviewRules';
 export type { FitScoreResult, FitScoreComponents } from './fit';
@@ -2332,6 +2333,26 @@ function benchShare(team: Team): number {
 // said (reports/realism.txt). 0.3 took the 317 real playoff teams 0.550 -> 0.565 and real SRS 0.873 -> 0.875.
 // Around `HUNT_REF` (a drafted five's typical reading), so the drafted field keeps its level.
 const HUNT_W = 0.15;
+/**
+ * 2026-12-02 (`ORG_EFF` 0.4 at `ORG_BAR` 5, on: series 0.5631 → 0.5654, prior 0.684 → 0.690, SRS 0.878 → 0.877, fives/pairs unchanged; the user: "PG który rzuca 51% TS nie powinien być startowym rozgrywającym w all-time
+ * fantasy … nie jest w stanie być organizatorem ataku wymaganym na tym poziomie" — Blaylock vs Porter): the starter who
+ * runs the offense (most assists a game) costs `ORG_EFF` Overall points per TS point under `ORG_BAR` over his position's era line.
+ */
+const ORG_EFF = Number(envVar('ORG_EFF') ?? '0.4');
+/** The bar sits `ORG_BAR` TS points over the era line: an all-time five's organiser is above average, not average. */
+const ORG_BAR = Number(envVar('ORG_BAR') ?? '5');
+const ORG_ALL = Number(envVar('ORG_ALL') ?? '0');
+function organiserEfficiencyCost(team: Team): number {
+  const five = primaryStarters(team).map((a) => a.player);
+  if (five.length === 0) return 0;
+  // `ORG_ALL` (measurement; the user: "nie tylko PG ale każdą pozycję"): every starter under the bar costs too, by his
+  // shots (FGA / 15), `ORG_ALL` points per TS point.
+  const all = ORG_ALL ? five.reduce((sum, p) => sum + ORG_ALL * (p.fga / 15) * Math.max(0, ORG_BAR - (p.box.tsPct - positionAdjustedTsBaseline(p.primaryPosition, p.fga, p.spanLabel)) * 100), 0) : 0;
+  if (!ORG_EFF) return all;
+  const org = five.reduce((a, b) => (b.box.apg > a.box.apg ? b : a));
+  const rel = org.box.tsPct - positionAdjustedTsBaseline(org.primaryPosition, org.fga, org.spanLabel);
+  return all + ORG_EFF * Math.max(0, ORG_BAR - rel * 100);
+}
 const HUNT_REF = 90;
 const TRAITS_ON = true;
 const OVR_DROP = new Set((envVar('OVR_DROP') ?? '').split(',').filter(Boolean));
@@ -2378,7 +2399,9 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     d('benchOff', () => benchOffenseAdjustment(team)) +
     d('benchRole', () => benchRoleAdjustment(team)) +
     d('orgDup', () => orgDupAdjustment(team)) +
-    d('hunt', () => HUNT_W * (fit0.components.huntResistance - HUNT_REF));
+    d('hunt', () => HUNT_W * (fit0.components.huntResistance - HUNT_REF))
+    // 2026-12-02 (`ORG_EFF`, measurement): the five's organiser shooting under his era's line.
+    - d('orgEff', () => organiserEfficiencyCost(team));
   const overall = Math.round(overallExact);
   const certainty = dataCertaintyAdjustment(team);
   const certaintyNotes =
