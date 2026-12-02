@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import { isTwilightWindow } from './veteran';
 import type { PlayerSpan, Position } from '../data/schema';
 import { positionCompetence, positionCompetenceScore, realSecondaryPositions } from './positionCompetence';
@@ -1203,12 +1204,33 @@ export interface ResolvedSlotAssignment {
 }
 
 function resolve(roster: PlayerSpan[], assignments: SlotAssignment[], slot: Position): ResolvedSlotAssignment[] {
-  return assignments
+  const rows = assignments
     .map((a) => {
       const player = roster.find((p) => p.id === a.playerId);
       return player ? { slot, player, minutes: a.minutes } : null;
     })
     .filter((x): x is ResolvedSlotAssignment => x !== null);
+  return ROT_Q > 0 ? byQuality(rows) : rows;
+}
+/**
+ * 2026-12-02 (`ROT_Q`, measurement; the user: "gra w symulacji sama dopasowuje kto ile gra?"): a slot's minutes go by
+ * quality, as a coach would — the starter weighs `ROT_Q_START`, each backup `ROT_Q_START`·e^((his TAL − starter's)/ROT_Q),
+ * the starter held at `ROT_Q_MAX`. A backup as good as the starter splits it ~30/18; one 16 TAL under plays ~8.
+ */
+const ROT_Q = Number(envVar('ROT_Q') ?? '0');
+const ROT_Q_START = 1.7;
+const ROT_Q_MAX = Number(envVar('ROT_Q_MAX') ?? '40');
+function byQuality(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
+  const live = rows.filter((r) => r.minutes > 0);
+  if (live.length < 2) return rows;
+  const total = live.reduce((a, r) => a + r.minutes, 0);
+  const st = effectiveTalent(live[0].player);
+  const w = live.map((r, i) => (i === 0 ? ROT_Q_START : Math.exp((effectiveTalent(r.player) - st) / ROT_Q)));
+  const sum = w.reduce((a, b) => a + b, 0);
+  let starter = Math.min(ROT_Q_MAX, (total * w[0]) / sum);
+  const restW = sum - w[0];
+  const out = live.map((r, i) => ({ ...r, minutes: i === 0 ? starter : ((total - starter) * w[i]) / restW }));
+  return [...out, ...rows.filter((r) => r.minutes <= 0)];
 }
 
 export function allAssignments(team: Team): ResolvedSlotAssignment[] {

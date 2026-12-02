@@ -83,10 +83,10 @@ check(
   'a drafted player is no longer available',
 );
 
-// Human and CPU teams must face exactly the same cap legality. Build a real four-player,
+// Human and CPU teams must face exactly the same cap legality. Build a real five-player (four since the 2026-12-02 old-era ban lowered the top FGA),
 // high-usage roster, then compare one candidate that fits with one that exceeds the cap.
 const distinctByDescendingFga = distinctPlayersByName([...activeDraftPool].sort((a, b) => b.fga - a.fga));
-const expensiveCore = distinctByDescendingFga.slice(0, 3);
+const expensiveCore = distinctByDescendingFga.slice(0, 4);
 const expensiveCoreNames = new Set(expensiveCore.map((player) => normalizePlayerName(player.playerName)));
 const cheapFourth = distinctPlayersByName([...activeDraftPool].sort((a, b) => a.fga - b.fga)).find(
   (player) => !expensiveCoreNames.has(normalizePlayerName(player.playerName)),

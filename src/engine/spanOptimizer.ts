@@ -1,3 +1,4 @@
+import { isBannedOldWindow } from './oldEra';
 import { autoAssignRotation, totalMinutesForPlayer } from './rotation';
 import type { PlayerSpan } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
@@ -18,7 +19,7 @@ import { CAP_LIMIT, positionDistance } from './positions';
 /** Every real span option for a given player, across the full (non-peak-only) draft pool. */
 export function spanOptionsFor(playerName: string): PlayerSpan[] {
   const key = normalizePlayerName(playerName);
-  return draftPool.filter((p) => normalizePlayerName(p.playerName) === key);
+  return draftPool.filter((p) => normalizePlayerName(p.playerName) === key && !isBannedOldWindow(p));
 }
 
 /** FGA is continuous to one decimal place; discretized to integer "units" of 0.1 FGA for the

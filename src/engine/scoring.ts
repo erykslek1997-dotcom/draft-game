@@ -1094,7 +1094,7 @@ const OFFENSE_RAW_TOP = 110;
 const OFF_FLOOR_W = 0.15;
 const OFF_PAIR_W = 0.15;
 /** 2026-11-18, measuring the supporting cast: the scorers' cohesion bonus and the weak-starter penalty (1 = as is). */
-const OFF_WEAK = 1;
+const OFF_WEAK = Number(envVar('OFF_WEAK') ?? '1');
 /**
  * 2026-11-20 (the user: "5 solidnych all-around graczy… Motion albo Princeton offense"; docs/motion-offense.md):
  * a five with no heliocentric star where everyone can score, shoot and pass, and a big who passes from
@@ -2243,6 +2243,22 @@ export function eraAdjustment(team: Team): number {
   return ERA_PER_YEAR * (mean - ERA_PIVOT);
 }
 
+/**
+ * 2026-12-02 (`BENCH_MIN`, measurement; the user: "Splitter uzupełnia 30 minut"): a reserve costs by his minutes — each
+ * reserve `BENCH_MIN` Overall points per TAL point under `BENCH_BAR`, at 24 minutes (scaled by his minutes).
+ */
+const BENCH_MIN = Number(envVar('BENCH_MIN') ?? '0');
+const BENCH_BAR = Number(envVar('BENCH_BAR') ?? '76');
+export function benchMinutesAdjustment(team: Team): number {
+  if (!BENCH_MIN) return 0;
+  const starters = new Set(primaryStarters(team).map((a) => a.player.id));
+  const mins = new Map<string, { p: PlayerSpan; m: number }>();
+  for (const a of allAssignments(team)) { if (starters.has(a.player.id) || a.minutes <= 0) continue; const e = mins.get(a.player.id) ?? { p: a.player, m: 0 }; e.m += a.minutes; mins.set(a.player.id, e); }
+  let cost = 0;
+  for (const { p, m } of mins.values()) cost += BENCH_MIN * (m / 24) * Math.max(0, BENCH_BAR - effectiveTalent(p));
+  return -cost;
+}
+
 export function benchFloorAdjustment(team: Team): number {
   const weakest = weakestReserveTalent(team);
   return weakest === null ? 0 : BENCH_FLOOR.per * (weakest - BENCH_FLOOR.ref);
@@ -2302,7 +2318,9 @@ function secondUnit(team: Team): Team | null {
 }
 /** The share of the spacing bottleneck the second unit pays (`U2_BOTTLENECK`, measurement). */
 const U2_BOTTLENECK = 1;
-const SC_BENCH = 'f';
+// 2026-12-02 (`SC_BENCH` env, measurement; the user: LeBron at PF, a classic PF behind him for 16 minutes): 'fo' also
+// reads the Offense with each backup beside the four starters (`staggeredOffense`), so a backup who breaks the system costs.
+const SC_BENCH = envVar('SC_BENCH') ?? 'f';
 /** 2026-11-06 (on by default; `STAGGER=0` for the all-backups unit): the bench as it really comes in — each slot's backup beside the four
  * starters, weighted by his minutes there — instead of all five backups at once. */
 const STAGGER = true;
@@ -2315,6 +2333,21 @@ function staggeredFit(team: Team, starters: number): number {
       if (r.minutes <= 0) continue;
       const slots = { ...team.rotation.slots, [slot]: [r, ...rows.filter((x) => x !== r)] } as typeof team.rotation.slots;
       sum += r.minutes * fitScore({ ...team, rotation: { ...team.rotation, slots } }).score;
+      total += r.minutes;
+    }
+  }
+  const benchMinutes = Math.min(total, 240);
+  return total > 0 ? ((240 - benchMinutes) * starters + benchMinutes * (sum / total)) / 240 : starters;
+}
+function staggeredOffense(team: Team, starters: number): number {
+  if (!team.rotation) return starters;
+  let total = 0;
+  let sum = 0;
+  for (const [slot, rows] of Object.entries(team.rotation.slots)) {
+    for (const r of rows.slice(1)) {
+      if (r.minutes <= 0) continue;
+      const slots = { ...team.rotation.slots, [slot]: [r, ...rows.filter((x) => x !== r)] } as typeof team.rotation.slots;
+      sum += r.minutes * offenseScore({ ...team, id: `${team.id}|s${slot}${r.playerId}`, rotation: { ...team.rotation, slots } });
       total += r.minutes;
     }
   }
@@ -2361,7 +2394,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
   const benchDepth = benchDepthScore(team);
   const unit2 = SC_BENCH ? secondUnit(team) : null;
   const share = unit2 ? benchShare(team) : 0;
-  const offense = unit2 && SC_BENCH.includes('o') ? Math.round((1 - share) * offenseScore(team) + share * offenseScore(unit2)) : offenseScore(team);
+  const offense = unit2 && SC_BENCH.includes('o') ? Math.round(STAGGER ? staggeredOffense(team, offenseScore(team)) : (1 - share) * offenseScore(team) + share * offenseScore(unit2)) : offenseScore(team);
   const defense = defenseScore(team);
   const spacing = spacingScore(team);
   const fit0 = fitScore(team);
@@ -2398,6 +2431,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     // 2026-11-19: the second unit's offense (see BENCH_OFF).
     d('benchOff', () => benchOffenseAdjustment(team)) +
     d('benchRole', () => benchRoleAdjustment(team)) +
+    d('benchMin', () => benchMinutesAdjustment(team)) +
     d('orgDup', () => orgDupAdjustment(team)) +
     d('hunt', () => HUNT_W * (fit0.components.huntResistance - HUNT_REF))
     // 2026-12-02 (`ORG_EFF`, measurement): the five's organiser shooting under his era's line.
