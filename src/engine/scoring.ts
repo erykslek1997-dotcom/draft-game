@@ -2318,7 +2318,9 @@ function secondUnit(team: Team): Team | null {
 }
 /** The share of the spacing bottleneck the second unit pays (`U2_BOTTLENECK`, measurement). */
 const U2_BOTTLENECK = 1;
-const SC_BENCH = 'f';
+// 2026-12-02 (`SC_BENCH` env, measurement; the user: LeBron at PF, a classic PF behind him for 16 minutes): 'fo' also
+// reads the Offense with each backup beside the four starters (`staggeredOffense`), so a backup who breaks the system costs.
+const SC_BENCH = envVar('SC_BENCH') ?? 'f';
 /** 2026-11-06 (on by default; `STAGGER=0` for the all-backups unit): the bench as it really comes in — each slot's backup beside the four
  * starters, weighted by his minutes there — instead of all five backups at once. */
 const STAGGER = true;
@@ -2331,6 +2333,21 @@ function staggeredFit(team: Team, starters: number): number {
       if (r.minutes <= 0) continue;
       const slots = { ...team.rotation.slots, [slot]: [r, ...rows.filter((x) => x !== r)] } as typeof team.rotation.slots;
       sum += r.minutes * fitScore({ ...team, rotation: { ...team.rotation, slots } }).score;
+      total += r.minutes;
+    }
+  }
+  const benchMinutes = Math.min(total, 240);
+  return total > 0 ? ((240 - benchMinutes) * starters + benchMinutes * (sum / total)) / 240 : starters;
+}
+function staggeredOffense(team: Team, starters: number): number {
+  if (!team.rotation) return starters;
+  let total = 0;
+  let sum = 0;
+  for (const [slot, rows] of Object.entries(team.rotation.slots)) {
+    for (const r of rows.slice(1)) {
+      if (r.minutes <= 0) continue;
+      const slots = { ...team.rotation.slots, [slot]: [r, ...rows.filter((x) => x !== r)] } as typeof team.rotation.slots;
+      sum += r.minutes * offenseScore({ ...team, id: `${team.id}|s${slot}${r.playerId}`, rotation: { ...team.rotation, slots } });
       total += r.minutes;
     }
   }
@@ -2377,7 +2394,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
   const benchDepth = benchDepthScore(team);
   const unit2 = SC_BENCH ? secondUnit(team) : null;
   const share = unit2 ? benchShare(team) : 0;
-  const offense = unit2 && SC_BENCH.includes('o') ? Math.round((1 - share) * offenseScore(team) + share * offenseScore(unit2)) : offenseScore(team);
+  const offense = unit2 && SC_BENCH.includes('o') ? Math.round(STAGGER ? staggeredOffense(team, offenseScore(team)) : (1 - share) * offenseScore(team) + share * offenseScore(unit2)) : offenseScore(team);
   const defense = defenseScore(team);
   const spacing = spacingScore(team);
   const fit0 = fitScore(team);
