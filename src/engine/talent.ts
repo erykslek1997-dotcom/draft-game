@@ -1402,10 +1402,12 @@ export function extremeUsageRatioPenalty(span: PlayerSpan): number {
  */
 const ELITE_DEFENSE_BONUS_THRESHOLD = 85;
 const MAX_ELITE_DEFENSE_BONUS = 15;
+const ELITE_D_BASE = envVar('ELITE_D') === 'base';
 
 function eliteDefenseTalBonus(span: PlayerSpan): number {
   // Regular-season D-TAL: the playoff defense already reaches TAL through `playoffTalentTerm`.
-  const dtal = computeDefensiveTalentRegularSeason(span);
+  // 2026-12-02 (`ELITE_D=base`, measurement): read the D-TAL with the named corrections, playoffs and floors.
+  const dtal = ELITE_D_BASE ? computeDefensiveTalentBase(span) : computeDefensiveTalentRegularSeason(span);
   return Math.min(MAX_ELITE_DEFENSE_BONUS, Math.max(0, dtal - ELITE_DEFENSE_BONUS_THRESHOLD));
 }
 
