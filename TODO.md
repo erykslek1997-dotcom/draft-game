@@ -582,6 +582,7 @@ Dziś reguły daily: open / bez drużyny / bez dekady / limit gwiazd (`src/daily
 | 4 | villain: ≥ 3,5 PF/mecz (wyrzuceń brak w danych) | 179 | 56 | Mini |
 | 20 | spoza USA (kraj z bio; brak danych u ~1/5, Duncan liczony jako spoza USA) | 219 | 37 | Mini / Draw Five |
 | 18 | grał z Jeffem Greenem (z dokładnością do sezonu) | 168 | 26 | Draw Five / Duel |
+- **#18 rozszerzony: „Journeyman Draft” (Eryk, 2026-12-02).** Każde miejsce w 1. rundzie (#1–#16) dostaje swój „węzeł” (np. #15 → Chris Paul) i draftuje tylko jego kolegów z drużyny (span musi obejmować wspólny sezon). Filtr per drużyna, więc AI prosto. Najlepsze węzły (koledzy / draftowalni): Jeff Green 168/26 (nr 1 w całej lidze!), Mike James 171/24, Mark West 99/23, Matt Barnes 142/22, Justin Holiday 137/22, Greg Monroe 145/22, Anthony Tolliver 181/22, Danny Green 122/21, Joe Smith 168/21, Kevin Willis 129/21, Kyle Korver 123/20. Gwiazdy jako węzły węższe: Chris Paul 143/13 — działa, ale trudniej. Pule się przecinają → rywalizacja o wspólnych kolegów.
 - Reguły składu (wymagają logiki AI): 1 inicjały, 2 kajak, 3 jedna litera imion, 6 przeplatanka, 12 różne kraje, 14 średni span < 1990, 16 lata 80. + joker, 21 każda dekada.
 - Nie robimy: 15 (prywatna skala kolegi, brak danych), 23 (filtr po rasie — nie wprowadzamy), 4-wariant z wyrzuceniami (brak danych). 24 ball hog — do zdefiniowania (usage % + mało asyst, dane usage od 1997).
 - Do ustalenia: #8 — obecne kluby NW (Nuggets, Wolves, Thunder/Sonics, Blazers, Jazz) czy dywizja w danym roku; #11 — gracze wymieniani w trakcie sezonu.
