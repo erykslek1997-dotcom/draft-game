@@ -1101,20 +1101,20 @@ const OFF_WEAK = 1;
  * worth `MOTION.w / 5` raw points; none without the first (`OFF_MOTION_W`, 0 = off).
  */
 const MOT_SOFT = Number(envVar('MOT_SOFT') ?? '0');
-const MOT_BALL = Number(envVar('MOT_BALL') ?? '0');
-const MOT_SMOOTH = envVar('MOT_SMOOTH') === '1';
-const MOT_SMOOTH_FROM = Number(envVar('MOT_SMOOTH_FROM') ?? '0.35');
-const MOT_SMOOTH_TO = Number(envVar('MOT_SMOOTH_TO') ?? '0.65');
+const MOT_BALL = Number(envVar('MOT_BALL') ?? '16');
+const MOT_SMOOTH = (envVar('MOT_SMOOTH') ?? '1') === '1';
+const MOT_SMOOTH_FROM = Number(envVar('MOT_SMOOTH_FROM') ?? '0.4');
+const MOT_SMOOTH_TO = Number(envVar('MOT_SMOOTH_TO') ?? '0.6');
 const MOTION = { min: 4, w: 4, heliUse: 0.5, minO: 60, spacing: 55, pm: 70, bigPm: 75 };
 export function motionOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (MOTION.w === 0 || five.length < 5) return { points: 0, met: 0 };
-  // 2026-12-02 (`MOT_BALL`, measurement; the user: "jak rzucał sporo i miał sporo asyst to znaczy że grał z piłką"):
+  // 2026-12-02 (`MOT_BALL`, on; the user: "jak rzucał sporo i miał sporo asyst to znaczy że grał z piłką"):
   // the ball also counts when he runs the offense for others — assists per 36 over `MOT_BALL` (16 = 8 a game reads 0.5).
   const use = (p: PlayerSpan) => { const u = dataUsageDemand(p) ?? 0.3; if (!MOT_BALL) return u; const mpg = estimatedMinutesPerGame(p) ?? 34; return Math.max(u, (p.box.apg * 36) / Math.max(10, mpg) / MOT_BALL); };
   const pm = (p: PlayerSpan) => playmakingScoreForPlayer(p) ?? 0;
   // 2026-12-02 (`MOT_SOFT`, measurement): a second heliocentric scorer keeps this share of the points instead of none.
   const heli = five.filter((p) => use(p) >= MOTION.heliUse).length;
-  // 2026-12-02 (`MOT_SMOOTH`, measurement; the user: "płynne bez mocnego przecięcia"): no cliff — the second-heaviest
+  // 2026-12-02 (`MOT_SMOOTH`, on: series 0.5631 → 0.5630, others unchanged, with `MOT_BALL=16`; the user: "płynne bez mocnego przecięcia"): no cliff — the second-heaviest
   // ball user's load fades the points from full at `MOT_SMOOTH_FROM` to none at `MOT_SMOOTH_TO`.
   const second = [...five].map(use).sort((a, b) => b - a)[1];
   const smooth = MOT_SMOOTH ? Math.max(0, Math.min(1, (MOT_SMOOTH_TO - second) / (MOT_SMOOTH_TO - MOT_SMOOTH_FROM))) : 1;
