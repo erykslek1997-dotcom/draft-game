@@ -2394,10 +2394,13 @@ const HUNT_REF = 90;
  */
 const USE_SHARE = Number(envVar('USE_SHARE') ?? '0');
 const USE_SHARE_FROM = Number(envVar('USE_SHARE_FROM') ?? '0.45');
-function sharedBallCost(team: Team): number {
-  if (!USE_SHARE) return 0;
+/** The usage past the heaviest ball user, in 0.1s over `USE_SHARE_FROM` (`USE_SHARE` and the season matchups read it). */
+export function sharedBallLoad(team: Team): number {
   const uses = primaryStarters(team).map((a) => dataUsageDemand(a.player) ?? 0).sort((a, b) => b - a).slice(1);
-  return USE_SHARE * uses.reduce((sum, u) => sum + Math.max(0, u - USE_SHARE_FROM) * 10, 0);
+  return uses.reduce((sum, u) => sum + Math.max(0, u - USE_SHARE_FROM) * 10, 0);
+}
+function sharedBallCost(team: Team): number {
+  return USE_SHARE ? USE_SHARE * sharedBallLoad(team) : 0;
 }
 const TRAITS_ON = true;
 const OVR_DROP = new Set((envVar('OVR_DROP') ?? '').split(',').filter(Boolean));
