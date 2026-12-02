@@ -992,7 +992,7 @@ function rawComponents(
   const trueShotAttempts = (box.ppg * Math.min(1, paceFactor)) / (2 * Math.max(0.3, box.tsPct));
   const volumeWeight = Math.max(EFFICIENCY_VOLUME_MIN, Math.min(EFFICIENCY_VOLUME_MAX, trueShotAttempts / EFFICIENCY_REFERENCE_TSA));
   const efficiency =
-    relativeTs * 140 * volumeWeight * lowUsageEfficiencyFactor(span.fga) * (relativeTs > 0 ? assistedEfficiencyFactor(span) : 1);
+    relativeTs * 140 * volumeWeight * lowUsageEfficiencyFactor(span.fga) * (relativeTs > 0 ? assistedEfficiencyFactor(span) : span.primaryPosition === 'PG' ? PG_INEFF : 1);
   const playmaking = effectivePlaymakingApg(box.apg) * paceFactor * 1.7;
   const centerPlaymaking = positionPlaymakingBonus(span.primaryPosition, box.apg, paceFactor);
   // 2026-09-27: the named Curry cap on this term (3 instead of 5) is gone; see
@@ -1402,6 +1402,10 @@ export function extremeUsageRatioPenalty(span: PlayerSpan): number {
  */
 const ELITE_DEFENSE_BONUS_THRESHOLD = 85;
 const MAX_ELITE_DEFENSE_BONUS = 15;
+// 2026-12-02 (`TW_OFF=elite,syn`, measurement): leave out the elite-defense and/or two-way synergy TAL bonus.
+const TW_OFF = new Set((envVar('TW_OFF') ?? '').split(',').filter(Boolean));
+// 2026-12-02 (`PG_INEFF`, measurement): a PG's below-average efficiency weighs this many times.
+const PG_INEFF = Number(envVar('PG_INEFF') ?? '1');
 const ELITE_D_BASE = envVar('ELITE_D') === 'base';
 
 function eliteDefenseTalBonus(span: PlayerSpan): number {
@@ -1525,7 +1529,7 @@ function talentScaled(span: PlayerSpan, usageScale: number, includeEliteDefenseB
   const raw = offense * 0.6 + defense * 0.4;
   const { normalizedOffense, normalizedDefense } = normalizedComponents(span, offense, defense);
   const gateDefense = synergyGateDefense(span, normalizedDefense);
-  const synergy = twoWaySynergyBonus(span, normalizedOffense, gateDefense);
+  const synergy = TW_OFF.has('syn') ? 0 : twoWaySynergyBonus(span, normalizedOffense, gateDefense);
   const usagePenalty = highUsageLowPlaymakingPenalty(span, gateDefense);
   const extremeUsagePenalty = extremeUsageRatioPenalty(span);
   const hiddenValue = hiddenValueBonus(span);
@@ -1533,7 +1537,7 @@ function talentScaled(span: PlayerSpan, usageScale: number, includeEliteDefenseB
   const roleScalability = roleScalabilityBonus(span);
   const playoffPerformance = playoffTalentTerm(span);
   const selfCreation = selfCreationTalentBonus(span);
-  const eliteDefense = includeEliteDefenseBonus ? eliteDefenseTalBonus(span) : 0;
+  const eliteDefense = includeEliteDefenseBonus && !TW_OFF.has('elite') ? eliteDefenseTalBonus(span) : 0;
 
   // Squash into a 0-100 band; recalibrated (alongside the DARKO defense correction above) so
   // the true GOAT tier reaches ~97-99 instead of topping out at 91 — deep bench specialists
