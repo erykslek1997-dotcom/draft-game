@@ -43,6 +43,11 @@ export function DailyDraftDayScreen({
     if (day.rule.kind !== 'team' && day.rule.kind !== 'era') return null;
     return peakDraftPool.filter((s) => effectiveTalent(s) >= TOP_TAL && dailyRuleBlocks(day.rule, s, [])).length;
   }, [day.rule]);
+  // 2026-12-02: on an "only these" day (a theme, teammates of someone), how many top players fit.
+  const topIn = useMemo(() => {
+    if (day.rule.kind !== 'theme' && day.rule.kind !== 'mates') return null;
+    return new Set(peakDraftPool.filter((s) => effectiveTalent(s) >= TOP_TAL && !dailyRuleBlocks(day.rule, s, [])).map((s) => s.playerName)).size;
+  }, [day.rule]);
   return (
     <div className="nt">
       <div className="game solo">
@@ -84,6 +89,7 @@ export function DailyDraftDayScreen({
                   <p>
                     The CPU can still take them.
                     {topOut !== null && topOut > 0 && ` ${topOut} of the top players are out for you.`}
+                    {topIn !== null && ` ${topIn} of the top players fit.`}
                     {day.rule.kind === 'stars' && ' MVP, Legend and GOAT count.'}
                   </p>
                 </div>
