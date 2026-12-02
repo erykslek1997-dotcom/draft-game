@@ -1,3 +1,5 @@
+import { sharedBallLoad } from './scoring';
+import { envVar } from './env';
 import type { Team } from './types';
 import { projectedNetRating } from './netRatingProjection';
 import { fitScore } from './fit';
@@ -262,6 +264,8 @@ export interface MatchupProjection {
   seriesWinProbA: number;
 }
 
+// On at 1: season projection vs real SRS 0.8838 → 0.8842 (2 reads the same); Overall, the playoffs and the series judge untouched.
+const USE_SHARE_SEASON = Number(envVar('USE_SHARE_SEASON') ?? '1');
 export function projectMatchup(
   teamA: Team,
   teamB: Team,
@@ -286,7 +290,10 @@ export function projectMatchup(
   const netMargin = (cacheA?.netRating ?? projectedNetRating(teamA).net) - (cacheB?.netRating ?? projectedNetRating(teamB).net);
   const oA = cacheA?.overall ?? scoreTeam(teamA).overall;
   const oB = cacheB?.overall ?? scoreTeam(teamB).overall;
-  const overallMargin = (oA - oB) * (context === 'single' ? OVERALL_POINTS_PER_UNIT : LEAGUE_OVERALL_POINTS_PER_UNIT);
+  // 2026-12-02 (`USE_SHARE_SEASON`, measurement; the user: Harden with Kareem): two stars on one ball cost over a regular
+  // season (real 1998-2026: -0.7 net), not in the playoffs, where the series judge reads no such cost.
+  const shareCost = context === 'season' && USE_SHARE_SEASON ? USE_SHARE_SEASON * (sharedBallLoad(teamA) - sharedBallLoad(teamB)) : 0;
+  const overallMargin = (oA - oB - shareCost) * (context === 'single' ? OVERALL_POINTS_PER_UNIT : LEAGUE_OVERALL_POINTS_PER_UNIT);
   const styleWeight = STYLE_WEIGHT[context];
   const styleA = styleWeight > 0 ? (cacheA?.style ?? styleProfile(teamA)) : null;
   const styleB = styleWeight > 0 ? (cacheB?.style ?? styleProfile(teamB)) : null;

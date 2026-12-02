@@ -2387,6 +2387,21 @@ function organiserEfficiencyCost(team: Team): number {
   return all + ORG_EFF * Math.max(0, ORG_BAR - rel * 100);
 }
 const HUNT_REF = 90;
+/**
+ * 2026-12-02 (`USE_SHARE`, measurement; the user: Harden with Kareem — "jeden albo drugi zabiera sobie posiadania"; real
+ * 1998-2026 teams with two starters at usage demand 0.5+ played 0.7 net under the engine's read, 36 teams): every
+ * starter past the heaviest one costs `USE_SHARE` Overall points per 0.1 of usage demand over `USE_SHARE_FROM`.
+ */
+const USE_SHARE = Number(envVar('USE_SHARE') ?? '0');
+const USE_SHARE_FROM = Number(envVar('USE_SHARE_FROM') ?? '0.45');
+/** The usage past the heaviest ball user, in 0.1s over `USE_SHARE_FROM` (`USE_SHARE` and the season matchups read it). */
+export function sharedBallLoad(team: Team): number {
+  const uses = primaryStarters(team).map((a) => dataUsageDemand(a.player) ?? 0).sort((a, b) => b - a).slice(1);
+  return uses.reduce((sum, u) => sum + Math.max(0, u - USE_SHARE_FROM) * 10, 0);
+}
+function sharedBallCost(team: Team): number {
+  return USE_SHARE ? USE_SHARE * sharedBallLoad(team) : 0;
+}
 const TRAITS_ON = true;
 const OVR_DROP = new Set((envVar('OVR_DROP') ?? '').split(',').filter(Boolean));
 export function scoreTeam(team: Team): ScoreBreakdown {
@@ -2435,7 +2450,9 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     d('orgDup', () => orgDupAdjustment(team)) +
     d('hunt', () => HUNT_W * (fit0.components.huntResistance - HUNT_REF))
     // 2026-12-02 (`ORG_EFF`, measurement): the five's organiser shooting under his era's line.
-    - d('orgEff', () => organiserEfficiencyCost(team));
+    - d('orgEff', () => organiserEfficiencyCost(team))
+    // 2026-12-02 (`USE_SHARE`, measurement): two high-usage stars share one ball.
+    - d('useShare', () => sharedBallCost(team));
   const overall = Math.round(overallExact);
   const certainty = dataCertaintyAdjustment(team);
   const certaintyNotes =
