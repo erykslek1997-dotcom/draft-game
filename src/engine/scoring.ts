@@ -2341,13 +2341,17 @@ const HUNT_W = 0.15;
 const ORG_EFF = Number(envVar('ORG_EFF') ?? '0');
 /** The bar sits `ORG_BAR` TS points over the era line: an all-time five's organiser is above average, not average. */
 const ORG_BAR = Number(envVar('ORG_BAR') ?? '3');
+const ORG_ALL = Number(envVar('ORG_ALL') ?? '0');
 function organiserEfficiencyCost(team: Team): number {
-  if (!ORG_EFF) return 0;
   const five = primaryStarters(team).map((a) => a.player);
   if (five.length === 0) return 0;
+  // `ORG_ALL` (measurement; the user: "nie tylko PG ale każdą pozycję"): every starter under the bar costs too, by his
+  // shots (FGA / 15), `ORG_ALL` points per TS point.
+  const all = ORG_ALL ? five.reduce((sum, p) => sum + ORG_ALL * (p.fga / 15) * Math.max(0, ORG_BAR - (p.box.tsPct - positionAdjustedTsBaseline(p.primaryPosition, p.fga, p.spanLabel)) * 100), 0) : 0;
+  if (!ORG_EFF) return all;
   const org = five.reduce((a, b) => (b.box.apg > a.box.apg ? b : a));
   const rel = org.box.tsPct - positionAdjustedTsBaseline(org.primaryPosition, org.fga, org.spanLabel);
-  return ORG_EFF * Math.max(0, ORG_BAR - rel * 100);
+  return all + ORG_EFF * Math.max(0, ORG_BAR - rel * 100);
 }
 const HUNT_REF = 90;
 const TRAITS_ON = true;
