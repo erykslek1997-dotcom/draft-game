@@ -1,5 +1,5 @@
 import type { PlayerSpan } from '../data/schema';
-import { peakDraftPool } from './peakDraftPool';
+import { peakDraftPoolAll as peakDraftPool } from './peakDraftPool';
 import { effectiveTalent } from './grades';
 import { mixSeed, mulberry32 } from './rng';
 
