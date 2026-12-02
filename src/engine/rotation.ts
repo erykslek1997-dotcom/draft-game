@@ -1254,6 +1254,16 @@ const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7];
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;
   const rows = byRank(STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot)));
+  // Last word on short stints (the user: "Hot Rod 8 zamiast Hot Rod 7, Middleton 1"): whatever is still under `MIN_STINT`
+  // goes to the teammate at that slot with the most room under his durability, whatever his card ceiling.
+  const tot = (id: string) => rows.filter((x) => x.player.id === id).reduce((a, x) => a + x.minutes, 0);
+  for (const r of rows.filter((x) => x.minutes > 0 && x.minutes < MIN_STINT).sort((a, b) => a.minutes - b.minutes)) {
+    if (r.minutes <= 0 || r.minutes >= MIN_STINT) continue;
+    const to = rows.filter((x) => x.slot === r.slot && x !== r && x.minutes > r.minutes)
+      .map((x) => ({ x, room: maxSustainableMinutes(x.player, MAX_MINUTES_PER_PLAYER) - Math.ceil(tot(x.player.id)) }))
+      .filter((c) => c.room >= Math.ceil(r.minutes) + 1).sort((a, b) => b.room - a.room)[0];
+    if (to) { to.x.minutes += r.minutes; r.minutes = 0; }
+  }
   const slots = { ...rotation.slots };
   for (const slot of STARTER_SLOTS) {
     const mine = rows.filter((r) => r.slot === slot);
@@ -1278,7 +1288,7 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
   // The game's own per-player ceilings (card tier, durability) hold: what a capped player can't take goes to the rest by share.
   // A player the built rotation already gave minutes past his ceiling (a scrub covering an empty slot) keeps that room.
   const built = new Map<string, number>(); for (const r of rows) built.set(r.player.id, (built.get(r.player.id) ?? 0) + Math.max(0, r.minutes));
-  const cap = new Map(ranked.map((p) => [p.id, Math.max(playableMinutesCap(p, MAX_MINUTES_PER_PLAYER), built.get(p.id) ?? 0)]));
+  const cap = new Map(ranked.map((p) => [p.id, Math.min(maxSustainableMinutes(p, MAX_MINUTES_PER_PLAYER), Math.max(playableMinutesCap(p, MAX_MINUTES_PER_PLAYER), built.get(p.id) ?? 0))]));
   for (let it = 0; it < 8; it++) {
     let excess = 0;
     for (const p of ranked) { const t = target.get(p.id)!, c = cap.get(p.id)!; if (t > c) { excess += t - c; target.set(p.id, c); } }
