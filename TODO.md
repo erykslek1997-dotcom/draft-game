@@ -535,6 +535,7 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] Sprawdzić ręcznie @primeball na YouTube / TikTok / Instagram (zapas @playprimeball, @primeballapp).
 - [ ] Decyzja: zdjęcia zawodników (NBA na własne ryzyko / Wikimedia Commons + wycinanie tła / sylwetki).
 - [ ] Znak graficzny i key visual (Eryk projektuje, potem favicon, ikony, podmiana „P” w grze).
+- [ ] Styl contentu — kierunek wstępny (2026-12-02): moodboard 02 na płótnie (pomarańcz piłki + czerń + papier, wielka typografia za graczem, marker na danych, ziarno). Zdjęcia: duotone na pomarańczu lepszy niż raster; źródło Wikimedia Commons (CC BY / BY-SA / CC0, bez NC/ND) z podpisem w opisie. Do zrobienia: dodać `commons.wikimedia.org` i `upload.wikimedia.org` do środowiska „draft-game” (z komputera), potem grafika na wolnym zdjęciu. Klipy NBA tylko w długich filmach na YouTube (krótkie, z komentarzem, bez dźwięku), w rolkach bez klipów.
 
 **Przed startem z domeną (2026-11-28):**
 - [ ] Domena **primeball.app** w Porkbun (primeball.com zajęta — przekierowuje na primeserv.com); WHOIS privacy, auto-renew, przekierowanie `hello@primeball.app`. Potem: rekordy DNS pod GitHub Pages, `base` w `vite.config` z `/draft-game/` na `/`.
