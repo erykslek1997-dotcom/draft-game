@@ -1236,7 +1236,30 @@ function byQuality(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
 export function allAssignments(team: Team): ResolvedSlotAssignment[] {
   if (!team.rotation) return [];
   const rows = STARTER_SLOTS.flatMap((slot) => resolve(team.roster, team.rotation!.slots[slot] ?? [], slot));
+  if (ROT_RANK) return byRank(rows);
   return BK_CAP > 0 ? capReserves(rows) : rows;
+}
+/**
+ * 2026-12-02 (`ROT_RANK`, measurement; the user: "sprawdź realizm minut" — real 1997-2026 eight-man shares fall
+ * 42/38/35/31/28/25/21/19, the engine read 37/36/35/34/31/27/23/17): the players who play are ranked by TAL and each
+ * gets his rank's real share of the 240; each player's slots keep their split and every slot still holds 48
+ * (iterative proportional fitting).
+ */
+const ROT_RANK = envVar('ROT_RANK') === '1';
+const RANK_PROFILE = [42.2, 38.4, 34.8, 31.5, 28.1, 24.8, 21.5, 18.6];
+function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
+  const out = rows.map((r) => ({ ...r }));
+  const live = [...new Set(out.filter((r) => r.minutes > 0).map((r) => r.player))];
+  if (live.length < 5) return out;
+  const ranked = [...live].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const prof = RANK_PROFILE.slice(0, ranked.length);
+  const k = 240 / prof.reduce((a, b) => a + b, 0);
+  const target = new Map(ranked.map((p, i) => [p.id, (prof[i] ?? 0) * k]));
+  for (let it = 0; it < 25; it++) {
+    for (const p of live) { const mine = out.filter((r) => r.player.id === p.id && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); const t = target.get(p.id) ?? 0; if (tot > 0) for (const r of mine) r.minutes *= t / tot; }
+    for (const slot of STARTER_SLOTS) { const mine = out.filter((r) => r.slot === slot && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); if (tot > 0) for (const r of mine) r.minutes *= 48 / tot; }
+  }
+  return out;
 }
 /**
  * 2026-12-02 (`BK_CAP`, measurement; the user: a classic PF behind LeBron for 16-30 minutes, Splitter at 30): no reserve
