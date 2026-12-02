@@ -103,7 +103,9 @@ check(!weakLinkInsight?.message.includes('DeAndre Jordan'), 'an athletic rim-pro
 // targets. Re-measured directly (60).
 // 2026-11-26: 60 -> 70, same named targets (Brunson, Barros, Larry Smith); the same drift as testDefensiveHuntability
 // (earlier rotation work, not the 2026-11-26 Overall changes). Re-measured directly (70).
-check(weakLinkInsight?.message.includes('70 targetable minutes'), 'weak-link description reports the real 70-minute cost');
+// 2026-12-02: 70 -> 57 with minutes by rank (the real 1997-2026 profile): the stars play more, the weak reserves less;
+// Brunson and Barros stay the named targets. Re-measured directly (57).
+check(weakLinkInsight?.message.includes('57 targetable minutes'), 'weak-link description reports the real 57-minute cost');
 
 const guardWingStopper = team('guard-wing-stopper-poa', [
   pick('Ron Harper', '1988-90'),

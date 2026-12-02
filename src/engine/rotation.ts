@@ -836,7 +836,7 @@ export function autoAssignRotation(roster: PlayerSpan[]): Rotation {
   const cacheKey = roster.map((p) => p.id).join('|');
   const cached = autoAssignRotationCache.get(cacheKey);
   if (cached) return cloneRotation(cached);
-  const result = autoAssignRotationUncached(roster);
+  const result = rankMinutes(roster, autoAssignRotationUncached(roster));
   if (autoAssignRotationCache.size >= AUTO_ASSIGN_ROTATION_CACHE_CAP) autoAssignRotationCache.clear();
   autoAssignRotationCache.set(cacheKey, result);
   return cloneRotation(result);
@@ -1237,6 +1237,60 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
   if (!team.rotation) return [];
   const rows = STARTER_SLOTS.flatMap((slot) => resolve(team.roster, team.rotation!.slots[slot] ?? [], slot));
   return BK_CAP > 0 ? capReserves(rows) : rows;
+}
+/**
+ * 2026-12-02 (`ROT_RANK`, measurement; the user: "sprawdź realizm minut" — real 1997-2026 eight-man shares fall
+ * 42/38/35/31/28/25/21/19, the engine read 37/36/35/34/31/27/23/17): the players who play are ranked by TAL and each
+ * gets his rank's real share of the 240; each player's slots keep their split and every slot still holds 48
+ * (iterative proportional fitting).
+ */
+/** On (`ROT_RANK=0` off): series 0.5654 → 0.5657, SRS / prior unchanged, pairs 53 → 51 (Curry–Stockton, Shaq–Robinson at the
+ * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
+ * a rotation the player set by hand is left alone. */
+export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
+// The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
+const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7];
+/** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
+export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
+  if (!ROT_RANK) return rotation;
+  const rows = byRank(STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot)));
+  const slots = { ...rotation.slots };
+  for (const slot of STARTER_SLOTS) {
+    const mine = rows.filter((r) => r.slot === slot);
+    const floors = mine.map((r) => Math.floor(r.minutes));
+    let left = 48 - floors.reduce((a, b) => a + b, 0);
+    const order = mine.map((r, i) => [r.minutes - floors[i], i] as const).sort((a, b) => b[0] - a[0]);
+    for (const [, i] of order) { if (left <= 0) break; floors[i]++; left--; }
+    const kept = (rotation.slots[slot] ?? []).filter((a) => !mine.some((r) => r.player.id === a.playerId));
+    slots[slot] = [...mine.map((r, i) => ({ ...(rotation.slots[slot] ?? []).find((a) => a.playerId === r.player.id)!, minutes: floors[i] })), ...kept];
+  }
+  return { ...rotation, slots };
+}
+function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
+  // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.
+  const out = rows.map((r) => ({ ...r, minutes: r.minutes > 0 ? r.minutes : 1 }));
+  const live = [...new Set(out.map((r) => r.player))];
+  if (live.length < 5) return out;
+  const ranked = [...live].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const prof = RANK_PROFILE.slice(0, ranked.length);
+  const k = 240 / prof.reduce((a, b) => a + b, 0);
+  const target = new Map(ranked.map((p, i) => [p.id, (prof[i] ?? 0) * k]));
+  // The game's own per-player ceilings (card tier, durability) hold: what a capped player can't take goes to the rest by share.
+  const cap = new Map(ranked.map((p) => [p.id, playableMinutesCap(p, 48)]));
+  for (let it = 0; it < 8; it++) {
+    let excess = 0;
+    for (const p of ranked) { const t = target.get(p.id)!, c = cap.get(p.id)!; if (t > c) { excess += t - c; target.set(p.id, c); } }
+    if (excess < 0.01) break;
+    const open = ranked.filter((p) => target.get(p.id)! < cap.get(p.id)! - 0.01);
+    const w = open.reduce((a, p) => a + target.get(p.id)!, 0);
+    if (w <= 0) break;
+    for (const p of open) target.set(p.id, target.get(p.id)! + (excess * target.get(p.id)!) / w);
+  }
+  for (let it = 0; it < 25; it++) {
+    for (const p of live) { const mine = out.filter((r) => r.player.id === p.id && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); const t = target.get(p.id) ?? 0; if (tot > 0) for (const r of mine) r.minutes *= t / tot; }
+    for (const slot of STARTER_SLOTS) { const mine = out.filter((r) => r.slot === slot && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); if (tot > 0) for (const r of mine) r.minutes *= 48 / tot; }
+  }
+  return out;
 }
 /**
  * 2026-12-02 (`BK_CAP`, measurement; the user: a classic PF behind LeBron for 16-30 minutes, Splitter at 30): no reserve

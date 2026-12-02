@@ -1,3 +1,4 @@
+import { rankMinutes } from './rotation';
 import type { PlayerSpan, Position } from '../data/schema';
 import { displayTierForSpan, effectiveTalent, tierContextFor } from './grades';
 import { spanOptionsFor } from './spanOptimizer';
@@ -638,7 +639,7 @@ export function structuredRotation(roster: PlayerSpan[]): Rotation {
   for (const slot of STARTER_SLOTS) slots[slot] = slots[slot].filter((r, i) => i === 0 || r.minutes > 0);
   // The bench under the shortest-playing starter and never past 30 (`benchMinutesCap`).
   capBenchMinutes(roster, slots, ROT_WEAK_MAX);
-  return { slots };
+  return rankMinutes(roster, { slots });
 }
 
 /**
