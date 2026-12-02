@@ -68,7 +68,9 @@ for (const seed of [101, 202, 303]) {
       // 2026-10-01: the limit is soft (rotationRoleMinutes.ts) — up to `OVERRUN_BANDS.noticeableUpTo`
       // minutes over is a priced trade-off (a star's extra minutes over a Bench Warmer's), beyond that
       // it is a mistake whenever a teammate could have taken them.
-      if (minutes > minuteProfileForSpan(p).ceiling + OVERRUN_BANDS.noticeableUpTo) {
+      // 2026-12-02 (the user: no 1-2 minute stints, "niech ktoś przekroczy liczbę minut"): a stint under 5 minutes folds into
+      // a starter at his ceiling, so up to 5 minutes more past the noticeable band are allowed.
+      if (minutes > minuteProfileForSpan(p).ceiling + OVERRUN_BANDS.noticeableUpTo + 5) {
         // Avoidable only if a teammate who plays one of his slots was still under his own limits.
         const hisSlots = assignments.filter((a) => a.player.id === p.id && a.minutes > 0).map((a) => a.slot);
         const cover = roster.filter(
