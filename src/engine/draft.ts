@@ -127,6 +127,7 @@ setAiClassicTeamScorer((roster) => {
   return value;
 });
 import type { DraftHistoryEntry, Team } from './types';
+import { isBannedOldWindow } from './oldEra';
 import { readStructure, structuredRotation } from './structuredRoster';
 import { STRUCTURED_AI } from './structuredMode';
 import { buildJointPlan } from './jointPlan';
@@ -149,7 +150,8 @@ const spanModePool =
     : DRAFT_EXPERIMENT.spanPoolMode === 'lean'
       ? leanDraftPool
       : draftPool;
-export const activeDraftPool: PlayerSpan[] = spanModePool;
+// 2026-12-02: old-era windows out of the draft but for the all-time greats (oldEra.ts).
+export const activeDraftPool: PlayerSpan[] = spanModePool.filter((p) => !isBannedOldWindow(p));
 const players = activeDraftPool;
 
 export interface DraftState {
