@@ -237,9 +237,13 @@ const peakCache = new Map<string, number>();
  * `AI_MIN_O_DEF`+ (Mutombo, Russell, Gobert).
  */
 export const AI_MIN_O = Number(envVar('AI_MIN_O') ?? '0');
+/** Per position (`AI_MIN_O_POS`, e.g. "PG:60,SG:52,SF:52,PF:55,C:45"; the user: "O-TAL zależne od pozycji", "PF 55"). */
+const AI_MIN_O_POS: Partial<Record<Position, number>> = Object.fromEntries((envVar('AI_MIN_O_POS') ?? '').split(',').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, Number(v)]; }));
+export const AI_MIN_O_ON = AI_MIN_O > 0 || Object.keys(AI_MIN_O_POS).length > 0;
 const AI_MIN_O_DEF = Number(envVar('AI_MIN_O_DEF') ?? '92');
 export function isNoStartWindow(span: PlayerSpan): boolean {
-  if (AI_MIN_O && computeOffensiveTalent(span) < AI_MIN_O && computeDefensiveTalent(span) < AI_MIN_O_DEF) return true;
+  const minO = AI_MIN_O_POS[span.primaryPosition] ?? AI_MIN_O;
+  if (minO && computeOffensiveTalent(span) < minO && computeDefensiveTalent(span) < AI_MIN_O_DEF) return true;
   return isOffPrimeWindow(span);
 }
 export function isOffPrimeWindow(span: PlayerSpan): boolean {
