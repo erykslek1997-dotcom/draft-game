@@ -1330,6 +1330,18 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
         q.minutes += move; give -= move;
         if (give <= 0.01) break;
       }
+      // A reserve who can play the slot and has room (the user: "czemu drugi rezerwowy nie przejmie") takes a full
+      // `MIN_STINT`: the short stint plus the rest from the slot's starter.
+      if (give > 0.01) {
+        const starterRow = out.filter((x) => x.slot === slot && x !== r).sort((a, b) => b.minutes - a.minutes)[0];
+        const sub = ranked.find((q) => q.id !== r.player.id && !out.some((x) => x.slot === slot && x.player.id === q.id && x.minutes > 0) && positionFitMultiplier(q, slot) > 0 && cap.get(q.id)! - totalOf(q.id) >= MIN_STINT);
+        if (sub && starterRow && starterRow.minutes - (MIN_STINT - give) >= MIN_STINT) {
+          starterRow.minutes -= MIN_STINT - give;
+          const existing = out.find((x) => x.slot === slot && x.player.id === sub.id);
+          if (existing) existing.minutes = MIN_STINT; else out.push({ slot, player: sub, minutes: MIN_STINT });
+          give = 0;
+        }
+      }
       // Everyone there at his card ceiling (the user: "niech ktoś przekroczy liczbę minut"): the stint goes past it, by
       // under `MIN_STINT`, never past his durability.
       if (give > 0.01) for (const q of out.filter((x) => x.slot === slot && x !== r && x.minutes >= MIN_STINT).sort((a, b) => ranked.indexOf(a.player) - ranked.indexOf(b.player))) {
