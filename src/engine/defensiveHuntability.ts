@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import { RIM_PROTECTOR_ROLES, type Position, type PlayerSpan, type DefensiveRole } from '../data/schema';
 import { isRimProtector } from './skills';
 import { eraBlocksPerGame } from './era';
@@ -380,6 +381,7 @@ function isRealShotBlocker(player: PlayerSpan): boolean {
   );
 }
 
+const HUNT_HEAD = envVar('HUNT_HEAD') ?? '';
 export function defensiveHuntability(team: Team): DefensiveHuntabilityResult {
   const minutesByPlayer = new Map<string, number>();
   // Same starter/bench split `scoring.ts`'s `benchBoostedWeightedAverage` already keys off of —
@@ -427,7 +429,10 @@ export function defensiveHuntability(team: Team): DefensiveHuntabilityResult {
   // 2026-10-02, the user ("dlaczego się nie liczą"): the same headroom reaches the Defense score,
   // centred on a typical five so the scale doesn't move — a weakest starter right at the bar costs
   // up to `HEADROOM_DEFENSE_POINTS / 2`, real headroom earns as much back.
-  const headroomRaw = (HEADROOM_NEUTRAL - headroom) * HEADROOM_DEFENSE_POINTS;
+  // 2026-12-02 (`HUNT_HEAD`, measurement; the user: Porter, an upper-half defender, cost Denver like a weak link):
+  // 'off' drops the weakest-starter headroom term, 'neg' keeps only its cost (no credit for headroom).
+  const headroomFull = (HEADROOM_NEUTRAL - headroom) * HEADROOM_DEFENSE_POINTS;
+  const headroomRaw = HUNT_HEAD === 'off' ? 0 : HUNT_HEAD === 'neg' ? Math.max(0, headroomFull) : headroomFull;
   const headroomPenalty = COVER_SOFTENS_HEADROOM && headroomRaw > 0 ? headroomRaw * dampening : headroomRaw;
   return {
     penalty: penalty + headroomPenalty,
