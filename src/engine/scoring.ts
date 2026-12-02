@@ -1102,6 +1102,9 @@ const OFF_WEAK = 1;
  */
 const MOT_SOFT = Number(envVar('MOT_SOFT') ?? '0');
 const MOT_BALL = Number(envVar('MOT_BALL') ?? '0');
+const MOT_SMOOTH = envVar('MOT_SMOOTH') === '1';
+const MOT_SMOOTH_FROM = Number(envVar('MOT_SMOOTH_FROM') ?? '0.35');
+const MOT_SMOOTH_TO = Number(envVar('MOT_SMOOTH_TO') ?? '0.65');
 const MOTION = { min: 4, w: 4, heliUse: 0.5, minO: 60, spacing: 55, pm: 70, bigPm: 75 };
 export function motionOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (MOTION.w === 0 || five.length < 5) return { points: 0, met: 0 };
@@ -1111,7 +1114,11 @@ export function motionOffense(five: PlayerSpan[]): { points: number; met: number
   const pm = (p: PlayerSpan) => playmakingScoreForPlayer(p) ?? 0;
   // 2026-12-02 (`MOT_SOFT`, measurement): a second heliocentric scorer keeps this share of the points instead of none.
   const heli = five.filter((p) => use(p) >= MOTION.heliUse).length;
-  if (heli > (MOT_SOFT > 0 ? 2 : 1)) return { points: 0, met: 0 };
+  // 2026-12-02 (`MOT_SMOOTH`, measurement; the user: "płynne bez mocnego przecięcia"): no cliff — the second-heaviest
+  // ball user's load fades the points from full at `MOT_SMOOTH_FROM` to none at `MOT_SMOOTH_TO`.
+  const second = [...five].map(use).sort((a, b) => b - a)[1];
+  const smooth = MOT_SMOOTH ? Math.max(0, Math.min(1, (MOT_SMOOTH_TO - second) / (MOT_SMOOTH_TO - MOT_SMOOTH_FROM))) : 1;
+  if (!MOT_SMOOTH && heli > (MOT_SOFT > 0 ? 2 : 1)) return { points: 0, met: 0 };
   const big = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
   // v2 (real system fives — Kings 2002, Spurs 2014 — failed "every starter O-TAL 60+"): the five passes
   // as a team, three shoot, a big passes from the elbow, and nobody is a dead spot.
@@ -1121,7 +1128,7 @@ export function motionOffense(five: PlayerSpan[]): { points: number; met: number
     + (five.some((p) => big(p) && pm(p) >= MOTION.bigPm) ? 1 : 0)
     + (five.every((p) => computeOffensiveTalent(p) >= 50 || teamSpacingValue(p) >= 30 || pm(p) >= 60) ? 1 : 0);
   // Only a five that meets most of it plays this way (`OFF_MOTION_MIN` of the five).
-  return { points: (met >= MOTION.min ? (MOTION.w * (met - MOTION.min + 1)) / (6 - MOTION.min) : 0) * (heli > 1 ? MOT_SOFT : 1), met };
+  return { points: (met >= MOTION.min ? (MOTION.w * (met - MOTION.min + 1)) / (6 - MOTION.min) : 0) * (MOT_SMOOTH ? smooth : heli > 1 ? MOT_SOFT : 1), met };
 }
 
 /**
