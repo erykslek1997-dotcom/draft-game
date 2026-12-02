@@ -316,7 +316,8 @@ const billupsWadeSpacing = team('fit-v2-billups-wade-spacing', [
 // GRAVITY_FLOOR_MAX_LIFT raw points (the user, on Hardaway + Ben Wallace reading 83), so one Billups
 // beside Wade (9), Iguodala (43), Webber (36) and Embiid (56) reads below average (51), not solid.
 check(
-  scoreTeam(billupsWadeSpacing).spacingScore >= 45 && scoreTeam(billupsWadeSpacing).spacingScore <= 60,
+  // 2026-12-02: 51 -> 43 with minutes by rank (the stars' longer minutes weigh the non-shooters more); still below average.
+  scoreTeam(billupsWadeSpacing).spacingScore >= 40 && scoreTeam(billupsWadeSpacing).spacingScore <= 60,
   'one Billups gravity span lifts Wade/Iguodala/Webber/Embiid only to below-average spacing',
 );
 

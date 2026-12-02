@@ -5,7 +5,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { positionCompetence, positionCompetenceScore, realSecondaryPositions, FULL_SCORE } from './positionCompetence';
 import { offPositionMinutes } from './minuteAllocation';
 import { STRUCTURED_AI } from './structuredMode';
-import { BACKUP_PAIRS, backupOptions, bigThreat, startedIrl, canStillComplete, keepsRoles, pairsFor, playsGuard, readStructure, STRUCTURE, STRUCTURE_STAR_TAL } from './structuredRoster';
+import { BACKUP_PAIRS, backupOptions, bigThreat, startedIrl, canStillComplete, keepsRoles, pairsFor, playsGuard, readStructure, STRUCTURE, STRUCTURE_STAR_TAL, AI_PRIME, AI_MIN_O_ON, isNoStartWindow } from './structuredRoster';
 import { isRealRimProtector } from './rimProtection';
 import { normalizePlayerName } from '../data/schema';
 import {
@@ -2044,7 +2044,10 @@ function planPick(
   const key = (p: PlayerSpan) => normalizePlayerName(p.playerName);
   // Stage 2 (`AI_PLAN.share`): players another AI team has planned for are off this team's board.
   const shared = AI_PLAN.share && team !== undefined && claims !== undefined;
-  const board = shared ? fullBoard.filter((p) => (claims!.get(key(p)) ?? team) === team) : fullBoard;
+  const board0 = shared ? fullBoard.filter((p) => (claims!.get(key(p)) ?? team) === team) : fullBoard;
+  // `AI_PRIME` (structuredRoster.ts): no window off a player's prime for a spot the team has no starter for yet.
+  const startersHeld = AI_PRIME || AI_MIN_O_ON ? new Set(roster.filter((p) => !isNoStartWindow(p)).map((p) => p.primaryPosition)) : null;
+  const board = startersHeld ? board0.filter((p) => !isNoStartWindow(p) || startersHeld.has(p.primaryPosition)) : board0;
   if (board.length === 0) return null;
   // Warm start (2026-11-05, speed in the browser): this team's plan from its last turn, less the
   // players gone since, is the starting point; only the gaps are filled fresh, and one swap pass

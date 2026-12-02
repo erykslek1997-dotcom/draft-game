@@ -1,3 +1,6 @@
+import { computeDefensiveTalent } from './defensiveTalent';
+import { computeOffensiveTalent } from './talent';
+import { envVar } from './env';
 import { rankMinutes } from './rotation';
 import type { PlayerSpan, Position } from '../data/schema';
 import { displayTierForSpan, effectiveTalent, tierContextFor } from './grades';
@@ -221,6 +224,35 @@ export const STRUCTURE_STAR_TAL = 82;
  */
 // The same rosters are read many times a pick (score, cost, feasibility, filters): memoized by ids.
 const structureMemo = new Map<string, StructuredRoster>();
+/**
+ * 2026-12-02 (`AI_PRIME`, measurement; the user: "wchodzą do S5 w all-time post prime gracze" — Mullin 1996-98, Hawkins
+ * 1996-98, Baron Davis 1999-01, McAdoo 1972-74 starting): a window more than `AI_PRIME` TAL under the player's own best
+ * starts only when no window of his prime is there for the spot; the CPU does not draft one to start (aiDrafter.ts).
+ */
+export const AI_PRIME = Number(envVar('AI_PRIME') ?? '6');
+const peakCache = new Map<string, number>();
+/**
+ * 2026-12-02 (`AI_MIN_O` / `AI_MIN_O_DEF`, measurement; the user: Caruso starting, "minimalny o-tal też potrzebny"): an O-TAL
+ * under `AI_MIN_O` starts for the CPU like an off-prime window — only with no one else there — unless his D-TAL is
+ * `AI_MIN_O_DEF`+ (Mutombo, Russell, Gobert).
+ */
+export const AI_MIN_O = Number(envVar('AI_MIN_O') ?? '0');
+/** Per position (`AI_MIN_O_POS`, e.g. "PG:60,SG:52,SF:52,PF:55,C:45"; the user: "O-TAL zależne od pozycji", "PF 55"). */
+const AI_MIN_O_POS: Partial<Record<Position, number>> = Object.fromEntries((envVar('AI_MIN_O_POS') ?? 'PG:60,SG:55,SF:55,PF:55,C:50').split(',').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, Number(v)]; }));
+export const AI_MIN_O_ON = AI_MIN_O > 0 || Object.keys(AI_MIN_O_POS).length > 0;
+const AI_MIN_O_DEF = Number(envVar('AI_MIN_O_DEF') ?? '92');
+export function isNoStartWindow(span: PlayerSpan): boolean {
+  const minO = AI_MIN_O_POS[span.primaryPosition] ?? AI_MIN_O;
+  if (minO && computeOffensiveTalent(span) < minO && computeDefensiveTalent(span) < AI_MIN_O_DEF) return true;
+  return isOffPrimeWindow(span);
+}
+export function isOffPrimeWindow(span: PlayerSpan): boolean {
+  if (!AI_PRIME) return false;
+  let peak = peakCache.get(span.playerName);
+  if (peak === undefined) { peak = Math.max(effectiveTalent(span), ...spanOptionsFor(span.playerName).map(effectiveTalent)); peakCache.set(span.playerName, peak); }
+  return effectiveTalent(span) < peak - AI_PRIME;
+}
+
 export function readStructure(roster: PlayerSpan[]): StructuredRoster {
   const key = roster.map((p) => p.id).sort().join(',');
   const hit = structureMemo.get(key);
@@ -234,7 +266,7 @@ function readStructureUncached(roster: PlayerSpan[]): StructuredRoster {
   const starters: Partial<Record<Position, PlayerSpan>> = {};
   const shooterIssues: string[] = [];
   for (const slot of STARTER_SLOTS) {
-    const naturals = roster.filter((p) => p.primaryPosition === slot).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const naturals = roster.filter((p) => p.primaryPosition === slot).sort((a, b) => Number(isNoStartWindow(a)) - Number(isNoStartWindow(b)) || effectiveTalent(b) - effectiveTalent(a));
     const shoots = (p: PlayerSpan) => !isGuardSpot(slot) || playsGuard(p);
     const best = naturals.find((p) => shoots(p) && startedIrl(p)) ?? naturals.find(shoots) ?? naturals[0];
     if (best) starters[slot] = best;
