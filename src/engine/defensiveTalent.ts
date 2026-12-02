@@ -1120,12 +1120,48 @@ function neutralDataFloor(span: PlayerSpan): number {
   return mean >= NEUTRAL_DATA_MEAN ? NEUTRAL_DATA_FLOOR : 0;
 }
 
+/**
+ * 2026-12-02 (`DBPM_ANCHOR`, measurement; the user: Porter 56 vs Blaylock 80 at DBPM +1.2 vs +1.6): before 1997 (no
+ * play-by-play) a window's D-TAL moves `DBPM_ANCHOR` of the way to what his real DBPM implies — a straight line fitted on
+ * the 1974-96 windows' regular-season D-TAL, guards/wings and bigs apart, scaled by minutes (full at 6000).
+ */
+const DBPM_ANCHOR = Number(envVar('DBPM_ANCHOR') ?? '0');
+let dbpmFit: Map<string, { a: number; b: number }> | null = null;
+const dbpmGroup = (span: PlayerSpan) => (span.primaryPosition === 'PF' || span.primaryPosition === 'C' ? 'big' : 'perim');
+const dbpmWindow = (span: PlayerSpan) => { const end = Math.max(...spanEndYears(span.spanLabel)); return end >= 1975 && end <= 1996; };
+function dbpmAnchor(span: PlayerSpan): number {
+  if (!DBPM_ANCHOR || !dbpmWindow(span)) return 0;
+  const real = realSpan(span);
+  if (real?.dbpm === undefined || !real.minutes) return 0;
+  if (!dbpmFit) {
+    const acc = new Map<string, { x: number[]; y: number[] }>();
+    for (const s of draftPool) {
+      if (!dbpmWindow(s)) continue;
+      const r = realSpan(s);
+      if (r?.dbpm === undefined || !r.minutes || r.minutes < 3000) continue;
+      const g = acc.get(dbpmGroup(s)) ?? { x: [], y: [] };
+      g.x.push(r.dbpm); g.y.push(computeDefensiveTalentRegularSeason(s)); acc.set(dbpmGroup(s), g);
+    }
+    dbpmFit = new Map();
+    for (const [g, { x, y }] of acc) {
+      const mx = x.reduce((a, b) => a + b, 0) / x.length, my = y.reduce((a, b) => a + b, 0) / y.length;
+      // Matched spreads (mean + z × sd), not a regression: a regression's slope pulls every window to the middle.
+      const sd = (v: number[], m: number) => Math.sqrt(v.reduce((a, t) => a + (t - m) ** 2, 0) / v.length);
+      const b = sd(y, my) / Math.max(1e-6, sd(x, mx)); dbpmFit.set(g, { a: my - b * mx, b });
+    }
+  }
+  const f = dbpmFit.get(dbpmGroup(span));
+  if (!f) return 0;
+  const implied = f.a + f.b * real.dbpm;
+  return DBPM_ANCHOR * Math.min(1, real.minutes / 6000) * (implied - computeDefensiveTalentRegularSeason(span));
+}
+
 export function computeDefensiveTalentBase(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = playoffDefensiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
   const bonus = NAMED_OFF.has('bonus') ? 0 : (NAMED_DTAL_BONUS.get(normalizePlayerName(span.playerName)) ?? 0) + (NAMED_SPAN_DTAL_BONUS.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0);
-  const measured = computeDefensiveTalentRegularSeason(span) + playoffImpactForSpan(span).defense + bonus;
+  const measured = computeDefensiveTalentRegularSeason(span) + playoffImpactForSpan(span).defense + bonus + dbpmAnchor(span);
   const floored = Math.max(measured, recognizedDefenderFloor(span), rimProtectorFloor(span), boxEliteConfirmedFloor(span), neutralDataFloor(span));
   const result = Math.max(0, Math.min(100, Math.round(floored)));
   playoffDefensiveTalentCache.set(span.id, result);

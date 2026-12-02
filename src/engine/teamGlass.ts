@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import type { Team } from './types';
 import { allAssignments } from './rotation';
 import { defenderProfile } from './liveDefense';
@@ -37,6 +38,8 @@ export interface TeamGlass {
 
 const clampZ = (v: number) => Math.max(-MAX_Z, Math.min(MAX_Z, v));
 
+// 2026-12-02 (`OREB_G`, measurement): guards' offensive rebounds count this much in the team's glass.
+const OREB_G = Number(envVar('OREB_G') ?? '1');
 export function teamGlass(team: Team): TeamGlass {
   let dreb = 0;
   let oreb = 0;
@@ -45,7 +48,7 @@ export function teamGlass(team: Team): TeamGlass {
   for (const { player, minutes: m } of allAssignments(team)) {
     const d = defenderProfile(player);
     dreb += m * d.dreb36;
-    oreb += m * d.oreb36;
+    oreb += m * d.oreb36 * (player.primaryPosition === 'PG' || player.primaryPosition === 'SG' ? OREB_G : 1);
     foul += m * d.foulIndex;
     minutes += m;
   }

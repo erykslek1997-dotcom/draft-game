@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import type { DefensiveRole, PlayerSpan, Position } from '../data/schema';
 import { eraBaseline, eraBlocksPerGame, LEAGUE_PACE_BASELINE, reboundAvailabilityFactor, stealRateEraResidual } from './era';
 
@@ -112,6 +113,7 @@ function reboundTrim(span: PlayerSpan): number {
  * gambling guards). Returns the exact intermediate values `computeDefensiveImpact` sums, so the
  * two can never drift.
  */
+const STL_G = Number(envVar('STL_G') ?? '1');
 export function defensiveBoxParts(span: PlayerSpan): {
   stealActivity: number;
   blockActivity: number;
@@ -130,7 +132,9 @@ export function defensiveBoxParts(span: PlayerSpan): {
   // corrects for.
   const stealActivity = box.spg * paceFactor * stealRateEraResidual(span.spanLabel);
   const blockActivity = eraBlocksPerGame(span) * paceFactor;
-  const activity = (stealActivity + blockActivity) * 4.5;
+  // 2026-12-02 (`STL_G`, measurement): guards' steals weighed by this factor (steal gamblers: Blaylock, Rondo).
+  const stlW = span.primaryPosition === 'PG' || span.primaryPosition === 'SG' ? STL_G : 1;
+  const activity = (stealActivity * stlW + blockActivity) * 4.5;
   const rebounding = reboundingTerm(span) - reboundTrim(span);
 
   const baseWeight = DEFENSIVE_ROLE_BASE_WEIGHT[defensiveRole];
