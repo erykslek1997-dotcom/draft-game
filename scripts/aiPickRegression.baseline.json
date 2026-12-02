@@ -205,7 +205,7 @@
       "kyle lowry",
       "draymond green",
       "paul george",
-      "jason kidd",
+      "karl malone",
       "chauncey billups",
       "wilt chamberlain",
       "eddie jones",
@@ -262,7 +262,7 @@
       "kyle lowry",
       "draymond green",
       "paul george",
-      "jason kidd",
+      "karl malone",
       "chauncey billups",
       "wilt chamberlain",
       "eddie jones",
@@ -272,13 +272,13 @@
       "luka doncic",
       "reggie miller",
       "dwight howard",
-      "manu ginobili",
+      "derrick white",
       "rasheed wallace",
       "khris middleton",
-      "gary payton",
-      "derrick white",
-      "alonzo mourning",
-      "og anunoby"
+      "walt frazier",
+      "manu ginobili",
+      "jrue holiday",
+      "shawn marion"
     ],
     "expectedPickId": "horfoal01-2022-2023",
     "expectedPickLabel": "Al Horford | 2021-23"
@@ -330,7 +330,7 @@
       "kyle lowry",
       "draymond green",
       "paul george",
-      "jason kidd",
+      "karl malone",
       "chauncey billups",
       "wilt chamberlain",
       "eddie jones",
@@ -340,25 +340,25 @@
       "luka doncic",
       "reggie miller",
       "dwight howard",
-      "manu ginobili",
+      "derrick white",
       "rasheed wallace",
       "khris middleton",
-      "gary payton",
-      "derrick white",
-      "alonzo mourning",
-      "og anunoby",
-      "al horford",
+      "walt frazier",
+      "manu ginobili",
+      "jrue holiday",
+      "shawn marion",
+      "andrei kirilenko",
       "oscar robertson",
       "vince carter",
-      "chris bosh",
-      "karl malone",
-      "andre iguodala",
-      "bill russell",
-      "shawn marion",
-      "jrue holiday"
+      "alvin robertson",
+      "steve nash",
+      "al horford",
+      "alonzo mourning",
+      "ron artest",
+      "mark price"
     ],
-    "expectedPickId": "frazier-70-72",
-    "expectedPickLabel": "Walt Frazier | 1970-72"
+    "expectedPickId": "conlemi01-2023-2024",
+    "expectedPickLabel": "Mike Conley | 2022-24"
   },
   {
     "seed": 42,
@@ -571,7 +571,7 @@
       "eddie jones",
       "draymond green",
       "manu ginobili",
-      "clyde drexler"
+      "rasheed wallace"
     ],
     "expectedPickId": "whitede01-2024-2025",
     "expectedPickLabel": "Derrick White | 2023-25"
@@ -628,21 +628,21 @@
       "eddie jones",
       "draymond green",
       "manu ginobili",
-      "clyde drexler",
+      "rasheed wallace",
       "reggie miller",
       "vince carter",
       "derrick white",
       "chauncey billups",
       "bill walton",
       "al horford",
-      "alonzo mourning",
-      "rasheed wallace",
+      "andrei kirilenko",
+      "kevin love",
       "terry porter",
-      "shawn marion",
-      "jrue holiday"
+      "pascal siakam",
+      "steve nash"
     ],
-    "expectedPickId": "piercpa01-2007-2008",
-    "expectedPickLabel": "Paul Pierce | 2006-08"
+    "expectedPickId": "anunoog01-2025-2026",
+    "expectedPickLabel": "OG Anunoby | 2024-26"
   },
   {
     "seed": 42,
@@ -696,30 +696,30 @@
       "eddie jones",
       "draymond green",
       "manu ginobili",
-      "clyde drexler",
+      "rasheed wallace",
       "reggie miller",
       "vince carter",
       "derrick white",
       "chauncey billups",
       "bill walton",
       "al horford",
-      "alonzo mourning",
-      "rasheed wallace",
+      "andrei kirilenko",
+      "kevin love",
       "terry porter",
-      "shawn marion",
-      "jrue holiday",
+      "pascal siakam",
+      "steve nash",
       "paul pierce",
       "anthony edwards",
+      "alonzo mourning",
+      "andre iguodala",
       "ben wallace",
-      "jason kidd",
-      "andrei kirilenko",
-      "james harden",
-      "doc rivers",
-      "steve nash",
+      "og anunoby",
+      "walt frazier",
+      "jrue holiday",
       "karl malone"
     ],
-    "expectedPickId": "anunoog01-2025-2026",
-    "expectedPickLabel": "OG Anunoby | 2024-26"
+    "expectedPickId": "mariosh01-2003-2004",
+    "expectedPickLabel": "Shawn Marion | 2002-04"
   },
   {
     "seed": 123456,
@@ -833,8 +833,8 @@
       "dwyane wade",
       "joel embiid"
     ],
-    "expectedPickId": "doncilu01-cw-2025-2026",
-    "expectedPickLabel": "Luka Doncic | 2024-26"
+    "expectedPickId": "hardeja01-cw-2019-2020",
+    "expectedPickLabel": "James Harden | 2018-20"
   },
   {
     "seed": 123456,
@@ -1002,8 +1002,8 @@
       "andrei kirilenko",
       "shawn marion"
     ],
-    "expectedPickId": "kiddja01-cw-2004-2005",
-    "expectedPickLabel": "Jason Kidd | 2003-05"
+    "expectedPickId": "mobleev01-2025-2026",
+    "expectedPickLabel": "Evan Mobley | 2024-26"
   },
   {
     "seed": 123456,
@@ -1072,10 +1072,10 @@
       "evan mobley",
       "paul pierce",
       "khris middleton",
-      "jason kidd",
+      "walt frazier",
       "alonzo mourning",
       "pascal siakam",
-      "jrue holiday",
+      "steve nash",
       "gerald wallace",
       "ben wallace"
     ],

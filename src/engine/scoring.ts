@@ -2334,13 +2334,13 @@ function benchShare(team: Team): number {
 // Around `HUNT_REF` (a drafted five's typical reading), so the drafted field keeps its level.
 const HUNT_W = 0.15;
 /**
- * 2026-12-02 (`ORG_EFF`, measurement; the user: "PG który rzuca 51% TS nie powinien być startowym rozgrywającym w all-time
+ * 2026-12-02 (`ORG_EFF` 0.4 at `ORG_BAR` 5, on: series 0.5631 → 0.5654, prior 0.684 → 0.690, SRS 0.878 → 0.877, fives/pairs unchanged; the user: "PG który rzuca 51% TS nie powinien być startowym rozgrywającym w all-time
  * fantasy … nie jest w stanie być organizatorem ataku wymaganym na tym poziomie" — Blaylock vs Porter): the starter who
  * runs the offense (most assists a game) costs `ORG_EFF` Overall points per TS point under `ORG_BAR` over his position's era line.
  */
-const ORG_EFF = Number(envVar('ORG_EFF') ?? '0');
+const ORG_EFF = Number(envVar('ORG_EFF') ?? '0.4');
 /** The bar sits `ORG_BAR` TS points over the era line: an all-time five's organiser is above average, not average. */
-const ORG_BAR = Number(envVar('ORG_BAR') ?? '3');
+const ORG_BAR = Number(envVar('ORG_BAR') ?? '5');
 const ORG_ALL = Number(envVar('ORG_ALL') ?? '0');
 function organiserEfficiencyCost(team: Team): number {
   const five = primaryStarters(team).map((a) => a.player);
