@@ -836,7 +836,7 @@ export function autoAssignRotation(roster: PlayerSpan[]): Rotation {
   const cacheKey = roster.map((p) => p.id).join('|');
   const cached = autoAssignRotationCache.get(cacheKey);
   if (cached) return cloneRotation(cached);
-  const result = autoAssignRotationUncached(roster);
+  const result = rankMinutes(roster, autoAssignRotationUncached(roster));
   if (autoAssignRotationCache.size >= AUTO_ASSIGN_ROTATION_CACHE_CAP) autoAssignRotationCache.clear();
   autoAssignRotationCache.set(cacheKey, result);
   return cloneRotation(result);
@@ -1236,7 +1236,6 @@ function byQuality(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
 export function allAssignments(team: Team): ResolvedSlotAssignment[] {
   if (!team.rotation) return [];
   const rows = STARTER_SLOTS.flatMap((slot) => resolve(team.roster, team.rotation!.slots[slot] ?? [], slot));
-  if (ROT_RANK) return byRank(rows);
   return BK_CAP > 0 ? capReserves(rows) : rows;
 }
 /**
@@ -1245,8 +1244,27 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
  * gets his rank's real share of the 240; each player's slots keep their split and every slot still holds 48
  * (iterative proportional fitting).
  */
-const ROT_RANK = envVar('ROT_RANK') === '1';
+/** On (`ROT_RANK=0` off): series 0.5654 → 0.5657, SRS / prior unchanged, pairs 53 → 51 (Curry–Stockton, Shaq–Robinson at the
+ * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
+ * a rotation the player set by hand is left alone. */
+export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
 const RANK_PROFILE = [42.2, 38.4, 34.8, 31.5, 28.1, 24.8, 21.5, 18.6];
+/** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
+export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
+  if (!ROT_RANK) return rotation;
+  const rows = byRank(STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot)));
+  const slots = { ...rotation.slots };
+  for (const slot of STARTER_SLOTS) {
+    const mine = rows.filter((r) => r.slot === slot);
+    const floors = mine.map((r) => Math.floor(r.minutes));
+    let left = 48 - floors.reduce((a, b) => a + b, 0);
+    const order = mine.map((r, i) => [r.minutes - floors[i], i] as const).sort((a, b) => b[0] - a[0]);
+    for (const [, i] of order) { if (left <= 0) break; floors[i]++; left--; }
+    const kept = (rotation.slots[slot] ?? []).filter((a) => !mine.some((r) => r.player.id === a.playerId));
+    slots[slot] = [...mine.map((r, i) => ({ ...(rotation.slots[slot] ?? []).find((a) => a.playerId === r.player.id)!, minutes: floors[i] })), ...kept];
+  }
+  return { ...rotation, slots };
+}
 function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
   const out = rows.map((r) => ({ ...r }));
   const live = [...new Set(out.filter((r) => r.minutes > 0).map((r) => r.player))];
