@@ -26,7 +26,11 @@ export type DailyRule =
   /** No one whose window touches this decade (seasons ending in it). */
   | { kind: 'era'; decade: number }
   /** At most this many MVP-tier players (MVP, Legend, GOAT). */
-  | { kind: 'stars'; max: number };
+  | { kind: 'stars'; max: number }
+  /** 2026-12-02: only the players a theme lets in (`dailyThemeList.ts`). */
+  | { kind: 'theme'; theme: DailyTheme }
+  /** 2026-12-02: only players who shared a club and a season with this one ("Teammates of Chris Paul"). */
+  | { kind: 'mates'; hub: string };
 
 export interface DailyDraftDay {
   mode: DailyDraftMode;
@@ -49,6 +53,8 @@ export interface DailyDraftDay {
   testing?: boolean;
 }
 
+import { DAILY_HUBS, DAILY_THEMES, THEME_WORDS, type DailyTheme } from './dailyThemeList';
+
 /** The franchises with the most top players in the pool (TAL 75+, 12–24 each) — a block that bites. */
 const BLOCK_TEAMS: { code: string; name: string }[] = [
   { code: 'LAL', name: 'Lakers' },
@@ -68,6 +74,8 @@ const BLOCK_TEAMS: { code: string; name: string }[] = [
   { code: 'SAS', name: 'Spurs' },
 ];
 const BLOCK_DECADES = [1980, 1990, 2000, 2010, 2020];
+/** The first day drawn with the themes (2026-12-02: from tomorrow, so today's draft keeps its rule). */
+const THEMES_FROM = '2026-12-03';
 const CAPS: Record<DailyDraftMode, number[]> = { mini: [65, 70, 75, 80], alltime: [90, 95, 100.9, 105, 110], bomb: [90, 95, 100.9, 105, 110] };
 /** Never in rounds 1-4 (TODO 3.4): rounds 5-8 of nine. */
 const BOMB_ROUNDS = [5, 6, 7, 8];
@@ -123,9 +131,19 @@ export function dailyDraftDay(mode: DailyDraftMode, day: string): DailyDraftDay 
   let rule: DailyRule;
   // Sunday is an open day: just the draft and the day's cap.
   if (weekday(day) === 0) rule = { kind: 'open' };
-  else if (roll < 0.5) rule = { kind: 'team', ...BLOCK_TEAMS[Math.floor(rng() * BLOCK_TEAMS.length)] };
-  else if (roll < 0.75) rule = { kind: 'era', decade: BLOCK_DECADES[Math.floor(rng() * BLOCK_DECADES.length)] };
-  else rule = { kind: 'stars', max: 1 };
+  // Days before the themes keep the rule they were played with (results and the leaderboard check
+  // re-read it from the date).
+  else if (day < THEMES_FROM) {
+    if (roll < 0.5) rule = { kind: 'team', ...BLOCK_TEAMS[Math.floor(rng() * BLOCK_TEAMS.length)] };
+    else if (roll < 0.75) rule = { kind: 'era', decade: BLOCK_DECADES[Math.floor(rng() * BLOCK_DECADES.length)] };
+    else rule = { kind: 'stars', max: 1 };
+  }
+  // 2026-12-02: the themes and "teammates of" days join the mix (the user's list, TODO).
+  else if (roll < 0.25) rule = { kind: 'team', ...BLOCK_TEAMS[Math.floor(rng() * BLOCK_TEAMS.length)] };
+  else if (roll < 0.38) rule = { kind: 'era', decade: BLOCK_DECADES[Math.floor(rng() * BLOCK_DECADES.length)] };
+  else if (roll < 0.48) rule = { kind: 'stars', max: 1 };
+  else if (roll < 0.62) rule = { kind: 'mates', hub: DAILY_HUBS[Math.floor(rng() * DAILY_HUBS.length)] };
+  else rule = { kind: 'theme', theme: DAILY_THEMES[Math.floor(rng() * DAILY_THEMES.length)] };
   return { mode, day, seed, cap, rule, ...dailyRuleWords(rule) };
 }
 
@@ -141,6 +159,10 @@ export function dailyRuleWords(rule: DailyRule): Pick<DailyDraftDay, 'title' | '
       return { title: `No ${decadeLabel(rule.decade)} today`, ruleLine: `No one who played in the ${rule.decade}s (seasons ${seasonLabel(rule.decade)} ${rule.decade + 9 > new Date().getFullYear() ? 'on' : `to ${seasonLabel(rule.decade + 9)}`})`, ruleTag: `${decadeLabel(rule.decade)} · not today` };
     case 'stars':
       return { title: 'One superstar, tops', ruleLine: 'At most one MVP-tier player', ruleTag: 'One MVP-tier already' };
+    case 'theme':
+      return THEME_WORDS[rule.theme];
+    case 'mates':
+      return { title: `Teammates of ${rule.hub}`, ruleLine: `Only players who shared a club and a season with ${rule.hub}`, ruleTag: `Never with ${rule.hub.split(' ').slice(-1)[0]}` };
     default:
       return { title: 'Open day', ruleLine: 'No extra rule — just the draft', ruleTag: '' };
   }
