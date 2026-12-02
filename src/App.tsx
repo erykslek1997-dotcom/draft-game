@@ -1,3 +1,4 @@
+import { trackEvent } from './online/telemetry';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import './night/index.css';
@@ -280,6 +281,7 @@ function App() {
           sharedSeed={sharedDraftSeed}
           onContinue={continueDraft}
           onMode={(m) => {
+            trackEvent('mode_open', m);
             if (m === 'draft') startNewDraft();
             else if (m === 'quickfive') {
               setMiniDaily(null);
@@ -287,8 +289,9 @@ function App() {
             } else if (m === 'duel') setView('duelSolo');
             else setView('bestfive');
           }}
-          onDailyDrawFive={() => setView('daily')}
+          onDailyDrawFive={() => { trackEvent('mode_open', 'daily-drawfive'); setView('daily'); }}
           onDailyDraft={(day) => {
+            trackEvent('mode_open', `daily-${day.mode}`);
             if (day.mode === 'mini') {
               setMiniDaily(day);
               setView('quickfive');

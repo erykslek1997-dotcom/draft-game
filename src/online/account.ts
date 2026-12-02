@@ -23,6 +23,17 @@ export async function signOut(): Promise<void> {
   await supabase?.auth.signOut();
 }
 
+/** 2026-12-02 (GDPR, right to erasure): deletes the account on the server — the profile, scores,
+ * results and rooms go with it (`delete_my_account` in supabase/schema.sql, every table cascades
+ * from auth.users) — then signs out. The drafts kept in this browser stay, unlinked. */
+export async function deleteAccount(): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) return false;
+  await supabase.auth.signOut();
+  return true;
+}
+
 function defaultNickname(session: Session): string {
   const meta = session.user.user_metadata as { full_name?: string; name?: string } | undefined;
   const name = (meta?.full_name ?? meta?.name ?? 'Player').trim();

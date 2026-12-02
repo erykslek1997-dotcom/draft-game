@@ -2,6 +2,17 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './fonts'
 import './index.css'
+
+// 2026-12-02: traffic statistics without cookies (Cloudflare Web Analytics). The token is the
+// repository Variable VITE_CF_BEACON; without it (local builds, forks) nothing is loaded.
+const cfBeacon = import.meta.env.VITE_CF_BEACON as string | undefined
+if (cfBeacon && import.meta.env.PROD) {
+  const s = document.createElement('script')
+  s.defer = true
+  s.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+  s.setAttribute('data-cf-beacon', JSON.stringify({ token: cfBeacon }))
+  document.head.appendChild(s)
+}
 import App from './App.tsx'
 
 // 2026-11-05, the playtest ("dół nie jest przyklejony", Brave on Android): a browser's bottom

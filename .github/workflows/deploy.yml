@@ -33,6 +33,8 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           # "/" once the custom domain (primeball.app) is set in Settings → Pages; empty = /draft-game/.
           BASE_PATH: ${{ vars.BASE_PATH }}
+          # Cloudflare Web Analytics token (cookieless traffic stats); empty = no statistics.
+          VITE_CF_BEACON: ${{ vars.VITE_CF_BEACON }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
