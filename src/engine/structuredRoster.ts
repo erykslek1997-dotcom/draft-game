@@ -1,3 +1,5 @@
+import { computeDefensiveTalent } from './defensiveTalent';
+import { computeOffensiveTalent } from './talent';
 import { envVar } from './env';
 import { rankMinutes } from './rotation';
 import type { PlayerSpan, Position } from '../data/schema';
@@ -229,6 +231,17 @@ const structureMemo = new Map<string, StructuredRoster>();
  */
 export const AI_PRIME = Number(envVar('AI_PRIME') ?? '0');
 const peakCache = new Map<string, number>();
+/**
+ * 2026-12-02 (`AI_MIN_O` / `AI_MIN_O_DEF`, measurement; the user: Caruso starting, "minimalny o-tal też potrzebny"): an O-TAL
+ * under `AI_MIN_O` starts for the CPU like an off-prime window — only with no one else there — unless his D-TAL is
+ * `AI_MIN_O_DEF`+ (Mutombo, Russell, Gobert).
+ */
+export const AI_MIN_O = Number(envVar('AI_MIN_O') ?? '0');
+const AI_MIN_O_DEF = Number(envVar('AI_MIN_O_DEF') ?? '92');
+export function isNoStartWindow(span: PlayerSpan): boolean {
+  if (AI_MIN_O && computeOffensiveTalent(span) < AI_MIN_O && computeDefensiveTalent(span) < AI_MIN_O_DEF) return true;
+  return isOffPrimeWindow(span);
+}
 export function isOffPrimeWindow(span: PlayerSpan): boolean {
   if (!AI_PRIME) return false;
   let peak = peakCache.get(span.playerName);
@@ -249,7 +262,7 @@ function readStructureUncached(roster: PlayerSpan[]): StructuredRoster {
   const starters: Partial<Record<Position, PlayerSpan>> = {};
   const shooterIssues: string[] = [];
   for (const slot of STARTER_SLOTS) {
-    const naturals = roster.filter((p) => p.primaryPosition === slot).sort((a, b) => Number(isOffPrimeWindow(a)) - Number(isOffPrimeWindow(b)) || effectiveTalent(b) - effectiveTalent(a));
+    const naturals = roster.filter((p) => p.primaryPosition === slot).sort((a, b) => Number(isNoStartWindow(a)) - Number(isNoStartWindow(b)) || effectiveTalent(b) - effectiveTalent(a));
     const shoots = (p: PlayerSpan) => !isGuardSpot(slot) || playsGuard(p);
     const best = naturals.find((p) => shoots(p) && startedIrl(p)) ?? naturals.find(shoots) ?? naturals[0];
     if (best) starters[slot] = best;
