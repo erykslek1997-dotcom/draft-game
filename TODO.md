@@ -553,6 +553,13 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] Google Search Console (rekord TXT w DNS) — po podpięciu domeny.
 - Znaki towarowe: nie do sprawdzenia przez nas (Eryk, 2026-11-28) — pomijamy do czasu ewentualnej monetyzacji.
 
+**Tryby trivia (2026-12-02; inspiracje: Draft Dawg, Curryillion):**
+- [ ] **Prime Time** — codzienna gra trivia (druga obok Draw Five): 7 pytań o szczyty kariery z naszych danych („centr, który w szczycie blokował 3+ na mecz”, „PG ze szczytem w latach 80.”, „ocena MVP bez meczu gwiazd”, „szczyt po 30. urodzinach”), 24 s na pytanie (zegar akcji), każda poprawna odpowiedź punktuje, rzadsza więcej. Poziomy: Layup → Mid-range → Three → Logo three → Prime. Rzadkość na start z naszych danych (miejsce w rankingu, mecze gwiazd), później z odpowiedzi graczy (`game_events`). Po odpowiedzi karta gracza z jego trzema sezonami + „Draft him in All-Time”. Wynik do udostępnienia. Bez konta, jedna gra dziennie. Makieta 2026-12-02.
+- [ ] **Higher or Lower: Peak** — szybki tryb bez limitu: dwaj gracze w szczycie, kto miał więcej (ppg / apg / TS%, później ocena Primeball jako poziom trudny), seria do pierwszej pomyłki.
+- [ ] **Guess the Peak** — w stylu Poeltla: zanonimizowana linijka z 3 sezonów, 6 prób, podpowiedzi (pozycja, dekada, wzrost, ocena wyżej/niżej).
+- [ ] Później: Target Five (2f), Who Went Instead (potrzebne dane draftów NBA), Peak Window, Peak Grid.
+- Uwaga: pytania oparte na ocenie Primeball zmieniają się po kalibracji silnika — na start pytania na statystykach.
+
 **Kolejność prac (od najprostszego):**
 1. [x] **Ucięte nazwiska na liście draftu (desktop 1280 px)** — „Shai…”, „Dirk…”: kolumna nazwiska za wąska, obok dużo miejsca na statystyki i puste kolumny. Zrzut przed/po.
 2. [ ] **Czerwień tylko jako alarm** — w menu czerwone kropki-ikony przy Mini Draft i Duel oraz czerwona kreska nad „Today's dailies”; zgodnie z brand bookiem czerwień = „on the clock” / ważne zero. W menu złoto albo krem.
