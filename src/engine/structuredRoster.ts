@@ -239,7 +239,7 @@ const peakCache = new Map<string, number>();
 export const AI_MIN_O = Number(envVar('AI_MIN_O') ?? '0');
 /** Per position (`AI_MIN_O_POS`, e.g. "PG:60,SG:52,SF:52,PF:55,C:45"; the user: "O-TAL zależne od pozycji", "PF 55"). */
 const AI_MIN_O_POS: Partial<Record<Position, number>> = Object.fromEntries((envVar('AI_MIN_O_POS') ?? 'PG:60,SG:55,SF:55,PF:55,C:50').split(',').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, Number(v)]; }));
-const AI_MIN_TAL = Number(envVar('AI_MIN_TAL') ?? '0');
+const AI_MIN_TAL = Number(envVar('AI_MIN_TAL') ?? '76');
 export const AI_MIN_O_ON = AI_MIN_O > 0 || Object.keys(AI_MIN_O_POS).length > 0 || AI_MIN_TAL > 0;
 const AI_MIN_O_DEF = Number(envVar('AI_MIN_O_DEF') ?? '92');
 export function isNoStartWindow(span: PlayerSpan): boolean {

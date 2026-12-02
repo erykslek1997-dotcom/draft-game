@@ -1330,6 +1330,14 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
         q.minutes += move; give -= move;
         if (give <= 0.01) break;
       }
+      // Everyone there at his card ceiling (the user: "niech ktoś przekroczy liczbę minut"): the stint goes past it, by
+      // under `MIN_STINT`, never past his durability.
+      if (give > 0.01) for (const q of out.filter((x) => x.slot === slot && x !== r && x.minutes >= MIN_STINT).sort((a, b) => ranked.indexOf(a.player) - ranked.indexOf(b.player))) {
+        const room = maxSustainableMinutes(q.player, MAX_MINUTES_PER_PLAYER) - totalOf(q.player.id);
+        const move = Math.min(give, Math.max(0, room));
+        q.minutes += move; give -= move;
+        if (give <= 0.01) break;
+      }
       r.minutes = give > 0.01 ? r.minutes - (r.minutes - give) : 0;
     }
   }
