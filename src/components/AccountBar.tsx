@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { setNickname, suggestNicknames, signInWithGoogle, signOut, useAccount, type NicknameResult } from '../online/account';
+import { deleteAccount, setNickname, suggestNicknames, signInWithGoogle, signOut, useAccount, type NicknameResult } from '../online/account';
 import { Dialog } from '../night/frame';
 import { onlineEnabled } from '../online/supabase';
 import { pullDailyHistory } from '../online/sync';
@@ -143,6 +143,7 @@ export function AccountBar({ onSynced, menu }: { onSynced?: () => void; /** The 
               <span className="m2-acct-act">
                 <button type="button" className="lk-inline" onClick={() => { setName(account.nickname); setEditing(true); }}>Rename</button>
                 <button type="button" className="lk-inline" onClick={() => void signOut()}>Sign out</button>
+                <DeleteAccount />
               </span>
             )}
             {editing && errorText && <span className="m2-acct-err">{errorText}</span>}
@@ -241,5 +242,36 @@ function CareerPanel() {
         </>
       )}
     </div>
+  );
+}
+
+/** 2026-12-02 (GDPR): delete the account from the game, two taps so it can't happen by accident. */
+function DeleteAccount() {
+  const [step, setStep] = useState<'idle' | 'confirm' | 'busy' | 'failed'>('idle');
+  if (step === 'idle') {
+    return (
+      <button type="button" className="lk-inline acct-del" onClick={() => setStep('confirm')}>
+        Delete account
+      </button>
+    );
+  }
+  return (
+    <span className="acct-del-confirm" role="alert">
+      {step === 'failed' ? 'Could not delete it. Try again, or write to hello@primeball.app. ' : 'Delete your account, name, scores and leaderboard places for good? '}
+      <button
+        type="button"
+        className="lk-inline acct-del"
+        disabled={step === 'busy'}
+        onClick={() => {
+          setStep('busy');
+          void deleteAccount().then((ok) => setStep(ok ? 'idle' : 'failed'));
+        }}
+      >
+        {step === 'busy' ? 'Deleting…' : 'Yes, delete'}
+      </button>{' '}
+      <button type="button" className="lk-inline" onClick={() => setStep('idle')}>
+        Cancel
+      </button>
+    </span>
   );
 }

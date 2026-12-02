@@ -1606,3 +1606,6 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 /* 2026-12-01: legal links and the NBA line under the menu */
 .nt .m2-legal { margin: 18px 0 8px; text-align: center; font-size: 12px; line-height: 20px; color: var(--ink3); }
 .nt .m2-legal a { color: var(--ink3); text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }
+.nt .acct-del { color: var(--ink3); }
+.nt .acct-del-confirm { display: block; margin-top: 8px; font-size: 13px; color: var(--ink2); }
+.nt .acct-del-confirm .acct-del { color: var(--red); }

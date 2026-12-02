@@ -523,6 +523,9 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] Podać operatora do dokumentów: imię i nazwisko / nazwa + kraj → podmienić `[OPERATOR NAME, COUNTRY]` i `[COUNTRY]` w `public/privacy.html` i `public/terms.html`.
 - [ ] Porkbun → Email Forwarding: `hello@primeball.app` → prywatna skrzynka (adres jest już w grze i w dokumentach).
 - [ ] Supabase: region projektu w UE? + zaakceptować DPA w ustawieniach organizacji.
+- [ ] Supabase → SQL Editor: wkleić i uruchomić blok „2026-12-02” z końca `supabase/schema.sql` (usuwanie konta + `game_events`). Bez tego przycisk „Delete account” zwróci błąd, a zdarzenia nie zapiszą się.
+- [ ] Cloudflare Web Analytics: dash.cloudflare.com → Analytics & Logs → Web Analytics → Add a site → `primeball.app` (opcja „JS snippet”, bez przenoszenia DNS) → skopiować token z fragmentu `data-cf-beacon` → GitHub Variables: `VITE_CF_BEACON` = token → Run workflow „Deploy”.
+- [ ] Google Search Console (po podpięciu domeny): search.google.com/search-console → Add property → Domain `primeball.app` → rekord TXT do DNS w Porkbun → Verify → Sitemaps: `https://primeball.app/sitemap.xml`.
 - [ ] Domena primeball.app:
   1. Porkbun DNS: usunąć parking; 4× A dla `@` (185.199.108.153, .109.153, .110.153, .111.153), 4× AAAA dla `@` (2606:50c0:8000::153, 8001::153, 8002::153, 8003::153), CNAME `www` → `erykslek1997-dotcom.github.io`.
   2. GitHub → Settings → Pages → Custom domain `primeball.app`, potem „Enforce HTTPS”.
@@ -538,7 +541,9 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] **Zdjęcia zawodników** — `public/headshots/` (1349 plików NBA, 11 MB) trafia do wersji publicznej na GitHub Pages. Decyzja przed startem: inicjały/sylwetki, Wikimedia Commons z kredytami, albo zostawić świadomie na własne ryzyko.
 - [x] Polityka prywatności i regulamin (`public/privacy.html`, `public/terms.html`, 2026-12-01) — **uzupełnić `[OPERATOR NAME, COUNTRY]` i `[COUNTRY]`**; usuwanie konta na razie mailem (przycisk w grze — osobne zadanie). Baner cookies niepotrzebny, dopóki nie ma śledzących ciasteczek (analityka: anonimowe drafty + statystyki bez cookies).
 - [x] Strona 404, robots.txt, sitemap, podgląd linków (Open Graph, `public/og.png`), czcionki z własnej domeny (bez Google Fonts), stopka: Privacy · Terms · kontakt · „Not affiliated with the NBA”.
-- [ ] Usuwanie konta w grze (RODO) + Supabase: region UE i akceptacja DPA w panelu.
+- [x] Usuwanie konta w grze (Profile → Delete account, 2026-12-02) — **wymaga uruchomienia nowego SQL** (koniec `supabase/schema.sql`: `delete_my_account`, `game_events`).
+- [x] Anonimowe dane z gry (`src/online/telemetry.ts`, tabela `game_events`): `mode_open` (tryby i dailies) i `draft_end` (tryb, wynik, picki). Bez ID gracza/urządzenia, tylko build produkcyjny, przełącznik w Settings. Odczyt: panel Supabase (SQL editor).
+- [x] Statystyki ruchu bez cookies: Cloudflare Web Analytics, wczytywane tylko gdy jest zmienna `VITE_CF_BEACON`.
 - [ ] Konta społecznościowe: @primeball na X zajęte (loteria krypto „PrimeBall”); sprawdzić YouTube/TikTok/Instagram ręcznie, zapas @playprimeball / @primeballapp.
 - [ ] Statystyki bez cookies (Cloudflare Web Analytics albo GoatCounter) — po podpięciu domeny.
 - [ ] Google Search Console (rekord TXT w DNS) — po podpięciu domeny.

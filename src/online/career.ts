@@ -1,3 +1,4 @@
+import { trackEvent } from './telemetry';
 import { supabase } from './supabase';
 import { draftPoints, draftXp } from './careerPoints';
 
@@ -80,7 +81,9 @@ function toRow(r: CareerResult, uid: string) {
  * Records a finished draft (or updates it: the season's title comes later). Kept here; sent to the
  * account when signed in. The same id twice changes nothing unless the title is new.
  */
-export function recordDraft(input: Omit<CareerResult, 'points' | 'xp' | 'at' | 'won' | 'title'> & { won?: boolean; title?: boolean }): void {
+export function recordDraft(input: Omit<CareerResult, 'points' | 'xp' | 'at' | 'won' | 'title'> & { won?: boolean; title?: boolean }, picks?: string[]): void {
+  // anonymous: the mode, the result and the picks, never the draft's id or the player
+  trackEvent('draft_end', input.mode, { daily: input.daily, place: input.place, field: input.field, overall: Math.round(input.overall * 10) / 10, won: input.won, title: input.title, picks }, `${input.id}:${input.title ?? ''}`);
   const list = readAll();
   const old = list.find((r) => r.id === input.id);
   const won = input.won ?? old?.won ?? false;

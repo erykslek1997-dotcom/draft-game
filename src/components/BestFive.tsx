@@ -302,7 +302,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     setStage(m ? 'game' : 'result');
     if (!testDay) {
       const won = m ? m.final[0] > m.final[1] : false;
-      recordDraft({ id: newDraftId('drawfive'), mode: 'drawfive', daily: !!daily, place: m ? (won ? 1 : 2) : 1, field: 2, overall: next.score.composite, won });
+      recordDraft({ id: newDraftId('drawfive'), mode: 'drawfive', daily: !!daily, place: m ? (won ? 1 : 2) : 1, field: 2, overall: next.score.composite, won }, Object.values(lineup).filter(Boolean).map((s) => (s as { id: string }).id));
     }
     if (daily && !testDay) {
       setStreak(

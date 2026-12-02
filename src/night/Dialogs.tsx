@@ -75,6 +75,17 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
         </div>
         <p>The deck of Draw Five: shuffle, deal and flip.</p>
       </div>
+      <div className="set-r">
+        <b>Share anonymous game data</b>
+        <div className="set-opts" role="radiogroup" aria-label="Share anonymous game data">
+          {opt('shareData', 'on', 'On')}
+          {opt('shareData', 'off', 'Off')}
+        </div>
+        <p>
+          Which modes you open and who you draft, with no account or device attached. It helps tune the ratings.{' '}
+          <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
+        </p>
+      </div>
     </Dialog>
   );
 }

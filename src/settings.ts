@@ -13,10 +13,12 @@ export interface Settings {
   vibration: 'on' | 'off';
   /** Reduced skips card flips and slides. */
   motion: 'full' | 'reduced';
+  /** 2026-12-02: anonymous game data (online/telemetry.ts); on unless the player turns it off. */
+  shareData: 'on' | 'off';
 }
 
 const STORAGE_KEY = 'draftverse.settings.v1';
-const DEFAULTS: Settings = { draftSpeed: 'calm', vibration: 'on', motion: 'full' };
+const DEFAULTS: Settings = { draftSpeed: 'calm', vibration: 'on', motion: 'full', shareData: 'on' };
 const SPEEDS: readonly DraftSpeed[] = ['calm', 'fast', 'instant'];
 
 function read(): Settings {
@@ -27,6 +29,7 @@ function read(): Settings {
       draftSpeed: SPEEDS.includes(parsed.draftSpeed as DraftSpeed) ? (parsed.draftSpeed as DraftSpeed) : DEFAULTS.draftSpeed,
       vibration: parsed.vibration === 'off' ? 'off' : 'on',
       motion: parsed.motion === 'reduced' ? 'reduced' : 'full',
+      shareData: parsed.shareData === 'off' ? 'off' : 'on',
     };
   } catch {
     return DEFAULTS;
