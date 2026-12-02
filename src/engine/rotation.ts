@@ -1262,7 +1262,7 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
     const order = mine.map((r, i) => [r.minutes - floors[i], i] as const).sort((a, b) => b[0] - a[0]);
     for (const [, i] of order) { if (left <= 0) break; floors[i]++; left--; }
     const kept = (rotation.slots[slot] ?? []).filter((a) => !mine.some((r) => r.player.id === a.playerId));
-    slots[slot] = [...mine.map((r, i) => ({ ...(rotation.slots[slot] ?? []).find((a) => a.playerId === r.player.id)!, minutes: floors[i] })), ...kept];
+    slots[slot] = [...mine.map((r, i) => ({ ...((rotation.slots[slot] ?? []).find((a) => a.playerId === r.player.id) ?? { playerId: r.player.id }), minutes: floors[i] })), ...kept];
   }
   return { ...rotation, slots };
 }
@@ -1276,7 +1276,9 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
   const k = 240 / prof.reduce((a, b) => a + b, 0);
   const target = new Map(ranked.map((p, i) => [p.id, (prof[i] ?? 0) * k]));
   // The game's own per-player ceilings (card tier, durability) hold: what a capped player can't take goes to the rest by share.
-  const cap = new Map(ranked.map((p) => [p.id, playableMinutesCap(p, 48)]));
+  // A player the built rotation already gave minutes past his ceiling (a scrub covering an empty slot) keeps that room.
+  const built = new Map<string, number>(); for (const r of rows) built.set(r.player.id, (built.get(r.player.id) ?? 0) + Math.max(0, r.minutes));
+  const cap = new Map(ranked.map((p) => [p.id, Math.max(playableMinutesCap(p, MAX_MINUTES_PER_PLAYER), built.get(p.id) ?? 0)]));
   for (let it = 0; it < 8; it++) {
     let excess = 0;
     for (const p of ranked) { const t = target.get(p.id)!, c = cap.get(p.id)!; if (t > c) { excess += t - c; target.set(p.id, c); } }
@@ -1289,6 +1291,33 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
   for (let it = 0; it < 25; it++) {
     for (const p of live) { const mine = out.filter((r) => r.player.id === p.id && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); const t = target.get(p.id) ?? 0; if (tot > 0) for (const r of mine) r.minutes *= t / tot; }
     for (const slot of STARTER_SLOTS) { const mine = out.filter((r) => r.slot === slot && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); if (tot > 0) for (const r of mine) r.minutes *= 48 / tot; }
+  }
+  // The slot balancing can push a player past his ceiling (LeBron 47 of 40): his excess at a slot goes to the others
+  // listed there who still have room, best-ranked first.
+  const totalOf = (id: string) => out.filter((r) => r.player.id === id).reduce((a, r) => a + r.minutes, 0);
+  for (let pass = 0; pass < 4; pass++) {
+    for (const p of ranked) {
+      let over = totalOf(p.id) - cap.get(p.id)!;
+      if (over <= 0.01) continue;
+      for (const r of out.filter((x) => x.player.id === p.id).sort((a, b) => b.minutes - a.minutes)) {
+        for (const q of out.filter((x) => x.slot === r.slot && x.player.id !== p.id).sort((a, b) => ranked.indexOf(a.player) - ranked.indexOf(b.player))) {
+          if (over <= 0.01) break;
+          const room = cap.get(q.player.id)! - totalOf(q.player.id);
+          const move = Math.min(over, r.minutes, Math.max(0, room));
+          if (move <= 0) continue;
+          r.minutes -= move; q.minutes += move; over -= move;
+        }
+        // No one listed there has room: a teammate who can play the slot (best-ranked first) takes a new stint.
+        for (const q of ranked) {
+          if (over <= 0.01) break;
+          if (q.id === p.id || out.some((x) => x.slot === r.slot && x.player.id === q.id) || positionFitMultiplier(q, r.slot) <= 0) continue;
+          const room = cap.get(q.id)! - totalOf(q.id);
+          const move = Math.min(over, r.minutes, Math.max(0, room));
+          if (move <= 0) continue;
+          r.minutes -= move; out.push({ slot: r.slot, player: q, minutes: move }); over -= move;
+        }
+      }
+    }
   }
   return out;
 }
