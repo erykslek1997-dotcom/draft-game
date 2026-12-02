@@ -1602,3 +1602,7 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
   .nt .bg-cell.clock b { font-size: 14px; }
 }
 .mtab tr.info { opacity: 0.55; }
+
+/* 2026-12-01: legal links and the NBA line under the menu */
+.nt .m2-legal { margin: 18px 0 8px; text-align: center; font-size: 12px; line-height: 20px; color: var(--ink3); }
+.nt .m2-legal a { color: var(--ink3); text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }

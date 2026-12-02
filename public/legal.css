@@ -1,0 +1,24 @@
+/* Primeball static pages (privacy, terms, 404): the game's night tokens, no external requests. */
+/* our own copies of the game fonts: the domain root first, then the github.io subpath */
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(/fonts/barlow-condensed-latin-700-normal.woff2), url(/draft-game/fonts/barlow-condensed-latin-700-normal.woff2); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url(/fonts/barlow-condensed-latin-800-normal.woff2), url(/draft-game/fonts/barlow-condensed-latin-800-normal.woff2); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(/fonts/inter-latin-400-normal.woff2), url(/draft-game/fonts/inter-latin-400-normal.woff2); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(/fonts/inter-latin-600-normal.woff2), url(/draft-game/fonts/inter-latin-600-normal.woff2); }
+:root { --bg:#0B0D11; --surf:#121317; --rule:#26272A; --ink:#ECE6D7; --ink2:#A9A395; --ink3:#8C877C; --gold:#E5C06A; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink2); }
+body { font: 16px/1.6 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 40px 16px 80px; }
+.mast { display: block; text-decoration: none; font: 800 28px/1 "Barlow Condensed", "Arial Narrow", Impact, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); }
+.mast i { font-style: normal; color: var(--gold); }
+h1 { margin: 28px 0 4px; font: 800 40px/1.05 "Barlow Condensed", "Arial Narrow", Impact, sans-serif; text-transform: uppercase; color: var(--ink); }
+h2 { margin: 32px 0 8px; font: 700 20px/1.2 "Barlow Condensed", "Arial Narrow", Impact, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+p, li { color: var(--ink2); }
+.upd { margin: 0; font-size: 13px; color: var(--ink3); }
+a { color: var(--ink); text-decoration-color: var(--ink3); text-underline-offset: 3px; }
+strong { color: var(--ink); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--rule); }
+th { color: var(--ink); font-weight: 600; }
+.foot { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink3); }
+.btn { display: inline-block; margin-top: 24px; padding: 12px 20px; border-radius: 3px; background: var(--ink); color: var(--bg); text-decoration: none; font: 800 16px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; }
