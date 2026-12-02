@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /poster-preview.html
+
+Sitemap: https://primeball.app/sitemap.xml

@@ -522,7 +522,9 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 **Przed startem z domeną (2026-11-28):**
 - [ ] Domena **primeball.app** w Porkbun (primeball.com zajęta — przekierowuje na primeserv.com); WHOIS privacy, auto-renew, przekierowanie `hello@primeball.app`. Potem: rekordy DNS pod GitHub Pages, `base` w `vite.config` z `/draft-game/` na `/`.
 - [ ] **Zdjęcia zawodników** — `public/headshots/` (1349 plików NBA, 11 MB) trafia do wersji publicznej na GitHub Pages. Decyzja przed startem: inicjały/sylwetki, Wikimedia Commons z kredytami, albo zostawić świadomie na własne ryzyko.
-- [ ] Polityka prywatności (logowanie Supabase = e-maile, RODO).
+- [x] Polityka prywatności i regulamin (`public/privacy.html`, `public/terms.html`, 2026-12-01) — **uzupełnić `[OPERATOR NAME, COUNTRY]` i `[COUNTRY]`**; usuwanie konta na razie mailem (przycisk w grze — osobne zadanie). Baner cookies niepotrzebny, dopóki nie ma śledzących ciasteczek (analityka: anonimowe drafty + statystyki bez cookies).
+- [x] Strona 404, robots.txt, sitemap, podgląd linków (Open Graph, `public/og.png`), czcionki z własnej domeny (bez Google Fonts), stopka: Privacy · Terms · kontakt · „Not affiliated with the NBA”.
+- [ ] Usuwanie konta w grze (RODO) + Supabase: region UE i akceptacja DPA w panelu.
 - [ ] Konta społecznościowe: @primeball na X zajęte (loteria krypto „PrimeBall”); sprawdzić YouTube/TikTok/Instagram ręcznie, zapas @playprimeball / @primeballapp.
 - [ ] Statystyki bez cookies (Cloudflare Web Analytics albo GoatCounter) — po podpięciu domeny.
 - [ ] Google Search Console (rekord TXT w DNS) — po podpięciu domeny.

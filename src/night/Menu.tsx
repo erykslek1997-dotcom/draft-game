@@ -282,6 +282,17 @@ export function NightMenu({
                 </button>
               )}
             </div>
+            {/* 2026-12-01: the legal pages and contact (static pages next to the app), and the
+                line that keeps the game clear of any claim to the league's name */}
+            <p className="m2-legal">
+              <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
+              <span aria-hidden> · </span>
+              <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms</a>
+              <span aria-hidden> · </span>
+              <a href="mailto:hello@primeball.app">hello@primeball.app</a>
+              <br />
+              Not affiliated with or endorsed by the NBA or its teams.
+            </p>
           </div>
         </main>
       </div>

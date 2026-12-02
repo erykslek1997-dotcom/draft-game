@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Primeball</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(/fonts/barlow-condensed-latin-700-normal.woff2), url(/draft-game/fonts/barlow-condensed-latin-700-normal.woff2); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url(/fonts/barlow-condensed-latin-800-normal.woff2), url(/draft-game/fonts/barlow-condensed-latin-800-normal.woff2); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(/fonts/inter-latin-400-normal.woff2), url(/draft-game/fonts/inter-latin-400-normal.woff2); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(/fonts/inter-latin-600-normal.woff2), url(/draft-game/fonts/inter-latin-600-normal.woff2); }
+:root { --bg:#0B0D11; --rule:#26272A; --ink:#ECE6D7; --ink2:#A9A395; --ink3:#8C877C; --gold:#E5C06A; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink2); }
+body { display: grid; place-items: center; font: 16px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 16px; box-sizing: border-box; }
+.n { margin: 0; font: 800 120px/0.9 "Barlow Condensed", "Arial Narrow", Impact, sans-serif; color: var(--ink); letter-spacing: 2px; }
+.n i { font-style: normal; color: var(--gold); }
+h1 { margin: 12px 0 6px; font: 800 28px/1.1 "Barlow Condensed", "Arial Narrow", Impact, sans-serif; text-transform: uppercase; color: var(--ink); }
+p { margin: 0; color: var(--ink2); }
+a.btn { display: inline-block; margin-top: 24px; padding: 12px 22px; border-radius: 3px; background: var(--ink); color: var(--bg); text-decoration: none; font: 800 16px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.wm { margin-top: 40px; font: 800 18px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--ink3); }
+.wm i { font-style: normal; color: var(--gold); }
+</style>
+</head>
+<body>
+<div>
+  <p class="n">4<i>0</i>4</p>
+  <h1>Airball</h1>
+  <p>This page isn't on the board. Maybe it was traded.</p>
+  <a class="btn" id="home" href="/">Back to the game</a>
+  <div class="wm"><i>Prime</i>ball</div>
+</div>
+<script>
+  // The game lives at "/" on primeball.app and at "/draft-game/" on the github.io address.
+  if (location.pathname.indexOf('/draft-game/') === 0) document.getElementById('home').href = '/draft-game/';
+</script>
+</body>
+</html>
