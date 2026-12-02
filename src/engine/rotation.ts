@@ -1248,7 +1248,8 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
  * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
  * a rotation the player set by hand is left alone. */
 export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
-const RANK_PROFILE = [42.2, 38.4, 34.8, 31.5, 28.1, 24.8, 21.5, 18.6];
+// The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
+const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7];
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;
@@ -1266,13 +1267,25 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
   return { ...rotation, slots };
 }
 function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
-  const out = rows.map((r) => ({ ...r }));
-  const live = [...new Set(out.filter((r) => r.minutes > 0).map((r) => r.player))];
+  // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.
+  const out = rows.map((r) => ({ ...r, minutes: r.minutes > 0 ? r.minutes : 1 }));
+  const live = [...new Set(out.map((r) => r.player))];
   if (live.length < 5) return out;
   const ranked = [...live].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
   const prof = RANK_PROFILE.slice(0, ranked.length);
   const k = 240 / prof.reduce((a, b) => a + b, 0);
   const target = new Map(ranked.map((p, i) => [p.id, (prof[i] ?? 0) * k]));
+  // The game's own per-player ceilings (card tier, durability) hold: what a capped player can't take goes to the rest by share.
+  const cap = new Map(ranked.map((p) => [p.id, playableMinutesCap(p, 48)]));
+  for (let it = 0; it < 8; it++) {
+    let excess = 0;
+    for (const p of ranked) { const t = target.get(p.id)!, c = cap.get(p.id)!; if (t > c) { excess += t - c; target.set(p.id, c); } }
+    if (excess < 0.01) break;
+    const open = ranked.filter((p) => target.get(p.id)! < cap.get(p.id)! - 0.01);
+    const w = open.reduce((a, p) => a + target.get(p.id)!, 0);
+    if (w <= 0) break;
+    for (const p of open) target.set(p.id, target.get(p.id)! + (excess * target.get(p.id)!) / w);
+  }
   for (let it = 0; it < 25; it++) {
     for (const p of live) { const mine = out.filter((r) => r.player.id === p.id && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); const t = target.get(p.id) ?? 0; if (tot > 0) for (const r of mine) r.minutes *= t / tot; }
     for (const slot of STARTER_SLOTS) { const mine = out.filter((r) => r.slot === slot && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); if (tot > 0) for (const r of mine) r.minutes *= 48 / tot; }
