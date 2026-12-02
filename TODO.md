@@ -566,6 +566,7 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] Potem: Claude — pobieranie raz dziennie (GitHub Actions → Supabase, klucz w sekretach); sesja silnikowa — oceny obecnych drużyn z bieżącego sezonu (miks z poprzednim przy małej próbce), test „legendy vs dzisiejsza liga”; tryb w grze (najpierw „od razu”).
 
 **Motywy codziennych draftów (lista Eryka, 2026-12-02) — pule policzone na danych gry:**
+**WDROŻONE 2026-12-02 (od daily 2026-12-03):** 11 motywów (7 FG% > 50%, 10 poniżej 200 cm, 19 min. 4 kluby, 13 trójki wszystko albo nic, 22 max 5 FTA, 11 drugie opcje, 17 parzyste FGA, 8 Northwest, 9 lata 2000., 4 villain, 20 Team World) + „Teammates of X” (14 bohaterów, Jeff Green pierwszy). Reguła obowiązuje tylko gracza (AI draftuje z całej puli), więc wąskie motywy działają też w All-Time. Losowanie (dni robocze): drużyna 25%, dekada 13%, jedna gwiazda 10%, teammates 14%, motyw 38%; niedziela open; dni do 2026-12-02 bez zmian. Dane: `scripts/buildDailyThemes.ts` → `src/data/dailyThemes.json` (przebudować po zmianie danych surowych), logika `src/engine/dailyThemes.ts`, lista i teksty `src/dailyThemeList.ts`.
 Dziś reguły daily: open / bez drużyny / bez dekady / limit gwiazd (`src/dailyDraftDay.ts`). „Draftowalni” = poziom ≥ gracza #300. All-Time daily zużywa 144 picki (16×9), Mini 80 (16×5) → wąskie motywy do Mini/Draw Five.
 | # | Motyw | Gracze | Draftowalni | Tryb |
 |---|---|---|---|---|

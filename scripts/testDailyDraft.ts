@@ -33,8 +33,10 @@ const year = Array.from({ length: 364 }, (_, i) => dailyDraftDay('mini', dayKey(
 check(year.filter((d) => new Date(d.day + 'T12:00').getDay() === 0).every((d) => d.rule.kind === 'open'), 'every Sunday is an open day');
 check(year.every((d) => d.cap >= 65 && d.cap <= 80), 'Mini caps stay within 65–80');
 const kinds = (k: DailyRule['kind']) => year.filter((d) => d.rule.kind === k).length;
-console.log(`a year of Mini days: team ${kinds('team')}, era ${kinds('era')}, stars ${kinds('stars')}, open ${kinds('open')}`);
-check(kinds('team') > 100 && kinds('era') > 40 && kinds('stars') > 40, 'every rule shows up through the year');
+console.log(`a year of Mini days: team ${kinds('team')}, era ${kinds('era')}, stars ${kinds('stars')}, theme ${kinds('theme')}, mates ${kinds('mates')}, open ${kinds('open')}`);
+// 2026-12-02: from 2026-12-03 themes and "teammates of" days join the mix, so the old rules are rarer.
+check(kinds('team') > 50 && kinds('era') > 25 && kinds('stars') > 25 && kinds('theme') > 40 && kinds('mates') > 15, 'every rule shows up through the year');
+check(dailyDraftDay('mini', '2026-12-02').rule.kind !== 'theme' && dailyDraftDay('mini', '2026-12-02').rule.kind !== 'mates', 'days before 2026-12-03 keep the old rules');
 
 // The rules.
 const span = (name: string, label: string) => ({ ...peakDraftPool.find((s) => s.playerName === name)!, spanLabel: label });

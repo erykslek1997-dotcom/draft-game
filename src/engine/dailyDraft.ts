@@ -2,6 +2,7 @@ import type { PlayerSpan } from '../data/schema';
 import careers from '../data/cardCareerMetadata.json';
 import poolRows from '../data/draftPool.json';
 import type { DailyRule } from '../dailyDraftDay';
+import { fitsTheme, isTeammateOf } from './dailyThemes';
 import { overallTierForSpan, tierRank } from './grades';
 import { tierContextWithSixthMan } from './sixthMan';
 
@@ -71,6 +72,10 @@ export function dailyRuleBlocks(rule: DailyRule | undefined, span: PlayerSpan, r
     }
     case 'stars':
       return isMvpTier(span) && roster.filter(isMvpTier).length >= rule.max;
+    case 'theme':
+      return !fitsTheme(rule.theme, span);
+    case 'mates':
+      return !isTeammateOf(rule.hub, span);
     default:
       return false;
   }
