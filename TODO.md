@@ -553,6 +553,18 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] Google Search Console (rekord TXT w DNS) — po podpięciu domeny.
 - Znaki towarowe: nie do sprawdzenia przez nas (Eryk, 2026-11-28) — pomijamy do czasu ewentualnej monetyzacji.
 
+**Tryby trivia (2026-12-02; inspiracje: Draft Dawg, Curryillion):**
+- [ ] **Prime Time** — codzienna gra trivia (druga obok Draw Five): 7 pytań o szczyty kariery z naszych danych („centr, który w szczycie blokował 3+ na mecz”, „PG ze szczytem w latach 80.”, „ocena MVP bez meczu gwiazd”, „szczyt po 30. urodzinach”), 24 s na pytanie (zegar akcji), każda poprawna odpowiedź punktuje, rzadsza więcej. Poziomy (język scoutingu): Everyone's Board → Scouted → Sleeper → Deep Sleeper → Prime Find (Eryk, 2026-12-02). Rzadkość na start z naszych danych (miejsce w rankingu, mecze gwiazd), później z odpowiedzi graczy (`game_events`). Po odpowiedzi karta gracza z jego trzema sezonami + „Draft him in All-Time”. Wynik do udostępnienia. Bez konta, jedna gra dziennie. Makieta 2026-12-02.
+- [ ] **Higher or Lower: Peak** — szybki tryb bez limitu: dwaj gracze w szczycie, kto miał więcej (ppg / apg / TS%, później ocena Primeball jako poziom trudny), seria do pierwszej pomyłki.
+- [ ] **Guess the Peak** — w stylu Poeltla: zanonimizowana linijka z 3 sezonów, 6 prób, podpowiedzi (pozycja, dekada, wzrost, ocena wyżej/niżej).
+- [ ] Później: Target Five (2f), Who Went Instead (potrzebne dane draftów NBA), Peak Window, Peak Grid.
+- Uwaga: pytania oparte na ocenie Primeball zmieniają się po kalibracji silnika — na start pytania na statystykach.
+
+**Tryb „Legendy w sezonie 26–27” (pomysł Eryka, 2026-12-02):**
+- [ ] Koncepcja: All-Time Draft z legend (szczyty), drużyna wchodzi do prawdziwego sezonu 2026–27 jako 31. zespół — terminarz prawdziwej drużyny, rywale = dzisiejsze drużyny oceniane silnikiem ze statystyk bieżącego sezonu. Warianty: „od razu” (cały pozostały sezon w sekundę) i „na żywo” (co rano symulacja wczorajszych meczów). Tabela konferencji z naszą drużyną + ranking graczy.
+- [ ] Eryk: sprawdzić BALLDONTLIE (balldontlie.io): czy statystyki zawodników z meczów (`/nba/v1/stats`) i kontuzje są w planie All-Star (9,99 USD/mies.), czy dane 2026–27 są aktualizowane następnego dnia, licencja na publiczną darmową grę; ewentualnie okres próbny GOAT (39,99 USD). Alternatywa: API-Sports (API-NBA).
+- [ ] Potem: Claude — pobieranie raz dziennie (GitHub Actions → Supabase, klucz w sekretach); sesja silnikowa — oceny obecnych drużyn z bieżącego sezonu (miks z poprzednim przy małej próbce), test „legendy vs dzisiejsza liga”; tryb w grze (najpierw „od razu”).
+
 **Kolejność prac (od najprostszego):**
 1. [x] **Ucięte nazwiska na liście draftu (desktop 1280 px)** — „Shai…”, „Dirk…”: kolumna nazwiska za wąska, obok dużo miejsca na statystyki i puste kolumny. Zrzut przed/po.
 2. [ ] **Czerwień tylko jako alarm** — w menu czerwone kropki-ikony przy Mini Draft i Duel oraz czerwona kreska nad „Today's dailies”; zgodnie z brand bookiem czerwień = „on the clock” / ważne zero. W menu złoto albo krem.
