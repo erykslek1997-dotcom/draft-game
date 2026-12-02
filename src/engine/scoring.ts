@@ -45,6 +45,7 @@ import { fitScore, ELITE_SCORING_GRAVITY_OTAL, ELITE_PRIMARY_CREATOR_THRESHOLD }
 import { STARTER_STANDARD_TAL, isJustifiedRoleStarter } from './starterStandard';
 import spanContext from '../data/spanContext.json';
 import { envVar } from './env';
+import { estimatedMinutesPerGame } from './minutesPerGame';
 import { reviewAdjustment } from './reviewRules';
 export type { FitScoreResult, FitScoreComponents } from './fit';
 
@@ -1100,10 +1101,13 @@ const OFF_WEAK = 1;
  * worth `MOTION.w / 5` raw points; none without the first (`OFF_MOTION_W`, 0 = off).
  */
 const MOT_SOFT = Number(envVar('MOT_SOFT') ?? '0');
+const MOT_BALL = Number(envVar('MOT_BALL') ?? '0');
 const MOTION = { min: 4, w: 4, heliUse: 0.5, minO: 60, spacing: 55, pm: 70, bigPm: 75 };
 export function motionOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (MOTION.w === 0 || five.length < 5) return { points: 0, met: 0 };
-  const use = (p: PlayerSpan) => dataUsageDemand(p) ?? 0.3;
+  // 2026-12-02 (`MOT_BALL`, measurement; the user: "jak rzucał sporo i miał sporo asyst to znaczy że grał z piłką"):
+  // the ball also counts when he runs the offense for others — assists per 36 over `MOT_BALL` (16 = 8 a game reads 0.5).
+  const use = (p: PlayerSpan) => { const u = dataUsageDemand(p) ?? 0.3; if (!MOT_BALL) return u; const mpg = estimatedMinutesPerGame(p) ?? 34; return Math.max(u, (p.box.apg * 36) / Math.max(10, mpg) / MOT_BALL); };
   const pm = (p: PlayerSpan) => playmakingScoreForPlayer(p) ?? 0;
   // 2026-12-02 (`MOT_SOFT`, measurement): a second heliocentric scorer keeps this share of the points instead of none.
   const heli = five.filter((p) => use(p) >= MOTION.heliUse).length;
