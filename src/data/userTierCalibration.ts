@@ -134,7 +134,7 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
   ['Tim Hardaway', '1990-92', 93, 'All-star'],
   ['Elgin Baylor', '1960-62', 92, 'All-star'],
   ['Domantas Sabonis', '2022-24', 92, 'All-star'],
-  ['Mookie Blaylock', '1993-95', 91, 'Starter'],
+  ['Mookie Blaylock', '1993-95', 91, 'All-star'],
   ['DeMarcus Cousins', '2016-18', 90, 'All-star'],
   ['Glen Rice', '1996-98', 89, 'All-star'],
   ['Trae Young', '2019-21', 89, 'All-star'],
