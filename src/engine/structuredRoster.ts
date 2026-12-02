@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import { rankMinutes } from './rotation';
 import type { PlayerSpan, Position } from '../data/schema';
 import { displayTierForSpan, effectiveTalent, tierContextFor } from './grades';
@@ -221,6 +222,20 @@ export const STRUCTURE_STAR_TAL = 82;
  */
 // The same rosters are read many times a pick (score, cost, feasibility, filters): memoized by ids.
 const structureMemo = new Map<string, StructuredRoster>();
+/**
+ * 2026-12-02 (`AI_PRIME`, measurement; the user: "wchodzą do S5 w all-time post prime gracze" — Mullin 1996-98, Hawkins
+ * 1996-98, Baron Davis 1999-01, McAdoo 1972-74 starting): a window more than `AI_PRIME` TAL under the player's own best
+ * starts only when no window of his prime is there for the spot; the CPU does not draft one to start (aiDrafter.ts).
+ */
+export const AI_PRIME = Number(envVar('AI_PRIME') ?? '0');
+const peakCache = new Map<string, number>();
+export function isOffPrimeWindow(span: PlayerSpan): boolean {
+  if (!AI_PRIME) return false;
+  let peak = peakCache.get(span.playerName);
+  if (peak === undefined) { peak = Math.max(effectiveTalent(span), ...spanOptionsFor(span.playerName).map(effectiveTalent)); peakCache.set(span.playerName, peak); }
+  return effectiveTalent(span) < peak - AI_PRIME;
+}
+
 export function readStructure(roster: PlayerSpan[]): StructuredRoster {
   const key = roster.map((p) => p.id).sort().join(',');
   const hit = structureMemo.get(key);
@@ -234,7 +249,7 @@ function readStructureUncached(roster: PlayerSpan[]): StructuredRoster {
   const starters: Partial<Record<Position, PlayerSpan>> = {};
   const shooterIssues: string[] = [];
   for (const slot of STARTER_SLOTS) {
-    const naturals = roster.filter((p) => p.primaryPosition === slot).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const naturals = roster.filter((p) => p.primaryPosition === slot).sort((a, b) => Number(isOffPrimeWindow(a)) - Number(isOffPrimeWindow(b)) || effectiveTalent(b) - effectiveTalent(a));
     const shoots = (p: PlayerSpan) => !isGuardSpot(slot) || playsGuard(p);
     const best = naturals.find((p) => shoots(p) && startedIrl(p)) ?? naturals.find(shoots) ?? naturals[0];
     if (best) starters[slot] = best;
