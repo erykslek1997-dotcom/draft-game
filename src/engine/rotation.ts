@@ -1319,8 +1319,23 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
       }
     }
   }
+  // 2026-12-02 (the user's screenshots: Mullin 1 minute at SG, Jalen Williams 2 at PF): no stint under `MIN_STINT` minutes —
+  // it goes to the others at that slot who have room, best-ranked first.
+  for (const slot of STARTER_SLOTS) {
+    for (const r of out.filter((x) => x.slot === slot && x.minutes > 0 && x.minutes < MIN_STINT)) {
+      let give = r.minutes;
+      for (const q of out.filter((x) => x.slot === slot && x !== r && x.minutes >= MIN_STINT).sort((a, b) => ranked.indexOf(a.player) - ranked.indexOf(b.player))) {
+        const room = cap.get(q.player.id)! - totalOf(q.player.id);
+        const move = Math.min(give, Math.max(0, room));
+        q.minutes += move; give -= move;
+        if (give <= 0.01) break;
+      }
+      r.minutes = give > 0.01 ? r.minutes - (r.minutes - give) : 0;
+    }
+  }
   return out;
 }
+const MIN_STINT = 5;
 /**
  * 2026-12-02 (`BK_CAP`, measurement; the user: a classic PF behind LeBron for 16-30 minutes, Splitter at 30): no reserve
  * plays more than `BK_CAP` minutes in all; what he gives up at a slot goes to that slot's starter, up to `BK_STARTER_MAX`
