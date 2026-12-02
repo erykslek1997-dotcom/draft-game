@@ -229,7 +229,7 @@ const structureMemo = new Map<string, StructuredRoster>();
  * 1996-98, Baron Davis 1999-01, McAdoo 1972-74 starting): a window more than `AI_PRIME` TAL under the player's own best
  * starts only when no window of his prime is there for the spot; the CPU does not draft one to start (aiDrafter.ts).
  */
-export const AI_PRIME = Number(envVar('AI_PRIME') ?? '0');
+export const AI_PRIME = Number(envVar('AI_PRIME') ?? '6');
 const peakCache = new Map<string, number>();
 /**
  * 2026-12-02 (`AI_MIN_O` / `AI_MIN_O_DEF`, measurement; the user: Caruso starting, "minimalny o-tal też potrzebny"): an O-TAL
@@ -238,7 +238,7 @@ const peakCache = new Map<string, number>();
  */
 export const AI_MIN_O = Number(envVar('AI_MIN_O') ?? '0');
 /** Per position (`AI_MIN_O_POS`, e.g. "PG:60,SG:52,SF:52,PF:55,C:45"; the user: "O-TAL zależne od pozycji", "PF 55"). */
-const AI_MIN_O_POS: Partial<Record<Position, number>> = Object.fromEntries((envVar('AI_MIN_O_POS') ?? '').split(',').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, Number(v)]; }));
+const AI_MIN_O_POS: Partial<Record<Position, number>> = Object.fromEntries((envVar('AI_MIN_O_POS') ?? 'PG:60,SG:55,SF:55,PF:55,C:50').split(',').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, Number(v)]; }));
 export const AI_MIN_O_ON = AI_MIN_O > 0 || Object.keys(AI_MIN_O_POS).length > 0;
 const AI_MIN_O_DEF = Number(envVar('AI_MIN_O_DEF') ?? '92');
 export function isNoStartWindow(span: PlayerSpan): boolean {
