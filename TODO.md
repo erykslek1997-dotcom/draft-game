@@ -565,6 +565,27 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] Eryk: sprawdzić BALLDONTLIE (balldontlie.io): czy statystyki zawodników z meczów (`/nba/v1/stats`) i kontuzje są w planie All-Star (9,99 USD/mies.), czy dane 2026–27 są aktualizowane następnego dnia, licencja na publiczną darmową grę; ewentualnie okres próbny GOAT (39,99 USD). Alternatywa: API-Sports (API-NBA).
 - [ ] Potem: Claude — pobieranie raz dziennie (GitHub Actions → Supabase, klucz w sekretach); sesja silnikowa — oceny obecnych drużyn z bieżącego sezonu (miks z poprzednim przy małej próbce), test „legendy vs dzisiejsza liga”; tryb w grze (najpierw „od razu”).
 
+**Motywy codziennych draftów (lista Eryka, 2026-12-02) — pule policzone na danych gry:**
+Dziś reguły daily: open / bez drużyny / bez dekady / limit gwiazd (`src/dailyDraftDay.ts`). „Draftowalni” = poziom ≥ gracza #300. All-Time daily zużywa 144 picki (16×9), Mini 80 (16×5) → wąskie motywy do Mini/Draw Five.
+| # | Motyw | Gracze | Draftowalni | Tryb |
+|---|---|---|---|---|
+| 13 | 3PM > 1,75 (od 16–18: 2,25) lub < 0,25 | 1117 | 246 | All-Time |
+| 22 | max 5 FTA/mecz | 1608 | 187 | All-Time |
+| 11 | drugie opcje (nigdy lider PPG drużyny w spanie) | 1621 | 182 | All-Time |
+| 10 | poniżej 200 cm | 776 | 141 | All-Time |
+| 19 | min. 4 kluby w karierze | 967 | 140 | All-Time |
+| 7 | FG% > 50% | 584 | 131 | All-Time |
+| 8 | grał w klubie z dywizji Northwest | 770 | 111 | All-Time |
+| 5 | hospital squad, 200+ opuszczonych meczów (przybliżenie: mecze drużyny − rozegrane, bez rozróżnienia kontuzja/odpoczynek) | 638 | 100 | do dopracowania |
+| 17 | wszystkie cyfry FGA parzyste | 909 | 73 | All-Time / Mini |
+| 9 | spany 99–01 … 08–10 | 578 | 71 | Mini |
+| 4 | villain: ≥ 3,5 PF/mecz (wyrzuceń brak w danych) | 179 | 56 | Mini |
+| 20 | spoza USA (kraj z bio; brak danych u ~1/5, Duncan liczony jako spoza USA) | 219 | 37 | Mini / Draw Five |
+| 18 | grał z Jeffem Greenem (z dokładnością do sezonu) | 168 | 26 | Draw Five / Duel |
+- Reguły składu (wymagają logiki AI): 1 inicjały, 2 kajak, 3 jedna litera imion, 6 przeplatanka, 12 różne kraje, 14 średni span < 1990, 16 lata 80. + joker, 21 każda dekada.
+- Nie robimy: 15 (prywatna skala kolegi, brak danych), 23 (filtr po rasie — nie wprowadzamy), 4-wariant z wyrzuceniami (brak danych). 24 ball hog — do zdefiniowania (usage % + mało asyst, dane usage od 1997).
+- Do ustalenia: #8 — obecne kluby NW (Nuggets, Wolves, Thunder/Sonics, Blazers, Jazz) czy dywizja w danym roku; #11 — gracze wymieniani w trakcie sezonu.
+
 **Kolejność prac (od najprostszego):**
 1. [x] **Ucięte nazwiska na liście draftu (desktop 1280 px)** — „Shai…”, „Dirk…”: kolumna nazwiska za wąska, obok dużo miejsca na statystyki i puste kolumny. Zrzut przed/po.
 2. [ ] **Czerwień tylko jako alarm** — w menu czerwone kropki-ikony przy Mini Draft i Duel oraz czerwona kreska nad „Today's dailies”; zgodnie z brand bookiem czerwień = „on the clock” / ważne zero. W menu złoto albo krem.
