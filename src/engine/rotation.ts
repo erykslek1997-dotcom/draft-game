@@ -1235,7 +1235,35 @@ function byQuality(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
 
 export function allAssignments(team: Team): ResolvedSlotAssignment[] {
   if (!team.rotation) return [];
-  return STARTER_SLOTS.flatMap((slot) => resolve(team.roster, team.rotation!.slots[slot] ?? [], slot));
+  const rows = STARTER_SLOTS.flatMap((slot) => resolve(team.roster, team.rotation!.slots[slot] ?? [], slot));
+  return BK_CAP > 0 ? capReserves(rows) : rows;
+}
+/**
+ * 2026-12-02 (`BK_CAP`, measurement; the user: a classic PF behind LeBron for 16-30 minutes, Splitter at 30): no reserve
+ * plays more than `BK_CAP` minutes in all; what he gives up at a slot goes to that slot's starter, up to `BK_STARTER_MAX`
+ * minutes in all for the starter.
+ */
+const BK_CAP = Number(envVar('BK_CAP') ?? '0');
+const BK_STARTER_MAX = Number(envVar('BK_STARTER_MAX') ?? '40');
+function capReserves(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
+  const out = rows.map((r) => ({ ...r }));
+  const firstOf = new Map<Position, ResolvedSlotAssignment>();
+  for (const r of out) if (r.minutes > 0 && !firstOf.has(r.slot)) firstOf.set(r.slot, r);
+  const starterIds = new Set([...firstOf.values()].map((r) => r.player.id));
+  const total = (id: string) => out.filter((r) => r.player.id === id).reduce((a, r) => a + r.minutes, 0);
+  for (const id of new Set(out.filter((r) => !starterIds.has(r.player.id)).map((r) => r.player.id))) {
+    let over = total(id) - BK_CAP;
+    if (over <= 0) continue;
+    for (const r of out.filter((x) => x.player.id === id).sort((a, b) => b.minutes - a.minutes)) {
+      if (over <= 0) break;
+      const st = firstOf.get(r.slot);
+      if (!st) continue;
+      const room = Math.max(0, BK_STARTER_MAX - total(st.player.id));
+      const move = Math.min(over, r.minutes, room);
+      r.minutes -= move; st.minutes += move; over -= move;
+    }
+  }
+  return out;
 }
 
 /**

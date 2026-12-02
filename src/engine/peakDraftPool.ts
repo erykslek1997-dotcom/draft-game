@@ -1,3 +1,4 @@
+import { isBannedOldWindow } from './oldEra';
 import type { PlayerSpan } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
 import { draftPool } from '../data/draftPool';
@@ -40,7 +41,7 @@ function twoWayBalance(span: PlayerSpan): number {
  * Exported so `leanDraftPool.ts` can build on the exact same peak-selection + tiebreak logic
  * rather than a second copy that could drift.
  */
-export function buildPeakSpanByName(): Map<string, PlayerSpan> {
+export function buildPeakSpanByName(keep: (span: PlayerSpan) => boolean = () => true): Map<string, PlayerSpan> {
   // Keyed by NORMALIZED name, not the raw string — the same reason every other name-matching
   // lookup in this project does (normalizePlayerName), so e.g. "Nikola Jokić" and "Nikola Jokic"
   // spellings from different data sources collapse into one Phase 1 pool entry instead of
@@ -59,6 +60,7 @@ export function buildPeakSpanByName(): Map<string, PlayerSpan> {
   // this rule — Embiid included, now correctly landing on 2020-22.
   const bestByPlayer = new Map<string, PlayerSpan>();
   for (const span of draftPool) {
+    if (!keep(span)) continue;
     const key = normalizePlayerName(span.playerName);
     const current = bestByPlayer.get(key);
     if (!current) {
@@ -77,4 +79,9 @@ export function buildPeakSpanByName(): Map<string, PlayerSpan> {
   return bestByPlayer;
 }
 
-export const peakDraftPool: PlayerSpan[] = [...buildPeakSpanByName().values()];
+const allPeaks = buildPeakSpanByName();
+/** Every player's peak, old era included — the Daily Bomb's candidates read this, so past dailies replay unchanged. */
+export const peakDraftPoolAll: PlayerSpan[] = [...allPeaks.values()];
+/** 2026-12-02 (the user, oldEra.ts): Quick Five and the quick drafts draw no pre-1974 window but the all-time greats' —
+ * a player whose peak is such a window drafts his best later window instead, or not at all. */
+export const peakDraftPool: PlayerSpan[] = [...buildPeakSpanByName((s) => !isBannedOldWindow(s)).values()];
