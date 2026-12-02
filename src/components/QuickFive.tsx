@@ -862,7 +862,7 @@ function QuickResults({
   const [careerId] = useState(() => fixedCareerId ?? newDraftId('mini'));
   useEffect(() => {
     // The Duel is a test mode: no career entry yet.
-    if (!daily?.testing && TEAM_COUNT !== 2) recordDraft({ id: careerId, mode: 'mini', daily: !!daily, place: humanRank, field: TEAM_COUNT, overall: human.score.composite, title: tourneyResult ? tourneyResult.out === null : undefined });
+    if (!daily?.testing && TEAM_COUNT !== 2) recordDraft({ id: careerId, mode: 'mini', daily: !!daily, place: humanRank, field: TEAM_COUNT, overall: human.score.composite, title: tourneyResult ? tourneyResult.out === null : undefined }, human.team.roster.map((s) => s.id));
   }, [careerId, daily, humanRank, human.score.composite, tourneyResult, TEAM_COUNT]);
   useEffect(() => {
     if (daily && !daily.testing) saveDailyDraftResult('mini', daily.day, { place: humanRank, field: TEAM_COUNT, overall: human.score.composite, median: medianOf(ranked.map((r) => r.score.composite)) });

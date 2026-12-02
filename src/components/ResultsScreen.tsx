@@ -970,7 +970,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const careerTitle = humanRanked && seasonState.status === 'done' && seasonDone ? seasonState.playoffs?.championId === humanRanked.team.id : undefined;
   useEffect(() => {
     if (!humanRanked || daily?.testing) return;
-    recordDraft({ id: careerId, mode: careerMode, daily: !!daily, place: humanRanked.rank, field: ranked.length, overall: humanRanked.breakdown.overall, title: careerTitle });
+    recordDraft({ id: careerId, mode: careerMode, daily: !!daily, place: humanRanked.rank, field: ranked.length, overall: humanRanked.breakdown.overall, title: careerTitle }, humanRanked.team.roster.map((s) => s.id));
   }, [careerId, careerMode, daily, humanRanked, ranked.length, careerTitle]);
   const [dailyCopied, setDailyCopied] = useState(false);
   async function copyDailyResult() {

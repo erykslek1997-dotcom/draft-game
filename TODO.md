@@ -519,10 +519,32 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] App Store / Google Play: „Primeball”.
 - [ ] Znaki: USPTO (PRIMEBALL, PRIME BALL; klasy 9 i 41) i TMview (UE/PL); konsultacja prawna — „Prime” a NBA na Amazon Prime Video.
 
+**Eryk — do zrobienia (2026-12-02):**
+- [ ] Podać operatora do dokumentów: imię i nazwisko / nazwa + kraj → podmienić `[OPERATOR NAME, COUNTRY]` i `[COUNTRY]` w `public/privacy.html` i `public/terms.html`.
+- [ ] Porkbun → Email Forwarding: `hello@primeball.app` → prywatna skrzynka (adres jest już w grze i w dokumentach).
+- [ ] Supabase: region projektu w UE? + zaakceptować DPA w ustawieniach organizacji.
+- [ ] Supabase → SQL Editor: wkleić i uruchomić blok „2026-12-02” z końca `supabase/schema.sql` (usuwanie konta + `game_events`). Bez tego przycisk „Delete account” zwróci błąd, a zdarzenia nie zapiszą się.
+- [ ] Cloudflare Web Analytics: dash.cloudflare.com → Analytics & Logs → Web Analytics → Add a site → `primeball.app` (opcja „JS snippet”, bez przenoszenia DNS) → skopiować token z fragmentu `data-cf-beacon` → GitHub Variables: `VITE_CF_BEACON` = token → Run workflow „Deploy”.
+- [ ] Google Search Console (po podpięciu domeny): search.google.com/search-console → Add property → Domain `primeball.app` → rekord TXT do DNS w Porkbun → Verify → Sitemaps: `https://primeball.app/sitemap.xml`.
+- [ ] Domena primeball.app:
+  1. Porkbun DNS: usunąć parking; 4× A dla `@` (185.199.108.153, .109.153, .110.153, .111.153), 4× AAAA dla `@` (2606:50c0:8000::153, 8001::153, 8002::153, 8003::153), CNAME `www` → `erykslek1997-dotcom.github.io`.
+  2. GitHub → Settings → Pages → Custom domain `primeball.app`, potem „Enforce HTTPS”.
+  3. GitHub → Settings → Secrets and variables → Actions → Variables: `BASE_PATH` = `/`, potem Actions → Deploy → Run workflow (zaraz po kroku 2).
+  4. Supabase → Authentication → URL Configuration: Site URL `https://primeball.app/`, Redirect URLs `https://primeball.app/**`.
+  5. Dać znać Claude — sprawdzi stronę, logowanie i podgląd linku.
+- [ ] Sprawdzić ręcznie @primeball na YouTube / TikTok / Instagram (zapas @playprimeball, @primeballapp).
+- [ ] Decyzja: zdjęcia zawodników (NBA na własne ryzyko / Wikimedia Commons + wycinanie tła / sylwetki).
+- [ ] Znak graficzny i key visual (Eryk projektuje, potem favicon, ikony, podmiana „P” w grze).
+- [ ] Styl contentu — kierunek wstępny (2026-12-02): moodboard 02 na płótnie (pomarańcz piłki + czerń + papier, wielka typografia za graczem, marker na danych, ziarno). Zdjęcia: duotone na pomarańczu lepszy niż raster; źródło Wikimedia Commons (CC BY / BY-SA / CC0, bez NC/ND) z podpisem w opisie. Do zrobienia: dodać `commons.wikimedia.org` i `upload.wikimedia.org` do środowiska „draft-game” (z komputera), potem grafika na wolnym zdjęciu. Klipy NBA tylko w długich filmach na YouTube (krótkie, z komentarzem, bez dźwięku), w rolkach bez klipów.
+
 **Przed startem z domeną (2026-11-28):**
 - [ ] Domena **primeball.app** w Porkbun (primeball.com zajęta — przekierowuje na primeserv.com); WHOIS privacy, auto-renew, przekierowanie `hello@primeball.app`. Potem: rekordy DNS pod GitHub Pages, `base` w `vite.config` z `/draft-game/` na `/`.
 - [ ] **Zdjęcia zawodników** — `public/headshots/` (1349 plików NBA, 11 MB) trafia do wersji publicznej na GitHub Pages. Decyzja przed startem: inicjały/sylwetki, Wikimedia Commons z kredytami, albo zostawić świadomie na własne ryzyko.
-- [ ] Polityka prywatności (logowanie Supabase = e-maile, RODO).
+- [x] Polityka prywatności i regulamin (`public/privacy.html`, `public/terms.html`, 2026-12-01) — **uzupełnić `[OPERATOR NAME, COUNTRY]` i `[COUNTRY]`**; usuwanie konta na razie mailem (przycisk w grze — osobne zadanie). Baner cookies niepotrzebny, dopóki nie ma śledzących ciasteczek (analityka: anonimowe drafty + statystyki bez cookies).
+- [x] Strona 404, robots.txt, sitemap, podgląd linków (Open Graph, `public/og.png`), czcionki z własnej domeny (bez Google Fonts), stopka: Privacy · Terms · kontakt · „Not affiliated with the NBA”.
+- [x] Usuwanie konta w grze (Profile → Delete account, 2026-12-02) — **wymaga uruchomienia nowego SQL** (koniec `supabase/schema.sql`: `delete_my_account`, `game_events`).
+- [x] Anonimowe dane z gry (`src/online/telemetry.ts`, tabela `game_events`): `mode_open` (tryby i dailies) i `draft_end` (tryb, wynik, picki). Bez ID gracza/urządzenia, tylko build produkcyjny, przełącznik w Settings. Odczyt: panel Supabase (SQL editor).
+- [x] Statystyki ruchu bez cookies: Cloudflare Web Analytics, wczytywane tylko gdy jest zmienna `VITE_CF_BEACON`.
 - [ ] Konta społecznościowe: @primeball na X zajęte (loteria krypto „PrimeBall”); sprawdzić YouTube/TikTok/Instagram ręcznie, zapas @playprimeball / @primeballapp.
 - [ ] Statystyki bez cookies (Cloudflare Web Analytics albo GoatCounter) — po podpięciu domeny.
 - [ ] Google Search Console (rekord TXT w DNS) — po podpięciu domeny.

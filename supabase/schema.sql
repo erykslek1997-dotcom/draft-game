@@ -512,3 +512,36 @@ begin
 end $$;
 revoke all on function public.mp_swap(uuid, int, text, text) from public, anon;
 grant execute on function public.mp_swap(uuid, int, text, text) to authenticated;
+
+-- ============================================================================================
+-- 2026-12-02: delete my account (GDPR) and anonymous game data. Safe to run again.
+-- ============================================================================================
+
+-- A signed-in player deletes their own account. Every table with a user_id cascades from
+-- auth.users, so the profile, daily scores, draft results and the rooms they host go with it.
+-- Picks in other players' rooms keep only the bare uuid (mp_picks.by_user, no link to anyone).
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  delete from public.rate_events where user_id = uid;
+  delete from auth.users where id = uid;
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- Anonymous game events (src/online/telemetry.ts): no user id, no device id. Anyone may add a
+-- row; nobody can read them through the API (no select policy) — only the project owner, in the
+-- dashboard or with the service role.
+create table if not exists public.game_events (
+  id bigint generated always as identity primary key,
+  kind text not null check (kind in ('mode_open', 'draft_end')),
+  mode text not null check (char_length(mode) <= 24),
+  data jsonb not null default '{}'::jsonb check (pg_column_size(data) < 4096),
+  created_at timestamptz not null default now()
+);
+alter table public.game_events enable row level security;
+drop policy if exists "anyone adds game events" on public.game_events;
+create policy "anyone adds game events" on public.game_events for insert to anon, authenticated with check (true);
+create index if not exists game_events_kind_time on public.game_events (kind, created_at);
