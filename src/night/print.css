@@ -1,0 +1,95 @@
+/* 2026-12-03, UI v2 "Print" look (TODO "Primeball — plan"; design reference docs/primeball/ui-v2/mk_ui.py).
+   On only with <html data-look="print"> (Settings → Look), and only on the showcase screens: the menu, the
+   season's end (.champ) and the poster. Everything else keeps the night edition. */
+.m2-mast b i { font-style: normal; }
+
+[data-look='print'] {
+  --pb-bg: #0B0B0C;
+  --pb-paper: #E7E1D3;
+  --pb-ink: #111;
+  --pb-cream: #EDEAE3;
+  --pb-red: #E0352B;
+  --pb-head: Anton, 'Barlow Condensed', Impact, sans-serif;
+  --pb-type: 'Courier Prime', 'Courier New', monospace;
+  --pb-label: 'Archivo Narrow', 'Barlow Condensed', sans-serif;
+  /* one tile: 1px lines on its top and left edges, a 3px dot centred on their crossing (so the dots
+     can never drift off the lines) */
+  --pb-grid: radial-gradient(circle at 0.5px 0.5px, rgba(237, 234, 227, 0.26) 1.5px, transparent 2px),
+    linear-gradient(rgba(237, 234, 227, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(237, 234, 227, 0.06) 1px, transparent 1px);
+  --pb-paper-tx: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .15 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* the dark field with the stat grid, on the screens this look covers */
+:root[data-look='print'] .nt:has(.m2),
+:root[data-look='print'] .nt:has(.champ) {
+  --bg: var(--pb-bg);
+  --red: var(--pb-red);
+  background-color: var(--pb-bg);
+  background-image: var(--pb-grid);
+  background-size: 64px 64px;
+  background-position: 16px 16px;
+}
+
+/* ---------- menu ---------- */
+:root[data-look='print'] .m2-mast { text-align: left; border: 0; padding: 18px 0 8px; }
+:root[data-look='print'] .m2-mast b { font: 400 76px/0.86 var(--pb-head); letter-spacing: 0; color: var(--pb-cream); filter: url(#pb-worn); }
+:root[data-look='print'] .m2-mast b i { color: var(--pb-red); }
+:root[data-look='print'] .m2-mast span { font: 400 12px var(--pb-type); font-style: normal; color: var(--ink2); }
+:root[data-look='print'] .m2-mast span:not(.m2-ed)::before { content: '/praɪm bɔːl/ n. '; }
+:root[data-look='print'] .m2-team { justify-content: flex-start; font: 700 14px var(--pb-label); text-transform: uppercase; letter-spacing: 0.06em; }
+:root[data-look='print'] .m2-tl { font: 700 11px var(--pb-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pb-red); }
+:root[data-look='print'] .m2-modes li { border-color: rgba(237, 234, 227, 0.2); }
+:root[data-look='print'] .m2-modes b { font: 400 30px/0.95 var(--pb-head); text-transform: uppercase; letter-spacing: 0.01em; }
+:root[data-look='print'] .m2-row > div span { font: 400 12px var(--pb-type); color: var(--ink2); }
+:root[data-look='print'] .m2-n { font: 700 13px var(--pb-type); color: var(--pb-red); }
+:root[data-look='print'] .m2-modes em { font: 700 10px var(--pb-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pb-cream); border: 1px solid rgba(237, 234, 227, 0.5); padding: 3px 6px; }
+:root[data-look='print'] .m2-go { font: 400 15px var(--pb-head); letter-spacing: 0.04em; }
+:root[data-look='print'] .m2-subs button { font: 400 12px var(--pb-type); }
+:root[data-look='print'] .m2-resume { border-left-color: var(--pb-red); background: rgba(237, 234, 227, 0.06); font-family: var(--pb-type); }
+/* the dailies as torn paper slips */
+:root[data-look='print'] .m2-d { background: var(--pb-paper) var(--pb-paper-tx); color: var(--pb-ink); border: 0; border-radius: 0; padding: 8px 10px; }
+:root[data-look='print'] .m2-d b { font: 400 20px/1 var(--pb-head); letter-spacing: 0.01em; }
+:root[data-look='print'] .m2-d span { font: 400 11px var(--pb-type); color: #3a3833; }
+:root[data-look='print'] .m2-d.done { opacity: 0.55; }
+:root[data-look='print'] .m2-note, :root[data-look='print'] .m2-legal { font-family: var(--pb-type); font-style: normal; }
+
+/* ---------- the season's end ---------- */
+:root[data-look='print'] .champ { background: var(--pb-paper) var(--pb-paper-tx); color: var(--pb-ink); padding: 16px 18px 18px; clip-path: polygon(0 0, 100% 0, 100% 94%, 92% 97%, 80% 94%, 66% 98%, 52% 94%, 38% 98%, 24% 94%, 10% 97%, 0 94%); }
+:root[data-look='print'] .champ .eb { font: 400 12px var(--pb-type); letter-spacing: 0; text-transform: none; color: #3a3833; }
+:root[data-look='print'] .champ h2 { margin: 6px 0 8px; font: 400 clamp(56px, 14vw, 104px)/0.86 var(--pb-head); text-transform: uppercase; color: var(--pb-ink); filter: url(#pb-worn); }
+:root[data-look='print'] .champ p { color: #2b2925; font-size: 15px; }
+:root[data-look='print'] .champ.out h2 { color: var(--pb-red); }
+
+/* ---------- the poster ---------- */
+:root[data-look='print'] .poster { background: var(--pb-paper) var(--pb-paper-tx); color: var(--pb-ink); border-radius: 0; }
+:root[data-look='print'] .po-mast { border-top: 0; border-bottom: 1px solid rgba(0, 0, 0, 0.35); font: 700 11px var(--pb-label); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pb-ink); }
+:root[data-look='print'] .po-mast b { font: 700 11px var(--pb-label); letter-spacing: 0.08em; }
+:root[data-look='print'] .po-verdict { background: var(--pb-ink); color: var(--pb-paper); border-radius: 0; }
+:root[data-look='print'] .po-verdict b { font: 400 26px var(--pb-head); color: var(--pb-paper); }
+:root[data-look='print'] .po-verdict span { font-family: var(--pb-type); color: var(--pb-paper); }
+:root[data-look='print'] .champ-p .po-verdict { background: var(--pb-red); }
+:root[data-look='print'] .poster { outline: 0; box-shadow: none; }
+:root[data-look='print'] .po-kick { display: inline-block; background: var(--pb-red); color: #fff; padding: 2px 6px; font: 700 10px var(--pb-label); letter-spacing: 0.08em; }
+:root[data-look='print'] .po-head h2 { font: 400 52px/0.88 var(--pb-head); text-transform: uppercase; filter: url(#pb-worn); }
+:root[data-look='print'] .champ-p .po-head h2 { color: var(--pb-red); }
+:root[data-look='print'] .po-head p { font: 400 12px/1.45 var(--pb-type); font-style: normal; color: #3a3833; }
+:root[data-look='print'] .po-ph { border-radius: 0; box-shadow: none; background: color-mix(in srgb, var(--team) 55%, #6b6b6b); }
+:root[data-look='print'] .po-ph img { filter: grayscale(1) contrast(1.15) brightness(1.08); mix-blend-mode: multiply; }
+:root[data-look='print'] .po-p b { font: 400 15px/1 var(--pb-head); letter-spacing: 0.01em; }
+:root[data-look='print'] .po-p small, :root[data-look='print'] .po-p .po-m { font-family: var(--pb-type); }
+:root[data-look='print'] .po-strip { border-color: var(--pb-ink); }
+:root[data-look='print'] .po-strip span { font: 700 9px var(--pb-label); letter-spacing: 0.1em; }
+:root[data-look='print'] .po-strip b { font: 400 24px var(--pb-head); }
+:root[data-look='print'] .po-foot { font-family: var(--pb-type); }
+:root[data-look='print'] .po-foot .mark { background: var(--pb-red); color: #fff; border-radius: 0; font-family: var(--pb-head); }
+
+@media (max-width: 600px) {
+  :root[data-look='print'] .m2-mast b { font-size: 58px; }
+  :root[data-look='print'] .m2-modes b { font-size: 26px; }
+  :root[data-look='print'] .po-head h2 { font-size: 42px; }
+}
+:root[data-look='print'] .champ { border: 0; box-shadow: none; }
+:root[data-look='print'] .champ p { font: 400 13px/1.5 var(--pb-type); font-style: normal; }
+:root[data-look='print'] .champ p b { color: var(--pb-red); font-weight: 700; }
+:root[data-look='print'] .champ h2 { font-size: clamp(64px, 18vw, 120px); }
