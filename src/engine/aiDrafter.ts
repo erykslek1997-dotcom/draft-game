@@ -2278,6 +2278,7 @@ function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm:
 /** See `veteranEarly` in the candidate value. */
 const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
+const AI_MIN_TAL_ALL = Number(envVar('AI_MIN_TAL_ALL') ?? '0');
 const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '1') === '1'; // AI OVR 83.13 -> 82.96, the struck names 42 -> 0 in 10 drafts
 const AI_EXCLUDED_NAMES: ReadonlySet<string> = new Set(
   ['Bob Gross', 'Bobby Jones', 'Cedric Maxwell', 'Tree Rollins', 'Micheal Williams', 'Oliver Miller'].map(normalizePlayerName),
@@ -2293,6 +2294,13 @@ export function pickForAi(
 ): PlayerSpan {
   // 2026-12-03 (the user: "ławka ma być średnia, ale grywalna i z graczami których znamy"): players the user struck
   // from the AI's board as unknown to anyone playing today. The human can still take them.
+  // 2026-12-03 (`AI_MIN_TAL_ALL`, measurement; the user: Caldwell Jones 34 at 20 minutes): the cheap big taken as salary glue
+  // now plays (rank minutes); no one under `AI_MIN_TAL_ALL` TAL while a cap-legal player above it is left.
+  if (AI_MIN_TAL_ALL > 0) {
+    const cl = ruleset?.capLimit ?? CAP_LIMIT;
+    const kept = available.filter((p) => effectiveTalent(p) >= AI_MIN_TAL_ALL);
+    if (kept.some((p) => isPickCapLegal(currentFgas, p.fga, cl))) available = kept;
+  }
   if (AI_EXCLUDE_ON) {
     const kept = available.filter((p) => !AI_EXCLUDED_NAMES.has(normalizePlayerName(p.playerName)));
     if (kept.length > 0) available = kept;
