@@ -1,0 +1,26 @@
+/* 2026-12-03, the reels' punk twist on the night edition (Eryk: "dopracować obecne UI i dopasować je z
+   punkowym twistem do rolek"). Only the big moments and the poster; lists and tables stay as they are.
+   Anton + the worn-print filter (#pb-worn, main.tsx) on the headlines, Courier Prime for typed notes,
+   a paper texture and a torn edge on the poster. */
+.nt, .poster {
+  --head: Anton, 'Barlow Condensed', Impact, sans-serif;
+  --type: 'Courier Prime', 'Courier New', monospace;
+  --paper-tx: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .15 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.m2-mast b i { font-style: normal; }
+
+/* 1 · the big headlines, worn */
+:root .nt .m2-mast b { font-family: var(--head); font-weight: 400; letter-spacing: 0.01em; filter: url(#pb-worn); }
+:root .nt .prompt h2 { font-family: var(--head); font-weight: 400; letter-spacing: 0.01em; filter: url(#pb-worn); }
+:root .nt .champ h2 { font-family: var(--head); font-weight: 400; letter-spacing: 0.01em; filter: url(#pb-worn); }
+
+/* 2 · typed notes (real content only: dates, records, the season's line) */
+:root .nt .champ .eb { font-family: var(--type); letter-spacing: 0; text-transform: none; }
+
+/* 3 · the poster as a frame from the reels: paper, worn headline, typed notes, torn foot */
+:root .poster { background-image: var(--paper-tx); border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% 98.6%, 93% 99.6%, 84% 98.4%, 73% 99.7%, 62% 98.5%, 50% 99.6%, 38% 98.4%, 27% 99.7%, 15% 98.5%, 6% 99.6%, 0 98.6%); padding-bottom: 18px; }
+:root .po-head h2 { font-family: var(--head); font-weight: 400; letter-spacing: 0.01em; filter: url(#pb-worn); }
+:root .po-head p { font-family: var(--type); font-style: normal; font-size: 12px; }
+:root .po-verdict b { font-family: var(--head); font-weight: 400; letter-spacing: 0.02em; }
+:root .po-strip b { font-family: var(--head); font-weight: 400; }
+:root .po-foot { font-family: var(--type); }

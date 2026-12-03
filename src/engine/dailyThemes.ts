@@ -8,7 +8,7 @@ import type { DailyTheme } from '../dailyThemeList';
  * `scripts/buildDailyThemes.ts`; a player or window it doesn't know never fits a theme that needs it
  * (the rule says "only", so an unknown height or line is a no).
  */
-const themeData = data as {
+const themeData = data as unknown as {
   players: Record<string, [number, number, number, number]>;
   spans: Record<string, [number, number, number]>;
   hubs: Record<string, Record<string, number[]>>;
