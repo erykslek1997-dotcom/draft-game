@@ -59,7 +59,7 @@ function ModeMark({ id }: { id: MenuMode }) {
       </g>
     );
   // 2026-12-03 (Eryk): both drafts are a board; the All-Time one full, the Mini one small
-  else if (id === 'draft') art = board(5, 4, 5.6, 4.5, 13);
+  else if (id === 'draft') art = board(5, 4, 4.4, 3.6, 13);
   else if (id === 'quickfive') art = board(3, 2, 10, 10, 4);
   else
     art = (
