@@ -21,29 +21,61 @@ const MODES: { id: MenuMode; name: string; line: string; time: string }[] = [
   { id: 'duel', name: 'Duel', line: 'One on one. Ten picks, one cap, one game.', time: '5 min' },
 ];
 
-/** Each mode's small motif in the menu (playtest 2026-10-22, "brakuje charakteru"; mockup Menu C): a
- * fan of cards, the lottery's red ball, the trophy. */
+/** Each mode's mark (2026-12-03, "ikony wyglądają na generyczne"): drawn for the game, worn like the
+ * reels' print. Draw Five a fan of five cards, Mini Draft the board with picks crossed off, the
+ * All-Time Draft a title banner from the rafters, the Duel two jerseys face to face. */
+const JERSEY = 'M6 0h3a3 3 0 0 0 6 0h3l1 6 3 3v15H2V9l3-3z';
 function ModeMark({ id }: { id: MenuMode }) {
+  const ink = 'var(--bg)';
+  let art: ReactNode;
   if (id === 'bestfive')
-    return (
-      <span className="m2-mk fan" aria-hidden>
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
+    art = (
+      <g stroke={ink} strokeWidth="1.2">
+        {[-32, -16, 0, 16, 32].map((r, i) => (
+          <rect key={r} x="15.5" y="4" width="13" height="19" rx="1.5" fill={i === 4 ? 'var(--gold)' : 'var(--ink)'} transform={`rotate(${r} 22 30)`} />
+        ))}
+      </g>
     );
-  if (id === 'quickfive' || id === 'duel')
-    return (
-      <span className="m2-mk redball" aria-hidden>
-        <i />
-      </span>
+  else if (id === 'quickfive')
+    art = (
+      <g>
+        {[0, 1, 2, 3].flatMap((r) =>
+          [0, 1, 2, 3].map((c) => {
+            const k = r * 4 + c;
+            const taken = k < 9 && k !== 5;
+            return k === 9 ? (
+              <rect key={k} x={6 + c * 9} y={2 + r * 8} width="7" height="6" fill="var(--gold)" />
+            ) : (
+              <g key={k}>
+                <rect x={6 + c * 9} y={2 + r * 8} width="7" height="6" fill="none" stroke="var(--ink)" strokeWidth="1.1" />
+                {taken && <path d={`M${7 + c * 9} ${3 + r * 8}l5 4m0-4l-5 4`} stroke="var(--ink2)" strokeWidth="1" />}
+              </g>
+            );
+          }),
+        )}
+      </g>
+    );
+  else if (id === 'draft')
+    art = (
+      <g>
+        <path d="M10 1h24" stroke="var(--ink2)" strokeWidth="1.5" />
+        <path d="M12 2h20v30l-10-6-10 6z" fill="var(--gold)" />
+        <path d="M22 7l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5z" fill={ink} />
+        <path d="M15 22h14" stroke={ink} strokeWidth="1.4" />
+      </g>
+    );
+  else
+    art = (
+      <g strokeLinejoin="round">
+        <path d={JERSEY} transform="translate(0 6) scale(.95)" fill="var(--ink)" />
+        <path d={JERSEY} transform="translate(44 6) scale(-.95 .95)" fill="var(--gold)" />
+        <path d="M20 17h4" stroke="var(--red)" strokeWidth="2" />
+      </g>
     );
   return (
-    <span className="m2-mk cup" aria-hidden>
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 4h10v5a5 5 0 0 1-10 0V4z" />
-        <path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8" />
+    <span className="m2-mk" aria-hidden>
+      <svg width="44" height="36" viewBox="0 0 44 36" style={{ filter: 'url(#pb-worn)', overflow: 'visible' }}>
+        {art}
       </svg>
     </span>
   );

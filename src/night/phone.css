@@ -281,7 +281,7 @@
 /* the menu's character (mockup Menu C, 2026-10-22: "brakuje charakteru"): each mode's motif, its one
    line in the game's voice, the masthead as a paper's nameplate with the date */
 .nt .m2-row { grid-template-columns: 34px 40px minmax(0, 1fr) auto auto; }
-.nt .m2-mk { display: grid; place-items: center; height: 32px; color: var(--gold); }
+.nt .m2-mk { display: grid; place-items: center; height: 36px; color: var(--gold); }
 .nt .m2-mk.fan { position: relative; width: 40px; }
 .nt .m2-mk.fan i { position: absolute; top: 4px; width: 15px; height: 21px; border-radius: 2px; background: var(--card); border: 1px solid var(--cink); }
 .nt .m2-mk.fan i:nth-child(1) { left: 4px; transform: rotate(-16deg); top: 7px; }
