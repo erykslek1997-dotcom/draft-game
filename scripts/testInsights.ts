@@ -106,7 +106,9 @@ check(!weakLinkInsight?.message.includes('DeAndre Jordan'), 'an athletic rim-pro
 // 2026-12-02: 70 -> 57 with minutes by rank (the real 1997-2026 profile): the stars play more, the weak reserves less;
 // Brunson and Barros stay the named targets. Re-measured directly (57). Same day, 57 -> 68 once the stars stay
 // within their 40-minute durability: Larry Smith takes the extra PF minutes and is named again. Re-measured (68).
-check(weakLinkInsight?.message.includes('68 targetable minutes'), 'weak-link description reports the real 68-minute cost');
+// 2026-12-03: 68 -> 70 with ROT_ALL / ROT_SLOTCUT (rank minutes: left-out players join, one-slot crowds cut from the bottom);
+// same named targets. Re-measured directly (70).
+check(weakLinkInsight?.message.includes('70 targetable minutes'), 'weak-link description reports the real 70-minute cost');
 
 const guardWingStopper = team('guard-wing-stopper-poa', [
   pick('Ron Harper', '1988-90'),
