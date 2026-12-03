@@ -1248,12 +1248,31 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
  * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
  * a rotation the player set by hand is left alone. */
 export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
+const ROT_FLEX = Number(envVar('ROT_FLEX') ?? '1'); // series 0.5757 -> 0.5821; TAL 75+ reserves under 12 min 78 -> 26 (10 drafts)
+const ROT_SLOTCUT = (envVar('ROT_SLOTCUT') ?? '1') === '1'; // top-3 players under 30 minutes 78 -> 4 in 10 drafts; series 0.5770 -> 0.5757
+const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3 FGA 10 -> 0 in 10 drafts; judges unchanged
 // The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
 const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7];
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;
-  const rows = byRank(STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot)));
+  const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
+  // 2026-12-03 (`ROT_ALL`, measurement; the user: Camby, 8 FGA, at 0 minutes as a third centre): a rostered player the
+  // built rotation left out, at TAL `ROT_ALL`+, joins at his own position so the rank profile gives him the ninth man's share.
+  if (ROT_ALL > 0) for (const p of roster) {
+    if (listed.some((r) => r.player.id === p.id && r.minutes > 0) || effectiveTalent(p) < ROT_ALL) continue;
+    const slot = STARTER_SLOTS.includes(p.primaryPosition) ? p.primaryPosition : STARTER_SLOTS.find((sl) => positionFitMultiplier(p, sl) > 0);
+    if (slot) listed.push({ slot, player: p, minutes: 1 });
+  }
+  // 2026-12-03 (`ROT_FLEX`, measurement; the user: Parker 81 at 11 minutes while Christie 69 plays 17): every player is also
+  // listed at the other slots he really plays (`isRealPositionFit`), so the rank profile can move minutes to him there.
+  // `ROT_FLEX` 2: only the reserves (past the five best) — a star listed at several slots loses the one-slot protection.
+  const flexTop = ROT_FLEX === 2 ? new Set([...roster].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, 5).map((p) => p.id)) : new Set<string>();
+  if (ROT_FLEX) for (const p of roster) {
+    if (!listed.some((r) => r.player.id === p.id) || flexTop.has(p.id)) continue;
+    for (const slot of STARTER_SLOTS) if (!listed.some((r) => r.player.id === p.id && r.slot === slot) && isRealPositionFit(p, slot)) listed.push({ slot, player: p, minutes: 1 });
+  }
+  const rows = byRank(listed);
   // Last word on short stints (the user: "Hot Rod 8 zamiast Hot Rod 7, Middleton 1"): whatever is still under `MIN_STINT`
   // goes to the teammate at that slot with the most room under his durability, whatever his card ceiling.
   const tot = (id: string) => rows.filter((x) => x.player.id === id).reduce((a, x) => a + x.minutes, 0);
@@ -1310,6 +1329,26 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
     const w = open.reduce((a, p) => a + target.get(p.id)!, 0);
     if (w <= 0) break;
     for (const p of open) target.set(p.id, target.get(p.id)! + (excess * target.get(p.id)!) / w);
+  }
+  // 2026-12-03 (`ROT_SLOTCUT`, measurement; the user: Hakeem 97 at 24 minutes beside Gasol and Ostertag, all C-only): when
+  // the players who only play one slot want more than its 48 minutes, the slot is cut from the lowest-ranked up instead
+  // of proportionally; what they lose goes to the others by share.
+  if (ROT_SLOTCUT) for (let it = 0; it < 3; it++) {
+    let moved = 0;
+    for (const slot of STARTER_SLOTS) {
+      const only = ranked.filter((p) => { const sl = new Set(out.filter((r) => r.player.id === p.id).map((r) => r.slot)); return sl.size === 1 && sl.has(slot); });
+      let over = only.reduce((a, p) => a + target.get(p.id)!, 0) - 48;
+      for (const p of [...only].reverse()) {
+        if (over <= 0.01) break;
+        const keep = p === only[0] ? target.get(p.id)! : Math.max(MIN_STINT, target.get(p.id)! - over);
+        const cut = target.get(p.id)! - keep; if (cut <= 0) continue;
+        target.set(p.id, keep); over -= cut; moved += cut;
+        const open = ranked.filter((q) => !only.includes(q) && target.get(q.id)! < cap.get(q.id)! - 0.01);
+        const w = open.reduce((a, q) => a + target.get(q.id)!, 0);
+        if (w > 0) for (const q of open) target.set(q.id, Math.min(cap.get(q.id)!, target.get(q.id)! + (cut * target.get(q.id)!) / w));
+      }
+    }
+    if (moved < 0.01) break;
   }
   for (let it = 0; it < 25; it++) {
     for (const p of live) { const mine = out.filter((r) => r.player.id === p.id && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); const t = target.get(p.id) ?? 0; if (tot > 0) for (const r of mine) r.minutes *= t / tot; }
