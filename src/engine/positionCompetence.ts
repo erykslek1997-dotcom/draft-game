@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import { computeSpacing } from './spacing';
 import type { PlayerSpan, Position } from '../data/schema';
 import { isCreator, isPlaymaker } from './skills';
@@ -67,7 +68,7 @@ export const PARTIAL_SCORE = 0.47;
 /** 2026-10-02, the user (the AI started 5'11" Jim Les at SG): nobody under 6'2" plays SG unless it
  * is his own primary position. */
 const MIN_SG_HEIGHT_INCHES = 74;
-const SG_SMALL = (process.env.SG_SMALL ?? '1') === '1';
+const SG_SMALL = (envVar('SG_SMALL') ?? '1') === '1';
 const SG_SMALL_MIN = 72;
 
 export function positionCompetenceScore(span: PlayerSpan, slot: Position): number {

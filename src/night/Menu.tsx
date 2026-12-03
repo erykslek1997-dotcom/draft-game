@@ -149,7 +149,11 @@ export function NightMenu({
         <main>
           <div className="m2">
             <div className="m2-mast">
-              <b>{BRAND}</b>
+              {/* 2026-12-03: PRIME + BALL, so the Print look can colour the second half */}
+              <b>
+                {BRAND.slice(0, 5)}
+                <i>{BRAND.slice(5)}</i>
+              </b>
               <span>{BRAND_TAGLINE}</span>
               <span className="m2-ed">{streak > 0 ? `${editionLine().split(' · ')[0]} · 🔥 ${streak} day${streak === 1 ? '' : 's'}` : editionLine()}</span>
             </div>

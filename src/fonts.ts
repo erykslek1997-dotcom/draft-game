@@ -21,3 +21,9 @@ import '@fontsource/bitter/800.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
+// UI v2 "Print" look
+import '@fontsource/anton/400.css';
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
+import '@fontsource/archivo-narrow/500.css';
+import '@fontsource/archivo-narrow/700.css';
