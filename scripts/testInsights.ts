@@ -210,8 +210,11 @@ check(
   movementCoverage.lowFgaImpactPlayers?.includes('Kyle Korver'),
   'low-FGA rotation evidence names the qualifying real player',
 );
-check(detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'cheap dead ninth slot is acceptable behind eight meaningful players');
-check(!detector('DEAD_SLOT_HURTS_ROTATION', movementCoverage).active, 'acceptable dead ninth slot does not also fire the harmful detector');
+// 2026-12-03 (ROT_SLOTCUT: a one-slot crowd is cut from the lowest-ranked up): Hakeem plays his 38 minutes (was 32) and
+// Nick Collison falls 16 -> 10, under the 12-minute meaningful line — seven meaningful players, so the dead ninth slot now
+// reads as hurting the rotation. Re-measured directly; the checks pin the new reading.
+check(!detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'a dead ninth slot behind only seven meaningful players is not called acceptable');
+check(detector('DEAD_SLOT_HURTS_ROTATION', movementCoverage).active, 'a dead ninth slot behind seven meaningful players fires the harmful detector');
 
 const viableTwoBigTeam = team('team-model-two-big', [
   pick('Stephen Curry', '2014-16'),
