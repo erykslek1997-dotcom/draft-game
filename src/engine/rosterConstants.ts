@@ -4,7 +4,7 @@ import { envVar } from './env';
 
 /** 2026-11-18 (the user: calibrate on 16 best rosters without the cap): `NO_CAP=1` lifts it (testing only). */
 // 2026-12-03 (`CAP`, measurement; the user: "115 cap?" for better benches).
-export const CAP_LIMIT = Number(envVar('CAP') ?? '110');
+export const CAP_LIMIT = Number(envVar('CAP') ?? '120'); // 110 -> 120: bench 6-8th TAL 71.8 -> 75.5, weak 20+ min reserves 125 -> 53 (with AI_GLUE_FGA 6)
 
 export const STARTER_SLOTS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
 /**

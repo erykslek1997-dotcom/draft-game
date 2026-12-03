@@ -31,7 +31,7 @@ import { capBenchMinutes, ROT_WEAK_MAX } from './rotation';
 // comboScore FULL_SCORE → 0.7 (2026-11-05, the user's round-3 notes: "Beverley PG / SG", "Chalmers
 // na SG 6'", "Kevin na SG" — a backup point guard covers the two, competence 0.74 there).
 // 2026-12-03 (`AI_GLUE_FGA`, measurement; the user: "120 + 9 gracz grywalny?"): the ninth man's FGA ceiling.
-export const STRUCTURE = { comboScore: 0.7, glueFga: Number(envVar('AI_GLUE_FGA') ?? '2.5'), starterMinutes: 36, minRotationTal: 55, minBackupTal: 0 };
+export const STRUCTURE = { comboScore: 0.7, glueFga: Number(envVar('AI_GLUE_FGA') ?? '6'), starterMinutes: 36, minRotationTal: 55, minBackupTal: 0 };
 export const BACKUP_PAIRS: [Position, Position][] = [
   ['PG', 'SG'],
   ['SG', 'SF'],
