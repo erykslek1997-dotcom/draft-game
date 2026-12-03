@@ -59,13 +59,13 @@ function ModeMark({ id }: { id: MenuMode }) {
       </g>
     );
   // 2026-12-03 (Eryk): both drafts are a board; the All-Time one full, the Mini one small
-  else if (id === 'draft') art = board(5, 4, 7, 5, 13);
-  else if (id === 'quickfive') art = board(3, 2, 9, 7, 4);
+  else if (id === 'draft') art = board(5, 4, 5.6, 4.5, 13);
+  else if (id === 'quickfive') art = board(3, 2, 10, 10, 4);
   else
     art = (
       <g strokeLinejoin="round">
-        <path d={JERSEY} transform="translate(0 6) scale(.95)" fill="var(--ink)" />
-        <path d={JERSEY} transform="translate(44 6) scale(-.95 .95)" fill="var(--gold)" />
+        <path d={JERSEY} transform="translate(3 8) scale(.8)" fill="var(--ink)" />
+        <path d={JERSEY} transform="translate(41 8) scale(-.8 .8)" fill="var(--gold)" />
         <path d="M20 17h4" stroke="var(--red)" strokeWidth="2" />
       </g>
     );
