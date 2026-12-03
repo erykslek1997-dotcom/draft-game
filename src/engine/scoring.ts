@@ -1106,7 +1106,7 @@ const OFF_WEAK = Number(envVar('OFF_WEAK') ?? '1');
  * ball (offBall skill past 50) holds it less than his usage says — his ball demand drops `OFFBALL_K` × (offBall − 50) / 50
  * (Curry 2016-18 0.55 → 0.39, Bird 0.64 → 0.42; Kobe, Harden unchanged). Read by motion offense and the shared ball.
  */
-const OFFBALL_K = Number(envVar('OFFBALL_K') ?? '0');
+const OFFBALL_K = Number(envVar('OFFBALL_K') ?? '1');
 function offBallDiscounted(p: PlayerSpan, use: number): number {
   if (!OFFBALL_K) return use;
   const ob0 = skill(p, 'offBall');

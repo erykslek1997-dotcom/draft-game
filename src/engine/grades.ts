@@ -1390,6 +1390,10 @@ export function displayTalentForSpan(ctx: TierGateContext): number {
   // to an ordinary starter — `CERT_K74` of its TAL above 70 for windows ending 1974-96 (no play-by-play: RAPM, skills,
   // shooting partly estimated), `CERT_KPRE` before 1974 (no steals, blocks, BPM). 0 = off.
   if ((CERT_K74 || CERT_KPRE) && ctx.spanLabel && placed > 70) { const end = Math.max(...spanEndYears(ctx.spanLabel)); const k = end <= 1973 ? CERT_KPRE : end <= 1996 ? CERT_K74 : 0; placed = placed - k * (placed - 70); }
+  // 2026-12-03 (`CERT_ROLE`, measurement; the user on Bob Gross 1976-78 at TAL 69: "nieznany, ma pewnie zawyżone
+  // statystyki, realnie nie jest lepszy od undrafted"): a role window rated from the box score alone (ending by
+  // `CERT_ROLE_END`, no outside list) is pulled `CERT_ROLE` of the way from its TAL to `CERT_ROLE_ANCHOR`. 0 = off.
+  if (CERT_ROLE && ctx.spanLabel && placed > CERT_ROLE_ANCHOR && placed <= 76 && !(ctx.playerName && TAYLOR_VALIDATED_NAMES.has(normalizePlayerName(ctx.playerName))) && Math.max(...spanEndYears(ctx.spanLabel)) <= CERT_ROLE_END) placed = placed - CERT_ROLE * (placed - CERT_ROLE_ANCHOR);
   if (PO_TAL && ctx.playerName && ctx.spanLabel && !hasUserWindowOrder(ctx.playerName)) placed = Math.round(placed + playoffTalShift(ctx.playerName, ctx.spanLabel));
   return allNbaTeamGate(ctx.playerName, shortSeasonCap(ctx.playerName, ctx.spanLabel, placed));
 }
@@ -1412,6 +1416,9 @@ const WIN_GAP = true;
 const PO_TAL = Number(envVar('PO_TAL') ?? '1');
 const CERT_K74 = 0.1;
 const CERT_KPRE = 0.15;
+const CERT_ROLE = Number(envVar('CERT_ROLE') ?? '0');
+const CERT_ROLE_ANCHOR = Number(envVar('CERT_ROLE_ANCHOR') ?? '55');
+const CERT_ROLE_END = Number(envVar('CERT_ROLE_END') ?? '1996');
 const PO_TAL_MAX = Number(envVar('PO_TAL_MAX') ?? '6');
 const PO_TAL_REF = -0.32;
 function playoffTalShift(playerName: string, spanLabel: string): number {

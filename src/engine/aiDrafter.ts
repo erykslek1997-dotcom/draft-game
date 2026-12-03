@@ -1991,9 +1991,9 @@ export const AI_PLAN = {
   // The structured test plans from the first pick (the user: two centres in the first two rounds,
   // Embiid left as a 19.9-FGA glue).
   fromRoster: STRUCTURED_AI ? 0 : 2,
-  alternatives: STRUCTURED_AI ? 8 : 14,
+  alternatives: Number(envVar('AI_PLAN_ALT') ?? (STRUCTURED_AI ? '8' : '14')),
   cheapFga: 7,
-  talentAlternatives: 0,
+  talentAlternatives: Number(envVar('AI_PLAN_TAL') ?? '12'), // 2026-12-03: AI OVR 82.75 -> 83.12 (Gross 69 over Amen Thompson 77: the swap pool never tried him)
   /** The structured test (STRUCT=1, structuredRoster.ts) also tries the best players on few shots. */
   glueFga: 4,
   reserveGlue: STRUCTURED_AI,
@@ -2005,11 +2005,11 @@ export const AI_PLAN = {
   structuralPerPair: 2,
   structuralPerSlot: 1,
   cheapAlternatives: STRUCTURED_AI ? 4 : 6,
-  passes: 2,
-  warmPasses: 1,
+  passes: Number(envVar('AI_PLAN_PASSES') ?? '2'),
+  warmPasses: Number(envVar('AI_PLAN_WARM') ?? '1'),
   crowdCost: 1.5,
   benchCost: 1,
-  benchFloor: 68,
+  benchFloor: Number(envVar('AI_BENCH_FLOOR') ?? '68'), // 2026-12-03 (`AI_BENCH_FLOOR`, measurement; Bob Gross 69 over Amen Thompson 77 on a spacing point)
   benchMinO: 55,
   benchOCost: 0,
   share: ['AI_PLAN_SHARE', 'JOINT'].some((k) => (envVar(k) ?? '0') === '1'),
