@@ -1178,7 +1178,7 @@ function twoPostOffense(five: PlayerSpan[]): number {
   const n = new Set(five.filter((p) => (p.primaryPosition === 'PF' || p.primaryPosition === 'C') && (dataUsageDemand(p) ?? 0.3) >= TWO_POST_USE && !(TWO_POST_SPC && computeSpacing(p) >= TWO_POST_SPC) && !(TWO_POST_HANDLE && (skill(p, 'handling') ?? 0) >= TWO_POST_HANDLE)).map((p) => p.id)).size;
   return n >= 2 ? -TWO_POST : 0;
 }
-const HELIO_SELF = envVar('HELIO_SELF') === '1';
+const HELIO_SELF = (envVar('HELIO_SELF') ?? '1') === '1';
 export function helioOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (HELIO.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const use = (p: PlayerSpan) => dataUsageDemand(p) ?? 0.3;

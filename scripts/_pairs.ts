@@ -43,6 +43,8 @@ export const MARGINS: Record<string, { min?: number; max?: number }> = {
   'Magic Johnson>John Stockton': { min: -1 },
   // 2026-12-03 (the user: "ok zgoda"): Robinson beside KG in the star five evens it; Shaq takes the role five.
   "Shaquille O'Neal>David Robinson": { min: -1 },
+  // 2026-12-03 (the user: "Jokic > Embiid ok" at -0.3 / +3.5).
+  'Nikola Jokic>Joel Embiid': { min: -1 },
   // 2026-12-03 (the user: "West i Oscar nawet ok"): Oscar may edge him beside the role players.
   'Jerry West>Oscar Robertson': { min: -3 },
 };
