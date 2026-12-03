@@ -1,0 +1,38 @@
+/* 2026-12-03, the menu from the mockup (scratch menu_mock): a Today hero card for the All-Time daily,
+   the other dailies as chips, the modes beside it on a desktop (two columns) and under it on a phone. */
+:root .nt .m2-cols { display: grid; gap: 8px 40px; margin-top: 20px; }
+:root .nt .m2-col-today, :root .nt .m2-col-play { min-width: 0; }
+:root .nt .m2-col-play .m2-play { margin-top: 20px; }
+@media (min-width: 1000px) {
+  :root .nt .m2 { max-width: 1120px; }
+  :root .nt .m2-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :root .nt .m2-col-play { order: -1; }
+  :root .nt .m2-col-play .m2-play { margin-top: 0; }
+}
+
+:root .nt .m2-hero { position: relative; overflow: hidden; margin-top: 8px; min-height: 290px; padding: 16px 16px 72px; border-radius: 3px; background: var(--card) var(--paper-tx); color: var(--cink); }
+:root .nt .m2-hero-k { display: block; max-width: 60%; font: 700 11px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: #A3282F; }
+:root .nt .m2-hero .m2-hero-t { display: block; position: relative; z-index: 1; max-width: 62%; margin: 6px 0 4px; font: 400 38px/0.94 var(--head); letter-spacing: 0.01em; filter: url(#pb-worn); }
+:root .nt .m2-hero p { position: relative; z-index: 1; max-width: 50%; margin: 0; font: 400 13px/1.4 var(--type); color: var(--cink2); }
+:root .nt .m2-hero-c { position: absolute; top: 14px; right: 16px; z-index: 2; display: grid; justify-items: end; text-align: right; }
+:root .nt .m2-hero-c b { font: 400 46px/0.9 var(--head); }
+:root .nt .m2-hero-c span { font: 700 10px var(--cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cink2); }
+:root .nt .m2-hero-c em { margin-top: 8px; font: 500 11px var(--num); font-style: normal; color: #A3282F; }
+:root .nt .m2-hero-tags { position: relative; z-index: 1; display: flex; gap: 6px; margin-top: 12px; }
+:root .nt .m2-hero-tags span { padding: 3px 7px; border: 1.5px solid var(--cink); border-radius: 2px; font: 700 12px var(--num); color: var(--cink); }
+:root .nt .m2-hero .m2-hero-go { position: absolute; left: 16px; bottom: 16px; z-index: 2; padding: 10px 20px; border: 0; border-radius: 3px; background: var(--cink); color: var(--card); font: 800 17px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+:root .nt .m2-hero .m2-hero-go:hover { background: #000; }
+:root .nt .m2-hero .m2-hero-go:disabled { cursor: default; background: var(--cink2); }
+:root .nt .m2-hero-ph { position: absolute; right: 0; bottom: 0; width: 42%; height: 170px; overflow: hidden; border-top-left-radius: 3px; background: color-mix(in srgb, #A3282F 22%, #E2DBCB); }
+:root .nt .m2-hero-ph img { position: absolute; right: -12%; bottom: 0; width: 130%; max-width: none; }
+:root .nt .m2-hero-word { position: absolute; right: 12px; bottom: 4px; font: 400 96px/1 var(--head); letter-spacing: 0.01em; color: transparent; -webkit-text-stroke: 1.5px var(--cink2); opacity: 0.55; filter: url(#pb-worn); }
+:root .nt .m2-hero.done .m2-hero-ph { filter: grayscale(1); opacity: 0.7; }
+
+:root .nt .m2-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+:root .nt .m2-chips .m2-d { padding: 8px 10px; border: 1px solid var(--rule3); border-radius: 3px; }
+:root .nt .m2-chips .m2-d b { font-size: 16px; }
+@media (max-width: 600px) {
+  :root .nt .m2-hero .m2-hero-t { font-size: 34px; }
+  :root .nt .m2-hero-word { font-size: 72px; }
+  :root .nt .m2-chips .m2-d span { font-size: 11.5px; }
+}
