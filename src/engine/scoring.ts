@@ -1101,6 +1101,21 @@ const OFF_WEAK = Number(envVar('OFF_WEAK') ?? '1');
  * the elbow, runs a read-and-react offense the star-weighted O-TAL does not see. Five conditions, each
  * worth `MOTION.w / 5` raw points; none without the first (`OFF_MOTION_W`, 0 = off).
  */
+/**
+ * 2026-12-03 (`OFFBALL_K`, measurement; the user: "gra traktuje Curry'ego jak iso gracza"): a player who moves without the
+ * ball (offBall skill past 50) holds it less than his usage says — his ball demand drops `OFFBALL_K` × (offBall − 50) / 50
+ * (Curry 2016-18 0.55 → 0.39, Bird 0.64 → 0.42; Kobe, Harden unchanged). Read by motion offense and the shared ball.
+ */
+const OFFBALL_K = Number(envVar('OFFBALL_K') ?? '0');
+function offBallDiscounted(p: PlayerSpan, use: number): number {
+  if (!OFFBALL_K) return use;
+  const ob0 = skill(p, 'offBall');
+  if (ob0 === null) return use;
+  // An elite shooter who already moves off the ball (offBall 70+) bends the defense without it as far as his shooting
+  // reaches (the user: Curry's off-ball game "powinna 100"; the skill reads 80, a primary handler's share).
+  const ob = ob0 >= 70 ? Math.max(ob0, teamSpacingValue(p)) : ob0;
+  return use * (1 - OFFBALL_K * Math.max(0, Math.min(1, (ob - 50) / 50)));
+}
 const MOT_SOFT = Number(envVar('MOT_SOFT') ?? '0');
 const MOT_BALL = Number(envVar('MOT_BALL') ?? '16');
 const MOT_SMOOTH = (envVar('MOT_SMOOTH') ?? '1') === '1';
@@ -1111,7 +1126,7 @@ export function motionOffense(five: PlayerSpan[]): { points: number; met: number
   if (MOTION.w === 0 || five.length < 5) return { points: 0, met: 0 };
   // 2026-12-02 (`MOT_BALL`, on; the user: "jak rzucał sporo i miał sporo asyst to znaczy że grał z piłką"):
   // the ball also counts when he runs the offense for others — assists per 36 over `MOT_BALL` (16 = 8 a game reads 0.5).
-  const use = (p: PlayerSpan) => { const u = dataUsageDemand(p) ?? 0.3; if (!MOT_BALL) return u; const mpg = estimatedMinutesPerGame(p) ?? 34; return Math.max(u, (p.box.apg * 36) / Math.max(10, mpg) / MOT_BALL); };
+  const use = (p: PlayerSpan) => { const u = offBallDiscounted(p, dataUsageDemand(p) ?? 0.3); if (!MOT_BALL) return u; const mpg = estimatedMinutesPerGame(p) ?? 34; return Math.max(u, (p.box.apg * 36) / Math.max(10, mpg) / MOT_BALL); };
   const pm = (p: PlayerSpan) => playmakingScoreForPlayer(p) ?? 0;
   // 2026-12-02 (`MOT_SOFT`, measurement): a second heliocentric scorer keeps this share of the points instead of none.
   const heli = five.filter((p) => use(p) >= MOTION.heliUse).length;
@@ -1138,7 +1153,7 @@ export function motionOffense(five: PlayerSpan[]): { points: number; met: number
  * shooters to kick it out to, the other big out of his way. Up to `INSIDE.w` raw points, only with the
  * anchor and at least `INSIDE.min` of the other conditions (`OFF_INSIDE_W`, 0 = off).
  */
-const INSIDE = { w: 0, min: 2, shooters: 3 };
+const INSIDE = { w: Number(envVar('OFF_INSIDE_W') ?? '0'), min: 2, shooters: 3 };
 export function insideOutOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (INSIDE.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const use = (p: PlayerSpan) => dataUsageDemand(p) ?? 0.3;
@@ -1178,6 +1193,7 @@ function twoPostOffense(five: PlayerSpan[]): number {
   const n = new Set(five.filter((p) => (p.primaryPosition === 'PF' || p.primaryPosition === 'C') && (dataUsageDemand(p) ?? 0.3) >= TWO_POST_USE && !(TWO_POST_SPC && computeSpacing(p) >= TWO_POST_SPC) && !(TWO_POST_HANDLE && (skill(p, 'handling') ?? 0) >= TWO_POST_HANDLE)).map((p) => p.id)).size;
   return n >= 2 ? -TWO_POST : 0;
 }
+const HELIO_SELF = (envVar('HELIO_SELF') ?? '1') === '1';
 export function helioOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (HELIO.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const use = (p: PlayerSpan) => dataUsageDemand(p) ?? 0.3;
@@ -1187,7 +1203,10 @@ export function helioOffense(five: PlayerSpan[]): { points: number; met: number 
   const share = Math.max(0, shooters - (HELIO.shooters - 2)) / 2;
   // 2026-11-25 (`OFF_HELIO_NEG`, 0 = off; the user: LeBron + Marion + Russell + Alvin Robertson): the other side —
   // a heliocentric engine with at most one shooter around him (real ORtg 0.55 under the engine's read, 73 teams).
-  if (HELIO_NEG && shooters <= 1) return { points: -HELIO_NEG * (2 - shooters) / 2, met: shooters };
+  // 2026-12-03 (`HELIO_SELF`; the user: Curry beside Klay, Bridges, Draymond and Gobert read no better than Stockton): an
+  // engine who is himself an elite shooter spaces the floor for his own drives — the cost fades with his own spacing.
+  const selfSpace = HELIO_SELF ? Math.max(0, Math.min(1, (teamSpacingValue(engines[0]) - 50) / 40)) : 0;
+  if (HELIO_NEG && shooters <= 1) return { points: (-HELIO_NEG * (2 - shooters) / 2) * (1 - selfSpace), met: shooters };
   return { points: HELIO.w * Math.min(1, share), met: shooters };
 }
 
@@ -2396,7 +2415,7 @@ const USE_SHARE = Number(envVar('USE_SHARE') ?? '0');
 const USE_SHARE_FROM = Number(envVar('USE_SHARE_FROM') ?? '0.45');
 /** The usage past the heaviest ball user, in 0.1s over `USE_SHARE_FROM` (`USE_SHARE` and the season matchups read it). */
 export function sharedBallLoad(team: Team): number {
-  const uses = primaryStarters(team).map((a) => dataUsageDemand(a.player) ?? 0).sort((a, b) => b - a).slice(1);
+  const uses = primaryStarters(team).map((a) => offBallDiscounted(a.player, dataUsageDemand(a.player) ?? 0)).sort((a, b) => b - a).slice(1);
   return uses.reduce((sum, u) => sum + Math.max(0, u - USE_SHARE_FROM) * 10, 0);
 }
 function sharedBallCost(team: Team): number {

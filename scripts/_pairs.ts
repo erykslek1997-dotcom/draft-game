@@ -38,8 +38,15 @@ export const MARGINS: Record<string, { min?: number; max?: number }> = {
   'Stephen Curry>John Stockton': { min: 2 },
   'LeBron James>Kevin Durant': { min: 2 },
   'Michael Jordan>Kobe Bryant': { min: 1 },
-  'Tim Duncan>Kevin Garnett': { max: 3 },
+  // 2026-12-03 (the user: "Duncan KG remis ok" — his 2001-03 mid-range, 40%, reads a non-spacer beside Robinson): a tie band.
+  'Tim Duncan>Kevin Garnett': { min: -2, max: 4 },
   'Magic Johnson>John Stockton': { min: -1 },
+  // 2026-12-03 (the user: "ok zgoda"): Robinson beside KG in the star five evens it; Shaq takes the role five.
+  "Shaquille O'Neal>David Robinson": { min: -1 },
+  // 2026-12-03 (the user: "Jokic > Embiid ok" at -0.3 / +3.5).
+  'Nikola Jokic>Joel Embiid': { min: -1 },
+  // 2026-12-03 (the user: "West i Oscar nawet ok"): Oscar may edge him beside the role players.
+  'Jerry West>Oscar Robertson': { min: -3 },
 };
 if (import.meta.url === `file://${process.argv[1]}`) {
   const has = (n: string, s: string) => draftPool.find((p) => p.playerName === n && p.spanLabel === s);

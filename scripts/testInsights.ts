@@ -202,8 +202,10 @@ check(
   !movementCoverage.mitigatedSpecialistNames?.includes('Larry Smith'),
   'a zero-minute low-impact ninth man is not mislabeled as a mitigated specialist',
 );
+// 2026-12-03: with playoff form weighing twice in TAL (PO_TAL 1) Battier 2009-11's impact reads 64, one under the
+// 65 bar (it was 65); Korver 2015-17 still qualifies. Re-measured directly; the check now pins the real qualifier.
 check(
-  movementCoverage.lowFgaImpactPlayers?.includes('Shane Battier'),
+  movementCoverage.lowFgaImpactPlayers?.includes('Kyle Korver'),
   'low-FGA rotation evidence names the qualifying real player',
 );
 check(detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'cheap dead ninth slot is acceptable behind eight meaningful players');

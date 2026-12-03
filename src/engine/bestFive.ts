@@ -1014,6 +1014,22 @@ export function dailyGame(seed: string, meta: { order: Position[] }): DailyGame 
     onBoard.add(span.playerName);
     jokers.push({ span, slot, round, place: Math.floor(rng() * DAILY_HAND_SIZE), legend, price, card: { ...span, fga: price } });
   }
+  // 2026-12-03 (testDailyJokers: 2028-10-10 dealt none once playoff form weighed twice in TAL): a day whose rounds all
+  // came up empty deals one scrub Joker at the first round that has one, from its own stream — days that dealt a Joker
+  // are untouched.
+  if (jokers.length === 0) {
+    const rng2 = mulberry32(seedFromKey(`${seed}:jokers-fallback`));
+    for (const round of [0, 1, 2, 3, 4]) {
+      const slot = meta.order[round];
+      const ranked = [...bestSpanByPlayer().values()].filter((s) => s.primaryPosition === slot && !onBoard.has(s.playerName)).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+      const costs = pool.bySlot[slot].map((c) => c.fga).sort((a, b) => a - b);
+      const price = Math.round(costs[Math.floor(costs.length / 2)] * 10) / 10;
+      const span = weightedShuffle(ranked.slice(Math.floor(ranked.length * (1 - JOKER_SCRUB_SHARE))).filter((s) => s.fga < price), rng2, () => 1)[0];
+      if (!span) continue;
+      jokers.push({ span, slot, round, place: Math.floor(rng2() * DAILY_HAND_SIZE), legend: false, price, card: { ...span, fga: price } });
+      break;
+    }
+  }
   const bySlot = { ...pool.bySlot };
   const roles = { ...pool.roles };
   for (const j of jokers) {
