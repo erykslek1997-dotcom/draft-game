@@ -589,10 +589,9 @@ Dziś reguły daily: open / bez drużyny / bez dekady / limit gwiazd (`src/daily
 - Nie robimy: 15 (prywatna skala kolegi, brak danych), 23 (filtr po rasie — nie wprowadzamy), 4-wariant z wyrzuceniami (brak danych). 24 ball hog — do zdefiniowania (usage % + mało asyst, dane usage od 1997).
 - Do ustalenia: #8 — obecne kluby NW (Nuggets, Wolves, Thunder/Sonics, Blazers, Jazz) czy dywizja w danym roku; #11 — gracze wymieniani w trakcie sezonu.
 
-**UI v2 „Print” (2026-12-03, etapami, za przełącznikiem):**
-- [x] Krok 1: Ustawienia → Look → Night / Print · beta (domyślnie Night). Print obejmuje menu, koniec sezonu (.champ) i plakat. CSS: `src/night/print.css` (wszystko pod `:root[data-look='print']`), fonty Anton / Courier Prime / Archivo Narrow, filtr przetarcia `#pb-worn` w `main.tsx`. Siatka jednym tłem CSS (kropki z definicji na skrzyżowaniach). Wzór: `docs/primeball/ui-v2/mk_ui.py`.
-- [ ] Playtest: Eryk + ktoś z ligi, jeden pełny draft z Print → decyzja o draft liście, tabelach, rotacji.
-- [ ] Do dopracowania w Print: paski codziennych wyzwań w menu jako papierowe kartki (dziś czerwona kreska), zdjęcia w barwach drużyn (obróbka czerń → kolor → papier) zamiast obecnych kafli.
+**UI: obecny styl + punkowy twist z rolek (Eryk, 2026-12-03 — zamiast przebudowy „Print”, która została usunięta):**
+- [x] Krok 1 (`src/night/punk.css`): Anton z przetarciem (`#pb-worn`) w dużych nagłówkach — masthead menu, „Champions”, „Your pick”, nagłówek plakatu; maszynopis (Courier Prime) w drobnych notkach z prawdziwą treścią; plakat jak kadr z rolki (faktura papieru, wydarta stopka). Listy i tabele bez zmian.
+- [ ] Dalej: delikatna siatka z kropkami w tle menu i końca sezonu; barwy drużyn spójnie na plakacie; czerwień vs złoto — przy brand booku. Makiety przebudowy zostają jako materiał: `docs/primeball/ui-v2/`.
 
 **Kolejność prac (od najprostszego):**
 1. [x] **Ucięte nazwiska na liście draftu (desktop 1280 px)** — „Shai…”, „Dirk…”: kolumna nazwiska za wąska, obok dużo miejsca na statystyki i puste kolumny. Zrzut przed/po.

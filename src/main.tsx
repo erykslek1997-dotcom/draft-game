@@ -2,11 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './fonts'
 import './index.css'
-import './night/print.css'
-import { applyLook } from './settings'
+import './night/punk.css'
 
-// 2026-12-03, UI v2 "Print" look: the setting on <html>, and the worn-print filter its headlines use.
-applyLook()
+// 2026-12-03: the worn-print filter the big headlines use (night/punk.css).
 document.body.insertAdjacentHTML(
   'beforeend',
   '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pb-worn"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="4" result="n"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -14 12.6" result="h"/><feComposite in="SourceGraphic" in2="h" operator="in"/></filter></svg>',

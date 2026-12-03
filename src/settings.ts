@@ -15,13 +15,10 @@ export interface Settings {
   motion: 'full' | 'reduced';
   /** 2026-12-02: anonymous game data (online/telemetry.ts); on unless the player turns it off. */
   shareData: 'on' | 'off';
-  /** 2026-12-03, UI v2 (TODO "Primeball — plan"): 'print' tries the new look on the menu, the season's
-   * end and the poster; 'night' is the game as it was. */
-  look: 'night' | 'print';
 }
 
 const STORAGE_KEY = 'draftverse.settings.v1';
-const DEFAULTS: Settings = { draftSpeed: 'calm', vibration: 'on', motion: 'full', shareData: 'on', look: 'night' };
+const DEFAULTS: Settings = { draftSpeed: 'calm', vibration: 'on', motion: 'full', shareData: 'on' };
 const SPEEDS: readonly DraftSpeed[] = ['calm', 'fast', 'instant'];
 
 function read(): Settings {
@@ -33,7 +30,6 @@ function read(): Settings {
       vibration: parsed.vibration === 'off' ? 'off' : 'on',
       motion: parsed.motion === 'reduced' ? 'reduced' : 'full',
       shareData: parsed.shareData === 'off' ? 'off' : 'on',
-      look: parsed.look === 'print' ? 'print' : 'night',
     };
   } catch {
     return DEFAULTS;
@@ -48,14 +44,8 @@ export function getSettings(): Settings {
   return current;
 }
 
-/** The look lives on <html data-look>, so its CSS (night/print.css) needs no prop threading. */
-export function applyLook(): void {
-  if (typeof document !== 'undefined') document.documentElement.dataset.look = getSettings().look;
-}
-
 export function updateSettings(patch: Partial<Settings>): void {
   current = { ...getSettings(), ...patch };
-  applyLook();
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
   } catch {
