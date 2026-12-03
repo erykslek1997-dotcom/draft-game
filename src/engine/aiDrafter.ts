@@ -870,7 +870,7 @@ const MAX_FGA_PENALTY = 1.3;
 // TAL 66.5 -> 68.9, teams with a sub-56 player at 10+ minutes 47% -> 11%, five TAL -0.65, Overall
 // 80.98 -> 81.41. The sub-2-FGA ninth man (cap glue) is untouched by both.
 const PLAYABLE_RESERVE_FGA_PER_SLOT = 7;
-const TRUE_CAP_GLUE_FGA_CEILING = 2;
+const TRUE_CAP_GLUE_FGA_CEILING = Math.max(2, Number(envVar('AI_GLUE_FGA') ?? '2') - 0.5);
 
 function plannedPlayableReserveFga(slotsRemaining: number): number {
   if (slotsRemaining <= 0) return 0;
@@ -1997,7 +1997,7 @@ export const AI_PLAN = {
   /** The structured test (STRUCT=1, structuredRoster.ts) also tries the best players on few shots. */
   glueFga: 4,
   reserveGlue: STRUCTURED_AI,
-  reserveGlueFga: 2.5,
+  reserveGlueFga: Number(envVar('AI_GLUE_FGA') ?? '2.5'),
   nearTal: 3,
   nearFga: 1,
   scarceRole: -1,
