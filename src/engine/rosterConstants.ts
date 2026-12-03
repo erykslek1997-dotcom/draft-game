@@ -1,8 +1,10 @@
 import type { Position } from '../data/schema';
+import { envVar } from './env';
 
 
 /** 2026-11-18 (the user: calibrate on 16 best rosters without the cap): `NO_CAP=1` lifts it (testing only). */
-export const CAP_LIMIT = false ? 9999 : 110;
+// 2026-12-03 (`CAP`, measurement; the user: "115 cap?" for better benches).
+export const CAP_LIMIT = Number(envVar('CAP') ?? '110');
 
 export const STARTER_SLOTS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
 /**
