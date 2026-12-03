@@ -15,6 +15,7 @@ import {
   TEAM_COUNT,
   totalFga,
   topFiveFgaLegal,
+  isPickCapLegal,
   isRealPositionFit,
   isPositionEligible,
   buildCheapestLookup,
