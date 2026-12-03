@@ -870,7 +870,7 @@ const MAX_FGA_PENALTY = 1.3;
 // TAL 66.5 -> 68.9, teams with a sub-56 player at 10+ minutes 47% -> 11%, five TAL -0.65, Overall
 // 80.98 -> 81.41. The sub-2-FGA ninth man (cap glue) is untouched by both.
 const PLAYABLE_RESERVE_FGA_PER_SLOT = 7;
-const TRUE_CAP_GLUE_FGA_CEILING = 2;
+const TRUE_CAP_GLUE_FGA_CEILING = Math.max(2, Number(envVar('AI_GLUE_FGA') ?? '6') - 0.5);
 
 function plannedPlayableReserveFga(slotsRemaining: number): number {
   if (slotsRemaining <= 0) return 0;
@@ -1997,7 +1997,7 @@ export const AI_PLAN = {
   /** The structured test (STRUCT=1, structuredRoster.ts) also tries the best players on few shots. */
   glueFga: 4,
   reserveGlue: STRUCTURED_AI,
-  reserveGlueFga: 2.5,
+  reserveGlueFga: Number(envVar('AI_GLUE_FGA') ?? '6'),
   nearTal: 3,
   nearFga: 1,
   scarceRole: -1,
@@ -2278,6 +2278,10 @@ function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm:
 /** See `veteranEarly` in the candidate value. */
 const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
+const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '1') === '1'; // AI OVR 83.13 -> 82.96, the struck names 42 -> 0 in 10 drafts
+const AI_EXCLUDED_NAMES: ReadonlySet<string> = new Set(
+  ['Bob Gross', 'Bobby Jones', 'Cedric Maxwell', 'Tree Rollins', 'Micheal Williams', 'Oliver Miller'].map(normalizePlayerName),
+);
 export function pickForAi(
   roster: PlayerSpan[],
   currentFgas: number[],
@@ -2287,6 +2291,12 @@ export function pickForAi(
   rng: () => number = Math.random,
   ruleset?: AiDraftRuleset,
 ): PlayerSpan {
+  // 2026-12-03 (the user: "ławka ma być średnia, ale grywalna i z graczami których znamy"): players the user struck
+  // from the AI's board as unknown to anyone playing today. The human can still take them.
+  if (AI_EXCLUDE_ON) {
+    const kept = available.filter((p) => !AI_EXCLUDED_NAMES.has(normalizePlayerName(p.playerName)));
+    if (kept.length > 0) available = kept;
+  }
   // 2026-11-05, the audit: the structured roster (structuredRoster.ts) is a nine-man shape. A
   // draft of another size (Mini Draft's five) picks as before, with the classic team score.
   if ((ruleset?.rosterSize ?? ROSTER_SIZE) !== ROSTER_SIZE && (structureHoles || classicTeamScorer)) {
