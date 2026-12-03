@@ -380,6 +380,7 @@ check(defenseScore(reportedElite) >= 85, 'complete all-time defensive shell reac
 // 2026-11-13, later: 85.9 -> 86.2 with the defense position correction (wings −~3 D). Re-measured.
 // 2026-11-26: 86.2 -> 86.7, the same with every 2026-11-26 Overall change off (earlier rotation / TAL work). Re-measured.
 // 2026-11-28 (DT_RAPM, D-TAL pulled toward multi-season D-RAPM; RAPM is ~35% narrower than the old D-TAL): 86.7 -> 88.64. Re-measured.
-check(Math.abs(eliteProjection.defense - 88.64) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
+// 2026-12-03 (PO_TAL 1 + DT_RAPM_ALLD: elite individual defenders keep their D-TAL against RAPM): 88.64 -> 87.19. Re-measured.
+check(Math.abs(eliteProjection.defense - 87.19) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
 
 console.log('Defensive huntability tests complete.');
