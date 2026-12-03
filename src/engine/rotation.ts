@@ -1248,6 +1248,7 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
  * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
  * a rotation the player set by hand is left alone. */
 export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
+const ROT_SLOTCUT = (envVar('ROT_SLOTCUT') ?? '0') === '1';
 const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3 FGA 10 -> 0 in 10 drafts; judges unchanged
 // The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
 const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7];
@@ -1319,6 +1320,26 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
     const w = open.reduce((a, p) => a + target.get(p.id)!, 0);
     if (w <= 0) break;
     for (const p of open) target.set(p.id, target.get(p.id)! + (excess * target.get(p.id)!) / w);
+  }
+  // 2026-12-03 (`ROT_SLOTCUT`, measurement; the user: Hakeem 97 at 24 minutes beside Gasol and Ostertag, all C-only): when
+  // the players who only play one slot want more than its 48 minutes, the slot is cut from the lowest-ranked up instead
+  // of proportionally; what they lose goes to the others by share.
+  if (ROT_SLOTCUT) for (let it = 0; it < 3; it++) {
+    let moved = 0;
+    for (const slot of STARTER_SLOTS) {
+      const only = ranked.filter((p) => { const sl = new Set(out.filter((r) => r.player.id === p.id).map((r) => r.slot)); return sl.size === 1 && sl.has(slot); });
+      let over = only.reduce((a, p) => a + target.get(p.id)!, 0) - 48;
+      for (const p of [...only].reverse()) {
+        if (over <= 0.01) break;
+        const keep = p === only[0] ? target.get(p.id)! : Math.max(MIN_STINT, target.get(p.id)! - over);
+        const cut = target.get(p.id)! - keep; if (cut <= 0) continue;
+        target.set(p.id, keep); over -= cut; moved += cut;
+        const open = ranked.filter((q) => !only.includes(q) && target.get(q.id)! < cap.get(q.id)! - 0.01);
+        const w = open.reduce((a, q) => a + target.get(q.id)!, 0);
+        if (w > 0) for (const q of open) target.set(q.id, Math.min(cap.get(q.id)!, target.get(q.id)! + (cut * target.get(q.id)!) / w));
+      }
+    }
+    if (moved < 0.01) break;
   }
   for (let it = 0; it < 25; it++) {
     for (const p of live) { const mine = out.filter((r) => r.player.id === p.id && r.minutes > 0); const tot = mine.reduce((a, r) => a + r.minutes, 0); const t = target.get(p.id) ?? 0; if (tot > 0) for (const r of mine) r.minutes *= t / tot; }
