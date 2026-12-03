@@ -1,4 +1,3 @@
-import { envVar } from './env';
 import type { PlayerSpan, Position } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
 import { players } from '../data/players';
@@ -23,13 +22,6 @@ const SMALL_BALL_MAX_HEIGHT_IN = 80;
 const SMALL_BALL_MAX_RPG = 9;
 const SMALL_BALL_MAX_BPG = 0.9;
 
-/**
- * 2026-12-03 (`FP_ROLE`, measurement; the user: LeBron 2011-13 reading D 75 under Bird's 69 only because he is PF-tagged):
- * a PF whose defensive role is a perimeter one (Wing Stopper, Point of Attack, Chaser) is a wing up to `FP_ROLE_MAX_HEIGHT_IN`.
- */
-const FP_ROLE = (envVar('FP_ROLE') ?? '0') === '1';
-const FP_ROLE_MAX_HEIGHT_IN = 82;
-const PERIMETER_ROLES = new Set(['Wing Stopper', 'Point of Attack', 'Chaser']);
 
 let namesWithSfSpan: Set<string> | null = null;
 function hasSfSpan(playerName: string): boolean {
@@ -48,7 +40,7 @@ export function functionalPosition(span: PlayerSpan): Position {
   const height = getHeightInches(span.playerName);
   const smallBall =
     height !== undefined &&
-    height <= (FP_ROLE && PERIMETER_ROLES.has(span.defensiveRole) ? FP_ROLE_MAX_HEIGHT_IN : SMALL_BALL_MAX_HEIGHT_IN) &&
+    height <= SMALL_BALL_MAX_HEIGHT_IN &&
     span.box.rpg < SMALL_BALL_MAX_RPG &&
     span.box.bpg < SMALL_BALL_MAX_BPG &&
     (span.secondaryPositions.includes('SF') || hasSfSpan(span.playerName));

@@ -1,4 +1,3 @@
-import { envVar } from './env';
 import type { PlayerSpan, Position } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
 import { franchiseByName } from '../data/franchises';
@@ -95,12 +94,8 @@ function starterFloorCost(starters: Partial<Record<Position, PlayerSpan>>): numb
     return p ? sum + FLOORS.perTal * Math.max(0, FLOORS.starterTal - effectiveTalent(p)) : sum;
   }, 0);
 }
-const AI_REAL_ROT = (envVar('AI_REAL_ROT') ?? '0') === '1';
 function structuredTeamValue(roster: PlayerSpan[]): number {
-  // 2026-12-03 (`AI_REAL_ROT`, measurement; the user: Caldwell Jones 20 minutes, Gobert 0 behind Hakeem): a full roster is
-  // read on the game's own rotation, so the plan sees who really plays.
-  const real = AI_REAL_ROT && roster.length >= ROSTER_SIZE;
-  const team = { id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: real ? autoAssignRotation(roster) : structuredRotation(roster) };
+  const team = { id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: structuredRotation(roster) };
   const scored = scoreTeam(team);
   if (roster.length < ROSTER_SIZE) return scored.overallExact;
   // The breakdown's own spacing (one team score a roster, not two).
