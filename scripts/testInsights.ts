@@ -107,8 +107,9 @@ check(!weakLinkInsight?.message.includes('DeAndre Jordan'), 'an athletic rim-pro
 // Brunson and Barros stay the named targets. Re-measured directly (57). Same day, 57 -> 68 once the stars stay
 // within their 40-minute durability: Larry Smith takes the extra PF minutes and is named again. Re-measured (68).
 // 2026-12-03: 68 -> 70 with ROT_ALL / ROT_SLOTCUT (rank minutes: left-out players join, one-slot crowds cut from the bottom);
-// same named targets. Re-measured directly (70).
-check(weakLinkInsight?.message.includes('70 targetable minutes'), 'weak-link description reports the real 70-minute cost');
+// same named targets. Re-measured directly (70). Same day, 70 -> 68 with ROT_FLEX (players also listed at their other real
+// slots). Re-measured directly (68).
+check(weakLinkInsight?.message.includes('68 targetable minutes'), 'weak-link description reports the real 68-minute cost');
 
 const guardWingStopper = team('guard-wing-stopper-poa', [
   pick('Ron Harper', '1988-90'),
@@ -212,9 +213,10 @@ check(
 );
 // 2026-12-03 (ROT_SLOTCUT: a one-slot crowd is cut from the lowest-ranked up): Hakeem plays his 38 minutes (was 32) and
 // Nick Collison falls 16 -> 10, under the 12-minute meaningful line — seven meaningful players, so the dead ninth slot now
-// reads as hurting the rotation. Re-measured directly; the checks pin the new reading.
-check(!detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'a dead ninth slot behind only seven meaningful players is not called acceptable');
-check(detector('DEAD_SLOT_HURTS_ROTATION', movementCoverage).active, 'a dead ninth slot behind seven meaningful players fires the harmful detector');
+// reads as hurting the rotation. Same day, with ROT_FLEX Collison plays 19 (his PF minutes too): eight meaningful players
+// again and the dead ninth slot is acceptable. Re-measured directly.
+check(detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'cheap dead ninth slot is acceptable behind eight meaningful players');
+check(!detector('DEAD_SLOT_HURTS_ROTATION', movementCoverage).active, 'acceptable dead ninth slot does not also fire the harmful detector');
 
 const viableTwoBigTeam = team('team-model-two-big', [
   pick('Stephen Curry', '2014-16'),
