@@ -76,14 +76,6 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
         <p>The deck of Draw Five: shuffle, deal and flip.</p>
       </div>
       <div className="set-r">
-        <b>Look</b>
-        <div className="set-opts" role="radiogroup" aria-label="Look">
-          {opt('look', 'night', 'Night')}
-          {opt('look', 'print', 'Print · beta')}
-        </div>
-        <p>Print is the new Primeball style, on the menu, the end of the season and the poster for now.</p>
-      </div>
-      <div className="set-r">
         <b>Share anonymous game data</b>
         <div className="set-opts" role="radiogroup" aria-label="Share anonymous game data">
           {opt('shareData', 'on', 'On')}
