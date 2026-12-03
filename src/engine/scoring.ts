@@ -1138,7 +1138,7 @@ export function motionOffense(five: PlayerSpan[]): { points: number; met: number
  * shooters to kick it out to, the other big out of his way. Up to `INSIDE.w` raw points, only with the
  * anchor and at least `INSIDE.min` of the other conditions (`OFF_INSIDE_W`, 0 = off).
  */
-const INSIDE = { w: 0, min: 2, shooters: 3 };
+const INSIDE = { w: Number(envVar('OFF_INSIDE_W') ?? '0'), min: 2, shooters: 3 };
 export function insideOutOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (INSIDE.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const use = (p: PlayerSpan) => dataUsageDemand(p) ?? 0.3;

@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { computeSpacing } from './spacing';
 import { computeOffensiveTalent } from './talent';
@@ -357,10 +358,14 @@ function screenerGravity(player: PlayerSpan, slot: Position): number {
   const popTagged = player.offensiveArchetype === 'Stretch Big' || player.offensiveArchetype === 'Versatile Big' || isPlusShooter(player);
   const pop = teamSpacingValue(player) * (popTagged ? 1 : UNTAGGED_POP_SHARE);
   const shortRoll = (playmakingScoreForPlayer(player) ?? 0) * SHORT_ROLL_SHARE;
-  return Math.max(roll, pop, shortRoll) * (slot === 'PF' || slot === 'C' ? 1 : NON_BIG_SCREENER_SHARE);
+  // 2026-12-03 (`POST_HUB`, measurement; the user's pairs: Duncan beside Robinson reads worse than beside Webber): a big
+  // the offense runs through on the block (post skill) is the action's hub too — the Twin Towers' high-low, Duncan's post.
+  const post = POST_HUB ? (skill(player, 'post') ?? 0) * POST_HUB : 0;
+  return Math.max(roll, pop, shortRoll, post) * (slot === 'PF' || slot === 'C' ? 1 : NON_BIG_SCREENER_SHARE);
 }
 
 const PNR_BEST_LEAD = 0.1;
+const POST_HUB = Number(envVar('POST_HUB') ?? '0');
 
 export function mismatchStructureScore(
   starters: PlayerSpan[],
