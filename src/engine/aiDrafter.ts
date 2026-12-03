@@ -2279,6 +2279,7 @@ function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm:
 /** See `veteranEarly` in the candidate value. */
 const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
+const AI_GLUE_EXEMPT = Number(envVar('AI_GLUE_EXEMPT') ?? '0');
 const AI_MIN_TAL_ALL = Number(envVar('AI_MIN_TAL_ALL') ?? '55'); // TAL<50 at 10+ min 16 -> 0, zero-minute 22 -> 2, AI OVR +0.34 (10 drafts)
 const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '1') === '1'; // AI OVR 83.13 -> 82.96, the struck names 42 -> 0 in 10 drafts
 const AI_EXCLUDED_NAMES: ReadonlySet<string> = new Set(
@@ -2299,7 +2300,10 @@ export function pickForAi(
   // now plays (rank minutes); no one under `AI_MIN_TAL_ALL` TAL while a cap-legal player above it is left.
   if (AI_MIN_TAL_ALL > 0) {
     const cl = ruleset?.capLimit ?? CAP_LIMIT;
-    const kept = available.filter((p) => effectiveTalent(p) >= AI_MIN_TAL_ALL);
+    // `AI_GLUE_EXEMPT` (the user: Yonkers' third centre at 9 minutes — "AI mogło wybrać salary glue a resztę FGA poświęcić
+    // na lepszego"): the ninth may still be true glue (FGA up to it), so the cap can go to the rotation instead.
+    // Exempt at every pick, so the plan can reserve the ninth slot for glue; the plan takes its best first, the glue last.
+    const kept = available.filter((p) => effectiveTalent(p) >= AI_MIN_TAL_ALL || p.fga <= AI_GLUE_EXEMPT);
     if (kept.some((p) => isPickCapLegal(currentFgas, p.fga, cl))) available = kept;
   }
   if (AI_EXCLUDE_ON) {
