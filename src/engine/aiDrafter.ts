@@ -2278,6 +2278,10 @@ function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm:
 /** See `veteranEarly` in the candidate value. */
 const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
+const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '0') === '1';
+const AI_EXCLUDED_NAMES: ReadonlySet<string> = new Set(
+  ['Bob Gross', 'Bobby Jones', 'Cedric Maxwell', 'Tree Rollins', 'Micheal Williams', 'Oliver Miller'].map(normalizePlayerName),
+);
 export function pickForAi(
   roster: PlayerSpan[],
   currentFgas: number[],
@@ -2287,6 +2291,12 @@ export function pickForAi(
   rng: () => number = Math.random,
   ruleset?: AiDraftRuleset,
 ): PlayerSpan {
+  // 2026-12-03 (the user: "ławka ma być średnia, ale grywalna i z graczami których znamy"): players the user struck
+  // from the AI's board as unknown to anyone playing today. The human can still take them.
+  if (AI_EXCLUDE_ON) {
+    const kept = available.filter((p) => !AI_EXCLUDED_NAMES.has(normalizePlayerName(p.playerName)));
+    if (kept.length > 0) available = kept;
+  }
   // 2026-11-05, the audit: the structured roster (structuredRoster.ts) is a nine-man shape. A
   // draft of another size (Mini Draft's five) picks as before, with the classic team score.
   if ((ruleset?.rosterSize ?? ROSTER_SIZE) !== ROSTER_SIZE && (structureHoles || classicTeamScorer)) {
