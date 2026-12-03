@@ -703,10 +703,7 @@ export function cheapestGlueWindows(roster: PlayerSpan[]): PlayerSpan[] {
  * Shots a role still to fill needs at least (2026-11-05: with the 55-TAL rotation floor the cheapest
  * real backup costs 4-5 FGA; a team left with 2.5 could only add glue and left C or PG uncovered).
  */
-// 2026-12-03 (`AI_BACKUP_FGA`, measurement; the user: Bob Gross at 34 minutes for the champion — Isiah's 16.8 caps as a
-// third guard left ~10 for the only wing backup): the shots a backup still to come needs. 4.5 bought anyone; a real
-// rotation wing (Amen Thompson, Christie, Gerald Wallace) costs 8-10.
-const ROLE_MIN_FGA = { starter: 6, backup: Number(envVar('AI_BACKUP_FGA') ?? '4.5'), glue: 1 };
+const ROLE_MIN_FGA = { starter: 6, backup: 4.5, glue: 1 };
 export function canStillComplete(roster: PlayerSpan[], rosterSize: number, capLeft = Infinity): boolean {
   const s = readStructure(roster);
   const left = rosterSize - roster.length;

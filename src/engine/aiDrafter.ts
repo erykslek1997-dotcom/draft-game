@@ -1992,7 +1992,7 @@ export const AI_PLAN = {
   // The structured test plans from the first pick (the user: two centres in the first two rounds,
   // Embiid left as a 19.9-FGA glue).
   fromRoster: STRUCTURED_AI ? 0 : 2,
-  alternatives: Number(envVar('AI_PLAN_ALT') ?? (STRUCTURED_AI ? '8' : '14')),
+  alternatives: STRUCTURED_AI ? 8 : 14,
   cheapFga: 7,
   talentAlternatives: Number(envVar('AI_PLAN_TAL') ?? '12'), // 2026-12-03: AI OVR 82.75 -> 83.12 (Gross 69 over Amen Thompson 77: the swap pool never tried him)
   /** The structured test (STRUCT=1, structuredRoster.ts) also tries the best players on few shots. */
@@ -2006,11 +2006,11 @@ export const AI_PLAN = {
   structuralPerPair: 2,
   structuralPerSlot: 1,
   cheapAlternatives: STRUCTURED_AI ? 4 : 6,
-  passes: Number(envVar('AI_PLAN_PASSES') ?? '2'),
-  warmPasses: Number(envVar('AI_PLAN_WARM') ?? '1'),
-  crowdCost: Number(envVar('AI_CROWD') ?? '1.5'), // 2026-12-03 (`AI_CROWD`, measurement: Camby 8 FGA at 0 minutes as a third C)
+  passes: 2,
+  warmPasses: 1,
+  crowdCost: 1.5,
   benchCost: 1,
-  benchFloor: Number(envVar('AI_BENCH_FLOOR') ?? '68'), // 2026-12-03 (`AI_BENCH_FLOOR`, measurement; Bob Gross 69 over Amen Thompson 77 on a spacing point)
+  benchFloor: 68,
   benchMinO: 55,
   benchOCost: 0,
   share: ['AI_PLAN_SHARE', 'JOINT'].some((k) => (envVar(k) ?? '0') === '1'),
@@ -2279,7 +2279,6 @@ function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm:
 /** See `veteranEarly` in the candidate value. */
 const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
-const AI_GLUE_EXEMPT = Number(envVar('AI_GLUE_EXEMPT') ?? '0');
 const AI_MIN_TAL_ALL = Number(envVar('AI_MIN_TAL_ALL') ?? '55'); // TAL<50 at 10+ min 16 -> 0, zero-minute 22 -> 2, AI OVR +0.34 (10 drafts)
 const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '1') === '1'; // AI OVR 83.13 -> 82.96, the struck names 42 -> 0 in 10 drafts
 const AI_EXCLUDED_NAMES: ReadonlySet<string> = new Set(
@@ -2300,10 +2299,7 @@ export function pickForAi(
   // now plays (rank minutes); no one under `AI_MIN_TAL_ALL` TAL while a cap-legal player above it is left.
   if (AI_MIN_TAL_ALL > 0) {
     const cl = ruleset?.capLimit ?? CAP_LIMIT;
-    // `AI_GLUE_EXEMPT` (the user: Yonkers' third centre at 9 minutes — "AI mogło wybrać salary glue a resztę FGA poświęcić
-    // na lepszego"): the ninth may still be true glue (FGA up to it), so the cap can go to the rotation instead.
-    // Exempt at every pick, so the plan can reserve the ninth slot for glue; the plan takes its best first, the glue last.
-    const kept = available.filter((p) => effectiveTalent(p) >= AI_MIN_TAL_ALL || p.fga <= AI_GLUE_EXEMPT);
+    const kept = available.filter((p) => effectiveTalent(p) >= AI_MIN_TAL_ALL);
     if (kept.some((p) => isPickCapLegal(currentFgas, p.fga, cl))) available = kept;
   }
   if (AI_EXCLUDE_ON) {

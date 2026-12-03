@@ -1248,6 +1248,7 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
  * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
  * a rotation the player set by hand is left alone. */
 export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
+const ROT_CONSOL = (envVar('ROT_CONSOL') ?? '1') === '1'; // series 0.5821 -> 0.5823; split reserves 20 -> 17 in 160 teams
 const ROT_FLEX = Number(envVar('ROT_FLEX') ?? '1'); // series 0.5757 -> 0.5821; TAL 75+ reserves under 12 min 78 -> 26 (10 drafts)
 const ROT_SLOTCUT = (envVar('ROT_SLOTCUT') ?? '1') === '1'; // top-3 players under 30 minutes 78 -> 4 in 10 drafts; series 0.5770 -> 0.5757
 const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3 FGA 10 -> 0 in 10 drafts; judges unchanged
@@ -1303,6 +1304,25 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
         const to = (slots[slot] ?? []).filter((x) => x !== a && x.minutes > 0 && whole(x.playerId) < dur(x.playerId)).sort((x, y) => (dur(y.playerId) - whole(y.playerId)) - (dur(x.playerId) - whole(x.playerId)))[0];
         if (!to) break;
         a.minutes -= 1; to.minutes += 1;
+      }
+    }
+  }
+  // 2026-12-03 (`ROT_CONSOL`; the user: Battier 9 at SF + 9 at PF beside Horry 8 + 7 — "po co rozdzielać"): two players who
+  // share the same two slots swap minutes so each keeps the one nearer his own position; slot and player totals hold.
+  if (ROT_CONSOL) {
+    const mins = (id: string, sl: Position) => (slots[sl] ?? []).find((x) => x.playerId === id)?.minutes ?? 0;
+    const add = (id: string, sl: Position, d: number) => { const row = (slots[sl] ?? []).find((x) => x.playerId === id); if (row) row.minutes += d; };
+    const home = (id: string, sl: Position) => { const p = roster.find((x) => x.id === id); return p ? positionFitMultiplier(p, sl) + (p.primaryPosition === sl ? 1 : 0) : 0; };
+    for (let pass = 0; pass < 3; pass++) for (const s1 of STARTER_SLOTS) for (const s2 of STARTER_SLOTS) {
+      if (s1 === s2) continue;
+      const ids = [...new Set((slots[s1] ?? []).map((x) => x.playerId))].filter((id) => mins(id, s1) > 0 && mins(id, s2) > 0);
+      for (const a of ids) for (const b of ids) {
+        if (a === b || mins(a, s2) <= 0 || mins(b, s1) <= 0) continue;
+        // a goes to s1, b to s2 — only when that is each one's better home.
+        const gain = home(a, s1) - home(a, s2) + home(b, s2) - home(b, s1);
+        if (gain < 0 || (gain === 0 && mins(a, s1) < mins(a, s2))) continue;
+        const x = Math.min(mins(a, s2), mins(b, s1));
+        add(a, s1, x); add(a, s2, -x); add(b, s2, x); add(b, s1, -x);
       }
     }
   }
