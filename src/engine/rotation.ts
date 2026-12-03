@@ -1274,6 +1274,19 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
     const kept = (rotation.slots[slot] ?? []).filter((a) => !mine.some((r) => r.player.id === a.playerId));
     slots[slot] = [...mine.map((r, i) => ({ ...((rotation.slots[slot] ?? []).find((a) => a.playerId === r.player.id) ?? { playerId: r.player.id }), minutes: floors[i] })), ...kept];
   }
+  // 2026-12-03 (testRotationInvariants: Dwight Howard 41 of 40): the whole-minute rounding can lift a player at his
+  // durability one past it; that minute goes to a teammate at the same slot with room.
+  const whole = (id: string) => STARTER_SLOTS.reduce((a, sl) => a + (slots[sl] ?? []).filter((x) => x.playerId === id).reduce((b, x) => b + x.minutes, 0), 0);
+  const dur = (id: string) => { const p = roster.find((x) => x.id === id); return p ? maxSustainableMinutes(p, MAX_MINUTES_PER_PLAYER) : Infinity; };
+  for (const slot of STARTER_SLOTS) {
+    for (const a of slots[slot] ?? []) {
+      while (a.minutes > 0 && whole(a.playerId) > dur(a.playerId)) {
+        const to = (slots[slot] ?? []).filter((x) => x !== a && x.minutes > 0 && whole(x.playerId) < dur(x.playerId)).sort((x, y) => (dur(y.playerId) - whole(y.playerId)) - (dur(x.playerId) - whole(x.playerId)))[0];
+        if (!to) break;
+        a.minutes -= 1; to.minutes += 1;
+      }
+    }
+  }
   return { ...rotation, slots };
 }
 function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
