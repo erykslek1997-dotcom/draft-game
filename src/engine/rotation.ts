@@ -1248,7 +1248,7 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
  * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
  * a rotation the player set by hand is left alone. */
 export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
-const ROT_FLEX = (envVar('ROT_FLEX') ?? '0') === '1';
+const ROT_FLEX = Number(envVar('ROT_FLEX') ?? '0');
 const ROT_SLOTCUT = (envVar('ROT_SLOTCUT') ?? '1') === '1'; // top-3 players under 30 minutes 78 -> 4 in 10 drafts; series 0.5770 -> 0.5757
 const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3 FGA 10 -> 0 in 10 drafts; judges unchanged
 // The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
@@ -1266,8 +1266,10 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
   }
   // 2026-12-03 (`ROT_FLEX`, measurement; the user: Parker 81 at 11 minutes while Christie 69 plays 17): every player is also
   // listed at the other slots he really plays (`isRealPositionFit`), so the rank profile can move minutes to him there.
+  // `ROT_FLEX` 2: only the reserves (past the five best) — a star listed at several slots loses the one-slot protection.
+  const flexTop = ROT_FLEX === 2 ? new Set([...roster].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, 5).map((p) => p.id)) : new Set<string>();
   if (ROT_FLEX) for (const p of roster) {
-    if (!listed.some((r) => r.player.id === p.id)) continue;
+    if (!listed.some((r) => r.player.id === p.id) || flexTop.has(p.id)) continue;
     for (const slot of STARTER_SLOTS) if (!listed.some((r) => r.player.id === p.id && r.slot === slot) && isRealPositionFit(p, slot)) listed.push({ slot, player: p, minutes: 1 });
   }
   const rows = byRank(listed);
