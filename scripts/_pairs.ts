@@ -41,6 +41,8 @@ export const MARGINS: Record<string, { min?: number; max?: number }> = {
   // 2026-12-03 (the user: "Duncan KG remis ok" — his 2001-03 mid-range, 40%, reads a non-spacer beside Robinson): a tie band.
   'Tim Duncan>Kevin Garnett': { min: -2, max: 4 },
   'Magic Johnson>John Stockton': { min: -1 },
+  // 2026-12-03 (the user: "West i Oscar nawet ok"): Oscar may edge him beside the role players.
+  'Jerry West>Oscar Robertson': { min: -3 },
 };
 if (import.meta.url === `file://${process.argv[1]}`) {
   const has = (n: string, s: string) => draftPool.find((p) => p.playerName === n && p.spanLabel === s);

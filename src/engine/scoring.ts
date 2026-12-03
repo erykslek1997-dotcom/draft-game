@@ -1178,6 +1178,7 @@ function twoPostOffense(five: PlayerSpan[]): number {
   const n = new Set(five.filter((p) => (p.primaryPosition === 'PF' || p.primaryPosition === 'C') && (dataUsageDemand(p) ?? 0.3) >= TWO_POST_USE && !(TWO_POST_SPC && computeSpacing(p) >= TWO_POST_SPC) && !(TWO_POST_HANDLE && (skill(p, 'handling') ?? 0) >= TWO_POST_HANDLE)).map((p) => p.id)).size;
   return n >= 2 ? -TWO_POST : 0;
 }
+const HELIO_SELF = envVar('HELIO_SELF') === '1';
 export function helioOffense(five: PlayerSpan[]): { points: number; met: number } {
   if (HELIO.w === 0 || five.length < 5) return { points: 0, met: 0 };
   const use = (p: PlayerSpan) => dataUsageDemand(p) ?? 0.3;
@@ -1187,7 +1188,10 @@ export function helioOffense(five: PlayerSpan[]): { points: number; met: number 
   const share = Math.max(0, shooters - (HELIO.shooters - 2)) / 2;
   // 2026-11-25 (`OFF_HELIO_NEG`, 0 = off; the user: LeBron + Marion + Russell + Alvin Robertson): the other side —
   // a heliocentric engine with at most one shooter around him (real ORtg 0.55 under the engine's read, 73 teams).
-  if (HELIO_NEG && shooters <= 1) return { points: -HELIO_NEG * (2 - shooters) / 2, met: shooters };
+  // 2026-12-03 (`HELIO_SELF`; the user: Curry beside Klay, Bridges, Draymond and Gobert read no better than Stockton): an
+  // engine who is himself an elite shooter spaces the floor for his own drives — the cost fades with his own spacing.
+  const selfSpace = HELIO_SELF ? Math.max(0, Math.min(1, (teamSpacingValue(engines[0]) - 50) / 40)) : 0;
+  if (HELIO_NEG && shooters <= 1) return { points: (-HELIO_NEG * (2 - shooters) / 2) * (1 - selfSpace), met: shooters };
   return { points: HELIO.w * Math.min(1, share), met: shooters };
 }
 
