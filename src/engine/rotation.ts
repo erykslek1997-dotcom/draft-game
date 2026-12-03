@@ -1248,7 +1248,7 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
  * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
  * a rotation the player set by hand is left alone. */
 export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
-const ROT_ALL = Number(envVar('ROT_ALL') ?? '0');
+const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3 FGA 10 -> 0 in 10 drafts; judges unchanged
 // The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
 const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7];
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
