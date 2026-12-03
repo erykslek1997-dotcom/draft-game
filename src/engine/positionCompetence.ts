@@ -67,12 +67,16 @@ export const PARTIAL_SCORE = 0.47;
 /** 2026-10-02, the user (the AI started 5'11" Jim Les at SG): nobody under 6'2" plays SG unless it
  * is his own primary position. */
 const MIN_SG_HEIGHT_INCHES = 74;
+const SG_SMALL = (process.env.SG_SMALL ?? '0') === '1';
+const SG_SMALL_MIN = 72;
 
 export function positionCompetenceScore(span: PlayerSpan, slot: Position): number {
   if (slot === span.primaryPosition) return NATURAL_SCORE;
   if (slot === 'SG') {
     const height = getHeightInches(span.playerName);
-    if (height !== undefined && height < MIN_SG_HEIGHT_INCHES) return 0;
+    // 2026-12-03 (`SG_SMALL`, measurement; the user: Bob Gross at 34 minutes beside Chris Paul and Isiah Thomas): a 6'0"-6'1"
+    // guard plays the two partly — the two-point-guard backcourt — rather than not at all.
+    if (height !== undefined && height < MIN_SG_HEIGHT_INCHES) return SG_SMALL && height >= SG_SMALL_MIN ? Math.min(PARTIAL_SCORE, rawCompetenceScore(span, slot) || PARTIAL_SCORE) : 0;
   }
   const name = normalizePlayerName(span.playerName);
   return Math.max(NAMED_SLOT_FLOORS[name]?.[slot] ?? 0, shootingPointAtTwo(span, slot), Math.min(rawCompetenceScore(span, slot), sizeCap(span, slot), crossCourtCap(span, slot), NAMED_SLOT_CAPS[name]?.[slot] ?? 1, nonShootingPointAtTwo(span, slot)));

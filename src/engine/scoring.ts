@@ -1109,8 +1109,12 @@ const OFF_WEAK = Number(envVar('OFF_WEAK') ?? '1');
 const OFFBALL_K = Number(envVar('OFFBALL_K') ?? '0');
 function offBallDiscounted(p: PlayerSpan, use: number): number {
   if (!OFFBALL_K) return use;
-  const ob = skill(p, 'offBall');
-  return ob === null ? use : use * (1 - OFFBALL_K * Math.max(0, Math.min(1, (ob - 50) / 50)));
+  const ob0 = skill(p, 'offBall');
+  if (ob0 === null) return use;
+  // An elite shooter who already moves off the ball (offBall 70+) bends the defense without it as far as his shooting
+  // reaches (the user: Curry's off-ball game "powinna 100"; the skill reads 80, a primary handler's share).
+  const ob = ob0 >= 70 ? Math.max(ob0, teamSpacingValue(p)) : ob0;
+  return use * (1 - OFFBALL_K * Math.max(0, Math.min(1, (ob - 50) / 50)));
 }
 const MOT_SOFT = Number(envVar('MOT_SOFT') ?? '0');
 const MOT_BALL = Number(envVar('MOT_BALL') ?? '16');
