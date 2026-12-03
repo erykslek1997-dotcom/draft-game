@@ -36,3 +36,23 @@
   :root .nt .m2-hero-word { font-size: 72px; }
   :root .nt .m2-chips .m2-d span { font-size: 11.5px; }
 }
+
+/* 2026-12-03 (Eryk: "z telefonu trzeba zjechać, żeby zobaczyć tryby"): on a phone the Today card
+   is compact (no rule line, no tags) and the mode rows tighter, so all four modes fit on the screen */
+@media (max-width: 600px) {
+  :root .nt .m2-cols { margin-top: 12px; }
+  :root .nt .m2-hero { min-height: 0; height: 168px; padding: 12px 14px; }
+  :root .nt .m2-hero .m2-hero-t { font-size: 28px; max-width: 58%; }
+  :root .nt .m2-hero p, :root .nt .m2-hero-tags { display: none; }
+  :root .nt .m2-hero-c b { font-size: 34px; }
+  :root .nt .m2-hero-c em { margin-top: 4px; }
+  :root .nt .m2-hero .m2-hero-go { left: 14px; bottom: 12px; padding: 8px 16px; font-size: 15px; }
+  :root .nt .m2-hero-ph { width: 38%; height: 110px; }
+  :root .nt .m2-hero-word { font-size: 60px; }
+  :root .nt .m2-chips { margin-top: 8px; }
+  :root .nt .m2-chips .m2-d { padding: 6px 8px; }
+  :root .nt .m2-col-play .m2-play { margin-top: 14px; }
+  :root .nt .m2-modes .m2-row { padding: 10px 0; }
+  :root .nt .m2-modes li.m2-has-online .m2-row { padding-bottom: 30px; }
+  :root .nt .m2-subs { bottom: 10px; }
+}
