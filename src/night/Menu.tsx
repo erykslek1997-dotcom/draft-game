@@ -10,6 +10,7 @@ import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary
 import { Btn, Dialog } from './frame';
 import { NightSettings } from './Dialogs';
 import { AccountBar } from '../components/AccountBar';
+import { headshotUrl } from '../data/headshots';
 
 export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
 
@@ -46,6 +47,34 @@ function ModeMark({ id }: { id: MenuMode }) {
       </svg>
     </span>
   );
+}
+
+/** "09:41" to the next local midnight, when the dailies turn over. */
+function untilTomorrow(): string {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const min = Math.max(0, Math.floor((next.getTime() - now.getTime()) / 60000));
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+}
+
+/** The Today card's picture: the day's player on a "teammates of" day, else a big word for the rule. */
+function TodayArt({ day }: { day: DailyDraftDay }) {
+  const r = day.rule;
+  if (r.kind === 'mates') {
+    const src = headshotUrl(r.hub);
+    if (src)
+      return (
+        <span className="m2-hero-ph" aria-hidden>
+          <img src={src} alt="" />
+        </span>
+      );
+  }
+  const word = r.kind === 'team' ? r.code : r.kind === 'era' ? `’${String(r.decade).slice(2)}s` : r.kind === 'stars' ? `${r.max}★` : r.kind === 'open' ? 'Open' : null;
+  return word ? (
+    <span className="m2-hero-word" aria-hidden>
+      {word}
+    </span>
+  ) : null;
 }
 
 /** "Wednesday, Oct 22 · Night edition" under the masthead. */
@@ -141,6 +170,34 @@ export function NightMenu({
       </button>
     );
   };
+  const hero = (() => {
+    const day = draftDay('alltime');
+    const played = day.testing ? null : dailyDraftResult('alltime', today);
+    const saved = !played && !day.testing ? readDraftSaveSummary('daily') : null;
+    const inProgress = saved?.day === today ? saved : null;
+    const open = !played || DAILY_REPLAY_FOR_TESTING;
+    const title = day.title.endsWith('.') ? day.title : `${day.title}.`;
+    return (
+      <div className={`m2-hero${played ? ' done' : ''}`}>
+        <TodayArt day={day} />
+        <span className="m2-hero-k">Today · All-Time daily{day.testing ? ` · testing ${dailyDayLabel(day.day)}` : ''}</span>
+        <div className="m2-hero-c">
+          <b>{day.cap}</b>
+          <span>cap</span>
+          <em>new in {untilTomorrow()}</em>
+        </div>
+        <strong className="m2-hero-t">{title}</strong>
+        <p>{day.ruleLine}.</p>
+        <div className="m2-hero-tags">
+          <span>9 rounds</span>
+          <span>1 try</span>
+        </div>
+        <button type="button" className="m2-hero-go" onClick={() => open && onDailyDraft(day)} disabled={!open}>
+          {played ? `✓ ${ordinal(played.place)} of ${played.field}` : inProgress ? `Continue · ${inProgress.humanPicks}/${inProgress.rosterSize}` : 'Play →'}
+        </button>
+      </div>
+    );
+  })();
   const dailiesDone =
     (drawFive && !DAILY_REPLAY_FOR_TESTING ? 1 : 0) + (['mini', 'alltime', 'bomb'] as DailyDraftMode[]).filter((m) => !draftDay(m).testing && dailyDraftResult(m, today)).length;
   return (
@@ -185,6 +242,58 @@ export function NightMenu({
                 </button>
               </div>
             )}
+            {/* 2026-12-03 (menu mockup): Today first, a hero card for the All-Time daily and the other
+                three as chips; the modes beside it on a desktop, under it on a phone */}
+            <div className="m2-cols">
+              <div className="m2-col-today">
+            {/* 2026-11-13 (menu A + the strip from B): the dailies as a strip of four, a status line over each. */}
+            <span className="m2-tl">Today · {dailiesDone} of 4 played</span>
+            {hero}
+            <div className="m2-today m2-strip m2-chips">
+              <button type="button" className={`m2-d${drawFive && !DAILY_REPLAY_FOR_TESTING ? ' done' : ''}`} onClick={onDailyDrawFive}>
+                <b>Draw Five</b>
+                <span>{drawFive?.game ? `✓ ${drawFive.game.you > drawFive.game.them ? 'beat' : 'lost to'} the ${drawFive.game.opponent}` : drawFive ? '✓ played' : `vs ${meta.opponent.short}`}</span>
+              </button>
+              {draftCell('mini', 'Mini')}
+              {draftCell('bomb', 'Bomb')}
+            </div>
+            {yesterday.length > 0 && (
+              <p className="m2-note">
+                Yesterday’s {yesterday.length > 1 ? 'Jokers' : 'Joker'}:{' '}
+                {yesterday.map((j, i) => (
+                  <span key={j.slot}>
+                    {i > 0 && ' · '}
+                    <b>{j.name}</b>, {j.legend ? 'a legend' : 'a scrub'}
+                  </span>
+                ))}
+              </p>
+            )}
+            {DAILY_REPLAY_FOR_TESTING && (
+              <p className="m2-note">
+                Testing · reroll the day:{' '}
+                {(['mini', 'alltime', 'bomb'] as const).map((m, i) => (
+                  <span key={m}>
+                    {i > 0 && ' · '}
+                    <button type="button" className="lk-inline" onClick={() => onReroll(m, 1 + Math.floor(Math.random() * 365))}>
+                      {m === 'mini' ? 'Mini' : m === 'alltime' ? 'All-Time' : 'Bomb'}
+                    </button>
+                    {dailyOffset[m] !== 0 && (
+                      <>
+                        {' '}
+                        (
+                        <button type="button" className="lk-inline" onClick={() => onReroll(m, 0)}>
+                          today
+                        </button>
+                        )
+                      </>
+                    )}
+                  </span>
+                ))}
+              </p>
+            )}
+            <AccountBar menu onSynced={() => setSynced((n) => n + 1)} />
+              </div>
+              <div className="m2-col-play">
             {/* 2026-11-13 (the UI audit): four modes, each with its online version beside it. */}
             <span className="m2-tl m2-play">Play</span>
             <ol className="m2-modes">
@@ -226,52 +335,8 @@ export function NightMenu({
                 );
               })}
             </ol>
-            {/* 2026-11-13 (menu A + the strip from B): the dailies as a strip of four, a status line over each. */}
-            <span className="m2-tl">Today’s dailies · {dailiesDone} of 4</span>
-            <div className="m2-today m2-strip">
-              <button type="button" className={`m2-d${drawFive && !DAILY_REPLAY_FOR_TESTING ? ' done' : ''}`} onClick={onDailyDrawFive}>
-                <b>Draw Five</b>
-                <span>{drawFive?.game ? `✓ ${drawFive.game.you > drawFive.game.them ? 'beat' : 'lost to'} the ${drawFive.game.opponent}` : drawFive ? '✓ played' : `vs ${meta.opponent.short}`}</span>
-              </button>
-              {draftCell('mini', 'Mini')}
-              {draftCell('alltime', 'All-Time')}
-              {draftCell('bomb', 'Bomb')}
+              </div>
             </div>
-            {yesterday.length > 0 && (
-              <p className="m2-note">
-                Yesterday’s {yesterday.length > 1 ? 'Jokers' : 'Joker'}:{' '}
-                {yesterday.map((j, i) => (
-                  <span key={j.slot}>
-                    {i > 0 && ' · '}
-                    <b>{j.name}</b>, {j.legend ? 'a legend' : 'a scrub'}
-                  </span>
-                ))}
-              </p>
-            )}
-            {DAILY_REPLAY_FOR_TESTING && (
-              <p className="m2-note">
-                Testing · reroll the day:{' '}
-                {(['mini', 'alltime', 'bomb'] as const).map((m, i) => (
-                  <span key={m}>
-                    {i > 0 && ' · '}
-                    <button type="button" className="lk-inline" onClick={() => onReroll(m, 1 + Math.floor(Math.random() * 365))}>
-                      {m === 'mini' ? 'Mini' : m === 'alltime' ? 'All-Time' : 'Bomb'}
-                    </button>
-                    {dailyOffset[m] !== 0 && (
-                      <>
-                        {' '}
-                        (
-                        <button type="button" className="lk-inline" onClick={() => onReroll(m, 0)}>
-                          today
-                        </button>
-                        )
-                      </>
-                    )}
-                  </span>
-                ))}
-              </p>
-            )}
-            <AccountBar menu onSynced={() => setSynced((n) => n + 1)} />
             {dataStatus}
             <div className="m2-foot">
               <button type="button" onClick={() => setDialog('howto')}>
