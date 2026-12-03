@@ -1364,6 +1364,7 @@ function onPositionNeutralDefense(position: string, value: number): number {
  * (poss / (poss + 30000)), at most ±`DT_RAPM_CAP`. RAPM is the one source that takes the teammates out. 0 = off.
  */
 const DT_RAPM = 1;
+const DT_RAPM_ALLD = Number(envVar('DT_RAPM_ALLD') ?? '0');
 const DT_RAPM_SCALE = 20;
 const DT_RAPM_CAP = 12;
 const DT_RAPM_REACH = 2;
@@ -1379,7 +1380,11 @@ function towardRapm(span: PlayerSpan, d: number): number {
   const r = real ?? (estD === undefined ? null : { d: estD, poss: DT_RAPM_EST * 20000 });
   if (!r) return d;
   const implied = Math.max(0, Math.min(100, 50 + DT_RAPM_SCALE * r.d));
-  const w = r.poss / (r.poss + 30000);
+  // 2026-12-03 (`DT_RAPM_ALLD`, measurement; the user: LeBron 2011-13, 1st-team All-Defense, pulled 86 → 75 by a +1 DRAPM):
+  // a defender the league voted onto All-Defense keeps that share of his box read against the RAPM pull (by his accolade
+  // rate), and only when the pull is downward.
+  const allD = DT_RAPM_ALLD && implied < d ? DT_RAPM_ALLD * Math.min(1, individualDefenseRate(span)) : 0;
+  const w = (r.poss / (r.poss + 30000)) * (1 - allD);
   return d + Math.max(-DT_RAPM_CAP, Math.min(DT_RAPM_CAP, DT_RAPM * w * (implied - d)));
 }
 const DT_MIN = 0.5;
