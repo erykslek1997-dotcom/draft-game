@@ -2007,7 +2007,7 @@ export const AI_PLAN = {
   cheapAlternatives: STRUCTURED_AI ? 4 : 6,
   passes: Number(envVar('AI_PLAN_PASSES') ?? '2'),
   warmPasses: Number(envVar('AI_PLAN_WARM') ?? '1'),
-  crowdCost: 1.5,
+  crowdCost: Number(envVar('AI_CROWD') ?? '1.5'), // 2026-12-03 (`AI_CROWD`, measurement: Camby 8 FGA at 0 minutes as a third C)
   benchCost: 1,
   benchFloor: Number(envVar('AI_BENCH_FLOOR') ?? '68'), // 2026-12-03 (`AI_BENCH_FLOOR`, measurement; Bob Gross 69 over Amen Thompson 77 on a spacing point)
   benchMinO: 55,
