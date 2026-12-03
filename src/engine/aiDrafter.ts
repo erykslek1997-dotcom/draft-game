@@ -2278,7 +2278,7 @@ function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm:
 /** See `veteranEarly` in the candidate value. */
 const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
-const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '0') === '1';
+const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '1') === '1'; // AI OVR 83.13 -> 82.96, the struck names 42 -> 0 in 10 drafts
 const AI_EXCLUDED_NAMES: ReadonlySet<string> = new Set(
   ['Bob Gross', 'Bobby Jones', 'Cedric Maxwell', 'Tree Rollins', 'Micheal Williams', 'Oliver Miller'].map(normalizePlayerName),
 );
