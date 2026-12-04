@@ -4,7 +4,7 @@ import { envVar } from './env';
 
 /** 2026-11-18 (the user: calibrate on 16 best rosters without the cap): `NO_CAP=1` lifts it (testing only). */
 // 2026-12-03 (`CAP`, measurement; the user: "115 cap?" for better benches).
-export const CAP_LIMIT = Number(envVar('CAP') ?? '120'); // 110 -> 120: bench 6-8th TAL 71.8 -> 75.5, weak 20+ min reserves 125 -> 53 (with AI_GLUE_FGA 6)
+export const CAP_LIMIT = Number(envVar('CAP') ?? '135'); // 2026-12-04: 120 -> 135 with the ten-man roster; // 110 -> 120: bench 6-8th TAL 71.8 -> 75.5, weak 20+ min reserves 125 -> 53 (with AI_GLUE_FGA 6)
 
 export const STARTER_SLOTS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
 /**
@@ -21,8 +21,12 @@ export const STARTER_SLOTS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
  * scoring, season and playoff regressions). Team Model v1 also models when the ninth slot may
  * legitimately sit outside a robust eight-man playoff rotation.
  */
-export const BENCH_SLOT_COUNT = 4;
-export const ROSTER_SIZE = STARTER_SLOTS.length + BENCH_SLOT_COUNT; // 9
+// 2026-12-04 (`BENCH`, measurement; the user: "10 osobowa rotacja, każda pozycja ma zmiennika").
+export const BENCH_SLOT_COUNT = Number(envVar('BENCH') ?? '5'); // ten-man roster: a backup for every position
+export const ROSTER_SIZE = STARTER_SLOTS.length + BENCH_SLOT_COUNT; // 10
+/** Backups the structured roster reads (each with a pair of slots); the bench's other spots are salary glue. */
+export const STRUCT_BACKUPS = Number(envVar('STRUCT_BACKUPS') ?? '5');
+export const GLUE_SLOTS = Math.max(0, BENCH_SLOT_COUNT - STRUCT_BACKUPS);
 /** Lives here (not draft.ts) so it's available without a circular import wherever the
  * shared cap-legality math needs to know how many teams are contending for the same pool. */
 export const TEAM_COUNT = 16;

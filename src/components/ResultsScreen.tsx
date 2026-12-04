@@ -1064,7 +1064,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const links = { onMenu: () => setExitOpen(true) };
   const aside = (
     <>
-      <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title} · final` : `Final · ${fieldSize} teams · 9 rounds`} />
+      <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title} · final` : `Final · ${fieldSize} teams · 10 rounds`} />
       <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Place" midK="Rating" aiK="Title" plain />
       <section>
         {/* Caps, not a pick count (mockup MC2): the nine are on the list below. */}
@@ -1296,7 +1296,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       <div className="headline">
         <span className="eb">{daily ? `Daily · ${daily.title}` : 'Final standings'}</span>
         <b>{teamLabel(hero.team)}</b>
-        <i>{seasonVerdictLine ?? `9 rounds · ${history.length} picks · season not played yet`}</i>
+        <i>{seasonVerdictLine ?? `10 rounds · ${history.length} picks · season not played yet`}</i>
       </div>
       <div className="verdict vmini">
         <div className="place">

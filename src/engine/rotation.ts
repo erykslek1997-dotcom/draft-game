@@ -1253,7 +1253,8 @@ const ROT_FLEX = Number(envVar('ROT_FLEX') ?? '1'); // series 0.5757 -> 0.5821; 
 const ROT_SLOTCUT = (envVar('ROT_SLOTCUT') ?? '1') === '1'; // top-3 players under 30 minutes 78 -> 4 in 10 drafts; series 0.5770 -> 0.5757
 const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3 FGA 10 -> 0 in 10 drafts; judges unchanged
 // The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
-const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7];
+// 2026-12-04: a tenth (`BENCH` 5) plays the real tenth man's share, ~12 (the profile is rescaled to 240).
+const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7, 12.0];
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;

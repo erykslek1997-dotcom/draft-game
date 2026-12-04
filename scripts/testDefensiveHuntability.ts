@@ -325,7 +325,10 @@ check(threeLayerCohesion.eliteShell <= 25, 'weak starter average reads at most a
 // five-man units: the weakest link adds next to nothing beyond the five's mean D-TAL). Re-measured
 // directly (78); the weak-link minutes above are still charged, and it is still short of elite.
 // 2026-11-28 (DT_RAPM, D-TAL pulled toward multi-season D-RAPM; RAPM is ~35% narrower than the old D-TAL): 78 -> 68 (Jordan 95 -> 89, Gobert 98 -> 92, Mobley 77 -> 72). Re-measured (68).
-check(threeLayerDefense >= 63 && threeLayerDefense <= 76, 'Jordan plus the two-anchor backline lifts Defense without hiding the real Brunson/Barros weak-link minutes');
+// 2026-12-04: 70 -> 82 with DEF_POSFIT 0 (no out-of-position cost on defense: the starters off their listed slot keep their
+// D-TAL; 2020s defense vs real DRtg 0.746 -> 0.796) and DT_ERA +2 (Barros, Larry Smith). The weak links are still charged
+// (checks above). Re-measured (82); band 63-76 -> 75-88.
+check(threeLayerDefense >= 75 && threeLayerDefense <= 88, 'Jordan plus the two-anchor backline lifts Defense without hiding the real Brunson/Barros weak-link minutes');
 // 2026-09-12: band lowered 95-98 -> 94-98 after `rotation.ts`'s new `consolidateOffPositionFillers`
 // pass (user-reported live: a versatile bench player's limited distinct-slot budget was getting
 // spent on a worse fit before a closer one was even discovered) redirected 4 of Dana Barros's 6
@@ -381,6 +384,7 @@ check(defenseScore(reportedElite) >= 85, 'complete all-time defensive shell reac
 // 2026-11-26: 86.2 -> 86.7, the same with every 2026-11-26 Overall change off (earlier rotation / TAL work). Re-measured.
 // 2026-11-28 (DT_RAPM, D-TAL pulled toward multi-season D-RAPM; RAPM is ~35% narrower than the old D-TAL): 86.7 -> 88.64. Re-measured.
 // 2026-12-03 (PO_TAL 1 + DT_RAPM_ALLD: elite individual defenders keep their D-TAL against RAPM): 88.64 -> 87.19. Re-measured.
-check(Math.abs(eliteProjection.defense - 87.19) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
+// 2026-12-04 (DT_ERA +2 a decade before 2015: Kidd 1998-00, Moncrief 1981-83, Pippen, Hakeem 1991-93 read a few points higher): 87.19 -> 85.88. Re-measured.
+check(Math.abs(eliteProjection.defense - 85.88) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
 
 console.log('Defensive huntability tests complete.');

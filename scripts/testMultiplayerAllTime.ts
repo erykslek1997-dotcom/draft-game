@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ROSTER_SIZE } from '../src/engine/rosterConstants';
 import { applyServerPick, createMultiplayerDraft, resolveAutoPick, type DraftState } from '../src/engine/draft';
 
 // Two friends in an All-Time room: one screen makes the CPU picks, every screen replays the log.
@@ -16,7 +17,7 @@ while (!a.complete && guard++ < 200) {
   b = applyServerPick(b, id);
 }
 assert.ok(a.complete && b.complete);
-assert.equal(a.history.length, 144);
+assert.equal(a.history.length, 16 * ROSTER_SIZE); // 160 with the ten-man roster (2026-12-04)
 assert.deepEqual(a.history, b.history, 'every screen sees the same board');
 console.log('all-time multiplayer replay ok');
 

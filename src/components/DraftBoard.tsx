@@ -1022,7 +1022,7 @@ export default function DraftBoard({
     })?.pickNumber;
   };
   const used = capLimit - humanBudget.capLeft;
-  const spotWord = (n: number) => (n === 1 ? 'one spot' : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] ?? n} spots`);
+  const spotWord = (n: number) => (n === 1 ? 'one spot' : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} spots`);
   const lineup = humanAssignment as Partial<Record<Position, PlayerSpan>>;
   const scoutsLeft = SCOUT_REPORTS_PER_DRAFT - scoutRounds.length;
   // Online: no Desk calls (the room plays on equal terms, 2026-11-13).
@@ -1258,8 +1258,8 @@ export default function DraftBoard({
         <>
           <Prompt eb="Your team" title={teamLabel(humanTeam)}>
             {state.complete
-              ? `Nine players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
-              : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. Set minutes as you go; the season opens when all nine are in.`}
+              ? `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
+              : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. Set minutes as you go; the season opens when all ten are in.`}
           </Prompt>
           {chosenRosterOverCap && (
             <Notice>
@@ -1578,7 +1578,7 @@ export default function DraftBoard({
           emptyLabel={(pos) => (pos === on ? `showing ${counts[pos]} ▾` : TAP_TO_SHOW)}
         />
         {state.complete ? (
-          <Prompt eb={online ? `Draft done · season in ${fmtClock(online.clock)}` : 'Draft done'} title="Your nine are in">
+          <Prompt eb={online ? `Draft done · season in ${fmtClock(online.clock)}` : 'Draft done'} title="Your ten are in">
             Set the years and the rotation, then play the season.
           </Prompt>
         ) : youOnClock ? (
@@ -1601,7 +1601,7 @@ export default function DraftBoard({
           <Prompt eb={`On the clock · Pick ${overall}${online?.pickerName && !online.pickerAway ? ` · ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} now>
             {online && (online.pickerName ? <b>{online.pickerName}{online.pickerAway ? ' (away, the CPU picks)' : ''} is picking. </b> : 'A CPU GM is picking. ')}
             {online?.peekLine && <span className="mp-peek">{online.peekLine} </span>}
-            {humanPicksAway === 1 ? 'Your pick is next.' : humanPicksAway ? `Your pick in ${humanPicksAway} picks.` : 'Your nine are in.'} The list stays open while they think.
+            {humanPicksAway === 1 ? 'Your pick is next.' : humanPicksAway ? `Your pick in ${humanPicksAway} picks.` : 'Your ten are in.'} The list stays open while they think.
           </Prompt>
         )}
         {state.complete && (

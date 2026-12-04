@@ -99,7 +99,7 @@
     .slot .nm .sl-s { display: block; }
     .slot .sb { font-size: 11px; }
     .slots.compact .slot { height: 76px; }
-    .bench { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+    .bench { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
     .bench .b { min-height: 36px; padding: 3px 6px; gap: 6px; }
     .bench .b.filled img, .bench .b.filled .ini { display: none; }
     .bench .b.filled b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }

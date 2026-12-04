@@ -76,7 +76,7 @@ const BLOCK_TEAMS: { code: string; name: string }[] = [
 const BLOCK_DECADES = [1980, 1990, 2000, 2010, 2020];
 /** The first day drawn with the themes (2026-12-02: from tomorrow, so today's draft keeps its rule). */
 const THEMES_FROM = '2026-12-03';
-const CAPS: Record<DailyDraftMode, number[]> = { mini: [65, 70, 75, 80], alltime: [90, 95, 100.9, 105, 110], bomb: [90, 95, 100.9, 105, 110] };
+const CAPS: Record<DailyDraftMode, number[]> = { mini: [65, 70, 75, 80], alltime: [105, 110, 115.9, 120, 125], bomb: [105, 110, 115.9, 120, 125] }; // 2026-12-04: +15 with the ten-man roster (main cap 120 -> 135)
 /** Never in rounds 1-4 (TODO 3.4): rounds 5-8 of nine. */
 const BOMB_ROUNDS = [5, 6, 7, 8];
 /** A gem about once in five days. */
