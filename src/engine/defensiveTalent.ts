@@ -1396,6 +1396,8 @@ function minutesShrink(span: PlayerSpan, d: number): number {
   const f = Math.max(0, Math.min(1, (mpg - 15) / (DT_MIN_FULL - 15)));
   return 50 + (d - 50) * (1 - DT_MIN * (1 - f));
 }
+const DT_CHASER = Number(envVar('DT_CHASER') ?? '0');
+const DT_ERA = Number(envVar('DT_ERA') ?? '0');
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedDefensiveTalentCache.get(span.id);
@@ -1413,7 +1415,12 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const result0 = Math.round(minutesShrink(span, final1a));
   // 2026-11-28 (`DT_PRE_SHRINK`; the user: Frazier ~85, Kareem not 97): a window read from the estimate is an
   // estimate — it moves that share of the way back to 50.
-  const result = eraStocksEstimate(span) ? Math.round(50 + (result0 - 50) * (1 - DT_PRE_SHRINK)) : result0;
+  const result1 = eraStocksEstimate(span) ? Math.round(50 + (result0 - 50) * (1 - DT_PRE_SHRINK)) : result0;
+  // 2026-12-04 (`DT_CHASER` / `DT_ERA`, measurement; real-team defense residuals: Chasers' teams defended +0.20 better
+  // than the engine said (Reggie, Pierce, Starks), and the older the window the better, r −0.22): a Chaser's D-TAL
+  // + `DT_CHASER`; a window ending before 2015 + `DT_ERA` per decade before it.
+  const endYear = Math.max(...spanEndYears(span.spanLabel));
+  const result = Math.max(0, Math.min(100, Math.round(result1 + (span.defensiveRole === 'Chaser' ? DT_CHASER : 0) + DT_ERA * Math.max(0, 2015 - endYear) / 10)));
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
   return result;
 }

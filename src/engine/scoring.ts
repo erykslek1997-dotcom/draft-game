@@ -660,6 +660,18 @@ export function microwaveReserves(team: Team): number {
   const starterIds = new Set(primaryStarters(team).map((e) => e.player.id));
   return team.roster.filter((p) => !starterIds.has(p.id) && (mins.get(p.id) ?? 0) >= 10 && hasTrait(p, 'Microwave')).length;
 }
+/**
+ * 2026-12-04 (`DEF_STACK`, measurement; the user on Klay: "mniejszą minut z Draymondem albo że za niego wchodził
+ * Iguodala" — the Warriors' whole defense read better than it played): each starter past the first with D-TAL
+ * `DEF_STACK_BAR`+ costs `DEF_STACK` Overall points (the elite defenders' value overlaps).
+ */
+const DEF_STACK = Number(envVar('DEF_STACK') ?? '0');
+const DEF_STACK_BAR = Number(envVar('DEF_STACK_BAR') ?? '85');
+export function defensiveStackAdjustment(team: Team): number {
+  if (!DEF_STACK) return 0;
+  const elite = primaryStarters(team).filter((e) => computeDefensiveTalent(e.player) >= DEF_STACK_BAR).length;
+  return -DEF_STACK * Math.max(0, elite - 1);
+}
 export function archetypeAdjustment(team: Team): number {
   if (!ARCH_ON) return 0;
   const mins = new Map<string, number>();
@@ -2533,6 +2545,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     d('lift', () => liftAdjustment(team)) +
     creatorAdjustment(team) +
     d('arch', () => archetypeAdjustment(team)) +
+    d('defStack', () => defensiveStackAdjustment(team)) +
     d('star', () => starAdjustment(team) * (STAR_FIT ? Math.max(0, Math.min(2, 1 + (STAR_FIT * (fitPart - OVR_MULT_REF)) / 10)) : 1)) +
     // 2026-10-28, step 6.2: a second player holding the ball (ballHandling.ts).
     (SC_DROP === 'handler' ? 0 : d('handler', () => ballHandlerAdjustment(team))) +
