@@ -266,7 +266,7 @@ export interface MatchupProjection {
 
 // On at 1: season projection vs real SRS 0.8838 → 0.8842 (2 reads the same); Overall, the playoffs and the series judge untouched.
 const USE_SHARE_SEASON = Number(envVar('USE_SHARE_SEASON') ?? '1');
-const PO_MICRO = Number(envVar('PO_MICRO') ?? '0');
+const PO_MICRO = Number(envVar('PO_MICRO') ?? '2.5'); // playoff-projection series 0.5851 -> ~0.591; Overall, SRS, prior untouched
 export function projectMatchup(
   teamA: Team,
   teamB: Team,
