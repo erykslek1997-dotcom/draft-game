@@ -624,8 +624,14 @@ const STAR_REF = 95;
 export function starAdjustment(team: Team): number {
   const t = primaryStarters(team).map((e) => effectiveTalent(e.player) * durabilityValueFactor(e.player));
   if (!t.length) return 0;
-  return STAR_W * (Math.max(...t) - STAR_REF);
+  // 2026-12-04 (`STAR2_W`, measurement): the second-best starter's TAL past `STAR_REF` too, at its own weight.
+  const sorted = [...t].sort((x, y) => y - x);
+  return STAR_W * (sorted[0] - STAR_REF) + (STAR2_W && sorted.length > 1 ? STAR2_W * (sorted[1] - STAR_REF) : 0);
 }
+const STAR2_W = Number(envVar('STAR2_W') ?? '0');
+/** 2026-12-04 (`STAR_FIT`, measurement; the user: with stacked rosters fit should decide): the star term scales with
+ * the fit half — 1 + `STAR_FIT` per 10 points of it over `OVR_MULT_REF`, between 0 and 2. */
+const STAR_FIT = Number(envVar('STAR_FIT') ?? '0');
 const OFFENSE_OTAL_BLEND_WEIGHT = 0.493 + OFF_MIX * (0.17 + 0.17 + 0.167);
 const OFFENSE_SPACING_BLEND_WEIGHT = 0.17 * (1 - OFF_MIX);
 const OFFENSE_PLAYMAKING_BLEND_WEIGHT = 0.17 * (1 - OFF_MIX);
@@ -2455,7 +2461,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     // 2026-10-15: how much the players lift their teammates' shooting (teammateLift.ts).
     d('lift', () => liftAdjustment(team)) +
     creatorAdjustment(team) +
-    d('star', () => starAdjustment(team)) +
+    d('star', () => starAdjustment(team) * (STAR_FIT ? Math.max(0, Math.min(2, 1 + (STAR_FIT * (fitPart - OVR_MULT_REF)) / 10)) : 1)) +
     // 2026-10-28, step 6.2: a second player holding the ball (ballHandling.ts).
     (SC_DROP === 'handler' ? 0 : d('handler', () => ballHandlerAdjustment(team))) +
     (SC_DROP === 'certainty' ? 0 : d('certainty', () => dataCertaintyAdjustment(team))) +
