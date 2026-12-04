@@ -34,7 +34,12 @@ import './DailyLeaderboard.css';
  * dailies' history and streak brought back from the server (`onSynced` lets the menu re-read them).
  * Renders nothing in an offline build.
  */
-export function AccountBar({ onSynced, menu }: { onSynced?: () => void; /** The newspaper menu's own look (night/alltime.css). */ menu?: boolean }) {
+export function AccountBar({ onSynced, menu, quiet, passive }: {
+  onSynced?: () => void;
+  /** The newspaper menu's own look (night/alltime.css). */ menu?: boolean;
+  /** 2026-12-04: does the syncing and the name prompt, shows nothing else (the menu's account lives in the "You" window). */ quiet?: boolean;
+  /** 2026-12-04: the view only; the quiet copy on the menu does the syncing. */ passive?: boolean;
+}) {
   const { account, refresh } = useAccount();
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
@@ -56,11 +61,12 @@ export function AccountBar({ onSynced, menu }: { onSynced?: () => void; /** The 
   };
   const errorText = error === 'short' ? 'At least 2 characters.' : error === 'taken' ? 'That name is taken. Try another.' : error === 'error' ? 'Couldn’t save. Try again.' : null;
   useEffect(() => {
+    if (passive) return;
     if (account === null && claimProgress(null)) onSynced?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account === null]);
   useEffect(() => {
-    if (!account) return;
+    if (!account || passive) return;
     if (!account.needsName) claimProgress(account.id);
     if (account.needsName) setName(account.nickname);
     let alive = true;
@@ -74,6 +80,7 @@ export function AccountBar({ onSynced, menu }: { onSynced?: () => void; /** The 
   }, [account?.id, account?.needsName]);
   if (!onlineEnabled || account === undefined) return null;
   if (menu && account?.needsName) {
+    if (passive) return null;
     return (
       <Dialog title="Pick your name" small className="m2-pick">
         <form
@@ -102,6 +109,7 @@ export function AccountBar({ onSynced, menu }: { onSynced?: () => void; /** The 
       </Dialog>
     );
   }
+  if (quiet) return null;
   if (menu) {
     // 2026-11-13 (the new menu): one line — who you are, your level — and one button; the stats and
     // Rename / Sign out open under it ("Profile →") until the profile page exists.
@@ -116,7 +124,7 @@ export function AccountBar({ onSynced, menu }: { onSynced?: () => void; /** The 
             </span>
           </div>
           {account ? (
-            <button type="button" className="m2-acct-go" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+            passive ? null : <button type="button" className="m2-acct-go" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
               {open ? 'Close' : 'Profile →'}
             </button>
           ) : (
@@ -125,7 +133,8 @@ export function AccountBar({ onSynced, menu }: { onSynced?: () => void; /** The 
             </button>
           )}
         </div>
-        {account && open && (
+        {!account && <p className="m2-acct-pitch">Sign in to keep your XP, level and streak on any device, and to put your name on the leaderboards.</p>}
+        {account && (open || passive) && (
           <div className="m2-acct-more">
             {editing ? (
               <form

@@ -256,5 +256,10 @@ export function NightLottery({
 
 /** A franchise's three-letter code from its full name ("Tulsa Twisters" → "TUL"). */
 export function franchiseCode(name: string): string {
-  return franchiseByName(name)?.code ?? name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
+  const f = franchiseByName(name);
+  if (f) return f.code;
+  // 2026-12-04: a name of your own gets its initials ("Legia Warszawa" -> LW), one word its first three letters.
+  const words = name.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+  if (words.length > 1) return words.slice(0, 3).map((w) => w[0]).join('').toUpperCase();
+  return (words[0] ?? '').slice(0, 3).toUpperCase();
 }
