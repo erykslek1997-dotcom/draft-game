@@ -90,7 +90,26 @@
 :root .nt .m2-modes .m2-row > div { align-self: center; }
 /* 2026-12-04 (Eryk): no time, no chevron — a "?" that explains the mode */
 :root .nt .m2-modes li.m2-li { display: flex; align-items: center; gap: 8px; }
-:root .nt .m2-modes li.m2-li .m2-row { flex: 1; min-width: 0; grid-template-columns: 44px minmax(0, 1fr); }
+:root .nt .m2-modes li.m2-li .m2-row { flex: 1; min-width: 0; grid-template-columns: 28px 52px minmax(0, 1fr); }
+:root .nt .m2-modes li.m2-li .m2-n[hidden], :root .nt .m2-modes li.m2-li .m2-n:empty { display: none; }
 :root .nt .m2-modes li.m2-li .m2-row::after, :root .nt .m2-modes li.m2-li .m2-go { display: none; }
 :root .nt .m2-q { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule2); background: none; color: var(--ink3); font: 700 15px/1 var(--cond); cursor: pointer; display: grid; place-items: center; }
 :root .nt .m2-q:hover { color: var(--ink); border-color: var(--ink); }
+/* 2026-12-04 (Eryk): one big card a bit smaller, two medium ones instead of two small chips */
+:root .nt .m2-hero { min-height: 240px; }
+:root .nt .m2-chips .m2-d { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 104px; padding: 12px; border: 0; border-radius: 3px; background: var(--card) var(--paper-tx); color: var(--cink); text-align: left; cursor: pointer; }
+:root .nt .m2-chips .m2-d .m2-mk { position: absolute; top: 10px; right: 10px; width: 40px; height: 30px; color: var(--cink); }
+:root .nt .m2-chips .m2-d b { font: 400 22px/0.95 var(--head); letter-spacing: 0.01em; text-transform: uppercase; color: var(--cink); }
+:root .nt .m2-chips .m2-d span { font: 400 12px/1.3 var(--type); color: var(--cink2); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root .nt .m2-chips .m2-d.done { opacity: 0.75; cursor: default; }
+:root .nt .m2-chips .m2-d.done span { color: #2f7a46; }
+@media (max-width: 600px) {
+  :root .nt .m2-hero { height: 140px; min-height: 0; }
+  :root .nt .m2-hero-ph { height: 100px; }
+  :root .nt .m2-chips .m2-d { min-height: 96px; padding: 10px; }
+}
+/* the mode marks are drawn for the dark page; on the paper cards they take the card's ink */
+:root .nt .m2-chips .m2-mk { --ink: var(--cink); --bg: var(--card); }
+@media (max-width: 600px) {
+  :root .nt .m2-modes li.m2-li .m2-row { grid-template-columns: 44px minmax(0, 1fr); }
+}
