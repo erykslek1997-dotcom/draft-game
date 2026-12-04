@@ -63,7 +63,7 @@ export function DailyDraftDayScreen({
               <div>
                 <span className="who">Every team</span>
                 <b>
-                  {fmtCaps(day.cap)} caps for your {rosterSize === 5 ? 'five' : `${['', '', '', '', '', 'five', 'six', 'seven', 'eight', 'nine'][rosterSize] ?? rosterSize} players`}
+                  {fmtCaps(day.cap)} caps for your {rosterSize === 5 ? 'five' : `${['', '', '', '', '', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][rosterSize] ?? rosterSize} players`}
                 </b>
                 <p>The CPU teams draft under the same cap.</p>
               </div>

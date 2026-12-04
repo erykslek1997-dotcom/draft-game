@@ -672,7 +672,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
             <div className="dlg-head">
               <h2>The pool ran dry</h2>
             </div>
-            <p className="lead">There aren’t enough undrafted players left for your team to ever reach nine.</p>
+            <p className="lead">There aren’t enough undrafted players left for your team to ever reach ten.</p>
             <Btn onClick={handleReset}>Back to menu</Btn>
           </div>
         </div>

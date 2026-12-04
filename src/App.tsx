@@ -81,7 +81,7 @@ type View = 'intro' | 'game' | 'bestfive' | 'quickfive' | 'daily' | 'livetest' |
  * `positions.ts`, would be harmless on its own today, but importing anything from `engine/` here
  * is exactly the seam that regresses back to eager-loading everything if a future edit adds a
  * heavier import to that file without anyone noticing this render path depends on it). */
-const DISPLAY_ROSTER_SIZE = 9;
+const DISPLAY_ROSTER_SIZE = 10;
 /** Same hand-kept-constant pattern again, for the Quick 5 mode card's own one-line description —
  * kept in sync with `engine/quickDraft.ts`'s real `QUICK_CAP_LIMIT` by the same standing check
  * (`scripts/checkIntroCapLimit.ts`), extended to cover this one too. */
@@ -89,8 +89,8 @@ const DISPLAY_QUICK_CAP_LIMIT = 70;
 /** Same hand-kept-constant pattern, revived for the mode cards' own "?" popovers below (2026-09-17,
  * user's own ask — a quick-glance rules check without leaving the menu). Kept in sync with
  * `engine/positions.ts`'s real `CAP_LIMIT`/`BENCH_SLOT_COUNT` by the same standing check. */
-const DISPLAY_CAP_LIMIT = 120;
-const DISPLAY_BENCH_SLOT_COUNT = 4;
+const DISPLAY_CAP_LIMIT = 135;
+const DISPLAY_BENCH_SLOT_COUNT = 5;
 
 /** Same copy as each mode's own in-flow "How to play?" (GameShell.tsx's `DRAFT_HOW_TO_PLAY`,
  * QuickFive.tsx's `QUICK_HOW_TO_PLAY`, BestFive.tsx's inline list) — duplicated by hand rather than

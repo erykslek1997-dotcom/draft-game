@@ -158,7 +158,7 @@ export default function MultiMini({
       >
         {allTime ? (
           <Prompt eb="All-Time Draft · online" title="The full draft, with friends">
-            16 teams, 9 rounds, the years you choose. A minute a pick, two minutes after the draft for the rotation, then one season for the whole room. No Desk calls online.
+            16 teams, 10 rounds, the years you choose. A minute a pick, two minutes after the draft for the rotation, then one season for the whole room. No Desk calls online.
           </Prompt>
         ) : duel ? (
           <Prompt eb="Duel · test mode" title="One on one">
@@ -345,7 +345,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, members, picks, mine, me, roomId, live.peek, live.ready, Math.floor(live.now() / 5000)]);
 
-  if (mp && room?.rounds === 9) {
+  if (mp && (room?.rounds ?? 0) > 5) {
     const finals = new Map(members.filter((m) => m.slot !== null && m.final).map((m) => [m.slot!, m.final as MpFinal] as const));
     const allTimeMp: AllTimeMp = {
       roomId: mp.roomId,
@@ -395,7 +395,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
       <NightGame
         aside={
           <>
-            <Mast title="Your room" sub={`${room?.teams === 2 ? 'Duel' : room?.rounds === 9 ? 'All-Time Draft' : 'Mini Draft'} · ${members.length} of ${room?.max_players ?? MAX_PLAYERS} players`} />
+            <Mast title="Your room" sub={`${room?.teams === 2 ? 'Duel' : (room?.rounds ?? 0) > 5 ? 'All-Time Draft' : 'Mini Draft'} · ${members.length} of ${room?.max_players ?? MAX_PLAYERS} players`} />
             <section>
               <H3>Room</H3>
               <Kv k="Code" v={code} gold />

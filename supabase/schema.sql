@@ -315,6 +315,9 @@ drop function if exists public.mp_create(bigint, text, int, int, int, int);
 drop function if exists public.mp_create(bigint, text, int, int, int, int, numeric);
 -- 2026-11-13: the All-Time Draft online (16 teams, 9 rounds, up to 8 people).
 alter table public.mp_rooms add column if not exists rounds int not null default 5 check (rounds in (5, 9));
+-- 2026-12-04: the ten-man roster — All-Time rooms play 10 rounds (16 × 10 picks); 9 stays valid for rooms made before.
+alter table public.mp_rooms drop constraint if exists mp_rooms_rounds_check;
+alter table public.mp_rooms add constraint mp_rooms_rounds_check check (rounds in (5, 9, 10));
 alter table public.mp_picks drop constraint if exists mp_picks_pick_no_check;
 alter table public.mp_picks add constraint mp_picks_pick_no_check check (pick_no between 1 and 144);
 -- A player's final roster (spans) and rotation after the draft, for the shared season.
@@ -338,7 +341,7 @@ begin
     begin
       insert into mp_rooms (code, host, seed, max_players, clock_s, teams, cap, rounds)
       values (v_code, uid, p_seed, case when p_teams = 2 then 2 else least(p_max, 8) end, p_clock, case when p_teams = 2 then 2 else 16 end, p_cap,
-              case when p_rounds = 9 and p_teams = 16 then 9 else 5 end) returning id into v_room;
+              case when p_rounds in (9, 10) and p_teams = 16 then p_rounds else 5 end) returning id into v_room;
       exit;
     exception when unique_violation then v_room := null;
     end;
