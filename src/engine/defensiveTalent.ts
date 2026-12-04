@@ -1397,7 +1397,7 @@ function minutesShrink(span: PlayerSpan, d: number): number {
   return 50 + (d - 50) * (1 - DT_MIN * (1 - f));
 }
 const DT_CHASER = Number(envVar('DT_CHASER') ?? '0');
-const DT_ERA = Number(envVar('DT_ERA') ?? '0');
+const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 0.884 -> 0.886, prior 0.692 -> 0.698, fives/pairs held
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedDefensiveTalentCache.get(span.id);
