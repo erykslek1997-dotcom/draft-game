@@ -235,8 +235,9 @@ export function NightMenu({
                 <i>{BRAND.slice(5)}</i>
               </b>
               <span className="m2-icons">
-                <button type="button" className="m2-ic" onClick={onTeamReroll} title={`${franchise ? `${franchise.city} ${franchise.name}` : teamName} · change team`} aria-label="Change team">
+                <button type="button" className="m2-ic m2-ic-team" onClick={onTeamReroll} title={`${franchise ? `${franchise.city} ${franchise.name}` : teamName} · change team`} aria-label="Change team">
                   {franchise ? <LeagueMark name={teamName} code={franchiseCode(teamName)} /> : <span className="tm">?</span>}
+                  <span className="m2-ic-name">{franchise ? franchise.name : teamName}</span>
                 </button>
                 <button type="button" className="m2-ic" onClick={() => setDialog('settings')} title="Settings" aria-label="Settings">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
