@@ -189,6 +189,7 @@ export function NightMenu({
     const open = !played || DAILY_REPLAY_FOR_TESTING;
     return (
       <button key={mode} type="button" className={`m2-d${played ? ' done' : ''}`} onClick={() => open && onDailyDraft(day)} disabled={!open}>
+        <ModeMark id="quickfive" />
         <b>{label}</b>
         <span>
           {played
@@ -290,10 +291,11 @@ export function NightMenu({
             {hero}
             <div className="m2-today m2-strip m2-chips">
               <button type="button" className={`m2-d${drawFive && !DAILY_REPLAY_FOR_TESTING ? ' done' : ''}`} onClick={onDailyDrawFive}>
+                <ModeMark id="bestfive" />
                 <b>Draw Five</b>
                 <span>{drawFive?.game ? `✓ ${drawFive.game.you > drawFive.game.them ? 'beat' : 'lost to'} the ${drawFive.game.opponent}` : drawFive ? '✓ played' : `vs ${meta.opponent.short}`}</span>
               </button>
-              {draftCell('mini', 'Mini')}
+              {draftCell('mini', 'Mini Draft')}
             </div>
             {yesterday.length > 0 && (
               <p className="m2-note">
