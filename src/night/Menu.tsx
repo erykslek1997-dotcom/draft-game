@@ -9,6 +9,8 @@ import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary
 import { Btn, Dialog } from './frame';
 import { NightSettings } from './Dialogs';
 import { AccountBar } from '../components/AccountBar';
+import { signInWithGoogle, useAccount } from '../online/account';
+import { onlineEnabled } from '../online/supabase';
 import { headshotUrl } from '../data/headshots';
 
 export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
@@ -160,6 +162,15 @@ export function NightMenu({
   const [howToMode, setHowToMode] = useState<MenuMode>('bestfive');
   const today = localDayKey();
   const franchise = franchiseByName(teamName);
+  // 2026-12-04: the person icon in the masthead signs in, or takes you to your account line below.
+  const { account } = useAccount();
+  const onAccount = () => {
+    if (!account) return void signInWithGoogle();
+    const box = document.querySelector<HTMLElement>('.m2-acct');
+    box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const go = box?.querySelector<HTMLButtonElement>('.m2-acct-go[aria-expanded="false"]');
+    go?.click();
+  };
   const drawFive = dailyEntry(today);
   const meta = dailyMeta(dailySeed(today));
   const yesterday = yesterdayJokers(today);
@@ -239,6 +250,14 @@ export function NightMenu({
                     <path d="M7 2.5h2.5Q12 7.5 14.5 2.5H17q0 6 3.5 7V21.5h-17V9.5Q7 8.5 7 2.5z" />
                   </svg>
                 </button>
+                {onlineEnabled && (
+                  <button type="button" className="m2-ic" onClick={onAccount} title={account ? `${account.nickname} · profile` : 'Sign in'} aria-label={account ? 'Profile' : 'Sign in'}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+                    </svg>
+                  </button>
+                )}
                 <button type="button" className="m2-ic" onClick={() => setDialog('settings')} title="Settings" aria-label="Settings">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <circle cx="12" cy="12" r="3" />
