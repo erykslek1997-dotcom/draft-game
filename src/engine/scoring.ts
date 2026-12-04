@@ -1,7 +1,7 @@
 import { defenderProfile } from './liveDefense';
 import { isCreator, isPerimeterDefender, isRimProtector, selfCreatorLevel, dataUsageDemand, skill } from './skills';
 import { realResidualPoints } from './realTeamResiduals';
-import { traitFitBonus } from './traits';
+import { traitFitBonus, hasTrait } from './traits';
 import { astPctForSpan, ballHandlerCost, ballShare } from './ballHandling';
 import type { Position, PlayerSpan, OffensiveArchetype } from '../data/schema';
 import type { Team } from './types';
@@ -619,7 +619,7 @@ export function creatorAdjustment(team: Team): number {
 // 2026-11-26 (`STAR_W`, Overall points per TAL point, 0 = off; top-end plan step 2.1): the best starter's TAL
 // (the card's number, past 100) over `STAR_REF`. On the forecast judge the best player's TAL predicted SRS beyond
 // the five's mean (+0.070 SRS a point ≈ +0.27 Overall); the mean alone hid a star's 17 TAL points as ~1.
-const STAR_W = Number(envVar('STAR_W') ?? '0.27'); // 2026-12-04 (`STAR_W`, measurement: the live game reads the top star much less than Overall)
+const STAR_W = Number(envVar('STAR_W') ?? '0.2'); // 2026-12-04 (`STAR_W`, measurement: the live game reads the top star much less than Overall)
 const STAR_REF = 95;
 export function starAdjustment(team: Team): number {
   const t = primaryStarters(team).map((e) => effectiveTalent(e.player) * durabilityValueFactor(e.player));
@@ -637,9 +637,50 @@ export function starAdjustment(team: Team): number {
   return stars + role;
 }
 const STAR3_W = Number(envVar('STAR3_W') ?? '0');
+/**
+ * 2026-12-04 (`ARCH_*`, measurement; the user: "różne kombinacje … dodatkowe gwiazdy, zadaniowcy, specjalista od shootingu,
+ * mikrofalówka z ławki, spacer — różne wartości, różne ilości"): Overall points for roster archetypes, each with a weight
+ * (may be negative), a bar, and `_ONE` 1 = only the best one of the kind counts. All 0 = off.
+ *  - XSTAR: starters past the two best over `STAR_REF` TAL, per point;
+ *  - DEF: starters past the two best with D-TAL over the bar, per point;
+ *  - SHOOT: rotation players (12+ minutes) with spacing over the bar, per point;
+ *  - SPACER: PF/C rotation players with spacing over the bar, per point;
+ *  - MICRO: reserves with the Microwave trait who play 10+ minutes, flat each.
+ */
+const ARCH = Object.fromEntries(['XSTAR', 'DEF', 'SHOOT', 'SPACER', 'MICRO'].map((k) => [k, {
+  w: Number(envVar(`ARCH_${k}`) ?? '0'),
+  bar: Number(envVar(`ARCH_${k}_BAR`) ?? ({ XSTAR: '95', DEF: '85', SHOOT: '85', SPACER: '70', MICRO: '0' } as Record<string, string>)[k]),
+  one: (envVar(`ARCH_${k}_ONE`) ?? '0') === '1',
+}])) as Record<'XSTAR' | 'DEF' | 'SHOOT' | 'SPACER' | 'MICRO', { w: number; bar: number; one: boolean }>;
+const ARCH_ON = Object.values(ARCH).some((a) => a.w !== 0);
+export function archetypeAdjustment(team: Team): number {
+  if (!ARCH_ON) return 0;
+  const mins = new Map<string, number>();
+  for (const rows of Object.values(team.rotation?.slots ?? {})) for (const r of rows ?? []) mins.set(r.playerId, (mins.get(r.playerId) ?? 0) + r.minutes);
+  const starters = primaryStarters(team).map((e) => e.player);
+  const starterIds = new Set(starters.map((p) => p.id));
+  const pastTwo = [...starters].sort((x, y) => effectiveTalent(y) - effectiveTalent(x)).slice(2);
+  const rotation = team.roster.filter((p) => (mins.get(p.id) ?? 0) >= 12);
+  const sum = (k: keyof typeof ARCH, vals: number[]) => {
+    const a = ARCH[k];
+    if (!a.w) return 0;
+    const over = vals.map((v) => Math.max(0, v - a.bar)).filter((v) => v > 0).sort((x, y) => y - x);
+    return a.w * (a.one ? (over[0] ?? 0) : over.reduce((x, y) => x + y, 0));
+  };
+  let total = 0;
+  total += sum('XSTAR', pastTwo.map((p) => effectiveTalent(p)));
+  total += sum('DEF', pastTwo.map((p) => computeDefensiveTalent(p)));
+  total += sum('SHOOT', rotation.map((p) => teamSpacingValue(p)));
+  total += sum('SPACER', rotation.filter((p) => p.primaryPosition === 'PF' || p.primaryPosition === 'C').map((p) => teamSpacingValue(p)));
+  if (ARCH.MICRO.w) {
+    const micro = team.roster.filter((p) => !starterIds.has(p.id) && (mins.get(p.id) ?? 0) >= 10 && hasTrait(p, 'Microwave')).length;
+    total += ARCH.MICRO.w * (ARCH.MICRO.one ? Math.min(1, micro) : micro);
+  }
+  return total;
+}
 const ELITE_ROLE_W = Number(envVar('ELITE_ROLE_W') ?? '0');
 const ELITE_ROLE_BAR = Number(envVar('ELITE_ROLE_BAR') ?? '85');
-const STAR2_W = Number(envVar('STAR2_W') ?? '0');
+const STAR2_W = Number(envVar('STAR2_W') ?? '0.1'); // 2026-12-04: with STAR_W 0.27 -> 0.2: series 0.5823 -> 0.5848, SRS 0.879 -> 0.884, prior 0.689 -> 0.692, pairs 56/56
 /** 2026-12-04 (`STAR_FIT`, measurement; the user: with stacked rosters fit should decide): the star term scales with
  * the fit half — 1 + `STAR_FIT` per 10 points of it over `OVR_MULT_REF`, between 0 and 2. */
 const STAR_FIT = Number(envVar('STAR_FIT') ?? '0');
@@ -2472,6 +2513,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     // 2026-10-15: how much the players lift their teammates' shooting (teammateLift.ts).
     d('lift', () => liftAdjustment(team)) +
     creatorAdjustment(team) +
+    d('arch', () => archetypeAdjustment(team)) +
     d('star', () => starAdjustment(team) * (STAR_FIT ? Math.max(0, Math.min(2, 1 + (STAR_FIT * (fitPart - OVR_MULT_REF)) / 10)) : 1)) +
     // 2026-10-28, step 6.2: a second player holding the ball (ballHandling.ts).
     (SC_DROP === 'handler' ? 0 : d('handler', () => ballHandlerAdjustment(team))) +
