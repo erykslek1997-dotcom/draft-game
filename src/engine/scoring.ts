@@ -653,6 +653,13 @@ const ARCH = Object.fromEntries(['XSTAR', 'DEF', 'SHOOT', 'SPACER', 'MICRO', 'BR
   one: (envVar(`ARCH_${k}_ONE`) ?? '0') === '1',
 }])) as Record<'XSTAR' | 'DEF' | 'SHOOT' | 'SPACER' | 'MICRO' | 'BRIM' | 'BPOA' | 'BPG' | 'GLUE' | 'VET', { w: number; bar: number; one: boolean }>;
 const ARCH_ON = Object.values(ARCH).some((a) => a.w !== 0);
+/** Reserves with the Microwave trait who play 10+ minutes (2026-12-04, the playoff matchup's `PO_MICRO`). */
+export function microwaveReserves(team: Team): number {
+  const mins = new Map<string, number>();
+  for (const rows of Object.values(team.rotation?.slots ?? {})) for (const r of rows ?? []) mins.set(r.playerId, (mins.get(r.playerId) ?? 0) + r.minutes);
+  const starterIds = new Set(primaryStarters(team).map((e) => e.player.id));
+  return team.roster.filter((p) => !starterIds.has(p.id) && (mins.get(p.id) ?? 0) >= 10 && hasTrait(p, 'Microwave')).length;
+}
 export function archetypeAdjustment(team: Team): number {
   if (!ARCH_ON) return 0;
   const mins = new Map<string, number>();

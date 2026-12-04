@@ -1,4 +1,4 @@
-import { sharedBallLoad } from './scoring';
+import { microwaveReserves, sharedBallLoad } from './scoring';
 import { envVar } from './env';
 import type { Team } from './types';
 import { projectedNetRating } from './netRatingProjection';
@@ -266,6 +266,7 @@ export interface MatchupProjection {
 
 // On at 1: season projection vs real SRS 0.8838 → 0.8842 (2 reads the same); Overall, the playoffs and the series judge untouched.
 const USE_SHARE_SEASON = Number(envVar('USE_SHARE_SEASON') ?? '1');
+const PO_MICRO = Number(envVar('PO_MICRO') ?? '0');
 export function projectMatchup(
   teamA: Team,
   teamB: Team,
@@ -293,7 +294,11 @@ export function projectMatchup(
   // 2026-12-02 (`USE_SHARE_SEASON`, measurement; the user: Harden with Kareem): two stars on one ball cost over a regular
   // season (real 1998-2026: -0.7 net), not in the playoffs, where the series judge reads no such cost.
   const shareCost = context === 'season' && USE_SHARE_SEASON ? USE_SHARE_SEASON * (sharedBallLoad(teamA) - sharedBallLoad(teamB)) : 0;
-  const overallMargin = (oA - oB - shareCost) * (context === 'single' ? OVERALL_POINTS_PER_UNIT : LEAGUE_OVERALL_POINTS_PER_UNIT);
+  // 2026-12-04 (`PO_MICRO`, measurement; the user: "to ma sens"): in the playoffs a scoring reserve (the Microwave trait)
+  // is worth less than his season says — 316 real playoff teams since 1997, the 29 with one won 0.45 ± 0.15 series fewer
+  // than projected (Barbosa's Suns, Crawford's and Lou Williams's Clippers), the rest +0.05.
+  const microCost = context === 'playoffs' && PO_MICRO ? PO_MICRO * (microwaveReserves(teamA) - microwaveReserves(teamB)) : 0;
+  const overallMargin = (oA - oB - shareCost - microCost) * (context === 'single' ? OVERALL_POINTS_PER_UNIT : LEAGUE_OVERALL_POINTS_PER_UNIT);
   const styleWeight = STYLE_WEIGHT[context];
   const styleA = styleWeight > 0 ? (cacheA?.style ?? styleProfile(teamA)) : null;
   const styleB = styleWeight > 0 ? (cacheB?.style ?? styleProfile(teamB)) : null;
