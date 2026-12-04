@@ -647,11 +647,11 @@ const STAR3_W = Number(envVar('STAR3_W') ?? '0');
  *  - SPACER: PF/C rotation players with spacing over the bar, per point;
  *  - MICRO: reserves with the Microwave trait who play 10+ minutes, flat each.
  */
-const ARCH = Object.fromEntries(['XSTAR', 'DEF', 'SHOOT', 'SPACER', 'MICRO'].map((k) => [k, {
+const ARCH = Object.fromEntries(['XSTAR', 'DEF', 'SHOOT', 'SPACER', 'MICRO', 'BRIM', 'BPOA', 'BPG', 'GLUE', 'VET'].map((k) => [k, {
   w: Number(envVar(`ARCH_${k}`) ?? '0'),
-  bar: Number(envVar(`ARCH_${k}_BAR`) ?? ({ XSTAR: '95', DEF: '85', SHOOT: '85', SPACER: '70', MICRO: '0' } as Record<string, string>)[k]),
+  bar: Number(envVar(`ARCH_${k}_BAR`) ?? ({ XSTAR: '95', DEF: '85', SHOOT: '85', SPACER: '70', MICRO: '0', BRIM: '70', BPOA: '70', BPG: '5', GLUE: '0', VET: '0' } as Record<string, string>)[k]),
   one: (envVar(`ARCH_${k}_ONE`) ?? '0') === '1',
-}])) as Record<'XSTAR' | 'DEF' | 'SHOOT' | 'SPACER' | 'MICRO', { w: number; bar: number; one: boolean }>;
+}])) as Record<'XSTAR' | 'DEF' | 'SHOOT' | 'SPACER' | 'MICRO' | 'BRIM' | 'BPOA' | 'BPG' | 'GLUE' | 'VET', { w: number; bar: number; one: boolean }>;
 const ARCH_ON = Object.values(ARCH).some((a) => a.w !== 0);
 export function archetypeAdjustment(team: Team): number {
   if (!ARCH_ON) return 0;
@@ -675,6 +675,18 @@ export function archetypeAdjustment(team: Team): number {
   if (ARCH.MICRO.w) {
     const micro = team.roster.filter((p) => !starterIds.has(p.id) && (mins.get(p.id) ?? 0) >= 10 && hasTrait(p, 'Microwave')).length;
     total += ARCH.MICRO.w * (ARCH.MICRO.one ? Math.min(1, micro) : micro);
+  }
+  // 2026-12-04 (the user: "rezerwowy rim protector, poa z ławki?"): reserves who play 10+ minutes — an Anchor Big
+  // (rim protector) or a Point of Attack defender, per D-TAL point over the bar; a backup point guard, per assist a
+  // game over the bar; and the Glue / Veteran traits anywhere in the rotation, flat each.
+  const reserves = team.roster.filter((p) => !starterIds.has(p.id) && (mins.get(p.id) ?? 0) >= 10);
+  total += sum('BRIM', reserves.filter((p) => p.defensiveRole === 'Anchor Big').map((p) => computeDefensiveTalent(p)));
+  total += sum('BPOA', reserves.filter((p) => p.defensiveRole === 'Point of Attack').map((p) => computeDefensiveTalent(p)));
+  total += sum('BPG', reserves.filter((p) => p.primaryPosition === 'PG').map((p) => p.box.apg));
+  for (const [k, trait] of [['GLUE', 'Glue'], ['VET', 'Veteran']] as const) {
+    if (!ARCH[k].w) continue;
+    const n = rotation.filter((p) => hasTrait(p, trait)).length;
+    total += ARCH[k].w * (ARCH[k].one ? Math.min(1, n) : n);
   }
   return total;
 }
