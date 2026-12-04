@@ -81,3 +81,10 @@
 :root .nt .m2-you .m2-you-rnd:hover { color: var(--ink); border-color: var(--ink); }
 :root .nt .m2-you .m2-acct { margin-top: 20px; }
 :root .nt .m2-acct-pitch { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink3); }
+/* 2026-12-04: the Solo / Online switch beside "Play" */
+:root .nt .m2-play-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+:root .nt .m2-play-head .m2-tl { margin: 0; }
+:root .nt .m2-sw { display: inline-flex; border: 1px solid var(--rule2); border-radius: 999px; padding: 2px; }
+:root .nt .m2-sw button { font: 700 12px/1 var(--cond); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink3); background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+:root .nt .m2-sw button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+:root .nt .m2-modes .m2-row > div { align-self: center; }

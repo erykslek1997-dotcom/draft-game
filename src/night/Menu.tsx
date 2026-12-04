@@ -78,13 +78,6 @@ function ModeMark({ id }: { id: MenuMode }) {
   );
 }
 
-/** "09:41" to the next local midnight, when the dailies turn over. */
-function untilTomorrow(): string {
-  const now = new Date();
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const min = Math.max(0, Math.floor((next.getTime() - now.getTime()) / 60000));
-  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
-}
 
 /** The Today card's picture: the day's player on a "teammates of" day, else a big word for the rule. */
 function TodayArt({ day }: { day: DailyDraftDay }) {
@@ -125,7 +118,6 @@ export function NightMenu({
   onReroll,
   howTo,
   dataStatus,
-  stepDone,
   confirm,
   onLiveTest,
   onFriends,
@@ -164,6 +156,23 @@ export function NightMenu({
   const [howToMode, setHowToMode] = useState<MenuMode>('bestfive');
   const today = localDayKey();
   const { account } = useAccount();
+  const onlineFor = (id: MenuMode) => (id === 'quickfive' ? onFriends : id === 'draft' ? onAllTimeOnline : id === 'duel' ? onDuel : undefined);
+  const hasOnline = MODES.some((m) => onlineFor(m.id));
+  const [playOnline, setPlayOnline] = useState(() => {
+    try {
+      return localStorage.getItem('primeball.online.v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setOnline = (on: boolean) => {
+    setPlayOnline(on);
+    try {
+      localStorage.setItem('primeball.online.v1', on ? '1' : '0');
+    } catch {
+      /* this visit only */
+    }
+  };
   const drawFive = dailyEntry(today);
   const meta = dailyMeta(dailySeed(today));
   const yesterday = yesterdayJokers(today);
@@ -209,7 +218,6 @@ export function NightMenu({
         <div className="m2-hero-c">
           <b>{day.cap}</b>
           <span>cap</span>
-          <em>new in {untilTomorrow()}</em>
         </div>
         <strong className="m2-hero-t">{title}</strong>
         <p>{day.ruleLine}.</p>
@@ -324,46 +332,33 @@ export function NightMenu({
             <AccountBar menu quiet onSynced={() => setSynced((n) => n + 1)} />
               </div>
               <div className="m2-col-play">
-            {/* 2026-11-13 (the UI audit): four modes, each with its online version beside it. */}
-            <span className="m2-tl m2-play">Play</span>
+            {/* 2026-12-04 (Eryk, "generalnie minimalizm"): no lines under the modes; one Solo / Online
+                switch instead of a "Play online" link under each. Online lists the modes that have it. */}
+            <div className="m2-play-head">
+              <span className="m2-tl m2-play">Play</span>
+              {hasOnline && (
+                <span className="m2-sw" role="group" aria-label="Solo or online">
+                  <button type="button" aria-pressed={!playOnline} onClick={() => setOnline(false)}>Solo</button>
+                  <button type="button" aria-pressed={playOnline} onClick={() => setOnline(true)}>Online</button>
+                </span>
+              )}
+            </div>
             <ol className="m2-modes">
-              {MODES.map((m, i) => {
-                const online = m.id === 'quickfive' ? onFriends : m.id === 'draft' ? onAllTimeOnline : m.id === 'duel' ? onDuel : undefined;
-                const subs = online ? [{ key: 'online', label: 'Play online', onClick: online }] : [];
-                return (
-                  <li key={m.id} className={subs.length ? 'm2-has-online' : undefined}>
-                    <button type="button" className="m2-row" onClick={() => onMode(m.id)}>
+              {MODES.map((m) => ({ m, online: onlineFor(m.id) }))
+                .filter(({ online }) => !playOnline || online)
+                .map(({ m, online }, i) => (
+                  <li key={m.id}>
+                    <button type="button" className="m2-row" onClick={() => (playOnline && online ? online() : onMode(m.id))}>
                       <span className="m2-n">{i + 1}</span>
                       <ModeMark id={m.id} />
                       <div>
                         <b>{m.name}</b>
-                        <span>
-                          {m.line}
-                          {stepDone(m.id) && ' ✓'}
-                        </span>
                       </div>
                       <em>{m.time}</em>
                       <span className="m2-go">Play →</span>
                     </button>
-                    {subs.length > 0 && (
-                      <span className="m2-subs">
-                        {subs.map((x, k) => (
-                          <span key={x.key}>
-                            {k > 0 && <span className="m2-sep" aria-hidden> · </span>}
-                            {x.onClick ? (
-                              <button type="button" onClick={x.onClick}>
-                                {x.label}
-                              </button>
-                            ) : (
-                              <em>{x.label}</em>
-                            )}
-                          </span>
-                        ))}
-                      </span>
-                    )}
                   </li>
-                );
-              })}
+                ))}
             </ol>
               </div>
             </div>
