@@ -88,3 +88,9 @@
 :root .nt .m2-sw button { font: 700 12px/1 var(--cond); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink3); background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 :root .nt .m2-sw button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 :root .nt .m2-modes .m2-row > div { align-self: center; }
+/* 2026-12-04 (Eryk): no time, no chevron — a "?" that explains the mode */
+:root .nt .m2-modes li.m2-li { display: flex; align-items: center; gap: 8px; }
+:root .nt .m2-modes li.m2-li .m2-row { flex: 1; min-width: 0; grid-template-columns: 44px minmax(0, 1fr); }
+:root .nt .m2-modes li.m2-li .m2-row::after, :root .nt .m2-modes li.m2-li .m2-go { display: none; }
+:root .nt .m2-q { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule2); background: none; color: var(--ink3); font: 700 15px/1 var(--cond); cursor: pointer; display: grid; place-items: center; }
+:root .nt .m2-q:hover { color: var(--ink); border-color: var(--ink); }
