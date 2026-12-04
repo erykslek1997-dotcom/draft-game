@@ -418,7 +418,7 @@ const BENCH_INFLUENCE_BOOST = 1.5;
  */
 // Offense's bench share moved to `STAR_OTAL_BENCH_SHARE` (2026-09-30).
 const BENCH_WEIGHT_DEFENSE = 0.8;
-const DEF_POSFIT = Number(envVar('DEF_POSFIT') ?? '1');
+const DEF_POSFIT = Number(envVar('DEF_POSFIT') ?? '0'); // defense vs real DRtg 2020s 0.746 -> 0.796; series 0.5854 -> 0.5859, SRS 0.886 -> 0.887
 const BENCH_WEIGHT_SPACING = 1.2;
 
 /** Shared weighted-minutes reducer for `offenseScore`/`defenseScore`/`spacingScore` below —
