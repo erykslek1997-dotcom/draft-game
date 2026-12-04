@@ -28,7 +28,7 @@
 :root .nt .m2-hero-word { position: absolute; right: 12px; bottom: 4px; font: 400 96px/1 var(--head); letter-spacing: 0.01em; color: transparent; -webkit-text-stroke: 1.5px var(--cink2); opacity: 0.55; filter: url(#pb-worn); }
 :root .nt .m2-hero.done .m2-hero-ph { filter: grayscale(1); opacity: 0.7; }
 
-:root .nt .m2-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+:root .nt .m2-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 :root .nt .m2-chips .m2-d { padding: 8px 10px; border: 1px solid var(--rule3); border-radius: 3px; }
 :root .nt .m2-chips .m2-d b { font-size: 16px; }
 @media (max-width: 600px) {
@@ -55,4 +55,61 @@
   :root .nt .m2-modes .m2-row { padding: 10px 0; }
   :root .nt .m2-modes li.m2-has-online .m2-row { padding-bottom: 30px; }
   :root .nt .m2-subs { bottom: 10px; }
+}
+
+/* 2026-12-04 (Eryk): the masthead as a bar, the name on the left, team + settings icons on the right */
+:root .nt .m2-mast.m2-bar { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 12px; }
+:root .nt .m2-icons { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+:root .nt .m2-ic { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 4px; border: 0; background: none; color: var(--ink2); cursor: pointer; border-radius: 4px; }
+:root .nt .m2-ic:hover { color: var(--ink); background: var(--surf); }
+:root .nt .m2-ic .tm { font-size: 13px; padding: 4px 6px; }
+@media (max-width: 600px) { :root .nt .m2-mast.m2-bar { height: 56px; } }
+:root .nt .m2-mast .m2-icons, :root .nt .m2-mast .m2-ic .tm { font-style: normal; }
+:root .nt .m2-mast .m2-ic .tm { display: inline-block; font: 700 13px/1 var(--cond); letter-spacing: 0.04em; padding: 5px 7px; border-radius: 3px; white-space: nowrap; overflow: visible; }
+@media (max-width: 600px) {
+  :root .nt .m2-mast.m2-bar { border-top: 0; margin: -8px -16px 0; padding: 0 8px 0 16px; border-bottom: 1px solid var(--rule); }
+  :root .nt .m2-mast.m2-bar b { font-size: 34px; }
+}
+:root .nt .m2-mast.m2-bar > b { flex: 0 1 auto; width: auto; }
+/* 2026-12-04: the "You" window — your team on top, your account under it */
+:root .nt .m2-you .m2-you-team { display: grid; gap: 8px; }
+:root .nt .m2-you .m2-you-row { display: flex; align-items: center; gap: 10px; }
+:root .nt .m2-you .m2-you-row .tm { flex: none; display: inline-block; min-width: 2.6em; text-align: center; font: 700 14px/1 var(--cond); font-style: normal; letter-spacing: 0.04em; padding: 7px 8px; border-radius: 3px; overflow: visible; white-space: nowrap; }
+:root .nt .m2-you .m2-you-row input { flex: 1; min-width: 0; font: 700 18px/1.2 var(--cond); color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--rule2); padding: 4px 2px; }
+:root .nt .m2-you .m2-you-row input:focus { outline: none; border-bottom-color: var(--ink); }
+:root .nt .m2-you .m2-you-rnd { flex: none; font: 700 12px var(--cond); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink2); background: none; border: 1px solid var(--rule2); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+:root .nt .m2-you .m2-you-rnd:hover { color: var(--ink); border-color: var(--ink); }
+:root .nt .m2-you .m2-acct { margin-top: 20px; }
+:root .nt .m2-acct-pitch { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink3); }
+/* 2026-12-04: the Solo / Online switch beside "Play" */
+:root .nt .m2-play-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+:root .nt .m2-play-head .m2-tl { margin: 0; }
+:root .nt .m2-sw { display: inline-flex; border: 1px solid var(--rule2); border-radius: 999px; padding: 2px; }
+:root .nt .m2-sw button { font: 700 12px/1 var(--cond); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink3); background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+:root .nt .m2-sw button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+:root .nt .m2-modes .m2-row > div { align-self: center; }
+/* 2026-12-04 (Eryk): no time, no chevron — a "?" that explains the mode */
+:root .nt .m2-modes li.m2-li { display: flex; align-items: center; gap: 8px; }
+:root .nt .m2-modes li.m2-li .m2-row { flex: 1; min-width: 0; grid-template-columns: 28px 52px minmax(0, 1fr); }
+:root .nt .m2-modes li.m2-li .m2-n[hidden], :root .nt .m2-modes li.m2-li .m2-n:empty { display: none; }
+:root .nt .m2-modes li.m2-li .m2-row::after, :root .nt .m2-modes li.m2-li .m2-go { display: none; }
+:root .nt .m2-q { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule2); background: none; color: var(--ink3); font: 700 15px/1 var(--cond); cursor: pointer; display: grid; place-items: center; }
+:root .nt .m2-q:hover { color: var(--ink); border-color: var(--ink); }
+/* 2026-12-04 (Eryk): one big card a bit smaller, two medium ones instead of two small chips */
+:root .nt .m2-hero { min-height: 240px; }
+:root .nt .m2-chips .m2-d { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 104px; padding: 12px; border: 0; border-radius: 3px; background: var(--card) var(--paper-tx); color: var(--cink); text-align: left; cursor: pointer; }
+:root .nt .m2-chips .m2-d .m2-mk { position: absolute; top: 10px; right: 10px; width: 40px; height: 30px; color: var(--cink); }
+:root .nt .m2-chips .m2-d b { font: 400 22px/0.95 var(--head); letter-spacing: 0.01em; text-transform: uppercase; color: var(--cink); }
+:root .nt .m2-chips .m2-d span { font: 400 12px/1.3 var(--type); color: var(--cink2); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root .nt .m2-chips .m2-d.done { opacity: 0.75; cursor: default; }
+:root .nt .m2-chips .m2-d.done span { color: #2f7a46; }
+@media (max-width: 600px) {
+  :root .nt .m2-hero { height: 140px; min-height: 0; }
+  :root .nt .m2-hero-ph { height: 100px; }
+  :root .nt .m2-chips .m2-d { min-height: 96px; padding: 10px; }
+}
+/* the mode marks are drawn for the dark page; on the paper cards they take the card's ink */
+:root .nt .m2-chips .m2-mk { --ink: var(--cink); --bg: var(--card); }
+@media (max-width: 600px) {
+  :root .nt .m2-modes li.m2-li .m2-row { grid-template-columns: 44px minmax(0, 1fr); }
 }
