@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { franchiseByName } from '../data/franchises';
-import { LeagueMark, franchiseCode } from './league';
 import { DAILY_REPLAY_FOR_TESTING, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
 import { dailyDayLabel, dailyDraftDay, type DailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
@@ -235,9 +234,10 @@ export function NightMenu({
                 <i>{BRAND.slice(5)}</i>
               </b>
               <span className="m2-icons">
-                <button type="button" className="m2-ic m2-ic-team" onClick={onTeamReroll} title={`${franchise ? `${franchise.city} ${franchise.name}` : teamName} · change team`} aria-label="Change team">
-                  {franchise ? <LeagueMark name={teamName} code={franchiseCode(teamName)} /> : <span className="tm">?</span>}
-                  <span className="m2-ic-name">{franchise ? franchise.name : teamName}</span>
+                <button type="button" className="m2-ic" onClick={onTeamReroll} title={`${franchise ? `${franchise.city} ${franchise.name}` : teamName} · change team`} aria-label="Change team">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M7 2.5h2.5Q12 7.5 14.5 2.5H17q0 6 3.5 7V21.5h-17V9.5Q7 8.5 7 2.5z" />
+                  </svg>
                 </button>
                 <button type="button" className="m2-ic" onClick={() => setDialog('settings')} title="Settings" aria-label="Settings">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
