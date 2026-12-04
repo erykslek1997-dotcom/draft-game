@@ -626,8 +626,19 @@ export function starAdjustment(team: Team): number {
   if (!t.length) return 0;
   // 2026-12-04 (`STAR2_W`, measurement): the second-best starter's TAL past `STAR_REF` too, at its own weight.
   const sorted = [...t].sort((x, y) => y - x);
-  return STAR_W * (sorted[0] - STAR_REF) + (STAR2_W && sorted.length > 1 ? STAR2_W * (sorted[1] - STAR_REF) : 0);
+  const stars = STAR_W * (sorted[0] - STAR_REF) + (STAR2_W && sorted.length > 1 ? STAR2_W * (sorted[1] - STAR_REF) : 0) + (STAR3_W && sorted.length > 2 ? STAR3_W * (sorted[2] - STAR_REF) : 0);
+  // 2026-12-04 (`ELITE_ROLE_W`, measurement; the user: "za Elite role playera"): a starter past the two best whose defense
+  // (D-TAL) or shooting (spacing) is elite earns `ELITE_ROLE_W` per point of it over `ELITE_ROLE_BAR`.
+  let role = 0;
+  if (ELITE_ROLE_W) {
+    const ranked = primaryStarters(team).map((e) => e.player).sort((x, y) => effectiveTalent(y) - effectiveTalent(x)).slice(2);
+    for (const p of ranked) role += ELITE_ROLE_W * Math.max(0, Math.max(computeDefensiveTalent(p), teamSpacingValue(p)) - ELITE_ROLE_BAR);
+  }
+  return stars + role;
 }
+const STAR3_W = Number(envVar('STAR3_W') ?? '0');
+const ELITE_ROLE_W = Number(envVar('ELITE_ROLE_W') ?? '0');
+const ELITE_ROLE_BAR = Number(envVar('ELITE_ROLE_BAR') ?? '85');
 const STAR2_W = Number(envVar('STAR2_W') ?? '0');
 /** 2026-12-04 (`STAR_FIT`, measurement; the user: with stacked rosters fit should decide): the star term scales with
  * the fit half — 1 + `STAR_FIT` per 10 points of it over `OVR_MULT_REF`, between 0 and 2. */
