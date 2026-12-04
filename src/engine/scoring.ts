@@ -619,7 +619,7 @@ export function creatorAdjustment(team: Team): number {
 // 2026-11-26 (`STAR_W`, Overall points per TAL point, 0 = off; top-end plan step 2.1): the best starter's TAL
 // (the card's number, past 100) over `STAR_REF`. On the forecast judge the best player's TAL predicted SRS beyond
 // the five's mean (+0.070 SRS a point ≈ +0.27 Overall); the mean alone hid a star's 17 TAL points as ~1.
-const STAR_W = 0.27;
+const STAR_W = Number(envVar('STAR_W') ?? '0.27'); // 2026-12-04 (`STAR_W`, measurement: the live game reads the top star much less than Overall)
 const STAR_REF = 95;
 export function starAdjustment(team: Team): number {
   const t = primaryStarters(team).map((e) => effectiveTalent(e.player) * durabilityValueFactor(e.player));
