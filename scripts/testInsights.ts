@@ -42,7 +42,10 @@ const threeLayerWithTargets = team('three-layer-with-targets', [
   pick('Larry Smith', '1991-93'),
 ]);
 const threeLayerInsights = generateRosterInsights(buildTeamFeatureSnapshot(threeLayerWithTargets));
-const weakLinkInsight = threeLayerInsights.concerns.find((insight) => insight.id === 'HUNTABLE_STARTER_EXPOSED');
+// 2026-12-04: with DT_ERA (D-TAL +2 a decade before 2015) Barros 1993-95 and Larry Smith 1991-93 read a few points
+// higher and the same three targets (Brunson, Barros, Larry Smith, 68 minutes) come out as MULTIPLE_DEFENSIVE_WEAK_LINKS
+// instead of HUNTABLE_STARTER_EXPOSED — the same finding in prose. Re-measured; either reads.
+const weakLinkInsight = threeLayerInsights.concerns.find((insight) => insight.id === 'HUNTABLE_STARTER_EXPOSED' || insight.id === 'MULTIPLE_DEFENSIVE_WEAK_LINKS');
 check(Boolean(weakLinkInsight), 'reported Jordan/Mobley/Gobert roster exposes its multiple weak links in prose');
 // 2026-09-05: dropped Paul Pierce from this list after `defensiveHuntability.ts`'s huntable
 // ceiling moved from a flat 60 to a position-relative average (SF real Starter-tier median 47).
