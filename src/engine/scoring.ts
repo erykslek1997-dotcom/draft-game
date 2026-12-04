@@ -2080,6 +2080,8 @@ export function rotationScore(team: Team): RotationScoreResult {
  * model and by folding in two real, previously-unscored signals, not by chasing the number.
  */
 const QUALITY_FIT_SPLIT = 0.5;
+const OVR_MULT = Number(envVar('OVR_MULT') ?? '0');
+const OVR_MULT_REF = Number(envVar('OVR_MULT_REF') ?? '75');
 
 /**
  * 2026-09-04, later same day again: re-grouped once more, user's own correction —
@@ -2441,9 +2443,14 @@ export function scoreTeam(team: Team): ScoreBreakdown {
   const rotation = rotationScore(team);
   // 2026-11-25 (`OVR_DROP`, comma list, measurement only): leave out the named Overall terms.
   const d = (name: string, f: () => number) => (OVR_DROP.has(name) ? 0 : f());
+  // 2026-12-04 (`OVR_MULT`, measurement; the user: "ocena całości mnożona przez fit" — with stacked fives and benches the
+  // fit should decide): the core blends from quality + fit (0) to quality × fit / `OVR_MULT_REF` (1).
+  const qualityPart = teamQualityScore(talent, benchDepth, rotation.score);
+  const fitPart = teamFitCompositeScore(fit.score, offense, defense);
+  const additiveCore = qualityPart * QUALITY_FIT_SPLIT + fitPart * (1 - QUALITY_FIT_SPLIT);
+  const core = OVR_MULT ? (1 - OVR_MULT) * additiveCore + OVR_MULT * (qualityPart * fitPart / OVR_MULT_REF) : additiveCore;
   const overallExact =
-    teamQualityScore(talent, benchDepth, rotation.score) * QUALITY_FIT_SPLIT +
-    teamFitCompositeScore(fit.score, offense, defense) * (1 - QUALITY_FIT_SPLIT) +
+    core +
     (SC_DROP === 'ballLoad' ? 0 : d('ballLoad', () => ballLoadAdjustment(team))) +
     // 2026-10-15: how much the players lift their teammates' shooting (teammateLift.ts).
     d('lift', () => liftAdjustment(team)) +
