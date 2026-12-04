@@ -1,6 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
-import { franchiseByName } from '../data/franchises';
 import { DAILY_REPLAY_FOR_TESTING, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
 import { dailyDayLabel, dailyDraftDay, type DailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
@@ -8,9 +7,9 @@ import { dailyDraftResult, ordinal } from '../components/dailyDraftProgress';
 import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary';
 import { Btn, Dialog } from './frame';
 import { NightSettings } from './Dialogs';
+import { LeagueMark, franchiseCode } from './league';
 import { AccountBar } from '../components/AccountBar';
-import { signInWithGoogle, useAccount } from '../online/account';
-import { onlineEnabled } from '../online/supabase';
+import { useAccount } from '../online/account';
 import { headshotUrl } from '../data/headshots';
 
 export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
@@ -115,6 +114,7 @@ function TodayArt({ day }: { day: DailyDraftDay }) {
 export function NightMenu({
   teamName,
   onTeamReroll,
+  onTeamName,
   savedDraft,
   sharedSeed,
   onContinue,
@@ -140,6 +140,8 @@ export function NightMenu({
   onFriends?: () => void;
   teamName: string;
   onTeamReroll: () => void;
+  /** 2026-12-04 (Eryk): name your own team (any name; its crest comes from the initials). */
+  onTeamName: (name: string) => void;
   savedDraft: DraftSaveSummary | null;
   sharedSeed: number | null;
   onContinue: () => void;
@@ -158,19 +160,10 @@ export function NightMenu({
   onLiveTest?: () => void;
 }) {
   const [, setSynced] = useState(0);
-  const [dialog, setDialog] = useState<'settings' | 'howto' | null>(null);
+  const [dialog, setDialog] = useState<'settings' | 'howto' | 'you' | null>(null);
   const [howToMode, setHowToMode] = useState<MenuMode>('bestfive');
   const today = localDayKey();
-  const franchise = franchiseByName(teamName);
-  // 2026-12-04: the person icon in the masthead signs in, or takes you to your account line below.
   const { account } = useAccount();
-  const onAccount = () => {
-    if (!account) return void signInWithGoogle();
-    const box = document.querySelector<HTMLElement>('.m2-acct');
-    box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const go = box?.querySelector<HTMLButtonElement>('.m2-acct-go[aria-expanded="false"]');
-    go?.click();
-  };
   const drawFive = dailyEntry(today);
   const meta = dailyMeta(dailySeed(today));
   const yesterday = yesterdayJokers(today);
@@ -245,19 +238,12 @@ export function NightMenu({
                 <i>{BRAND.slice(5)}</i>
               </b>
               <span className="m2-icons">
-                <button type="button" className="m2-ic" onClick={onTeamReroll} title={`${franchise ? `${franchise.city} ${franchise.name}` : teamName} · change team`} aria-label="Change team">
+                <button type="button" className="m2-ic" onClick={() => setDialog('you')} title={`${teamName}${account ? ` · ${account.nickname}` : ''}`} aria-label="Your team and account">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M7 2.5h2.5Q12 7.5 14.5 2.5H17q0 6 3.5 7V21.5h-17V9.5Q7 8.5 7 2.5z" />
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
                   </svg>
                 </button>
-                {onlineEnabled && (
-                  <button type="button" className="m2-ic" onClick={onAccount} title={account ? `${account.nickname} · profile` : 'Sign in'} aria-label={account ? 'Profile' : 'Sign in'}>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <circle cx="12" cy="8" r="4" />
-                      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-                    </svg>
-                  </button>
-                )}
                 <button type="button" className="m2-ic" onClick={() => setDialog('settings')} title="Settings" aria-label="Settings">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <circle cx="12" cy="12" r="3" />
@@ -335,7 +321,7 @@ export function NightMenu({
                 ))}
               </p>
             )}
-            <AccountBar menu onSynced={() => setSynced((n) => n + 1)} />
+            <AccountBar menu quiet onSynced={() => setSynced((n) => n + 1)} />
               </div>
               <div className="m2-col-play">
             {/* 2026-11-13 (the UI audit): four modes, each with its online version beside it. */}
@@ -409,6 +395,12 @@ export function NightMenu({
           </div>
         </main>
       </div>
+      {dialog === 'you' && (
+        <Dialog title="You" small className="m2-you" onClose={() => setDialog(null)}>
+          <YouTeam teamName={teamName} onTeamName={onTeamName} onTeamReroll={onTeamReroll} />
+          <AccountBar menu passive />
+        </Dialog>
+      )}
       {dialog === 'settings' && <NightSettings onClose={() => setDialog(null)} />}
       {dialog === 'howto' && (
         <Dialog title="How to play" onClose={() => setDialog(null)}>
@@ -435,5 +427,38 @@ export function NightMenu({
       )}
       {confirm}
     </div>
+  );
+}
+
+/** 2026-12-04 (Eryk): your team in the "You" window — any name you like, its crest from the initials
+ * (a real club's name is fine; a real crest never shows), or a random franchise from the pool. */
+function YouTeam({ teamName, onTeamName, onTeamReroll }: { teamName: string; onTeamName: (name: string) => void; onTeamReroll: () => void }) {
+  const [draft, setDraft] = useState(teamName);
+  useEffect(() => setDraft(teamName), [teamName]);
+  const commit = () => {
+    const name = draft.trim().replace(/\s+/g, ' ');
+    if (name.length >= 2 && name !== teamName) onTeamName(name);
+    else setDraft(teamName);
+  };
+  const shown = draft.trim() || teamName;
+  return (
+    <section className="m2-you-team" aria-label="Your team">
+      <span className="m2-tl">Your team</span>
+      <div className="m2-you-row">
+        <LeagueMark name={shown} code={franchiseCode(shown)} />
+        <input
+          value={draft}
+          maxLength={28}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+          aria-label="Team name"
+          spellCheck={false}
+        />
+        <button type="button" className="m2-you-rnd" onClick={onTeamReroll} title="A random team">
+          Random
+        </button>
+      </div>
+    </section>
   );
 }

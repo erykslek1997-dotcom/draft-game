@@ -71,3 +71,13 @@
   :root .nt .m2-mast.m2-bar b { font-size: 34px; }
 }
 :root .nt .m2-mast.m2-bar > b { flex: 0 1 auto; width: auto; }
+/* 2026-12-04: the "You" window — your team on top, your account under it */
+:root .nt .m2-you .m2-you-team { display: grid; gap: 8px; }
+:root .nt .m2-you .m2-you-row { display: flex; align-items: center; gap: 10px; }
+:root .nt .m2-you .m2-you-row .tm { flex: none; display: inline-block; min-width: 2.6em; text-align: center; font: 700 14px/1 var(--cond); font-style: normal; letter-spacing: 0.04em; padding: 7px 8px; border-radius: 3px; overflow: visible; white-space: nowrap; }
+:root .nt .m2-you .m2-you-row input { flex: 1; min-width: 0; font: 700 18px/1.2 var(--cond); color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--rule2); padding: 4px 2px; }
+:root .nt .m2-you .m2-you-row input:focus { outline: none; border-bottom-color: var(--ink); }
+:root .nt .m2-you .m2-you-rnd { flex: none; font: 700 12px var(--cond); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink2); background: none; border: 1px solid var(--rule2); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+:root .nt .m2-you .m2-you-rnd:hover { color: var(--ink); border-color: var(--ink); }
+:root .nt .m2-you .m2-acct { margin-top: 20px; }
+:root .nt .m2-acct-pitch { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink3); }

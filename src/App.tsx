@@ -240,7 +240,22 @@ function App() {
   // (user: "wybór z puli z ponownym losowaniem"), so it has a logo like every rival. Threaded through
   // GameShell -> createDraft -> createInitialTeams (draftSetup.ts), which seats it in the human's slot
   // and deals the 15 rivals from the rest of the pool.
-  const [teamName, setTeamName] = useState(() => randomFranchiseName());
+  // 2026-12-04 (Eryk): your team is yours to name, and it stays between visits.
+  const [teamName, setTeamNameRaw] = useState(() => {
+    try {
+      return localStorage.getItem('primeball.team.v1') || randomFranchiseName();
+    } catch {
+      return randomFranchiseName();
+    }
+  });
+  const setTeamName = (name: string) => {
+    setTeamNameRaw(name);
+    try {
+      localStorage.setItem('primeball.team.v1', name);
+    } catch {
+      /* private mode: this visit only */
+    }
+  };
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
@@ -277,6 +292,7 @@ function App() {
         <NightMenu
           teamName={teamName}
           onTeamReroll={() => setTeamName(randomFranchiseName(teamName))}
+          onTeamName={setTeamName}
           savedDraft={savedDraft}
           sharedSeed={sharedDraftSeed}
           onContinue={continueDraft}
