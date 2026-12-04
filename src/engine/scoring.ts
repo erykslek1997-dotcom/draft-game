@@ -418,6 +418,7 @@ const BENCH_INFLUENCE_BOOST = 1.5;
  */
 // Offense's bench share moved to `STAR_OTAL_BENCH_SHARE` (2026-09-30).
 const BENCH_WEIGHT_DEFENSE = 0.8;
+const DEF_POSFIT = Number(envVar('DEF_POSFIT') ?? '1');
 const BENCH_WEIGHT_SPACING = 1.2;
 
 /** Shared weighted-minutes reducer for `offenseScore`/`defenseScore`/`spacingScore` below —
@@ -441,7 +442,9 @@ function benchBoostedWeightedAverage(
     const isBench = !starterKeys.has(`${slot}|${player.id}`);
     const effectiveMinutes = (isBench ? minutes * benchWeight : minutes) * (roleWeight ? roleWeight(player, slot) : 1);
     weightSum += effectiveMinutes;
-    const fitMultiplier = applyFitMultiplier ? positionFitMultiplier(player, slot) : 1;
+    // 2026-12-04 (`DEF_POSFIT`, measurement; defense vs real DRtg by decade — the 2020s read 0.746, the plain D-TAL
+    // average 0.787 on the same minutes): the out-of-position cost on defense, as a share (1 = as before).
+    const fitMultiplier = applyFitMultiplier ? (benchWeight === BENCH_WEIGHT_DEFENSE ? 1 + DEF_POSFIT * (positionFitMultiplier(player, slot) - 1) : positionFitMultiplier(player, slot)) : 1;
     return sum + valueFor(player, slot) * fitMultiplier * effectiveMinutes;
   }, 0);
   // Normally the rotation fills every slot to exactly 48 (Σ = 240) so this divides by `fullMinutes`
