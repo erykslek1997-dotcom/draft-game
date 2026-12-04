@@ -71,3 +71,6 @@
   :root .nt .m2-mast.m2-bar b { font-size: 34px; }
 }
 :root .nt .m2-mast.m2-bar > b { flex: 0 1 auto; width: auto; }
+/* the team icon says whose team it is: the badge and the nickname */
+:root .nt .m2-mast .m2-ic-team { display: inline-flex; align-items: center; gap: 7px; padding: 0 8px 0 4px; }
+:root .nt .m2-mast .m2-ic-name { display: inline; font: 700 15px/1 var(--cond); letter-spacing: 0.02em; color: var(--ink); white-space: nowrap; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
