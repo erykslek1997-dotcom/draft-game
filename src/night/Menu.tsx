@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { BRAND, BRAND_TAGLINE } from '../brand';
+import { BRAND } from '../brand';
 import { franchiseByName } from '../data/franchises';
 import { LeagueMark, franchiseCode } from './league';
-import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
+import { DAILY_REPLAY_FOR_TESTING, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
 import { dailyDayLabel, dailyDraftDay, type DailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
-import { dailyDraftResult, dailyDraftStreak, ordinal } from '../components/dailyDraftProgress';
+import { dailyDraftResult, ordinal } from '../components/dailyDraftProgress';
 import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary';
 import { Btn, Dialog } from './frame';
 import { NightSettings } from './Dialogs';
@@ -106,12 +106,6 @@ function TodayArt({ day }: { day: DailyDraftDay }) {
   ) : null;
 }
 
-/** "Wednesday, Oct 22 · Night edition" under the masthead. */
-function editionLine(): string {
-  const d = new Date();
-  return `${d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} · Night edition`;
-}
-
 /**
  * The menu (night edition, mockup `alltime.html#menu2`): the masthead, your team, a draft to
  * continue, the three modes as a numbered list, today's dailies and the quiet links. Light on
@@ -175,7 +169,6 @@ export function NightMenu({
     const key = offset ? localDayKey(new Date(Date.now() + offset * 864e5)) : today;
     return { ...dailyDraftDay(mode, key), ...(offset ? { testing: true } : {}) };
   };
-  const streak = Math.max(currentStreak(today).current, dailyDraftStreak('mini', today), dailyDraftStreak('alltime', today), dailyDraftStreak('bomb', today));
   const draftCell = (mode: DailyDraftMode, label: string) => {
     const day = draftDay(mode);
     const played = day.testing ? null : dailyDraftResult(mode, today);
@@ -234,21 +227,24 @@ export function NightMenu({
       <div className="game solo">
         <main>
           <div className="m2">
-            <div className="m2-mast">
-              {/* 2026-12-03: PRIME + BALL, so the Print look can colour the second half */}
+            {/* 2026-12-04 (Eryk): the name on the left, no lines under it; your team and the settings
+                as two icons on the right (the team's icon rerolls it, as "change" did) */}
+            <div className="m2-mast m2-bar">
               <b>
                 {BRAND.slice(0, 5)}
                 <i>{BRAND.slice(5)}</i>
               </b>
-              <span>{BRAND_TAGLINE}</span>
-              <span className="m2-ed">{streak > 0 ? `${editionLine().split(' · ')[0]} · 🔥 ${streak} day${streak === 1 ? '' : 's'}` : editionLine()}</span>
-            </div>
-            <div className="m2-team">
-              {franchise && <LeagueMark name={teamName} code={franchiseCode(teamName)} />}
-              <span>{franchise ? `${franchise.city} ${franchise.name}` : teamName}</span>
-              <button type="button" className="lk-inline" onClick={onTeamReroll}>
-                change
-              </button>
+              <span className="m2-icons">
+                <button type="button" className="m2-ic" onClick={onTeamReroll} title={`${franchise ? `${franchise.city} ${franchise.name}` : teamName} · change team`} aria-label="Change team">
+                  {franchise ? <LeagueMark name={teamName} code={franchiseCode(teamName)} /> : <span className="tm">?</span>}
+                </button>
+                <button type="button" className="m2-ic" onClick={() => setDialog('settings')} title="Settings" aria-label="Settings">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+                  </svg>
+                </button>
+              </span>
             </div>
             {sharedSeed !== null && (
               <div className="m2-resume">

@@ -56,3 +56,18 @@
   :root .nt .m2-modes li.m2-has-online .m2-row { padding-bottom: 30px; }
   :root .nt .m2-subs { bottom: 10px; }
 }
+
+/* 2026-12-04 (Eryk): the masthead as a bar, the name on the left, team + settings icons on the right */
+:root .nt .m2-mast.m2-bar { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 12px; }
+:root .nt .m2-icons { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+:root .nt .m2-ic { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 4px; border: 0; background: none; color: var(--ink2); cursor: pointer; border-radius: 4px; }
+:root .nt .m2-ic:hover { color: var(--ink); background: var(--surf); }
+:root .nt .m2-ic .tm { font-size: 13px; padding: 4px 6px; }
+@media (max-width: 600px) { :root .nt .m2-mast.m2-bar { height: 56px; } }
+:root .nt .m2-mast .m2-icons, :root .nt .m2-mast .m2-ic .tm { font-style: normal; }
+:root .nt .m2-mast .m2-ic .tm { display: inline-block; font: 700 13px/1 var(--cond); letter-spacing: 0.04em; padding: 5px 7px; border-radius: 3px; white-space: nowrap; overflow: visible; }
+@media (max-width: 600px) {
+  :root .nt .m2-mast.m2-bar { border-top: 0; margin: -8px -16px 0; padding: 0 8px 0 16px; border-bottom: 1px solid var(--rule); }
+  :root .nt .m2-mast.m2-bar b { font-size: 34px; }
+}
+:root .nt .m2-mast.m2-bar > b { flex: 0 1 auto; width: auto; }
