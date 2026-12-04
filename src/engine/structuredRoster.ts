@@ -339,7 +339,8 @@ function bestBench(starters: Partial<Record<Position, PlayerSpan>>, rest: Player
         0,
       );
       const b = holder.best;
-      const key = [uncovered.length, -chosen.length, dearGlue, shared, -weighted, -t];
+      const unmatched = ownBackupGaps(chosen);
+      const key = [uncovered.length, unmatched, -chosen.length, dearGlue, shared, -weighted, -t];
       const first = b ? key.findIndex((v, i) => v !== b.key[i]) : -1;
       const better = !b || (first >= 0 && key[first] < b.key[first]);
       if (better) holder.best = { backups: [...chosen], uncovered, tal: t, key };
@@ -352,6 +353,8 @@ function bestBench(starters: Partial<Record<Position, PlayerSpan>>, rest: Player
   const picked: Bench = holder.best ?? { backups: [], uncovered: [...STARTER_SLOTS], tal: 0, key: [] };
   if (picked.backups.length < STRUCT_BACKUPS) problems.push(`${STRUCT_BACKUPS - picked.backups.length} backup(s) short: no combo player for an open pair`);
   for (const slot of picked.uncovered) problems.push(`no backup covers ${slot}`);
+  const gaps = ownBackupGaps(picked.backups);
+  if (gaps > 0 && picked.uncovered.length === 0) problems.push(`${gaps} position(s) without a backup of their own`);
   const backupIds = new Set(picked.backups.map((b) => b.player.id));
   const glue = rest.filter((p) => !backupIds.has(p.id));
   for (const g of glue) if (g.fga > STRUCTURE.glueFga) problems.push(`glue ${g.playerName} costs ${g.fga.toFixed(1)} FGA (> ${STRUCTURE.glueFga}) for no minutes`);
@@ -727,6 +730,27 @@ export function canStillComplete(roster: PlayerSpan[], rosterSize: number, capLe
 }
 
 const SHAPES: Position[][] = [...BACKUP_PAIRS.map((p) => [...p]), ...STARTER_SLOTS.map((slot) => [slot])];
+/**
+ * 2026-12-04 (`STRUCT_BACKUPS` 5; the user: "czasem wybiera np dwóch PF i centra"): with a backup for every position, each
+ * slot needs a different backup of its own — the slots a maximum matching (backup → one slot of his pair) leaves open.
+ * 0 below five backups (the nine-man shape covers pairs).
+ */
+function ownBackupGaps(backups: { pair: [Position, Position] }[]): number {
+  if (STRUCT_BACKUPS < STARTER_SLOTS.length) return 0;
+  const owner = new Map<Position, number>();
+  const tryAssign = (i: number, seen: Set<Position>): boolean => {
+    for (const slot of new Set(backups[i].pair)) {
+      if (seen.has(slot)) continue;
+      seen.add(slot);
+      const o = owner.get(slot);
+      if (o === undefined || tryAssign(o, seen)) { owner.set(slot, i); return true; }
+    }
+    return false;
+  };
+  let matched = 0;
+  for (let i = 0; i < backups.length; i++) if (tryAssign(i, new Set())) matched++;
+  return STARTER_SLOTS.length - matched;
+}
 function coverable(open: Position[], backups: number): boolean {
   if (open.length === 0) return true;
   if (backups === 0) return false;
