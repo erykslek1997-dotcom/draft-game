@@ -228,7 +228,7 @@ export function NightMenu({
     );
   })();
   const dailiesDone =
-    (drawFive && !DAILY_REPLAY_FOR_TESTING ? 1 : 0) + (['mini', 'alltime', 'bomb'] as DailyDraftMode[]).filter((m) => !draftDay(m).testing && dailyDraftResult(m, today)).length;
+    (drawFive && !DAILY_REPLAY_FOR_TESTING ? 1 : 0) + (['mini', 'alltime'] as DailyDraftMode[]).filter((m) => !draftDay(m).testing && dailyDraftResult(m, today)).length;
   return (
     <div className="nt">
       <div className="game solo">
@@ -276,7 +276,7 @@ export function NightMenu({
             <div className="m2-cols">
               <div className="m2-col-today">
             {/* 2026-11-13 (menu A + the strip from B): the dailies as a strip of four, a status line over each. */}
-            <span className="m2-tl">Today · {dailiesDone} of 4 played</span>
+            <span className="m2-tl">Today · {dailiesDone} of 3 played</span>
             {hero}
             <div className="m2-today m2-strip m2-chips">
               <button type="button" className={`m2-d${drawFive && !DAILY_REPLAY_FOR_TESTING ? ' done' : ''}`} onClick={onDailyDrawFive}>
@@ -284,7 +284,6 @@ export function NightMenu({
                 <span>{drawFive?.game ? `✓ ${drawFive.game.you > drawFive.game.them ? 'beat' : 'lost to'} the ${drawFive.game.opponent}` : drawFive ? '✓ played' : `vs ${meta.opponent.short}`}</span>
               </button>
               {draftCell('mini', 'Mini')}
-              {draftCell('bomb', 'Bomb')}
             </div>
             {yesterday.length > 0 && (
               <p className="m2-note">
@@ -300,11 +299,11 @@ export function NightMenu({
             {DAILY_REPLAY_FOR_TESTING && (
               <p className="m2-note">
                 Testing · reroll the day:{' '}
-                {(['mini', 'alltime', 'bomb'] as const).map((m, i) => (
+                {(['mini', 'alltime'] as const).map((m, i) => (
                   <span key={m}>
                     {i > 0 && ' · '}
                     <button type="button" className="lk-inline" onClick={() => onReroll(m, 1 + Math.floor(Math.random() * 365))}>
-                      {m === 'mini' ? 'Mini' : m === 'alltime' ? 'All-Time' : 'Bomb'}
+                      {m === 'mini' ? 'Mini' : 'All-Time'}
                     </button>
                     {dailyOffset[m] !== 0 && (
                       <>
