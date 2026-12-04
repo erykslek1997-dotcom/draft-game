@@ -1,3 +1,4 @@
+import { ROSTER_SIZE } from './rosterConstants';
 import type { OffensiveArchetype, DefensiveRole, Position } from '../data/schema';
 import { TEAM_MODEL_THRESHOLDS } from './teamModel';
 import type { ClosingLineupSet } from './closingLineups';
@@ -1473,12 +1474,12 @@ export const DETECTORS: RosterInsightDetector[] = [
       const robustEight = (t.meaningfulPlayoffPlayerCount ?? 0) >= TEAM_MODEL_THRESHOLDS.robustPlayoffRotationPlayers;
       const lowCost = (t.deadRosterSlotFga ?? Infinity) <= TEAM_MODEL_THRESHOLDS.deadSlotFga;
       const structurallySound = (t.severePositionalCompromiseCount ?? 0) === 0 && (t.minutesCeilingViolationCount ?? 0) === 0;
-      return t.players.length === 9 && dead === 1 && robustEight && lowCost && structurallySound
+      return t.players.length === ROSTER_SIZE && dead === 1 && robustEight && lowCost && structurallySound
         ? hit(
           0.68,
           0.80,
           teamConfidence(t),
-          `${displayNameList(names)} can sit out the playoff rotation without hurting you — eight others cover the minutes and the ninth spot cost few caps.`,
+          `${displayNameList(names)} can sit out the playoff rotation without hurting you — the others cover the minutes and the last spot cost few caps.`,
           { players: names, values: { deadRosterSlotCount: dead, deadRosterSlotFga: t.deadRosterSlotFga ?? 0, meaningfulPlayoffPlayerCount: t.meaningfulPlayoffPlayerCount ?? 0 } },
           0.98,
         )
@@ -1502,7 +1503,7 @@ export const DETECTORS: RosterInsightDetector[] = [
           `${displayNameList(names)} ${plural(names, 'sits', 'sit')} at the end of the bench, so the other eight carry every minute between them.`,
           `The ninth spot is empty in practice: ${displayNameList(names)} can't hold up in a playoff rotation, and someone else plays tired or out of position.`,
         ]);
-      return t.players.length === 9 && dead > 0 && (expensiveDeadSlot || strained)
+      return t.players.length === ROSTER_SIZE && dead > 0 && (expensiveDeadSlot || strained)
         ? hit(
           0.72,
           0.88,

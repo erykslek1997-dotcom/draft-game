@@ -1,3 +1,4 @@
+import { ROSTER_SIZE } from '../src/engine/rosterConstants';
 import { draftPool } from '../src/data/draftPool';
 import { normalizePlayerName, type PlayerSpan } from '../src/data/schema';
 import { buildTeamFeatureSnapshot } from '../src/engine/insightMapper';
@@ -169,9 +170,11 @@ const movementCoverageTeam = team('team-model-movement-coverage', [
   pick('Nick Collison', '2010-12'),
   pick('Andre Iguodala', '2011-13'),
   pick('Larry Smith', '1991-93'),
+  // 2026-12-04: the ten-man roster — a cheap backup point guard makes the tenth.
+  pick('Steve Kerr', '1995-97'),
 ]);
 const movementCoverage = buildTeamFeatureSnapshot(movementCoverageTeam);
-check(movementCoverage.players.length === 9, 'Team Model fixture uses the active nine-player roster');
+check(movementCoverage.players.length === ROSTER_SIZE, 'Team Model fixture uses the active ten-player roster');
 check(movementCoverage.totalFga <= CAP_LIMIT, 'movement/coverage fixture respects the real FGA cap');
 check(detector('MOVEMENT_SHOOTING_GRAVITY', movementCoverage).active, 'validated Klay/Korver movement gravity fires');
 check(

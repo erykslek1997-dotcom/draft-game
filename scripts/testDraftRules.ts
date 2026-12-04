@@ -86,7 +86,8 @@ check(
 // Human and CPU teams must face exactly the same cap legality. Build a real five-player (four since the 2026-12-02 old-era ban lowered the top FGA),
 // high-usage roster, then compare one candidate that fits with one that exceeds the cap.
 const distinctByDescendingFga = distinctPlayersByName([...activeDraftPool].sort((a, b) => b.fga - a.fga));
-const expensiveCore = distinctByDescendingFga.slice(0, 4);
+// 2026-12-04: five (cap 135 with the ten-man roster: four of the dearest plus a cheap one no longer reach it).
+const expensiveCore = distinctByDescendingFga.slice(0, 5);
 const expensiveCoreNames = new Set(expensiveCore.map((player) => normalizePlayerName(player.playerName)));
 const cheapFourth = distinctPlayersByName([...activeDraftPool].sort((a, b) => a.fga - b.fga)).find(
   (player) => !expensiveCoreNames.has(normalizePlayerName(player.playerName)),

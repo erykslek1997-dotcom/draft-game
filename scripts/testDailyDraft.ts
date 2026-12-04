@@ -1,3 +1,4 @@
+import { ROSTER_SIZE } from '../src/engine/rosterConstants';
 import { dailyDraftDay, type DailyRule } from '../src/dailyDraftDay';
 import { dailyRuleBlocks, isMvpTier, windowYears } from '../src/engine/dailyDraft';
 
@@ -98,10 +99,10 @@ check(holes / teams <= 0.06, 'at most a few fives leave a position open (the CPU
 
 // The All-Time daily: the same engine rules on the nine-man draft.
 const allTimeYear = Array.from({ length: 364 }, (_, i) => dailyDraftDay('alltime', dayKey(i)));
-check(allTimeYear.every((d) => d.cap >= 90 && d.cap <= 110), 'All-Time caps stay within 90–110');
-// 2026-11-26: the regular cap is 110 since #373 (120 since 2026-12-03); the day's cap is checked at 105 so the two differ.
+check(allTimeYear.every((d) => d.cap >= 105 && d.cap <= 125), 'All-Time caps stay within 105–125 (+15 with the ten-man roster)');
+// 2026-11-26: the regular cap is 110 since #373 (120 since 2026-12-03, 135 since 2026-12-04); the day's cap is checked at 105 so the two differ.
 const atLakers = createDraft(false, undefined, undefined, 4242, undefined, { day: '2026-10-03', cap: 105, rule: { kind: 'team', code: 'LAL', name: 'Lakers' } });
-check(draftCapLimit(atLakers) === 105 && draftCapLimit(createDraft(false, undefined, undefined, 4242)) === 120, "the All-Time draft takes the day's cap; a regular one keeps 120");
+check(draftCapLimit(atLakers) === 105 && draftCapLimit(createDraft(false, undefined, undefined, 4242)) === 135, "the All-Time draft takes the day's cap; a regular one keeps 135");
 const humanFirst = { ...atLakers, teams: atLakers.teams.map((t, i) => ({ ...t, isHuman: i === 0 })) };
 check(!isPickLegal(humanFirst, kobePeak.id) && pickBlockReason(humanFirst, kobePeak.id) === 'rule', 'All-Time: on your pick, Kobe is blocked on a Lakers day');
 check(isPickLegal({ ...humanFirst, teams: humanFirst.teams.map((t) => ({ ...t, isHuman: false })) }, kobePeak.id), '... and a CPU team may still take him');
@@ -111,7 +112,7 @@ const hakeemAt = dailyAlternative({ ...atNo90s, teams: atNo90s.teams.map((t, i) 
 check(hakeemAt === null, `All-Time: on a no-90s day, Olajuwon is out in every window (${hakeemAt?.spanLabel})`);
 
 // Whole All-Time days, one of each rule: complete, every team under the cap (the CPU's spans
-// re-fitted as the game does after the draft), your nine clean of the rule.
+// re-fitted as the game does after the draft), your ten clean of the rule.
 for (const key of ['2026-10-02', '2026-10-05', '2026-10-08', '2026-10-11']) {
   const day = dailyDraftDay('alltime', key);
   const started = Date.now();
@@ -120,13 +121,13 @@ for (const key of ['2026-10-02', '2026-10-05', '2026-10-08', '2026-10-11']) {
   const over = done.teams.filter((t) => totalFga((t.isHuman ? t.roster : optimizeSpans(t.roster, day.cap)).map((p) => p.fga)) > day.cap + 1e-9);
   check(over.length === 0, `${day.day}: every team fits under ${day.cap} caps`);
   const you = done.teams.find((t) => t.isHuman)!;
-  check(you.roster.length === 9 && you.roster.every((p, k) => !dailyRuleBlocks(day.rule, p, you.roster.slice(0, k))), `${day.day}: your nine keep to the rule`);
+  check(you.roster.length === ROSTER_SIZE && you.roster.every((p, k) => !dailyRuleBlocks(day.rule, p, you.roster.slice(0, k))), `${day.day}: your ten keep to the rule`);
 }
 
 // The Bomb daily (2026-10-16, the user: "osobne daily"): a hidden player joins you in rounds 5-8,
 // his caps and slot set aside from the first pick; the CPU never gets him.
 const bombYear = Array.from({ length: 364 }, (_, i) => dailyDraftDay('bomb', dayKey(i)));
-check(bombYear.every((d) => d.bomb && d.bomb.round >= 5 && d.bomb.round <= 8 && d.cap >= 90 && d.cap <= 110), 'Bomb days: rounds 5-8, All-Time caps');
+check(bombYear.every((d) => d.bomb && d.bomb.round >= 5 && d.bomb.round <= 8 && d.cap >= 105 && d.cap <= 125), 'Bomb days: rounds 5-8, All-Time caps');
 const gemShare = bombYear.filter((d) => d.bomb!.gem).length / bombYear.length;
 check(gemShare > 0.1 && gemShare < 0.3, `a gem about one day in five (${(gemShare * 100).toFixed(0)}%)`);
 check(dailyDraftDay('bomb', '2026-10-16').seed !== dailyDraftDay('alltime', '2026-10-16').seed, 'the Bomb daily is its own draft');
@@ -137,12 +138,12 @@ for (const key of ['2026-10-16', '2026-10-17']) {
   check(!availablePlayers(start).some((p) => p.playerName === bomb.playerName), `${key}: the Bomb (${day.bomb!.gem ? 'gem' : 'role player'}) is off the board from the start`);
   const human = start.teams.find((t) => t.isHuman)!;
   const budget = pickBudget(start, human);
-  check(Math.abs(budget.capLeft - (day.cap - bomb.fga)) < 0.06 && budget.slotsLeft === 8, `${key}: his ${bomb.fga} caps and his slot are set aside (${budget.capLeft} left, 8 picks)`);
+  check(Math.abs(budget.capLeft - (day.cap - bomb.fga)) < 0.06 && budget.slotsLeft === ROSTER_SIZE - 1, `${key}: his ${bomb.fga} caps and his slot are set aside (${budget.capLeft} left, ${budget.slotsLeft} picks)`);
   const done = autoFinishDraft(start);
   const you = done.teams.find((t) => t.isHuman)!;
-  check(done.complete && you.roster.length === 9 && you.roster[day.bomb!.round - 1]?.id === bomb.id, `${key}: he joins you in round ${day.bomb!.round}`);
+  check(done.complete && you.roster.length === ROSTER_SIZE && you.roster[day.bomb!.round - 1]?.id === bomb.id, `${key}: he joins you in round ${day.bomb!.round}`);
   check(done.teams.filter((t) => !t.isHuman).every((t) => !t.roster.some((p) => p.playerName === bomb.playerName)), `${key}: no CPU team has him`);
-  check(totalFga(you.roster.map((p) => p.fga)) <= day.cap + 1e-9, `${key}: your nine, the Bomb included, fit under ${day.cap} caps`);
+  check(totalFga(you.roster.map((p) => p.fga)) <= day.cap + 1e-9, `${key}: your ten, the Bomb included, fit under ${day.cap} caps`);
 }
 // On your Bomb turn the pick is his, nothing else.
 {
