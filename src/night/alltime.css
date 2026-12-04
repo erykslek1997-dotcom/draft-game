@@ -1,7 +1,7 @@
 /* Night edition: All-Time, season, playoffs, sharing and the live game (mockups alltime.html). */
 .nt {
 /* your nine: five starters + a bench row */
-.bench { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.bench { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .bench .b { display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 48px; border-radius: 3px; }
 .bench .b.filled { background: var(--card); color: var(--cink); box-shadow: inset 4px 0 0 var(--team); }
 .bench .b.filled img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--cface); }
@@ -557,7 +557,7 @@ h3 .sw a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .st-n small { display: block; margin-top: 2px; font: 500 8px/1.1 var(--num); color: var(--cink2); }
 .st-r em { font: 700 13px var(--num); font-style: normal; }
 .st-r em small { font-size: 8px; color: var(--cink2); }
-.st-bench { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 3px; }
+.st-bench { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 3px; }
 .st-bench b { display: block; font: 800 12px/1 var(--cond); text-transform: uppercase; }
 .st-bench small { display: block; font: 600 8px/1.2 var(--num); color: var(--cink2); }
 .story .po-prof { gap: 6px; margin-top: 4px; padding-top: 2px; border-top: 0; }

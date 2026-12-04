@@ -17,7 +17,7 @@ export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
 const MODES: { id: MenuMode; name: string; line: string; time: string }[] = [
   { id: 'bestfive', name: 'Draw Five', line: 'Five cards. One cap. Beat the AI.', time: '5 min' },
   { id: 'quickfive', name: 'Mini Draft', line: 'Sixteen GMs. Five rounds. No mercy.', time: '8 min' },
-  { id: 'draft', name: 'All-Time Draft', line: 'Nine rounds, a season, a ring.', time: '30 min' },
+  { id: 'draft', name: 'All-Time Draft', line: 'Ten rounds, a season, a ring.', time: '30 min' },
   { id: 'duel', name: 'Duel', line: 'One on one. Ten picks, one cap, one game.', time: '5 min' },
 ];
 

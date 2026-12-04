@@ -155,7 +155,7 @@ export function NineSlots({
 }) {
   return (
     <section>
-      <H3 note={note}>Your nine</H3>
+      <H3 note={note}>Your ten</H3>
       <div className="slots compact">
         {SLOTS.map((p) => {
           const s = lineup[p];

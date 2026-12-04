@@ -1258,7 +1258,7 @@ export default function DraftBoard({
         <>
           <Prompt eb="Your team" title={teamLabel(humanTeam)}>
             {state.complete
-              ? `Nine players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
+              ? `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
               : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. Set minutes as you go; the season opens when all ten are in.`}
           </Prompt>
           {chosenRosterOverCap && (
