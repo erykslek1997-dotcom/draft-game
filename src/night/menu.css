@@ -28,7 +28,7 @@
 :root .nt .m2-hero-word { position: absolute; right: 12px; bottom: 4px; font: 400 96px/1 var(--head); letter-spacing: 0.01em; color: transparent; -webkit-text-stroke: 1.5px var(--cink2); opacity: 0.55; filter: url(#pb-worn); }
 :root .nt .m2-hero.done .m2-hero-ph { filter: grayscale(1); opacity: 0.7; }
 
-:root .nt .m2-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+:root .nt .m2-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 :root .nt .m2-chips .m2-d { padding: 8px 10px; border: 1px solid var(--rule3); border-radius: 3px; }
 :root .nt .m2-chips .m2-d b { font-size: 16px; }
 @media (max-width: 600px) {
