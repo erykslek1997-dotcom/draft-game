@@ -347,15 +347,25 @@ export function NightMenu({
               {MODES.map((m) => ({ m, online: onlineFor(m.id) }))
                 .filter(({ online }) => !playOnline || online)
                 .map(({ m, online }, i) => (
-                  <li key={m.id}>
+                  <li key={m.id} className="m2-li">
                     <button type="button" className="m2-row" onClick={() => (playOnline && online ? online() : onMode(m.id))}>
                       <span className="m2-n">{i + 1}</span>
                       <ModeMark id={m.id} />
                       <div>
                         <b>{m.name}</b>
                       </div>
-                      <em>{m.time}</em>
-                      <span className="m2-go">Play →</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="m2-q"
+                      onClick={() => {
+                        setHowToMode(m.id);
+                        setDialog('howto');
+                      }}
+                      aria-label={`How ${m.name} works`}
+                      title={`How ${m.name} works`}
+                    >
+                      ?
                     </button>
                   </li>
                 ))}
