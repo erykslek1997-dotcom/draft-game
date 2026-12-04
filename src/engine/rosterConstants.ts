@@ -21,8 +21,12 @@ export const STARTER_SLOTS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
  * scoring, season and playoff regressions). Team Model v1 also models when the ninth slot may
  * legitimately sit outside a robust eight-man playoff rotation.
  */
-export const BENCH_SLOT_COUNT = 4;
+// 2026-12-04 (`BENCH`, measurement; the user: "10 osobowa rotacja, każda pozycja ma zmiennika").
+export const BENCH_SLOT_COUNT = Number(envVar('BENCH') ?? '4');
 export const ROSTER_SIZE = STARTER_SLOTS.length + BENCH_SLOT_COUNT; // 9
+/** Backups the structured roster reads (each with a pair of slots); the bench's other spots are salary glue. */
+export const STRUCT_BACKUPS = Number(envVar('STRUCT_BACKUPS') ?? '3');
+export const GLUE_SLOTS = Math.max(0, BENCH_SLOT_COUNT - STRUCT_BACKUPS);
 /** Lives here (not draft.ts) so it's available without a circular import wherever the
  * shared cap-legality math needs to know how many teams are contending for the same pool. */
 export const TEAM_COUNT = 16;

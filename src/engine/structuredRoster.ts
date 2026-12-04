@@ -1,6 +1,7 @@
 import { computeDefensiveTalent } from './defensiveTalent';
 import { computeOffensiveTalent } from './talent';
 import { envVar } from './env';
+import { STRUCT_BACKUPS, GLUE_SLOTS } from './rosterConstants';
 import { rankMinutes } from './rotation';
 import type { PlayerSpan, Position } from '../data/schema';
 import { displayTierForSpan, effectiveTalent, tierContextFor } from './grades';
@@ -319,7 +320,7 @@ function bestBench(starters: Partial<Record<Position, PlayerSpan>>, rest: Player
   const holder: { best: Bench | null } = { best: null };
   const options = rest.map((p) => ({ p, pairs: backupOptions(p) }));
   const search = (i: number, chosen: { player: PlayerSpan; pair: [Position, Position] }[]) => {
-    if (chosen.length === 3 || i === options.length) {
+    if (chosen.length === STRUCT_BACKUPS || i === options.length) {
       const covered = new Set([...preCovered, ...chosen.flatMap((b) => b.pair)]);
       const uncovered = STARTER_SLOTS.filter((slot) => !covered.has(slot));
       const t = chosen.reduce((sum, b) => sum + effectiveTalent(b.player), 0);
@@ -342,14 +343,14 @@ function bestBench(starters: Partial<Record<Position, PlayerSpan>>, rest: Player
       const first = b ? key.findIndex((v, i) => v !== b.key[i]) : -1;
       const better = !b || (first >= 0 && key[first] < b.key[first]);
       if (better) holder.best = { backups: [...chosen], uncovered, tal: t, key };
-      if (chosen.length === 3 || i === options.length) return;
+      if (chosen.length === STRUCT_BACKUPS || i === options.length) return;
     }
     search(i + 1, chosen);
     for (const pair of options[i].pairs) search(i + 1, [...chosen, { player: options[i].p, pair }]);
   };
   search(0, []);
   const picked: Bench = holder.best ?? { backups: [], uncovered: [...STARTER_SLOTS], tal: 0, key: [] };
-  if (picked.backups.length < 3) problems.push(`${3 - picked.backups.length} backup(s) short: no combo player for an open pair`);
+  if (picked.backups.length < STRUCT_BACKUPS) problems.push(`${STRUCT_BACKUPS - picked.backups.length} backup(s) short: no combo player for an open pair`);
   for (const slot of picked.uncovered) problems.push(`no backup covers ${slot}`);
   const backupIds = new Set(picked.backups.map((b) => b.player.id));
   const glue = rest.filter((p) => !backupIds.has(p.id));
@@ -708,11 +709,11 @@ export function canStillComplete(roster: PlayerSpan[], rosterSize: number, capLe
   const s = readStructure(roster);
   const left = rosterSize - roster.length;
   const missingStarters = STARTER_SLOTS.filter((slot) => !s.starters[slot]).length;
-  const openBackups = 3 - s.backups.length;
+  const openBackups = STRUCT_BACKUPS - s.backups.length;
   const covered = new Set([...s.backups.flatMap((b) => b.pair), ...(s.slider ? [s.slider.covers] : [])]);
   const uncovered = STARTER_SLOTS.filter((slot) => !covered.has(slot)).length;
-  const glueOpen = s.glue.length === 0 ? 1 : 0;
-  if (s.glue.length > 1) return false;
+  const glueOpen = Math.max(0, GLUE_SLOTS - s.glue.length);
+  if (s.glue.length > GLUE_SLOTS) return false;
   // A player with no role is the glue: one whose cheapest window at his position still costs more
   // than `STRUCTURE.glueFga` breaks the shape for good (Doc Rivers 1991-93, spacing 22, can't play
   // the point; even his 1994-96 costs 4.2).
