@@ -373,19 +373,14 @@ export function NightMenu({
               </div>
             </div>
             {dataStatus}
-            <div className="m2-foot">
-              <button type="button" onClick={() => setDialog('howto')}>
-                How to play
-              </button>
-              <button type="button" onClick={() => setDialog('settings')}>
-                Settings
-              </button>
-              {onLiveTest && (
+            {/* 2026-12-04 (Eryk): How to play and Settings left the footer — each mode has its "?", the gear is up top */}
+            {onLiveTest && (
+              <div className="m2-foot">
                 <button type="button" onClick={onLiveTest}>
                   Live game bench (testing)
                 </button>
-              )}
-            </div>
+              </div>
+            )}
             {/* 2026-12-01: the legal pages and contact (static pages next to the app), and the
                 line that keeps the game clear of any claim to the league's name */}
             <p className="m2-legal">
