@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
@@ -97,6 +97,69 @@ function TodayArt({ day }: { day: DailyDraftDay }) {
       {word}
     </span>
   ) : null;
+}
+
+/**
+ * 2026-12-04 (Eryk: "animacja z naszych inspo", prototype): a wire sphere turning slowly behind the
+ * Today card, one tilted orbit and a dot riding it, in front of the sphere and then behind it. Drawn
+ * in code (the Outer Rhythm / 70s league line inspirations); still for prefers-reduced-motion.
+ */
+function HeroOrbit() {
+  const ref = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const mer = Array.from(svg.querySelectorAll<SVGEllipseElement>('.mer'));
+    const front = svg.querySelector<SVGCircleElement>('.dot-f')!;
+    const back = svg.querySelector<SVGCircleElement>('.dot-b')!;
+    const R = 46, OX = 78, OY = 22, TILT = (-16 * Math.PI) / 180;
+    const draw = (t: number) => {
+      const spin = (t / 22000) * Math.PI * 2;
+      mer.forEach((e, i) => e.setAttribute('rx', String(Math.abs(R * Math.sin(spin + (i * Math.PI) / mer.length)))));
+      const a = (t / 9000) * Math.PI * 2;
+      const x0 = OX * Math.cos(a), y0 = OY * Math.sin(a);
+      const x = x0 * Math.cos(TILT) - y0 * Math.sin(TILT), y = x0 * Math.sin(TILT) + y0 * Math.cos(TILT);
+      const inFront = Math.sin(a) > 0 || Math.hypot(x, y) > R;
+      for (const d of [front, back]) {
+        d.setAttribute('cx', String(x));
+        d.setAttribute('cy', String(y));
+      }
+      front.style.opacity = inFront ? '1' : '0';
+      back.style.opacity = inFront ? '0' : '1';
+    };
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (still) return void draw(3000);
+    let id = 0;
+    const loop = (t: number) => {
+      draw(t);
+      id = requestAnimationFrame(loop);
+    };
+    id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const R = 46;
+  return (
+    <svg ref={ref} className="m2-orbit" viewBox="-100 -70 200 140" aria-hidden>
+      <g transform="rotate(-16)">
+        {/* the far half of the orbit, then the sphere over it, then the near half */}
+        <path d="M -78 0 A 78 22 0 0 1 78 0" className="orb back" />
+      </g>
+      <circle className="dot-b" r="4.5" />
+      <g transform="rotate(14)">
+        <circle r={R} className="ball" />
+        {[-0.5, 0, 0.5].map((k) => (
+          <ellipse key={k} cx="0" cy={k * R} rx={Math.sqrt(1 - k * k) * R} ry={Math.sqrt(1 - k * k) * R * 0.22} className="par" />
+        ))}
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <ellipse key={i} cx="0" cy="0" rx={R} ry={R} className="mer" />
+        ))}
+      </g>
+      <g transform="rotate(-16)">
+        <path d="M -78 0 A 78 22 0 0 1 78 0" className="orb" transform="scale(1 -1)" />
+      </g>
+      <circle className="dot-f" r="4.5" />
+    </svg>
+  );
 }
 
 /**
@@ -214,6 +277,7 @@ export function NightMenu({
     const title = day.title.endsWith('.') ? day.title : `${day.title}.`;
     return (
       <div className={`m2-hero${played ? ' done' : ''}`}>
+        <HeroOrbit />
         <TodayArt day={day} />
         <span className="m2-hero-k">Today · All-Time daily{day.testing ? ` · testing ${dailyDayLabel(day.day)}` : ''}</span>
         <div className="m2-hero-c">

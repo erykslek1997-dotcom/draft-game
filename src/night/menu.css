@@ -113,3 +113,16 @@
 @media (max-width: 600px) {
   :root .nt .m2-modes li.m2-li .m2-row { grid-template-columns: 44px minmax(0, 1fr); }
 }
+/* 2026-12-04 prototype: the turning sphere and its orbit on the Today card */
+:root .nt .m2-orbit { position: absolute; right: -6px; bottom: 6px; width: 230px; height: 160px; z-index: 0; pointer-events: none; overflow: visible; filter: url(#pb-worn); }
+:root .nt .m2-orbit .ball { fill: var(--card); stroke: var(--cink); stroke-width: 1.6; }
+:root .nt .m2-orbit .par, :root .nt .m2-orbit .mer { fill: none; stroke: var(--cink); stroke-width: 1; opacity: 0.55; }
+:root .nt .m2-orbit .orb { fill: none; stroke: var(--cink); stroke-width: 1.4; }
+:root .nt .m2-orbit .orb.back { stroke-dasharray: 2 4; opacity: 0.6; }
+:root .nt .m2-orbit .dot-f { fill: #A3282F; }
+:root .nt .m2-orbit .dot-b { fill: #A3282F; opacity: 0; }
+:root .nt .m2-hero.done .m2-orbit { opacity: 0.45; }
+:root .nt .m2-hero:has(.m2-orbit) .m2-hero-word { display: none; }
+@media (max-width: 600px) {
+  :root .nt .m2-orbit { width: 170px; height: 118px; right: -10px; bottom: 2px; }
+}
