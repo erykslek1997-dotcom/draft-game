@@ -1,5 +1,6 @@
 import { players } from '../data/players';
 import { isShotFirst, playmakingRelief, selfCreatorLevel, switchRoleScore, dataUsageDemand } from './skills';
+import { envVar } from './env';
 import { rimProtectionByNumbers } from './rimProtection';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
 import {
@@ -817,6 +818,7 @@ export function fiveSwitchability(players: PlayerSpan[], slots: Position[]): num
 }
 
 /** How much of the spacing bottleneck a five pays (`bottleneckScale`; the second unit's read, scoring.ts). */
+const GUARD_WING = Number(envVar('GUARD_WING') ?? '0');
 export function fitScore(team: Team, options: { bottleneckScale?: number } = {}): FitScoreResult {
   const starterEntries = primaryStarters(team);
   const starters = starterEntries.map((entry) => entry.player);
@@ -995,6 +997,9 @@ export function fitScore(team: Team, options: { bottleneckScale?: number } = {})
     score: Math.max(
       defensiveRoleScore(profile, ['Point of Attack']),
       defensiveRoleScore(profile, ['Chaser']) * 0.85,
+      // 2026-12-09 (`GUARD_WING`, measurement; the user: Klay, Jalen, Green — "obrona obwodu zbiorowo"): a wing stopper
+      // can pick up the ball handler, at `GUARD_WING` of his wing reading.
+      GUARD_WING ? defensiveRoleScore(profile, ['Wing Stopper']) * GUARD_WING : 0,
     ),
   }));
   const wingRaw = profiles.map((profile, index) => ({
