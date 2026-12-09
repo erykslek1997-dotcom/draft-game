@@ -1405,6 +1405,8 @@ function minutesShrink(span: PlayerSpan, d: number): number {
   return 50 + (d - 50) * (1 - DT_MIN * (1 - f));
 }
 const DT_CHASER = Number(envVar('DT_CHASER') ?? '0');
+const CERT_D = Number(envVar('CERT_D') ?? '0');
+const CERT_D74 = Number(envVar('CERT_D74') ?? '0');
 const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 0.884 -> 0.886, prior 0.692 -> 0.698, fives/pairs held
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
@@ -1428,7 +1430,11 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // than the engine said (Reggie, Pierce, Starks), and the older the window the better, r −0.22): a Chaser's D-TAL
   // + `DT_CHASER`; a window ending before 2015 + `DT_ERA` per decade before it.
   const endYear = Math.max(...spanEndYears(span.spanLabel));
-  const result = Math.max(0, Math.min(100, Math.round(result1 + (span.defensiveRole === 'Chaser' ? DT_CHASER : 0) + DT_ERA * Math.max(0, 2015 - endYear) / 10)));
+  const result2 = Math.max(0, Math.min(100, Math.round(result1 + (span.defensiveRole === 'Chaser' ? DT_CHASER : 0) + DT_ERA * Math.max(0, 2015 - endYear) / 10)));
+  // 2026-12-09 (`CERT_D`, measurement; the user: Frazier 1970-72 at D-TAL 100, Russell 1961-63 at 100 carrying Bismarck
+  // to 55 wins from 11th): an estimated window's D-TAL above 70 shrinks by `CERT_D` (before 1974; `CERT_D74` to 1996).
+  const kD = result2 <= 70 ? 0 : endYear <= 1973 ? CERT_D : endYear <= 1996 ? CERT_D74 : 0;
+  const result = Math.round(result2 - kD * (result2 - 70));
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
   return result;
 }
