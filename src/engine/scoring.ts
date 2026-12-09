@@ -1355,8 +1355,9 @@ export function teamOffensiveTalent(p: PlayerSpan): number {
   return OFF_SOFTCAP_AT + (computeUncappedOffensiveTalent(p) - OFF_SOFTCAP_AT) * OFF_SOFTCAP;
 }
 const PM_LIFT = Number(envVar('PM_LIFT') ?? '0');
+const PM_FROM = Number(envVar('PM_FROM') ?? '90'); // the user: Luka (88) should count too
 function pmLiftK(team: Team): number {
-  const ks = primaryStarters(team).map((a) => Math.max(0, Math.min(1, ((playmakingScoreForPlayer(a.player) ?? 0) - 90) / 10))).filter((k) => k > 0).sort((a, b) => b - a);
+  const ks = primaryStarters(team).map((a) => Math.max(0, Math.min(1, ((playmakingScoreForPlayer(a.player) ?? 0) - PM_FROM) / (100 - PM_FROM)))).filter((k) => k > 0).sort((a, b) => b - a);
   return (ks[0] ?? 0) + 0.5 * (ks[1] ?? 0);
 }
 export function offenseScoreBreakdown(team: Team): OffenseScoreBreakdown {
