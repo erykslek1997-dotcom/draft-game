@@ -1,4 +1,5 @@
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
+import { envVar } from './env';
 import { pullUpLevel, selfCreatorLevel } from './skills';
 import { normalizePlayerName } from '../data/schema';
 import { eraScaledThreePA, positionAdjustedTsBaseline, spanEndYears } from './era';
@@ -486,7 +487,7 @@ const smoothedCache = new Map<string, SpacingBreakdown>();
  * a measurement: no judge holds a team before 1980.
  */
 const LAST_SEASON_WITHOUT_THE_LINE = 1979;
-const PRE_LINE_SHARE = 0.85;
+const PRE_LINE_SHARE = Number(envVar('PRELINE_SHARE') ?? '0.85');
 const PRE_LINE_FULL = new Set(['jerry west']);
 /**
  * 2026-11-11 (the user: "jak mamy bliźniaków, to możemy oszacować spacing tych którzy nie mieli
