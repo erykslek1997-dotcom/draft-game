@@ -2055,12 +2055,15 @@ function namedTalPenalty(span: PlayerSpan): number {
  * `BIG_REB_REF` (and `BIG_BLK_W` per block over `BIG_BLK_REF`) comes off, both ways, windows from 1980
  * on (pace makes older rebound counts incomparable). Measurement knobs, 0 = off.
  */
-const BIG_REB_W = 0.6;
+const BIG_REB_W = Number(envVar('BIG_REB_W') ?? '0.6');
 const BIG_REB_REF = 7.7;
+// 2026-12-09 (`BIG_BLK_W`, measurement; the user: Whiteside 2014-16 at 76): the block term of the same fit.
+const BIG_BLK_W = Number(envVar('BIG_BLK_W') ?? '0');
+const BIG_BLK_REF = Number(envVar('BIG_BLK_REF') ?? '1.2');
 function bigBoxAdjustment(span: PlayerSpan): number {
   if (!BIG_REB_W || (span.primaryPosition !== 'C' && span.primaryPosition !== 'PF')) return 0;
   if (Math.min(...spanEndYears(span.spanLabel)) < 1980) return 0;
-  return -(BIG_REB_W * (span.box.rpg - BIG_REB_REF));
+  return -(BIG_REB_W * (span.box.rpg - BIG_REB_REF)) - BIG_BLK_W * Math.max(0, span.box.bpg - BIG_BLK_REF);
 }
 /** 2026-11-25 overnight (the user: "wszystkie bramki jakie mamy"): measurement knob, a comma list of
  * TAL pipeline steps to switch off — usage, bridge, ceiling, named, reduced, credit, lowusage,
