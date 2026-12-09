@@ -159,3 +159,6 @@
   :root .nt .ce-kits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   :root .nt .ce-big { width: 88px; height: 88px; }
 }
+/* 2026-12-09 (Eryk): team name with its crest instead of the person icon */
+:root .nt .m2-mast .m2-ic.m2-you { display: inline-flex; gap: 8px; padding: 0 8px 0 4px; max-width: 46vw; }
+:root .nt .m2-you-name { font: 700 13px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
