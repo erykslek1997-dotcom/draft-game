@@ -1366,7 +1366,7 @@ function onPositionNeutralDefense(position: string, value: number): number {
 const DT_RAPM = 1;
 const DT_RAPM_ALLD = Number(envVar('DT_RAPM_ALLD') ?? '1');
 const DT_RAPM_SCALE = 20;
-const DT_RAPM_DOWN = Number(envVar('DT_RAPM_DOWN') ?? '1');
+const DT_RAPM_DOWN = Number(envVar('DT_RAPM_DOWN') ?? '1.5');
 const DT_RAPM_CAP = 12;
 const DT_RAPM_REACH = 2;
 const DT_RAPM_EST = 1;

@@ -5,6 +5,7 @@ import { eraBaseline, LEAGUE_PACE_BASELINE } from './era';
 import type { Team } from './types';
 import { usageForSpan } from './usageLookup';
 import { processEnv } from './env';
+import { playmakingScoreForPlayer } from './playmakingLookup';
 
 /**
  * 2026-11-06, the user ("heliocentryczni ofensywni zawodnicy ... najlepsi z piłką i poza nią nie
@@ -29,6 +30,7 @@ export const HELIO = {
   perUnit: Number(env.HELIO_PER ?? 3.5),
   max: 5,
 };
+const HELIO_PM = Number(env.HELIO_PM ?? 90); // on 2026-12-09: series 0.5860 -> 0.5865, prior 0.693 -> 0.694, rest unchanged (Magic + Harden 92.1 -> 90.5)
 const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 
 /** 0..1: how much of his game needs the ball (no real usage data, pre-1997 windows: 0). */
@@ -38,7 +40,13 @@ export function helioLoad(span: PlayerSpan): number {
   // and a lead scorer's self-creation.
   const usg = u?.usgPct ?? 0.1 + 0.009 * span.fga * (LEAGUE_PACE_BASELINE / eraBaseline(span.spanLabel).pace);
   const self = u ? 1 - u.assistedFgPct : HELIO.selfUnknown;
-  return clamp((usg - HELIO.usageFrom) / (HELIO.usageFull - HELIO.usageFrom)) * clamp((self - HELIO.selfFrom) / (HELIO.selfFull - HELIO.selfFrom));
+  const scorer = clamp((usg - HELIO.usageFrom) / (HELIO.usageFull - HELIO.usageFrom)) * clamp((self - HELIO.selfFrom) / (HELIO.selfFull - HELIO.selfFrom));
+  // 2026-12-09 (`HELIO_PM`, measurement; the user: Magic + Harden — "za mała kara za dzielenie piłki"): a lead
+  // playmaker lives on the ball too (Magic read 0 here: no usage data before 1997, and his ball was passes, not
+  // shots) — his playmaking score from `HELIO_PM` to 100 counts as load.
+  const pm = HELIO_PM ? playmakingScoreForPlayer(span) : null;
+  const passer = pm === null ? 0 : clamp((pm - HELIO_PM) / (100 - HELIO_PM));
+  return Math.max(scorer, passer);
 }
 
 /** 0..1: what he gives without the ball — the best of catch-and-shoot threat (accuracy, not the

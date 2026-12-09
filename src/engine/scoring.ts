@@ -2537,7 +2537,7 @@ function benchShare(team: Team): number {
 // playoffs, rate for the playoffs): a rotation with a defender to hunt won fewer real playoff series than its Overall
 // said (reports/realism.txt). 0.3 took the 317 real playoff teams 0.550 -> 0.565 and real SRS 0.873 -> 0.875.
 // Around `HUNT_REF` (a drafted five's typical reading), so the drafted field keeps its level.
-const HUNT_W = 0.15;
+const HUNT_W = Number(envVar('HUNT_W') ?? '0.15');
 /**
  * 2026-12-02 (`ORG_EFF` 0.4 at `ORG_BAR` 5, on: series 0.5631 → 0.5654, prior 0.684 → 0.690, SRS 0.878 → 0.877, fives/pairs unchanged; the user: "PG który rzuca 51% TS nie powinien być startowym rozgrywającym w all-time
  * fantasy … nie jest w stanie być organizatorem ataku wymaganym na tym poziomie" — Blaylock vs Porter): the starter who
