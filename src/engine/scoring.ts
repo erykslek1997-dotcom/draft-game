@@ -1480,6 +1480,12 @@ export function teamDefensiveTalentScore(team: Team): number {
   );
 }
 const DEF_FLOOR = Number(envVar('DEF_FLOOR') ?? '0');
+const RIM_HUNT = Number(envVar('RIM_HUNT') ?? '0.5'); // on 2026-12-09 (the user: "kierunek dobry"): series 0.5857 -> 0.5859, prior 0.697 -> 0.696, pairs 53 -> 51
+/** Elite big starters at D-TAL 88+ (in full at 100): the strongest in full, the second at half (`RIM_LIFT`, `RIM_HUNT`). */
+function rimLiftK(team: Team): number {
+  const ks = primaryStarters(team).filter((a) => a.slot === 'PF' || a.slot === 'C').map((a) => Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - 88) / 12))).filter((k) => k > 0).sort((a, b) => b - a);
+  return (ks[0] ?? 0) + 0.5 * (ks[1] ?? 0);
+}
 const RIM_LIFT = Number(envVar('RIM_LIFT') ?? '4'); // on 2026-12-09: series 0.5855 -> 0.5857, SRS 0.887 -> 0.886, prior 0.698 -> 0.697, fives 17/17, pairs 53
 const DEF_FLOOR_FROM = Number(envVar('DEF_FLOOR_FROM') ?? '70');
 const DEF_FLOOR_FULL = Number(envVar('DEF_FLOOR_FULL') ?? '88');
@@ -2387,7 +2393,11 @@ const ERA_PIVOT = 2003;
 // linearly back; `ERA_FLOOR` stops the lift growing before that year (0 = linear all the way back).
 const ERA_FLOOR = 1980;
 const eraYear = (y: number) => (ERA_FLOOR ? Math.max(ERA_FLOOR, y) : y);
+// 2026-12-09 (`ERA_TEAM`, the user: "czy korekta ery powinna karać modern zespoły" — what if they played today): off.
+// Without it series 0.5857 =, SRS 0.886 -> 0.883, prior 0.697 -> 0.693, pairs 53 =.
+const ERA_TEAM = (envVar('ERA_TEAM') ?? '0') === '1';
 export function eraAdjustment(team: Team): number {
+  if (!ERA_TEAM) return 0;
   const years = primaryStarters(team).map((e) => eraYear(Number(e.player.spanLabel.slice(0, 4)) + 2)).filter((y) => Number.isFinite(y));
   if (!years.length) return 0;
   const mean = years.reduce((a, b) => a + b, 0) / years.length;
@@ -2606,7 +2616,9 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     d('benchRole', () => benchRoleAdjustment(team)) +
     d('benchMin', () => benchMinutesAdjustment(team)) +
     d('orgDup', () => orgDupAdjustment(team)) +
-    d('hunt', () => HUNT_W * (fit0.components.huntResistance - HUNT_REF))
+    // 2026-12-09 (`RIM_HUNT`, measurement; the user: "żeby RIM_LIFT zmniejszał karę za polowanie"): elite bigs close up to
+    // `RIM_HUNT` of the gap between the hunt resistance and 100.
+    d('hunt', () => HUNT_W * (fit0.components.huntResistance + RIM_HUNT * Math.min(1, rimLiftK(team)) * (100 - fit0.components.huntResistance) - HUNT_REF))
     // 2026-12-02 (`ORG_EFF`, measurement): the five's organiser shooting under his era's line.
     - d('orgEff', () => organiserEfficiencyCost(team))
     // 2026-12-02 (`USE_SHARE`, measurement): two high-usage stars share one ball.
