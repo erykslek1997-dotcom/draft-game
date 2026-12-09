@@ -1440,11 +1440,31 @@ export function teamDefensiveTalentScore(team: Team): number {
     const anchor = starters.reduce<PlayerSpan | null>((best, s) => (!best || defenderProfile(s.player).rim > defenderProfile(best).rim ? s.player : best), null);
     roleWeight = (p, slot) => (anchor && p.id === anchor.id ? ROLE_W.rim : slot === 'PG' ? ROLE_W.PG : slot === 'PF' ? ROLE_W.PF : 1);
   }
+  // 2026-12-09 (`DEF_FLOOR`, measurement; the user: "jak obrona jest mocna to podłoga słabego obrońcy jest podniesiona"):
+  // a defender below his fellow starters' mean D-TAL is lifted toward it by `DEF_FLOOR` of the gap, in full once that
+  // mean reaches `DEF_FLOOR_FULL` (from nothing at `DEF_FLOOR_FROM`) — a strong unit hides its weak man.
+  let dtalOf: (p: PlayerSpan) => number = computeDefensiveTalent;
+  if (DEF_FLOOR) {
+    const starters = primaryStarters(team).map((a) => a.player);
+    const lifted = new Map<string, number>();
+    for (const p of team.roster) {
+      const d = computeDefensiveTalent(p);
+      const others = starters.filter((q) => q.id !== p.id);
+      if (others.length === 0) continue;
+      const mean = others.reduce((a, q) => a + computeDefensiveTalent(q), 0) / others.length;
+      const ramp = Math.max(0, Math.min(1, (mean - DEF_FLOOR_FROM) / (DEF_FLOOR_FULL - DEF_FLOOR_FROM)));
+      if (mean > d) lifted.set(p.id, d + DEF_FLOOR * ramp * (mean - d));
+    }
+    dtalOf = (p) => lifted.get(p.id) ?? computeDefensiveTalent(p);
+  }
   return rescaleToFullRange(
-    benchBoostedWeightedAverage(team, computeDefensiveTalent, true, BENCH_WEIGHT_DEFENSE, roleWeight),
+    benchBoostedWeightedAverage(team, dtalOf, true, BENCH_WEIGHT_DEFENSE, roleWeight),
     DEFENSE_SCORE_ANCHORS,
   );
 }
+const DEF_FLOOR = Number(envVar('DEF_FLOOR') ?? '0');
+const DEF_FLOOR_FROM = Number(envVar('DEF_FLOOR_FROM') ?? '70');
+const DEF_FLOOR_FULL = Number(envVar('DEF_FLOOR_FULL') ?? '88');
 
 /** 2026-11-12 (measuring, the defense judge — real DRtg against the league): which parts of the team
  * Defense run. `DEF_OFF=hunt,cohesion,glass,knee` turns parts off for a measurement. */
