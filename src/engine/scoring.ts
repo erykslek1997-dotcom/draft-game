@@ -1460,10 +1460,19 @@ export function teamDefensiveTalentScore(team: Team): number {
   // 2026-12-09 (`RIM_LIFT`, measurement; the user: "gdyby Elite Rim Protector podnosił też innych obrońców"): an anchor
   // big at D-TAL 88+ (in full at 100) lets the others gamble and funnel — every other player's D-TAL rises by up to
   // `RIM_LIFT` points.
+  // The user: "Gobert + KG razem powinni działać" — every big starter at 88+ counts, the strongest in full and the
+  // second at half; a big is lifted only by the others.
   if (RIM_LIFT) {
-    const anchor = primaryStarters(team).map((a) => a.player).filter((p) => p.defensiveRole === 'Anchor Big').map((p) => ({ p, d: computeDefensiveTalent(p) })).sort((a, b) => b.d - a.d)[0];
-    const k = anchor ? Math.max(0, Math.min(1, (anchor.d - 88) / 12)) : 0;
-    if (k > 0) { const base = dtalOf; dtalOf = (p) => (p.id === anchor!.p.id ? base(p) : base(p) + RIM_LIFT * k); }
+    const bigs = primaryStarters(team)
+      .filter((a) => a.slot === 'PF' || a.slot === 'C')
+      .map((a) => ({ p: a.player, k: Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - 88) / 12)) }))
+      .filter((b) => b.k > 0)
+      .sort((a, b) => b.k - a.k);
+    if (bigs.length) {
+      const base = dtalOf;
+      const liftFor = (id: string) => { const o = bigs.filter((b) => b.p.id !== id); return o.length ? o[0].k + 0.5 * (o[1]?.k ?? 0) : 0; };
+      dtalOf = (p) => base(p) + RIM_LIFT * liftFor(p.id);
+    }
   }
   return rescaleToFullRange(
     benchBoostedWeightedAverage(team, dtalOf, true, BENCH_WEIGHT_DEFENSE, roleWeight),
