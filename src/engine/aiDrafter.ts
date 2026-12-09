@@ -2029,6 +2029,7 @@ export function seedPlanMemory(planSeed: number, team: string, names: string[]):
   planMemory.set(`${planSeed}|${team}`, names);
 }
 const PLAN_MEMORY_MAX = 4_000;
+const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '0');
 function planPick(
   roster: PlayerSpan[],
   fullBoard: PlayerSpan[],
@@ -2139,7 +2140,17 @@ function planPick(
   // shape (`canStillComplete`); the best one only if none does.
   const checked = realRoster ?? roster;
   const size = roster.length + slots;
-  let pick = (structureHoles ? byTalent.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? byTalent[0] ?? null;
+  // 2026-12-09 (`AI_SCARCE`, the user: Paul George at #48 while the league ran short of good small forwards): the plan's
+  // players are taken in order of talent plus `AI_SCARCE` x how far the best player left at the same position falls
+  // below him — the one whose position empties out first goes first.
+  const planned0 = new Set(plan.map((p) => p.id));
+  const dropOff = (p: PlayerSpan) => {
+    if (!AI_SCARCE) return 0;
+    const next = board.filter((o) => !planned0.has(o.id) && o.primaryPosition === p.primaryPosition && o.fga <= capLeft).reduce((m, o) => Math.max(m, effectiveTalent(o)), 0);
+    return Math.max(0, effectiveTalent(p) - next);
+  };
+  const ordered = AI_SCARCE ? [...byTalent].sort((a, b) => effectiveTalent(b) + AI_SCARCE * dropOff(b) - (effectiveTalent(a) + AI_SCARCE * dropOff(a))) : byTalent;
+  let pick = (structureHoles ? ordered.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? ordered[0] ?? null;
   // The structured test: a planned backup whose pair has few others left on the board goes first —
   // Honolulu planned a PG/SG, took its stars first and found none left (`AI_PLAN.scarceRole`).
   if (structureHoles) {
