@@ -344,7 +344,7 @@ export function NightMenu({
                 </span>
               )}
             </div>
-            <ol className="m2-modes">
+            <ol className="m2-modes m2-tiles">
               {MODES.map((m) => ({ m, online: onlineFor(m.id) }))
                 .filter(({ online }) => !playOnline || online)
                 .map(({ m, online }, i) => (
@@ -354,7 +354,9 @@ export function NightMenu({
                       <ModeMark id={m.id} />
                       <div>
                         <b>{m.name}</b>
+                        <small className="m2-tline">{m.line}</small>
                       </div>
+                      {online && <span className="m2-live">Online</span>}
                     </button>
                     <button
                       type="button"
