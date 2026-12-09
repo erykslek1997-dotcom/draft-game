@@ -1641,3 +1641,17 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 .nt .dc-live .dc-cell { min-height: 32px; padding: 3px 10px; }
 .nt .dc-live .dc-cell small { display: none; }
 .nt .dc-live .r3p { font-size: 18px; }
+/* 2026-12-09 (Eryk): depth chart cells with faces and the team band */
+.nt .dc-cell:not(.empty) { position: relative; flex-direction: row; align-items: center; gap: 10px; padding: 6px 12px 6px 14px; min-height: 58px; border-radius: 10px; overflow: hidden; }
+.nt .dc-cell .dc-band { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
+.nt .dc-cell .dc-face { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: top; background: rgba(0,0,0,.12); display: grid; place-items: center; font: 700 15px var(--cond); }
+.nt .dc-cell:not(.st) .dc-face { background: rgba(255,255,255,.06); }
+.nt .dc-cell .dc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nt .dc-cell.empty { border-radius: 10px; min-height: 58px; }
+.nt .dc-live .dc-cell:not(.empty), .nt .dc-live .dc-cell.empty { min-height: 40px; padding-top: 3px; padding-bottom: 3px; }
+.nt .dc-live .dc-cell .dc-face { width: 32px; height: 32px; font-size: 12px; }
+@media (max-width: 720px) {
+  .nt .dc-cell:not(.empty) { gap: 6px; padding: 5px 6px 5px 9px; flex-direction: column; align-items: flex-start; }
+  .nt .dc-cell .dc-face { width: 34px; height: 34px; }
+  .nt .dc-cell.empty { min-height: 44px; }
+}
