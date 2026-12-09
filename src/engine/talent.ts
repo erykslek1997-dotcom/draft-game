@@ -1,6 +1,7 @@
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
 import { normalizePlayerName } from '../data/schema';
+import { userTalTarget } from './tierCalibration';
 import { eraBaseline, positionAdjustedTsBaseline, LEAGUE_PACE_BASELINE, predatesThreePointLine, reboundAvailabilityFactor, spanEndYears } from './era';
 import { runtimeZoneTotalsForSpan } from './runtimeSpanLookups';
 import { computeDefensiveImpact } from './defense';
@@ -2490,11 +2491,20 @@ export function normalizedDefenseForFit(span: PlayerSpan): number {
 /** The O-TAL everything else reads: the base plus its share of a named TAL adjustment
  * (`namedShift.ts`). */
 const shiftedOffensiveTalentCache = new Map<string, number>();
+const CERT_O = Number(envVar('CERT_O') ?? '0');
+const CERT_O_PRE = Number(envVar('CERT_O_PRE') ?? String(CERT_O * 1.5));
 export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedOffensiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
-  const result = Math.max(0, Math.min(100, Math.round(computeOffensiveTalentBase(span) + namedShiftFor(span).offense)));
+  const result0 = Math.max(0, Math.min(100, Math.round(computeOffensiveTalentBase(span) + namedShiftFor(span).offense)));
+  // 2026-12-09 (`CERT_O`, measurement; the user: the AI keeps drafting West, Erving and Drexler together — "bazujących
+  // głównie na estymacjach"): the card's TAL already shrinks an estimated window (`CERT_*`, grades.ts), but the O-TAL
+  // the team scores read did not — Drexler 1990-92 read O 96. An estimated window's O-TAL above 70 shrinks by `CERT_O`
+  // (before 1974 by `CERT_O_PRE`); the players with the user's own number are left as they are.
+  const end = Math.max(...spanEndYears(span.spanLabel));
+  const k = !CERT_O || result0 <= 70 || userTalTarget(span.playerName) !== undefined ? 0 : end <= 1973 ? CERT_O_PRE : end <= 1996 ? CERT_O : 0;
+  const result = Math.round(result0 - k * (result0 - 70));
   if (namedShiftRegistered()) shiftedOffensiveTalentCache.set(span.id, result);
   return result;
 }
