@@ -987,7 +987,7 @@ const NAMED_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
 /** 2026-11-06, the user ("Klay niedoceniony w D", Curry–Klay–Green at Fit 58): Klay's prime windows —
  * the Warriors' point-of-attack and wing stopper on the best perimeter scorer — read 55-74 off a quiet
  * box; +14 in 2013-19 only, to a B on his card ("Klaya podciągnijmy do B"); his post-injury windows are left as measured. */
-const DT_STOP_TEAM = (envVar('DT_STOP_TEAM') ?? '0') === '1';
+const DT_STOP_TEAM = (envVar('DT_STOP_TEAM') ?? '1') === '1'; // on 2026-12-09: series 0.5865 -> 0.5866, prior 0.694 -> 0.693; replaces Klay's named +14
 const spanBonus = (name: string, labels: string[], points: number) => labels.map((l) => [`${normalizePlayerName(name)}|${l}`, points] as [string, number]);
 const NAMED_SPAN_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
   ...(DT_STOP_TEAM ? [] : spanBonus('Klay Thompson', ['2013-15', '2014-16', '2015-17', '2016-18', '2017-18', '2017-19'], 14)),
