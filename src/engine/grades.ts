@@ -1389,7 +1389,10 @@ export function displayTalentForSpan(ctx: TierGateContext): number {
   // 2026-11-27 (the user: too many estimated windows in the AI's rosters): a window rated on less real data reads closer
   // to an ordinary starter — `CERT_K74` of its TAL above 70 for windows ending 1974-96 (no play-by-play: RAPM, skills,
   // shooting partly estimated), `CERT_KPRE` before 1974 (no steals, blocks, BPM). 0 = off.
-  if ((CERT_K74 || CERT_KPRE) && ctx.spanLabel && placed > 70) { const end = Math.max(...spanEndYears(ctx.spanLabel)); const k = end <= 1973 ? CERT_KPRE : end <= 1996 ? CERT_K74 : 0; placed = placed - k * (placed - 70); }
+  // 2026-12-09 (`CERT_TARGET`, measurement; the user: Magic and Bird read under the 97 he set): a player with the user's
+  // own number (`userTalTarget`) is not shrunk for estimated data — the number is already the user's judgement.
+  const certExempt = CERT_TARGET && !!ctx.playerName && userTalTarget(ctx.playerName) !== undefined;
+  if ((CERT_K74 || CERT_KPRE) && ctx.spanLabel && placed > 70 && !certExempt) { const end = Math.max(...spanEndYears(ctx.spanLabel)); const k = end <= 1973 ? CERT_KPRE : end <= 1996 ? CERT_K74 : 0; placed = placed - k * (placed - 70); }
   if (PO_TAL && ctx.playerName && ctx.spanLabel && !hasUserWindowOrder(ctx.playerName)) {
     const before = placed;
     placed = Math.round(placed + playoffTalShift(ctx.playerName, ctx.spanLabel));
@@ -1397,6 +1400,15 @@ export function displayTalentForSpan(ctx: TierGateContext): number {
     // MVP season): the playoff shift moves a reviewed window inside its calibrated tier, never under its floor.
     const cal = PO_TAL_KEEP_TIER ? tierCalibrationFor(ctx.playerName) : undefined;
     if (cal && cal.spanLabel === ctx.spanLabel && before >= tierFloor(cal.tier)) placed = Math.max(placed, tierFloor(cal.tier));
+    // 2026-12-09 (`PO_TAL_CAP`, measurement; the user: Kobe 2008-10 at 102, Wade over Shaq, Bird, Magic): for a calibrated
+    // player the playoff shift lifts a window no higher than his tier's top (or his own number, where the user set one).
+    const calUp = PO_TAL_CAP ? tierCalibrationFor(ctx.playerName) : undefined;
+    if (calUp && placed > before) {
+      const target = userTalTarget(ctx.playerName);
+      const i = DISPLAY_TIER_FLOORS.findIndex(([, n]) => n === calUp.tier);
+      const top = target ?? (i >= 0 && i + 1 < DISPLAY_TIER_FLOORS.length ? DISPLAY_TIER_FLOORS[i + 1][0] - 1 : Infinity);
+      placed = Math.min(placed, Math.max(before, top));
+    }
   }
   const gated = allNbaTeamGate(ctx.playerName, shortSeasonCap(ctx.playerName, ctx.spanLabel, placed));
   // 2026-12-05 (`CAL_CLAMP`, measurement; the user: Shaq 1999-01, calibrated Legend, read MVP — 46 reviewed windows sat
@@ -1433,6 +1445,8 @@ const PO_TAL = Number(envVar('PO_TAL') ?? '1');
 const CERT_K74 = 0.1;
 const CERT_KPRE = 0.15;
 const PO_TAL_MAX = Number(envVar('PO_TAL_MAX') ?? '6');
+const PO_TAL_CAP = (envVar('PO_TAL_CAP') ?? '0') === '1';
+const CERT_TARGET = (envVar('CERT_TARGET') ?? '0') === '1';
 const PO_TAL_KEEP_TIER = (envVar('PO_TAL_KEEP_TIER') ?? '1') === '1'; // 2026-12-09 on: Shaq 1999-01, KG 2002-04, Jokic 2023-25, Durant 2012-14 back to Legend; series 0.5859 -> 0.5860; pairs 56 -> 54 (both via KG 2002-04 in the star test five)
 const PO_TAL_REF = -0.32;
 function playoffTalShift(playerName: string, spanLabel: string): number {
