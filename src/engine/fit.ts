@@ -818,7 +818,7 @@ export function fiveSwitchability(players: PlayerSpan[], slots: Position[]): num
 }
 
 /** How much of the spacing bottleneck a five pays (`bottleneckScale`; the second unit's read, scoring.ts). */
-const GUARD_WING = Number(envVar('GUARD_WING') ?? '0');
+const GUARD_WING = Number(envVar('GUARD_WING') ?? '0.95'); // on 2026-12-09: series 0.5857 -> 0.5858, rest unchanged
 export function fitScore(team: Team, options: { bottleneckScale?: number } = {}): FitScoreResult {
   const starterEntries = primaryStarters(team);
   const starters = starterEntries.map((entry) => entry.player);

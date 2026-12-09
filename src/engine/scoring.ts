@@ -1480,7 +1480,7 @@ export function teamDefensiveTalentScore(team: Team): number {
   );
 }
 const DEF_FLOOR = Number(envVar('DEF_FLOOR') ?? '0');
-const RIM_HUNT = Number(envVar('RIM_HUNT') ?? '0');
+const RIM_HUNT = Number(envVar('RIM_HUNT') ?? '0.5'); // on 2026-12-09 (the user: "kierunek dobry"): series 0.5857 -> 0.5859, prior 0.697 -> 0.696, pairs 53 -> 51
 /** Elite big starters at D-TAL 88+ (in full at 100): the strongest in full, the second at half (`RIM_LIFT`, `RIM_HUNT`). */
 function rimLiftK(team: Team): number {
   const ks = primaryStarters(team).filter((a) => a.slot === 'PF' || a.slot === 'C').map((a) => Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - 88) / 12))).filter((k) => k > 0).sort((a, b) => b - a);
@@ -2393,7 +2393,11 @@ const ERA_PIVOT = 2003;
 // linearly back; `ERA_FLOOR` stops the lift growing before that year (0 = linear all the way back).
 const ERA_FLOOR = 1980;
 const eraYear = (y: number) => (ERA_FLOOR ? Math.max(ERA_FLOOR, y) : y);
+// 2026-12-09 (`ERA_TEAM`, the user: "czy korekta ery powinna karać modern zespoły" — what if they played today): off.
+// Without it series 0.5857 =, SRS 0.886 -> 0.883, prior 0.697 -> 0.693, pairs 53 =.
+const ERA_TEAM = (envVar('ERA_TEAM') ?? '0') === '1';
 export function eraAdjustment(team: Team): number {
+  if (!ERA_TEAM) return 0;
   const years = primaryStarters(team).map((e) => eraYear(Number(e.player.spanLabel.slice(0, 4)) + 2)).filter((y) => Number.isFinite(y));
   if (!years.length) return 0;
   const mean = years.reduce((a, b) => a + b, 0) / years.length;
