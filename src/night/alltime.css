@@ -1655,3 +1655,4 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
   .nt .dc-cell .dc-face { width: 34px; height: 34px; }
   .nt .dc-cell.empty { min-height: 44px; }
 }
+.nt .dc-cell.st.empty { background: transparent; color: var(--ink3); }
