@@ -29,7 +29,10 @@ export function chartLegal(roster: PlayerSpan[], chart: DepthChart, distinct = D
     const e = chart[s]; if (!e?.starter) return false;
     const ids = [e.starter, e.backup, DC_ROLES >= 3 ? e.rotation : undefined, e.emergency].filter((x): x is string => !!x);
     if (new Set(ids).size !== ids.length) return false;
-    for (const id of new Set(ids)) n.set(id, (n.get(id) ?? 0) + 1);
+    // 2026-12-09 (the user: Grant Hill could not be an emergency PG): in the player's own chart the emergency role
+    // (foul trouble only) does not count toward the two-position limit.
+    const counted = distinct ? new Set(ids) : new Set([e.starter, e.backup].filter((x): x is string => !!x));
+    for (const id of counted) n.set(id, (n.get(id) ?? 0) + 1);
   }
   const st = STARTER_SLOTS.map((sl) => chart[sl].starter);
   if (new Set(st).size !== st.length) return false;
