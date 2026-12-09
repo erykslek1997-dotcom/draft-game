@@ -1354,8 +1354,8 @@ export function teamOffensiveTalent(p: PlayerSpan): number {
   if (OFF_SOFTCAP <= 0 || c < OFF_SOFTCAP_AT) return c;
   return OFF_SOFTCAP_AT + (computeUncappedOffensiveTalent(p) - OFF_SOFTCAP_AT) * OFF_SOFTCAP;
 }
-const PM_LIFT = Number(envVar('PM_LIFT') ?? '0');
-const PM_FROM = Number(envVar('PM_FROM') ?? '90'); // the user: Luka (88) should count too
+const PM_LIFT = Number(envVar('PM_LIFT') ?? '4'); // on 2026-12-09 (linear from PM_FROM 60): series 0.5861 -> 0.5860, SRS/prior/fives/pairs unchanged
+const PM_FROM = Number(envVar('PM_FROM') ?? '60'); // the user: Luka (88) should count too
 function pmLiftK(team: Team): number {
   const ks = primaryStarters(team).map((a) => Math.max(0, Math.min(1, ((playmakingScoreForPlayer(a.player) ?? 0) - PM_FROM) / (100 - PM_FROM)))).filter((k) => k > 0).sort((a, b) => b - a);
   return (ks[0] ?? 0) + 0.5 * (ks[1] ?? 0);
