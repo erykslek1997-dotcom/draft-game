@@ -19,6 +19,7 @@ import { cardTierMinutesCap, minuteProfileForSpan, playableMinutesCap, MINUTES_C
 import { teamSpacingValue } from './midrangeGravity';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import type { Rotation, SlotAssignment, Team } from './types';
+import { optimizeDepthChart } from './depthChart';
 
 export const GAME_MINUTES = 48;
 /** Exported so `scoring.ts`'s Curry spacing floor can treat a normal starter workload as "fully
@@ -1258,7 +1259,7 @@ const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7, 12.0
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;
-  if (DC) return rankMinutesStrict(roster, rotationFromDepthChart(roster, depthChartFromRotation(roster, rotation)));
+  if (DC) return rankMinutesStrict(roster, rotationFromDepthChart(roster, optimizeDepthChart(roster, depthChartFromRotation(roster, rotation))));
   const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
   // 2026-12-03 (`ROT_ALL`, measurement; the user: Camby, 8 FGA, at 0 minutes as a third centre): a rostered player the
   // built rotation left out, at TAL `ROT_ALL`+, joins at his own position so the rank profile gives him the ninth man's share.
@@ -1351,11 +1352,17 @@ export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation)
   const count = new Map<string, number>();
   const inc = (id?: string) => { if (id) count.set(id, (count.get(id) ?? 0) + 1); };
   for (const slot of STARTER_SLOTS) { const st = (rotation.slots[slot] ?? []).find((a) => a.minutes > 0)?.playerId; chart[slot] = { starter: st }; inc(st); }
+  const core = new Set(STARTER_SLOTS.map((sl) => chart[sl].starter).filter((x): x is string => !!x));
   const slotOrder = [...STARTER_SLOTS].sort((a, b) => Math.max(0, ...(rotation.slots[b] ?? []).slice(1).map((x) => x.minutes)) - Math.max(0, ...(rotation.slots[a] ?? []).slice(1).map((x) => x.minutes)));
   for (const slot of slotOrder) {
     const st = chart[slot].starter;
-    const bk = (rotation.slots[slot] ?? []).filter((a) => a.minutes > 0 && a.playerId !== st && (count.get(a.playerId) ?? 0) < DC_MAX_SLOTS).sort((a, b) => b.minutes - a.minutes)[0]?.playerId;
-    chart[slot].backup = bk; inc(bk);
+    const bk = (rotation.slots[slot] ?? []).filter((a) => a.minutes > 0 && a.playerId !== st && !core.has(a.playerId) && (count.get(a.playerId) ?? 0) < DC_MAX_SLOTS).sort((a, b) => b.minutes - a.minutes)[0]?.playerId;
+    chart[slot].backup = bk; inc(bk); if (bk) core.add(bk);
+  }
+  // A slot left without a main backup takes the best rostered player who holds no core role and can play it.
+  for (const slot of STARTER_SLOTS) if (!chart[slot].backup) {
+    const bk = roster.filter((p) => !core.has(p.id) && positionFitMultiplier(p, slot) > 0).sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0]?.id;
+    chart[slot].backup = bk; inc(bk); if (bk) core.add(bk);
   }
   if (DC_ROLES >= 3) for (const slot of slotOrder) {
     const taken = new Set([chart[slot].starter, chart[slot].backup]);
