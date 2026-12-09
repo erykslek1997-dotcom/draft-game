@@ -3,6 +3,8 @@ import { positionCompetence, positionCompetenceScore, COMPETENCE_MULTIPLIER, PAR
 import { normalizePlayerName } from '../data/schema';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import { envVar } from './env';
+import { getHeightInches } from '../data/heightLookup';
+const BIG_GUARD_IN = Number(envVar('BIG_GUARD_IN') ?? '0');
 const PG_WING_PM = Number(envVar('PG_WING_PM') ?? '85'); // on 2026-12-09: series 0.5860 -> 0.5858, SRS/prior/fives unchanged, pairs 54
 const PG_WING_FIT = Number(envVar('PG_WING_FIT') ?? '0.85');
 
@@ -74,7 +76,17 @@ export function hardLockedPosition(player: PlayerSpan): Position | null {
  * `ADJACENT_UP_FALLBACK`/`ADJACENT_DOWN_FALLBACK` depending on direction (see `isUpwardSlide`),
  * and 0 for a closed position — a slot the player can't realistically play, not a soft penalty.
  */
+/** 2026-12-09 (`BIG_GUARD_IN`, measurement; the user: Ben Simmons could not play SF or PF): a guard of forward size
+ * (`BIG_GUARD_IN` inches and up — Simmons 6'10, Magic 6'9) plays SF at 0.9 and PF at 0.85 at least. */
 export function positionFitMultiplier(player: PlayerSpan, slot: Position): number {
+  const base = positionFitMultiplierBase(player, slot);
+  if (BIG_GUARD_IN && (player.primaryPosition === 'PG' || player.primaryPosition === 'SG') && (slot === 'SF' || slot === 'PF')) {
+    const h = getHeightInches(player.playerName);
+    if (h !== undefined && h >= BIG_GUARD_IN) return Math.max(base, slot === 'SF' ? 0.9 : 0.85);
+  }
+  return base;
+}
+function positionFitMultiplierBase(player: PlayerSpan, slot: Position): number {
   const lock = hardLockedPosition(player);
   if (lock) return slot === lock ? 1 : 0;
   // 2026-11-06, the user (Mike Miller, Ryan Bowen at PG): the point is run by a guard — PG only for a
