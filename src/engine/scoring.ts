@@ -1729,6 +1729,7 @@ function spacingNonSpacerCeiling(starterAssignments: ReturnType<typeof primarySt
 }
 
 /** Unrounded team spacing; `spacingScore` rounds it for display and Fit. */
+const SPC_TIERS = (envVar('SPC_TIERS') ?? '0') === '1';
 function spacingScoreExact(team: Team): number {
   const assignments = allAssignments(team);
   const totalMinutes = STARTER_SLOTS.length * GAME_MINUTES;
@@ -1768,6 +1769,21 @@ function spacingScoreExact(team: Team): number {
     .filter(({ player, minutes }) => minutes > 0 && spacingBreakdown(player).points >= WALKING_GRAVITY_FLOOR);
   const distinctGravityThreatIds = new Set(gravityThreatAssignments.map(({ player }) => player.id));
 
+  // 2026-12-09 (`SPC_TIERS`, measurement; the user: "czy podłoga dla spacingu ma sens?" — 100 lifts to 80, 94-99 to 60,
+  // 90-93 to 50, below 90 nothing): the best starter's spacing sets the floor, over his minutes; the old walking-gravity
+  // floors (from 80, two threats) are off with it.
+  if (SPC_TIERS) {
+    const rated = starterAssignments.filter(({ minutes }) => minutes > 0).map((e) => ({ e, v: (spacingBreakdown(e.player).points / 20) * 100 })).sort((a, b) => b.v - a.v);
+    const top = rated[0];
+    const floor = !top ? 0 : top.v >= 99.5 ? 80 : top.v >= 94 ? 60 : top.v >= 90 ? 50 : 0;
+    if (floor > 0) {
+      const share = Math.max(0, Math.min(1, top.e.minutes / STARTER_MINUTES));
+      const floored = Math.max(base, floor);
+      const baseScore = rescaleToFullRange(base * (1 - share) + floored * share, SPACING_SCORE_ANCHORS);
+      return Math.min(MULTI_GRAVITY_TEAM_SPACING_CAP, nonSpacerCeiling, baseScore);
+    }
+    return Math.min(nonSpacerCeiling, rescaleToFullRange(base, SPACING_SCORE_ANCHORS));
+  }
   if (distinctGravityThreatIds.size >= 2) {
     // Two elite threats add real geometric value, but they do not make the other three players
     // disappear. Preserve the user's Curry + another gravity threat = 100 rule; other duos get a
