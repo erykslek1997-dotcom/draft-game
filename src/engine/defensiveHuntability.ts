@@ -382,6 +382,9 @@ function isRealShotBlocker(player: PlayerSpan): boolean {
 }
 
 const HUNT_HEAD = envVar('HUNT_HEAD') ?? '';
+const HUNT_TEAM = Number(envVar('HUNT_TEAM') ?? '0');
+const HUNT_TEAM_FROM = Number(envVar('HUNT_TEAM_FROM') ?? '70');
+const HUNT_TEAM_FULL = Number(envVar('HUNT_TEAM_FULL') ?? '88');
 export function defensiveHuntability(team: Team): DefensiveHuntabilityResult {
   const minutesByPlayer = new Map<string, number>();
   // Same starter/bench split `scoring.ts`'s `benchBoostedWeightedAverage` already keys off of —
@@ -396,6 +399,17 @@ export function defensiveHuntability(team: Team): DefensiveHuntabilityResult {
       benchMinutesByPlayer.set(assignment.player.id, (benchMinutesByPlayer.get(assignment.player.id) ?? 0) + assignment.minutes);
     }
   }
+  // 2026-12-09 (`HUNT_TEAM`, measurement; the user: "jak obrona jest mocna to podłoga słabego obrońcy jest podniesiona"):
+  // a weak defender's shortfall shrinks by up to `HUNT_TEAM` as the other starters' mean D-TAL rises from
+  // `HUNT_TEAM_FROM` to `HUNT_TEAM_FULL` — a strong unit hides him in its scheme.
+  const starters = primaryStarters(team).map((a) => a.player);
+  const teamLift = (id: string): number => {
+    if (!HUNT_TEAM) return 1;
+    const others = starters.filter((p) => p.id !== id);
+    if (others.length === 0) return 1;
+    const mean = others.reduce((a, p) => a + computeDefensiveTalent(p), 0) / others.length;
+    return 1 - HUNT_TEAM * Math.max(0, Math.min(1, (mean - HUNT_TEAM_FROM) / (HUNT_TEAM_FULL - HUNT_TEAM_FROM)));
+  };
   const offenders = team.roster.flatMap((player) => {
     const minutes = minutesByPlayer.get(player.id) ?? 0;
     const benchMinutes = benchMinutesByPlayer.get(player.id) ?? 0;
@@ -403,7 +417,7 @@ export function defensiveHuntability(team: Team): DefensiveHuntabilityResult {
     const competitionAdjustedMinutes = starterMinutes + benchMinutes * BENCH_COMPETITION_DISCOUNT;
     const defensiveTalent = computeDefensiveTalent(player);
     const rawShortfall = Math.max(0, averageDtalFor(player) - defensiveTalent);
-    const shortfall = rawShortfall * athleticismShortfallFactor(player);
+    const shortfall = rawShortfall * athleticismShortfallFactor(player) * teamLift(player.id);
     return minutes > 0 && shortfall >= HUNTABLE_MIN_SHORTFALL && !isRealShotBlocker(player)
       ? [{ playerId: player.id, playerName: player.playerName, minutes, competitionAdjustedMinutes, defensiveTalent, shortfall }]
       : [];
@@ -421,7 +435,7 @@ export function defensiveHuntability(team: Team): DefensiveHuntabilityResult {
   // to hunt still reads 85 when one starter is right at the bar and 100 only with real headroom.
   // `resistance` (read by defensiveCohesion.ts) stays the minutes-based reading.
   const starterMargins = primaryStarters(team).map(({ player }) =>
-    isRealShotBlocker(player) ? DISPLAY_HEADROOM_FULL_MARGIN : computeDefensiveTalent(player) - averageDtalFor(player),
+    isRealShotBlocker(player) ? DISPLAY_HEADROOM_FULL_MARGIN : Math.min(0, computeDefensiveTalent(player) - averageDtalFor(player)) * teamLift(player.id) + Math.max(0, computeDefensiveTalent(player) - averageDtalFor(player)),
   );
   const weakestMargin = starterMargins.length > 0 ? Math.min(...starterMargins) : DISPLAY_HEADROOM_FULL_MARGIN;
   const headroom = Math.max(0, Math.min(1, (weakestMargin + HUNTABLE_MIN_SHORTFALL) / (DISPLAY_HEADROOM_FULL_MARGIN + HUNTABLE_MIN_SHORTFALL)));

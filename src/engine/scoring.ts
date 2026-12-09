@@ -1440,11 +1440,49 @@ export function teamDefensiveTalentScore(team: Team): number {
     const anchor = starters.reduce<PlayerSpan | null>((best, s) => (!best || defenderProfile(s.player).rim > defenderProfile(best).rim ? s.player : best), null);
     roleWeight = (p, slot) => (anchor && p.id === anchor.id ? ROLE_W.rim : slot === 'PG' ? ROLE_W.PG : slot === 'PF' ? ROLE_W.PF : 1);
   }
+  // 2026-12-09 (`DEF_FLOOR`, measurement; the user: "jak obrona jest mocna to podłoga słabego obrońcy jest podniesiona"):
+  // a defender below his fellow starters' mean D-TAL is lifted toward it by `DEF_FLOOR` of the gap, in full once that
+  // mean reaches `DEF_FLOOR_FULL` (from nothing at `DEF_FLOOR_FROM`) — a strong unit hides its weak man.
+  let dtalOf: (p: PlayerSpan) => number = computeDefensiveTalent;
+  if (DEF_FLOOR) {
+    const starters = primaryStarters(team).map((a) => a.player);
+    const lifted = new Map<string, number>();
+    for (const p of team.roster) {
+      const d = computeDefensiveTalent(p);
+      const others = starters.filter((q) => q.id !== p.id);
+      if (others.length === 0) continue;
+      const mean = others.reduce((a, q) => a + computeDefensiveTalent(q), 0) / others.length;
+      const ramp = Math.max(0, Math.min(1, (mean - DEF_FLOOR_FROM) / (DEF_FLOOR_FULL - DEF_FLOOR_FROM)));
+      if (mean > d) lifted.set(p.id, d + DEF_FLOOR * ramp * (mean - d));
+    }
+    dtalOf = (p) => lifted.get(p.id) ?? computeDefensiveTalent(p);
+  }
+  // 2026-12-09 (`RIM_LIFT`, measurement; the user: "gdyby Elite Rim Protector podnosił też innych obrońców"): an anchor
+  // big at D-TAL 88+ (in full at 100) lets the others gamble and funnel — every other player's D-TAL rises by up to
+  // `RIM_LIFT` points.
+  // The user: "Gobert + KG razem powinni działać" — every big starter at 88+ counts, the strongest in full and the
+  // second at half; a big is lifted only by the others.
+  if (RIM_LIFT) {
+    const bigs = primaryStarters(team)
+      .filter((a) => a.slot === 'PF' || a.slot === 'C')
+      .map((a) => ({ p: a.player, k: Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - 88) / 12)) }))
+      .filter((b) => b.k > 0)
+      .sort((a, b) => b.k - a.k);
+    if (bigs.length) {
+      const base = dtalOf;
+      const liftFor = (id: string) => { const o = bigs.filter((b) => b.p.id !== id); return o.length ? o[0].k + 0.5 * (o[1]?.k ?? 0) : 0; };
+      dtalOf = (p) => base(p) + RIM_LIFT * liftFor(p.id);
+    }
+  }
   return rescaleToFullRange(
-    benchBoostedWeightedAverage(team, computeDefensiveTalent, true, BENCH_WEIGHT_DEFENSE, roleWeight),
+    benchBoostedWeightedAverage(team, dtalOf, true, BENCH_WEIGHT_DEFENSE, roleWeight),
     DEFENSE_SCORE_ANCHORS,
   );
 }
+const DEF_FLOOR = Number(envVar('DEF_FLOOR') ?? '0');
+const RIM_LIFT = Number(envVar('RIM_LIFT') ?? '4'); // on 2026-12-09: series 0.5855 -> 0.5857, SRS 0.887 -> 0.886, prior 0.698 -> 0.697, fives 17/17, pairs 53
+const DEF_FLOOR_FROM = Number(envVar('DEF_FLOOR_FROM') ?? '70');
+const DEF_FLOOR_FULL = Number(envVar('DEF_FLOOR_FULL') ?? '88');
 
 /** 2026-11-12 (measuring, the defense judge — real DRtg against the league): which parts of the team
  * Defense run. `DEF_OFF=hunt,cohesion,glass,knee` turns parts off for a measurement. */

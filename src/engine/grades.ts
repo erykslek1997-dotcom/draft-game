@@ -1392,7 +1392,11 @@ export function displayTalentForSpan(ctx: TierGateContext): number {
   // 2026-12-09 (`CERT_TARGET`, measurement; the user: Magic and Bird read under the 97 he set): a player with the user's
   // own number (`userTalTarget`) is not shrunk for estimated data — the number is already the user's judgement.
   const certExempt = CERT_TARGET && !!ctx.playerName && userTalTarget(ctx.playerName) !== undefined;
-  if ((CERT_K74 || CERT_KPRE) && ctx.spanLabel && placed > 70 && !certExempt) { const end = Math.max(...spanEndYears(ctx.spanLabel)); const k = end <= 1973 ? CERT_KPRE : end <= 1996 ? CERT_K74 : 0; placed = placed - k * (placed - 70); }
+  if ((CERT_K74 || CERT_KPRE) && ctx.spanLabel && placed > 70 && !certExempt) { const end = Math.max(...spanEndYears(ctx.spanLabel)); const calT = ctx.playerName ? tierCalibrationFor(ctx.playerName)?.tier : undefined;
+    // 2026-12-09 (`CERT_LOW`, measurement; the user: Moses Malone, Drexler, Erving, Barry, West, Havlicek too high —
+    // "bazujących głównie na estymacjach"): below the MVP tier an estimated window shrinks by `CERT_LOW` more.
+    const extra = calT === 'GOAT' || calT === 'Legend' || calT === 'MVP' ? 0 : CERT_LOW;
+    const k = end <= 1973 ? CERT_KPRE + extra : end <= 1996 ? CERT_K74 + extra : 0; placed = placed - k * (placed - 70); }
   if (PO_TAL && ctx.playerName && ctx.spanLabel && !hasUserWindowOrder(ctx.playerName)) {
     const before = placed;
     placed = Math.round(placed + playoffTalShift(ctx.playerName, ctx.spanLabel));
@@ -1442,8 +1446,9 @@ const WIN_GAP = true;
  * the sample's reliability (minutes / (minutes + 500) × source quality), at most ±`PO_TAL_MAX`. 0 = off.
  */
 const PO_TAL = Number(envVar('PO_TAL') ?? '1');
-const CERT_K74 = 0.1;
-const CERT_KPRE = 0.15;
+const CERT_K74 = Number(envVar('CERT_K74') ?? '0.1');
+const CERT_KPRE = Number(envVar('CERT_KPRE') ?? '0.15');
+const CERT_LOW = Number(envVar('CERT_LOW') ?? '0.2'); // on 2026-12-09: judges unchanged (0.5855 / 0.886 / 0.698, pairs 53); Moses Malone 88 -> 84, Drexler 86 -> 83, Erving 84 -> 81, Barry 85 -> 82, Havlicek 86 -> 80
 const PO_TAL_MAX = Number(envVar('PO_TAL_MAX') ?? '6');
 const PO_TAL_CAP = (envVar('PO_TAL_CAP') ?? '1') === '1'; // on 2026-12-09 with CERT_TARGET: Kobe 102 -> 97, Wade 97 -> 95, Magic 95 -> 97, Bird 96 -> 97; off-tier windows 32 -> 24; series 0.5858 -> 0.5855; pairs 54 -> 53 (Kawhi 2015-17 > George, Kawhi 99 -> 95 as calibrated MVP)
 const CERT_TARGET = (envVar('CERT_TARGET') ?? '1') === '1';
