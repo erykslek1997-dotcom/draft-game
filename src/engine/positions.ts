@@ -4,7 +4,7 @@ import { normalizePlayerName } from '../data/schema';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import { envVar } from './env';
 import { getHeightInches } from '../data/heightLookup';
-const BIG_GUARD_IN = Number(envVar('BIG_GUARD_IN') ?? '0');
+const BIG_GUARD_IN = Number(envVar('BIG_GUARD_IN') ?? '81');
 const PG_WING_PM = Number(envVar('PG_WING_PM') ?? '85'); // on 2026-12-09: series 0.5860 -> 0.5858, SRS/prior/fives unchanged, pairs 54
 const PG_WING_FIT = Number(envVar('PG_WING_FIT') ?? '0.85');
 
