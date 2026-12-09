@@ -943,7 +943,11 @@ function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const measured = Math.max(0, Math.min(100, Math.max(withoutConsensus, consensus)));
   // The DBPM source never reads under the user's own named floor (2026-11-12, Klay 2015-17: the
   // tracking-era DBPM took his WOWY-backed 60 to 45).
-  const final = Math.round(withDbpm ? Math.max(namedFloor, withDbpmOnFinal(span, measured)) : measured);
+  // 2026-12-09 (`DT_STOP_TEAM`, measurement; the user: Klay "above average on the ball" — DBPM reads steals, blocks and
+  // rebounds, not a stopper who keeps his man in front): a Wing Stopper / Point of Attack keeps the team-defense floor
+  // against the DBPM pull. With it on, Klay's named span bonus is off.
+  const stopperKeep = DT_STOP_TEAM && (span.defensiveRole === 'Wing Stopper' || span.defensiveRole === 'Point of Attack') ? floors.teamDefense : 0;
+  const final = Math.round(withDbpm ? Math.max(namedFloor, stopperKeep, withDbpmOnFinal(span, measured)) : measured);
   return { accoladeRate, boxLadder, ladder, base, credited, floors: { ...floors, consensus }, final };
 }
 
@@ -983,9 +987,10 @@ const NAMED_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
 /** 2026-11-06, the user ("Klay niedoceniony w D", Curry–Klay–Green at Fit 58): Klay's prime windows —
  * the Warriors' point-of-attack and wing stopper on the best perimeter scorer — read 55-74 off a quiet
  * box; +14 in 2013-19 only, to a B on his card ("Klaya podciągnijmy do B"); his post-injury windows are left as measured. */
+const DT_STOP_TEAM = (envVar('DT_STOP_TEAM') ?? '1') === '1'; // on 2026-12-09: series 0.5865 -> 0.5866, prior 0.694 -> 0.693; replaces Klay's named +14
 const spanBonus = (name: string, labels: string[], points: number) => labels.map((l) => [`${normalizePlayerName(name)}|${l}`, points] as [string, number]);
 const NAMED_SPAN_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
-  ...spanBonus('Klay Thompson', ['2013-15', '2014-16', '2015-17', '2016-18', '2017-18', '2017-19'], 14),
+  ...(DT_STOP_TEAM ? [] : spanBonus('Klay Thompson', ['2013-15', '2014-16', '2015-17', '2016-18', '2017-18', '2017-19'], 14)),
   // 2026-11-06, the user ("KD do ręcznej kalibracji w D, takie C+ do B" → "late OKC i Warriors"):
   // Durant's length and help defense read C-/C off his box in those years; late OKC to a C+, the
   // Warriors years to a B. His early OKC and later windows are left as measured.
