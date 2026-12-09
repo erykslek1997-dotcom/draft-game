@@ -1259,7 +1259,16 @@ const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7, 12.0
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;
-  if (DC) return rankMinutesStrict(roster, rotationFromDepthChart(roster, optimizeDepthChart(roster, depthChartFromRotation(roster, rotation))));
+  if (DC) {
+    // 2026-12-09 (`DC_POST`, on; real teams: Gobert 34 -> 14 behind a built-rotation "starter" Towns): the chart is read off
+    // the finished rank-profile rotation, where the slot's starter is the one with the most minutes there.
+    const base = DC_POST ? rankMinutesBuilt(roster, rotation) : rotation;
+    if (DC_POST) for (const slot of STARTER_SLOTS) base.slots[slot] = [...(base.slots[slot] ?? [])].sort((a, b) => b.minutes - a.minutes);
+    return rankMinutesStrict(roster, rotationFromDepthChart(roster, optimizeDepthChart(roster, depthChartFromRotation(roster, base))));
+  }
+  return rankMinutesBuilt(roster, rotation);
+}
+function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
   const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
   // 2026-12-03 (`ROT_ALL`, measurement; the user: Camby, 8 FGA, at 0 minutes as a third centre): a rostered player the
   // built rotation left out, at TAL `ROT_ALL`+, joins at his own position so the rank profile gives him the ninth man's share.
@@ -1342,6 +1351,8 @@ export const DC = (envVar('DC') ?? '0') === '1';
 export const DC_MAX_SLOTS = 2;
 const DC_MIN = Number(envVar('DC_MIN') ?? '5');
 const DC_FLEX = Number(envVar('DC_FLEX') ?? '0');
+const DC_POST = (envVar('DC_POST') ?? '0') === '1';
+const DC_TIER = (envVar('DC_TIER') ?? '1') === '1';
 /** 2026-12-09 (`DC_ROLES` 3, the user's option c): a third playing role per slot, the rotation player (short minutes). */
 export const DC_ROLES = Number(envVar('DC_ROLES') ?? '2');
 export interface DepthChartEntry { starter?: string; backup?: string; rotation?: string; emergency?: string }
@@ -1403,7 +1414,7 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   });
   const roleTier = new Map<string, number>();
   for (const slot of STARTER_SLOTS) (rotation.slots[slot] ?? []).forEach((a, i) => roleTier.set(a.playerId, Math.min(roleTier.get(a.playerId) ?? 9, i)));
-  const rows = byRank(listed, true, roleTier);
+  const rows = byRank(listed, true, DC_TIER ? roleTier : undefined);
   // 2026-12-09 (`DC_MIN`, the user: "minut nie ma być" — every role in the chart counts): no listed role weighs under
   // `DC_MIN` minutes; the difference comes from the slot's biggest share.
   if (DC_MIN > 0) for (const slot of STARTER_SLOTS) {
