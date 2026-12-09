@@ -1258,6 +1258,7 @@ const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7, 12.0
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;
+  if (DC) return rankMinutesStrict(roster, rotationFromDepthChart(roster, depthChartFromRotation(roster, rotation)));
   const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
   // 2026-12-03 (`ROT_ALL`, measurement; the user: Camby, 8 FGA, at 0 minutes as a third centre): a rostered player the
   // built rotation left out, at TAL `ROT_ALL`+, joins at his own position so the rank profile gives him the ninth man's share.
@@ -1329,7 +1330,65 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
   }
   return { ...rotation, slots };
 }
-function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
+/**
+ * 2026-12-09 (`DC`, measurement; the user: "zamiast minut gracz podaje startera, głównego zmiennika i awaryjnego"): a depth
+ * chart lists, per slot, a starter, a main backup and an emergency backup (who plays only in foul trouble, 0 minutes in
+ * the rating); a player holds roles at two slots at most. The minutes come from the same rank profile (`byRank`), but
+ * only over the chart's starters and main backups — no `ROT_ALL` / `ROT_FLEX` listing and no new stints elsewhere.
+ * Off by default until measured.
+ */
+export const DC = (envVar('DC') ?? '0') === '1';
+export const DC_MAX_SLOTS = 2;
+export interface DepthChartEntry { starter?: string; backup?: string; emergency?: string }
+export type DepthChart = Record<Position, DepthChartEntry>;
+/** The chart a built rotation implies: each slot's first listed player starts, the one with the most minutes after him
+ * backs up (a player already at `DC_MAX_SLOTS` slots is passed over), the best remaining player who can play it is the
+ * emergency backup. */
+export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation): DepthChart {
+  const chart = {} as DepthChart;
+  const count = new Map<string, number>();
+  const inc = (id?: string) => { if (id) count.set(id, (count.get(id) ?? 0) + 1); };
+  for (const slot of STARTER_SLOTS) { const st = (rotation.slots[slot] ?? []).find((a) => a.minutes > 0)?.playerId; chart[slot] = { starter: st }; inc(st); }
+  const slotOrder = [...STARTER_SLOTS].sort((a, b) => Math.max(0, ...(rotation.slots[b] ?? []).slice(1).map((x) => x.minutes)) - Math.max(0, ...(rotation.slots[a] ?? []).slice(1).map((x) => x.minutes)));
+  for (const slot of slotOrder) {
+    const st = chart[slot].starter;
+    const bk = (rotation.slots[slot] ?? []).filter((a) => a.minutes > 0 && a.playerId !== st && (count.get(a.playerId) ?? 0) < DC_MAX_SLOTS).sort((a, b) => b.minutes - a.minutes)[0]?.playerId;
+    chart[slot].backup = bk; inc(bk);
+  }
+  const tal = (id: string) => effectiveTalent(roster.find((p) => p.id === id)!);
+  for (const slot of STARTER_SLOTS) {
+    const taken = new Set([chart[slot].starter, chart[slot].backup]);
+    const em = roster.filter((p) => !taken.has(p.id) && (count.get(p.id) ?? 0) < DC_MAX_SLOTS && positionFitMultiplier(p, slot) > 0).sort((a, b) => tal(b.id) - tal(a.id))[0]?.id;
+    chart[slot].emergency = em; inc(em);
+  }
+  return chart;
+}
+/** The rotation a chart lists (starter 34, main backup 14 as seeds; `rankMinutesStrict` sets the real minutes). */
+export function rotationFromDepthChart(_roster: PlayerSpan[], chart: DepthChart): Rotation {
+  const slots = emptySlots();
+  for (const slot of STARTER_SLOTS) {
+    const { starter, backup } = chart[slot] ?? {};
+    if (starter) slots[slot].push({ playerId: starter, minutes: backup ? 34 : 48 });
+    if (backup) slots[slot].push({ playerId: backup, minutes: starter ? 14 : 48 });
+  }
+  return { slots };
+}
+/** `rankMinutes` over a depth chart's own listing only. */
+export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rotation {
+  const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
+  const rows = byRank(listed, true);
+  const slots = { ...rotation.slots };
+  for (const slot of STARTER_SLOTS) {
+    const mine = rows.filter((r) => r.slot === slot);
+    const floors = mine.map((r) => Math.floor(r.minutes));
+    let left = 48 - floors.reduce((a, b) => a + b, 0);
+    const order = mine.map((r, i) => [r.minutes - floors[i], i] as const).sort((a, b) => b[0] - a[0]);
+    for (const [, i] of order) { if (left <= 0) break; floors[i]++; left--; }
+    slots[slot] = mine.map((r, i) => ({ playerId: r.player.id, minutes: floors[i] }));
+  }
+  return { slots };
+}
+function byRank(rows: ResolvedSlotAssignment[], strict = false): ResolvedSlotAssignment[] {
   // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.
   const out = rows.map((r) => ({ ...r, minutes: r.minutes > 0 ? r.minutes : 1 }));
   const live = [...new Set(out.map((r) => r.player))];
@@ -1391,7 +1450,7 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
           r.minutes -= move; q.minutes += move; over -= move;
         }
         // No one listed there has room: a teammate who can play the slot (best-ranked first) takes a new stint.
-        for (const q of ranked) {
+        if (!strict) for (const q of ranked) {
           if (over <= 0.01) break;
           if (q.id === p.id || out.some((x) => x.slot === r.slot && x.player.id === q.id) || positionFitMultiplier(q, r.slot) <= 0) continue;
           const room = cap.get(q.id)! - totalOf(q.id);
@@ -1417,7 +1476,7 @@ function byRank(rows: ResolvedSlotAssignment[]): ResolvedSlotAssignment[] {
       // `MIN_STINT`: the short stint plus the rest from the slot's starter.
       if (give > 0.01) {
         const starterRow = out.filter((x) => x.slot === slot && x !== r).sort((a, b) => b.minutes - a.minutes)[0];
-        const sub = ranked.find((q) => q.id !== r.player.id && !out.some((x) => x.slot === slot && x.player.id === q.id && x.minutes > 0) && positionFitMultiplier(q, slot) > 0 && cap.get(q.id)! - totalOf(q.id) >= MIN_STINT);
+        const sub = strict ? undefined : ranked.find((q) => q.id !== r.player.id && !out.some((x) => x.slot === slot && x.player.id === q.id && x.minutes > 0) && positionFitMultiplier(q, slot) > 0 && cap.get(q.id)! - totalOf(q.id) >= MIN_STINT);
         if (sub && starterRow && starterRow.minutes - (MIN_STINT - give) >= MIN_STINT) {
           starterRow.minutes -= MIN_STINT - give;
           const existing = out.find((x) => x.slot === slot && x.player.id === sub.id);
