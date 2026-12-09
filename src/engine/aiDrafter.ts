@@ -2012,7 +2012,7 @@ export const AI_PLAN = {
   benchCost: 1,
   benchFloor: 68,
   benchMinO: 55,
-  benchOCost: 0,
+  benchOCost: Number(envVar('AI_BENCH_O') ?? '0'),
   share: ['AI_PLAN_SHARE', 'JOINT'].some((k) => (envVar(k) ?? '0') === '1'),
 };
 /** Each team's plan from its last turn (normalized names), by draft and team (`planPick`). */

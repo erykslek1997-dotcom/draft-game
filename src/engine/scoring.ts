@@ -276,7 +276,7 @@ export function talentOnDefenseScale(talent: number): number {
   return Math.max(0, Math.min(100, TALENT_DISPLAY_AT_MEAN + (talent - TALENT_RAW_MEAN) * TALENT_DISPLAY_PER_POINT));
 }
 
-const TAL_P = Number(envVar('TAL_P') ?? '1');
+const TAL_P = Number(envVar('TAL_P') ?? '2'); // on 2026-12-09: series 0.5866 -> 0.5885, SRS 0.883 -> 0.882, pairs 52 -> 53
 const TAL_LIFT = 1;
 const TAL_CAP = 100;
 export function talentScore(team: Team): number {
