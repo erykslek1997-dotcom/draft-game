@@ -8,6 +8,7 @@ import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary
 import { Btn, Dialog } from './frame';
 import { NightSettings } from './Dialogs';
 import { CrestEditor } from './CrestEditor';
+import { TeamLogo } from '../components/TeamLogo';
 import { AccountBar } from '../components/AccountBar';
 import { useAccount } from '../online/account';
 import { headshotUrl } from '../data/headshots';
@@ -247,11 +248,9 @@ export function NightMenu({
                 <i>{BRAND.slice(5)}</i>
               </b>
               <span className="m2-icons">
-                <button type="button" className="m2-ic" onClick={() => setDialog('you')} title={`${teamName}${account ? ` · ${account.nickname}` : ''}`} aria-label="Your team and account">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-                  </svg>
+                <button type="button" className="m2-ic m2-you" onClick={() => setDialog('you')} title={`${teamName}${account ? ` · ${account.nickname}` : ''}`} aria-label="Your team and account">
+                  <TeamLogo name={teamName} size={26} />
+                  <span className="m2-you-name">{teamName}</span>
                 </button>
                 <button type="button" className="m2-ic" onClick={() => setDialog('settings')} title="Settings" aria-label="Settings">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
