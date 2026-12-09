@@ -3,7 +3,7 @@ import { positionCompetence, positionCompetenceScore, COMPETENCE_MULTIPLIER, PAR
 import { normalizePlayerName } from '../data/schema';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import { envVar } from './env';
-const PG_WING_PM = Number(envVar('PG_WING_PM') ?? '0');
+const PG_WING_PM = Number(envVar('PG_WING_PM') ?? '85'); // on 2026-12-09: series 0.5860 -> 0.5858, SRS/prior/fives unchanged, pairs 54
 const PG_WING_FIT = Number(envVar('PG_WING_FIT') ?? '0.85');
 
 // The roster constants live in a data-free module so the menu can read them without pulling the
