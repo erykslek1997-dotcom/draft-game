@@ -2035,7 +2035,7 @@ const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '1'); // on 2026-12-09: 4 AI dra
 /** 2026-12-09 (`AI_PLAN_WIN`, the user: Terry Porter 1989-91 — TAL 80, 11.9 shots — was the better fit, but the board
  * had kept only his 1991-93 window, 78 at 13.7, by its window noise): the plan also tries each candidate's other
  * windows on the board. Set per pick from the scored spans; null = off. */
-const AI_PLAN_WIN = Number(envVar('AI_PLAN_WIN') ?? '0');
+const AI_PLAN_WIN = Number(envVar('AI_PLAN_WIN') ?? '3');
 let planWindows: Map<string, PlayerSpan[]> | null = null;
 function planPick(
   roster: PlayerSpan[],
