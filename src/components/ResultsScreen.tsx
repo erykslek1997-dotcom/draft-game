@@ -1,6 +1,6 @@
 import { BRAND, BRAND_SLUG } from '../brand';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DC } from '../engine/rotation';
+import { DC, rankMinutes } from '../engine/rotation';
 import { recordDraft } from '../online/career';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
@@ -1479,6 +1479,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
                             who did not play. */}
                         {(() => {
                           const shown = displayTeam(team);
+                          const chart = DC ? (shown.rotation?.depthChart ?? rankMinutes(shown.roster, shown.rotation).depthChart) : undefined;
                           const rows = allAssignments(shown);
                           const startKeys = new Set(primaryStarters(shown).map((x) => `${x.slot}|${x.player.id}`));
                           const playing = new Set(rows.filter((r) => r.minutes > 0).map((r) => r.player.id));
@@ -1487,6 +1488,18 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
                             <>
                               <RosterList
                                 rows={STARTER_SLOTS.map((slot) => {
+                                  // 2026-12-09 (the user: Baron Davis read "emergency" behind Wall, but the chart starts him):
+                                  // with the depth chart on, a rival's roster is its chart, not its minutes.
+                                  const ch = chart?.[slot];
+                                  if (ch) {
+                                    const pick = (id?: string) => shown.roster.find((p) => p.id === id);
+                                    const st = pick(ch.starter);
+                                    return {
+                                      slot,
+                                      starter: st ? { span: st, minutes: 0 } : undefined,
+                                      bench: [pick(ch.backup), pick(ch.rotation)].filter((p): p is NonNullable<typeof p> => !!p).map((p) => ({ span: p, minutes: 0 })),
+                                    };
+                                  }
                                   const here = rows.filter((r) => r.slot === slot && r.minutes > 0);
                                   const starter = here.find((r) => startKeys.has(`${r.slot}|${r.player.id}`)) ?? here[0];
                                   const others = here.filter((r) => r !== starter).sort((x, y) => y.minutes - x.minutes);
