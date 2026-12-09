@@ -1388,7 +1388,11 @@ export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation)
   const tal = (id: string) => effectiveTalent(roster.find((p) => p.id === id)!);
   for (const slot of STARTER_SLOTS) {
     const taken = new Set([chart[slot].starter, chart[slot].backup, chart[slot].rotation]);
-    const em = roster.filter((p) => !taken.has(p.id) && (count.get(p.id) ?? 0) < DC_MAX_SLOTS && positionFitMultiplier(p, slot) > 0).sort((a, b) => tal(b.id) - tal(a.id))[0]?.id;
+    // 2026-12-09 (the user: every team should fill all three roles): the emergency role does not count toward the
+    // two-slot limit, and a slot with no one who fits takes the closest fit on the roster.
+    const free = roster.filter((p) => !taken.has(p.id));
+    const em = (free.filter((p) => positionFitMultiplier(p, slot) > 0).sort((a, b) => tal(b.id) - tal(a.id))[0]
+      ?? free.sort((a, b) => positionFitMultiplier(b, slot) - positionFitMultiplier(a, slot) || tal(b.id) - tal(a.id))[0])?.id;
     chart[slot].emergency = em; inc(em);
   }
   return chart;
