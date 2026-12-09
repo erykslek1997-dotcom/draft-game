@@ -1433,7 +1433,7 @@ const PO_TAL = Number(envVar('PO_TAL') ?? '1');
 const CERT_K74 = 0.1;
 const CERT_KPRE = 0.15;
 const PO_TAL_MAX = Number(envVar('PO_TAL_MAX') ?? '6');
-const PO_TAL_KEEP_TIER = (envVar('PO_TAL_KEEP_TIER') ?? '0') === '1';
+const PO_TAL_KEEP_TIER = (envVar('PO_TAL_KEEP_TIER') ?? '1') === '1'; // 2026-12-09 on: Shaq 1999-01, KG 2002-04, Jokic 2023-25, Durant 2012-14 back to Legend; series 0.5859 -> 0.5860; pairs 56 -> 54 (both via KG 2002-04 in the star test five)
 const PO_TAL_REF = -0.32;
 function playoffTalShift(playerName: string, spanLabel: string): number {
   const po = playoffBpm2ForSpan({ playerName, spanLabel } as PlayerSpan);
