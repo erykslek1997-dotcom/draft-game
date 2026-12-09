@@ -1714,7 +1714,7 @@ export function interiorGravity(player: PlayerSpan): number {
   }
   return Math.min(1, hit * INTERIOR_GRAVITY.scale);
 }
-const SPC_BIG = Number(envVar('SPC_BIG') ?? '0');
+const SPC_BIG = Number(envVar('SPC_BIG') ?? '10'); // on 2026-12-09: series 0.5882 -> 0.5880, prior 0.691 -> 0.692, rest unchanged
 function spacingValueAt(player: PlayerSpan, slot: Position, cCover: number): number {
   // 2026-12-09 (`SPC_BIG`, measurement; the user: Dirk at PF spaces more than Jrue at the same number — a shooting big
   // pulls the rim defender out): at PF / C a shooter above 60 gains up to `SPC_BIG` points (in full at 100).
