@@ -385,6 +385,7 @@ check(defenseScore(reportedElite) >= 85, 'complete all-time defensive shell reac
 // 2026-11-28 (DT_RAPM, D-TAL pulled toward multi-season D-RAPM; RAPM is ~35% narrower than the old D-TAL): 86.7 -> 88.64. Re-measured.
 // 2026-12-03 (PO_TAL 1 + DT_RAPM_ALLD: elite individual defenders keep their D-TAL against RAPM): 88.64 -> 87.19. Re-measured.
 // 2026-12-04 (DT_ERA +2 a decade before 2015: Kidd 1998-00, Moncrief 1981-83, Pippen, Hakeem 1991-93 read a few points higher): 87.19 -> 85.88. Re-measured.
-check(Math.abs(eliteProjection.defense - 85.88) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
+// 2026-12-09 (DT_RAPM_DOWN 1.5: a downward RAPM pull counts more — the user approved the re-pin): 85.88 -> 86.2. Re-measured.
+check(Math.abs(eliteProjection.defense - 86.2) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
 
 console.log('Defensive huntability tests complete.');

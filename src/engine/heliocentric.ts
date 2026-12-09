@@ -30,7 +30,7 @@ export const HELIO = {
   perUnit: Number(env.HELIO_PER ?? 3.5),
   max: 5,
 };
-const HELIO_PM = Number(env.HELIO_PM ?? 0);
+const HELIO_PM = Number(env.HELIO_PM ?? 90); // on 2026-12-09: series 0.5860 -> 0.5865, prior 0.693 -> 0.694, rest unchanged (Magic + Harden 92.1 -> 90.5)
 const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 
 /** 0..1: how much of his game needs the ball (no real usage data, pre-1997 windows: 0). */
