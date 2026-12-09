@@ -2144,7 +2144,7 @@ function planPick(
       // that fit the room come up too (`AI_PLAN_TAL`, 0 = as before).
       const byTal = AI_PLAN.talentAlternatives > 0 ? [...open].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN.talentAlternatives) : [];
       const pool = [...new Set([...byTal, ...open.slice(0, AI_PLAN.alternatives), ...open.filter((p) => p.fga <= AI_PLAN.cheapFga).slice(0, AI_PLAN.cheapAlternatives), ...glue, ...structural])];
-      if (planWindows) for (const c of [...pool]) for (const alt of planWindows.get(key(c)) ?? []) if (alt.fga <= room && !pool.includes(alt)) pool.push(alt);
+      if (planWindows) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) if (alt.fga <= room && alt.id !== plan[i].id && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
       for (const candidate of pool) {
         const value = score([...roster, ...others, candidate]);
         if (value > best + 1e-6) {
