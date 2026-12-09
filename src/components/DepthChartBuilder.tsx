@@ -6,6 +6,7 @@ import { autoAssignRotation, depthChartFromRotation, DC_MAX_SLOTS, type DepthCha
 import { chartLegal, chartRotation, chartScore } from '../engine/depthChart';
 import type { Rotation } from '../engine/types';
 import { effectiveTalent } from '../engine/grades';
+import { NFace, spanBand } from '../night/ui';
 
 /**
  * 2026-12-09 (`DC`, the user: "zamiast minut gracz podaje startera, głównego zmiennika i awaryjnego"): the depth chart
@@ -272,8 +273,19 @@ function DepthChartBuilderComponent({
                     className={`dc-cell${r.key === 'starter' ? ' st' : r.key === 'rotation' ? ' em' : ''}${open ? ' sel' : ''}${off ? ' oop' : ''}${id ? '' : ' empty'}`}
                     onClick={() => setPicker(open ? null : { slot, role: r.key })}
                   >
-                    <b>{id ? nameOf(id) : r.key === 'starter' ? 'Choose a starter' : '+'}</b>
-                    {p && <small>{off ? 'out of position' : p.primaryPosition}</small>}
+                    {p ? (
+                      <>
+                        {/* 2026-12-09 (Eryk: "ładniej, z twarzami"): face, name, team band on the left edge */}
+                        <i className="dc-band" style={{ background: spanBand(p).color }} aria-hidden />
+                        <NFace name={p.playerName} className="dc-face" />
+                        <span className="dc-txt">
+                          <b>{nameOf(p.id)}</b>
+                          <small>{off ? 'out of position' : `${p.primaryPosition} · ${p.spanLabel}`}</small>
+                        </span>
+                      </>
+                    ) : (
+                      <b>{r.key === 'starter' ? 'Choose a starter' : '+'}</b>
+                    )}
                   </button>
                 );
               })}
