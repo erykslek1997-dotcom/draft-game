@@ -1,5 +1,6 @@
-import { predatesThreePointLine } from './era';
+import { predatesThreePointLine, threeVolumeEraScale } from './era';
 import { gameStocks } from './preStocks';
+import { envVar } from './env';
 import { nicknameFor } from '../data/nicknames';
 import { CLUTCH_TRAIT, GLUE, MICROWAVE, hasTrait } from './traits';
 import shotTendencyData from '../data/shotTendencies.json';
@@ -394,6 +395,9 @@ const PRE_LINE_THREE: Record<Position, { rate: [number, number]; pct: [number, n
   C: { rate: [-0.321, 0.583], pct: [0.227, 0.17] },
 };
 const PRE3_ON = true;
+const SIM_3MOD = Number(envVar('SIM_3MOD') ?? '1'); // on 2026-12-09 with SIM_3ALL 1.3: league 3PA 18.2 -> 33.5 a team game, 3P% 39.0 -> 36.6, FG% 54.5 -> 51.0, FTA 33.4 -> 34.9
+const SIM_3ALL = Number(envVar('SIM_3ALL') ?? '1.3');
+const SIM_3DROP = Number(envVar('SIM_3DROP') ?? '0.02');
 const gameThreeCache = new WeakMap<PlayerSpan, { rate: number; pct: number }>();
 function gameThree(span: PlayerSpan): { rate: number; pct: number } {
   let g = gameThreeCache.get(span);
@@ -402,6 +406,13 @@ function gameThree(span: PlayerSpan): { rate: number; pct: number } {
     g = PRE3_ON && f && predatesThreePointLine(span.spanLabel)
       ? { rate: Math.max(0, Math.min(0.6, f.rate[0] + f.rate[1] * span.box.ftPct)), pct: Math.max(0.28, Math.min(0.42, f.pct[0] + f.pct[1] * span.box.ftPct)) }
       : { rate: span.box.threePA / Math.max(1, span.fga), pct: modernBox(span).threePct };
+    // 2026-12-09 (`SIM_3MOD`, measurement; the user: teams took 13-24 threes a game, today's league ~37): a window's
+    // three-point rate moves toward today's volume (`threeVolumeEraScale` to the power `SIM_3MOD`), and his make rate
+    // drops `SIM_3DROP` per doubling of his attempts.
+    if (SIM_3MOD && !predatesThreePointLine(span.spanLabel)) {
+      const scale = Math.pow(threeVolumeEraScale(span.spanLabel), SIM_3MOD) * SIM_3ALL;
+      if (scale > 1) g = { rate: Math.min(0.75, g.rate * scale), pct: Math.max(0.25, g.pct - SIM_3DROP * Math.log2(scale)) };
+    }
     gameThreeCache.set(span, g);
   }
   return g;

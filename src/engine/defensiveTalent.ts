@@ -1366,6 +1366,7 @@ function onPositionNeutralDefense(position: string, value: number): number {
 const DT_RAPM = 1;
 const DT_RAPM_ALLD = Number(envVar('DT_RAPM_ALLD') ?? '1');
 const DT_RAPM_SCALE = 20;
+const DT_RAPM_DOWN = Number(envVar('DT_RAPM_DOWN') ?? '1');
 const DT_RAPM_CAP = 12;
 const DT_RAPM_REACH = 2;
 const DT_RAPM_EST = 1;
@@ -1384,7 +1385,9 @@ function towardRapm(span: PlayerSpan, d: number): number {
   // a defender the league voted onto All-Defense keeps that share of his box read against the RAPM pull (by his accolade
   // rate), and only when the pull is downward.
   const allD = DT_RAPM_ALLD && implied < d ? DT_RAPM_ALLD * Math.min(1, individualDefenseRate(span)) : 0;
-  const w = (r.poss / (r.poss + 30000)) * (1 - allD);
+  // 2026-12-09 (`DT_RAPM_DOWN`, measurement; the user: Whiteside 2014-16 — blocks and rebounds read 70, RAPM an average
+  // defender): a downward pull counts `DT_RAPM_DOWN` times (at most in full).
+  const w = Math.min(1, (r.poss / (r.poss + 30000)) * (1 - allD) * (implied < d ? DT_RAPM_DOWN : 1));
   return d + Math.max(-DT_RAPM_CAP, Math.min(DT_RAPM_CAP, DT_RAPM * w * (implied - d)));
 }
 const DT_MIN = 0.5;
