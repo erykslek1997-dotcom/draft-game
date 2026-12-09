@@ -209,7 +209,7 @@ const MODERN_THREE_VOLUME_BASELINE =
  * still measured against their own peers (a genuine era outlier like Bird or Dale Ellis still
  * maxes the volume score) without a low-sample season inflating a marginal shooter into one.
  */
-const MAX_THREE_VOLUME_SCALE = Number(processEnvForEra?.ERA3_MAX ?? 8);
+const MAX_THREE_VOLUME_SCALE = Number(processEnvForEra?.ERA3_MAX ?? 3); // 2026-12-09 (the user: Mark Price at Curry's 100): 8 -> 3
 
 /**
  * 2026-08-19, user's explicit ask (real diagnostic: David Thompson's 1976-78 span, SPC 0,

@@ -1729,7 +1729,7 @@ function spacingNonSpacerCeiling(starterAssignments: ReturnType<typeof primarySt
 }
 
 /** Unrounded team spacing; `spacingScore` rounds it for display and Fit. */
-const SPC_TIERS = (envVar('SPC_TIERS') ?? '0') === '1';
+const SPC_TIERS = (envVar('SPC_TIERS') ?? '1') === '1'; // on 2026-12-09 with ERA3_MAX 3: series 0.5885 -> 0.5882, SRS/prior/fives/pairs unchanged
 function spacingScoreExact(team: Team): number {
   const assignments = allAssignments(team);
   const totalMinutes = STARTER_SLOTS.length * GAME_MINUTES;
