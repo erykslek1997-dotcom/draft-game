@@ -395,8 +395,8 @@ const PRE_LINE_THREE: Record<Position, { rate: [number, number]; pct: [number, n
   C: { rate: [-0.321, 0.583], pct: [0.227, 0.17] },
 };
 const PRE3_ON = true;
-const SIM_3MOD = Number(envVar('SIM_3MOD') ?? '0');
-const SIM_3ALL = Number(envVar('SIM_3ALL') ?? '1');
+const SIM_3MOD = Number(envVar('SIM_3MOD') ?? '1'); // on 2026-12-09 with SIM_3ALL 1.3: league 3PA 18.2 -> 33.5 a team game, 3P% 39.0 -> 36.6, FG% 54.5 -> 51.0, FTA 33.4 -> 34.9
+const SIM_3ALL = Number(envVar('SIM_3ALL') ?? '1.3');
 const SIM_3DROP = Number(envVar('SIM_3DROP') ?? '0.02');
 const gameThreeCache = new WeakMap<PlayerSpan, { rate: number; pct: number }>();
 function gameThree(span: PlayerSpan): { rate: number; pct: number } {
