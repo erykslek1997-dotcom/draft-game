@@ -1714,8 +1714,12 @@ export function interiorGravity(player: PlayerSpan): number {
   }
   return Math.min(1, hit * INTERIOR_GRAVITY.scale);
 }
+const SPC_BIG = Number(envVar('SPC_BIG') ?? '0');
 function spacingValueAt(player: PlayerSpan, slot: Position, cCover: number): number {
-  const value = teamSpacingValue(player);
+  // 2026-12-09 (`SPC_BIG`, measurement; the user: Dirk at PF spaces more than Jrue at the same number — a shooting big
+  // pulls the rim defender out): at PF / C a shooter above 60 gains up to `SPC_BIG` points (in full at 100).
+  const own = teamSpacingValue(player);
+  const value = SPC_BIG && (slot === 'C' || slot === 'PF') && own > 60 ? Math.min(100, own + SPC_BIG * (own - 60) / 40) : own;
   const inside = slot === 'C' || slot === 'PF' ? interiorGravity(player) : 0;
   const cover = Math.max(slot === 'C' ? cCover : 0, inside);
   return value + Math.max(0, C_SPACING_NEUTRAL - value) * cover;
