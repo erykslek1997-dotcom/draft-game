@@ -1480,7 +1480,7 @@ export function teamDefensiveTalentScore(team: Team): number {
   );
 }
 const DEF_FLOOR = Number(envVar('DEF_FLOOR') ?? '0');
-const RIM_LIFT = Number(envVar('RIM_LIFT') ?? '0');
+const RIM_LIFT = Number(envVar('RIM_LIFT') ?? '4'); // on 2026-12-09: series 0.5855 -> 0.5857, SRS 0.887 -> 0.886, prior 0.698 -> 0.697, fives 17/17, pairs 53
 const DEF_FLOOR_FROM = Number(envVar('DEF_FLOOR_FROM') ?? '70');
 const DEF_FLOOR_FULL = Number(envVar('DEF_FLOOR_FULL') ?? '88');
 

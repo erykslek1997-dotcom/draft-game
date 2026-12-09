@@ -1448,7 +1448,7 @@ const WIN_GAP = true;
 const PO_TAL = Number(envVar('PO_TAL') ?? '1');
 const CERT_K74 = Number(envVar('CERT_K74') ?? '0.1');
 const CERT_KPRE = Number(envVar('CERT_KPRE') ?? '0.15');
-const CERT_LOW = Number(envVar('CERT_LOW') ?? '0');
+const CERT_LOW = Number(envVar('CERT_LOW') ?? '0.2'); // on 2026-12-09: judges unchanged (0.5855 / 0.886 / 0.698, pairs 53); Moses Malone 88 -> 84, Drexler 86 -> 83, Erving 84 -> 81, Barry 85 -> 82, Havlicek 86 -> 80
 const PO_TAL_MAX = Number(envVar('PO_TAL_MAX') ?? '6');
 const PO_TAL_CAP = (envVar('PO_TAL_CAP') ?? '1') === '1'; // on 2026-12-09 with CERT_TARGET: Kobe 102 -> 97, Wade 97 -> 95, Magic 95 -> 97, Bird 96 -> 97; off-tier windows 32 -> 24; series 0.5858 -> 0.5855; pairs 54 -> 53 (Kawhi 2015-17 > George, Kawhi 99 -> 95 as calibrated MVP)
 const CERT_TARGET = (envVar('CERT_TARGET') ?? '1') === '1';
