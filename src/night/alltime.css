@@ -1631,3 +1631,13 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
   .dc-swap .pop-r { grid-template-columns: minmax(0, 1fr) 26px auto; }
   .dc-swap .pop-r .now { display: none; }
 }
+/* 2026-12-09 (the user: "ten widok da się ładniej zrobić"): lower cells, a quiet "+" for an open role, a lighter
+   emergency column, and a tighter chart while the draft runs. */
+.nt .dc-cell { min-height: 40px; padding: 5px 12px; }
+.nt .dc-cell.empty { align-items: center; justify-content: center; border-color: var(--rule2); opacity: 0.55; }
+.nt .dc-cell.empty b { font-weight: 500; }
+.nt .dc-cell.em:not(.empty) { opacity: 0.8; }
+.nt .dc-live .dc-grid { gap: 4px 8px; }
+.nt .dc-live .dc-cell { min-height: 32px; padding: 3px 10px; }
+.nt .dc-live .dc-cell small { display: none; }
+.nt .dc-live .r3p { font-size: 18px; }

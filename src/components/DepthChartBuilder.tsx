@@ -230,7 +230,7 @@ function DepthChartBuilderComponent({
   const unused = roster.filter((p) => slotsOf(chart, p.id).length === 0);
 
   return (
-    <div className="rotation-builder nt-rot dc">
+    <div className={`rotation-builder nt-rot dc${rosterComplete ? '' : ' dc-live'}`}>
       <section>
         <h3>
           Depth chart
@@ -269,10 +269,10 @@ function DepthChartBuilderComponent({
                   <button
                     key={r.key}
                     type="button"
-                    className={`dc-cell${r.key === 'starter' ? ' st' : ''}${open ? ' sel' : ''}${off ? ' oop' : ''}${id ? '' : ' empty'}`}
+                    className={`dc-cell${r.key === 'starter' ? ' st' : r.key === 'rotation' ? ' em' : ''}${open ? ' sel' : ''}${off ? ' oop' : ''}${id ? '' : ' empty'}`}
                     onClick={() => setPicker(open ? null : { slot, role: r.key })}
                   >
-                    <b>{id ? nameOf(id) : r.key === 'starter' ? 'Choose a starter' : 'Choose'}</b>
+                    <b>{id ? nameOf(id) : r.key === 'starter' ? 'Choose a starter' : '+'}</b>
                     {p && <small>{off ? 'out of position' : p.primaryPosition}</small>}
                   </button>
                 );
