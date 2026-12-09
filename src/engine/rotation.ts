@@ -1340,6 +1340,7 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
  */
 export const DC = (envVar('DC') ?? '0') === '1';
 export const DC_MAX_SLOTS = 2;
+const DC_MIN = Number(envVar('DC_MIN') ?? '5');
 /** 2026-12-09 (`DC_ROLES` 3, the user's option c): a third playing role per slot, the rotation player (short minutes). */
 export const DC_ROLES = Number(envVar('DC_ROLES') ?? '2');
 export interface DepthChartEntry { starter?: string; backup?: string; rotation?: string; emergency?: string }
@@ -1393,6 +1394,18 @@ export function rotationFromDepthChart(_roster: PlayerSpan[], chart: DepthChart)
 export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rotation {
   const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
   const rows = byRank(listed, true);
+  // 2026-12-09 (`DC_MIN`, the user: "minut nie ma być" — every role in the chart counts): no listed role weighs under
+  // `DC_MIN` minutes; the difference comes from the slot's biggest share.
+  if (DC_MIN > 0) for (const slot of STARTER_SLOTS) {
+    const mine = rows.filter((r) => r.slot === slot);
+    for (const r of mine) {
+      if (r.minutes >= DC_MIN) continue;
+      const need = DC_MIN - r.minutes;
+      const from = mine.filter((x) => x !== r).sort((a, b) => b.minutes - a.minutes)[0];
+      if (!from || from.minutes - need < DC_MIN) continue;
+      from.minutes -= need; r.minutes = DC_MIN;
+    }
+  }
   const slots = { ...rotation.slots };
   for (const slot of STARTER_SLOTS) {
     const mine = rows.filter((r) => r.slot === slot);
