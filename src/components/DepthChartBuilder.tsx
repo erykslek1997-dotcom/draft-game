@@ -5,6 +5,7 @@ import { STARTER_SLOTS, isRealPositionFit, positionFitMultiplier } from '../engi
 import { autoAssignRotation, depthChartFromRotation, DC_MAX_SLOTS, type DepthChart, type DepthChartEntry } from '../engine/rotation';
 import { chartLegal, chartRotation, chartScore } from '../engine/depthChart';
 import type { Rotation } from '../engine/types';
+import { effectiveTalent } from '../engine/grades';
 
 /**
  * 2026-12-09 (`DC`, the user: "zamiast minut gracz podaje startera, głównego zmiennika i awaryjnego"): the depth chart
@@ -37,8 +38,26 @@ function emptyChart(): DepthChart {
   return Object.fromEntries(STARTER_SLOTS.map((s) => [s, {}])) as DepthChart;
 }
 
+/** The automat's chart; an emergency role it left open takes the best player who can play there and still has a
+ * free position (2026-12-09, the user: empty emergency spots), kept only while the chart stays legal. */
 function autoChart(roster: PlayerSpan[]): DepthChart {
-  return depthChartFromRotation(roster, autoAssignRotation(roster));
+  const chart = depthChartFromRotation(roster, autoAssignRotation(roster));
+  // The engine's hidden `emergency` pick fills the screen's Emergency column (`rotation`) where it is open.
+  for (const slot of STARTER_SLOTS) {
+    const { emergency, ...rest } = chart[slot];
+    chart[slot] = rest.rotation || !emergency ? rest : { ...rest, rotation: emergency };
+  }
+  const tal = (p: PlayerSpan) => effectiveTalent(p);
+  for (const slot of STARTER_SLOTS) {
+    if (chart[slot].rotation) continue;
+    const here = new Set([chart[slot].starter, chart[slot].backup]);
+    for (const p of [...roster].sort((a, b) => Number(isRealPositionFit(b, slot)) - Number(isRealPositionFit(a, slot)) || tal(b) - tal(a))) {
+      if (here.has(p.id) || positionFitMultiplier(p, slot) <= 0 || slotsOf(chart, p.id).length >= DC_MAX_SLOTS) continue;
+      const trial = { ...chart, [slot]: { ...chart[slot], rotation: p.id } } as DepthChart;
+      if (chartLegal(roster, trial)) { chart[slot] = trial[slot]; break; }
+    }
+  }
+  return chart;
 }
 
 function readPersisted(key: string | undefined, roster: PlayerSpan[]): DepthChart | null {

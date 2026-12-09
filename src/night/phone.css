@@ -217,6 +217,7 @@
   /* except the draft board's round toggle and hide link — the only way to the other rounds (playtest
      2026-11-05, "nie można przewinąć boardu po 5 rundzie") */
   .nt .bgrid h3 > span { display: inline; }
+  .nt .dc h3 > span { display: inline; }
   .nt .dnp-note { display: none; }
   /* the app bar is the page's top rule: no second double rule under it */
   .nt .headline, .nt .hero2 { border-top: 0; padding-top: 2px; }
