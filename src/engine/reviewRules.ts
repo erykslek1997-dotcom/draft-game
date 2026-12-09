@@ -29,6 +29,8 @@ import { teamSpacingValue } from './midrangeGravity';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 
 const W = 1;
+// 2026-12-09 (`PAINT_W`, measurement; the user: Giannis + Mourning): the weight of a second paint scorer without a shot.
+const PAINT_W = Number(envVar('PAINT_W') ?? '1');
 const REV_DROP = (envVar('REV_DROP') ?? '').split(',').filter(Boolean);
 // 2026-11-19 (the user, Curry + Wade + Draymond: "zbyt mocny duet żeby to nie działało"): an elite
 // spot-up shooter (Curry) plays off the ball, so he is not a third ball-holder, and beside him a
@@ -118,5 +120,5 @@ export function reviewAdjustment(five: PlayerSpan[]): number {
   // Overall (reports/revrules.txt); their hits stay visible.
   // 2026-11-26, later (the user: "skoro się poprawia to ok"): offBallNoShot and benchStarter out too — without
   // each, real playoff series, SRS and the forecast all held or rose (reports/pogrid1.txt).
-  return W * (-h.paintCrowd - h.threeBall - h.extraPlaymaker);
+  return W * (-PAINT_W * h.paintCrowd - h.threeBall - h.extraPlaymaker);
 }
