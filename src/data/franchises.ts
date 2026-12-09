@@ -118,7 +118,26 @@ const byName = new Map(FRANCHISES.map((fr) => [franchiseName(fr), fr]));
 /** The franchise behind a team name, or undefined for names from before the pool (old saves, duel
  * links) — callers fall back to the old code-and-colour mark for those. */
 export function franchiseByName(name: string): Franchise | undefined {
-  return myFranchise(name) ?? byName.get(name);
+  return myFranchise(name) ?? roomFranchises.get(name) ?? byName.get(name);
+}
+
+/** 2026-12-09: other players' own teams in an online room (crests already sanitized), by name. */
+const roomFranchises = new Map<string, Franchise>();
+export function registerRoomTeam(name: string, logo: FranchiseLogo): void {
+  if (byName.has(name) && byName.get(name)!.logo === logo) return;
+  const pool = byName.get(name);
+  roomFranchises.set(name, pool ? { ...pool, logo } : { code: initialsCode(name), city: name, name, logo, style: 'balanced' });
+}
+/** Your team as the rooms see it: its name and crest (yours, or the pool team's). */
+export function myTeamForRooms(): { name: string; logo: FranchiseLogo } | null {
+  let name: string | null = null;
+  try {
+    name = localStorage.getItem('primeball.team.v1');
+  } catch {
+    return null;
+  }
+  const f = name ? franchiseByName(name) : undefined;
+  return name && f ? { name, logo: f.logo } : null;
 }
 
 /**

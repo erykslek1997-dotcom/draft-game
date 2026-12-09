@@ -96,6 +96,8 @@ interface Props {
 export interface MiniMp {
   roomId: string;
   seed: number;
+  /** 2026-12-09: players' own team names by seat (crests registered under those names). */
+  teamNames?: Map<number, string>;
   /** Your team (its index among the sixteen). */
   mySlot: number;
   /** 16 for a Mini room, 2 for a Duel. */
@@ -160,7 +162,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
   const freshDraft = (name?: string, seed?: number) => (daily ? createQuickDraft(name, daily.seed, daily) : createQuickDraft(name, seed));
   const [state, setState] = useState<QuickDraftState>(() =>
     mp
-      ? replayPicks(createQuickMultiplayerDraft(mp.seed, mp.mySlot, mp.teams, mp.cap, mp.names), mp.picks)
+      ? replayPicks(createQuickMultiplayerDraft(mp.seed, mp.mySlot, mp.teams, mp.cap, mp.names, mp.teamNames), mp.picks)
       : duel
         ? newDuel()
         : freshDraft(humanTeamName, challenge ? Number(challenge.seed) : undefined),
