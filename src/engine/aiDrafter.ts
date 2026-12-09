@@ -2144,7 +2144,12 @@ function planPick(
       // that fit the room come up too (`AI_PLAN_TAL`, 0 = as before).
       const byTal = AI_PLAN.talentAlternatives > 0 ? [...open].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN.talentAlternatives) : [];
       const pool = [...new Set([...byTal, ...open.slice(0, AI_PLAN.alternatives), ...open.filter((p) => p.fga <= AI_PLAN.cheapFga).slice(0, AI_PLAN.cheapAlternatives), ...glue, ...structural])];
-      if (planWindows) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) if (alt.fga <= room && alt.id !== plan[i].id && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
+      // `AI_PLAN_WIN` 3: a candidate's window that is no dearer and no weaker (one of the two strictly) joins the pool.
+      if (planWindows && AI_PLAN_WIN === 3) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) {
+        const tc = effectiveTalent(c), ta = effectiveTalent(alt);
+        if (alt.id !== c.id && alt.id !== plan[i].id && alt.fga <= room && alt.fga <= c.fga && ta >= tc && (alt.fga < c.fga || ta > tc) && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
+      }
+      if (planWindows && AI_PLAN_WIN === 1) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) if (alt.fga <= room && alt.id !== plan[i].id && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
       for (const candidate of pool) {
         const value = score([...roster, ...others, candidate]);
         if (value > best + 1e-6) {
@@ -2155,6 +2160,16 @@ function planPick(
       }
     }
     if (!improved) break;
+  }
+  // `AI_PLAN_WIN` 2: once the plan is set, each planned player tries his other windows on the board (one pass).
+  if (planWindows && AI_PLAN_WIN === 2) for (let i = 0; i < plan.length; i++) {
+    const others = plan.filter((_, j) => j !== i);
+    const room = capLeft - others.reduce((sum, p) => sum + p.fga, 0) - (slots - plan.length) * LOOKAHEAD_MIN_FILL_FGA;
+    for (const alt of planWindows.get(key(plan[i])) ?? []) {
+      if (alt.id === plan[i].id || alt.fga > room) continue;
+      const value = score([...roster, ...others, alt]);
+      if (value > best + 1e-6) { best = value; plan[i] = alt; }
+    }
   }
   // The planned player most likely to be gone by the next turn: the best one. Ordering by the board's
   // own value (need bonuses in) took Wesley Person (70) in round four ahead of Rudy Gobert (83).
