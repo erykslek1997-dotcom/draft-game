@@ -1457,12 +1457,21 @@ export function teamDefensiveTalentScore(team: Team): number {
     }
     dtalOf = (p) => lifted.get(p.id) ?? computeDefensiveTalent(p);
   }
+  // 2026-12-09 (`RIM_LIFT`, measurement; the user: "gdyby Elite Rim Protector podnosił też innych obrońców"): an anchor
+  // big at D-TAL 88+ (in full at 100) lets the others gamble and funnel — every other player's D-TAL rises by up to
+  // `RIM_LIFT` points.
+  if (RIM_LIFT) {
+    const anchor = primaryStarters(team).map((a) => a.player).filter((p) => p.defensiveRole === 'Anchor Big').map((p) => ({ p, d: computeDefensiveTalent(p) })).sort((a, b) => b.d - a.d)[0];
+    const k = anchor ? Math.max(0, Math.min(1, (anchor.d - 88) / 12)) : 0;
+    if (k > 0) { const base = dtalOf; dtalOf = (p) => (p.id === anchor!.p.id ? base(p) : base(p) + RIM_LIFT * k); }
+  }
   return rescaleToFullRange(
     benchBoostedWeightedAverage(team, dtalOf, true, BENCH_WEIGHT_DEFENSE, roleWeight),
     DEFENSE_SCORE_ANCHORS,
   );
 }
 const DEF_FLOOR = Number(envVar('DEF_FLOOR') ?? '0');
+const RIM_LIFT = Number(envVar('RIM_LIFT') ?? '0');
 const DEF_FLOOR_FROM = Number(envVar('DEF_FLOOR_FROM') ?? '70');
 const DEF_FLOOR_FULL = Number(envVar('DEF_FLOOR_FULL') ?? '88');
 
