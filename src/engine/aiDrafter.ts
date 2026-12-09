@@ -2029,7 +2029,7 @@ export function seedPlanMemory(planSeed: number, team: string, names: string[]):
   planMemory.set(`${planSeed}|${team}`, names);
 }
 const PLAN_MEMORY_MAX = 4_000;
-const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '0');
+const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '1'); // on 2026-12-09: 4 AI drafts, mean team Overall 86.06 -> 86.17; Paul George 34/43/38/29 -> 38/42/21/31
 function planPick(
   roster: PlayerSpan[],
   fullBoard: PlayerSpan[],

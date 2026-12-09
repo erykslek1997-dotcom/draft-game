@@ -1392,14 +1392,17 @@ export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation)
   return chart;
 }
 /** The rotation a chart lists (starter 34, main backup 14 as seeds; `rankMinutesStrict` sets the real minutes). */
-export function rotationFromDepthChart(_roster: PlayerSpan[], chart: DepthChart): Rotation {
+export function rotationFromDepthChart(roster: PlayerSpan[], chart: DepthChart): Rotation {
   const slots = emptySlots();
   for (const slot of STARTER_SLOTS) {
     const { starter, backup } = chart[slot] ?? {};
     if (starter) slots[slot].push({ playerId: starter, minutes: backup ? 34 : 48 });
     if (backup) slots[slot].push({ playerId: backup, minutes: starter ? 14 : 48 });
     const rt = chart[slot]?.rotation;
-    if (rt && DC_ROLES >= 3) slots[slot].push({ playerId: rt, minutes: 6 });
+    // 2026-12-09 (the user, item 15: Jalen Williams as an emergency PG read zero): an emergency man who cannot play
+    // the slot at all is not given minutes there — he comes in only in foul trouble, so he costs the rating nothing.
+    const rtPlayer = rt ? roster.find((p) => p.id === rt) : undefined;
+    if (rt && DC_ROLES >= 3 && (!rtPlayer || positionFitMultiplier(rtPlayer, slot) > 0)) slots[slot].push({ playerId: rt, minutes: 6 });
   }
   return { slots };
 }
