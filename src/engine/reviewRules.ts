@@ -31,6 +31,9 @@ import { playmakingScoreForPlayer } from './playmakingLookup';
 const W = 1;
 // 2026-12-09 (`PAINT_W`, measurement; the user: Giannis + Mourning): the weight of a second paint scorer without a shot.
 const PAINT_W = Number(envVar('PAINT_W') ?? '1');
+/** 2026-12-09 (`PAINT_BIG`, the user: "Mourning do Giannisa dziwny"): a ball-dominant paint creator (rim 85+, spot-up
+ * < 40, usage 0.6+) beside another big who can't shoot (spacing < 30) — both live in the same paint. Weight; 0 = off. */
+const PAINT_BIG = Number(envVar('PAINT_BIG') ?? '0');
 const REV_DROP = (envVar('REV_DROP') ?? '').split(',').filter(Boolean);
 // 2026-11-19 (the user, Curry + Wade + Draymond: "zbyt mocny duet żeby to nie działało"): an elite
 // spot-up shooter (Curry) plays off the ball, so he is not a third ball-holder, and beside him a
@@ -98,7 +101,10 @@ export function reviewRuleHits(five: PlayerSpan[]): Record<string, number> {
   const pgs = five.filter((p) => p.primaryPosition === 'PG');
   const noFloorGeneral = (pgs.length === 0 || Math.max(...pgs.map(pm)) < 88) && Math.max(...five.map(pm)) < 95 ? 1 : 0;
   const nonShootBigs = five.filter((p) => isBig(p) && teamSpacingValue(p) < 30 && use(p) < 0.35).length;
+  const paintEngine = five.find((p) => s(p, 'rimPressure', 0) >= 85 && s(p, 'spotUp') < 40 && use(p) >= 0.6);
+  const paintBig = paintEngine ? five.filter((p) => p !== paintEngine && isBig(p) && teamSpacingValue(p) < 30).length : 0;
   return {
+    paintBig,
     paintCrowd: paint >= 2 ? paint - 1 : 0,
     threeBall: ball > 2 ? Math.round((ball - 2) * 10) / 10 : 0,
     offBallNoShot,
@@ -120,5 +126,5 @@ export function reviewAdjustment(five: PlayerSpan[]): number {
   // Overall (reports/revrules.txt); their hits stay visible.
   // 2026-11-26, later (the user: "skoro się poprawia to ok"): offBallNoShot and benchStarter out too — without
   // each, real playoff series, SRS and the forecast all held or rose (reports/pogrid1.txt).
-  return W * (-PAINT_W * h.paintCrowd - h.threeBall - h.extraPlaymaker);
+  return W * (-PAINT_W * h.paintCrowd - PAINT_BIG * h.paintBig - h.threeBall - h.extraPlaymaker);
 }
