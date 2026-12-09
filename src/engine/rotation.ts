@@ -1362,7 +1362,8 @@ export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation)
   }
   // A slot left without a main backup takes the best rostered player who holds no core role and can play it.
   for (const slot of STARTER_SLOTS) if (!chart[slot].backup) {
-    const bk = roster.filter((p) => !core.has(p.id) && positionFitMultiplier(p, slot) > 0).sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0]?.id;
+    const fits = roster.filter((p) => p.id !== chart[slot].starter && positionFitMultiplier(p, slot) > 0 && (count.get(p.id) ?? 0) < DC_MAX_SLOTS).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const bk = (fits.find((p) => !core.has(p.id)) ?? fits[0])?.id;
     chart[slot].backup = bk; inc(bk); if (bk) core.add(bk);
   }
   if (DC_ROLES >= 3) for (const slot of slotOrder) {
@@ -1393,7 +1394,9 @@ export function rotationFromDepthChart(_roster: PlayerSpan[], chart: DepthChart)
 /** `rankMinutes` over a depth chart's own listing only. */
 export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rotation {
   const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
-  const rows = byRank(listed, true);
+  const roleTier = new Map<string, number>();
+  for (const slot of STARTER_SLOTS) (rotation.slots[slot] ?? []).forEach((a, i) => roleTier.set(a.playerId, Math.min(roleTier.get(a.playerId) ?? 9, i)));
+  const rows = byRank(listed, true, roleTier);
   // 2026-12-09 (`DC_MIN`, the user: "minut nie ma być" — every role in the chart counts): no listed role weighs under
   // `DC_MIN` minutes; the difference comes from the slot's biggest share.
   if (DC_MIN > 0) for (const slot of STARTER_SLOTS) {
@@ -1417,12 +1420,13 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   }
   return { slots };
 }
-function byRank(rows: ResolvedSlotAssignment[], strict = false): ResolvedSlotAssignment[] {
+function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<string, number>): ResolvedSlotAssignment[] {
   // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.
   const out = rows.map((r) => ({ ...r, minutes: r.minutes > 0 ? r.minutes : 1 }));
   const live = [...new Set(out.map((r) => r.player))];
   if (live.length < 5) return out;
-  const ranked = [...live].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  // Depth chart: starters first, then main backups, then rotation players, each by TAL.
+  const ranked = [...live].sort((a, b) => (roleTier ? (roleTier.get(a.id) ?? 9) - (roleTier.get(b.id) ?? 9) : 0) || effectiveTalent(b) - effectiveTalent(a));
   const prof = RANK_PROFILE.slice(0, ranked.length);
   const k = 240 / prof.reduce((a, b) => a + b, 0);
   const target = new Map(ranked.map((p, i) => [p.id, (prof[i] ?? 0) * k]));

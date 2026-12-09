@@ -21,7 +21,7 @@ export function chartScore(roster: PlayerSpan[], chart: DepthChart): number {
   return scoreTeam({ id: 'dc', name: '', draftSlot: 0, isHuman: false, roster, rotation: chartRotation(roster, chart) }).overallExact;
 }
 /** Is the chart legal: each slot a starter, no player twice at a slot, no player at more than `DC_MAX_SLOTS` slots. */
-export function chartLegal(chart: DepthChart): boolean {
+export function chartLegal(roster: PlayerSpan[], chart: DepthChart): boolean {
   const n = new Map<string, number>();
   for (const s of STARTER_SLOTS) {
     const e = chart[s]; if (!e?.starter) return false;
@@ -29,9 +29,18 @@ export function chartLegal(chart: DepthChart): boolean {
     if (new Set(ids).size !== ids.length) return false;
     for (const id of new Set(ids)) n.set(id, (n.get(id) ?? 0) + 1);
   }
+  const st = STARTER_SLOTS.map((sl) => chart[sl].starter);
+  if (new Set(st).size !== st.length) return false;
   if (DC_DISTINCT) {
-    const core = STARTER_SLOTS.flatMap((sl) => [chart[sl].starter, chart[sl].backup]).filter(Boolean);
-    if (new Set(core).size !== core.length) return false;
+    // A main backup who already holds a core role is allowed only where no rostered player outside the core can play the slot.
+    for (const sl of STARTER_SLOTS) if (!chart[sl].backup && roster.some((p) => p.id !== chart[sl].starter && positionFitMultiplier(p, sl) > 0)) return false;
+    const coreCount = new Map<string, number>();
+    for (const sl of STARTER_SLOTS) for (const id of [chart[sl].starter, chart[sl].backup]) if (id) coreCount.set(id, (coreCount.get(id) ?? 0) + 1);
+    const free = roster.filter((p) => !coreCount.has(p.id));
+    for (const sl of STARTER_SLOTS) {
+      const b = chart[sl].backup;
+      if (b && (coreCount.get(b) ?? 0) > 1 && free.some((p) => positionFitMultiplier(p, sl) > 0)) return false;
+    }
   }
   return [...n.values()].every((v) => v <= DC_MAX_SLOTS);
 }
@@ -40,6 +49,7 @@ export function optimizeDepthChart(roster: PlayerSpan[], start: DepthChart, pass
   if (busy || passes <= 0) return start;
   busy = true;
   try {
+    if (!chartLegal(roster, start)) return start;
     let best = structuredClone(start), bestV = chartScore(roster, best);
     const roles = ROLES.slice(0, DC_ROLES >= 3 ? 3 : 2);
     for (let pass = 0; pass < passes; pass++) {
@@ -56,7 +66,7 @@ export function optimizeDepthChart(roster: PlayerSpan[], start: DepthChart, pass
         c[slot][role] = p.id;
         for (const [sl, r] of at) c[sl][r] = prev;
         if (c[slot].emergency === p.id) c[slot].emergency = prev;
-        if (!chartLegal(c)) continue;
+        if (!chartLegal(roster, c)) continue;
         const v = chartScore(roster, c);
         if (v > bestV + 1e-6) { best = c; bestV = v; improved = true; }
       }
