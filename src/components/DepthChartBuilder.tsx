@@ -282,12 +282,14 @@ function DepthChartBuilderComponent({
                   <span className="pop-h">
                     {slot} · {ROLES.find((r) => r.key === picker.role)?.label}
                   </span>
-                  {roster
-                    .filter((p) => positionFitMultiplier(p, slot) > 0)
-                    .sort((a, b) => Number(isRealPositionFit(b, slot)) - Number(isRealPositionFit(a, slot)))
+                  {/* 2026-12-09 (the user: Jalen Williams as an emergency PG could not be picked): everyone is listed;
+                      the engine still charges for the position. */}
+                  {[...roster]
+                    .sort((a, b) => Number(isRealPositionFit(b, slot)) - Number(isRealPositionFit(a, slot)) || positionFitMultiplier(b, slot) - positionFitMultiplier(a, slot))
                     .map((p) => {
                       const at = slotsOf(chart, p.id).filter((s) => s !== slot);
                       const fits = isRealPositionFit(p, slot);
+                      const far = positionFitMultiplier(p, slot) <= 0;
                       return (
                         <button
                           key={p.id}
@@ -302,7 +304,7 @@ function DepthChartBuilderComponent({
                         >
                           <b>{maskName(p.playerName)}</b>
                           <small>{p.primaryPosition}</small>
-                          <span className={`fit${fits ? '' : ' bad'}`}>{fits ? 'fits' : 'out of position'}</span>
+                          <span className={`fit${fits ? '' : ' bad'}`}>{fits ? 'fits' : far ? 'far out of position' : 'out of position'}</span>
                           <span className="now">{at.length ? `also at ${at.join(', ')}` : 'free'}</span>
                         </button>
                       );

@@ -1,6 +1,10 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { positionCompetence, positionCompetenceScore, COMPETENCE_MULTIPLIER, PARTIAL_SCORE } from './positionCompetence';
 import { normalizePlayerName } from '../data/schema';
+import { playmakingScoreForPlayer } from './playmakingLookup';
+import { envVar } from './env';
+const PG_WING_PM = Number(envVar('PG_WING_PM') ?? '0');
+const PG_WING_FIT = Number(envVar('PG_WING_FIT') ?? '0.85');
 
 // The roster constants live in a data-free module so the menu can read them without pulling the
 // position-competence data (and through it the whole player pool) into its first download.
@@ -75,7 +79,12 @@ export function positionFitMultiplier(player: PlayerSpan, slot: Position): numbe
   if (lock) return slot === lock ? 1 : 0;
   // 2026-11-06, the user (Mike Miller, Ryan Bowen at PG): the point is run by a guard — PG only for a
   // player whose own position is PG or SG, or who lists PG; a wing who lists SG doesn't run it.
-  if (slot === 'PG' && player.primaryPosition !== 'PG' && player.primaryPosition !== 'SG' && !(player.secondaryPositions ?? []).includes('PG')) return 0;
+  if (slot === 'PG' && player.primaryPosition !== 'PG' && player.primaryPosition !== 'SG' && !(player.secondaryPositions ?? []).includes('PG')) {
+    // 2026-12-09 (`PG_WING_PM`, measurement; the user: Jalen Williams as an emergency PG — "SF który całkiem nieźle
+    // rozgrywa"): a wing whose playmaking score reaches `PG_WING_PM` can run the point at `PG_WING_FIT`.
+    const pm = PG_WING_PM > 0 ? playmakingScoreForPlayer(player) : null;
+    return pm !== null && pm >= PG_WING_PM ? PG_WING_FIT : 0;
+  }
   // 2026-09-25: graded per player (`positionCompetence.ts`) instead of "listed secondary 0.9,
   // any adjacent slot 0.85/0.5". A real second position now costs only a marginal drop, and an
   // adjacent slot a player can't really play is no longer free to fill.
