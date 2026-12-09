@@ -317,7 +317,8 @@ const billupsWadeSpacing = team('fit-v2-billups-wade-spacing', [
 // beside Wade (9), Iguodala (43), Webber (36) and Embiid (56) reads below average (51), not solid.
 check(
   // 2026-12-02: 51 -> 43 with minutes by rank (the stars' longer minutes weigh the non-shooters more); still below average.
-  scoreTeam(billupsWadeSpacing).spacingScore >= 40 && scoreTeam(billupsWadeSpacing).spacingScore <= 60,
+  // 2026-12-09 (SPC_TIERS: Billups at 87 gives no floor; the user approved the re-pin): 40-60 -> 30-50.
+  scoreTeam(billupsWadeSpacing).spacingScore >= 30 && scoreTeam(billupsWadeSpacing).spacingScore <= 50,
   'one Billups gravity span lifts Wade/Iguodala/Webber/Embiid only to below-average spacing',
 );
 
