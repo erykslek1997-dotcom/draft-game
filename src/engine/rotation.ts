@@ -1339,7 +1339,9 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
  */
 export const DC = (envVar('DC') ?? '0') === '1';
 export const DC_MAX_SLOTS = 2;
-export interface DepthChartEntry { starter?: string; backup?: string; emergency?: string }
+/** 2026-12-09 (`DC_ROLES` 3, the user's option c): a third playing role per slot, the rotation player (short minutes). */
+export const DC_ROLES = Number(envVar('DC_ROLES') ?? '2');
+export interface DepthChartEntry { starter?: string; backup?: string; rotation?: string; emergency?: string }
 export type DepthChart = Record<Position, DepthChartEntry>;
 /** The chart a built rotation implies: each slot's first listed player starts, the one with the most minutes after him
  * backs up (a player already at `DC_MAX_SLOTS` slots is passed over), the best remaining player who can play it is the
@@ -1355,9 +1357,14 @@ export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation)
     const bk = (rotation.slots[slot] ?? []).filter((a) => a.minutes > 0 && a.playerId !== st && (count.get(a.playerId) ?? 0) < DC_MAX_SLOTS).sort((a, b) => b.minutes - a.minutes)[0]?.playerId;
     chart[slot].backup = bk; inc(bk);
   }
+  if (DC_ROLES >= 3) for (const slot of slotOrder) {
+    const taken = new Set([chart[slot].starter, chart[slot].backup]);
+    const rt = (rotation.slots[slot] ?? []).filter((a) => a.minutes > 0 && !taken.has(a.playerId) && (count.get(a.playerId) ?? 0) < DC_MAX_SLOTS).sort((a, b) => b.minutes - a.minutes)[0]?.playerId;
+    chart[slot].rotation = rt; inc(rt);
+  }
   const tal = (id: string) => effectiveTalent(roster.find((p) => p.id === id)!);
   for (const slot of STARTER_SLOTS) {
-    const taken = new Set([chart[slot].starter, chart[slot].backup]);
+    const taken = new Set([chart[slot].starter, chart[slot].backup, chart[slot].rotation]);
     const em = roster.filter((p) => !taken.has(p.id) && (count.get(p.id) ?? 0) < DC_MAX_SLOTS && positionFitMultiplier(p, slot) > 0).sort((a, b) => tal(b.id) - tal(a.id))[0]?.id;
     chart[slot].emergency = em; inc(em);
   }
@@ -1370,6 +1377,8 @@ export function rotationFromDepthChart(_roster: PlayerSpan[], chart: DepthChart)
     const { starter, backup } = chart[slot] ?? {};
     if (starter) slots[slot].push({ playerId: starter, minutes: backup ? 34 : 48 });
     if (backup) slots[slot].push({ playerId: backup, minutes: starter ? 14 : 48 });
+    const rt = chart[slot]?.rotation;
+    if (rt && DC_ROLES >= 3) slots[slot].push({ playerId: rt, minutes: 6 });
   }
   return { slots };
 }
