@@ -117,6 +117,8 @@ export interface AllTimeMp {
   mySlot: number;
   /** Players' names by team index; the rest are CPU GMs. */
   names: Map<number, string>;
+  /** 2026-12-09: players' own team names by team index (their crests registered under those names). */
+  teamNames?: Map<number, string>;
   /** Teams whose player is still here. */
   here: Set<number>;
   /** The room's pick log. */
@@ -298,7 +300,7 @@ function loadDailyDraft(daily: DailyDraftDay) {
 export default function GameShell({ mode, commissionerMode, humanTeamName, onExit, resume = false, preset, daily, studyFirst = false, mp }: Props) {
   const [resumed] = useState(() => (mp ? null : daily ? loadDailyDraft(daily) : resume && !commissionerMode ? loadDraft() : null));
   const [draftState, setDraftState] = useState<DraftState>(() =>
-    mp ? replayRoom(createMultiplayerDraft(mp.seed, mp.mySlot, mp.names), mp.picks, mp.swaps) : maskBombOf(
+    mp ? replayRoom(createMultiplayerDraft(mp.seed, mp.mySlot, mp.names, mp.teamNames), mp.picks, mp.swaps) : maskBombOf(
       resumed?.state ??
         (daily
           ? newDailyDraft(daily, humanTeamName)
@@ -348,7 +350,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     const late = fresh.some((x) => x.atPick < draftState.history.length);
     if (late) {
       for (const x of mpSwaps) appliedSwaps.current.add(x.id);
-      setDraftState(replayRoom(createMultiplayerDraft(mp.seed, mp.mySlot, mp.names), mpPicks, mpSwaps));
+      setDraftState(replayRoom(createMultiplayerDraft(mp.seed, mp.mySlot, mp.names, mp.teamNames), mpPicks, mpSwaps));
       return;
     }
     if (fresh.length === 0 && mpPicks.length <= draftState.history.length) return;

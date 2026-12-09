@@ -20,8 +20,13 @@ import type { AiGmProfile } from '../engine/aiDrafter';
  * `aiProfileForTeam`) and hidden from the player by the user's decision.
  */
 export interface FranchiseLogo {
-  shape: 'shield' | 'circle' | 'hexagon' | 'diamond' | 'octagon' | 'badge' | 'square' | 'crest';
-  pattern: 'solid' | 'split' | 'band' | 'base' | 'chief' | 'chevron' | 'ring' | 'quarters';
+  shape:
+    | 'shield' | 'circle' | 'hexagon' | 'diamond' | 'octagon' | 'badge' | 'square' | 'crest'
+    // 2026-12-09 (Eryk, the crest editor: "więcej kształtów")
+    | 'pennant' | 'seal' | 'heater' | 'french' | 'drop' | 'star' | 'triangle' | 'arch' | 'ticket' | 'patch' | 'oval' | 'banner' | 'pentagon' | 'kite';
+  pattern:
+    | 'solid' | 'split' | 'band' | 'base' | 'chief' | 'chevron' | 'ring' | 'quarters'
+    | 'stripes' | 'hoops' | 'cross' | 'saltire' | 'dots' | 'pale';
   symbol: string;
   /** Crest fill; the pattern is a shade of it (teamLogoKit.ts `patternColor`). */
   field: string;
@@ -29,6 +34,8 @@ export interface FranchiseLogo {
   accent: string;
   /** The outer rim. */
   rim: string;
+  /** 2026-12-09: the pattern's own colour (the crest editor); without it a shade of the field. */
+  stripe?: string;
 }
 
 export interface Franchise {
@@ -111,5 +118,69 @@ const byName = new Map(FRANCHISES.map((fr) => [franchiseName(fr), fr]));
 /** The franchise behind a team name, or undefined for names from before the pool (old saves, duel
  * links) — callers fall back to the old code-and-colour mark for those. */
 export function franchiseByName(name: string): Franchise | undefined {
-  return byName.get(name);
+  return myFranchise(name) ?? roomFranchises.get(name) ?? byName.get(name);
+}
+
+/** 2026-12-09: other players' own teams in an online room (crests already sanitized), by name. */
+const roomFranchises = new Map<string, Franchise>();
+export function registerRoomTeam(name: string, logo: FranchiseLogo): void {
+  if (byName.has(name) && byName.get(name)!.logo === logo) return;
+  const pool = byName.get(name);
+  roomFranchises.set(name, pool ? { ...pool, logo } : { code: initialsCode(name), city: name, name, logo, style: 'balanced' });
+}
+/** Your team as the rooms see it: its name and crest (yours, or the pool team's). */
+export function myTeamForRooms(): { name: string; logo: FranchiseLogo } | null {
+  let name: string | null = null;
+  try {
+    name = localStorage.getItem('primeball.team.v1');
+  } catch {
+    return null;
+  }
+  const f = name ? franchiseByName(name) : undefined;
+  return name && f ? { name, logo: f.logo } : null;
+}
+
+/**
+ * 2026-12-09 (Eryk, the crest editor): the player's own team. Any name, its crest built in the "You"
+ * window and kept in this browser; it reads as a franchise everywhere a rival's does (crest, code,
+ * colours). A pool name keeps its code; any other name gets its initials ("Legia Warszawa" -> LW).
+ * Not in a Web Worker (no localStorage there): there it is just a name, as before.
+ */
+export interface MyCrest {
+  name: string;
+  logo: FranchiseLogo;
+  /** Built by hand in the editor (kept when the team is renamed), not just generated from the name. */
+  designed?: boolean;
+}
+const CREST_KEY = 'primeball.crest.v1';
+let crestCache: MyCrest | null | undefined;
+export function readMyCrest(): MyCrest | null {
+  if (crestCache !== undefined) return crestCache;
+  try {
+    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(CREST_KEY);
+    crestCache = raw ? (JSON.parse(raw) as MyCrest) : null;
+  } catch {
+    crestCache = null;
+  }
+  return crestCache;
+}
+export function saveMyCrest(crest: MyCrest | null): void {
+  crestCache = crest;
+  try {
+    if (crest) localStorage.setItem(CREST_KEY, JSON.stringify(crest));
+    else localStorage.removeItem(CREST_KEY);
+  } catch {
+    /* private mode: this visit only */
+  }
+}
+export function initialsCode(name: string): string {
+  const words = name.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+  if (words.length > 1) return words.slice(0, 3).map((w) => w[0]).join('').toUpperCase();
+  return (words[0] ?? '').slice(0, 3).toUpperCase() || 'YOU';
+}
+function myFranchise(name: string): Franchise | undefined {
+  const crest = readMyCrest();
+  if (!crest || crest.name !== name) return undefined;
+  const pool = byName.get(name);
+  return pool ? { ...pool, logo: crest.logo } : { code: initialsCode(name), city: name, name, logo: crest.logo, style: 'balanced' };
 }

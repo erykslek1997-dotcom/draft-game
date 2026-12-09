@@ -11,6 +11,8 @@ import { stepDone } from './components/pathProgress';
 // without regressing the "zero engine dependency until Start Draft" load-time split this file's
 // own docstrings already care about (see DISPLAY_ROSTER_SIZE's comment below).
 import { randomFranchiseName, teamCodes } from './engine/teamNames';
+import { franchiseByName, readMyCrest, saveMyCrest } from './data/franchises';
+import { generateCrest } from './components/teamLogoKit';
 import { initialTeamsForSeed } from './engine/draftSetup';
 import { ROSTER_SIZE } from './engine/rosterConstants';
 import { randomSeed } from './engine/rng';
@@ -242,13 +244,26 @@ function App() {
   // and deals the 15 rivals from the rest of the pool.
   // 2026-12-04 (Eryk): your team is yours to name, and it stays between visits.
   const [teamName, setTeamNameRaw] = useState(() => {
+    let name: string;
     try {
-      return localStorage.getItem('primeball.team.v1') || randomFranchiseName();
+      name = localStorage.getItem('primeball.team.v1') || randomFranchiseName();
     } catch {
-      return randomFranchiseName();
+      name = randomFranchiseName();
     }
+    // 2026-12-09: a name of your own always has a crest (generated until you design one)
+    const crest = readMyCrest();
+    if (!franchiseByName(name) && (!crest || crest.name !== name)) saveMyCrest({ name, logo: generateCrest(name) });
+    return name;
   });
-  const setTeamName = (name: string) => {
+  /** Renaming keeps a crest you designed; a random pool team brings its own crest. */
+  const setTeamName = (name: string, fromPool = false) => {
+    const crest = readMyCrest();
+    if (fromPool) saveMyCrest(null);
+    else if (crest?.designed) saveMyCrest({ ...crest, name });
+    else {
+      saveMyCrest(null);
+      if (!franchiseByName(name)) saveMyCrest({ name, logo: generateCrest(name) });
+    }
     setTeamNameRaw(name);
     try {
       localStorage.setItem('primeball.team.v1', name);
@@ -291,8 +306,8 @@ function App() {
       {view === 'intro' && (
         <NightMenu
           teamName={teamName}
-          onTeamReroll={() => setTeamName(randomFranchiseName(teamName))}
-          onTeamName={setTeamName}
+          onTeamReroll={() => setTeamName(randomFranchiseName(teamName), true)}
+          onTeamName={(name) => setTeamName(name)}
           savedDraft={savedDraft}
           sharedSeed={sharedDraftSeed}
           onContinue={continueDraft}

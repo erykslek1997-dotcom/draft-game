@@ -5,7 +5,7 @@ import { franchiseByName, type FranchiseLogo } from '../data/franchises';
  * on a 100x100 viewBox, built as SVG strings from these few parts — the whole pool is ~30 KB of
  * code and no image files. TeamLogo.tsx wraps the markup in an <svg>.
  */
-type SymbolDraw = (b: string, a: string) => string;
+type SymbolDraw = (b: string, a: string, code?: string) => string;
 
 const f = (n: number) => +n.toFixed(2);
 
@@ -18,12 +18,51 @@ const SHAPES: Record<FranchiseLogo['shape'], string> = {
   badge: 'M8 6 H92 V58 L50 96 L8 58 Z',
   square: 'M22 5 H78 Q95 5 95 22 V78 Q95 95 78 95 H22 Q5 95 5 78 V22 Q5 5 22 5 Z',
   crest: 'M10 8 H30 L50 16 L70 8 H90 V50 C90 74 72 89 50 97 C28 89 10 74 10 50 Z',
+  // 2026-12-09 (the crest editor)
+  pennant: 'M6 6 H94 V24 L50 98 L6 24 Z',
+  seal: scallopPath(50, 50, 47, 41, 22),
+  heater: 'M8 5 H92 V38 C92 68 74 86 50 97 C26 86 8 68 8 38 Z',
+  french: 'M7 5 H93 V64 C93 73 87 79 78 79 H62 C56 79 52 84 50 97 C48 84 44 79 38 79 H22 C13 79 7 73 7 64 Z',
+  drop: 'M50 2 C64 26 86 44 86 64 C86 84 70 98 50 98 C30 98 14 84 14 64 C14 44 36 26 50 2 Z',
+  star: starPathFor(50, 54, 50, 27),
+  triangle: 'M50 3 L98 91 H2 Z',
+  arch: 'M8 97 V46 C8 21 27 3 50 3 C73 3 92 21 92 46 V97 Z',
+  ticket: 'M3 15 H97 V38 A12 12 0 0 0 97 62 V85 H3 V62 A12 12 0 0 0 3 38 Z',
+  patch: scallopPath(50, 50, 48, 44, 36, true),
+  oval: 'M50 2 C76 2 92 24 92 50 C92 76 76 98 50 98 C24 98 8 76 8 50 C8 24 24 2 50 2 Z',
+  banner: 'M2 12 H98 L88 50 L98 88 H2 L12 50 Z',
+  pentagon: 'M50 2 L98 37 L80 95 H20 L2 37 Z',
+  kite: 'M50 2 L92 36 L50 98 L8 36 Z',
 };
 /** Where the symbol sits and how big, per shape (diamond and badge have less room). */
 const SYMBOL_FIT: Record<FranchiseLogo['shape'], { s: number; y: number }> = {
   shield: { s: 0.74, y: -1 }, circle: { s: 0.78, y: 0 }, hexagon: { s: 0.74, y: 0 }, diamond: { s: 0.6, y: 0 },
   octagon: { s: 0.8, y: 0 }, badge: { s: 0.68, y: -6 }, square: { s: 0.8, y: 0 }, crest: { s: 0.7, y: 2 },
+  pennant: { s: 0.52, y: -14 }, seal: { s: 0.72, y: 0 }, heater: { s: 0.72, y: -4 }, french: { s: 0.7, y: -6 },
+  drop: { s: 0.6, y: 10 }, star: { s: 0.4, y: 4 }, triangle: { s: 0.5, y: 18 }, arch: { s: 0.74, y: 4 },
+  ticket: { s: 0.62, y: 0 }, patch: { s: 0.74, y: 0 }, oval: { s: 0.72, y: 0 }, banner: { s: 0.66, y: 0 },
+  pentagon: { s: 0.7, y: 4 }, kite: { s: 0.56, y: -4 },
 };
+function scallopPath(cx: number, cy: number, R: number, r: number, n: number, zig = false): string {
+  // A round seal (soft bumps) or a stitched patch (sharp teeth).
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a0 = (360 / n) * i, a1 = a0 + 180 / n, a2 = a0 + 360 / n;
+    const [x0, y0] = polarAt(cx, cy, r, a0), [x1, y1] = polarAt(cx, cy, R, a1), [x2, y2] = polarAt(cx, cy, r, a2);
+    d += i === 0 ? `M${x0} ${y0} ` : '';
+    d += zig ? `L${x1} ${y1} L${x2} ${y2} ` : `Q${x1} ${y1} ${x2} ${y2} `;
+  }
+  return `${d}Z`;
+}
+function polarAt(cx: number, cy: number, r: number, deg: number): [number, number] {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return [+(cx + r * Math.cos(a)).toFixed(2), +(cy + r * Math.sin(a)).toFixed(2)];
+}
+function starPathFor(cx: number, cy: number, R: number, r: number): string {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < 10; i++) pts.push(polarAt(cx, cy, i % 2 ? r : R, 36 * i));
+  return `M${pts.map((p) => p.join(' ')).join(' L')} Z`;
+}
 
 const PATTERNS: Record<FranchiseLogo['pattern'], (c: string) => string> = {
   solid: () => '',
@@ -34,6 +73,16 @@ const PATTERNS: Record<FranchiseLogo['pattern'], (c: string) => string> = {
   chevron: (c) => `<path d="M0 74 L50 50 L100 74 V100 H0 Z" fill="${c}"/>`,
   ring: (c) => `<circle cx="50" cy="50" r="31" fill="none" stroke="${c}" stroke-width="7"/>`,
   quarters: (c) => `<rect x="50" y="0" width="50" height="50" fill="${c}"/><rect x="0" y="50" width="50" height="50" fill="${c}"/>`,
+  stripes: (c) => [12, 36, 60, 84].map((x) => `<rect x="${x - 6}" y="0" width="12" height="100" fill="${c}"/>`).join(''),
+  hoops: (c) => [14, 42, 70].map((y) => `<rect x="0" y="${y}" width="100" height="14" fill="${c}"/>`).join(''),
+  cross: (c) => `<rect x="40" y="0" width="20" height="100" fill="${c}"/><rect x="0" y="40" width="100" height="20" fill="${c}"/>`,
+  saltire: (c) => `<path d="M0 0 L100 100 M100 0 L0 100" stroke="${c}" stroke-width="18"/>`,
+  dots: (c) => {
+    let out = '';
+    for (let y = 8; y < 100; y += 14) for (let x = (y / 14) % 2 ? 15 : 8; x < 100; x += 14) out += `<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`;
+    return out;
+  },
+  pale: (c) => `<rect x="34" y="0" width="32" height="100" fill="${c}"/>`,
 };
 
 function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
@@ -162,7 +211,103 @@ const MASCOTS: Record<string, SymbolDraw> = {
   snowplow: (b: string) => `<rect x="40" y="18" width="20" height="5" rx="2"/><path d="M30 26 H70 L74 54 H26 Z"/><path d="M34 30 H66 L69 48 H31 Z" fill="${b}"/><rect x="22" y="54" width="56" height="14" rx="2"/><rect x="26" y="68" width="12" height="9" rx="2"/><rect x="62" y="68" width="12" height="9" rx="2"/><path d="M4 74 H96 L88 94 H12 Z"/>${line(b, 'M22 76 L16 92 M40 76 L34 92 M58 76 L52 92 M76 76 L70 92', 3)}`,
 };
 
-const SYMBOLS: Record<string, SymbolDraw> = { ...GENERIC_SYMBOLS, ...MASCOTS };
+
+/** 2026-12-09 (Eryk, the crest editor: "więcej symboli"): sport, more animals, nature, the city and
+ * plain marks; the same flat, geometric drawing in the accent, details cut in the field. */
+const EXTRA_SYMBOLS: Record<string, SymbolDraw> = {
+  // sport
+  basketball: (b: string) => `<circle cx="50" cy="50" r="40"/>${line(b, 'M10 50 H90 M50 10 V90 M22 21 Q42 50 22 79 M78 21 Q58 50 78 79', 3.5)}`,
+  swish: (b: string) => `<circle cx="50" cy="18" r="13"/>${line(b, 'M37 18 H63 M50 5 V31', 2.2)}<rect x="22" y="40" width="56" height="7" rx="3.5"/>${line('currentColor', 'M26 47 L36 90 M40 47 L44 90 M60 47 L56 90 M74 47 L64 90 M30 62 H70 M34 76 H66', 3.2)}`,
+  hoop: () => `<rect x="14" y="8" width="72" height="44" rx="3" fill="none" stroke="currentColor" stroke-width="6"/><rect x="38" y="24" width="24" height="17" fill="none" stroke="currentColor" stroke-width="4"/><rect x="28" y="52" width="44" height="7" rx="3.5"/>${line('currentColor', 'M31 59 L39 92 M44 59 L46 92 M56 59 L54 92 M69 59 L61 92 M34 74 H66 M37 86 H63', 3)}`,
+  trophy: () => `<path d="M28 10 H72 V34 C72 50 62 60 50 60 C38 60 28 50 28 34 Z"/>${line('currentColor', 'M30 18 H16 V26 C16 37 22 43 32 44 M70 18 H84 V26 C84 37 78 43 68 44', 6)}<rect x="45" y="58" width="10" height="14"/><rect x="32" y="72" width="36" height="8" rx="2"/><rect x="24" y="82" width="52" height="9" rx="2"/>`,
+  sneaker: (b: string) => `<path d="M10 26 H40 L46 48 C60 54 76 56 86 62 C94 67 94 78 88 80 H10 Z"/>${line(b, 'M10 70 H92', 3.5)}${line(b, 'M40 36 L28 38 M43 44 L30 46 M47 52 L34 55', 3)}<circle cx="22" cy="38" r="4" fill="${b}"/>`,
+  whistle: (b: string) => `<circle cx="38" cy="60" r="26"/><path d="M38 34 H90 V56 H58 Z"/><circle cx="38" cy="60" r="9" fill="${b}"/>${line('currentColor', 'M20 40 C10 30 12 14 26 12', 5)}`,
+  shot: () => {
+    // the ball's flight as a row of dots, bigger toward the ball
+    let dots = '';
+    for (let i = 0; i <= 7; i++) {
+      const t = i / 8;
+      const x = (1 - t) ** 2 * 12 + 2 * (1 - t) * t * 26 + t * t * 66, y = (1 - t) ** 2 * 90 + 2 * (1 - t) * t * 10 + t * t * 28;
+      dots += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(2.6 + t * 2.4)}"/>`;
+    }
+    return `${dots}<circle cx="78" cy="24" r="13"/>`;
+  },
+  jersey: (b: string) => `<path d="M30 6 H41 Q50 24 59 6 H70 Q70 28 88 34 V94 H12 V34 Q30 28 30 6 Z"/>${line(b, 'M12 82 H88', 4)}<path d="M44 44 H56 L52 70 H48 Z" fill="${b}" opacity=".35"/>`,
+  medal: (b: string) => `<path d="M28 6 H44 L56 42 H40 Z"/><path d="M72 6 H56 L44 42 H60 Z" opacity=".7"/><circle cx="50" cy="66" r="26"/><path d="${starPath(50, 67, 14, 6)}" fill="${b}"/>`,
+  laurel: () => {
+    let out = '';
+    for (let i = 0; i < 6; i++) {
+      const a = 200 + i * 26;
+      const [x, y] = polar(50, 52, 36, a);
+      out += `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="11" transform="rotate(${a + 40} ${x} ${y})"/>`;
+    }
+    return mirror(out) + line('currentColor', 'M30 84 Q50 94 70 84', 4);
+  },
+  court: () => `<g fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><rect x="12" y="8" width="76" height="84" rx="2"/><path d="M12 50 H88"/><circle cx="50" cy="50" r="12"/><path d="M36 8 V30 H64 V8 M36 92 V70 H64 V92"/></g>`,
+  flag: (b: string) => `<rect x="18" y="8" width="7" height="86" rx="3"/><path d="M25 12 H86 L72 32 L86 52 H25 Z"/><path d="${starPath(46, 32, 9, 4)}" fill="${b}"/>`,
+  megaphone: (b: string) => `<path d="M14 40 H30 L80 14 V86 L30 60 H14 Z"/><rect x="26" y="60" width="12" height="26" rx="3"/>${line('currentColor', 'M88 36 Q94 50 88 64', 4)}${line(b, 'M30 40 V60', 3)}`,
+  // animals
+  wolf: (b: string) => mirror(`<path d="M50 30 L40 28 L28 4 L20 30 L8 44 L16 52 L10 62 L26 70 L36 86 L50 94 Z"/>${facet(b, 'M36 28 L28 12 L24 32 Z', 0.35)}${facet(b, 'M8 44 L16 52 L10 62 L26 70 L28 54 Z')}<path d="M28 50 L42 52 L38 57 Z" fill="${b}"/>`) + `<path d="M44 84 H56 L50 92 Z" fill="${b}"/>`,
+  bear: (b: string) => mirror(`<circle cx="25" cy="25" r="12"/><circle cx="25" cy="25" r="5" fill="${b}" opacity=".4"/><path d="M50 22 C32 22 16 34 16 54 C16 74 32 90 50 90 Z"/><circle cx="36" cy="50" r="4" fill="${b}"/>`) + `<ellipse cx="50" cy="70" rx="15" ry="12" fill="${b}" opacity=".3"/><path d="M44 63 H56 L50 71 Z" fill="${b}"/>`,
+  eagle: (b: string) => `<path d="M10 40 C18 22 40 12 60 14 C74 15 86 24 92 36 L76 38 C80 44 78 52 70 54 L62 46 C54 50 52 60 56 72 L44 94 L38 76 L24 86 L28 66 L12 70 L22 54 L8 50 Z"/><circle cx="62" cy="28" r="4" fill="${b}"/>${line(b, 'M76 38 L66 40', 2.5)}${facet(b, 'M10 40 C18 22 40 12 60 14 C46 20 34 30 28 44 Z', 0.3)}`,
+  fox: (b: string) => mirror(`<path d="M50 40 L38 36 L22 6 L14 42 L4 52 L22 66 L50 92 Z"/>${facet(b, 'M4 52 L22 66 L50 92 L50 74 L30 62 Z', 0.4)}${facet(b, 'M36 34 L24 14 L20 38 Z', 0.35)}<path d="M28 50 L40 54 L34 58 Z" fill="${b}"/>`) + `<path d="M45 86 H55 L50 92 Z" fill="${b}"/>`,
+  bull: (b: string) => mirror(`<path d="M34 30 C20 30 8 22 4 6 C14 16 24 20 38 22 Z"/><path d="M50 20 L38 22 L30 30 L26 44 L34 50 L34 72 C34 84 42 92 50 92 Z"/><path d="M34 42 L44 45 L40 50 Z" fill="${b}"/><ellipse cx="44" cy="80" rx="2.6" ry="3.6" fill="${b}"/>`) + `<circle cx="50" cy="88" r="6" fill="none" stroke="${b}" stroke-width="2.5"/>`,
+  shark: (b: string) => `<path d="M2 46 L14 52 L2 66 C10 62 16 60 22 60 C36 64 56 66 70 62 C80 60 90 56 96 52 C90 46 80 42 70 40 L64 18 L54 38 C40 38 26 42 18 48 Z"/><circle cx="80" cy="48" r="2.8" fill="${b}"/>${line(b, 'M66 46 L64 56 M60 46 L58 56 M54 46 L52 56', 2.2)}${facet(b, 'M22 60 C36 64 56 66 70 62 C80 60 90 56 96 52 C80 54 50 56 22 60 Z', 0.3)}<path d="M40 62 L46 76 L52 63 Z"/>`,
+  lion: (b: string, a: string) => mirror(`<path d="M50 4 L40 12 L30 6 L28 18 L14 16 L18 28 L6 34 L14 44 L4 54 L16 60 L10 72 L24 74 L24 88 L36 84 L42 96 L50 90 Z"/><path d="M50 26 C38 26 26 34 26 52 C26 70 38 80 50 80 Z" fill="${b}"/><circle cx="40" cy="48" r="3.5" fill="${a}"/>`) + `<path d="M44 60 H56 L50 68 Z" fill="${a}"/>${line(a, 'M42 72 Q50 78 58 72', 3)}`,
+  horse: (b: string) => `<path d="M28 94 H76 V86 C72 72 74 58 78 46 C82 30 76 16 62 12 L58 3 L51 13 C40 15 31 22 25 32 L14 46 C12 53 17 57 24 55 L35 50 C39 50 41 53 39 59 C34 70 29 81 28 94 Z"/><circle cx="51" cy="26" r="3.2" fill="${b}"/>${line(b, 'M64 16 C72 28 72 46 67 62', 3)}<ellipse cx="19" cy="48" rx="1.8" ry="2.4" fill="${b}"/>`,
+  ram: (b: string) => mirror(`${line('currentColor', 'M42 30 C36 12 14 12 12 30 C10 46 28 50 31 38', 9)}<path d="M50 26 L42 28 L36 40 L40 70 C42 84 46 90 50 92 Z"/><path d="M38 46 L45 48 L41 52 Z" fill="${b}"/>`),
+  // nature
+  leaf: (b: string) => `<path d="M50 6 C76 22 86 50 72 76 C64 88 54 92 50 96 C46 92 36 88 28 76 C14 50 24 22 50 6 Z"/>${line(b, 'M50 20 V90 M50 44 L36 34 M50 44 L64 34 M50 62 L34 52 M50 62 L66 52', 3)}`,
+  tree: () => `<circle cx="50" cy="36" r="26"/><circle cx="28" cy="50" r="18"/><circle cx="72" cy="50" r="18"/><rect x="44" y="54" width="12" height="38" rx="2"/><rect x="30" y="88" width="40" height="6" rx="3"/>`,
+  cloud: () => `<circle cx="36" cy="52" r="18"/><circle cx="58" cy="42" r="22"/><circle cx="76" cy="58" r="14"/><rect x="18" y="56" width="66" height="18" rx="9"/>`,
+  storm: (b: string) => `<circle cx="34" cy="40" r="16"/><circle cx="56" cy="32" r="20"/><circle cx="74" cy="46" r="13"/><rect x="18" y="44" width="66" height="16" rx="8"/><path d="M52 58 L38 80 H50 L44 96 L66 70 H54 L60 58 Z" stroke="${b}" stroke-width="2.5" stroke-linejoin="round"/>`,
+  drop: (b: string) => `<path d="M50 6 C62 28 80 46 80 64 C80 82 66 94 50 94 C34 94 20 82 20 64 C20 46 38 28 50 6 Z"/>${line(b, 'M34 62 C34 72 40 80 48 82', 4)}`,
+  palm: () => `${line('currentColor', 'M46 94 C50 72 54 52 52 32', 8)}<path d="M52 32 C40 18 22 18 10 28 C26 26 38 30 52 32 Z"/><path d="M52 32 C64 16 82 16 92 28 C76 26 64 30 52 32 Z"/><path d="M52 32 C46 18 50 6 60 2 C58 14 58 22 52 32 Z"/><path d="M52 32 C38 34 26 44 22 58 C32 48 42 40 52 32 Z"/><path d="M52 32 C66 34 78 44 80 58 C70 48 62 40 52 32 Z"/>`,
+  volcano: (b: string) => `<path d="M4 92 L34 40 H66 L96 92 Z"/><path d="M40 40 L46 58 L50 48 L56 62 L60 40 Z" fill="${b}" opacity=".5"/><circle cx="44" cy="24" r="8"/><circle cx="58" cy="18" r="10"/><circle cx="70" cy="8" r="6"/>`,
+  planet: (b: string) => `<circle cx="50" cy="50" r="26"/><ellipse cx="50" cy="50" rx="46" ry="12" transform="rotate(-18 50 50)" fill="none" stroke="currentColor" stroke-width="5"/><path d="M28 46 A23 23 0 0 1 72 40" fill="none" stroke="${b}" stroke-width="3" transform="rotate(-18 50 50)" opacity=".5"/>`,
+  orbit: () => `<circle cx="50" cy="50" r="12"/><g fill="none" stroke="currentColor" stroke-width="4.5"><ellipse cx="50" cy="50" rx="42" ry="16" transform="rotate(30 50 50)"/><ellipse cx="50" cy="50" rx="42" ry="16" transform="rotate(-30 50 50)"/><ellipse cx="50" cy="50" rx="42" ry="16" transform="rotate(90 50 50)"/></g><circle cx="86" cy="30" r="6"/>`,
+  // the city
+  skyline: (b: string) => `<path d="M6 92 V56 H18 V40 H30 V62 H38 V24 H50 V12 H54 V24 H62 V48 H72 V32 H84 V56 H94 V92 Z"/>${[[42, 32], [42, 44], [42, 56], [22, 50], [76, 42], [76, 54], [86, 66]].map(([x, y]: number[]) => `<rect x="${x}" y="${y}" width="5" height="6" fill="${b}"/>`).join('')}`,
+  bridge: () => `<rect x="24" y="16" width="8" height="74"/><rect x="68" y="16" width="8" height="74"/>${line('currentColor', 'M4 64 H96', 8)}<path d="M2 34 Q16 60 28 18 Q50 64 72 18 Q84 60 98 34" fill="none" stroke="currentColor" stroke-width="4"/>${line('currentColor', 'M14 46 V64 M40 46 V64 M50 50 V64 M60 46 V64 M86 46 V64', 2.5)}`,
+  factory: (b: string) => `<path d="M6 92 V50 L26 62 V50 L46 62 V50 L66 62 V22 H80 V92 Z"/><circle cx="73" cy="14" r="5"/><circle cx="82" cy="7" r="4"/>${[[14, 72], [34, 72], [54, 72]].map(([x, y]: number[]) => `<rect x="${x}" y="${y}" width="10" height="8" fill="${b}"/>`).join('')}`,
+  lighthouse: (b: string) => `<path d="M38 30 H62 L68 92 H32 Z"/><rect x="40" y="14" width="20" height="14"/><path d="M36 14 L50 4 L64 14 Z"/>${line(b, 'M36 52 H64 M34 72 H66', 6)}<path d="M60 18 L96 8 V30 Z M40 18 L4 8 V30 Z" opacity=".45"/>`,
+  wheel: () => {
+    let spokes = '';
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = polar(50, 50, 44, i * 45);
+      spokes += `M50 50 L${x} ${y} `;
+    }
+    return `<path d="${spokes}" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="50" cy="50" r="10"/>`;
+  },
+  key: () => `<path fill-rule="evenodd" d="${circ(28, 50, 20)} ${circ(28, 50, 8)}"/><rect x="44" y="45" width="50" height="10" rx="2"/><rect x="78" y="55" width="8" height="16"/><rect x="64" y="55" width="7" height="11"/>`,
+  hammer: () => `<g transform="rotate(-35 50 50)"><rect x="45" y="30" width="10" height="66" rx="4"/><path d="M22 12 H70 C78 12 82 18 84 24 H70 V34 H22 Z"/></g>`,
+  torch: () => `<path d="M38 46 H62 L56 94 H44 Z"/><rect x="34" y="40" width="32" height="8" rx="2"/><path d="M50 4 C58 16 68 22 66 34 C64 40 58 42 50 42 C42 42 36 40 34 34 C32 24 42 20 50 4 Z"/>`,
+  rocket: (b: string) => `<path d="M50 4 C66 18 70 40 66 68 H34 C30 40 34 18 50 4 Z"/><circle cx="50" cy="36" r="8" fill="${b}"/><path d="M34 52 L18 72 V82 L34 70 Z M66 52 L82 72 V82 L66 70 Z"/><path d="M42 72 H58 L50 96 Z" opacity=".7"/>`,
+  compass: (b: string) => `<circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="5"/><path d="M50 10 L58 50 L50 90 L42 50 Z"/><path d="M10 50 L50 42 L90 50 L50 58 Z" opacity=".6"/><circle cx="50" cy="50" r="5" fill="${b}"/>`,
+  watertower: (b: string) => `<path d="M24 30 C24 16 36 8 50 8 C64 8 76 16 76 30 V52 H24 Z"/>${line('currentColor', 'M30 52 L22 94 M70 52 L78 94 M44 52 L42 94 M56 52 L58 94 M26 74 H74', 4)}${line(b, 'M24 38 H76', 3)}`,
+  dice: (b: string) => `<rect x="12" y="12" width="76" height="76" rx="14"/>${[[32, 32], [68, 32], [50, 50], [32, 68], [68, 68]].map(([x, y]: number[]) => `<circle cx="${x}" cy="${y}" r="7" fill="${b}"/>`).join('')}`,
+  spade: () => `<path d="M50 6 C62 26 90 38 90 60 C90 74 78 82 66 80 C60 79 56 76 53 72 C54 82 58 88 66 94 H34 C42 88 46 82 47 72 C44 76 40 79 34 80 C22 82 10 74 10 60 C10 38 38 26 50 6 Z"/>`,
+  // plain marks
+  initials: (_b: string, a: string, code = '') =>
+    `<text x="50" y="${code.length > 2 ? 64 : 67}" text-anchor="middle" font-family="Anton, Impact, 'Arial Narrow', sans-serif" font-size="${code.length > 2 ? 40 : 50}" letter-spacing="1" fill="${a}">${code.replace(/[<&>]/g, '')}</text>`,
+  target: (b: string) => `<circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="30" fill="${b}"/><circle cx="50" cy="50" r="19"/><circle cx="50" cy="50" r="8" fill="${b}"/>`,
+  chevrons: () => `<path d="M10 30 L50 10 L90 30 V44 L50 24 L10 44 Z"/><path d="M10 56 L50 36 L90 56 V70 L50 50 L10 70 Z"/><path d="M10 82 L50 62 L90 82 V96 L50 76 L10 96 Z"/>`,
+  plus: () => `<path d="M38 10 H62 V38 H90 V62 H62 V90 H38 V62 H10 V38 H38 Z"/>`,
+  arrow: () => `<path d="M50 6 L88 46 H64 V94 H36 V46 H12 Z"/>`,
+  bars: () => [18, 42, 66].map((x) => `<path d="M${x} 90 L${x + 16} 10 H${x + 30} L${x + 14} 90 Z"/>`).join(''),
+  burst: () => {
+    let d = '';
+    for (let i = 0; i < 16; i++) {
+      const [x1, y1] = polar(50, 50, 10, i * 22.5 - 6), [x2, y2] = polar(50, 50, i % 2 ? 32 : 44, i * 22.5), [x3, y3] = polar(50, 50, 10, i * 22.5 + 6);
+      d += `M${x1} ${y1} L${x2} ${y2} L${x3} ${y3} Z `;
+    }
+    return `<path d="${d}"/><circle cx="50" cy="50" r="11"/>`;
+  },
+  diamonds: (b: string) => `<path d="M50 6 L94 50 L50 94 L6 50 Z"/><path d="M50 22 L78 50 L50 78 L22 50 Z" fill="${b}"/><path d="M50 36 L64 50 L50 64 L36 50 Z"/>`,
+  dot: () => `<circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7"/><circle cx="50" cy="50" r="20"/>`,
+};
+
+const SYMBOLS: Record<string, SymbolDraw> = { ...GENERIC_SYMBOLS, ...MASCOTS, ...EXTRA_SYMBOLS };
 
 function shade(hex: string, amt: number): string {
   const n = parseInt(hex.slice(1), 16);
@@ -184,15 +329,15 @@ export function hasTeamLogo(name: string): boolean {
 }
 
 /** The inside of one logo's `<svg viewBox="0 0 100 100">`. `clipId` must be unique on the page. */
-export function logoMarkup(logo: FranchiseLogo, clipId: string): string {
+export function logoMarkup(logo: FranchiseLogo, clipId: string, code = ''): string {
   const { shape, pattern, symbol, field, accent, rim } = logo;
   const fit = SYMBOL_FIT[shape];
   const draw = SYMBOLS[symbol] ?? GENERIC_SYMBOLS.star;
   return (
     `<defs><clipPath id="${clipId}"><path d="${SHAPES[shape]}" transform="translate(50 50) scale(.86) translate(-50 -50)"/></clipPath></defs>` +
     `<path d="${SHAPES[shape]}" fill="${rim}"/>` +
-    `<g clip-path="url(#${clipId})"><rect width="100" height="100" fill="${field}"/>${PATTERNS[pattern](patternColor(field))}</g>` +
-    `<g transform="translate(50 ${50 + fit.y}) scale(${fit.s}) translate(-50 -50)" fill="${accent}" color="${accent}">${draw(field, accent)}</g>`
+    `<g clip-path="url(#${clipId})"><rect width="100" height="100" fill="${field}"/>${PATTERNS[pattern](logo.stripe ?? patternColor(field))}</g>` +
+    `<g transform="translate(50 ${50 + fit.y}) scale(${fit.s}) translate(-50 -50)" fill="${accent}" color="${accent}">${draw(field, accent, code)}</g>`
   );
 }
 
@@ -240,4 +385,103 @@ export function matchupHues(a: string, b: string): [number, number] {
   const options = franchise ? franchiseHues(franchise.logo) : [hashHue(b)];
   const hb = options.find((h) => hueGap(h, ha) >= 40) ?? (hueGap(options[0], ha) >= 40 ? options[0] : (ha + 180) % 360);
   return [ha, hb];
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * 2026-12-09 (Eryk, the crest editor in the "You" window): the parts to choose from, the colours,
+ * a crest generated from any name, and a contrast check.
+ * ------------------------------------------------------------------------------------------- */
+
+export const CREST_SHAPES = Object.keys(SHAPES) as FranchiseLogo['shape'][];
+export const CREST_PATTERNS = Object.keys(PATTERNS) as FranchiseLogo['pattern'][];
+
+/** Every symbol by kind, for the editor's tabs. Each symbol sits in exactly one. */
+export const SYMBOL_GROUPS: { id: string; label: string; symbols: string[] }[] = [
+  { id: 'sport', label: 'Sport', symbols: ['basketball', 'swish', 'hoop', 'shot', 'court', 'trophy', 'medal', 'laurel', 'jersey', 'sneaker', 'whistle', 'flag', 'megaphone', 'crown'] },
+  {
+    id: 'animals',
+    label: 'Animals',
+    symbols: ['wolf', 'bear', 'lion', 'fox', 'bull', 'ram', 'horse', 'eagle', 'shark', 'coyote', 'owl', 'raccoon', 'moose', 'bison', 'yak', 'ibex', 'rooster', 'walrus', 'yeti', 'jackrabbit', 'jackalope', 'mole', 'otter', 'sealion', 'manatee', 'armadillo', 'narwhal', 'catfish', 'gator', 'wasp', 'condor', 'crow', 'flamingo', 'squid', 'scorpion', 'crawdad', 'snake', 'paw', 'claw', 'fang', 'horns', 'antlers', 'wing', 'feather', 'fin', 'footprint'],
+  },
+  { id: 'nature', label: 'Nature', symbols: ['sun', 'moon', 'planet', 'orbit', 'comet', 'star', 'cloud', 'storm', 'tornado', 'snowflake', 'drop', 'waves', 'flame', 'volcano', 'mountain', 'boulders', 'tree', 'pine', 'palm', 'leaf', 'cactus', 'sunflower', 'grapes'] },
+  { id: 'city', label: 'City', symbols: ['skyline', 'bridge', 'factory', 'lighthouse', 'watertower', 'wheel', 'anchor', 'trident', 'key', 'hammer', 'anvil', 'pickaxe', 'axes', 'gear', 'torch', 'rocket', 'compass', 'snowplow', 'dice', 'spade'] },
+  { id: 'marks', label: 'Marks', symbols: ['initials', 'bolt', 'target', 'dot', 'plus', 'arrow', 'chevrons', 'bars', 'burst', 'diamonds', 'gem', 'eye'] },
+];
+
+/** The palette: league colours from the franchise pool, sorted light to dark by hue band. */
+export const CREST_PALETTE: string[] = [
+  '#f9f6ef', '#f1ead8', '#e2d2ad', '#c9ced6', '#6d7880', '#2b2b2b', '#17171c',
+  '#fff3b0', '#f8d16c', '#f6c445', '#f2b01e', '#e6a532', '#d4a033', '#c08a4e',
+  '#f28b66', '#f08a24', '#d9661f', '#ff5a36', '#d64545', '#b8322a', '#9d1f2f', '#6a1f3a',
+  '#f06b9a', '#c2185b', '#7b5cc0', '#4b2a6b', '#3c2f7a',
+  '#a7e3e0', '#17a2b8', '#0f7c84', '#2b6f8f', '#3a6ea5', '#1f57a8', '#1b2f5e', '#13294b',
+  '#6b8f3a', '#2e7d4f', '#3b6b35', '#1f4d3a', '#1d2b1f',
+  '#8c3b1f', '#6b4226', '#5a3d2b', '#3b2618',
+];
+
+/** Ready colour kits (field, symbol, rim), one tap each. */
+export const CREST_KITS: [string, string, string][] = [
+  ['#1f4d3a', '#e9c46a', '#f1ead8'], ['#b8322a', '#fff4dc', '#f6c445'], ['#13294b', '#f2c94c', '#f2eadb'], ['#4b2a6b', '#d8c1f0', '#f2b134'],
+  ['#1c1c22', '#ff5a36', '#c9ced6'], ['#0f7c84', '#f4f1e4', '#f28b66'], ['#9d1f2f', '#f8d16c', '#f5efe6'], ['#2b5d7d', '#f3f7fa', '#9fd3e8'],
+  ['#5a3d2b', '#e8c07a', '#2b2b2b'], ['#c2185b', '#ffe14d', '#1d1d1d'], ['#2e7d4f', '#f4e3b5', '#c8553d'], ['#1f57a8', '#ffffff', '#d64545'],
+  ['#f2c230', '#1d1d1d', '#9d1f2f'], ['#f1ead8', '#1b2f5e', '#b8322a'], ['#3c2f7a', '#ffd166', '#8c3b1f'], ['#17171c', '#f2c12e', '#f9f6ef'],
+];
+
+function seeded(name: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+const pick = <T,>(xs: readonly T[], r: () => number): T => xs[Math.floor(r() * xs.length)];
+
+/** A crest for any name: the same name always draws the same crest. Pool names keep their own. */
+export function generateCrest(name: string, rng?: () => number): FranchiseLogo {
+  const pool = rng ? undefined : franchiseByName(name);
+  if (pool) return { ...pool.logo };
+  const r = rng ?? seeded(name.trim().toLowerCase());
+  const [field, accent, rim] = pick(CREST_KITS, r);
+  const symbols = SYMBOL_GROUPS.filter((g) => g.id !== 'marks').flatMap((g) => g.symbols);
+  return { shape: pick(CREST_SHAPES, r), pattern: pick(CREST_PATTERNS, r), symbol: r() < 0.15 ? 'initials' : pick(symbols, r), field, accent, rim };
+}
+export const randomPart = {
+  shape: () => pick(CREST_SHAPES, Math.random),
+  pattern: () => pick(CREST_PATTERNS, Math.random),
+  symbol: () => pick(SYMBOL_GROUPS.flatMap((g) => g.symbols), Math.random),
+  colors: () => pick(CREST_KITS, Math.random),
+};
+
+/** WCAG contrast ratio of two colours (1..21). */
+export function contrastRatio(a: string, b: string): number {
+  const lin = (hex: string) =>
+    [0, 1, 2]
+      .map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const L = (hex: string) => {
+    const [r, g, bl] = lin(hex);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [L(a), L(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+/** The light or dark ink that reads best on a field. */
+export function readableOn(field: string): string {
+  return contrastRatio(field, '#f9f6ef') >= contrastRatio(field, '#17171c') ? '#f9f6ef' : '#17171c';
+}
+
+/** 2026-12-09: a crest from someone else (an online room) checked part by part before it is drawn:
+ * only known shapes, patterns and symbols and plain #rrggbb colours get into the SVG. */
+export function sanitizeCrest(x: unknown): FranchiseLogo | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : null);
+  const shape = CREST_SHAPES.find((s) => s === o.shape);
+  const pattern = CREST_PATTERNS.find((p) => p === o.pattern);
+  const symbol = typeof o.symbol === 'string' && Object.prototype.hasOwnProperty.call(SYMBOLS, o.symbol) ? o.symbol : null;
+  const field = hex(o.field), accent = hex(o.accent), rim = hex(o.rim), stripe = hex(o.stripe);
+  if (!shape || !pattern || !symbol || !field || !accent || !rim) return null;
+  return { shape, pattern, symbol, field, accent, rim, ...(stripe ? { stripe } : {}) };
 }

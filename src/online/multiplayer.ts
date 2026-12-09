@@ -46,6 +46,8 @@ export interface MpMember {
   final?: { roster: string[]; rotation: unknown } | null;
   /** Tournament rounds this player has seen. */
   tourney: number;
+  /** 2026-12-09: their own team (name + crest), shown in place of the seat's pool team. Untrusted: sanitize before drawing. */
+  team?: { name?: unknown; logo?: unknown } | null;
 }
 export interface MpPick {
   pick_no: number;
@@ -99,6 +101,14 @@ export const ROOM_CAP_MAX = 90;
 export const ALLTIME_MAX_PLAYERS = 8;
 export const ALLTIME_CLOCK_S = 60;
 export type RoomKind = 'mini' | 'duel' | 'alltime';
+
+const teamColumn = { ok: true };
+/** 2026-12-09: send your team (name + crest) to the room, once you are in it. Quiet when the database is older. */
+export async function sendTeam(roomId: string, team: { name: string; logo: unknown }): Promise<void> {
+  if (!supabase || !teamColumn.ok) return;
+  const { error } = await supabase.rpc('mp_team', { p_room: roomId, p_team: team });
+  if (error) teamColumn.ok = false;
+}
 
 export async function sendFinal(roomId: string, final: { roster: string[]; rotation: unknown }): Promise<void> {
   await supabase?.rpc('mp_final', { p_room: roomId, p_final: final });
@@ -258,8 +268,16 @@ export function useRoom(roomId: string | null): RoomLive {
   }, [roomId]);
   const loadMembers = useCallback(async () => {
     if (!supabase || !roomId) return;
-    const { data } = await supabase.from('mp_members').select('user_id,nickname,level,slot,joined_at,last_seen,tourney,final').eq('room_id', roomId).order('joined_at');
-    if (data) setMembers(data as MpMember[]);
+    const cols = 'user_id,nickname,level,slot,joined_at,last_seen,tourney,final';
+    // 2026-12-09: `team` is a newer column; a database without it still works, just without crests.
+    let rows: unknown[] | null = null;
+    if (teamColumn.ok) {
+      const r = await supabase.from('mp_members').select(`${cols},team`).eq('room_id', roomId).order('joined_at');
+      if (r.error) teamColumn.ok = false;
+      else rows = r.data;
+    }
+    if (!rows) rows = (await supabase.from('mp_members').select(cols).eq('room_id', roomId).order('joined_at')).data;
+    if (rows) setMembers(rows as MpMember[]);
   }, [roomId]);
   const loadSwaps = useCallback(async () => {
     if (!supabase || !roomId) return;

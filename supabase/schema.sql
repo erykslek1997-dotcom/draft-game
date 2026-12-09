@@ -548,3 +548,15 @@ alter table public.game_events enable row level security;
 drop policy if exists "anyone adds game events" on public.game_events;
 create policy "anyone adds game events" on public.game_events for insert to anon, authenticated with check (true);
 create index if not exists game_events_kind_time on public.game_events (kind, created_at);
+
+-- 2026-12-09 (the crest editor): each player's own team in a room, their name and crest, so every
+-- screen shows it in place of the pool team the seed dealt to their seat. Only your own row; small.
+alter table public.mp_members add column if not exists team jsonb;
+create or replace function public.mp_team(p_room uuid, p_team jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_team is null or octet_length(p_team::text) >= 600 then raise exception 'too big' using errcode = 'P0001'; end if;
+  update mp_members set team = p_team, last_seen = now() where room_id = p_room and user_id = auth.uid();
+end $$;
+revoke all on function public.mp_team(uuid, jsonb) from public, anon;
+grant execute on function public.mp_team(uuid, jsonb) to authenticated;

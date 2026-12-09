@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { myTeamForRooms, registerRoomTeam } from '../data/franchises';
+import { sanitizeCrest } from './teamLogoKit';
 import QuickFive, { type MiniMp } from './QuickFive';
 import GameShell, { type AllTimeMp, type MpFinal } from './GameShell';
 import { careerStats, levelOf } from '../online/career';
@@ -17,6 +19,8 @@ import {
   rememberRoom,
   roomLink,
   sendPick,
+  sendTeam,
+  type MpMember,
   sendFinal,
   sendSwap,
   ALLTIME_MAX_PLAYERS,
@@ -263,6 +267,16 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
   const here = (lastSeen: string) => live.now() - Date.parse(lastSeen) < AWAY_MS;
 
   const mine = members.find((m) => m.user_id === me);
+  // 2026-12-09: your own team (name + crest) goes to the room once you have a seat row there
+  const sentTeam = useRef(false);
+  useEffect(() => {
+    if (!mine || !roomId || sentTeam.current) return;
+    const team = myTeamForRooms();
+    if (!team) return;
+    sentTeam.current = true;
+    if ((mine.team as { name?: unknown } | null | undefined)?.name !== team.name) void sendTeam(roomId, team).then(() => live.refresh());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine?.user_id, roomId]);
   const [chatOpen, setChatOpen] = useState(false);
   const [seen, setSeen] = useState(0);
   const others = live.chat.filter((l) => l.user !== me).length;
@@ -293,6 +307,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
   const mp: MiniMp | null = useMemo(() => {
     if (!room || room.status === 'lobby' || !mine || mine.slot === null) return null;
     const names = new Map(members.filter((m) => m.slot !== null).map((m) => [m.slot!, m.nickname] as const));
+    const teamNames = roomTeamNames(members);
     const herePlayers = new Set(members.filter((m) => m.slot !== null && (m.user_id === me || here(m.last_seen))).map((m) => m.slot!));
     // The leader sends the CPU's picks: the first player still here, by when they joined.
     const leader = members.find((m) => m.user_id === me || here(m.last_seen))?.user_id === me;
@@ -305,6 +320,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
       teams: room.teams ?? 16,
       cap: room.cap ?? 70,
       names,
+      teamNames,
       here: herePlayers,
       picks: picks.map((p) => p.player_id),
       lastPickAt: last ? Date.parse(last.made_at) : startsAt,
@@ -352,6 +368,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
       seed: mp.seed,
       mySlot: mp.mySlot,
       names: mp.names,
+      teamNames: mp.teamNames,
       here: mp.here,
       picks: mp.picks,
       swaps: live.swaps.map((x) => ({ id: x.id, atPick: x.at_pick, slot: x.slot, playerName: x.player_name, spanId: x.span_id })),
@@ -549,3 +566,21 @@ function RoomChat({
 }
 
 const CHAT_COLORS = ['#e8b04b', '#6fc3df', '#e0645a', '#8fd18a', '#c38be0', '#f0a07a', '#7aa8f0', '#d8d36a'];
+
+/** 2026-12-09: the seats' own team names, each crest checked and registered under its name. A name
+ * that two seats share, or that is not plain text, falls back to the seat's pool team. */
+function roomTeamNames(members: MpMember[]): Map<number, string> {
+  const out = new Map<number, string>();
+  const seen = new Set<string>();
+  for (const m of members) {
+    if (m.slot === null || !m.team) continue;
+    const raw = m.team.name;
+    const name = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, 28) : '';
+    const logo = sanitizeCrest(m.team.logo);
+    if (name.length < 2 || !logo || seen.has(name)) continue;
+    seen.add(name);
+    registerRoomTeam(name, logo);
+    out.set(m.slot, name);
+  }
+  return out;
+}

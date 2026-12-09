@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
@@ -7,7 +7,7 @@ import { dailyDraftResult, ordinal } from '../components/dailyDraftProgress';
 import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary';
 import { Btn, Dialog } from './frame';
 import { NightSettings } from './Dialogs';
-import { LeagueMark, franchiseCode } from './league';
+import { CrestEditor } from './CrestEditor';
 import { AccountBar } from '../components/AccountBar';
 import { useAccount } from '../online/account';
 import { headshotUrl } from '../data/headshots';
@@ -399,7 +399,7 @@ export function NightMenu({
       </div>
       {dialog === 'you' && (
         <Dialog title="You" small className="m2-you" onClose={() => setDialog(null)}>
-          <YouTeam teamName={teamName} onTeamName={onTeamName} onTeamReroll={onTeamReroll} />
+          <CrestEditor teamName={teamName} onTeamName={onTeamName} onRandomTeam={onTeamReroll} />
           <AccountBar menu passive />
         </Dialog>
       )}
@@ -432,35 +432,3 @@ export function NightMenu({
   );
 }
 
-/** 2026-12-04 (Eryk): your team in the "You" window — any name you like, its crest from the initials
- * (a real club's name is fine; a real crest never shows), or a random franchise from the pool. */
-function YouTeam({ teamName, onTeamName, onTeamReroll }: { teamName: string; onTeamName: (name: string) => void; onTeamReroll: () => void }) {
-  const [draft, setDraft] = useState(teamName);
-  useEffect(() => setDraft(teamName), [teamName]);
-  const commit = () => {
-    const name = draft.trim().replace(/\s+/g, ' ');
-    if (name.length >= 2 && name !== teamName) onTeamName(name);
-    else setDraft(teamName);
-  };
-  const shown = draft.trim() || teamName;
-  return (
-    <section className="m2-you-team" aria-label="Your team">
-      <span className="m2-tl">Your team</span>
-      <div className="m2-you-row">
-        <LeagueMark name={shown} code={franchiseCode(shown)} />
-        <input
-          value={draft}
-          maxLength={28}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-          aria-label="Team name"
-          spellCheck={false}
-        />
-        <button type="button" className="m2-you-rnd" onClick={onTeamReroll} title="A random team">
-          Random
-        </button>
-      </div>
-    </section>
-  );
-}

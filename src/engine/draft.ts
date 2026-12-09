@@ -772,9 +772,13 @@ export function resolveAiPickIfNeeded(state: DraftState): DraftState | null {
 }
 
 /** An All-Time room's board (2026-11-13): the room's seed, your team as "the human". */
-export function createMultiplayerDraft(seed: number, mySlot: number, gms?: Map<number, string>): DraftState {
+export function createMultiplayerDraft(seed: number, mySlot: number, gms?: Map<number, string>, teamNames?: Map<number, string>): DraftState {
   const base = createDraft(false, players, undefined, seed);
-  return { ...base, teams: base.teams.map((t, i) => ({ ...t, isHuman: i === mySlot, ...(i !== mySlot && gms?.get(i) ? { gm: gms.get(i) } : {}) })) };
+  // 2026-12-09: a player's own team (name and crest) takes the place of the pool team at their seat.
+  return {
+    ...base,
+    teams: base.teams.map((t, i) => ({ ...t, isHuman: i === mySlot, ...(teamNames?.get(i) ? { name: teamNames.get(i)! } : {}), ...(i !== mySlot && gms?.get(i) ? { gm: gms.get(i) } : {}) })),
+  };
 }
 
 /**
