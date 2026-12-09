@@ -180,7 +180,9 @@ function DepthChartBuilderComponent({
   const nameOf = (id?: string) => (id ? maskName(roster.find((p) => p.id === id)?.playerName ?? '') : '');
   const starters = STARTER_SLOTS.map((s) => chart[s].starter);
   const missingStarter = STARTER_SLOTS.filter((s) => !chart[s].starter);
-  const overSlots = roster.filter((p) => slotsOf(chart, p.id).length > DC_MAX_SLOTS);
+  // The emergency role (foul trouble only) does not count toward the limit.
+  const coreSlotsOf = (id: string) => STARTER_SLOTS.filter((s) => chart[s].starter === id || chart[s].backup === id);
+  const overSlots = roster.filter((p) => coreSlotsOf(p.id).length > DC_MAX_SLOTS);
   const dupStarters = new Set(starters.filter(Boolean)).size !== starters.filter(Boolean).length;
   const legal = rosterComplete && missingStarter.length === 0 && overSlots.length === 0 && !dupStarters && chartLegal(roster, chart, false);
   const rotation = useMemo(() => (legal ? chartRotation(roster, chart) : null), [legal, roster, chart]);
@@ -206,7 +208,7 @@ function DepthChartBuilderComponent({
         : dupStarters
           ? 'A player can start at one position only.'
           : overSlots.length > 0
-            ? `A player holds roles at ${DC_MAX_SLOTS} positions at most: ${overSlots.map((p) => maskName(p.playerName)).join(', ')}.`
+            ? `A player starts or backs up at ${DC_MAX_SLOTS} positions at most: ${overSlots.map((p) => maskName(p.playerName)).join(', ')}.`
             : !legal
               ? 'Every position needs a starter.'
               : bombShort
