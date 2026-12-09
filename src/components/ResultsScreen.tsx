@@ -1,5 +1,6 @@
 import { BRAND, BRAND_SLUG } from '../brand';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { DC } from '../engine/rotation';
 import { recordDraft } from '../online/career';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
@@ -1033,7 +1034,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
 
   // Your roster by slot: the starter on the card, who comes in for him underneath.
   const bySlot = STARTER_SLOTS.map((slot) => {
-    const rows = heroAssignments.filter((x) => x.slot === slot);
+    // With the depth chart on, the engine's zero-minute stints are not roles (the user: "0m" rows).
+    const rows = heroAssignments.filter((x) => x.slot === slot && (!DC || x.minutes > 0));
     const starter = rows.find((x) => heroStarterKeys.has(`${x.slot}|${x.player.id}`)) ?? rows[0];
     const others = rows.filter((x) => x !== starter).sort((x, y) => y.minutes - x.minutes);
     return { slot, starter, others };
@@ -1341,7 +1343,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         </p>
       )}
       <section>
-        <H3 note="starter · bench minutes">Your roster</H3>
+        <H3 note={DC ? 'starter · backup · emergency' : 'starter · bench minutes'}>Your roster</H3>
         <RosterList
           rows={bySlot.map(({ slot, starter, others }) => ({
             slot,

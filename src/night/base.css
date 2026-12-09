@@ -542,3 +542,11 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .seg-more:hover { color: var(--ink); }
 .seg-detail { list-style: none; margin: 6px 0 0; padding: 0; columns: 2 220px; column-gap: 24px; }
 .seg-detail li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; border-bottom: 1px dotted var(--rule); break-inside: avoid; }
+
+/* 2026-12-09 (the user: the draft board's light scrollbar): every scrollbar in the night edition is thin and dark. */
+.nt, .nt * { scrollbar-color: var(--rule3) transparent; }
+.nt ::-webkit-scrollbar { width: 8px; height: 8px; }
+.nt ::-webkit-scrollbar-track { background: transparent; }
+.nt ::-webkit-scrollbar-thumb { background: var(--rule3); border-radius: 4px; }
+.nt ::-webkit-scrollbar-thumb:hover { background: var(--ink3); }
+.nt ::-webkit-scrollbar-button { display: none; }
