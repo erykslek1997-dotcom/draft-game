@@ -2182,6 +2182,7 @@ function planPick(
     }
     if (scarcest) pick = scarcest.p;
   }
+  if (envVar('PLAN_DBG')) console.log('PLAN', plan.map((p) => `${p.playerName} ${p.spanLabel}`).join(' | '), '-> PICK', pick?.playerName);
   if (memoryKey) {
     if (planMemory.size >= PLAN_MEMORY_MAX) planMemory.clear();
     planMemory.set(memoryKey, plan.filter((p) => p !== pick).map(key));
