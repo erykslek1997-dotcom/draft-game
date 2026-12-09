@@ -1354,6 +1354,12 @@ export function teamOffensiveTalent(p: PlayerSpan): number {
   if (OFF_SOFTCAP <= 0 || c < OFF_SOFTCAP_AT) return c;
   return OFF_SOFTCAP_AT + (computeUncappedOffensiveTalent(p) - OFF_SOFTCAP_AT) * OFF_SOFTCAP;
 }
+const PM_LIFT = Number(envVar('PM_LIFT') ?? '4'); // on 2026-12-09 (linear from PM_FROM 60): series 0.5861 -> 0.5860, SRS/prior/fives/pairs unchanged
+const PM_FROM = Number(envVar('PM_FROM') ?? '60'); // the user: Luka (88) should count too
+function pmLiftK(team: Team): number {
+  const ks = primaryStarters(team).map((a) => Math.max(0, Math.min(1, ((playmakingScoreForPlayer(a.player) ?? 0) - PM_FROM) / (100 - PM_FROM)))).filter((k) => k > 0).sort((a, b) => b - a);
+  return (ks[0] ?? 0) + 0.5 * (ks[1] ?? 0);
+}
 export function offenseScoreBreakdown(team: Team): OffenseScoreBreakdown {
   const components = offenseScoreComponents(team);
   const rawBlend =
@@ -1363,7 +1369,10 @@ export function offenseScoreBreakdown(team: Team): OffenseScoreBreakdown {
     components.mismatchStructure * OFFENSE_MISMATCH_STRUCTURE_BLEND_WEIGHT;
   const blended = Math.max(0, Math.min(OFFENSE_RAW_TOP, rawBlend));
   const cappedBlended = Math.max(0, blended - weakOffensiveStarterPenalty(team) * OFF_WEAK);
-  const raw0 = cappedBlended;
+  // 2026-12-09 (`PM_LIFT`, measurement; the user: "elitarni playmakerzy powinni podnosić indywidualny atak", Nash too low):
+  // like `RIM_LIFT` on defense — a starter with playmaking 90+ (in full at 100; the best in full, the second at half)
+  // lifts the other four starters' O-TAL by up to `PM_LIFT` points, read through the O-TAL share of the blend.
+  const raw0 = cappedBlended + (PM_LIFT ? OFFENSE_OTAL_BLEND_WEIGHT * PM_LIFT * pmLiftK(team) * 0.8 : 0);
   // 2026-11-19 (the user: "gracz z takim atakiem jak Jordan powinien dawać jakąś podłogę"): a soft floor
   // under the best starter — the blend moves `OFF_FLOOR_W` of the way up to 0.9 × his O-TAL when it sits
   // below that (Jordan's five read 71 raw against his 100). 0 = off.
@@ -1465,7 +1474,7 @@ export function teamDefensiveTalentScore(team: Team): number {
   if (RIM_LIFT) {
     const bigs = primaryStarters(team)
       .filter((a) => a.slot === 'PF' || a.slot === 'C')
-      .map((a) => ({ p: a.player, k: Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - 88) / 12)) }))
+      .map((a) => ({ p: a.player, k: Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - RIM_FROM) / (100 - RIM_FROM))) }))
       .filter((b) => b.k > 0)
       .sort((a, b) => b.k - a.k);
     if (bigs.length) {
@@ -1480,10 +1489,12 @@ export function teamDefensiveTalentScore(team: Team): number {
   );
 }
 const DEF_FLOOR = Number(envVar('DEF_FLOOR') ?? '0');
+// 2026-12-09 (the user: "powinno iść liniowo, a nie zero-jedynkowo"): where the big lift starts; linear to 100.
+const RIM_FROM = Number(envVar('RIM_FROM') ?? '88');
 const RIM_HUNT = Number(envVar('RIM_HUNT') ?? '0.5'); // on 2026-12-09 (the user: "kierunek dobry"): series 0.5857 -> 0.5859, prior 0.697 -> 0.696, pairs 53 -> 51
 /** Elite big starters at D-TAL 88+ (in full at 100): the strongest in full, the second at half (`RIM_LIFT`, `RIM_HUNT`). */
 function rimLiftK(team: Team): number {
-  const ks = primaryStarters(team).filter((a) => a.slot === 'PF' || a.slot === 'C').map((a) => Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - 88) / 12))).filter((k) => k > 0).sort((a, b) => b - a);
+  const ks = primaryStarters(team).filter((a) => a.slot === 'PF' || a.slot === 'C').map((a) => Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - RIM_FROM) / (100 - RIM_FROM)))).filter((k) => k > 0).sort((a, b) => b - a);
   return (ks[0] ?? 0) + 0.5 * (ks[1] ?? 0);
 }
 const RIM_LIFT = Number(envVar('RIM_LIFT') ?? '4'); // on 2026-12-09: series 0.5855 -> 0.5857, SRS 0.887 -> 0.886, prior 0.698 -> 0.697, fives 17/17, pairs 53
