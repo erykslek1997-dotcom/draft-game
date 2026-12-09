@@ -181,7 +181,7 @@ function DepthChartBuilderComponent({
   const missingStarter = STARTER_SLOTS.filter((s) => !chart[s].starter);
   const overSlots = roster.filter((p) => slotsOf(chart, p.id).length > DC_MAX_SLOTS);
   const dupStarters = new Set(starters.filter(Boolean)).size !== starters.filter(Boolean).length;
-  const legal = rosterComplete && missingStarter.length === 0 && overSlots.length === 0 && !dupStarters && chartLegal(roster, chart);
+  const legal = rosterComplete && missingStarter.length === 0 && overSlots.length === 0 && !dupStarters && chartLegal(roster, chart, false);
   const rotation = useMemo(() => (legal ? chartRotation(roster, chart) : null), [legal, roster, chart]);
   const bombShort =
     minMinutes && rotation && roster.some((p) => p.id === minMinutes.playerId) && !STARTER_SLOTS.some((s) => chart[s].starter === minMinutes.playerId || chart[s].backup === minMinutes.playerId)
@@ -207,7 +207,7 @@ function DepthChartBuilderComponent({
           : overSlots.length > 0
             ? `A player holds roles at ${DC_MAX_SLOTS} positions at most: ${overSlots.map((p) => maskName(p.playerName)).join(', ')}.`
             : !legal
-              ? 'Every position needs a backup, and your starters and backups should be ten different players where the roster allows it.'
+              ? 'Every position needs a starter.'
               : bombShort
                 ? `${bombShort.label} has to start or be a backup.`
                 : undefined;
