@@ -2491,7 +2491,7 @@ export function normalizedDefenseForFit(span: PlayerSpan): number {
 /** The O-TAL everything else reads: the base plus its share of a named TAL adjustment
  * (`namedShift.ts`). */
 const shiftedOffensiveTalentCache = new Map<string, number>();
-const CERT_O = Number(envVar('CERT_O') ?? '0');
+const CERT_O = Number(envVar('CERT_O') ?? '0.2'); // on 2026-12-09 with CERT_D 0.3 / CERT_D74 0.15 and TAL_P 2: series 0.5885, SRS 0.881, prior 0.691, pairs 52
 const CERT_O_PRE = Number(envVar('CERT_O_PRE') ?? String(CERT_O * 1.5));
 export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
