@@ -1609,3 +1609,25 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 .nt .acct-del { color: var(--ink3); }
 .nt .acct-del-confirm { display: block; margin-top: 8px; font-size: 13px; color: var(--ink2); }
 .nt .acct-del-confirm .acct-del { color: var(--red); }
+
+/* depth chart (2026-12-09, `DC`) */
+.dc-grid { display: grid; grid-template-columns: 50px repeat(3, minmax(0, 1fr)); gap: 8px 10px; align-items: center; }
+.dc-h { font: 700 13px var(--cond); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink3); }
+.dc-row { display: contents; }
+.nt .dc-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 48px; padding: 6px 12px; border-radius: 3px; background: var(--surf2); color: var(--ink2); text-align: left; }
+.dc-cell.st { background: var(--card); color: var(--cink); }
+.dc-cell.sel { box-shadow: inset 0 0 0 2px var(--ink); }
+.dc-cell.empty { border: 1.5px dashed var(--rule3); background: transparent; }
+.dc-cell b { font: 700 16px var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.dc-cell small { font: 600 11px var(--sans); opacity: 0.75; }
+.dc-cell.oop small { color: var(--red); opacity: 1; }
+.dc-swap { grid-column: 1 / -1; margin: 0; }
+.dc-good { font-style: normal; color: var(--green, #3ccf7a); }
+.dc-bad { font-style: normal; color: var(--red); }
+@media (max-width: 600px) {
+  .dc-grid { grid-template-columns: 34px repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .nt .dc-cell { padding: 6px 8px; }
+  .dc-cell b { font-size: 14px; }
+  .dc-swap .pop-r { grid-template-columns: minmax(0, 1fr) 26px auto; }
+  .dc-swap .pop-r .now { display: none; }
+}
