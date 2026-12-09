@@ -1354,6 +1354,11 @@ export function teamOffensiveTalent(p: PlayerSpan): number {
   if (OFF_SOFTCAP <= 0 || c < OFF_SOFTCAP_AT) return c;
   return OFF_SOFTCAP_AT + (computeUncappedOffensiveTalent(p) - OFF_SOFTCAP_AT) * OFF_SOFTCAP;
 }
+const PM_LIFT = Number(envVar('PM_LIFT') ?? '0');
+function pmLiftK(team: Team): number {
+  const ks = primaryStarters(team).map((a) => Math.max(0, Math.min(1, ((playmakingScoreForPlayer(a.player) ?? 0) - 90) / 10))).filter((k) => k > 0).sort((a, b) => b - a);
+  return (ks[0] ?? 0) + 0.5 * (ks[1] ?? 0);
+}
 export function offenseScoreBreakdown(team: Team): OffenseScoreBreakdown {
   const components = offenseScoreComponents(team);
   const rawBlend =
@@ -1363,7 +1368,10 @@ export function offenseScoreBreakdown(team: Team): OffenseScoreBreakdown {
     components.mismatchStructure * OFFENSE_MISMATCH_STRUCTURE_BLEND_WEIGHT;
   const blended = Math.max(0, Math.min(OFFENSE_RAW_TOP, rawBlend));
   const cappedBlended = Math.max(0, blended - weakOffensiveStarterPenalty(team) * OFF_WEAK);
-  const raw0 = cappedBlended;
+  // 2026-12-09 (`PM_LIFT`, measurement; the user: "elitarni playmakerzy powinni podnosić indywidualny atak", Nash too low):
+  // like `RIM_LIFT` on defense — a starter with playmaking 90+ (in full at 100; the best in full, the second at half)
+  // lifts the other four starters' O-TAL by up to `PM_LIFT` points, read through the O-TAL share of the blend.
+  const raw0 = cappedBlended + (PM_LIFT ? OFFENSE_OTAL_BLEND_WEIGHT * PM_LIFT * pmLiftK(team) * 0.8 : 0);
   // 2026-11-19 (the user: "gracz z takim atakiem jak Jordan powinien dawać jakąś podłogę"): a soft floor
   // under the best starter — the blend moves `OFF_FLOOR_W` of the way up to 0.9 × his O-TAL when it sits
   // below that (Jordan's five read 71 raw against his 100). 0 = off.
