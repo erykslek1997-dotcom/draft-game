@@ -8,6 +8,9 @@ export interface SlotAssignment {
 /** Each of the 5 slots totals 48 minutes across one or more players (starter + backup(s)). */
 export interface Rotation {
   slots: Record<Position, SlotAssignment[]>;
+  /** 2026-12-09 (`DC`): the depth chart this rotation was built from — starter, backup, emergency per position, by
+   * player id — so the results show the chart, not the engine's stints. */
+  depthChart?: Record<Position, { starter?: string; backup?: string; rotation?: string }>;
 }
 
 export interface Team {

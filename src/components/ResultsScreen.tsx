@@ -1033,6 +1033,17 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       : (takes[0] ?? null));
 
   // Your roster by slot: the starter on the card, who comes in for him underneath.
+  // 2026-12-09 (the user: "to powinno być widoczne na tym wyglądzie"): with the depth chart on, the roster shows the
+  // chart itself — starter, backup, emergency — not the engine's stints.
+  const heroChart = DC ? heroTeam.rotation?.depthChart : undefined;
+  const chartRows = heroChart
+    ? STARTER_SLOTS.map((slot) => {
+        const pick = (id?: string) => heroTeam.roster.find((p) => p.id === id);
+        const st = pick(heroChart[slot]?.starter);
+        const others = [pick(heroChart[slot]?.backup), pick(heroChart[slot]?.rotation)].filter((p): p is NonNullable<typeof p> => !!p);
+        return { slot, starter: st ? { player: st, minutes: 0 } : undefined, others: others.map((p) => ({ player: p, minutes: 0 })) };
+      })
+    : null;
   const bySlot = STARTER_SLOTS.map((slot) => {
     // With the depth chart on, the engine's zero-minute stints are not roles (the user: "0m" rows).
     const rows = heroAssignments.filter((x) => x.slot === slot && (!DC || x.minutes > 0));
@@ -1345,7 +1356,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       <section>
         <H3 note={DC ? 'starter · backup · emergency' : 'starter · bench minutes'}>Your roster</H3>
         <RosterList
-          rows={bySlot.map(({ slot, starter, others }) => ({
+          rows={(chartRows ?? bySlot).map(({ slot, starter, others }) => ({
             slot,
             starter: starter ? { span: starter.player, minutes: starter.minutes } : undefined,
             bench: others.map((o) => ({ span: o.player, minutes: o.minutes })),
