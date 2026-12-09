@@ -1474,7 +1474,7 @@ export function teamDefensiveTalentScore(team: Team): number {
   if (RIM_LIFT) {
     const bigs = primaryStarters(team)
       .filter((a) => a.slot === 'PF' || a.slot === 'C')
-      .map((a) => ({ p: a.player, k: Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - 88) / 12)) }))
+      .map((a) => ({ p: a.player, k: Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - RIM_FROM) / (100 - RIM_FROM))) }))
       .filter((b) => b.k > 0)
       .sort((a, b) => b.k - a.k);
     if (bigs.length) {
@@ -1489,10 +1489,12 @@ export function teamDefensiveTalentScore(team: Team): number {
   );
 }
 const DEF_FLOOR = Number(envVar('DEF_FLOOR') ?? '0');
+// 2026-12-09 (the user: "powinno iść liniowo, a nie zero-jedynkowo"): where the big lift starts; linear to 100.
+const RIM_FROM = Number(envVar('RIM_FROM') ?? '88');
 const RIM_HUNT = Number(envVar('RIM_HUNT') ?? '0.5'); // on 2026-12-09 (the user: "kierunek dobry"): series 0.5857 -> 0.5859, prior 0.697 -> 0.696, pairs 53 -> 51
 /** Elite big starters at D-TAL 88+ (in full at 100): the strongest in full, the second at half (`RIM_LIFT`, `RIM_HUNT`). */
 function rimLiftK(team: Team): number {
-  const ks = primaryStarters(team).filter((a) => a.slot === 'PF' || a.slot === 'C').map((a) => Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - 88) / 12))).filter((k) => k > 0).sort((a, b) => b - a);
+  const ks = primaryStarters(team).filter((a) => a.slot === 'PF' || a.slot === 'C').map((a) => Math.max(0, Math.min(1, (computeDefensiveTalent(a.player) - RIM_FROM) / (100 - RIM_FROM)))).filter((k) => k > 0).sort((a, b) => b - a);
   return (ks[0] ?? 0) + 0.5 * (ks[1] ?? 0);
 }
 const RIM_LIFT = Number(envVar('RIM_LIFT') ?? '4'); // on 2026-12-09: series 0.5855 -> 0.5857, SRS 0.887 -> 0.886, prior 0.698 -> 0.697, fives 17/17, pairs 53
