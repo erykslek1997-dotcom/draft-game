@@ -13,6 +13,8 @@ import { spanEndYears } from '../engine/era';
 import { allStarCount } from '../engine/allStarLookup';
 import { spanOptionsFor } from '../engine/spanOptimizer';
 import RotationBuilder from './RotationBuilder';
+import DepthChartBuilder from './DepthChartBuilder';
+import { DC } from '../engine/rotation';
 import type { Rotation, Team } from '../engine/types';
 import {
   displayTierForSpan,
@@ -1143,6 +1145,28 @@ export default function DraftBoard({
       {humanTeam.roster.length === 0 ? (
         <EmptyNote>The rotation opens with your first pick. Set minutes as you go.</EmptyNote>
       ) : (
+        DC ? (
+        <DepthChartBuilder
+          roster={chosenHumanRoster}
+          rosterComplete={draftComplete}
+          persistKey={state.commissionerMode ? undefined : draftSaveKeys(saveSlotFor(state)).rotation}
+          minMinutes={bombMinimum}
+          onConfirm={handleRotationConfirm}
+          confirmLabel="Play the season"
+          confirmDisabled={!state.complete || chosenRosterOverCap}
+          confirmDisabledHint={
+            !state.complete
+              ? `Finish drafting all ${ROSTER_SIZE} picks first.`
+              : chosenRosterOverCap
+                ? `Your chosen years cost ${fmtCaps(chosenRosterFga)} caps, over the ${fmtCaps(capLimit)} cap. Pick cheaper years in the roster.`
+                : undefined
+          }
+          submitRef={submitRef}
+          onStatus={setRotStatus}
+          onStarters={setRotationStarters}
+          showSubmit={false}
+        />
+        ) : (
         <RotationBuilder
           roster={chosenHumanRoster}
           rosterComplete={draftComplete}
@@ -1164,6 +1188,7 @@ export default function DraftBoard({
           onStarters={setRotationStarters}
           showSubmit={false}
         />
+        )
       )}
     </section>
   );

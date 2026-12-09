@@ -1390,9 +1390,29 @@ export function displayTalentForSpan(ctx: TierGateContext): number {
   // to an ordinary starter — `CERT_K74` of its TAL above 70 for windows ending 1974-96 (no play-by-play: RAPM, skills,
   // shooting partly estimated), `CERT_KPRE` before 1974 (no steals, blocks, BPM). 0 = off.
   if ((CERT_K74 || CERT_KPRE) && ctx.spanLabel && placed > 70) { const end = Math.max(...spanEndYears(ctx.spanLabel)); const k = end <= 1973 ? CERT_KPRE : end <= 1996 ? CERT_K74 : 0; placed = placed - k * (placed - 70); }
-  if (PO_TAL && ctx.playerName && ctx.spanLabel && !hasUserWindowOrder(ctx.playerName)) placed = Math.round(placed + playoffTalShift(ctx.playerName, ctx.spanLabel));
-  return allNbaTeamGate(ctx.playerName, shortSeasonCap(ctx.playerName, ctx.spanLabel, placed));
+  if (PO_TAL && ctx.playerName && ctx.spanLabel && !hasUserWindowOrder(ctx.playerName)) {
+    const before = placed;
+    placed = Math.round(placed + playoffTalShift(ctx.playerName, ctx.spanLabel));
+    // 2026-12-05 (the user: Shaq 1999-01, calibrated Legend, read MVP — 97 -> 95 by his playoff BPM gap against an
+    // MVP season): the playoff shift moves a reviewed window inside its calibrated tier, never under its floor.
+    const cal = PO_TAL_KEEP_TIER ? tierCalibrationFor(ctx.playerName) : undefined;
+    if (cal && cal.spanLabel === ctx.spanLabel && before >= tierFloor(cal.tier)) placed = Math.max(placed, tierFloor(cal.tier));
+  }
+  const gated = allNbaTeamGate(ctx.playerName, shortSeasonCap(ctx.playerName, ctx.spanLabel, placed));
+  // 2026-12-05 (`CAL_CLAMP`, measurement; the user: Shaq 1999-01, calibrated Legend, read MVP — 46 reviewed windows sat
+  // off their tier after later engine changes): the reviewed window stays inside its calibrated tier's band.
+  const cal = CAL_CLAMP && ctx.playerName && ctx.spanLabel ? tierCalibrationFor(ctx.playerName) : undefined;
+  if (cal && cal.spanLabel === ctx.spanLabel) {
+    const i = DISPLAY_TIER_FLOORS.findIndex(([, n]) => n === cal.tier);
+    if (i >= 0) {
+      const lo = DISPLAY_TIER_FLOORS[i][0];
+      const hi = i + 1 < DISPLAY_TIER_FLOORS.length ? DISPLAY_TIER_FLOORS[i + 1][0] - 1 : Infinity;
+      return Math.max(lo, Math.min(hi, gated));
+    }
+  }
+  return gated;
 }
+const CAL_CLAMP = (envVar('CAL_CLAMP') ?? '0') === '1';
 
 /**
  * 2026-11-27, the user (Paul George 2011-13 at 83 against 86 at his peak, "11-13 nie powinno być tak
@@ -1413,6 +1433,7 @@ const PO_TAL = Number(envVar('PO_TAL') ?? '1');
 const CERT_K74 = 0.1;
 const CERT_KPRE = 0.15;
 const PO_TAL_MAX = Number(envVar('PO_TAL_MAX') ?? '6');
+const PO_TAL_KEEP_TIER = (envVar('PO_TAL_KEEP_TIER') ?? '0') === '1';
 const PO_TAL_REF = -0.32;
 function playoffTalShift(playerName: string, spanLabel: string): number {
   const po = playoffBpm2ForSpan({ playerName, spanLabel } as PlayerSpan);
