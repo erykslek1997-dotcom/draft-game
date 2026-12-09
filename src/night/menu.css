@@ -162,3 +162,16 @@
 /* 2026-12-09 (Eryk): team name with its crest instead of the person icon */
 :root .nt .m2-mast .m2-ic.m2-you { display: inline-flex; gap: 8px; padding: 0 8px 0 4px; max-width: 46vw; }
 :root .nt .m2-you-name { font: 700 13px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* PREVIEW: modes as dark tiles */
+:root .nt .m2-modes.m2-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; margin: 10px 0 0; list-style: none; }
+@media (min-width: 900px) { :root .nt .m2-modes.m2-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+:root .nt .m2-modes.m2-tiles li.m2-li { position: relative; display: block; border: 1px solid var(--rule); border-radius: 14px; background: linear-gradient(180deg, #171a20, #111317); transition: border-color .15s, transform .15s; }
+:root .nt .m2-modes.m2-tiles li.m2-li:hover { border-color: var(--rule2); transform: translateY(-1px); }
+:root .nt .m2-modes.m2-tiles li.m2-li .m2-row { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; width: 100%; min-height: 150px; padding: 22px 12px 18px; border: 0; background: none; }
+:root .nt .m2-modes.m2-tiles .m2-n { display: none; }
+:root .nt .m2-modes.m2-tiles .m2-row > div { display: flex; flex-direction: column; gap: 6px; align-self: auto; }
+:root .nt .m2-modes.m2-tiles .m2-row b { font-size: 22px; line-height: 1; text-decoration: none; }
+:root .nt .m2-modes.m2-tiles .m2-tline { font: 400 12.5px/1.3 var(--sans, system-ui); color: var(--ink3); max-width: 22ch; margin: 0 auto; }
+:root .nt .m2-modes.m2-tiles .m2-q { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; font-size: 13px; }
+:root .nt .m2-modes.m2-tiles .m2-live { position: absolute; top: 10px; left: 10px; font: 700 10.5px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: #e5484d; padding: 5px 8px 4px 16px; border-radius: 99px; }
+:root .nt .m2-modes.m2-tiles .m2-live::before { content: ""; position: absolute; left: 7px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #fff; }
