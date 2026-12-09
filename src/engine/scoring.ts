@@ -1782,9 +1782,9 @@ function spacingScoreExact(team: Team): number {
       const baseScore = rescaleToFullRange(base * (1 - share) + floored * share, SPACING_SCORE_ANCHORS);
       return Math.min(MULTI_GRAVITY_TEAM_SPACING_CAP, nonSpacerCeiling, baseScore);
     }
-    return Math.min(nonSpacerCeiling, rescaleToFullRange(base, SPACING_SCORE_ANCHORS));
+    // No tiered floor: the construction floors below still apply (four credible shooters).
   }
-  if (distinctGravityThreatIds.size >= 2) {
+  if (!SPC_TIERS && distinctGravityThreatIds.size >= 2) {
     // Two elite threats add real geometric value, but they do not make the other three players
     // disappear. Preserve the user's Curry + another gravity threat = 100 rule; other duos get a
     // strong bounded floor (see `MULTI_WALKING_GRAVITY_TEAM_SPACING_FLOOR`'s own note) and still
@@ -1814,7 +1814,7 @@ function spacingScoreExact(team: Team): number {
   // way, via `isShootingAnomalyPlayer` below, matching the two-threat branch's `hasCurry` carve-
   // out) closes that gap: a non-Curry configuration can never score lower by gaining a genuine
   // second threat, because neither a 1-threat nor a 2-threat non-Curry team can exceed 97.
-  if (distinctGravityThreatIds.size === 1) {
+  if (!SPC_TIERS && distinctGravityThreatIds.size === 1) {
     const threatMinutes = gravityThreatAssignments.reduce((sum, { minutes }) => sum + minutes, 0);
     const threatShare = Math.max(0, Math.min(1, threatMinutes / STARTER_MINUTES));
     const floored = Math.min(Math.max(base, SINGLE_WALKING_GRAVITY_TEAM_SPACING_FLOOR), base + GRAVITY_FLOOR_MAX_LIFT);
