@@ -1264,7 +1264,9 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
     // the finished rank-profile rotation, where the slot's starter is the one with the most minutes there.
     const base = DC_POST ? rankMinutesBuilt(roster, rotation) : rotation;
     if (DC_POST) for (const slot of STARTER_SLOTS) base.slots[slot] = [...(base.slots[slot] ?? [])].sort((a, b) => b.minutes - a.minutes);
-    return rankMinutesStrict(roster, rotationFromDepthChart(roster, optimizeDepthChart(roster, depthChartFromRotation(roster, base))));
+    const chart = optimizeDepthChart(roster, depthChartFromRotation(roster, base));
+    const shown = Object.fromEntries(STARTER_SLOTS.map((s) => [s, { starter: chart[s]?.starter, backup: chart[s]?.backup, rotation: chart[s]?.rotation ?? chart[s]?.emergency }])) as Rotation['depthChart'];
+    return { ...rankMinutesStrict(roster, rotationFromDepthChart(roster, chart)), depthChart: shown };
   }
   return rankMinutesBuilt(roster, rotation);
 }

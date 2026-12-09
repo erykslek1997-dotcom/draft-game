@@ -214,7 +214,7 @@ function DepthChartBuilderComponent({
 
   function handleConfirm() {
     if (!valid || !rotation) return;
-    onConfirm(rotation);
+    onConfirm({ ...rotation, depthChart: Object.fromEntries(STARTER_SLOTS.map((s) => [s, { starter: chart[s].starter, backup: chart[s].backup, rotation: chart[s].rotation }])) as Rotation['depthChart'] });
   }
   if (submitRef) submitRef.current = handleConfirm;
   useEffect(() => {
