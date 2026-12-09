@@ -181,7 +181,7 @@ function DepthChartBuilderComponent({
   const missingStarter = STARTER_SLOTS.filter((s) => !chart[s].starter);
   const overSlots = roster.filter((p) => slotsOf(chart, p.id).length > DC_MAX_SLOTS);
   const dupStarters = new Set(starters.filter(Boolean)).size !== starters.filter(Boolean).length;
-  const legal = rosterComplete && missingStarter.length === 0 && overSlots.length === 0 && !dupStarters && chartLegal(roster, chart);
+  const legal = rosterComplete && missingStarter.length === 0 && overSlots.length === 0 && !dupStarters && chartLegal(roster, chart, false);
   const rotation = useMemo(() => (legal ? chartRotation(roster, chart) : null), [legal, roster, chart]);
   const bombShort =
     minMinutes && rotation && roster.some((p) => p.id === minMinutes.playerId) && !STARTER_SLOTS.some((s) => chart[s].starter === minMinutes.playerId || chart[s].backup === minMinutes.playerId)
@@ -207,7 +207,7 @@ function DepthChartBuilderComponent({
           : overSlots.length > 0
             ? `A player holds roles at ${DC_MAX_SLOTS} positions at most: ${overSlots.map((p) => maskName(p.playerName)).join(', ')}.`
             : !legal
-              ? 'Every position needs a backup, and your starters and backups should be ten different players where the roster allows it.'
+              ? 'Every position needs a starter.'
               : bombShort
                 ? `${bombShort.label} has to start or be a backup.`
                 : undefined;
@@ -282,12 +282,14 @@ function DepthChartBuilderComponent({
                   <span className="pop-h">
                     {slot} · {ROLES.find((r) => r.key === picker.role)?.label}
                   </span>
-                  {roster
-                    .filter((p) => positionFitMultiplier(p, slot) > 0)
-                    .sort((a, b) => Number(isRealPositionFit(b, slot)) - Number(isRealPositionFit(a, slot)))
+                  {/* 2026-12-09 (the user: Jalen Williams as an emergency PG could not be picked): everyone is listed;
+                      the engine still charges for the position. */}
+                  {[...roster]
+                    .sort((a, b) => Number(isRealPositionFit(b, slot)) - Number(isRealPositionFit(a, slot)) || positionFitMultiplier(b, slot) - positionFitMultiplier(a, slot))
                     .map((p) => {
                       const at = slotsOf(chart, p.id).filter((s) => s !== slot);
                       const fits = isRealPositionFit(p, slot);
+                      const far = positionFitMultiplier(p, slot) <= 0;
                       return (
                         <button
                           key={p.id}
@@ -302,7 +304,7 @@ function DepthChartBuilderComponent({
                         >
                           <b>{maskName(p.playerName)}</b>
                           <small>{p.primaryPosition}</small>
-                          <span className={`fit${fits ? '' : ' bad'}`}>{fits ? 'fits' : 'out of position'}</span>
+                          <span className={`fit${fits ? '' : ' bad'}`}>{fits ? 'fits' : far ? 'far out of position' : 'out of position'}</span>
                           <span className="now">{at.length ? `also at ${at.join(', ')}` : 'free'}</span>
                         </button>
                       );

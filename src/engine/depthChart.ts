@@ -21,7 +21,9 @@ export function chartScore(roster: PlayerSpan[], chart: DepthChart): number {
   return scoreTeam({ id: 'dc', name: '', draftSlot: 0, isHuman: false, roster, rotation: chartRotation(roster, chart) }).overallExact;
 }
 /** Is the chart legal: each slot a starter, no player twice at a slot, no player at more than `DC_MAX_SLOTS` slots. */
-export function chartLegal(roster: PlayerSpan[], chart: DepthChart): boolean {
+/** `distinct` false (the player's own chart): only the hard rules — five different starters, each player at two
+ * positions at most; the ten-different-players rule binds the automat's search only. */
+export function chartLegal(roster: PlayerSpan[], chart: DepthChart, distinct = DC_DISTINCT): boolean {
   const n = new Map<string, number>();
   for (const s of STARTER_SLOTS) {
     const e = chart[s]; if (!e?.starter) return false;
@@ -31,7 +33,7 @@ export function chartLegal(roster: PlayerSpan[], chart: DepthChart): boolean {
   }
   const st = STARTER_SLOTS.map((sl) => chart[sl].starter);
   if (new Set(st).size !== st.length) return false;
-  if (DC_DISTINCT) {
+  if (distinct) {
     // A main backup who already holds a core role is allowed only where no rostered player outside the core can play the slot.
     for (const sl of STARTER_SLOTS) if (!chart[sl].backup && roster.some((p) => p.id !== chart[sl].starter && positionFitMultiplier(p, sl) > 0)) return false;
     const coreCount = new Map<string, number>();
