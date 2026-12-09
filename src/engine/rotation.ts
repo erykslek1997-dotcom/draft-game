@@ -1341,6 +1341,7 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
 export const DC = (envVar('DC') ?? '0') === '1';
 export const DC_MAX_SLOTS = 2;
 const DC_MIN = Number(envVar('DC_MIN') ?? '5');
+const DC_FLEX = Number(envVar('DC_FLEX') ?? '0');
 /** 2026-12-09 (`DC_ROLES` 3, the user's option c): a third playing role per slot, the rotation player (short minutes). */
 export const DC_ROLES = Number(envVar('DC_ROLES') ?? '2');
 export interface DepthChartEntry { starter?: string; backup?: string; rotation?: string; emergency?: string }
@@ -1394,6 +1395,12 @@ export function rotationFromDepthChart(_roster: PlayerSpan[], chart: DepthChart)
 /** `rankMinutes` over a depth chart's own listing only. */
 export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rotation {
   const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
+  // 2026-12-09 (`DC_FLEX`, measurement): hidden from the chart, the players it lists (1 = starters, 2 = starters and
+  // backups) also take stints at the other slots they really play, as the built rotation does (`ROT_FLEX`).
+  if (DC_FLEX > 0) for (const slot of STARTER_SLOTS) (rotation.slots[slot] ?? []).slice(0, DC_FLEX).forEach((a) => {
+    const p = roster.find((x) => x.id === a.playerId); if (!p) return;
+    for (const sl of STARTER_SLOTS) if (!listed.some((r) => r.player.id === p.id && r.slot === sl) && isRealPositionFit(p, sl)) listed.push({ slot: sl, player: p, minutes: 1 });
+  });
   const roleTier = new Map<string, number>();
   for (const slot of STARTER_SLOTS) (rotation.slots[slot] ?? []).forEach((a, i) => roleTier.set(a.playerId, Math.min(roleTier.get(a.playerId) ?? 9, i)));
   const rows = byRank(listed, true, roleTier);
