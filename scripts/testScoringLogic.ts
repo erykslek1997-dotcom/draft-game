@@ -147,7 +147,8 @@ assert(
   benchDepthScore(withUnusedNinthMan) === activeDepth,
   'a ninth player with zero assigned minutes does not lower active Bench Depth',
 );
-assert(spacingScore(strongComplementaryBench) >= 80, 'a credible four-shooter construction can reach an 80+ spacing score');
+// 2026-12-09 (SPC_TIERS: no floor below a 90 shooter; the user approved the re-pin): 80+ -> 75+.
+assert(spacingScore(strongComplementaryBench) >= 75, 'a credible four-shooter construction can reach an 80+ spacing score');
 // 2026-09-24: hack liability is charged only to assisted lob-catching centres (Roll & Cut Big, low
 // self-creation), not to post scorers whose misses at the line already show in TS% — DeAndre Jordan
 // 2014-16 (FT% .42) loses the playoff-validated All-NBA 82; Shaq/Ben Wallace/Wilt are untouched.

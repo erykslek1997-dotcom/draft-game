@@ -1714,8 +1714,12 @@ export function interiorGravity(player: PlayerSpan): number {
   }
   return Math.min(1, hit * INTERIOR_GRAVITY.scale);
 }
+const SPC_BIG = Number(envVar('SPC_BIG') ?? '10'); // on 2026-12-09: series 0.5882 -> 0.5880, prior 0.691 -> 0.692, rest unchanged
 function spacingValueAt(player: PlayerSpan, slot: Position, cCover: number): number {
-  const value = teamSpacingValue(player);
+  // 2026-12-09 (`SPC_BIG`, measurement; the user: Dirk at PF spaces more than Jrue at the same number — a shooting big
+  // pulls the rim defender out): at PF / C a shooter above 60 gains up to `SPC_BIG` points (in full at 100).
+  const own = teamSpacingValue(player);
+  const value = SPC_BIG && (slot === 'C' || slot === 'PF') && own > 60 ? Math.min(100, own + SPC_BIG * (own - 60) / 40) : own;
   const inside = slot === 'C' || slot === 'PF' ? interiorGravity(player) : 0;
   const cover = Math.max(slot === 'C' ? cCover : 0, inside);
   return value + Math.max(0, C_SPACING_NEUTRAL - value) * cover;
@@ -1729,6 +1733,7 @@ function spacingNonSpacerCeiling(starterAssignments: ReturnType<typeof primarySt
 }
 
 /** Unrounded team spacing; `spacingScore` rounds it for display and Fit. */
+const SPC_TIERS = (envVar('SPC_TIERS') ?? '1') === '1'; // on 2026-12-09 with ERA3_MAX 3: series 0.5885 -> 0.5882, SRS/prior/fives/pairs unchanged
 function spacingScoreExact(team: Team): number {
   const assignments = allAssignments(team);
   const totalMinutes = STARTER_SLOTS.length * GAME_MINUTES;
@@ -1768,7 +1773,22 @@ function spacingScoreExact(team: Team): number {
     .filter(({ player, minutes }) => minutes > 0 && spacingBreakdown(player).points >= WALKING_GRAVITY_FLOOR);
   const distinctGravityThreatIds = new Set(gravityThreatAssignments.map(({ player }) => player.id));
 
-  if (distinctGravityThreatIds.size >= 2) {
+  // 2026-12-09 (`SPC_TIERS`, measurement; the user: "czy podłoga dla spacingu ma sens?" — 100 lifts to 80, 94-99 to 60,
+  // 90-93 to 50, below 90 nothing): the best starter's spacing sets the floor, over his minutes; the old walking-gravity
+  // floors (from 80, two threats) are off with it.
+  if (SPC_TIERS) {
+    const rated = starterAssignments.filter(({ minutes }) => minutes > 0).map((e) => ({ e, v: (spacingBreakdown(e.player).points / 20) * 100 })).sort((a, b) => b.v - a.v);
+    const top = rated[0];
+    const floor = !top ? 0 : top.v >= 99.5 ? 80 : top.v >= 94 ? 60 : top.v >= 90 ? 50 : 0;
+    if (floor > 0) {
+      const share = Math.max(0, Math.min(1, top.e.minutes / STARTER_MINUTES));
+      const floored = Math.max(base, floor);
+      const baseScore = rescaleToFullRange(base * (1 - share) + floored * share, SPACING_SCORE_ANCHORS);
+      return Math.min(MULTI_GRAVITY_TEAM_SPACING_CAP, nonSpacerCeiling, baseScore);
+    }
+    // No tiered floor: the construction floors below still apply (four credible shooters).
+  }
+  if (!SPC_TIERS && distinctGravityThreatIds.size >= 2) {
     // Two elite threats add real geometric value, but they do not make the other three players
     // disappear. Preserve the user's Curry + another gravity threat = 100 rule; other duos get a
     // strong bounded floor (see `MULTI_WALKING_GRAVITY_TEAM_SPACING_FLOOR`'s own note) and still
@@ -1798,7 +1818,7 @@ function spacingScoreExact(team: Team): number {
   // way, via `isShootingAnomalyPlayer` below, matching the two-threat branch's `hasCurry` carve-
   // out) closes that gap: a non-Curry configuration can never score lower by gaining a genuine
   // second threat, because neither a 1-threat nor a 2-threat non-Curry team can exceed 97.
-  if (distinctGravityThreatIds.size === 1) {
+  if (!SPC_TIERS && distinctGravityThreatIds.size === 1) {
     const threatMinutes = gravityThreatAssignments.reduce((sum, { minutes }) => sum + minutes, 0);
     const threatShare = Math.max(0, Math.min(1, threatMinutes / STARTER_MINUTES));
     const floored = Math.min(Math.max(base, SINGLE_WALKING_GRAVITY_TEAM_SPACING_FLOOR), base + GRAVITY_FLOOR_MAX_LIFT);

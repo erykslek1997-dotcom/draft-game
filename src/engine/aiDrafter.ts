@@ -2029,6 +2029,8 @@ export function seedPlanMemory(planSeed: number, team: string, names: string[]):
   planMemory.set(`${planSeed}|${team}`, names);
 }
 const PLAN_MEMORY_MAX = 4_000;
+const AI_BENCH_FGA = Number(envVar('AI_BENCH_FGA') ?? '0');
+const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
 const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '1'); // on 2026-12-09: 4 AI drafts, mean team Overall 86.06 -> 86.17; Paul George 34/43/38/29 -> 38/42/21/31
 function planPick(
   roster: PlayerSpan[],
@@ -2096,7 +2098,22 @@ function planPick(
       for (const p of reserves) short += AI_PLAN.benchOCost * Math.max(0, AI_PLAN.benchMinO - computeOffensiveTalent(p));
     }
     const old = AI_OLD.points > 0 ? team.filter((p) => Math.max(...spanEndYears(p.spanLabel)) < 1974 && effectiveTalent(p) < AI_OLD.starTal).length : 0;
-    return teamScorer!(team) - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old;
+    // 2026-12-09 (`AI_BENCH_FGA`, measurement; the user: Rasheed's cheaper window started, Lillard 2023-25 at 17.3 caps
+    // came off the bench): a reserve's shots past `AI_BENCH_FGA_FROM` are caps a 15-minute role cannot use — each costs
+    // `AI_BENCH_FGA` team points.
+    // The user: not when the team can afford it — only when a starter sits in a weaker window the bench's extra shots
+    // would have paid for. Each starter's best window on the board that the bench's excess covers counts its TAL gap.
+    let lost = 0;
+    if (AI_BENCH_FGA) {
+      const sorted = [...team].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+      let excess = sorted.slice(5).reduce((sum, p) => sum + Math.max(0, p.fga - AI_BENCH_FGA_FROM), 0);
+      for (const st of sorted.slice(0, 5)) {
+        if (excess <= 0) break;
+        const better = board.filter((o) => key(o) === key(st) && effectiveTalent(o) > effectiveTalent(st) && o.fga - st.fga <= excess).sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
+        if (better) { lost += effectiveTalent(better) - effectiveTalent(st); excess -= Math.max(0, better.fga - st.fga); }
+      }
+    }
+    return teamScorer!(team) - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost;
   };
   let best = score([...roster, ...plan]);
   for (let pass = 0; pass < (warm ? AI_PLAN.warmPasses : AI_PLAN.passes); pass++) {
