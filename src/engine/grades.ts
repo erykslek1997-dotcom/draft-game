@@ -1445,8 +1445,8 @@ const PO_TAL = Number(envVar('PO_TAL') ?? '1');
 const CERT_K74 = 0.1;
 const CERT_KPRE = 0.15;
 const PO_TAL_MAX = Number(envVar('PO_TAL_MAX') ?? '6');
-const PO_TAL_CAP = (envVar('PO_TAL_CAP') ?? '0') === '1';
-const CERT_TARGET = (envVar('CERT_TARGET') ?? '0') === '1';
+const PO_TAL_CAP = (envVar('PO_TAL_CAP') ?? '1') === '1'; // on 2026-12-09 with CERT_TARGET: Kobe 102 -> 97, Wade 97 -> 95, Magic 95 -> 97, Bird 96 -> 97; off-tier windows 32 -> 24; series 0.5858 -> 0.5855; pairs 54 -> 53 (Kawhi 2015-17 > George, Kawhi 99 -> 95 as calibrated MVP)
+const CERT_TARGET = (envVar('CERT_TARGET') ?? '1') === '1';
 const PO_TAL_KEEP_TIER = (envVar('PO_TAL_KEEP_TIER') ?? '1') === '1'; // 2026-12-09 on: Shaq 1999-01, KG 2002-04, Jokic 2023-25, Durant 2012-14 back to Legend; series 0.5859 -> 0.5860; pairs 56 -> 54 (both via KG 2002-04 in the star test five)
 const PO_TAL_REF = -0.32;
 function playoffTalShift(playerName: string, spanLabel: string): number {
