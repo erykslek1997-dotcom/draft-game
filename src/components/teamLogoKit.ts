@@ -222,7 +222,16 @@ const EXTRA_SYMBOLS: Record<string, SymbolDraw> = {
   trophy: () => `<path d="M28 10 H72 V34 C72 50 62 60 50 60 C38 60 28 50 28 34 Z"/>${line('currentColor', 'M30 18 H16 V26 C16 37 22 43 32 44 M70 18 H84 V26 C84 37 78 43 68 44', 6)}<rect x="45" y="58" width="10" height="14"/><rect x="32" y="72" width="36" height="8" rx="2"/><rect x="24" y="82" width="52" height="9" rx="2"/>`,
   sneaker: (b: string) => `<path d="M10 26 H40 L46 48 C60 54 76 56 86 62 C94 67 94 78 88 80 H10 Z"/>${line(b, 'M10 70 H92', 3.5)}${line(b, 'M40 36 L28 38 M43 44 L30 46 M47 52 L34 55', 3)}<circle cx="22" cy="38" r="4" fill="${b}"/>`,
   whistle: (b: string) => `<circle cx="38" cy="60" r="26"/><path d="M38 34 H90 V56 H58 Z"/><circle cx="38" cy="60" r="9" fill="${b}"/>${line('currentColor', 'M20 40 C10 30 12 14 26 12', 5)}`,
-  shot: () => `<circle cx="78" cy="24" r="13"/>${line('currentColor', 'M12 90 Q26 10 66 28', 7)}`.replace('stroke-linecap="round"', 'stroke-linecap="round" stroke-dasharray="1 12"'),
+  shot: () => {
+    // the ball's flight as a row of dots, bigger toward the ball
+    let dots = '';
+    for (let i = 0; i <= 7; i++) {
+      const t = i / 8;
+      const x = (1 - t) ** 2 * 12 + 2 * (1 - t) * t * 26 + t * t * 66, y = (1 - t) ** 2 * 90 + 2 * (1 - t) * t * 10 + t * t * 28;
+      dots += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(2.6 + t * 2.4)}"/>`;
+    }
+    return `${dots}<circle cx="78" cy="24" r="13"/>`;
+  },
   jersey: (b: string) => `<path d="M30 6 H41 Q50 24 59 6 H70 Q70 28 88 34 V94 H12 V34 Q30 28 30 6 Z"/>${line(b, 'M12 82 H88', 4)}<path d="M44 44 H56 L52 70 H48 Z" fill="${b}" opacity=".35"/>`,
   medal: (b: string) => `<path d="M28 6 H44 L56 42 H40 Z"/><path d="M72 6 H56 L44 42 H60 Z" opacity=".7"/><circle cx="50" cy="66" r="26"/><path d="${starPath(50, 67, 14, 6)}" fill="${b}"/>`,
   laurel: () => {
@@ -245,7 +254,7 @@ const EXTRA_SYMBOLS: Record<string, SymbolDraw> = {
   bull: (b: string) => mirror(`<path d="M34 30 C20 30 8 22 4 6 C14 16 24 20 38 22 Z"/><path d="M50 20 L38 22 L30 30 L26 44 L34 50 L34 72 C34 84 42 92 50 92 Z"/><path d="M34 42 L44 45 L40 50 Z" fill="${b}"/><ellipse cx="44" cy="80" rx="2.6" ry="3.6" fill="${b}"/>`) + `<circle cx="50" cy="88" r="6" fill="none" stroke="${b}" stroke-width="2.5"/>`,
   shark: (b: string) => `<path d="M2 46 L14 52 L2 66 C10 62 16 60 22 60 C36 64 56 66 70 62 C80 60 90 56 96 52 C90 46 80 42 70 40 L64 18 L54 38 C40 38 26 42 18 48 Z"/><circle cx="80" cy="48" r="2.8" fill="${b}"/>${line(b, 'M66 46 L64 56 M60 46 L58 56 M54 46 L52 56', 2.2)}${facet(b, 'M22 60 C36 64 56 66 70 62 C80 60 90 56 96 52 C80 54 50 56 22 60 Z', 0.3)}<path d="M40 62 L46 76 L52 63 Z"/>`,
   lion: (b: string, a: string) => mirror(`<path d="M50 4 L40 12 L30 6 L28 18 L14 16 L18 28 L6 34 L14 44 L4 54 L16 60 L10 72 L24 74 L24 88 L36 84 L42 96 L50 90 Z"/><path d="M50 26 C38 26 26 34 26 52 C26 70 38 80 50 80 Z" fill="${b}"/><circle cx="40" cy="48" r="3.5" fill="${a}"/>`) + `<path d="M44 60 H56 L50 68 Z" fill="${a}"/>${line(a, 'M42 72 Q50 78 58 72', 3)}`,
-  horse: (b: string) => `<path d="M28 94 C26 74 28 58 34 46 L26 42 C22 34 28 24 38 20 L44 6 L50 18 C66 18 80 30 88 48 C92 56 88 62 80 60 C72 58 66 54 60 56 C58 68 62 82 70 94 Z"/><circle cx="54" cy="32" r="3" fill="${b}"/>${line(b, 'M40 24 C34 36 32 52 34 70', 2.5)}<ellipse cx="84" cy="54" rx="2" ry="2.6" fill="${b}"/>`,
+  horse: (b: string) => `<path d="M28 94 H76 V86 C72 72 74 58 78 46 C82 30 76 16 62 12 L58 3 L51 13 C40 15 31 22 25 32 L14 46 C12 53 17 57 24 55 L35 50 C39 50 41 53 39 59 C34 70 29 81 28 94 Z"/><circle cx="51" cy="26" r="3.2" fill="${b}"/>${line(b, 'M64 16 C72 28 72 46 67 62', 3)}<ellipse cx="19" cy="48" rx="1.8" ry="2.4" fill="${b}"/>`,
   ram: (b: string) => mirror(`${line('currentColor', 'M42 30 C36 12 14 12 12 30 C10 46 28 50 31 38', 9)}<path d="M50 26 L42 28 L36 40 L40 70 C42 84 46 90 50 92 Z"/><path d="M38 46 L45 48 L41 52 Z" fill="${b}"/>`),
   // nature
   leaf: (b: string) => `<path d="M50 6 C76 22 86 50 72 76 C64 88 54 92 50 96 C46 92 36 88 28 76 C14 50 24 22 50 6 Z"/>${line(b, 'M50 20 V90 M50 44 L36 34 M50 44 L64 34 M50 62 L34 52 M50 62 L66 52', 3)}`,
@@ -461,4 +470,18 @@ export function contrastRatio(a: string, b: string): number {
 /** The light or dark ink that reads best on a field. */
 export function readableOn(field: string): string {
   return contrastRatio(field, '#f9f6ef') >= contrastRatio(field, '#17171c') ? '#f9f6ef' : '#17171c';
+}
+
+/** 2026-12-09: a crest from someone else (an online room) checked part by part before it is drawn:
+ * only known shapes, patterns and symbols and plain #rrggbb colours get into the SVG. */
+export function sanitizeCrest(x: unknown): FranchiseLogo | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : null);
+  const shape = CREST_SHAPES.find((s) => s === o.shape);
+  const pattern = CREST_PATTERNS.find((p) => p === o.pattern);
+  const symbol = typeof o.symbol === 'string' && Object.prototype.hasOwnProperty.call(SYMBOLS, o.symbol) ? o.symbol : null;
+  const field = hex(o.field), accent = hex(o.accent), rim = hex(o.rim), stripe = hex(o.stripe);
+  if (!shape || !pattern || !symbol || !field || !accent || !rim) return null;
+  return { shape, pattern, symbol, field, accent, rim, ...(stripe ? { stripe } : {}) };
 }
