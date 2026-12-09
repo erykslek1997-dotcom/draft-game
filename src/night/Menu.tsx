@@ -356,7 +356,6 @@ export function NightMenu({
                         <b>{m.name}</b>
                         <small className="m2-tline">{m.line}</small>
                       </div>
-                      {online && <span className="m2-live">Online</span>}
                     </button>
                     <button
                       type="button"
