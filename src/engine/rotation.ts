@@ -1342,8 +1342,23 @@ export function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rota
     for (const a of slots[slot] ?? []) {
       while (a.minutes > 0 && whole(a.playerId) > dur(a.playerId)) {
         const to = (slots[slot] ?? []).filter((x) => x !== a && x.minutes > 0 && whole(x.playerId) < dur(x.playerId)).sort((x, y) => (dur(y.playerId) - whole(y.playerId)) - (dur(x.playerId) - whole(x.playerId)))[0];
-        if (!to) break;
-        a.minutes -= 1; to.minutes += 1;
+        if (to) { a.minutes -= 1; to.minutes += 1; continue; }
+        // 2026-12-10 (testRotationInvariants: Middleton 42 of 40, the only SF, beside Johnson and Butler at 40 each while Hill,
+        // a PG with room, can't play SF): a chain — a slot-mate at his durability gives a minute at another slot he plays to a
+        // teammate with room there, and takes this one.
+        let chained = false;
+        for (const mate of (slots[slot] ?? []).filter((x) => x !== a && x.minutes > 0)) {
+          for (const other of STARTER_SLOTS) {
+            if (other === slot) continue;
+            const own = (slots[other] ?? []).find((x) => x.playerId === mate.playerId && x.minutes > 0);
+            if (!own) continue;
+            const relief = (slots[other] ?? []).find((x) => x !== own && whole(x.playerId) < dur(x.playerId) && x.playerId !== a.playerId);
+            if (!relief) continue;
+            own.minutes -= 1; relief.minutes += 1; mate.minutes += 1; a.minutes -= 1; chained = true; break;
+          }
+          if (chained) break;
+        }
+        if (!chained) break;
       }
     }
   }
