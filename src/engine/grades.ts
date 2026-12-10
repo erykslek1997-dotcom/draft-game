@@ -1664,7 +1664,7 @@ function displayTalentUnheld(ctx: TierGateContext): number {
 /** 2026-12-10 (`AS_TS`, measurement; the user: Chenier 1973-75 at 76 on TS 48.6%): the All-Star lift shrinks with a
  * window's true shooting under its position / era baseline — the full lift at the baseline, none at `AS_TS` below it
  * (0 = off). An All-Star who scored inefficiently was picked for volume, not value. */
-const AS_TS = Number(envVar('AS_TS') ?? '0');
+const AS_TS = Number(envVar('AS_TS') ?? '0.04');
 function allStarLiftShare(ctx: TierGateContext): number {
   if (!AS_TS || !ctx.playerName || !ctx.spanLabel) return 1;
   const span = draftPool.find((p) => p.playerName === ctx.playerName && p.spanLabel === ctx.spanLabel);
