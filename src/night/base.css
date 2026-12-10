@@ -238,6 +238,17 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .profile .bar { position: relative; height: 4px; background: var(--rule); }
 .profile .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink2); }
 .profile .bar u { position: absolute; top: -5px; bottom: -5px; width: 3px; background: var(--ink); box-shadow: 0 0 0 1px var(--bg); }
+/* 2026-12-10: score groups — a group row leads, its parts sit indented and quieter under it. */
+.profile tr.grp td { border-bottom: 0; padding-top: 12px; }
+.profile tr.grp td.l { font-size: 17px; }
+.profile tr.grp .bar { height: 6px; }
+.profile .share { font: 500 11px var(--num); color: var(--ink3); letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.profile tr.sub td { padding: 4px 0; font-size: 12px; border-bottom: 0; }
+.profile tr.sub td.l { padding-left: 14px; font-size: 13px; color: var(--ink2); }
+.profile tr.sub td.v { font-size: 13px; color: var(--ink2); }
+.profile tr.sub .bar { height: 3px; }
+.profile tr.sub.info td { opacity: 0.6; }
+.profile tr.sub + tr.grp td, .profile tr.parts + tr.grp td { border-top: 1px solid var(--rule); }
 .profile tr.weak td.l, .profile tr.weak td.v { color: var(--red); }
 .profile tr.weak .bar i { background: var(--red); }
 .profile tr.good td.l, .profile tr.good td.v { color: var(--green); }

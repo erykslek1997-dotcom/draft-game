@@ -4,7 +4,7 @@ import { DC, rankMinutes } from '../engine/rotation';
 import { recordDraft } from '../online/career';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
-import { rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown } from '../engine/scoring';
+import { rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown, type ScoreGroup } from '../engine/scoring';
 import { SegBar, SegLegend } from './ScoreParts';
 import { cx } from '../night/ui';
 import { evaluateLeague, type TeamLeagueEvaluation } from '../engine/leagueSimulation';
@@ -626,6 +626,12 @@ function ScoreDetails({ team, breakdown, fit, field }: { team: Team; breakdown: 
   );
 }
 
+const GROUP_KEYS: ScoreGroup[] = ['starpower', 'offense', 'defense', 'chemistry'];
+const GROUP_LABEL: Record<ScoreGroup, string> = { starpower: 'Starpower', offense: 'Offense', defense: 'Defense', chemistry: 'Chemistry' };
+/** The rows under each group; Spacing and Rotation are shown but carry no weight of their own. */
+const GROUP_PARTS: Record<ScoreGroup, string[]> = { starpower: ['Talent'], offense: ['Spacing'], defense: [], chemistry: ['Bench', 'Fit', 'Rotation'] };
+const INFO_ROWS = ['Spacing', 'Rotation'];
+
 export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, challenger, daily, bomb, syncPlayoffs, online }: Props) {
   const onRematch = online ? undefined : rematchProp;
   const [held, setHeld] = useState(false);
@@ -846,6 +852,10 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       rotation: b.map((x) => x.rotationScore),
     };
   }, [ranked]);
+  const fieldGroupScores = useMemo(
+    () => Object.fromEntries(GROUP_KEYS.map((k) => [k, ranked.map((r) => r.breakdown.groups?.[k]?.score ?? 0)])) as Record<ScoreGroup, number[]>,
+    [ranked],
+  );
   const profileRows = (b: ScoreBreakdown): ProfileRow[] => [
     { label: 'Talent', value: talentOnDefenseScale(b.talentScore), grade: fieldGrade(b.talentScore, fieldScores.talent) },
     { label: 'Offense', value: b.offenseScore, grade: fieldGrade(b.offenseScore, fieldScores.offense) },
@@ -1018,6 +1028,16 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const prof = profileRows(hero.breakdown);
   const heroOffenseParts = offenseParts(heroTeam);
   const heroDefenseParts = defenseParts(heroTeam);
+  const groupRows = GROUP_KEYS.map((key) => {
+    const g = hero.breakdown.groups?.[key];
+    const value = g?.score ?? 0;
+    // Offense and Defense lead with their own split; the same-named row underneath would repeat them.
+    const parts = key === 'offense' ? heroOffenseParts : key === 'defense' ? heroDefenseParts : null;
+    return { key, label: GROUP_LABEL[key], value, share: g?.weight ?? 0, grade: fieldGrade(value, fieldGroupScores[key]), parts };
+  });
+  const groupGap = (r: (typeof groupRows)[number]) => r.value - (medianOf(fieldGroupScores[r.key]) ?? 0);
+  const weakGroup = [...groupRows].sort((x, y) => groupGap(x) - groupGap(y))[0]?.key;
+  const strongGroup = [...groupRows].sort((x, y) => groupGap(y) - groupGap(x))[0]?.key;
   const weakest = [...prof].sort((x, y) => x.value - (fieldMedians[x.label === 'Bench' ? 'Bench Depth' : x.label] ?? 0) - (y.value - (fieldMedians[y.label === 'Bench' ? 'Bench Depth' : y.label] ?? 0)))[0];
   const strongest = [...prof].sort((x, y) => y.value - (fieldMedians[y.label === 'Bench' ? 'Bench Depth' : y.label] ?? 0) - (x.value - (fieldMedians[x.label === 'Bench' ? 'Bench Depth' : x.label] ?? 0)))[0];
   // 2026-10-29 (playtest 5: "Two layers: Kawhi on the wing, Chet at the rim" as the headline, no
@@ -1371,39 +1391,72 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           <H3 note="yours · grade vs the field">{hero.rank === 1 ? 'Why you won' : 'Why you finished here'}</H3>
           <table className="profile">
             <tbody>
-              {prof.map((r) => {
-                // 2026-11-28 (the user: "pokazuje dlaczego taki wynik"): Offense and Defense split into their parts.
-                const parts = r.label === 'Offense' ? heroOffenseParts : r.label === 'Defense' ? heroDefenseParts : null;
-                return (
-                  <Fragment key={r.label}>
-                    <tr className={cx(r === weakest ? 'weak' : r === strongest ? 'good' : undefined, parts && 'has-parts')}>
-                      <td className="l">{r.label}</td>
-                      <td className="v">
-                        {Math.round(r.value)}
-                        {r === weakest && <span className="visually-hidden"> weak</span>}
-                      </td>
-                      <td className="b">{r.grade}</td>
-                      <td>
-                        {parts ? (
-                          <SegBar parts={parts} />
-                        ) : (
-                          <div className="bar">
-                            <i style={{ width: `${Math.max(0, Math.min(100, r.value))}%` }} />
-                          </div>
-                        )}
+              {/* 2026-12-10 (the user: Starpower / Offense / Defense / Chemistry — "czy można je posegregować w grupy"): four
+                  groups that add up to Overall, each with its share; its parts underneath, the informational ones marked. */}
+              {groupRows.map((g) => (
+                <Fragment key={g.key}>
+                  <tr className={cx('grp', g.key === weakGroup ? 'weak' : g.key === strongGroup ? 'good' : undefined)}>
+                    <td className="l">
+                      {g.label} <span className="share">{Math.round(g.share * 100)}%</span>
+                    </td>
+                    <td className="v">
+                      {Math.round(g.value)}
+                      {g.key === weakGroup && <span className="visually-hidden"> weak</span>}
+                    </td>
+                    <td className="b">{g.grade}</td>
+                    <td>
+                      {g.parts ? (
+                        <SegBar parts={g.parts} />
+                      ) : (
+                        <div className="bar">
+                          <i style={{ width: `${Math.max(0, Math.min(100, g.value))}%` }} />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                  {g.parts && (
+                    <tr className="parts">
+                      <td />
+                      <td colSpan={3}>
+                        <SegLegend parts={g.parts} />
                       </td>
                     </tr>
-                    {parts && (
-                      <tr className="parts">
-                        <td />
-                        <td colSpan={3}>
-                          <SegLegend parts={parts} />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
+                  )}
+                  {prof.filter((r) => GROUP_PARTS[g.key].includes(r.label)).map((r) => {
+                    const parts = r.label === 'Offense' ? heroOffenseParts : r.label === 'Defense' ? heroDefenseParts : null;
+                    const info = INFO_ROWS.includes(r.label);
+                    return (
+                      <Fragment key={r.label}>
+                        <tr className={cx('sub', info && 'info', parts && 'has-parts')}>
+                          <td className="l">
+                            {r.label}
+                            {info && <span className="share"> info</span>}
+                          </td>
+                          <td className="v">{Math.round(r.value)}</td>
+                          <td className="b">{r.grade}</td>
+                          <td>
+                            {parts ? (
+                              <SegBar parts={parts} />
+                            ) : (
+                              <div className="bar">
+                                <i style={{ width: `${Math.max(0, Math.min(100, r.value))}%` }} />
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                        {parts && (
+                          <tr className="parts">
+                            <td />
+                            <td colSpan={3}>
+                              <SegLegend parts={parts} />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </Fragment>
+              ))}
             </tbody>
           </table>
           <div className="sd-left">
@@ -1479,7 +1532,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
                             who did not play. */}
                         {(() => {
                           const shown = displayTeam(team);
-                          const chart = DC ? (shown.rotation?.depthChart ?? rankMinutes(shown.roster, shown.rotation).depthChart) : undefined;
+                          const chart = DC ? (shown.rotation?.depthChart ?? (shown.rotation ? rankMinutes(shown.roster, shown.rotation).depthChart : undefined)) : undefined;
                           const rows = allAssignments(shown);
                           const startKeys = new Set(primaryStarters(shown).map((x) => `${x.slot}|${x.player.id}`));
                           const playing = new Set(rows.filter((r) => r.minutes > 0).map((r) => r.player.id));

@@ -361,6 +361,7 @@ export function benchRoleAdjustment(team: Team): number {
 const EM_BENCH = Number(envVar('EM_BENCH') ?? '0');
 export function emergencyDepthPoints(team: Team): number {
   if (EM_BENCH <= 0) return 0;
+  if (!team.rotation) return 0;
   const chart = team.rotation.depthChart ?? depthChartFromRotation(team.roster, team.rotation);
   const starterIds = new Set(STARTER_SLOTS.map((s) => chart[s]?.starter));
   let sum = 0;
@@ -2009,7 +2010,7 @@ export function rotationScore(team: Team): RotationScoreResult {
   // With `ROT_DEPTH` the score before the penalties below is 70 x the starters' position fit + 20 x the backups' quality + 10 x
   // the emergencies' (TAL x fit, 45 = none of it, 80 = all; an emergency who starts elsewhere counts 3/4), less 3 for each
   // backup under 50.
-  if (ROT_DEPTH) {
+  if (ROT_DEPTH && team.rotation) {
     const chart = team.rotation.depthChart ?? depthChartFromRotation(team.roster, team.rotation);
     const starterIds = new Set(STARTER_SLOTS.map((s) => chart[s]?.starter));
     const q = (id: string | undefined, slot: Position, elsewhere: number) => {
