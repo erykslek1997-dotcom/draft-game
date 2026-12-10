@@ -35,7 +35,7 @@ const PAINT_W = Number(envVar('PAINT_W') ?? '1');
  * < 40, usage 0.6+) beside another big who can't shoot (spacing < 30) — both live in the same paint. Weight; 0 = off. */
 /** 2026-12-10 (`REV_PM_MAX`, measurement; the user: LeBron 2011-13 under Bird in the top check — Draymond and Conley both
  * counted beside him, -2): the extra-playmaker rule counts at most this many (0 = no limit). */
-const REV_PM_MAX = Number(envVar('REV_PM_MAX') ?? '0');
+const REV_PM_MAX = Number(envVar('REV_PM_MAX') ?? '1');
 const PAINT_BIG = Number(envVar('PAINT_BIG') ?? '1');
 const REV_DROP = (envVar('REV_DROP') ?? '').split(',').filter(Boolean);
 // 2026-11-19 (the user, Curry + Wade + Draymond: "zbyt mocny duet żeby to nie działało"): an elite
