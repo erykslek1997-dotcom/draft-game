@@ -1877,6 +1877,7 @@ export interface RotationScoreComponents {
   bonusCap: number;
   tierMinutesOverage: number;
   weakStarterTransform: number;
+  depthQuality?: number;
 }
 
 export interface RotationScoreResult {
@@ -1885,6 +1886,7 @@ export interface RotationScoreResult {
   components: RotationScoreComponents;
 }
 
+const ROT_DEPTH = (envVar('ROT_DEPTH') ?? '0') === '1';
 export function rotationScore(team: Team): RotationScoreResult {
   const starters = primaryStarters(team);
   const notes: string[] = [];
@@ -1999,6 +2001,31 @@ export function rotationScore(team: Team): RotationScoreResult {
   if (score > 100) {
     components.bonusCap = 100 - score;
     score = 100;
+  }
+  // 2026-12-10 (`ROT_DEPTH`, measurement; the user: "Ocena 100 też powinna być trudna do osiągnięcia ... trzeba dymu, coś typu
+  // 70/20/10, kara za słabego drugiego rezerwowego"): the base above read 100 for any five at its spots (12 of 16 AI teams).
+  // With `ROT_DEPTH` the score before the penalties below is 70 x the starters' position fit + 20 x the backups' quality + 10 x
+  // the emergencies' (TAL x fit, 45 = none of it, 80 = all; an emergency who starts elsewhere counts 3/4), less 3 for each
+  // backup under 50.
+  if (ROT_DEPTH) {
+    const chart = team.rotation.depthChart ?? depthChartFromRotation(team.roster, team.rotation);
+    const starterIds = new Set(STARTER_SLOTS.map((s) => chart[s]?.starter));
+    const q = (id: string | undefined, slot: Position, elsewhere: number) => {
+      const p = team.roster.find((x) => x.id === id);
+      return p ? effectiveTalent(p) * positionFitMultiplier(p, slot) * (starterIds.has(p.id) && chart[slot]?.starter !== p.id ? elsewhere : 1) : 0;
+    };
+    const share = (v: number) => Math.max(0, Math.min(1, (v - 45) / 35));
+    let bk = 0, em = 0, weak = 0;
+    for (const slot of STARTER_SLOTS) {
+      const e = chart[slot] as { backup?: string; rotation?: string; emergency?: string } | undefined;
+      const b = q(e?.backup, slot, 1);
+      bk += share(b) / STARTER_SLOTS.length;
+      em += share(q(e?.rotation ?? e?.emergency, slot, 0.75)) / STARTER_SLOTS.length;
+      if (b < 50) weak++;
+    }
+    score = Math.round(70 * avgMultiplier + 20 * bk + 10 * em - 3 * weak);
+    components.depthQuality = Math.round(20 * bk + 10 * em);
+    if (weak > 0) notes.push(`${weak} weak backup(s): a slot's second player reads under 50.`);
   }
 
   // 2026-08-07, user's explicit rule: playing BELOW your natural position (toward the
