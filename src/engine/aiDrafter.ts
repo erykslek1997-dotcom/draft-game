@@ -1982,6 +1982,7 @@ const AI_OLD = { points: 0, starTal: 85 };
 const AI_NO_WEAK = 62;
 const AI_BENCH_ROLE_MINTAL = 60;
 const AI_BENCH_ROLE_D = 70;
+const AI_BENCH_WING_FGA = Number(envVar('AI_BENCH_WING_FGA') ?? '0');
 const AI_BENCH_RESERVE = 6;
 const AI_GLUE_SLACK = 5;
 const AI_NEED_FLOOR = 0;
@@ -2201,6 +2202,7 @@ function planPick(
     for (const [name, owner] of claims!) if (owner === team) claims!.delete(name);
     for (const p of plan) if (p !== pick) claims!.set(key(p), team!);
   }
+  if (envVar('PICK_DBG')) console.log('PATH plan', plan.map((p) => `${p.playerName} ${p.spanLabel}`).join(' | '), '->', pick?.playerName);
   return pick ? { pick, score: best, plan } : null;
 }
 
@@ -3095,7 +3097,9 @@ function pickForAiSized(
       const starters = new Set(Object.values(readStructure(roster).starters).filter(Boolean).map((p) => (p as PlayerSpan).id));
       const bench = roster.filter((p) => !starters.has(p.id));
       const guard = (p: PlayerSpan) => (p.primaryPosition === 'PG' || p.primaryPosition === 'SG') && (isCreator(p) || isPlusShooter(p));
-      const wing = (p: PlayerSpan) => (p.primaryPosition === 'SG' || p.primaryPosition === 'SF') && computeDefensiveTalent(p) >= AI_BENCH_ROLE_D && teamSpacingValue(p) >= 55;
+      // 2026-12-10 (`AI_BENCH_WING_FGA`, measurement; the user: Phil Chenier 1973-75, 20.5 shots, drafted as the bench's 3-and-D
+      // wing over Erving, Hamilton and Hawkins): a 3-and-D wing off the bench takes few shots — at most this many (0 = any).
+      const wing = (p: PlayerSpan) => (p.primaryPosition === 'SG' || p.primaryPosition === 'SF') && computeDefensiveTalent(p) >= AI_BENCH_ROLE_D && teamSpacingValue(p) >= 55 && (!AI_BENCH_WING_FGA || p.fga <= AI_BENCH_WING_FGA);
       const bigNoSpace = (p: PlayerSpan) => (p.primaryPosition === 'PF' || p.primaryPosition === 'C') && teamSpacingValue(p) < 30;
       const big = (p: PlayerSpan) => (p.primaryPosition === 'PF' || p.primaryPosition === 'C') && computeDefensiveTalent(p) >= AI_BENCH_ROLE_D && !(bigNoSpace(p) && bench.some(bigNoSpace));
       // `AI_BENCH_SCORER`: a fourth job, a reserve who scores (O-TAL 65+) — the Microwave of the unit.
@@ -3107,7 +3111,7 @@ function pickForAiSized(
           .filter((p) => role(p) && effectiveTalent(p) >= AI_BENCH_ROLE_MINTAL && (AI_PLAN.benchOCost === 0 || computeOffensiveTalent(p) >= AI_PLAN.benchMinO) && !taken.has(normalizePlayerName(p.playerName)) && p.fga <= room && effectiveTalent(p) < STRUCTURE_STAR_TAL
             && (!structureHoles || (canStillComplete([...roster, p], rosterSize, capLimit - spent - p.fga) && keepsRoles(roster, p))))
           .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
-        if (pick) return pick;
+        if (pick) { if (envVar('PICK_DBG')) console.log('PATH benchRole', pick.playerName); return pick; }
       }
     }
     // 2026-11-05, the user ("KD czy Nash z ławki nieakceptowalne"): in the structured test a player's
