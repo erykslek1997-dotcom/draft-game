@@ -1408,6 +1408,8 @@ const DT_CHASER = Number(envVar('DT_CHASER') ?? '0');
 const CERT_D = Number(envVar('CERT_D') ?? '0.3');
 const CERT_D74 = Number(envVar('CERT_D74') ?? '0.15');
 const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 0.884 -> 0.886, prior 0.692 -> 0.698, fives/pairs held
+const DT_SOFT = Number(envVar('DT_SOFT') ?? '0');
+const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.6');
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedDefensiveTalentCache.get(span.id);
@@ -1434,7 +1436,12 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // 2026-12-09 (`CERT_D`, measurement; the user: Frazier 1970-72 at D-TAL 100, Russell 1961-63 at 100 carrying Bismarck
   // to 55 wins from 11th): an estimated window's D-TAL above 70 shrinks by `CERT_D` (before 1974; `CERT_D74` to 1996).
   const kD = result2 <= 70 ? 0 : endYear <= 1973 ? CERT_D : endYear <= 1996 ? CERT_D74 : 0;
-  const result = Math.round(result2 - kD * (result2 - 70));
+  const result3 = result2 - kD * (result2 - 70);
+  // 2026-12-10 (`DT_SOFT`, measurement; the user: "obrona Alonzo jest zawyżona" — Mourning 1998-00 at 100 beside Duncan and
+  // Wallace, Shaq tied with him in the top check once defense weighed more): past `DT_SOFT` a window's D-TAL bends — the
+  // stretch from `DT_SOFT` to 100 reads as `DT_SOFT` + its share x (100 - `DT_SOFT`) x `DT_SOFT_K`, so 100 needs nothing
+  // left to prove and the elite sit closer to the very good (0 = as before).
+  const result = Math.round(DT_SOFT > 0 && result3 > DT_SOFT ? DT_SOFT + (result3 - DT_SOFT) * DT_SOFT_K : result3);
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
   return result;
 }
