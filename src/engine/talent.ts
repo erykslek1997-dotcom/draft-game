@@ -1,3 +1,4 @@
+import { tierCalibrationFor } from './tierCalibration';
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
 import { normalizePlayerName } from '../data/schema';
@@ -2493,6 +2494,7 @@ export function normalizedDefenseForFit(span: PlayerSpan): number {
 const shiftedOffensiveTalentCache = new Map<string, number>();
 const CERT_O = Number(envVar('CERT_O') ?? '0.2'); // on 2026-12-09 with CERT_D 0.3 / CERT_D74 0.15 and TAL_P 2: series 0.5885, SRS 0.881, prior 0.691, pairs 52
 const CERT_O_PRE = Number(envVar('CERT_O_PRE') ?? String(CERT_O * 1.5));
+const CERT_O_TIER = (envVar('CERT_O_TIER') ?? '0') === '1';
 export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedOffensiveTalentCache.get(span.id);
@@ -2503,7 +2505,10 @@ export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
   // the team scores read did not — Drexler 1990-92 read O 96. An estimated window's O-TAL above 70 shrinks by `CERT_O`
   // (before 1974 by `CERT_O_PRE`); the players with the user's own number are left as they are.
   const end = Math.max(...spanEndYears(span.spanLabel));
-  const k = !CERT_O || result0 <= 70 || userTalTarget(span.playerName) !== undefined ? 0 : end <= 1973 ? CERT_O_PRE : end <= 1996 ? CERT_O : 0;
+  // 2026-12-10 (`CERT_O_TIER`, measurement; the user: Jordan 1990-92 tied Kobe 2006-08 — O 100 shrunk to 94, as Barkley):
+  // the user's GOAT / Legend / MVP players are not shrunk, as `CERT_LOW` already spares them.
+  const calT = CERT_O_TIER ? tierCalibrationFor(span.playerName)?.tier : undefined;
+  const k = !CERT_O || result0 <= 70 || userTalTarget(span.playerName) !== undefined || calT === 'GOAT' || calT === 'Legend' || calT === 'MVP' ? 0 : end <= 1973 ? CERT_O_PRE : end <= 1996 ? CERT_O : 0;
   const result = Math.round(result0 - k * (result0 - 70));
   if (namedShiftRegistered()) shiftedOffensiveTalentCache.set(span.id, result);
   return result;
