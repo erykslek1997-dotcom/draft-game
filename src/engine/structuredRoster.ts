@@ -319,15 +319,16 @@ function bestBench(starters: Partial<Record<Position, PlayerSpan>>, rest: Player
   type Bench = { backups: { player: PlayerSpan; pair: [Position, Position] }[]; uncovered: Position[]; tal: number; key: number[] };
   const holder: { best: Bench | null } = { best: null };
   const options = rest.map((p) => ({ p, pairs: backupOptions(p) }));
+  const dearTotal = rest.filter((p) => p.fga > STRUCTURE.glueFga).length;
   const search = (i: number, chosen: { player: PlayerSpan; pair: [Position, Position] }[]) => {
     if (chosen.length === STRUCT_BACKUPS || i === options.length) {
       const covered = new Set([...preCovered, ...chosen.flatMap((b) => b.pair)]);
       const uncovered = STARTER_SLOTS.filter((slot) => !covered.has(slot));
       const t = chosen.reduce((sum, b) => sum + effectiveTalent(b.player), 0);
-      const ids = new Set(chosen.map((b) => b.player.id));
       // A cheap glue beats a dear one at equal coverage: the reading never leaves Brent Barry
       // (8 FGA) as glue while a 3-shot player plays his backup minutes.
-      const dearGlue = rest.filter((p) => !ids.has(p.id) && p.fga > STRUCTURE.glueFga).length;
+      // (2026-12-10, speed: counted once per bench, less the chosen — the same number as filtering `rest` at every leaf.)
+      const dearGlue = dearTotal - chosen.filter((c) => c.player.fga > STRUCTURE.glueFga).length;
       // 2026-11-05, the user's notes on round 3 ("Prince przejmuje minuty Collisiona na PF", "Dort
       // full SG bez McMillana", "Tucker full PF bez Jaylina"): every spot has one backup, never two
       // splitting it 6/6; among such splits the better backups take the bigger share (TAL per spot).
