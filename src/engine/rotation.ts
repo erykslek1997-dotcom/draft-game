@@ -1474,6 +1474,7 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   }
   return { slots };
 }
+const PO_PROF = Number(envVar('PO_PROF') ?? '0');
 const ROT_ZERO_FIT = (envVar('ROT_ZERO_FIT') ?? '1') === '1';
 const ROT_PROF_N = Number(envVar('ROT_PROF_N') ?? '8');
 function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<string, number>): ResolvedSlotAssignment[] {
@@ -1486,7 +1487,9 @@ function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<s
   // 2026-12-10 (`ROT_PROF_N`, measurement; the user: Kawhi 2015-17 under Paul George — with Kawhi the built rotation listed
   // Portis as a ninth man, the profile spread over nine ranks and every starter lost 3-6 minutes): ranks past `ROT_PROF_N`
   // start at zero and take only what the others' ceilings leave (0 = off).
-  const prof = RANK_PROFILE.slice(0, ranked.length).map((v, i) => (ROT_PROF_N && i >= ROT_PROF_N ? 0.001 : v));
+  // 2026-12-10 (`PO_PROF`, measurement; the user: aim at 0.60 on real playoff series — a playoff rotation is shorter and the
+  // stars play more): the rank profile raised to the power 1 + `PO_PROF`, the top ranks taking a bigger share (0 = as before).
+  const prof = RANK_PROFILE.slice(0, ranked.length).map((v, i) => (ROT_PROF_N && i >= ROT_PROF_N ? 0.001 : PO_PROF ? Math.pow(v, 1 + PO_PROF) : v));
   const k = 240 / prof.reduce((a, b) => a + b, 0);
   const target = new Map(ranked.map((p, i) => [p.id, (prof[i] ?? 0) * k]));
   // The game's own per-player ceilings (card tier, durability) hold: what a capped player can't take goes to the rest by share.
