@@ -2332,10 +2332,13 @@ const OVR_MULT_REF = Number(envVar('OVR_MULT_REF') ?? '75');
 const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 1, W_FIT: 0.25, W_OFF: 2.25, W_DEF: 0.75 };
 const WM = (k: string) => Number(envVar(k) ?? WM_DEFAULT[k] ?? 1);
 // Normalised: the multipliers change the shares, not the scale (the bucket keeps its sum).
+// 2026-12-10 (`W_ROT`, measurement; the user: should rotation count again, now that `ROT_DEPTH` reads depth): rotation's
+// share of the quality bucket, taken from talent and bench in their ratio (0 = as since 2026-11-05).
+const W_ROT = Number(envVar('W_ROT') ?? '0');
 const Q_SUM = (0.271 * WM('W_TAL') + 0.17 * WM('W_BENCH')) / 0.441;
-const QUALITY_TALENT_WEIGHT = (0.271 / 0.441) * WM('W_TAL') / Q_SUM;
-const QUALITY_BENCH_WEIGHT = (0.17 / 0.441) * WM('W_BENCH') / Q_SUM;
-const QUALITY_ROTATION_WEIGHT = 0;
+const QUALITY_TALENT_WEIGHT = (1 - W_ROT) * (0.271 / 0.441) * WM('W_TAL') / Q_SUM;
+const QUALITY_BENCH_WEIGHT = (1 - W_ROT) * (0.17 / 0.441) * WM('W_BENCH') / Q_SUM;
+const QUALITY_ROTATION_WEIGHT = W_ROT;
 const F_SUM = (0.18 * WM('W_FIT') + (0.13 + 0) * WM('W_OFF') + (0.21 - 0) * WM('W_DEF')) / 0.52;
 const FIT_COHERENCE_WEIGHT = (0.18 / 0.52) * WM('W_FIT') / F_SUM;
 // 2026-10-29 (audit follow-up step 2, `scripts/measureDefenseLean.ts`; the user: "Fair"): real teams
