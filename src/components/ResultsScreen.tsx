@@ -1389,76 +1389,45 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       <div className="split">
         <section>
           <H3 note="yours · grade vs the field">{hero.rank === 1 ? 'Why you won' : 'Why you finished here'}</H3>
-          <table className="profile">
-            <tbody>
-              {/* 2026-12-10 (the user: Starpower / Offense / Defense / Chemistry — "czy można je posegregować w grupy"): four
-                  groups that add up to Overall, each with its share; its parts underneath, the informational ones marked. */}
-              {groupRows.map((g) => (
-                <Fragment key={g.key}>
-                  <tr className={cx('grp', g.key === weakGroup ? 'weak' : g.key === strongGroup ? 'good' : undefined)}>
-                    <td className="l">
-                      {g.label} <span className="share">{Math.round(g.share * 100)}%</span>
-                    </td>
-                    <td className="v">
-                      {Math.round(g.value)}
-                      {g.key === weakGroup && <span className="visually-hidden"> weak</span>}
-                    </td>
-                    <td className="b">{g.grade}</td>
-                    <td>
-                      {g.parts ? (
-                        <SegBar parts={g.parts} />
-                      ) : (
-                        <div className="bar">
-                          <i style={{ width: `${Math.max(0, Math.min(100, g.value))}%` }} />
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                  {g.parts && (
-                    <tr className="parts">
-                      <td />
-                      <td colSpan={3}>
-                        <SegLegend parts={g.parts} />
-                      </td>
-                    </tr>
+          {/* 2026-12-10 (the user: Starpower / Offense / Defense / Chemistry, "ładnie, estetycznie, profesjonalnie"): one card a
+              group — its score and grade against the field, its share of Overall, a full-width bar; under it the parts. */}
+          <div className="sgroups">
+            {groupRows.map((g) => {
+              const subs = prof.filter((r) => GROUP_PARTS[g.key].includes(r.label));
+              const tone = g.key === weakGroup ? 'weak' : g.key === strongGroup ? 'good' : undefined;
+              return (
+                <div key={g.key} className={cx('scg', tone)}>
+                  <div className="scg-head">
+                    <span className="scg-name">{g.label}</span>
+                    {tone && <span className="scg-tag">{tone === 'weak' ? 'Your gap' : 'Your edge'}</span>}
+                    <span className="scg-score">{Math.round(g.value)}</span>
+                    <span className="scg-grade">{g.grade}</span>
+                  </div>
+                  <div className="scg-meter">
+                    {g.parts ? <SegBar parts={g.parts} /> : <div className="bar"><i style={{ width: `${Math.max(0, Math.min(100, g.value))}%` }} /></div>}
+                  </div>
+                  <div className="scg-foot">
+                    <span className="scg-share">{Math.round(g.share * 100)}% of Overall</span>
+                    {g.parts && <SegLegend parts={g.parts} />}
+                  </div>
+                  {subs.length > 0 && (
+                    <ul className="scg-parts">
+                      {subs.map((r) => {
+                        const info = INFO_ROWS.includes(r.label);
+                        return (
+                          <li key={r.label} className={cx(info && 'info')}>
+                            <span className="k">{r.label}</span>
+                            <span className="n">{Math.round(r.value)}</span>
+                            <span className="g">{info ? 'info' : r.grade}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
-                  {prof.filter((r) => GROUP_PARTS[g.key].includes(r.label)).map((r) => {
-                    const parts = r.label === 'Offense' ? heroOffenseParts : r.label === 'Defense' ? heroDefenseParts : null;
-                    const info = INFO_ROWS.includes(r.label);
-                    return (
-                      <Fragment key={r.label}>
-                        <tr className={cx('sub', info && 'info', parts && 'has-parts')}>
-                          <td className="l">
-                            {r.label}
-                            {info && <span className="share"> info</span>}
-                          </td>
-                          <td className="v">{Math.round(r.value)}</td>
-                          <td className="b">{r.grade}</td>
-                          <td>
-                            {parts ? (
-                              <SegBar parts={parts} />
-                            ) : (
-                              <div className="bar">
-                                <i style={{ width: `${Math.max(0, Math.min(100, r.value))}%` }} />
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                        {parts && (
-                          <tr className="parts">
-                            <td />
-                            <td colSpan={3}>
-                              <SegLegend parts={parts} />
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
+                </div>
+              );
+            })}
+          </div>
           <div className="sd-left">
             <ScoreDetails team={heroTeam} breakdown={hero.breakdown} fit={heroFit ?? fitScore(heroTeam)} field={fieldMetrics} />
           </div>

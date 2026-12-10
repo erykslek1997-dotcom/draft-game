@@ -238,17 +238,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .profile .bar { position: relative; height: 4px; background: var(--rule); }
 .profile .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink2); }
 .profile .bar u { position: absolute; top: -5px; bottom: -5px; width: 3px; background: var(--ink); box-shadow: 0 0 0 1px var(--bg); }
-/* 2026-12-10: score groups — a group row leads, its parts sit indented and quieter under it. */
-.profile tr.grp td { border-bottom: 0; padding-top: 12px; }
-.profile tr.grp td.l { font-size: 17px; }
-.profile tr.grp .bar { height: 6px; }
-.profile .share { font: 500 11px var(--num); color: var(--ink3); letter-spacing: 0; text-transform: none; margin-left: 4px; }
-.profile tr.sub td { padding: 4px 0; font-size: 12px; border-bottom: 0; }
-.profile tr.sub td.l { padding-left: 14px; font-size: 13px; color: var(--ink2); }
-.profile tr.sub td.v { font-size: 13px; color: var(--ink2); }
-.profile tr.sub .bar { height: 3px; }
-.profile tr.sub.info td { opacity: 0.6; }
-.profile tr.sub + tr.grp td, .profile tr.parts + tr.grp td { border-top: 1px solid var(--rule); }
 .profile tr.weak td.l, .profile tr.weak td.v { color: var(--red); }
 .profile tr.weak .bar i { background: var(--red); }
 .profile tr.good td.l, .profile tr.good td.v { color: var(--green); }
@@ -533,13 +522,13 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .fit-name { display: block; width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* 2026-11-28 (the user: "A bardzo fajne że pokazuje dlaczego taki wynik", then "bardziej estetycznie"): Offense/Defense
    as a bar in four quiet groups; the penalty is the faded, struck-through stretch after the final score. */
-.profile .seg { position: relative; display: flex; height: 6px; background: var(--rule); }
-.profile .seg i { position: static; display: block; height: 100%; }
-.profile .seg i + i { margin-left: 2px; }
+.profile .seg, .scg .seg { position: relative; display: flex; height: 6px; background: var(--rule); }
+.profile .seg i, .scg .seg i { position: static; display: block; height: 100%; }
+.profile .seg i + i, .scg .seg i + i { margin-left: 2px; }
 .g-talent { background: var(--ink2); }
 .g-structure { background: #7F93A8; }
 .g-bonus { background: #C9A25A; }
-.profile .seg i.g-penalty { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 55%, transparent) 0 2px, transparent 2px 5px); }
+.profile .seg i.g-penalty, .scg .seg i.g-penalty { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 55%, transparent) 0 2px, transparent 2px 5px); }
 .profile tr.parts td { padding: 0 0 10px; border-bottom: 1px solid var(--rule); }
 .profile tr.has-parts td { border-bottom: 0; }
 .seg-leg { font-size: 12px; color: var(--ink3); }
@@ -561,3 +550,35 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt ::-webkit-scrollbar-thumb { background: var(--rule3); border-radius: 4px; }
 .nt ::-webkit-scrollbar-thumb:hover { background: var(--ink3); }
 .nt ::-webkit-scrollbar-button { display: none; }
+
+/* 2026-12-10 (the user: the score groups "ładnie, estetycznie, profesjonalnie"): one card a group — name, score and grade on
+   one line, a full-width meter, its share of Overall and the split underneath, then its parts as a quiet list. */
+.sgroups { display: grid; gap: 10px; margin-top: 4px; }
+.scg { position: relative; padding: 14px 16px 12px; background: var(--surf); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.scg::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--rule3); }
+.scg.good::before { background: var(--green); }
+.scg.weak::before { background: var(--red); }
+.scg-head { display: flex; align-items: baseline; gap: 10px; }
+.scg-name { font: 800 20px/1 var(--cond); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
+.scg-tag { font: 700 10px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 6px; border-radius: 3px; color: var(--bg); background: var(--ink3); align-self: center; }
+.scg.good .scg-tag { background: var(--green); }
+.scg.weak .scg-tag { background: var(--red); }
+.scg-score { margin-left: auto; font: 600 28px/1 var(--num); letter-spacing: -0.03em; color: var(--ink); }
+.scg.good .scg-score { color: var(--green); }
+.scg.weak .scg-score { color: var(--red); }
+.scg-grade { min-width: 26px; text-align: center; font: 700 13px/1 var(--num); padding: 4px 5px; border: 1px solid var(--rule3); border-radius: 3px; color: var(--ink2); align-self: center; }
+.scg-meter { margin: 10px 0 8px; }
+.scg-meter .bar { position: relative; height: 6px; background: var(--rule); }
+.scg-meter .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink2); }
+.scg.good .scg-meter .bar i { background: var(--green); }
+.scg.weak .scg-meter .bar i { background: var(--red); }
+.scg-foot { display: flex; flex-direction: column; gap: 6px; }
+.scg-share { font: 500 11px var(--num); color: var(--ink3); letter-spacing: 0.02em; }
+.scg-parts { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--rule); display: grid; gap: 6px; }
+.scg-parts li { display: grid; grid-template-columns: 1fr auto 34px; align-items: baseline; gap: 10px; }
+.scg-parts .k { font: 700 13px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink2); }
+.scg-parts .n { font: 500 14px var(--num); color: var(--ink); }
+.scg-parts .g { font: 500 11px var(--num); color: var(--ink3); text-align: right; }
+.scg-parts li.info .k, .scg-parts li.info .n { color: var(--ink4); }
+.scg-parts li.info .g { font-style: italic; }
+@media (min-width: 900px) { .sgroups { grid-template-columns: 1fr 1fr; } }
