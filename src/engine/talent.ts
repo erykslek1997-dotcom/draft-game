@@ -2494,7 +2494,7 @@ export function normalizedDefenseForFit(span: PlayerSpan): number {
 const shiftedOffensiveTalentCache = new Map<string, number>();
 const CERT_O = Number(envVar('CERT_O') ?? '0.2'); // on 2026-12-09 with CERT_D 0.3 / CERT_D74 0.15 and TAL_P 2: series 0.5885, SRS 0.881, prior 0.691, pairs 52
 const CERT_O_PRE = Number(envVar('CERT_O_PRE') ?? String(CERT_O * 1.5));
-const CERT_O_TIER = (envVar('CERT_O_TIER') ?? '0') === '1';
+const CERT_O_TIER = (envVar('CERT_O_TIER') ?? '1') === '1';
 export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedOffensiveTalentCache.get(span.id);
