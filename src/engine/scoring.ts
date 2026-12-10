@@ -35,6 +35,7 @@ import {
   STARTER_MINUTES,
   FORCED_STAR_SLOT_FIT,
   isForcedStarSlot,
+  depthChartFromRotation,
 } from './rotation';
 import { defensiveHuntability } from './defensiveHuntability';
 import { teamGlass } from './teamGlass';
@@ -1853,6 +1854,7 @@ export interface RotationScoreComponents {
   bonusCap: number;
   tierMinutesOverage: number;
   weakStarterTransform: number;
+  emergencyDepth?: number;
 }
 
 export interface RotationScoreResult {
@@ -1861,6 +1863,7 @@ export interface RotationScoreResult {
   components: RotationScoreComponents;
 }
 
+const EM_ROT = Number(envVar('EM_ROT') ?? '0');
 export function rotationScore(team: Team): RotationScoreResult {
   const starters = primaryStarters(team);
   const notes: string[] = [];
@@ -2159,6 +2162,24 @@ export function rotationScore(team: Team): RotationScoreResult {
     notes.push('Weak starter (TAL<55) present — whole team rotation value halved.');
   }
 
+  // 2026-12-10 (`EM_ROT`, the user: "W ocenie rotacji powinno brać pod uwagę [awaryjnego] — w całości nie będzie to duża
+  // różnica, a będzie widoczna"): each slot's emergency (depth chart third role) by TAL x position fit — 75+ a real third
+  // option, under 45 or none a hole. A hole costs twice what a luxury earns: the rotation score moves -EM_ROT..+EM_ROT/2.
+  if (EM_ROT > 0) {
+    const chart = team.rotation.depthChart ?? depthChartFromRotation(team.roster, team.rotation);
+    let sum = 0;
+    for (const slot of STARTER_SLOTS) {
+      const e = chart[slot] as { rotation?: string; emergency?: string } | undefined;
+      const p = team.roster.find((x) => x.id === (e?.rotation ?? e?.emergency));
+      const q = p ? effectiveTalent(p) * positionFitMultiplier(p, slot) : 0;
+      const s = Math.max(-1, Math.min(1, (q - 60) / 15));
+      sum += s < 0 ? s : s / 2;
+    }
+    const em = Math.round(EM_ROT * (sum / STARTER_SLOTS.length) * 10) / 10;
+    score += em;
+    components.emergencyDepth = em;
+    if (em <= -1) notes.push('Thin emergency options: a foul-trouble slot has no real third player.');
+  }
   return { score: Math.max(0, Math.min(100, Math.round(score))), notes, components };
 }
 
