@@ -1298,6 +1298,20 @@ export function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rota
     for (const slot of STARTER_SLOTS) if (!listed.some((r) => r.player.id === p.id && r.slot === slot) && isRealPositionFit(p, slot)) listed.push({ slot, player: p, minutes: 1 });
   }
   const rows = byRank(listed);
+  // 2026-12-10 (`ROT_ZERO_FIT`; testRotationInvariants: Blake Griffin, PF, 20 minutes at SF while the SF starter Iguodala played
+  // 19 — the rank profile gave Griffin (82) more minutes than Iguodala (79) and the only slot left was one he can't play): the
+  // minutes at a slot a player can't play move to the teammates who play it, up to their durability.
+  if (ROT_ZERO_FIT) {
+    const total = (id: string) => rows.filter((x) => x.player.id === id).reduce((a, x) => a + x.minutes, 0);
+    for (const r of rows.filter((x) => x.minutes > 0 && positionFitMultiplier(x.player, x.slot) <= 0 && !isForcedStarSlot(x.player, x.slot))) {
+      for (const to of rows.filter((x) => x.slot === r.slot && x !== r && positionFitMultiplier(x.player, x.slot) > 0).sort((a, b) => positionFitMultiplier(b.player, b.slot) - positionFitMultiplier(a.player, a.slot))) {
+        if (r.minutes <= 0) break;
+        const room = maxSustainableMinutes(to.player, MAX_MINUTES_PER_PLAYER) - total(to.player.id);
+        const move = Math.max(0, Math.min(room, r.minutes));
+        to.minutes += move; r.minutes -= move;
+      }
+    }
+  }
   // Last word on short stints (the user: "Hot Rod 8 zamiast Hot Rod 7, Middleton 1"): whatever is still under `MIN_STINT`
   // goes to the teammate at that slot with the most room under his durability, whatever his card ceiling.
   const tot = (id: string) => rows.filter((x) => x.player.id === id).reduce((a, x) => a + x.minutes, 0);
@@ -1460,6 +1474,7 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   }
   return { slots };
 }
+const ROT_ZERO_FIT = (envVar('ROT_ZERO_FIT') ?? '1') === '1';
 const ROT_PROF_N = Number(envVar('ROT_PROF_N') ?? '8');
 function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<string, number>): ResolvedSlotAssignment[] {
   // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.

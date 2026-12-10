@@ -66,6 +66,10 @@ const REV_SPOT_EST = true;
 // a point forward is read by his ball share like any wing. 0 = off.
 const REV_BIG_REAL = true;
 const REV_BIG_HANDLING = 85;
+/** 2026-12-10 (`REV_BIG_USE_W`, measurement; the user: Shaq 1999-01 under Mourning beside Paul and Wade — Shaq counted 0.96 of a
+ * ball holder by his usage, a post-up big who gets the ball late in the play): a big's usage counts this share toward the
+ * ball holders (1 = as before). */
+const REV_BIG_USE_W = Number(envVar('REV_BIG_USE_W') ?? '0.7');
 const s = (p: PlayerSpan, k: Parameters<typeof skill>[1], d = 50) => skill(p, k) ?? (REV_SPOT_EST && k === 'spotUp' ? teamSpacingValue(p) : d);
 
 export function reviewRuleHits(five: PlayerSpan[]): Record<string, number> {
@@ -77,7 +81,7 @@ export function reviewRuleHits(five: PlayerSpan[]): Record<string, number> {
   // Wade, Westbrook) scores before the paint, 0 = the rule off; the user: Wade beside Shaq won 2006).
   const paint = five.filter((p) => s(p, 'rimPressure', 0) >= 85 && s(p, 'spotUp') < 40 && use(p) >= 0.45 && !(!isBig(p) && s(p, 'post', 0) >= 90)).length;
   const offBallStar = (p: PlayerSpan) => REV_STAR && s(p, 'spotUp') >= REV_OFFBALL_SPOT;
-  const holds = (p: PlayerSpan) => Math.max(Math.min(1, Math.max(0, (ballShare(p) - 0.15) / 0.1)), isBig(p) && !(REV_BIG_REAL && s(p, 'handling', 0) >= REV_BIG_HANDLING) ? Math.min(1, Math.max(0, (use(p) - 0.4) / 0.2)) : 0);
+  const holds = (p: PlayerSpan) => Math.max(Math.min(1, Math.max(0, (ballShare(p) - 0.15) / 0.1)), isBig(p) && !(REV_BIG_REAL && s(p, 'handling', 0) >= REV_BIG_HANDLING) ? REV_BIG_USE_W * Math.min(1, Math.max(0, (use(p) - 0.4) / 0.2)) : 0);
   const ball = REV_BALL_SRC === 'share'
     ? Math.round(five.filter((p) => !offBallStar(p)).reduce((sum, p) => sum + holds(p), 0) * 10) / 10
     : five.filter((p) => use(p) >= REV_BALL_USE && !offBallStar(p)).length;

@@ -1409,10 +1409,10 @@ const DT_CHASER = Number(envVar('DT_CHASER') ?? '0');
 const CERT_D = Number(envVar('CERT_D') ?? '0.3');
 const CERT_D74 = Number(envVar('CERT_D74') ?? '0.15');
 const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 0.884 -> 0.886, prior 0.692 -> 0.698, fives/pairs held
-const DT_SOFT = Number(envVar('DT_SOFT') ?? '0');
+const DT_SOFT = Number(envVar('DT_SOFT') ?? '85');
 const DT_TOP = Number(envVar('DT_TOP') ?? '0');
-const CERT_D_TIER = (envVar('CERT_D_TIER') ?? '0') === '1';
-const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.6');
+const CERT_D_TIER = (envVar('CERT_D_TIER') ?? '1') === '1';
+const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.7');
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedDefensiveTalentCache.get(span.id);
