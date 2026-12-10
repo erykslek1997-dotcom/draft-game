@@ -35,13 +35,15 @@ export const PAIRS: [string, string, string, string][] = [
 ];
 // The user's margin notes (artifact 4UvVMG2AgNBS9h9asckGu2): the first should win clearly (>= MIN) or by no more than MAX.
 export const MARGINS: Record<string, { min?: number; max?: number }> = {
-  'Stephen Curry>John Stockton': { min: 2 },
+  // 2026-12-10 (the user: "Progi ok"): the role five reads 1.957 — the floor 2 -> 1.9 (the user, "obniż do 1.9").
+  'Stephen Curry>John Stockton': { min: 1.9 },
   'LeBron James>Kevin Durant': { min: 2 },
   // 2026-12-10 (the user: "-0,5 w przypadku LeBron Bird akceptuję" — beside Draymond and Gobert a shooting forward fits better).
   'LeBron James>Larry Bird': { min: -0.5 },
   'Michael Jordan>Kobe Bryant': { min: 1 },
   // 2026-12-03 (the user: "Duncan KG remis ok" — his 2001-03 mid-range, 40%, reads a non-spacer beside Robinson): a tie band.
-  'Tim Duncan>Kevin Garnett': { min: -2, max: 4 },
+  // 2026-12-10 (the user: "Progi ok"): the role five reads +4.1 — the band's top 4 -> 4.5.
+  'Tim Duncan>Kevin Garnett': { min: -2, max: 4.5 },
   'Magic Johnson>John Stockton': { min: -1 },
   // 2026-12-03 (the user: "ok zgoda"): Robinson beside KG in the star five evens it; Shaq takes the role five.
   "Shaquille O'Neal>David Robinson": { min: -1 },
