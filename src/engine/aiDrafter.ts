@@ -2033,9 +2033,10 @@ const AI_BENCH_FGA = Number(envVar('AI_BENCH_FGA') ?? '0');
 const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
 const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '1'); // on 2026-12-09: 4 AI drafts, mean team Overall 86.06 -> 86.17; Paul George 34/43/38/29 -> 38/42/21/31
 /** 2026-12-09 (`AI_PLAN_WIN`, the user: Terry Porter 1989-91 — TAL 80, 11.9 shots — was the better fit, but the board
- * had kept only his 1991-93 window, 78 at 13.7, by its window noise): the plan also tries each candidate's other
- * windows on the board. Set per pick from the scored spans; null = off. */
-const AI_PLAN_WIN = Number(envVar('AI_PLAN_WIN') ?? '3');
+ * had kept only his 1991-93 window, 78 at 13.7, by its window noise): the plan also tries a candidate's other windows
+ * that are no weaker and no dearer (AI mean Overall 85.63 -> 86.03 over 3 drafts, +27% draft time; trying every window
+ * was ~5x slower). `planWindows` is set per pick from the scored spans; `AI_PLAN_WIN=0` turns it off. */
+const AI_PLAN_WIN = (envVar('AI_PLAN_WIN') ?? '1') !== '0';
 let planWindows: Map<string, PlayerSpan[]> | null = null;
 function planPick(
   roster: PlayerSpan[],
@@ -2144,12 +2145,11 @@ function planPick(
       // that fit the room come up too (`AI_PLAN_TAL`, 0 = as before).
       const byTal = AI_PLAN.talentAlternatives > 0 ? [...open].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN.talentAlternatives) : [];
       const pool = [...new Set([...byTal, ...open.slice(0, AI_PLAN.alternatives), ...open.filter((p) => p.fga <= AI_PLAN.cheapFga).slice(0, AI_PLAN.cheapAlternatives), ...glue, ...structural])];
-      // `AI_PLAN_WIN` 3: a candidate's window that is no dearer and no weaker (one of the two strictly) joins the pool.
-      if (planWindows && AI_PLAN_WIN === 3) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) {
+      // A candidate's window that is no dearer and no weaker (one of the two strictly) joins the pool.
+      if (planWindows) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) {
         const tc = effectiveTalent(c), ta = effectiveTalent(alt);
         if (alt.id !== c.id && alt.id !== plan[i].id && alt.fga <= room && alt.fga <= c.fga && ta >= tc && (alt.fga < c.fga || ta > tc) && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
       }
-      if (planWindows && AI_PLAN_WIN === 1) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) if (alt.fga <= room && alt.id !== plan[i].id && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
       for (const candidate of pool) {
         const value = score([...roster, ...others, candidate]);
         if (value > best + 1e-6) {
@@ -2160,16 +2160,6 @@ function planPick(
       }
     }
     if (!improved) break;
-  }
-  // `AI_PLAN_WIN` 2: once the plan is set, each planned player tries his other windows on the board (one pass).
-  if (planWindows && AI_PLAN_WIN === 2) for (let i = 0; i < plan.length; i++) {
-    const others = plan.filter((_, j) => j !== i);
-    const room = capLeft - others.reduce((sum, p) => sum + p.fga, 0) - (slots - plan.length) * LOOKAHEAD_MIN_FILL_FGA;
-    for (const alt of planWindows.get(key(plan[i])) ?? []) {
-      if (alt.id === plan[i].id || alt.fga > room) continue;
-      const value = score([...roster, ...others, alt]);
-      if (value > best + 1e-6) { best = value; plan[i] = alt; }
-    }
   }
   // The planned player most likely to be gone by the next turn: the best one. Ordering by the board's
   // own value (need bonuses in) took Wesley Person (70) in round four ahead of Rudy Gobert (83).
@@ -2203,7 +2193,6 @@ function planPick(
     }
     if (scarcest) pick = scarcest.p;
   }
-  if (envVar('PLAN_DBG')) console.log('PLAN', plan.map((p) => `${p.playerName} ${p.spanLabel}`).join(' | '), '-> PICK', pick?.playerName);
   if (memoryKey) {
     if (planMemory.size >= PLAN_MEMORY_MAX) planMemory.clear();
     planMemory.set(memoryKey, plan.filter((p) => p !== pick).map(key));

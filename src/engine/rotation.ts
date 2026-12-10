@@ -1448,7 +1448,6 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   return { slots };
 }
 const ROT_PROF_N = Number(envVar('ROT_PROF_N') ?? '8');
-const ROT_EXCESS_TOP = (envVar('ROT_EXCESS_TOP') ?? '0') === '1';
 function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<string, number>): ResolvedSlotAssignment[] {
   // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.
   const out = rows.map((r) => ({ ...r, minutes: r.minutes > 0 ? r.minutes : 1 }));
@@ -1471,15 +1470,10 @@ function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<s
     for (const p of ranked) { const t = target.get(p.id)!, c = cap.get(p.id)!; if (t > c) { excess += t - c; target.set(p.id, c); } }
     if (excess < 0.01) break;
     const open = ranked.filter((p) => target.get(p.id)! < cap.get(p.id)! - 0.01);
-    // 2026-12-10 (`ROT_EXCESS_TOP`, measurement; the user: Kawhi 2015-17 under Paul George in the top check — Kawhi, capped at
-    // his real 34 minutes, sent his rank's extra to the bench by share, so Paul, Pippen, KG and Robinson lost 3-5 each):
-    // a capped player's extra goes to the best-ranked teammates with room first.
-    if (ROT_EXCESS_TOP) { let left = excess; for (const p of open) { if (left <= 0.01) break; const add = Math.min(left, cap.get(p.id)! - target.get(p.id)!); target.set(p.id, target.get(p.id)! + add); left -= add; } continue; }
     const w = open.reduce((a, p) => a + target.get(p.id)!, 0);
     if (w <= 0) break;
     for (const p of open) target.set(p.id, target.get(p.id)! + (excess * target.get(p.id)!) / w);
   }
-  if (envVar('RANK_DBG')) console.log('RANK', ranked.map((p) => `${p.playerName.split(' ').at(-1)} t${target.get(p.id)!.toFixed(1)} c${cap.get(p.id)!.toFixed(0)}`).join(' | '));
   // 2026-12-03 (`ROT_SLOTCUT`, measurement; the user: Hakeem 97 at 24 minutes beside Gasol and Ostertag, all C-only): when
   // the players who only play one slot want more than its 48 minutes, the slot is cut from the lowest-ranked up instead
   // of proportionally; what they lose goes to the others by share.
