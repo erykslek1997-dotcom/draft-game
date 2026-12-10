@@ -1411,6 +1411,7 @@ const CERT_D74 = Number(envVar('CERT_D74') ?? '0.15');
 const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 0.884 -> 0.886, prior 0.692 -> 0.698, fives/pairs held
 const DT_SOFT = Number(envVar('DT_SOFT') ?? '85');
 const DT_TOP = Number(envVar('DT_TOP') ?? '0');
+const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '0') === '1';
 const CERT_D_TIER = (envVar('CERT_D_TIER') ?? '1') === '1';
 const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.7');
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
@@ -1442,7 +1443,10 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // 2026-12-10 (`CERT_D_TIER`, measurement; the user: "Hakeem jest na tyle pewny że powinien mieć 100"): the user's GOAT /
   // Legend / MVP players are not shrunk, as `CERT_O_TIER` spares their offense.
   const calTier = CERT_D_TIER ? tierCalibrationFor(span.playerName)?.tier : undefined;
-  const spared = calTier === 'GOAT' || calTier === 'Legend' || calTier === 'MVP';
+  // 2026-12-10, later (`CERT_D_BIGS`, measurement; the user: Jordan 1987-89 at 97 against LeBron's peak 87 — "może dla guardów
+  // tylko"): the exemption only for fours and fives, whose estimated defense rests on blocks and boards; a guard's or wing's
+  // leans on steals and keeps the shrink.
+  const spared = (calTier === 'GOAT' || calTier === 'Legend' || calTier === 'MVP') && (!CERT_D_BIGS || span.primaryPosition === 'PF' || span.primaryPosition === 'C');
   const kD = result2 <= 70 || spared ? 0 : endYear <= 1973 ? CERT_D : endYear <= 1996 ? CERT_D74 : 0;
   const result3 = result2 - kD * (result2 - 70);
   // 2026-12-10 (`DT_SOFT`, measurement; the user: "obrona Alonzo jest zawyżona" — Mourning 1998-00 at 100 beside Duncan and
