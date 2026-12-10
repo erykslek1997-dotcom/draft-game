@@ -1264,8 +1264,8 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
     // automat powinien dobrze przypisywać minuty"): the automat keeps the built rotation's minutes (DC on cost the judges
     // 0.005 of series fit); its depth chart is only read off them for the card.
     const built = rankMinutesBuilt(roster, rotation);
-    const sorted: Rotation = { ...built, slots: Object.fromEntries(STARTER_SLOTS.map((s) => [s, [...(built.slots[s] ?? [])].sort((a, b) => b.minutes - a.minutes)])) as Rotation['slots'] };
-    const chart = depthChartFromRotation(roster, sorted);
+    // The chart keeps the built rotation's designated starters (each slot's first entry), which the team score reads.
+    const chart = depthChartFromRotation(roster, built);
     const shown = Object.fromEntries(STARTER_SLOTS.map((s) => [s, { starter: chart[s]?.starter, backup: chart[s]?.backup, rotation: chart[s]?.rotation ?? chart[s]?.emergency }])) as Rotation['depthChart'];
     return { ...built, depthChart: shown };
   }

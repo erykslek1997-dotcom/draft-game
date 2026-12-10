@@ -2,7 +2,7 @@ import type { PlayerSpan } from '../data/schema';
 import type { Rotation } from './types';
 import { STARTER_SLOTS, positionFitMultiplier } from './positions';
 import { scoreTeam } from './scoring';
-import { DC_MAX_SLOTS, DC_ROLES, rankMinutesStrict, rankMinutesBuilt, DC_AUTO, rotationFromDepthChart, type DepthChart, type DepthChartEntry } from './rotation';
+import { DC_MAX_SLOTS, DC_ROLES, rankMinutesStrict, DC_AUTO, autoAssignRotation, rankMinutes, rotationFromDepthChart, type DepthChart, type DepthChartEntry } from './rotation';
 import { envVar } from './env';
 
 /** 2026-12-09 (`DC_OPT` passes, the user's option c): the automat's depth chart is the best one, not the projection of the
@@ -14,9 +14,30 @@ export const DC_OPT = Number(envVar('DC_OPT') ?? '0');
 const DC_DISTINCT = (envVar('DC_DISTINCT') ?? '1') === '1';
 const ROLES: (keyof DepthChartEntry)[] = ['starter', 'backup', 'rotation'];
 
+/** `DC_AUTO`: the automat's own rotation, with each starter / main backup the player changed swapped in at that slot —
+ * the changed player takes the minutes of the role he was given there, the one he replaced takes his. The same chart as
+ * the automat's reads exactly the automat's rotation. */
+function chartOverAutomat(roster: PlayerSpan[], chart: DepthChart): Rotation {
+  const base = autoAssignRotation(roster);
+  const auto = rankMinutes(roster, base).depthChart ?? {};
+  const slots = Object.fromEntries(Object.entries(base.slots).map(([s, a]) => [s, (a ?? []).map((x) => ({ ...x }))])) as Rotation['slots'];
+  for (const slot of STARTER_SLOTS) for (const role of ['starter', 'backup'] as const) {
+    const want = chart[slot]?.[role], had = (auto as Record<string, DepthChartEntry | undefined>)[slot]?.[role];
+    if (!want || want === had) continue;
+    const list = slots[slot] ?? (slots[slot] = []);
+    const a = list.find((x) => x.playerId === had), b = list.find((x) => x.playerId === want);
+    if (a && b) { const m = a.minutes; a.minutes = b.minutes; b.minutes = m; }
+    else if (a) a.playerId = want;
+    else list.push({ playerId: want, minutes: role === 'starter' ? 30 : 12 });
+    if (role === 'starter') { const i = list.findIndex((x) => x.playerId === want); if (i > 0) list.unshift(...list.splice(i, 1)); }
+  }
+  // A role added from outside the automat's slot listing: the slot is scaled back to 48 minutes.
+  for (const slot of STARTER_SLOTS) { const list = slots[slot] ?? []; const sum = list.reduce((s, x) => s + x.minutes, 0); if (sum > 48) for (const x of list) x.minutes = Math.round((x.minutes * 48) / sum); }
+  return { ...base, slots };
+}
 export function chartRotation(roster: PlayerSpan[], chart: DepthChart): Rotation {
   // `DC_AUTO`: the player's chart says who plays where; the automat's own minute model sets how long.
-  if (DC_AUTO) return rankMinutesBuilt(roster, rotationFromDepthChart(roster, chart));
+  if (DC_AUTO) return chartOverAutomat(roster, chart);
   return rankMinutesStrict(roster, rotationFromDepthChart(roster, chart));
 }
 export function chartScore(roster: PlayerSpan[], chart: DepthChart): number {
