@@ -1359,11 +1359,11 @@ export function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rota
  * only over the chart's starters and main backups — no `ROT_ALL` / `ROT_FLEX` listing and no new stints elsewhere.
  * Off by default until measured.
  */
-export const DC = (envVar('DC') ?? '0') === '1';
+export const DC = (envVar('DC') ?? '1') === '1';
 export const DC_MAX_SLOTS = 2;
 const DC_MIN = Number(envVar('DC_MIN') ?? '0');
 const DC_FLEX = Number(envVar('DC_FLEX') ?? '2');
-export const DC_AUTO = (envVar('DC_AUTO') ?? '0') === '1';
+export const DC_AUTO = (envVar('DC_AUTO') ?? '1') === '1';
 const DC_POST = (envVar('DC_POST') ?? '0') === '1';
 const DC_TIER = (envVar('DC_TIER') ?? '1') === '1';
 /** 2026-12-09 (`DC_ROLES` 3, the user's option c): a third playing role per slot, the rotation player (short minutes). */
