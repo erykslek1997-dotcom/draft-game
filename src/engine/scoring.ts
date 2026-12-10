@@ -354,31 +354,7 @@ export function benchRoleAdjustment(team: Team): number {
   return -BENCH_ROLE_W * (noShooter + noCreator + Math.max(0, bigs - 1));
 }
 
-/** 2026-12-10 (`EM_BENCH`, the user: the emergency role should count, small but visible — in the bench score): each slot's
- * emergency (the depth chart's third role) by TAL x position fit, 75+ a real third option, under 45 or none a hole; one
- * who starts at another slot counts half (in foul trouble he opens a hole there). A hole costs twice what a luxury earns:
- * the bench score moves -EM_BENCH..+EM_BENCH/2. */
-const EM_BENCH = Number(envVar('EM_BENCH') ?? '0');
-export function emergencyDepthPoints(team: Team): number {
-  if (EM_BENCH <= 0) return 0;
-  if (!team.rotation) return 0;
-  const chart = team.rotation.depthChart ?? depthChartFromRotation(team.roster, team.rotation);
-  const starterIds = new Set(STARTER_SLOTS.map((s) => chart[s]?.starter));
-  let sum = 0;
-  for (const slot of STARTER_SLOTS) {
-    const e = chart[slot] as { starter?: string; rotation?: string; emergency?: string } | undefined;
-    const id = e?.rotation ?? e?.emergency;
-    const p = team.roster.find((x) => x.id === id);
-    const q = p ? effectiveTalent(p) * positionFitMultiplier(p, slot) * (starterIds.has(p.id) && p.id !== e?.starter ? 0.75 : 1) : 0;
-    const v = Math.max(-1, Math.min(1, (q - 55) / 15));
-    sum += v < 0 ? v : v / 2;
-  }
-  return Math.round(EM_BENCH * (sum / STARTER_SLOTS.length) * 10) / 10;
-}
 export function benchDepthScore(team: Team): number {
-  return Math.max(0, Math.min(100, benchDepthScoreBase(team) + emergencyDepthPoints(team)));
-}
-function benchDepthScoreBase(team: Team): number {
   const activeBench = benchWithMinutes(team).filter(({ minutes }) => minutes > 0);
   if (activeBench.length === 0) return 0;
 
@@ -1889,7 +1865,7 @@ export interface RotationScoreResult {
   components: RotationScoreComponents;
 }
 
-const ROT_DEPTH = (envVar('ROT_DEPTH') ?? '0') === '1';
+const ROT_DEPTH = (envVar('ROT_DEPTH') ?? '1') === '1';
 export function rotationScore(team: Team): RotationScoreResult {
   const starters = primaryStarters(team);
   const notes: string[] = [];
@@ -2026,8 +2002,10 @@ export function rotationScore(team: Team): RotationScoreResult {
       em += share(q(e?.rotation ?? e?.emergency, slot, 0.75)) / STARTER_SLOTS.length;
       if (b < 50) weak++;
     }
+    const before = score;
     score = Math.round(70 * avgMultiplier + 20 * bk + 10 * em - 3 * weak);
-    components.depthQuality = Math.round(20 * bk + 10 * em);
+    // The swap is a component too, so the parts still add up to the score (testScoringLogic).
+    components.depthQuality = score - before;
     if (weak > 0) notes.push(`${weak} weak backup(s): a slot's second player reads under 50.`);
   }
 
@@ -2338,13 +2316,10 @@ const OVR_MULT_REF = Number(envVar('OVR_MULT_REF') ?? '75');
 const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 2, W_FIT: 0.15, W_OFF: 2.25, W_DEF: 1.5 };
 const WM = (k: string) => Number(envVar(k) ?? WM_DEFAULT[k] ?? 1);
 // Normalised: the multipliers change the shares, not the scale (the bucket keeps its sum).
-// 2026-12-10 (`W_ROT`, measurement; the user: should rotation count again, now that `ROT_DEPTH` reads depth): rotation's
-// share of the quality bucket, taken from talent and bench in their ratio (0 = as since 2026-11-05).
-const W_ROT = Number(envVar('W_ROT') ?? '0');
 const Q_SUM = (0.271 * WM('W_TAL') + 0.17 * WM('W_BENCH')) / 0.441;
-const QUALITY_TALENT_WEIGHT = (1 - W_ROT) * (0.271 / 0.441) * WM('W_TAL') / Q_SUM;
-const QUALITY_BENCH_WEIGHT = (1 - W_ROT) * (0.17 / 0.441) * WM('W_BENCH') / Q_SUM;
-const QUALITY_ROTATION_WEIGHT = W_ROT;
+const QUALITY_TALENT_WEIGHT = (0.271 / 0.441) * WM('W_TAL') / Q_SUM;
+const QUALITY_BENCH_WEIGHT = (0.17 / 0.441) * WM('W_BENCH') / Q_SUM;
+const QUALITY_ROTATION_WEIGHT = 0;
 const F_SUM = (0.18 * WM('W_FIT') + (0.13 + 0) * WM('W_OFF') + (0.21 - 0) * WM('W_DEF')) / 0.52;
 const FIT_COHERENCE_WEIGHT = (0.18 / 0.52) * WM('W_FIT') / F_SUM;
 // 2026-10-29 (audit follow-up step 2, `scripts/measureDefenseLean.ts`; the user: "Fair"): real teams
