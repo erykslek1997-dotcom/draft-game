@@ -1259,6 +1259,16 @@ const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7, 12.0
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;
+  if (DC && DC_AUTO) {
+    // 2026-12-10 (`DC_AUTO`, the user: "depth chart ma być łatwiejszy dla gracza, bardziej realistyczny dla symulacji, ale
+    // automat powinien dobrze przypisywać minuty"): the automat keeps the built rotation's minutes (DC on cost the judges
+    // 0.005 of series fit); its depth chart is only read off them for the card.
+    const built = rankMinutesBuilt(roster, rotation);
+    // The chart keeps the built rotation's designated starters (each slot's first entry), which the team score reads.
+    const chart = depthChartFromRotation(roster, built);
+    const shown = Object.fromEntries(STARTER_SLOTS.map((s) => [s, { starter: chart[s]?.starter, backup: chart[s]?.backup, rotation: chart[s]?.rotation ?? chart[s]?.emergency }])) as Rotation['depthChart'];
+    return { ...built, depthChart: shown };
+  }
   if (DC) {
     // 2026-12-09 (`DC_POST`, on; real teams: Gobert 34 -> 14 behind a built-rotation "starter" Towns): the chart is read off
     // the finished rank-profile rotation, where the slot's starter is the one with the most minutes there.
@@ -1270,7 +1280,7 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
   }
   return rankMinutesBuilt(roster, rotation);
 }
-function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
+export function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
   const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
   // 2026-12-03 (`ROT_ALL`, measurement; the user: Camby, 8 FGA, at 0 minutes as a third centre): a rostered player the
   // built rotation left out, at TAL `ROT_ALL`+, joins at his own position so the rank profile gives him the ninth man's share.
@@ -1349,10 +1359,11 @@ function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
  * only over the chart's starters and main backups — no `ROT_ALL` / `ROT_FLEX` listing and no new stints elsewhere.
  * Off by default until measured.
  */
-export const DC = (envVar('DC') ?? '0') === '1';
+export const DC = (envVar('DC') ?? '1') === '1';
 export const DC_MAX_SLOTS = 2;
 const DC_MIN = Number(envVar('DC_MIN') ?? '0');
 const DC_FLEX = Number(envVar('DC_FLEX') ?? '2');
+export const DC_AUTO = (envVar('DC_AUTO') ?? '1') === '1';
 const DC_POST = (envVar('DC_POST') ?? '0') === '1';
 const DC_TIER = (envVar('DC_TIER') ?? '1') === '1';
 /** 2026-12-09 (`DC_ROLES` 3, the user's option c): a third playing role per slot, the rotation player (short minutes). */
