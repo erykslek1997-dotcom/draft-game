@@ -2313,7 +2313,8 @@ const OVR_MULT_REF = Number(envVar('OVR_MULT_REF') ?? '75');
 // 2026-12-10 (the weights audit on today's engine, scripts/_weights2.sh and its rounds; the user: "ta bardziej zgodna
 // statystycznie akcept"): bench x2, defense x2, fit x0.6 — series 0.5868 -> 0.5914, SRS 0.881 -> 0.886, prior 0.689 -> 0.693,
 // fives 17/17; pairs 56 -> 53 (Curry/Stockton, Shaq/Mourning, Nash/Parker, to be fixed). Groups 35/30/16/19 -> 27/23/25/25.
-const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 2, W_FIT: 0.15, W_OFF: 2.25, W_DEF: 1.5 };
+// 2026-12-10, later (the second audit; the user: "daj to dopasowanie x0,8"): fit 0.15 -> 0.12, series 0.5919 -> 0.5921.
+const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 2, W_FIT: 0.12, W_OFF: 2.25, W_DEF: 1.5 };
 const WM = (k: string) => Number(envVar(k) ?? WM_DEFAULT[k] ?? 1);
 // Normalised: the multipliers change the shares, not the scale (the bucket keeps its sum).
 const Q_SUM = (0.271 * WM('W_TAL') + 0.17 * WM('W_BENCH')) / 0.441;
