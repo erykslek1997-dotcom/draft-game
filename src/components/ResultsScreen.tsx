@@ -626,6 +626,54 @@ function ScoreDetails({ team, breakdown, fit, field }: { team: Team; breakdown: 
   );
 }
 
+/** 2026-12-10 (the user: "usunął ile coś waży, resztę w jednakowym pasku co i dlaczego, albo lista rozwijana"): a score
+ * group as a card — name, score and grade, one meter; "What's in it" opens the parts, each on the same bar, and for
+ * Offense and Defense the split of where the points came from. */
+function ScoreGroupCard({ g, tone, subs }: { g: { key: ScoreGroup; label: string; value: number; grade: string; parts: ReturnType<typeof offenseParts> | null }; tone?: 'weak' | 'good'; subs: ProfileRow[] }) {
+  const [open, setOpen] = useState(false);
+  const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
+  return (
+    <div className={cx('scg', tone, open && 'open')}>
+      <div className="scg-head">
+        <span className="scg-name">{g.label}</span>
+        {tone && <span className="scg-tag">{tone === 'weak' ? 'Your gap' : 'Your edge'}</span>}
+        <span className="scg-score">{Math.round(g.value)}</span>
+        <span className="scg-grade">{g.grade}</span>
+      </div>
+      <div className="scg-meter">
+        <div className="bar"><i style={{ width: pct(g.value) }} /></div>
+      </div>
+      <button type="button" className="scg-more" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        {open ? 'Hide' : 'What’s in it'} <span aria-hidden>{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div className="scg-body">
+          {g.parts && (
+            <div className="scg-row">
+              <div className="scg-row-h"><span className="k">Where the points came from</span></div>
+              <SegBar parts={g.parts} />
+              <SegLegend parts={g.parts} />
+            </div>
+          )}
+          {subs.map((r) => {
+            const info = INFO_ROWS.includes(r.label);
+            return (
+              <div key={r.label} className={cx('scg-row', info && 'info')}>
+                <div className="scg-row-h">
+                  <span className="k">{r.label}</span>
+                  <span className="n">{Math.round(r.value)}</span>
+                  <span className="g">{info ? 'shown, not scored' : r.grade}</span>
+                </div>
+                <div className="bar"><i style={{ width: pct(r.value) }} /></div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const GROUP_KEYS: ScoreGroup[] = ['starpower', 'offense', 'defense', 'chemistry'];
 const GROUP_LABEL: Record<ScoreGroup, string> = { starpower: 'Starpower', offense: 'Offense', defense: 'Defense', chemistry: 'Chemistry' };
 /** The rows under each group; Spacing and Rotation are shown but carry no weight of their own. */
@@ -1392,41 +1440,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           {/* 2026-12-10 (the user: Starpower / Offense / Defense / Chemistry, "ładnie, estetycznie, profesjonalnie"): one card a
               group — its score and grade against the field, its share of Overall, a full-width bar; under it the parts. */}
           <div className="sgroups">
-            {groupRows.map((g) => {
-              const subs = prof.filter((r) => GROUP_PARTS[g.key].includes(r.label));
-              const tone = g.key === weakGroup ? 'weak' : g.key === strongGroup ? 'good' : undefined;
-              return (
-                <div key={g.key} className={cx('scg', tone)}>
-                  <div className="scg-head">
-                    <span className="scg-name">{g.label}</span>
-                    {tone && <span className="scg-tag">{tone === 'weak' ? 'Your gap' : 'Your edge'}</span>}
-                    <span className="scg-score">{Math.round(g.value)}</span>
-                    <span className="scg-grade">{g.grade}</span>
-                  </div>
-                  <div className="scg-meter">
-                    {g.parts ? <SegBar parts={g.parts} /> : <div className="bar"><i style={{ width: `${Math.max(0, Math.min(100, g.value))}%` }} /></div>}
-                  </div>
-                  <div className="scg-foot">
-                    <span className="scg-share">{Math.round(g.share * 100)}% of Overall</span>
-                    {g.parts && <SegLegend parts={g.parts} />}
-                  </div>
-                  {subs.length > 0 && (
-                    <ul className="scg-parts">
-                      {subs.map((r) => {
-                        const info = INFO_ROWS.includes(r.label);
-                        return (
-                          <li key={r.label} className={cx(info && 'info')}>
-                            <span className="k">{r.label}</span>
-                            <span className="n">{Math.round(r.value)}</span>
-                            <span className="g">{info ? 'info' : r.grade}</span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
+            {groupRows.map((g) => (
+              <ScoreGroupCard key={g.key} g={g} tone={g.key === weakGroup ? 'weak' : g.key === strongGroup ? 'good' : undefined} subs={prof.filter((r) => GROUP_PARTS[g.key].includes(r.label))} />
+            ))}
           </div>
           <div className="sd-left">
             <ScoreDetails team={heroTeam} breakdown={hero.breakdown} fit={heroFit ?? fitScore(heroTeam)} field={fieldMetrics} />
