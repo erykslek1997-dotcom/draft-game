@@ -37,6 +37,8 @@ export const PAIRS: [string, string, string, string][] = [
 export const MARGINS: Record<string, { min?: number; max?: number }> = {
   'Stephen Curry>John Stockton': { min: 2 },
   'LeBron James>Kevin Durant': { min: 2 },
+  // 2026-12-10 (the user: "-0,5 w przypadku LeBron Bird akceptuję" — beside Draymond and Gobert a shooting forward fits better).
+  'LeBron James>Larry Bird': { min: -0.5 },
   'Michael Jordan>Kobe Bryant': { min: 1 },
   // 2026-12-03 (the user: "Duncan KG remis ok" — his 2001-03 mid-range, 40%, reads a non-spacer beside Robinson): a tie band.
   'Tim Duncan>Kevin Garnett': { min: -2, max: 4 },
