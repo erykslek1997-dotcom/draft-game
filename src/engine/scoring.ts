@@ -2332,7 +2332,10 @@ const OVR_MULT_REF = Number(envVar('OVR_MULT_REF') ?? '75');
 // 0.777 — it added nothing); talent and bench keep their ratio. Was .271 / .17 / .039 of .48.
 // 2026-11-25 (`W_TAL` / `W_BENCH` / `W_FIT` / `W_OFF` / `W_DEF`, multipliers, measurement): the weights audit.
 // 2026-11-25 defaults from the audit (scripts/_weights.sh; SRS 0.852 -> 0.862, lineups 0.569 -> 0.579, offense 0.7783 -> 0.7913).
-const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 1, W_FIT: 0.25, W_OFF: 2.25, W_DEF: 0.75 };
+// 2026-12-10 (the weights audit on today's engine, scripts/_weights2.sh and its rounds; the user: "ta bardziej zgodna
+// statystycznie akcept"): bench x2, defense x2, fit x0.6 — series 0.5868 -> 0.5914, SRS 0.881 -> 0.886, prior 0.689 -> 0.693,
+// fives 17/17; pairs 56 -> 53 (Curry/Stockton, Shaq/Mourning, Nash/Parker, to be fixed). Groups 35/30/16/19 -> 27/23/25/25.
+const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 2, W_FIT: 0.15, W_OFF: 2.25, W_DEF: 1.5 };
 const WM = (k: string) => Number(envVar(k) ?? WM_DEFAULT[k] ?? 1);
 // Normalised: the multipliers change the shares, not the scale (the bucket keeps its sum).
 // 2026-12-10 (`W_ROT`, measurement; the user: should rotation count again, now that `ROT_DEPTH` reads depth): rotation's
