@@ -69,7 +69,7 @@ const REV_BIG_HANDLING = 85;
 /** 2026-12-10 (`REV_BIG_USE_W`, measurement; the user: Shaq 1999-01 under Mourning beside Paul and Wade — Shaq counted 0.96 of a
  * ball holder by his usage, a post-up big who gets the ball late in the play): a big's usage counts this share toward the
  * ball holders (1 = as before). */
-const REV_BIG_USE_W = Number(envVar('REV_BIG_USE_W') ?? '1');
+const REV_BIG_USE_W = Number(envVar('REV_BIG_USE_W') ?? '0.7');
 const s = (p: PlayerSpan, k: Parameters<typeof skill>[1], d = 50) => skill(p, k) ?? (REV_SPOT_EST && k === 'spotUp' ? teamSpacingValue(p) : d);
 
 export function reviewRuleHits(five: PlayerSpan[]): Record<string, number> {

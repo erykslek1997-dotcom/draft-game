@@ -387,6 +387,7 @@ check(defenseScore(reportedElite) >= 85, 'complete all-time defensive shell reac
 // 2026-12-04 (DT_ERA +2 a decade before 2015: Kidd 1998-00, Moncrief 1981-83, Pippen, Hakeem 1991-93 read a few points higher): 87.19 -> 85.88. Re-measured.
 // 2026-12-09 (DT_RAPM_DOWN 1.5: a downward RAPM pull counts more — the user approved the re-pin): 85.88 -> 86.2. Re-measured.
 // 2026-12-09 (CERT_D: estimated windows' D-TAL shrink — the user approved the re-pin): 86.2 -> 86.9. Re-measured.
-check(Math.abs(eliteProjection.defense - 86.9) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
+// 2026-12-10 (CERT_D_TIER + DT_SOFT 85 x0.7: the elite's D-TAL bends at the top — the user approved the re-pin): 86.9 -> 87.1. Re-measured.
+check(Math.abs(eliteProjection.defense - 87.1) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
 
 console.log('Defensive huntability tests complete.');
