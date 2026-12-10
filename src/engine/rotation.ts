@@ -666,7 +666,9 @@ const AUTO_ASSIGN_ROTATION_CACHE_CAP = 20000;
 function cloneRotation(rotation: Rotation): Rotation {
   const slots = {} as Record<Position, SlotAssignment[]>;
   for (const slot of STARTER_SLOTS) slots[slot] = rotation.slots[slot].map((a) => ({ ...a }));
-  return { slots };
+  // 2026-12-10 (speed: the AI draft 13% slower with ROT_DEPTH): the chart read off these minutes travels with the copy, so the
+  // rotation score does not rebuild it on every team score.
+  return rotation.depthChart ? { slots, depthChart: rotation.depthChart } : { slots };
 }
 
 /**
