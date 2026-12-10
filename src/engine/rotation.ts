@@ -1474,7 +1474,7 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   }
   return { slots };
 }
-const PO_PROF = Number(envVar('PO_PROF') ?? '0');
+const PO_PROF = Number(envVar('PO_PROF') ?? '0.6');
 const ROT_ZERO_FIT = (envVar('ROT_ZERO_FIT') ?? '1') === '1';
 const ROT_PROF_N = Number(envVar('ROT_PROF_N') ?? '8');
 function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<string, number>): ResolvedSlotAssignment[] {
