@@ -1889,7 +1889,7 @@ export interface RotationScoreResult {
   components: RotationScoreComponents;
 }
 
-const ROT_DEPTH = (envVar('ROT_DEPTH') ?? '0') === '1';
+const ROT_DEPTH = (envVar('ROT_DEPTH') ?? '1') === '1';
 export function rotationScore(team: Team): RotationScoreResult {
   const starters = primaryStarters(team);
   const notes: string[] = [];
