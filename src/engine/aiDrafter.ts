@@ -1983,6 +1983,7 @@ const AI_NO_WEAK = 62;
 const AI_BENCH_ROLE_MINTAL = 60;
 const AI_BENCH_ROLE_D = 70;
 const AI_BENCH_WING_FGA = Number(envVar('AI_BENCH_WING_FGA') ?? '0');
+const AI_BENCH_ROLE_GAP = Number(envVar('AI_BENCH_ROLE_GAP') ?? '0');
 const AI_BENCH_RESERVE = 6;
 const AI_GLUE_SLACK = 5;
 const AI_NEED_FLOOR = 0;
@@ -3111,6 +3112,13 @@ function pickForAiSized(
           .filter((p) => role(p) && effectiveTalent(p) >= AI_BENCH_ROLE_MINTAL && (AI_PLAN.benchOCost === 0 || computeOffensiveTalent(p) >= AI_PLAN.benchMinO) && !taken.has(normalizePlayerName(p.playerName)) && p.fga <= room && effectiveTalent(p) < STRUCTURE_STAR_TAL
             && (!structureHoles || (canStillComplete([...roster, p], rosterSize, capLimit - spent - p.fga) && keepsRoles(roster, p))))
           .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
+        // 2026-12-10 (`AI_BENCH_ROLE_GAP`, measurement; the user: Phil Chenier 1973-75, TAL 71 at 20.5 shots, taken as the 3-and-D
+        // wing with Erving 81 and Hamilton 79 on the board): a role pick this many TAL under the best affordable reserve on the
+        // board is no bargain — the planner takes the pick instead (0 = the role always picks).
+        if (pick && AI_BENCH_ROLE_GAP > 0) {
+          const bestTal = available.filter((p) => p.fga <= room && effectiveTalent(p) < STRUCTURE_STAR_TAL && !taken.has(normalizePlayerName(p.playerName))).reduce((m, p) => Math.max(m, effectiveTalent(p)), 0);
+          if (bestTal - effectiveTalent(pick) > AI_BENCH_ROLE_GAP) continue;
+        }
         if (pick) { if (envVar('PICK_DBG')) console.log('PATH benchRole', pick.playerName); return pick; }
       }
     }
