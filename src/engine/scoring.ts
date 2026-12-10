@@ -170,6 +170,8 @@ export interface ScoreBreakdown {
   /** `overall` before rounding — breaks ties in the ranking and the playoff seeding, so two teams
    * shown at the same rounded number are still ordered by the model, not by list order. */
   overallExact: number;
+  /** The four score groups (Starpower, Offense, Defense, Chemistry) that add up to `overallExact`. */
+  groups?: Record<ScoreGroup, { points: number; weight: number; score: number }>;
   notes: string[];
 }
 
@@ -2358,6 +2360,41 @@ const dropW = (part: string, w: number, bucket: Record<string, number>) => {
 };
 const QUALITY_BUCKET = { talent: QUALITY_TALENT_WEIGHT, bench: QUALITY_BENCH_WEIGHT, rotation: QUALITY_ROTATION_WEIGHT };
 const FIT_BUCKET = { fit: FIT_COHERENCE_WEIGHT, offense: FIT_OFFENSE_WEIGHT, defense: FIT_DEFENSE_WEIGHT };
+/**
+ * 2026-12-10 (the user: "czy każda rzecz musi liczyć się oddzielnie, czy można je posegregować w grupy" — Starpower,
+ * Offense, Defense, Chemistry): Overall split into four groups that add up to it. Each group's `points` is its share of
+ * Overall (weight x score, plus its adjustments); `score` is that on a 0-100 scale (points / weight). Mapping:
+ *  - Starpower: talent; star, certainty (estimated old data), era.
+ *  - Offense: offense (spacing works through it); lift, creator, orgEff.
+ *  - Defense: defense; defStack, hunt.
+ *  - Chemistry: bench, fit, rotation (weight 0 since 2026-11-05); ballLoad, handler, arch, chem, helio, review, useShare,
+ *    orgDup and the bench terms (benchFloor, benchOff, benchRole, benchMin).
+ */
+export type ScoreGroup = 'starpower' | 'offense' | 'defense' | 'chemistry';
+const GROUP_OF: Record<string, ScoreGroup> = {
+  star: 'starpower', certainty: 'starpower', era: 'starpower',
+  lift: 'offense', creator: 'offense', orgEff: 'offense',
+  defStack: 'defense', hunt: 'defense',
+};
+export function scoreGroups(talent: number, bench: number, rotation: number, fit: number, offense: number, defense: number, adj: [string, number][]): Record<ScoreGroup, { points: number; weight: number; score: number }> {
+  const qs = QUALITY_FIT_SPLIT, fs = 1 - QUALITY_FIT_SPLIT;
+  const w = {
+    starpower: dropW('talent', QUALITY_TALENT_WEIGHT, QUALITY_BUCKET) * qs,
+    offense: dropW('offense', FIT_OFFENSE_WEIGHT, FIT_BUCKET) * fs,
+    defense: dropW('defense', FIT_DEFENSE_WEIGHT, FIT_BUCKET) * fs,
+    chemistry: dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) * qs + dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET) * qs + dropW('fit', FIT_COHERENCE_WEIGHT, FIT_BUCKET) * fs,
+  };
+  const pts = {
+    starpower: talent * w.starpower,
+    offense: offense * w.offense,
+    defense: defense * w.defense,
+    chemistry: bench * dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) * qs + rotation * dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET) * qs + fit * dropW('fit', FIT_COHERENCE_WEIGHT, FIT_BUCKET) * fs,
+  };
+  for (const [name, v] of adj) pts[GROUP_OF[name] ?? 'chemistry'] += v;
+  const out = {} as Record<ScoreGroup, { points: number; weight: number; score: number }>;
+  for (const g of ['starpower', 'offense', 'defense', 'chemistry'] as ScoreGroup[]) out[g] = { points: pts[g], weight: w[g], score: w[g] > 0 ? pts[g] / w[g] : 0 };
+  return out;
+}
 function teamQualityScore(talent: number, benchDepth: number, rotation: number): number {
   return talent * dropW('talent', QUALITY_TALENT_WEIGHT, QUALITY_BUCKET) + benchDepth * dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) + rotation * dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET);
 }
@@ -2674,40 +2711,44 @@ export function scoreTeam(team: Team): ScoreBreakdown {
   const fitPart = teamFitCompositeScore(fit.score, offense, defense);
   const additiveCore = qualityPart * QUALITY_FIT_SPLIT + fitPart * (1 - QUALITY_FIT_SPLIT);
   const core = OVR_MULT ? (1 - OVR_MULT) * additiveCore + OVR_MULT * (qualityPart * fitPart / OVR_MULT_REF) : additiveCore;
-  const overallExact =
-    core +
-    (SC_DROP === 'ballLoad' ? 0 : d('ballLoad', () => ballLoadAdjustment(team))) +
+  // The adjustments past the core, each computed once, summed in the same order as before (2026-12-10, the score groups).
+  const adj: [string, number][] = [
+    ['ballLoad', SC_DROP === 'ballLoad' ? 0 : d('ballLoad', () => ballLoadAdjustment(team))],
     // 2026-10-15: how much the players lift their teammates' shooting (teammateLift.ts).
-    d('lift', () => liftAdjustment(team)) +
-    creatorAdjustment(team) +
-    d('arch', () => archetypeAdjustment(team)) +
-    d('defStack', () => defensiveStackAdjustment(team)) +
-    d('star', () => starAdjustment(team) * (STAR_FIT ? Math.max(0, Math.min(2, 1 + (STAR_FIT * (fitPart - OVR_MULT_REF)) / 10)) : 1)) +
+    ['lift', d('lift', () => liftAdjustment(team))],
+    ['creator', creatorAdjustment(team)],
+    ['arch', d('arch', () => archetypeAdjustment(team))],
+    ['defStack', d('defStack', () => defensiveStackAdjustment(team))],
+    ['star', d('star', () => starAdjustment(team) * (STAR_FIT ? Math.max(0, Math.min(2, 1 + (STAR_FIT * (fitPart - OVR_MULT_REF)) / 10)) : 1))],
     // 2026-10-28, step 6.2: a second player holding the ball (ballHandling.ts).
-    (SC_DROP === 'handler' ? 0 : d('handler', () => ballHandlerAdjustment(team))) +
-    (SC_DROP === 'certainty' ? 0 : d('certainty', () => dataCertaintyAdjustment(team))) +
+    ['handler', SC_DROP === 'handler' ? 0 : d('handler', () => ballHandlerAdjustment(team))],
+    ['certainty', SC_DROP === 'certainty' ? 0 : d('certainty', () => dataCertaintyAdjustment(team))],
     // 2026-11-06: starters who really played (and won) together (chemistry.ts).
-    d('chem', () => chemistryAdjustment(team)) +
+    ['chem', d('chem', () => chemistryAdjustment(team))],
     // 2026-11-06: two players who live on the ball, the second one poor without it (heliocentric.ts).
-    d('helio', () => heliocentricAdjustment(team)) +
+    ['helio', d('helio', () => heliocentricAdjustment(team))],
     // 2026-11-11: the weakest reserve's card number (see BENCH_FLOOR).
-    d('benchFloor', () => benchFloorAdjustment(team)) +
+    ['benchFloor', d('benchFloor', () => benchFloorAdjustment(team))],
     // 2026-11-11: partial decade-drift correction (see ERA_PER_YEAR).
-    d('era', () => eraAdjustment(team)) +
+    ['era', d('era', () => eraAdjustment(team))],
     // 2026-11-18: the user's review rules (reviewRules.ts).
-    d('review', () => reviewAdjustment(primaryStarters(team).map((a) => a.player))) +
+    ['review', d('review', () => reviewAdjustment(primaryStarters(team).map((a) => a.player)))],
     // 2026-11-19: the second unit's offense (see BENCH_OFF).
-    d('benchOff', () => benchOffenseAdjustment(team)) +
-    d('benchRole', () => benchRoleAdjustment(team)) +
-    d('benchMin', () => benchMinutesAdjustment(team)) +
-    d('orgDup', () => orgDupAdjustment(team)) +
+    ['benchOff', d('benchOff', () => benchOffenseAdjustment(team))],
+    ['benchRole', d('benchRole', () => benchRoleAdjustment(team))],
+    ['benchMin', d('benchMin', () => benchMinutesAdjustment(team))],
+    ['orgDup', d('orgDup', () => orgDupAdjustment(team))],
     // 2026-12-09 (`RIM_HUNT`, measurement; the user: "żeby RIM_LIFT zmniejszał karę za polowanie"): elite bigs close up to
     // `RIM_HUNT` of the gap between the hunt resistance and 100.
-    d('hunt', () => HUNT_W * (fit0.components.huntResistance + RIM_HUNT * Math.min(1, rimLiftK(team)) * (100 - fit0.components.huntResistance) - HUNT_REF))
+    ['hunt', d('hunt', () => HUNT_W * (fit0.components.huntResistance + RIM_HUNT * Math.min(1, rimLiftK(team)) * (100 - fit0.components.huntResistance) - HUNT_REF))],
     // 2026-12-02 (`ORG_EFF`, measurement): the five's organiser shooting under his era's line.
-    - d('orgEff', () => organiserEfficiencyCost(team))
+    ['orgEff', -d('orgEff', () => organiserEfficiencyCost(team))],
     // 2026-12-02 (`USE_SHARE`, measurement): two high-usage stars share one ball.
-    - d('useShare', () => sharedBallCost(team));
+    ['useShare', -d('useShare', () => sharedBallCost(team))],
+  ];
+  let overallExact = core;
+  for (const [, v] of adj) overallExact += v;
+  const groups = scoreGroups(talent, benchDepth, rotation.score, fit.score, offense, defense, adj);
   const overall = Math.round(overallExact);
   const certainty = dataCertaintyAdjustment(team);
   const certaintyNotes =
@@ -2724,6 +2765,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     rotationScore: rotation.score,
     overall,
     overallExact,
+    groups,
     notes: [...fit.notes, ...rotation.notes, ...certaintyNotes],
   };
 }
