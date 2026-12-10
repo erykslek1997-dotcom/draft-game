@@ -1412,9 +1412,9 @@ const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 
 const DT_SOFT = Number(envVar('DT_SOFT') ?? '85');
 const DT_TOP = Number(envVar('DT_TOP') ?? '0');
 const DPOY_FLOOR = Number(envVar('DPOY_FLOOR') ?? '0');
-const ALLD_FLOOR = Number(envVar('ALLD_FLOOR') ?? '0');
+const ALLD_FLOOR = Number(envVar('ALLD_FLOOR') ?? '80');
 const ALLD_K = Number(envVar('ALLD_K') ?? '0.5');
-const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '0') === '1';
+const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '1') === '1';
 const CERT_D_TIER = (envVar('CERT_D_TIER') ?? '1') === '1';
 const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.7');
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
