@@ -1659,7 +1659,8 @@ function displayTalentUnheld(ctx: TierGateContext): number {
 // 2026-11-13: lifts at most `maxLift` (the user: Johnny Green 33 → 78 "gruba przesada"); 20, not 10,
 // keeps the pyramid (All-star best windows 64 at 10, 90 at 20 against 72 All-NBA; real 0.8572 → 0.8578,
 // game 0.8089 → 0.8081).
-const ALL_STAR_FLOOR = { selections: 2, tal: 78, maxLift: 20 };
+// 2026-12-10 (`AS_LIFT`, measurement; the user: Phil Chenier 1973-75 at 76 — engine 56 + the full lift, two All-Star picks in 1974-75).
+const ALL_STAR_FLOOR = { selections: 2, tal: 78, maxLift: Number(envVar('AS_LIFT') ?? '20') };
 
 /**
  * 2026-11-13 (the user's TAL Board review: Kevin Johnson O 81 / D 40 above Billups O 82 / D 80, Jaylen
