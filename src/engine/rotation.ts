@@ -1447,7 +1447,7 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   }
   return { slots };
 }
-const ROT_PROF_N = Number(envVar('ROT_PROF_N') ?? '0');
+const ROT_PROF_N = Number(envVar('ROT_PROF_N') ?? '8');
 const ROT_EXCESS_TOP = (envVar('ROT_EXCESS_TOP') ?? '0') === '1';
 function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<string, number>): ResolvedSlotAssignment[] {
   // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.
