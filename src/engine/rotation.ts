@@ -1447,6 +1447,7 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   }
   return { slots };
 }
+const ROT_PROF_N = Number(envVar('ROT_PROF_N') ?? '0');
 const ROT_EXCESS_TOP = (envVar('ROT_EXCESS_TOP') ?? '0') === '1';
 function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<string, number>): ResolvedSlotAssignment[] {
   // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.
@@ -1455,7 +1456,10 @@ function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<s
   if (live.length < 5) return out;
   // Depth chart: starters first, then main backups, then rotation players, each by TAL.
   const ranked = [...live].sort((a, b) => (roleTier ? (roleTier.get(a.id) ?? 9) - (roleTier.get(b.id) ?? 9) : 0) || effectiveTalent(b) - effectiveTalent(a));
-  const prof = RANK_PROFILE.slice(0, ranked.length);
+  // 2026-12-10 (`ROT_PROF_N`, measurement; the user: Kawhi 2015-17 under Paul George — with Kawhi the built rotation listed
+  // Portis as a ninth man, the profile spread over nine ranks and every starter lost 3-6 minutes): ranks past `ROT_PROF_N`
+  // start at zero and take only what the others' ceilings leave (0 = off).
+  const prof = RANK_PROFILE.slice(0, ranked.length).map((v, i) => (ROT_PROF_N && i >= ROT_PROF_N ? 0.001 : v));
   const k = 240 / prof.reduce((a, b) => a + b, 0);
   const target = new Map(ranked.map((p, i) => [p.id, (prof[i] ?? 0) * k]));
   // The game's own per-player ceilings (card tier, durability) hold: what a capped player can't take goes to the rest by share.
@@ -1475,6 +1479,7 @@ function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<s
     if (w <= 0) break;
     for (const p of open) target.set(p.id, target.get(p.id)! + (excess * target.get(p.id)!) / w);
   }
+  if (envVar('RANK_DBG')) console.log('RANK', ranked.map((p) => `${p.playerName.split(' ').at(-1)} t${target.get(p.id)!.toFixed(1)} c${cap.get(p.id)!.toFixed(0)}`).join(' | '));
   // 2026-12-03 (`ROT_SLOTCUT`, measurement; the user: Hakeem 97 at 24 minutes beside Gasol and Ostertag, all C-only): when
   // the players who only play one slot want more than its 48 minutes, the slot is cut from the lowest-ranked up instead
   // of proportionally; what they lose goes to the others by share.
