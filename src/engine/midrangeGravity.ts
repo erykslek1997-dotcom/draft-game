@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import type { PlayerSpan } from '../data/schema';
 import { runtimeZoneTotalsForSpan } from './runtimeSpanLookups';
 import { computeSpacing } from './spacing';
@@ -31,6 +32,7 @@ const MID_POINTS_FULL = 11;
 const MID_ACCURACY_START = 0.36;
 const MID_ACCURACY_FULL = 0.44;
 const MAX_MIDRANGE_SPACING = 80;
+const MID_GEO = (envVar('MID_GEO') ?? '0') === '1';
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -44,7 +46,9 @@ export function midrangeGravitySpacing(span: PlayerSpan): number {
   const midPoints = midPerGame * midPct * 2;
   const volume = clamp01((midPoints - MID_POINTS_START) / (MID_POINTS_FULL - MID_POINTS_START));
   const accuracy = clamp01((midPct - MID_ACCURACY_START) / (MID_ACCURACY_FULL - MID_ACCURACY_START));
-  return MAX_MIDRANGE_SPACING * volume * accuracy;
+  // 2026-12-10 (`MID_GEO`, measurement; the user: Duncan 2001-03 at spacing 12 — 8.7 mid-range shots a game at 40.6%, both halfway,
+  // and their product 0.25): the geometric mean of volume and accuracy instead of the product (0 = the product, as before).
+  return MAX_MIDRANGE_SPACING * (MID_GEO ? Math.sqrt(volume * accuracy) : volume * accuracy);
 }
 
 function preZoneMidrangeSpacing(span: PlayerSpan): number {
