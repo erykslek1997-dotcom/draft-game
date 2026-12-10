@@ -1411,8 +1411,8 @@ const CERT_D74 = Number(envVar('CERT_D74') ?? '0.15');
 const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 0.884 -> 0.886, prior 0.692 -> 0.698, fives/pairs held
 const DT_SOFT = Number(envVar('DT_SOFT') ?? '85');
 const DT_TOP = Number(envVar('DT_TOP') ?? '0');
-const DPOY_FLOOR = Number(envVar('DPOY_FLOOR') ?? '0');
-const DPOY_K = Number(envVar('DPOY_K') ?? '1');
+const DPOY_FLOOR = Number(envVar('DPOY_FLOOR') ?? '88');
+const DPOY_K = Number(envVar('DPOY_K') ?? '0.5');
 const ALLD_FLOOR = Number(envVar('ALLD_FLOOR') ?? '80');
 const ALLD_K = Number(envVar('ALLD_K') ?? '0.5');
 const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '1') === '1';
