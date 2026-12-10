@@ -181,3 +181,17 @@ export function individualDefenseRateWithNeighbours(span: PlayerSpan): number {
   }
   return Math.min(1, total / years.length);
 }
+
+/** 2026-12-10 (`ALLD_FLOOR`): a span's All-Defensive selections (first or second team) across its seasons. */
+export function allDefenseSelections(span: PlayerSpan): number {
+  const tiers = tierByNameYear.get(normalizePlayerName(span.playerName));
+  if (!tiers) return 0;
+  return spanEndYears(span.spanLabel).filter((y) => tiers.has(y)).length;
+}
+
+/** 2026-12-10 (`DPOY_FLOOR`): a span's Defensive Player of the Year awards across its seasons. */
+export function dpoyAwards(span: PlayerSpan): number {
+  const years = dpoyYearsByName.get(normalizePlayerName(span.playerName));
+  if (!years) return 0;
+  return spanEndYears(span.spanLabel).filter((y) => years.has(y)).length;
+}

@@ -16,7 +16,7 @@ import { draftPool } from '../data/draftPool';
 import { computeDefensiveImpact } from './defense';
 import { darkoDefenseBonus, darkoDefenseShortfall, realDefenseExcessDetail } from './darkoCorrection';
 import { functionalPosition } from './functionalPosition';
-import { hasDefenseAwardCoverage, individualDefenseRate, individualDefenseRateWithNeighbours } from './defensiveAccolades';
+import { allDefenseSelections, dpoyAwards, hasDefenseAwardCoverage, individualDefenseRate, individualDefenseRateWithNeighbours } from './defensiveAccolades';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
 import { teamDefenseContextForSpan } from './teamDefenseLookup';
 import { bpm2CoverageForSpan, ddpmCoverageForSpan, matchupCoverageForSpan, raptorCoverageForSpan } from './blendedDefenseLookup';
@@ -1411,7 +1411,10 @@ const CERT_D74 = Number(envVar('CERT_D74') ?? '0.15');
 const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 0.884 -> 0.886, prior 0.692 -> 0.698, fives/pairs held
 const DT_SOFT = Number(envVar('DT_SOFT') ?? '85');
 const DT_TOP = Number(envVar('DT_TOP') ?? '0');
-const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '0') === '1';
+const DPOY_FLOOR = Number(envVar('DPOY_FLOOR') ?? '0');
+const ALLD_FLOOR = Number(envVar('ALLD_FLOOR') ?? '80');
+const ALLD_K = Number(envVar('ALLD_K') ?? '0.5');
+const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '1') === '1';
 const CERT_D_TIER = (envVar('CERT_D_TIER') ?? '1') === '1';
 const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.7');
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
@@ -1458,7 +1461,16 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // (own 97) — and past `DT_TOP` the end result bends toward 100 (the stretch above it halves every `100 - DT_TOP` points).
   const top = DT_TOP && result3 > DT_TOP ? DT_TOP + (100 - DT_TOP) * (1 - Math.exp(-(result3 - DT_TOP) / (100 - DT_TOP))) : result3;
   const result = Math.round(Math.min(100, DT_SOFT > 0 && top > DT_SOFT ? DT_SOFT + (top - DT_SOFT) * DT_SOFT_K : top));
-  if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
-  return result;
+  // 2026-12-10 (`ALLD_FLOOR`, measurement; the user: LeBron 2012-14 at 74 over two All-Defensive teams, his peak 87 to Jordan's 94+):
+  // a span with two All-Defensive selections or more reads at least `ALLD_FLOOR` (0 = off) — the box score can miss a defender
+  // the voters saw.
+  // `ALLD_K` of the way up to it (1 = the floor itself): the voters' word is a lift, not a verdict (Kobe 2010-12, 53, would read 80).
+  const floored = ALLD_FLOOR > 0 && allDefenseSelections(span) >= 2 && result < ALLD_FLOOR ? Math.round(result + ALLD_K * (ALLD_FLOOR - result)) : result;
+  // 2026-12-10 (`DPOY_FLOOR`, measurement; the user: "podziałaj coś z tą obroną" — Rodman 1989-91, DPOY 1990 and 1991, at 82 under
+  // LeBron's 87 and Payton's 92; his defense left no steals or blocks behind): a span with a Defensive Player of the Year award
+  // reads at least `DPOY_FLOOR` (0 = off) — the strongest signal of an individual defender there is.
+  const dpoy = DPOY_FLOOR > 0 && dpoyAwards(span) >= 1 ? Math.max(floored, DPOY_FLOOR) : floored;
+  if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, dpoy);
+  return dpoy;
 }
 
