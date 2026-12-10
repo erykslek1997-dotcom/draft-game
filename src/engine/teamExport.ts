@@ -8,7 +8,7 @@ import { playableMinutesCap } from './rotationRoleMinutes';
 import { displayTierForSpan } from './grades';
 import { MAX_MINUTES_PER_PLAYER } from './rotation';
 import { fitScore, FIT_WEIGHTS } from './fit';
-import { allAssignments } from './rotation';
+import { allAssignments, rankMinutes } from './rotation';
 import { computeDefensiveTalent, computeOffensiveTalent } from './talent';
 import { computeSpacing } from './spacing';
 import { displayTalentForSpan, formatTal } from './grades';
@@ -67,6 +67,13 @@ export function exportLeagueText(
     const rotParts = Object.entries(rot.components).filter(([, v]) => v !== 0).map(([k, v]) => `${k} ${r(v)}`);
     lines.push(`Rotation: ${rotParts.join(' · ') || '—'}`);
     if (rot.notes.length) lines.push(`Rotation notes: ${rot.notes.join(' | ')}`);
+    // 2026-12-10 (the user: the export showed minutes while the game shows the depth chart — Baron Davis read "7m at PG"
+    // where the chart started him): each slot's starter / backup / emergency, as the results screen shows it.
+    const chart = team.rotation ? (team.rotation.depthChart ?? rankMinutes(team.roster, team.rotation).depthChart) : undefined;
+    if (chart) {
+      const nm = (id?: string) => team.roster.find((p) => p.id === id)?.playerName ?? '—';
+      lines.push(`Depth chart: ${STARTER_SLOTS.map((s) => `${s} ${nm(chart[s]?.starter)} / ${nm(chart[s]?.backup)} / ${nm(chart[s]?.rotation)}`).join(' · ')}`);
+    }
     lines.push('Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min');
     const bySlot = allAssignments(team);
     for (const slot of STARTER_SLOTS) {
