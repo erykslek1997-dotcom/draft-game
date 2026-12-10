@@ -366,8 +366,8 @@ export function emergencyDepthPoints(team: Team): number {
     const e = chart[slot] as { starter?: string; rotation?: string; emergency?: string } | undefined;
     const id = e?.rotation ?? e?.emergency;
     const p = team.roster.find((x) => x.id === id);
-    const q = p ? effectiveTalent(p) * positionFitMultiplier(p, slot) * (starterIds.has(p.id) && p.id !== e?.starter ? 0.5 : 1) : 0;
-    const v = Math.max(-1, Math.min(1, (q - 60) / 15));
+    const q = p ? effectiveTalent(p) * positionFitMultiplier(p, slot) * (starterIds.has(p.id) && p.id !== e?.starter ? 0.75 : 1) : 0;
+    const v = Math.max(-1, Math.min(1, (q - 55) / 15));
     sum += v < 0 ? v : v / 2;
   }
   return Math.round(EM_BENCH * (sum / STARTER_SLOTS.length) * 10) / 10;
