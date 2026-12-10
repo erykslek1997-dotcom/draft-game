@@ -352,7 +352,30 @@ export function benchRoleAdjustment(team: Team): number {
   return -BENCH_ROLE_W * (noShooter + noCreator + Math.max(0, bigs - 1));
 }
 
+/** 2026-12-10 (`EM_BENCH`, the user: the emergency role should count, small but visible — in the bench score): each slot's
+ * emergency (the depth chart's third role) by TAL x position fit, 75+ a real third option, under 45 or none a hole; one
+ * who starts at another slot counts half (in foul trouble he opens a hole there). A hole costs twice what a luxury earns:
+ * the bench score moves -EM_BENCH..+EM_BENCH/2. */
+const EM_BENCH = Number(envVar('EM_BENCH') ?? '0');
+export function emergencyDepthPoints(team: Team): number {
+  if (EM_BENCH <= 0) return 0;
+  const chart = team.rotation.depthChart ?? depthChartFromRotation(team.roster, team.rotation);
+  const starterIds = new Set(STARTER_SLOTS.map((s) => chart[s]?.starter));
+  let sum = 0;
+  for (const slot of STARTER_SLOTS) {
+    const e = chart[slot] as { starter?: string; rotation?: string; emergency?: string } | undefined;
+    const id = e?.rotation ?? e?.emergency;
+    const p = team.roster.find((x) => x.id === id);
+    const q = p ? effectiveTalent(p) * positionFitMultiplier(p, slot) * (starterIds.has(p.id) && p.id !== e?.starter ? 0.5 : 1) : 0;
+    const v = Math.max(-1, Math.min(1, (q - 60) / 15));
+    sum += v < 0 ? v : v / 2;
+  }
+  return Math.round(EM_BENCH * (sum / STARTER_SLOTS.length) * 10) / 10;
+}
 export function benchDepthScore(team: Team): number {
+  return Math.max(0, Math.min(100, benchDepthScoreBase(team) + emergencyDepthPoints(team)));
+}
+function benchDepthScoreBase(team: Team): number {
   const activeBench = benchWithMinutes(team).filter(({ minutes }) => minutes > 0);
   if (activeBench.length === 0) return 0;
 
@@ -1854,7 +1877,6 @@ export interface RotationScoreComponents {
   bonusCap: number;
   tierMinutesOverage: number;
   weakStarterTransform: number;
-  emergencyDepth?: number;
 }
 
 export interface RotationScoreResult {
@@ -1863,7 +1885,6 @@ export interface RotationScoreResult {
   components: RotationScoreComponents;
 }
 
-const EM_ROT = Number(envVar('EM_ROT') ?? '0');
 export function rotationScore(team: Team): RotationScoreResult {
   const starters = primaryStarters(team);
   const notes: string[] = [];
@@ -2162,24 +2183,6 @@ export function rotationScore(team: Team): RotationScoreResult {
     notes.push('Weak starter (TAL<55) present — whole team rotation value halved.');
   }
 
-  // 2026-12-10 (`EM_ROT`, the user: "W ocenie rotacji powinno brać pod uwagę [awaryjnego] — w całości nie będzie to duża
-  // różnica, a będzie widoczna"): each slot's emergency (depth chart third role) by TAL x position fit — 75+ a real third
-  // option, under 45 or none a hole. A hole costs twice what a luxury earns: the rotation score moves -EM_ROT..+EM_ROT/2.
-  if (EM_ROT > 0) {
-    const chart = team.rotation.depthChart ?? depthChartFromRotation(team.roster, team.rotation);
-    let sum = 0;
-    for (const slot of STARTER_SLOTS) {
-      const e = chart[slot] as { rotation?: string; emergency?: string } | undefined;
-      const p = team.roster.find((x) => x.id === (e?.rotation ?? e?.emergency));
-      const q = p ? effectiveTalent(p) * positionFitMultiplier(p, slot) : 0;
-      const s = Math.max(-1, Math.min(1, (q - 60) / 15));
-      sum += s < 0 ? s : s / 2;
-    }
-    const em = Math.round(EM_ROT * (sum / STARTER_SLOTS.length) * 10) / 10;
-    score += em;
-    components.emergencyDepth = em;
-    if (em <= -1) notes.push('Thin emergency options: a foul-trouble slot has no real third player.');
-  }
   return { score: Math.max(0, Math.min(100, Math.round(score))), notes, components };
 }
 

@@ -2,7 +2,7 @@ import type { PlayerSpan } from '../data/schema';
 import type { Rotation } from './types';
 import { STARTER_SLOTS, positionFitMultiplier } from './positions';
 import { scoreTeam } from './scoring';
-import { DC_MAX_SLOTS, DC_ROLES, rankMinutesStrict, DC_AUTO, autoAssignRotation, rankMinutes, rotationFromDepthChart, type DepthChart, type DepthChartEntry } from './rotation';
+import { DC_MAX_SLOTS, DC_MAX_ALL, DC_ROLES, rankMinutesStrict, DC_AUTO, autoAssignRotation, rankMinutes, rotationFromDepthChart, type DepthChart, type DepthChartEntry } from './rotation';
 import { envVar } from './env';
 
 /** 2026-12-09 (`DC_OPT` passes, the user's option c): the automat's depth chart is the best one, not the projection of the
@@ -47,7 +47,7 @@ export function chartScore(roster: PlayerSpan[], chart: DepthChart): number {
 /** `distinct` false (the player's own chart): only the hard rules — five different starters, each player at two
  * positions at most; the ten-different-players rule binds the automat's search only. */
 export function chartLegal(roster: PlayerSpan[], chart: DepthChart, distinct = DC_DISTINCT): boolean {
-  const n = new Map<string, number>();
+  const n = new Map<string, number>(), all = new Map<string, number>();
   for (const s of STARTER_SLOTS) {
     const e = chart[s]; if (!e?.starter) return false;
     const ids = [e.starter, e.backup, DC_ROLES >= 3 ? e.rotation : undefined, e.emergency].filter((x): x is string => !!x);
@@ -56,7 +56,9 @@ export function chartLegal(roster: PlayerSpan[], chart: DepthChart, distinct = D
     // (foul trouble only) does not count toward the two-position limit.
     const counted = distinct ? new Set(ids) : new Set([e.starter, e.backup].filter((x): x is string => !!x));
     for (const id of counted) n.set(id, (n.get(id) ?? 0) + 1);
+    for (const id of ids) all.set(id, (all.get(id) ?? 0) + 1);
   }
+  if ([...all.values()].some((v) => v > DC_MAX_ALL)) return false;
   const st = STARTER_SLOTS.map((sl) => chart[sl].starter);
   if (new Set(st).size !== st.length) return false;
   if (distinct) {
