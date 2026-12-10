@@ -2,7 +2,7 @@ import type { PlayerSpan } from '../data/schema';
 import type { Rotation } from './types';
 import { STARTER_SLOTS, positionFitMultiplier } from './positions';
 import { scoreTeam } from './scoring';
-import { DC_MAX_SLOTS, DC_ROLES, rankMinutesStrict, rotationFromDepthChart, type DepthChart, type DepthChartEntry } from './rotation';
+import { DC_MAX_SLOTS, DC_ROLES, rankMinutesStrict, rankMinutesBuilt, DC_AUTO, rotationFromDepthChart, type DepthChart, type DepthChartEntry } from './rotation';
 import { envVar } from './env';
 
 /** 2026-12-09 (`DC_OPT` passes, the user's option c): the automat's depth chart is the best one, not the projection of the
@@ -15,6 +15,8 @@ const DC_DISTINCT = (envVar('DC_DISTINCT') ?? '1') === '1';
 const ROLES: (keyof DepthChartEntry)[] = ['starter', 'backup', 'rotation'];
 
 export function chartRotation(roster: PlayerSpan[], chart: DepthChart): Rotation {
+  // `DC_AUTO`: the player's chart says who plays where; the automat's own minute model sets how long.
+  if (DC_AUTO) return rankMinutesBuilt(roster, rotationFromDepthChart(roster, chart));
   return rankMinutesStrict(roster, rotationFromDepthChart(roster, chart));
 }
 export function chartScore(roster: PlayerSpan[], chart: DepthChart): number {
