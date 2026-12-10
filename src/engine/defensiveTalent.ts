@@ -1412,6 +1412,7 @@ const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 
 const DT_SOFT = Number(envVar('DT_SOFT') ?? '85');
 const DT_TOP = Number(envVar('DT_TOP') ?? '0');
 const DPOY_FLOOR = Number(envVar('DPOY_FLOOR') ?? '0');
+const DPOY_K = Number(envVar('DPOY_K') ?? '1');
 const ALLD_FLOOR = Number(envVar('ALLD_FLOOR') ?? '80');
 const ALLD_K = Number(envVar('ALLD_K') ?? '0.5');
 const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '1') === '1';
@@ -1469,7 +1470,8 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // 2026-12-10 (`DPOY_FLOOR`, measurement; the user: "podziałaj coś z tą obroną" — Rodman 1989-91, DPOY 1990 and 1991, at 82 under
   // LeBron's 87 and Payton's 92; his defense left no steals or blocks behind): a span with a Defensive Player of the Year award
   // reads at least `DPOY_FLOOR` (0 = off) — the strongest signal of an individual defender there is.
-  const dpoy = DPOY_FLOOR > 0 && dpoyAwards(span) >= 1 ? Math.max(floored, DPOY_FLOOR) : floored;
+  // `DPOY_K` of the way up (1 = the floor itself, as first measured).
+  const dpoy = DPOY_FLOOR > 0 && dpoyAwards(span) >= 1 && floored < DPOY_FLOOR ? Math.round(floored + DPOY_K * (DPOY_FLOOR - floored)) : floored;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, dpoy);
   return dpoy;
 }
