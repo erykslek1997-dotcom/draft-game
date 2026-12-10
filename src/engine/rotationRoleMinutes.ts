@@ -51,7 +51,18 @@ export function cardTierMinutesCap(span: PlayerSpan): number {
   if (tier === 'Legend') return CARD_TIER_MINUTES.legend;
   return tier === 'MVP' || tier === 'All-NBA' ? CARD_TIER_MINUTES.high : CARD_TIER_MINUTES.rest;
 }
+// 2026-12-10 (speed; the AI draft profile: ~7.5% of it here, the card tier recomputed on every call): a span's profile depends on
+// the span alone, so it is kept by id.
+const minuteProfileCache = new Map<string, TierMinuteProfile>();
 export function minuteProfileForSpan(span: PlayerSpan): TierMinuteProfile {
+  const hit = minuteProfileCache.get(span.id);
+  if (hit) return hit;
+  const result = minuteProfileForSpanUncached(span);
+  if (minuteProfileCache.size > 50000) minuteProfileCache.clear();
+  minuteProfileCache.set(span.id, result);
+  return result;
+}
+function minuteProfileForSpanUncached(span: PlayerSpan): TierMinuteProfile {
   const profile = minuteProfileUncapped(span);
   const cap = cardTierMinutesCap(span);
   if (profile.ceiling <= cap) return profile;
