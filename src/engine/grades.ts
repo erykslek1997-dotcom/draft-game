@@ -1,3 +1,4 @@
+import { positionAdjustedTsBaseline } from './era';
 import { envVar } from './env';
 import type { Position, PlayerSpan } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
@@ -1648,7 +1649,7 @@ function displayTalentUnheld(ctx: TierGateContext): number {
   }
   if (!ctx.playerName) return legacy;
   const held = Math.min(UNCALIBRATED_DISPLAY_MAX, legacy);
-  return ALL_STAR_FLOOR.selections > 0 && ctx.spanLabel && allStarSelectionsIn(ctx.playerName, spanEndYears(ctx.spanLabel)) >= ALL_STAR_FLOOR.selections ? Math.max(held, Math.min(ALL_STAR_FLOOR.tal, held + ALL_STAR_FLOOR.maxLift)) : held;
+  return ALL_STAR_FLOOR.selections > 0 && ctx.spanLabel && allStarSelectionsIn(ctx.playerName, spanEndYears(ctx.spanLabel)) >= ALL_STAR_FLOOR.selections ? Math.max(held, Math.min(ALL_STAR_FLOOR.tal, held + ALL_STAR_FLOOR.maxLift * allStarLiftShare(ctx))) : held;
 }
 /** 2026-11-12 (the user: "Lepszy sygnał tego, kto jest All-Starem, to sam mecz gwiazd … spróbuj tych
  * one time i 2x", then "rób próg 2"): a window outside the table with at least `selections` All-Star
@@ -1659,7 +1660,19 @@ function displayTalentUnheld(ctx: TierGateContext): number {
 // 2026-11-13: lifts at most `maxLift` (the user: Johnny Green 33 → 78 "gruba przesada"); 20, not 10,
 // keeps the pyramid (All-star best windows 64 at 10, 90 at 20 against 72 All-NBA; real 0.8572 → 0.8578,
 // game 0.8089 → 0.8081).
-const ALL_STAR_FLOOR = { selections: 2, tal: 78, maxLift: 20 };
+// 2026-12-10 (`AS_LIFT`, measurement; the user: Phil Chenier 1973-75 at 76 — engine 56 + the full lift, two All-Star picks in 1974-75).
+/** 2026-12-10 (`AS_TS`, measurement; the user: Chenier 1973-75 at 76 on TS 48.6%): the All-Star lift shrinks with a
+ * window's true shooting under its position / era baseline — the full lift at the baseline, none at `AS_TS` below it
+ * (0 = off). An All-Star who scored inefficiently was picked for volume, not value. */
+const AS_TS = Number(envVar('AS_TS') ?? '0.04');
+function allStarLiftShare(ctx: TierGateContext): number {
+  if (!AS_TS || !ctx.playerName || !ctx.spanLabel) return 1;
+  const span = draftPool.find((p) => p.playerName === ctx.playerName && p.spanLabel === ctx.spanLabel);
+  if (!span || span.box.tsPct <= 0) return 1;
+  const rel = span.box.tsPct - positionAdjustedTsBaseline(span.primaryPosition, span.fga, span.spanLabel);
+  return Math.max(0, Math.min(1, 1 + rel / AS_TS));
+}
+const ALL_STAR_FLOOR = { selections: 2, tal: 78, maxLift: Number(envVar('AS_LIFT') ?? '20') };
 
 /**
  * 2026-11-13 (the user's TAL Board review: Kevin Johnson O 81 / D 40 above Billups O 82 / D 80, Jaylen
