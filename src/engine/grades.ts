@@ -1458,15 +1458,8 @@ const PO_TAL_REF = -0.32;
 function playoffTalShift(playerName: string, spanLabel: string): number {
   const po = playoffBpm2ForSpan({ playerName, spanLabel } as PlayerSpan);
   if (!po) return 0;
-  // 2026-12-10 (`PO_LEVEL`, measurement; the user: Garnett 2002-04 -2 for a playoff BPM of 6.3 — still All-NBA — under his MVP
-  // regular season of ~9.6): a drop in the playoffs counts only `1 - PO_LEVEL` as a drop; the rest reads the playoff level
-  // itself against `PO_LEVEL_REF` (only below it is it a cost). Rises are left as they are (0 = as before).
-  const delta = po.bpmDeltaVsRs - PO_TAL_REF;
-  const read = PO_LEVEL && delta < 0 ? (1 - PO_LEVEL) * delta + PO_LEVEL * Math.min(0, po.bpm - PO_LEVEL_REF) : delta;
-  return Math.max(-PO_TAL_MAX, Math.min(PO_TAL_MAX, PO_TAL * po.reliability * read * 1.69));
+  return Math.max(-PO_TAL_MAX, Math.min(PO_TAL_MAX, PO_TAL * po.reliability * (po.bpmDeltaVsRs - PO_TAL_REF) * 1.69));
 }
-const PO_LEVEL = Number(envVar('PO_LEVEL') ?? '0');
-const PO_LEVEL_REF = Number(envVar('PO_LEVEL_REF') ?? '5');
 
 const WIN_GAP_MIX = 0.5;
 // Only windows already in the star band, and only players whose peak the cap really pulled down.
