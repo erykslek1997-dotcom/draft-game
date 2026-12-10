@@ -1363,6 +1363,7 @@ export const DC = (envVar('DC') ?? '1') === '1';
 export const DC_MAX_SLOTS = 2;
 const DC_MIN = Number(envVar('DC_MIN') ?? '0');
 const DC_FLEX = Number(envVar('DC_FLEX') ?? '2');
+export const DC_MAX_ALL = Number(envVar('DC_MAX_ALL') ?? '3');
 export const DC_AUTO = (envVar('DC_AUTO') ?? '1') === '1';
 const DC_POST = (envVar('DC_POST') ?? '0') === '1';
 const DC_TIER = (envVar('DC_TIER') ?? '1') === '1';
@@ -1401,7 +1402,8 @@ export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation)
     const taken = new Set([chart[slot].starter, chart[slot].backup, chart[slot].rotation]);
     // 2026-12-09 (the user: every team should fill all three roles): the emergency role does not count toward the
     // two-slot limit, and a slot with no one who fits takes the closest fit on the roster.
-    const free = roster.filter((p) => !taken.has(p.id));
+    // 2026-12-10 (the user: "jeden gracz maksymalnie na 3 pozycjach"): emergency included, three positions at most.
+    const free = roster.filter((p) => !taken.has(p.id) && (count.get(p.id) ?? 0) < DC_MAX_ALL);
     const em = (free.filter((p) => positionFitMultiplier(p, slot) > 0).sort((a, b) => tal(b.id) - tal(a.id))[0]
       ?? free.sort((a, b) => positionFitMultiplier(b, slot) - positionFitMultiplier(a, slot) || tal(b.id) - tal(a.id))[0])?.id;
     chart[slot].emergency = em; inc(em);

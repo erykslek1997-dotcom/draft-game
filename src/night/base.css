@@ -522,13 +522,13 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .fit-name { display: block; width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* 2026-11-28 (the user: "A bardzo fajne że pokazuje dlaczego taki wynik", then "bardziej estetycznie"): Offense/Defense
    as a bar in four quiet groups; the penalty is the faded, struck-through stretch after the final score. */
-.profile .seg { position: relative; display: flex; height: 6px; background: var(--rule); }
-.profile .seg i { position: static; display: block; height: 100%; }
-.profile .seg i + i { margin-left: 2px; }
+.profile .seg, .scg .seg { position: relative; display: flex; height: 6px; background: var(--rule); }
+.profile .seg i, .scg .seg i { position: static; display: block; height: 100%; }
+.profile .seg i + i, .scg .seg i + i { margin-left: 2px; }
 .g-talent { background: var(--ink2); }
 .g-structure { background: #7F93A8; }
 .g-bonus { background: #C9A25A; }
-.profile .seg i.g-penalty { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 55%, transparent) 0 2px, transparent 2px 5px); }
+.profile .seg i.g-penalty, .scg .seg i.g-penalty { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 55%, transparent) 0 2px, transparent 2px 5px); }
 .profile tr.parts td { padding: 0 0 10px; border-bottom: 1px solid var(--rule); }
 .profile tr.has-parts td { border-bottom: 0; }
 .seg-leg { font-size: 12px; color: var(--ink3); }
@@ -550,3 +550,38 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt ::-webkit-scrollbar-thumb { background: var(--rule3); border-radius: 4px; }
 .nt ::-webkit-scrollbar-thumb:hover { background: var(--ink3); }
 .nt ::-webkit-scrollbar-button { display: none; }
+
+/* 2026-12-10 (the user: the score groups "ładnie, estetycznie, profesjonalnie", then no weights and the parts on one kind of
+   bar behind a fold): one card a group — name, score and grade on one line, a full-width meter; "What's in it" opens the parts. */
+.sgroups { display: grid; gap: 10px; margin-top: 4px; }
+.scg { position: relative; padding: 14px 16px 10px 18px; background: var(--surf); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.scg::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--rule3); }
+.scg.good::before { background: var(--green); }
+.scg.weak::before { background: var(--red); }
+.scg-head { display: flex; align-items: center; gap: 10px; }
+.scg-name { font: 800 20px/1 var(--cond); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
+.scg-tag { font: 700 10px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 6px; border-radius: 3px; color: var(--bg); background: var(--ink3); }
+.scg.good .scg-tag { background: var(--green); }
+.scg.weak .scg-tag { background: var(--red); }
+.scg-score { margin-left: auto; font: 600 28px/1 var(--num); letter-spacing: -0.03em; color: var(--ink); }
+.scg.good .scg-score { color: var(--green); }
+.scg.weak .scg-score { color: var(--red); }
+.scg-grade { min-width: 26px; text-align: center; font: 700 13px/1 var(--num); padding: 4px 5px; border: 1px solid var(--rule3); border-radius: 3px; color: var(--ink2); }
+.scg .bar { position: relative; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.scg .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink2); }
+.scg-meter { margin: 12px 0 6px; }
+.scg.good .scg-meter .bar i { background: var(--green); }
+.scg.weak .scg-meter .bar i { background: var(--red); }
+.scg-more { display: inline-flex; gap: 6px; align-items: center; margin: 2px 0 0; padding: 4px 0; background: none; border: 0; font: 600 12px var(--sans); letter-spacing: 0.02em; color: var(--ink3); cursor: pointer; }
+.scg-more:hover, .scg.open .scg-more { color: var(--ink); }
+.scg-body { display: grid; gap: 14px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.scg-row { display: grid; gap: 7px; }
+.scg-row-h { display: flex; align-items: baseline; gap: 10px; }
+.scg-row-h .k { font: 700 13px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink2); }
+.scg-row-h .n { margin-left: auto; font: 500 15px var(--num); color: var(--ink); }
+.scg-row-h .g { min-width: 26px; text-align: right; font: 500 11px var(--num); color: var(--ink3); }
+.scg-row .bar { height: 4px; }
+.scg-row.info .k, .scg-row.info .n { color: var(--ink4); }
+.scg-row.info .g { font: italic 500 11px var(--sans); }
+.scg-row.info .bar i { background: var(--ink4); }
+@media (min-width: 900px) { .sgroups { grid-template-columns: 1fr 1fr; align-items: start; } }

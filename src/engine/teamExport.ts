@@ -34,6 +34,8 @@ export function exportLeagueText(
     const odds = opts.titleOdds?.get(team.id);
     const oddsText = odds === undefined ? '' : ` · title ${odds > 0 && odds < 0.01 ? '<1' : Math.round(odds * 100)}%`;
     lines.push(`#${rank} ${team.name}${team.isHuman ? ' (YOU)' : ''} — overall ${b.overall} (${b.overallExact.toFixed(2)})${oddsText}`);
+    // 2026-12-10: the four score groups that add up to Overall (their share, then the 0-100 score).
+    if (b.groups) lines.push(`Groups: ${(['starpower', 'offense', 'defense', 'chemistry'] as const).map((k) => `${k[0].toUpperCase()}${k.slice(1)} ${r(b.groups![k].score)} (${Math.round(b.groups![k].weight * 100)}%)`).join(' · ')}`);
     lines.push(
       `Talent ${r(talentOnDefenseScale(b.talentScore))} · Bench ${r(b.benchDepthScore)} · Offense ${r(b.offenseScore)} · Defense ${r(b.defenseScore)} · Spacing ${r(b.spacingScore)} · Fit ${r(b.fitScore)} · Rotation ${r(b.rotationScore)}`,
     );

@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } fro
 import { maskName } from './bombMask';
 import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS, isRealPositionFit, positionFitMultiplier } from '../engine/positions';
-import { autoAssignRotation, depthChartFromRotation, DC_MAX_SLOTS, type DepthChart, type DepthChartEntry } from '../engine/rotation';
+import { autoAssignRotation, depthChartFromRotation, DC_MAX_SLOTS, DC_MAX_ALL, type DepthChart, type DepthChartEntry } from '../engine/rotation';
 import { chartLegal, chartRotation, chartScore } from '../engine/depthChart';
 import type { Rotation } from '../engine/types';
 import { effectiveTalent } from '../engine/grades';
@@ -183,8 +183,10 @@ function DepthChartBuilderComponent({
   // The emergency role (foul trouble only) does not count toward the limit.
   const coreSlotsOf = (id: string) => STARTER_SLOTS.filter((s) => chart[s].starter === id || chart[s].backup === id);
   const overSlots = roster.filter((p) => coreSlotsOf(p.id).length > DC_MAX_SLOTS);
+  // Emergency included, a player is listed at `DC_MAX_ALL` positions at most (the user, 2026-12-10).
+  const overAll = roster.filter((p) => STARTER_SLOTS.filter((s) => chart[s].starter === p.id || chart[s].backup === p.id || chart[s].rotation === p.id).length > DC_MAX_ALL);
   const dupStarters = new Set(starters.filter(Boolean)).size !== starters.filter(Boolean).length;
-  const legal = rosterComplete && missingStarter.length === 0 && overSlots.length === 0 && !dupStarters && chartLegal(roster, chart, false);
+  const legal = rosterComplete && missingStarter.length === 0 && overSlots.length === 0 && overAll.length === 0 && !dupStarters && chartLegal(roster, chart, false);
   const rotation = useMemo(() => (legal ? chartRotation(roster, chart) : null), [legal, roster, chart]);
   const bombShort =
     minMinutes && rotation && roster.some((p) => p.id === minMinutes.playerId) && !STARTER_SLOTS.some((s) => chart[s].starter === minMinutes.playerId || chart[s].backup === minMinutes.playerId)
@@ -209,6 +211,8 @@ function DepthChartBuilderComponent({
           ? 'A player can start at one position only.'
           : overSlots.length > 0
             ? `A player starts or backs up at ${DC_MAX_SLOTS} positions at most: ${overSlots.map((p) => maskName(p.playerName)).join(', ')}.`
+            : overAll.length > 0
+              ? `A player is listed at ${DC_MAX_ALL} positions at most, emergency included: ${overAll.map((p) => maskName(p.playerName)).join(', ')}.`
             : !legal
               ? 'Every position needs a starter.'
               : bombShort
