@@ -106,7 +106,7 @@ function structuredTeamValue(roster: PlayerSpan[]): number {
   const spacingShort = FLOORS.spacing > 0 ? Math.max(0, FLOORS.spacing - scored.spacingScore) : 0;
   // 2026-12-11 (`AI_REL`; the user: the AI should see the league-relative costs the final ranking takes): the spacing and size
   // costs against a finished draft's typical league (scripts/_leagueMed.ts, 64 AI teams: spacing median 63, size 71).
-  const rel = AI_REL ? spacingLeagueCost(scored.spacingScore, AI_REL_MED.spacing) + relCost(relFeatures(team), { ...AI_REL_MED, weak: 0, bench: 0 }) : 0;
+  const rel = AI_REL ? spacingLeagueCost(scored.spacingScore, AI_REL_MED.spacing) + relCost(relFeatures(team, scored), { ...AI_REL_MED, weak: 0, bench: 0 }) : 0;
   // 2026-12-11 (`AI_USG_K`, measurement; the user: Spokane — Harden, Pierce, Payton beside Shaq): the AI's team value pays for
   // the five's two top usage rates over a finished draft's typical league (median 0.607, sd 0.042 over 32 AI teams), per sd past
   // half an sd. The final ranking is left as it is (the judges: series 0.6000 -> 0.5949 with it there).

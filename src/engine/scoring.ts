@@ -165,6 +165,8 @@ export interface ScoreBreakdown {
   offenseScore: number;
   defenseScore: number;
   spacingScore: number;
+  /** The starters' functional size (fit's `sizeCoverage`), kept so the league-relative cost needs no second fit pass. */
+  sizeCoverage?: number;
   fitScore: number;
   rotationScore: number;
   overall: number;
@@ -2742,6 +2744,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     offenseScore: offense,
     defenseScore: defense,
     spacingScore: spacing,
+    sizeCoverage: fit0.components.sizeCoverage,
     fitScore: fit.score,
     rotationScore: rotation.score,
     overall,
@@ -2789,12 +2792,12 @@ export type RelFeatures = { size: number; weak: number; bench: number; usg?: num
 export function topTwoUsage(team: Team): number {
   return primaryStarters(team).map((a) => usageForSpan(a.player)?.usgPct ?? 0.1 + 0.01 * a.player.fga).sort((a, b) => b - a).slice(0, 2).reduce((a, c) => a + c, 0);
 }
-export function relFeatures(team: Team): RelFeatures {
+export function relFeatures(team: Team, scored?: ScoreBreakdown): RelFeatures {
   const st = primaryStarters(team).map((a) => a.player);
   const bench = allAssignments(team).filter((a) => !st.some((p) => p.id === a.player.id));
   const bm = bench.reduce((s, a) => s + a.minutes, 0);
   return {
-    size: fitScore(team).components.sizeCoverage ?? 0,
+    size: scored?.sizeCoverage ?? fitScore(team).components.sizeCoverage ?? 0,
     weak: Math.min(...st.map((p) => effectiveTalent(p))),
     bench: bm ? bench.reduce((s, a) => s + a.minutes * effectiveTalent(a.player), 0) / bm : 0,
     usg: REL_USG_K ? topTwoUsage(team) : undefined,
@@ -2813,7 +2816,7 @@ export function relCost(f: RelFeatures, med: RelFeatures): number {
 export function rankTeams(teams: Team[]): { team: Team; breakdown: ScoreBreakdown; rank: number }[] {
   const scored = teams.map((team) => ({ team, breakdown: scoreTeam(team) }));
   if (REL_ON) {
-    const fs = teams.map(relFeatures), med = relMedians(fs);
+    const fs = teams.map((t, i) => relFeatures(t, scored[i].breakdown)), med = relMedians(fs);
     scored.forEach((x, i) => { const c = relCost(fs[i], med); if (c) x.breakdown = { ...x.breakdown, overallExact: x.breakdown.overallExact - c, overall: Math.round(x.breakdown.overallExact - c) }; });
   }
   if (SPC_REL) {
