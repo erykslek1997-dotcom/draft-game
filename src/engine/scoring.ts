@@ -2773,9 +2773,9 @@ export function leagueSpacingMedian(spacings: number[]): number {
  * and −0.54 series, the weakest starter's TAL −1.07 SRS, the bench's minutes-weighted TAL −0.70 SRS): Overall points per sd
  * under the league's median past `REL_GAP` sd.
  */
-const REL_K = { size: Number(envVar('REL_SIZE_K') ?? '0'), weak: Number(envVar('REL_WEAK_K') ?? '0'), bench: Number(envVar('REL_BENCH_K') ?? '0') };
+const REL_K = { size: Number(envVar('REL_SIZE_K') ?? '4'), weak: Number(envVar('REL_WEAK_K') ?? '0'), bench: Number(envVar('REL_BENCH_K') ?? '0') };
 const REL_SD = { size: 7.51, weak: 10.96, bench: 6.77 };
-const REL_GAP = Number(envVar('REL_GAP') ?? '1');
+const REL_GAP = Number(envVar('REL_GAP') ?? '0.5');
 export const REL_ON = REL_K.size || REL_K.weak || REL_K.bench;
 export type RelFeatures = { size: number; weak: number; bench: number };
 export function relFeatures(team: Team): RelFeatures {
