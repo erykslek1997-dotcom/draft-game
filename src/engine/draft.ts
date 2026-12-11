@@ -96,7 +96,7 @@ function starterFloorCost(starters: Partial<Record<Position, PlayerSpan>>): numb
   }, 0);
 }
 const AI_REL = (envVar('AI_REL') ?? '1') === '1';
-const AI_USG_K = Number(envVar('AI_USG_K') ?? '0');
+const AI_USG_K = Number(envVar('AI_USG_K') ?? '1');
 const AI_REL_MED = { spacing: 63, size: 71 };
 function structuredTeamValue(roster: PlayerSpan[]): number {
   const team = { id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: structuredRotation(roster) };
