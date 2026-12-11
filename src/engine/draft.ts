@@ -22,7 +22,7 @@ import {
   type CheapestLookup,
 } from './positions';
 import { pickForAi, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
-import { scoreTeam, spacingLeagueCost, relCost, relFeatures } from './scoring';
+import { scoreTeam, spacingLeagueCost, relCost, relFeatures, topTwoUsage } from './scoring';
 import { envVar } from './env';
 import { autoAssignRotation } from './rotation';
 import { aiMaxOn, AI_MAX_STRATEGY } from './aiMax';
@@ -96,6 +96,7 @@ function starterFloorCost(starters: Partial<Record<Position, PlayerSpan>>): numb
   }, 0);
 }
 const AI_REL = (envVar('AI_REL') ?? '1') === '1';
+const AI_USG_K = Number(envVar('AI_USG_K') ?? '1');
 const AI_REL_MED = { spacing: 63, size: 71 };
 function structuredTeamValue(roster: PlayerSpan[]): number {
   const team = { id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: structuredRotation(roster) };
@@ -106,7 +107,11 @@ function structuredTeamValue(roster: PlayerSpan[]): number {
   // 2026-12-11 (`AI_REL`; the user: the AI should see the league-relative costs the final ranking takes): the spacing and size
   // costs against a finished draft's typical league (scripts/_leagueMed.ts, 64 AI teams: spacing median 63, size 71).
   const rel = AI_REL ? spacingLeagueCost(scored.spacingScore, AI_REL_MED.spacing) + relCost(relFeatures(team), { ...AI_REL_MED, weak: 0, bench: 0 }) : 0;
-  return scored.overallExact - structureCost(roster) - FLOORS.perSpacing * spacingShort - rel;
+  // 2026-12-11 (`AI_USG_K`, measurement; the user: Spokane — Harden, Pierce, Payton beside Shaq): the AI's team value pays for
+  // the five's two top usage rates over a finished draft's typical league (median 0.607, sd 0.042 over 32 AI teams), per sd past
+  // half an sd. The final ranking is left as it is (the judges: series 0.6000 -> 0.5949 with it there).
+  const usg = AI_USG_K ? AI_USG_K * Math.max(0, (topTwoUsage(team) - 0.607) / 0.042 - 0.5) : 0;
+  return scored.overallExact - structureCost(roster) - FLOORS.perSpacing * spacingShort - rel - usg;
 }
 const STRUCTURE_PROBLEM_COST = 6;
 const teamScoreMemo = new Map<string, number>();
