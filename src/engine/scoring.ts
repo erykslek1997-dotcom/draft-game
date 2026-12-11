@@ -2785,6 +2785,10 @@ const REL_USG_GAP = Number(envVar('REL_USG_GAP') ?? '0.5');
 const REL_GAP = Number(envVar('REL_GAP') ?? '0.5');
 export const REL_ON = REL_K.size || REL_K.weak || REL_K.bench || REL_USG_K;
 export type RelFeatures = { size: number; weak: number; bench: number; usg?: number };
+/** The starting five's two highest usage rates, summed (a window without usage data: 0.10 + 0.010 × FGA). */
+export function topTwoUsage(team: Team): number {
+  return primaryStarters(team).map((a) => usageForSpan(a.player)?.usgPct ?? 0.1 + 0.01 * a.player.fga).sort((a, b) => b - a).slice(0, 2).reduce((a, c) => a + c, 0);
+}
 export function relFeatures(team: Team): RelFeatures {
   const st = primaryStarters(team).map((a) => a.player);
   const bench = allAssignments(team).filter((a) => !st.some((p) => p.id === a.player.id));
@@ -2793,7 +2797,7 @@ export function relFeatures(team: Team): RelFeatures {
     size: fitScore(team).components.sizeCoverage ?? 0,
     weak: Math.min(...st.map((p) => effectiveTalent(p))),
     bench: bm ? bench.reduce((s, a) => s + a.minutes * effectiveTalent(a.player), 0) / bm : 0,
-    usg: REL_USG_K ? st.map((p) => usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga).sort((a, b) => b - a).slice(0, 2).reduce((a, c) => a + c, 0) : undefined,
+    usg: REL_USG_K ? topTwoUsage(team) : undefined,
   };
 }
 export function relMedians(fs: RelFeatures[]): RelFeatures {
