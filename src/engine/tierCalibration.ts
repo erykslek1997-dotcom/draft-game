@@ -117,8 +117,15 @@ export function hasUserWindowOrder(playerName: string): boolean {
 }
 
 /** The table entry for a player, if the user tiered him. */
+// 2026-12-11 (`CAL_OFF`, measurement; the user: "wszystkie ręczne przeniesienia trzeba by zmierzyć"): 'all' or a comma list of
+// names whose tier calibration is left out, so the engine's own number shows.
+const CAL_OFF_RAW = (typeof process !== 'undefined' ? process.env?.CAL_OFF : undefined) ?? '';
+const CAL_OFF_ALL = CAL_OFF_RAW === 'all';
+const CAL_OFF_SET = new Set(CAL_OFF_RAW.split(',').filter(Boolean).map((n) => normalizePlayerName(n.replace(/_/g, ' '))));
 export function tierCalibrationFor(playerName: string): CalibrationEntry | undefined {
-  return entries.get(normalizePlayerName(playerName));
+  const k = normalizePlayerName(playerName);
+  if (CAL_OFF_ALL || CAL_OFF_SET.has(k)) return undefined;
+  return entries.get(k);
 }
 
 /**

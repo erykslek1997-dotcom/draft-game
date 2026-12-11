@@ -54,7 +54,7 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
   ['Wilt Chamberlain', '1966-68', 103, 'MVP'],
   ['Karl Malone', '1992-94', 102, 'MVP'],
   ['Russell Westbrook', '2015-17', 100, 'MVP'],
-  ['Dirk Nowitzki', '2004-06', 99, 'MVP'],
+  // 2026-12-11 (CAL_OFF measured, the user: deploy): Dirk's tier left out — his real teams beat the calibrated number; series +0.0009.
   ['Steve Nash', '2006-08', 98, 'MVP'],
   ['Jerry West', '1964-66', 96, 'MVP'],
   ['Charles Barkley', '1989-91', 96, 'MVP'],
@@ -102,7 +102,8 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
   ['Kristaps Porziņģis', '2022-24', 86, 'All-NBA'],
   ['Kyrie Irving', '2022-24', 85, 'All-NBA'],
   ['Shawn Marion', '2001-03', 85, 'All-NBA'],
-  ['Evan Mobley', '2024-26', 84, 'All-NBA'],
+  // 2026-12-11, the user: Mobley went before Karl Malone — All-NBA -> All-star.
+  ['Evan Mobley', '2024-26', 84, 'All-star'],
   ['Victor Oladipo', '2017-19', 84, 'All-NBA'],
   ['Terry Porter', '1990-92', 84, 'All-NBA'],
   ['Mark Price', '1988-90', 84, 'All-NBA'],
@@ -173,7 +174,7 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
   ['Andre Iguodala', '2008-10', 77, 'All-star'],
   ['Joe Dumars', '1990-92', 77, 'All-star'],
   ['Bobby Jones', '1976-78', 77, 'All-star'],
-  ['Tony Parker', '2011-13', 77, 'All-star'],
+  // 2026-12-11 (CAL_OFF measured, the user: deploy): Parker's tiers left out — +11 TAL over the engine, his real teams fell short; series +0.0017.
   ['Artis Gilmore', '1976-78', 76, 'All-star'],
   ['Gerald Wallace', '2008-10', 76, 'All-star'],
   ['Elvin Hayes', '1973-75', 75, 'All-star'],
@@ -237,7 +238,6 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
 export const USER_TIER_REVIEW_2: ReadonlyArray<readonly [name: string, spanLabel: string, rawAtReview: number, tier: OverallTier]> = [
   ['Damian Lillard', '2019-21', 109, 'All-NBA'],
   ['Bam Adebayo', '2019-21', 78, 'All-NBA'],
-  ['Tony Parker', '2011-13', 77, 'All-NBA'],
   ['Chris Bosh', '2007-09', 68, 'All-NBA'],
   ['Walt Bellamy', '1961-63', 85, 'Starter'],
   ['Kiki Vandeweghe', '1982-84', 87, 'Starter'],
@@ -299,6 +299,8 @@ export const USER_WINDOW_TIERS: ReadonlyArray<readonly [name: string, spanLabel:
   ['Nikola Jokic', '2020-22', 'Legend'],
   ['Nikola Jokic', '2021-23', 'Legend'],
   ['Nikola Jokic', '2022-24', 'Legend'],
+  // 2026-12-11, the user: Malone 1997-99 (MVP 1997 and 1999) read 86, under Mobley.
+  ['Karl Malone', '1997-99', 'MVP'],
 ];
 
 /**
