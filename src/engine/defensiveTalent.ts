@@ -984,6 +984,9 @@ const NAMED_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
   // 2026-11-05, the user ("dlaczego Conley ma tylko 48"): a sound on-ball defender whose quiet box
   // (1.2-1.3 steals, no blocks) and a fading 2013 All-Defense read him in the 40s-50s after 2014.
   ...(false ? [] : [[normalizePlayerName('Mike Conley'), 8] as [string, number]]),
+  // 2026-12-11 (`MOUR_D`, measurement; the user: "Mourning był bardzo dobrym defensorem ale nie najlepszym w historii" — 96, at
+  // Ben Wallace's level, over Robinson's 91).
+  [normalizePlayerName('Alonzo Mourning'), Number(envVar('MOUR_D') ?? '0')],
 ]);
 /** 2026-11-06, the user ("Klay niedoceniony w D", Curry–Klay–Green at Fit 58): Klay's prime windows —
  * the Warriors' point-of-attack and wing stopper on the best perimeter scorer — read 55-74 off a quiet
