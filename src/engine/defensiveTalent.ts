@@ -1396,7 +1396,7 @@ function towardRapm(span: PlayerSpan, d: number): number {
   // 2026-12-03 (`DT_RAPM_ALLD`, measurement; the user: LeBron 2011-13, 1st-team All-Defense, pulled 86 → 75 by a +1 DRAPM):
   // a defender the league voted onto All-Defense keeps that share of his box read against the RAPM pull (by his accolade
   // rate), and only when the pull is downward.
-  const allD = DT_RAPM_ALLD && implied < d ? DT_RAPM_ALLD * Math.min(1, individualDefenseRate(span)) : 0;
+  const allD = DT_RAPM_ALLD && implied < d ? Math.min(1, DT_RAPM_ALLD * Math.min(1, individualDefenseRate(span))) : 0;
   // 2026-12-09 (`DT_RAPM_DOWN`, measurement; the user: Whiteside 2014-16 — blocks and rebounds read 70, RAPM an average
   // defender): a downward pull counts `DT_RAPM_DOWN` times (at most in full).
   const w = Math.min(1, (r.poss / (r.poss + 30000)) * (1 - allD) * (implied < d ? DT_RAPM_DOWN : 1));
