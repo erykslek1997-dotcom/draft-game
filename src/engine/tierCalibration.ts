@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import { normalizePlayerName } from '../data/schema';
 import { USER_TAL_CEILING, USER_TAL_NUDGE, USER_TAL_TARGET, USER_TIER_CALIBRATION, USER_TIER_REVIEW_2, USER_WINDOW_ORDER, USER_WINDOW_TIERS } from '../data/userTierCalibration';
 import type { OverallTier } from './grades';
@@ -119,9 +120,9 @@ export function hasUserWindowOrder(playerName: string): boolean {
 /** The table entry for a player, if the user tiered him. */
 // 2026-12-11 (`CAL_OFF`, measurement; the user: "wszystkie ręczne przeniesienia trzeba by zmierzyć"): 'all' or a comma list of
 // names whose tier calibration is left out, so the engine's own number shows.
-const CAL_OFF_RAW = (typeof process !== 'undefined' ? process.env?.CAL_OFF : undefined) ?? '';
+const CAL_OFF_RAW = envVar('CAL_OFF') ?? '';
 const CAL_OFF_ALL = CAL_OFF_RAW === 'all';
-const CAL_OFF_SET = new Set(CAL_OFF_RAW.split(',').filter(Boolean).map((n) => normalizePlayerName(n.replace(/_/g, ' '))));
+const CAL_OFF_SET = new Set(CAL_OFF_RAW.split(',').filter(Boolean).map((n: string) => normalizePlayerName(n.replace(/_/g, ' '))));
 export function tierCalibrationFor(playerName: string): CalibrationEntry | undefined {
   const k = normalizePlayerName(playerName);
   if (CAL_OFF_ALL || CAL_OFF_SET.has(k)) return undefined;
