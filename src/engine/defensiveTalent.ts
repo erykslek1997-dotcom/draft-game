@@ -919,6 +919,8 @@ const MD_K = Number(envVar('MD_K') ?? '0');
 const MD_BASE = Number(envVar('MD_BASE') ?? '58');
 const MD_SLOPE = Number(envVar('MD_SLOPE') ?? '13');
 const MD_TOP = Number(envVar('MD_TOP') ?? '88');
+const MD_PTS_BY_DIFF = (envVar('MD_PTS_BY_DIFF') ?? '0') === '1';
+const MD_GATE = Number(envVar('MD_GATE') ?? '0');
 const ACC_CAP = Number(envVar('ACC_CAP') ?? '4');
 function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const accoladeRate = individualDefenseRate(span);
@@ -1487,8 +1489,13 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // per 100 under their mark, read 49-57): from 2017-18 on, a perimeter window is pulled `MD_K` of the way up toward the
   // defense its matchups imply — `MD_BASE` + `MD_SLOPE` × ((difficulty percentile − 0.5) × 2 − points held / 5), at most
   // `MD_TOP`. Centres are left out (they guard finishers, who score efficiently on everyone).
-  const mw = MD_K > 0 && span.primaryPosition !== 'C' ? matchupWindow(span) : null;
-  const implied = mw ? Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 - mw.ptsVsExpected / 5)) : 0;
+  const mw0 = MD_K > 0 && span.primaryPosition !== 'C' ? matchupWindow(span) : null;
+  // `MD_GATE`: only a window whose assignments rank at least this high in difficulty (the stoppers the box misses).
+  const mw = mw0 && mw0.difficultyPct >= MD_GATE ? mw0 : null;
+  // `MD_PTS_BY_DIFF` (measurement): the points held count by how hard the assignments were (Curry, hidden on the weakest scorers, held
+  // them 4-8 under their mark — that says who he guarded, not how well).
+  const ptsTerm = mw ? (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1) : 0;
+  const implied = mw ? Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm)) : 0;
   const matched = mw && implied > dpoy ? Math.round(dpoy + MD_K * (implied - dpoy)) : dpoy;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, matched);
   return matched;
