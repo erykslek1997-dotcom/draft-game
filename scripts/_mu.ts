@@ -6,7 +6,7 @@ import { draftPool } from '../src/data/draftPool';
 import { normalizePlayerName, type PlayerSpan } from '../src/data/schema';
 import { spanEndYears } from '../src/engine/era';
 import { autoAssignRotation } from '../src/engine/rotation';
-import { scoreTeam } from '../src/engine/scoring';
+import { scoreTeam, spacingLeagueCost, leagueSpacingMedian, SPC_REL } from '../src/engine/scoring';
 import { computeTalent } from '../src/engine/talent';
 import { projectMatchup } from '../src/engine/matchup';
 import { buildMatchupCache } from '../src/engine/seasonSimulation';
@@ -52,7 +52,7 @@ const byTeam = Object.groupBy(roster, (r) => `${r.end}|${r.team}`);
 const teamOf = (r: PlayerSpan[], id: string): Team => ({ id, name: id, draftSlot: 1, isHuman: false, roster: r, rotation: autoAssignRotation(r) });
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
-type Row = { team: Team; label: string; end: number; srs: number; ovr: number; off: number; def: number; tal: number; spans: PlayerSpan[]; minShare: number[] };
+type Row = { spc?: number; team: Team; label: string; end: number; srs: number; ovr: number; off: number; def: number; tal: number; spans: PlayerSpan[]; minShare: number[] };
 const rows: Row[] = [];
 let skipped = 0;
 for (const [tsIndex, ts] of (teamSeasons as { season: string; team: string; srs: number }[]).entries()) {
@@ -67,7 +67,12 @@ for (const [tsIndex, ts] of (teamSeasons as { season: string; team: string; srs:
   }
   const total = all.reduce((s, r) => s + r.minutes, 0);
   const b = scoreTeam(teamOf(spans as PlayerSpan[], `${end}-${ts.team}`));
-  rows.push({ team: teamOf(spans as PlayerSpan[], `${end}-${ts.team}`), label: `${ts.season} ${ts.team}`, end, srs: ts.srs, ovr: b.overallExact, off: b.offenseScore, def: b.defenseScore, tal: b.talentScore, spans: spans as PlayerSpan[], minShare: top.map((r) => r.minutes / total) });
+  rows.push({ team: teamOf(spans as PlayerSpan[], `${end}-${ts.team}`), label: `${ts.season} ${ts.team}`, end, srs: ts.srs, ovr: b.overallExact, spc: b.spacingScore, off: b.offenseScore, def: b.defenseScore, tal: b.talentScore, spans: spans as PlayerSpan[], minShare: top.map((r) => r.minutes / total) });
+}
+// 2026-12-11 (`SPC_REL`): spacing against the season's median.
+if (SPC_REL) for (const e of new Set(rows.map((r: any) => r.end))) {
+  const L = rows.filter((r: any) => r.end === e) as any[]; const med = leagueSpacingMedian(L.map((r) => r.spc));
+  for (const r of L) r.ovr -= spacingLeagueCost(r.spc, med);
 }
 const corr = (xs: number[], ys: number[]) => {
   const mx = mean(xs), my = mean(ys);
