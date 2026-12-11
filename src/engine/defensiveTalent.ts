@@ -912,6 +912,9 @@ function withDbpmOnFinal(span: PlayerSpan, measured: number): number {
   return measured + Math.max(-DBPM_SOURCE.cap, Math.min(DBPM_SOURCE.cap, moved));
 }
 
+// 2026-12-11 (`ACC_CAP`, measurement; the user: Mourning 1998-00 at 96 over Robinson, whose box reads 88.8 to his 81.5 — two
+// DPOYs credit him +11): the most the awards add over the box ladder.
+const ACC_CAP = Number(envVar('ACC_CAP') ?? '4');
 function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const accoladeRate = individualDefenseRate(span);
   const corroborationStrength = Math.min(
@@ -924,7 +927,7 @@ function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const base = Math.min(ladder, corroborationCeiling);
   const credited = Math.min(
     recognitionCeiling(span, accoladeRate),
-    base + (100 - base) * accoladeRate * INDIVIDUAL_DEFENSE_HEADROOM_SHARE - undersizedBigMalus(span),
+    base + Math.min(ACC_CAP, (100 - base) * accoladeRate * INDIVIDUAL_DEFENSE_HEADROOM_SHARE) - undersizedBigMalus(span),
   );
   const namedFloor = Math.max(
     NAMED_DTAL_FLOOR.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0,
@@ -984,6 +987,9 @@ const NAMED_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
   // 2026-11-05, the user ("dlaczego Conley ma tylko 48"): a sound on-ball defender whose quiet box
   // (1.2-1.3 steals, no blocks) and a fading 2013 All-Defense read him in the 40s-50s after 2014.
   ...(false ? [] : [[normalizePlayerName('Mike Conley'), 8] as [string, number]]),
+  // 2026-12-11 (`MOUR_D`, measurement; the user: "Mourning był bardzo dobrym defensorem ale nie najlepszym w historii" — 96, at
+  // Ben Wallace's level, over Robinson's 91).
+  [normalizePlayerName('Alonzo Mourning'), Number(envVar('MOUR_D') ?? '0')],
 ]);
 /** 2026-11-06, the user ("Klay niedoceniony w D", Curry–Klay–Green at Fit 58): Klay's prime windows —
  * the Warriors' point-of-attack and wing stopper on the best perimeter scorer — read 55-74 off a quiet

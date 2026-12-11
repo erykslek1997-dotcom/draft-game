@@ -22,7 +22,8 @@ import {
   type CheapestLookup,
 } from './positions';
 import { pickForAi, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
-import { scoreTeam } from './scoring';
+import { scoreTeam, spacingLeagueCost, relCost, relFeatures } from './scoring';
+import { envVar } from './env';
 import { autoAssignRotation } from './rotation';
 import { aiMaxOn, AI_MAX_STRATEGY } from './aiMax';
 import { mulberry32, mixSeed, randomSeed } from './rng';
@@ -94,13 +95,18 @@ function starterFloorCost(starters: Partial<Record<Position, PlayerSpan>>): numb
     return p ? sum + FLOORS.perTal * Math.max(0, FLOORS.starterTal - effectiveTalent(p)) : sum;
   }, 0);
 }
+const AI_REL = (envVar('AI_REL') ?? '1') === '1';
+const AI_REL_MED = { spacing: 63, size: 71 };
 function structuredTeamValue(roster: PlayerSpan[]): number {
   const team = { id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: structuredRotation(roster) };
   const scored = scoreTeam(team);
   if (roster.length < ROSTER_SIZE) return scored.overallExact;
   // The breakdown's own spacing (one team score a roster, not two).
   const spacingShort = FLOORS.spacing > 0 ? Math.max(0, FLOORS.spacing - scored.spacingScore) : 0;
-  return scored.overallExact - structureCost(roster) - FLOORS.perSpacing * spacingShort;
+  // 2026-12-11 (`AI_REL`; the user: the AI should see the league-relative costs the final ranking takes): the spacing and size
+  // costs against a finished draft's typical league (scripts/_leagueMed.ts, 64 AI teams: spacing median 63, size 71).
+  const rel = AI_REL ? spacingLeagueCost(scored.spacingScore, AI_REL_MED.spacing) + relCost(relFeatures(team), { ...AI_REL_MED, weak: 0, bench: 0 }) : 0;
+  return scored.overallExact - structureCost(roster) - FLOORS.perSpacing * spacingShort - rel;
 }
 const STRUCTURE_PROBLEM_COST = 6;
 const teamScoreMemo = new Map<string, number>();

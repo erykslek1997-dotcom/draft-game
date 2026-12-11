@@ -388,6 +388,7 @@ check(defenseScore(reportedElite) >= 85, 'complete all-time defensive shell reac
 // 2026-12-09 (DT_RAPM_DOWN 1.5: a downward RAPM pull counts more — the user approved the re-pin): 85.88 -> 86.2. Re-measured.
 // 2026-12-09 (CERT_D: estimated windows' D-TAL shrink — the user approved the re-pin): 86.2 -> 86.9. Re-measured.
 // 2026-12-10 (CERT_D_TIER + DT_SOFT 85 x0.7: the elite's D-TAL bends at the top — the user approved the re-pin): 86.9 -> 87.1. Re-measured.
-check(Math.abs(eliteProjection.defense - 87.1) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
+// 2026-12-11 (ACC_CAP 4: awards add at most 4 over the box — Rodman, Mourning read lower; the user approved the re-pin): 87.1 -> 87.3. Re-measured (87.27).
+check(Math.abs(eliteProjection.defense - 87.3) < 0.15, 'complete all-time defensive shell reaches the intended historical DRTG tier');
 
 console.log('Defensive huntability tests complete.');
