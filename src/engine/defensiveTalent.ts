@@ -1376,7 +1376,7 @@ function onPositionNeutralDefense(position: string, value: number): number {
  * (poss / (poss + 30000)), at most ±`DT_RAPM_CAP`. RAPM is the one source that takes the teammates out. 0 = off.
  */
 const DT_RAPM = 1;
-const DT_RAPM_ALLD = Number(envVar('DT_RAPM_ALLD') ?? '1');
+const DT_RAPM_ALLD = Number(envVar('DT_RAPM_ALLD') ?? '3');
 const DT_RAPM_SCALE = 20;
 const DT_RAPM_DOWN = Number(envVar('DT_RAPM_DOWN') ?? '1.5');
 const DT_RAPM_CAP = 12;
