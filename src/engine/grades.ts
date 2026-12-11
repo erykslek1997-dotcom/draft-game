@@ -1867,11 +1867,14 @@ function legacyOverallTierForSpan(ctx: TierGateContext): OverallTier {
  * everything that makes a real, in-game decision.
  */
 const effectiveTalentCache = new Map<string, number>();
+// 2026-12-11 (`TAL_NUDGE`, measurement; the user: Nash's teams beat Overall by +1.2 SRS over 12 seasons): "Name_With_Underscores:points,…"
+// added to every window's TAL.
+const TAL_NUDGE_ENV = new Map((envVar('TAL_NUDGE') ?? '').split(',').filter(Boolean).map((e) => { const [n, v] = e.split(':'); return [normalizePlayerName(n.replace(/_/g, ' ')), Number(v)] as [string, number]; }));
 export function effectiveTalent(span: PlayerSpan): number {
   const cached = effectiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
   // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
-  const result = precomputedEffectiveTalent(span.id) ?? displayTalentForSpan(tierContextFor(span));
+  const result = (precomputedEffectiveTalent(span.id) ?? displayTalentForSpan(tierContextFor(span))) + (TAL_NUDGE_ENV.get(normalizePlayerName(span.playerName)) ?? 0);
   effectiveTalentCache.set(span.id, result);
   return result;
 }
