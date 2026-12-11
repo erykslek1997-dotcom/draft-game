@@ -55,7 +55,7 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
   ['Karl Malone', '1992-94', 102, 'MVP'],
   ['Russell Westbrook', '2015-17', 100, 'MVP'],
   // 2026-12-11 (CAL_OFF measured, the user: deploy): Dirk's tier left out — his real teams beat the calibrated number; series +0.0009.
-  ['Steve Nash', '2006-08', 98, 'MVP'],
+  // 2026-12-11 (CAL_OFF measured, the user: deploy): Nash's tier left out — his teams beat Overall by +1.2 SRS over 12 seasons; series 0.5996 -> 0.6000.
   ['Jerry West', '1964-66', 96, 'MVP'],
   ['Charles Barkley', '1989-91', 96, 'MVP'],
   // All-NBA
