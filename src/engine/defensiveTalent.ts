@@ -931,13 +931,28 @@ function matchupPull(span: PlayerSpan, d: number): number {
   // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
   const own = matchupWindow(span);
   const mw = own ? { ...own, share: 1 } : matchupCarry(span, MD_CARRY);
-  if (!mw || mw.difficultyPct < MD_GATE) return d;
+  if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
+  if (mw.difficultyPct < MD_GATE) return d;
   const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
   const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
   return implied > d ? Math.round(d + MD_K * mw.share * (implied - d)) : d;
 }
 const MD_TAL = (envVar('MD_TAL') ?? '0') === '1';
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '0');
+// 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
+// gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
+// and, at `MD_BRIDGE_GATE` or more, the same pull toward the score's implied D, `MD_BRIDGE` of the way.
+const MD_BRIDGE = Number(envVar('MD_BRIDGE') ?? '0');
+const MD_BRIDGE_GATE = Number(envVar('MD_BRIDGE_GATE') ?? '1.2');
+function bridgePull(span: PlayerSpan, d: number): number {
+  const b = span.box as { spg?: number; bpg?: number; rpg?: number; apg?: number };
+  const h = (getHeightInches(span.playerName) ?? 78) - 78;
+  const score = -1.062 + 0.602 * (b.spg ?? 0) - 0.308 * (b.bpg ?? 0) - 0.024 * (b.rpg ?? 0) - 0.142 * (b.apg ?? 0) + 0.027 * span.fga - 0.056 * h
+    + 0.349 * (span.primaryPosition === 'SF' || span.primaryPosition === 'PF' ? 1 : 0) + 0.192 * d / 10;
+  if (score < MD_BRIDGE_GATE) return d;
+  const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * score);
+  return implied > d ? Math.round(d + MD_BRIDGE * (implied - d)) : d;
+}
 const VOTE_K = Number(envVar('VOTE_K') ?? '0');
 const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
 const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
