@@ -2750,8 +2750,32 @@ export function scoreTeam(team: Team): ScoreBreakdown {
   };
 }
 
+/**
+ * 2026-12-11 (`SPC_REL`, measurement; the user's draft: San Jose, spacing 28 in a league at ~60, rated 1st and 11th in the
+ * season): Overall points per 10 points of team spacing under the league's median. Real teams 2014+ (scripts/_spcreal.ts):
+ * +0.11 SRS per 10 points against the season median beyond Overall, ~0.46 Overall points. Read against the league, not a
+ * fixed bar — a 28 was an ordinary 2000s team.
+ */
+export const SPC_REL = Number(envVar('SPC_REL') ?? '4');
+// `SPC_REL_GAP`: only the spacing past this many points under the median costs (real playoff teams 1997+, scripts/_spcpo.ts:
+// 20+ under won 0.19 series fewer than their Overall rank said, n 18; within ±10 +0.05).
+const SPC_REL_GAP = Number(envVar('SPC_REL_GAP') ?? '20');
+export function spacingLeagueCost(spacing: number, median: number): number {
+  return SPC_REL * Math.max(0, median - SPC_REL_GAP - spacing) / 10;
+}
+export function leagueSpacingMedian(spacings: number[]): number {
+  const v = [...spacings].sort((a, b) => a - b);
+  return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : 0;
+}
 export function rankTeams(teams: Team[]): { team: Team; breakdown: ScoreBreakdown; rank: number }[] {
   const scored = teams.map((team) => ({ team, breakdown: scoreTeam(team) }));
+  if (SPC_REL) {
+    const med = leagueSpacingMedian(scored.map((x) => x.breakdown.spacingScore));
+    for (const x of scored) {
+      const c = spacingLeagueCost(x.breakdown.spacingScore, med);
+      if (c) x.breakdown = { ...x.breakdown, overallExact: x.breakdown.overallExact - c, overall: Math.round(x.breakdown.overallExact - c) };
+    }
+  }
   // 2026-09-30, engine calibration session 1 (two teams at 83 held 33% and 19% title odds): ties
   // on the rounded number used to fall back to list order, which also decided the bracket seed.
   scored.sort((a, b) => b.breakdown.overallExact - a.breakdown.overallExact);
