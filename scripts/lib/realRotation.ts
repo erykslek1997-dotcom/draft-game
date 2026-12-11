@@ -41,6 +41,7 @@ export function realRotation(spans: PlayerSpan[], seasonMinutes: number[], teamM
     const list = slots[s].sort((a, b) => b.minutes - a.minutes);
     let acc = 0; for (const x of list) { x.minutes = Math.round(x.minutes); acc += x.minutes; }
     if (list[0]) list[0].minutes += 48 - acc;
+    slots[s] = list.filter((x) => x.minutes > 0);
   }
   return { slots } as unknown as Rotation;
 }
