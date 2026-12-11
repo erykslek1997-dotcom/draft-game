@@ -141,7 +141,7 @@ export interface AllTimeMp {
 }
 
 /** Seconds everyone gets after the draft to set the years and the rotation; then it's automatic. */
-export const ROTATION_WINDOW_S = 120;
+export const ROTATION_WINDOW_S = 60;
 /** How long the other screens give the leader before they send a CPU pick themselves, ms. */
 const BACKUP_DELAY_MS = 4000;
 
