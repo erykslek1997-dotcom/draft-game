@@ -2757,8 +2757,11 @@ export function scoreTeam(team: Team): ScoreBreakdown {
  * fixed bar — a 28 was an ordinary 2000s team.
  */
 export const SPC_REL = Number(envVar('SPC_REL') ?? '0');
+// `SPC_REL_GAP`: only the spacing past this many points under the median costs (real playoff teams 1997+, scripts/_spcpo.ts:
+// 20+ under won 0.19 series fewer than their Overall rank said, n 18; within ±10 +0.05).
+const SPC_REL_GAP = Number(envVar('SPC_REL_GAP') ?? '0');
 export function spacingLeagueCost(spacing: number, median: number): number {
-  return SPC_REL * Math.max(0, median - spacing) / 10;
+  return SPC_REL * Math.max(0, median - SPC_REL_GAP - spacing) / 10;
 }
 export function leagueSpacingMedian(spacings: number[]): number {
   const v = [...spacings].sort((a, b) => a - b);
