@@ -102,7 +102,8 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
   ['Kristaps Porziņģis', '2022-24', 86, 'All-NBA'],
   ['Kyrie Irving', '2022-24', 85, 'All-NBA'],
   ['Shawn Marion', '2001-03', 85, 'All-NBA'],
-  ['Evan Mobley', '2024-26', 84, 'All-NBA'],
+  // 2026-12-11, the user: Mobley went before Karl Malone — All-NBA -> All-star.
+  ['Evan Mobley', '2024-26', 84, 'All-star'],
   ['Victor Oladipo', '2017-19', 84, 'All-NBA'],
   ['Terry Porter', '1990-92', 84, 'All-NBA'],
   ['Mark Price', '1988-90', 84, 'All-NBA'],
@@ -299,6 +300,8 @@ export const USER_WINDOW_TIERS: ReadonlyArray<readonly [name: string, spanLabel:
   ['Nikola Jokic', '2020-22', 'Legend'],
   ['Nikola Jokic', '2021-23', 'Legend'],
   ['Nikola Jokic', '2022-24', 'Legend'],
+  // 2026-12-11, the user: Malone 1997-99 (MVP 1997 and 1999) read 86, under Mobley.
+  ['Karl Malone', '1997-99', 'MVP'],
 ];
 
 /**
