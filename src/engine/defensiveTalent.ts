@@ -3,6 +3,8 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
 import { envVar } from './env';
+import { matchupWindow } from './matchupDifficultyLookup';
+import { allDefenseVoteShare } from './allDefenseVotesLookup';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
 import { athleticismScoreForSpan } from './athleticismLookup';
@@ -914,6 +916,16 @@ function withDbpmOnFinal(span: PlayerSpan, measured: number): number {
 
 // 2026-12-11 (`ACC_CAP`, measurement; the user: Mourning 1998-00 at 96 over Robinson, whose box reads 88.8 to his 81.5 — two
 // DPOYs credit him +11): the most the awards add over the box ladder.
+const MD_K = Number(envVar('MD_K') ?? '1');
+const MD_BASE = Number(envVar('MD_BASE') ?? '58');
+const MD_SLOPE = Number(envVar('MD_SLOPE') ?? '13');
+const MD_TOP = Number(envVar('MD_TOP') ?? '88');
+const MD_PTS_BY_DIFF = (envVar('MD_PTS_BY_DIFF') ?? '1') === '1';
+const MD_GATE = Number(envVar('MD_GATE') ?? '0.9');
+const VOTE_K = Number(envVar('VOTE_K') ?? '0');
+const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
+const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
+const VOTE_TOP = Number(envVar('VOTE_TOP') ?? '90');
 const ACC_CAP = Number(envVar('ACC_CAP') ?? '4');
 function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const accoladeRate = individualDefenseRate(span);
@@ -1478,7 +1490,24 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // reads at least `DPOY_FLOOR` (0 = off) — the strongest signal of an individual defender there is.
   // `DPOY_K` of the way up (1 = the floor itself, as first measured).
   const dpoy = DPOY_FLOOR > 0 && dpoyAwards(span) >= 1 && floored < DPOY_FLOOR ? Math.round(floored + DPOY_K * (DPOY_FLOOR - floored)) : floored;
-  if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, dpoy);
-  return dpoy;
+  // 2026-12-11 (`MD_K`, measurement; the user: Gordon 2020-24 — the hardest assignments in the league, held them 5-6 points
+  // per 100 under their mark, read 49-57): from 2017-18 on, a perimeter window is pulled `MD_K` of the way up toward the
+  // defense its matchups imply — `MD_BASE` + `MD_SLOPE` × ((difficulty percentile − 0.5) × 2 − points held / 5), at most
+  // `MD_TOP`. Centres are left out (they guard finishers, who score efficiently on everyone).
+  const mw0 = MD_K > 0 && span.primaryPosition !== 'C' ? matchupWindow(span) : null;
+  // `MD_GATE`: only a window whose assignments rank at least this high in difficulty (the stoppers the box misses).
+  const mw = mw0 && mw0.difficultyPct >= MD_GATE ? mw0 : null;
+  // `MD_PTS_BY_DIFF` (measurement): the points held count by how hard the assignments were (Curry, hidden on the weakest scorers, held
+  // them 4-8 under their mark — that says who he guarded, not how well).
+  const ptsTerm = mw ? (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1) : 0;
+  const implied = mw ? Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm)) : 0;
+  const matched0 = mw && implied > dpoy ? Math.round(dpoy + MD_K * (implied - dpoy)) : dpoy;
+  // 2026-12-11 (`VOTE_K`, measurement): the All-Defense voting (1989-90+) as a pull for the defenders the voters saw and the
+  // box did not — the window's mean vote share implies `VOTE_BASE` + `VOTE_SLOPE` × share (at most `VOTE_TOP`); up only.
+  const vs = VOTE_K > 0 ? allDefenseVoteShare(span) : null;
+  const voteImplied = vs ? Math.min(VOTE_TOP, VOTE_BASE + VOTE_SLOPE * vs) : 0;
+  const matched = vs && voteImplied > matched0 ? Math.round(matched0 + VOTE_K * (voteImplied - matched0)) : matched0;
+  if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, matched);
+  return matched;
 }
 
