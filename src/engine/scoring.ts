@@ -2767,8 +2767,41 @@ export function leagueSpacingMedian(spacings: number[]): number {
   const v = [...spacings].sort((a, b) => a - b);
   return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : 0;
 }
+/**
+ * 2026-12-11 (`REL_SIZE_K` / `REL_WEAK_K` / `REL_BENCH_K`, measurement; the user: what else read against the league's median
+ * helps — scripts/_medscan.ts, 527 real teams 1997+, 1.5 sd under the season median beyond Overall: size coverage −0.58 SRS
+ * and −0.54 series, the weakest starter's TAL −1.07 SRS, the bench's minutes-weighted TAL −0.70 SRS): Overall points per sd
+ * under the league's median past `REL_GAP` sd.
+ */
+const REL_K = { size: Number(envVar('REL_SIZE_K') ?? '0'), weak: Number(envVar('REL_WEAK_K') ?? '0'), bench: Number(envVar('REL_BENCH_K') ?? '0') };
+const REL_SD = { size: 7.51, weak: 10.96, bench: 6.77 };
+const REL_GAP = Number(envVar('REL_GAP') ?? '1');
+export const REL_ON = REL_K.size || REL_K.weak || REL_K.bench;
+export type RelFeatures = { size: number; weak: number; bench: number };
+export function relFeatures(team: Team): RelFeatures {
+  const st = primaryStarters(team).map((a) => a.player);
+  const bench = allAssignments(team).filter((a) => !st.some((p) => p.id === a.player.id));
+  const bm = bench.reduce((s, a) => s + a.minutes, 0);
+  return {
+    size: fitScore(team).components.sizeCoverage ?? 0,
+    weak: Math.min(...st.map((p) => effectiveTalent(p))),
+    bench: bm ? bench.reduce((s, a) => s + a.minutes * effectiveTalent(a.player), 0) / bm : 0,
+  };
+}
+export function relMedians(fs: RelFeatures[]): RelFeatures {
+  return { size: leagueSpacingMedian(fs.map((f) => f.size)), weak: leagueSpacingMedian(fs.map((f) => f.weak)), bench: leagueSpacingMedian(fs.map((f) => f.bench)) };
+}
+export function relCost(f: RelFeatures, med: RelFeatures): number {
+  let c = 0;
+  for (const k of ['size', 'weak', 'bench'] as const) if (REL_K[k]) c += REL_K[k] * Math.max(0, (med[k] - f[k]) / REL_SD[k] - REL_GAP);
+  return c;
+}
 export function rankTeams(teams: Team[]): { team: Team; breakdown: ScoreBreakdown; rank: number }[] {
   const scored = teams.map((team) => ({ team, breakdown: scoreTeam(team) }));
+  if (REL_ON) {
+    const fs = teams.map(relFeatures), med = relMedians(fs);
+    scored.forEach((x, i) => { const c = relCost(fs[i], med); if (c) x.breakdown = { ...x.breakdown, overallExact: x.breakdown.overallExact - c, overall: Math.round(x.breakdown.overallExact - c) }; });
+  }
   if (SPC_REL) {
     const med = leagueSpacingMedian(scored.map((x) => x.breakdown.spacingScore));
     for (const x of scored) {
