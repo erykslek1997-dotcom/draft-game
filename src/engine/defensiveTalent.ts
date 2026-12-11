@@ -3,6 +3,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
 import { envVar } from './env';
+import { matchupWindow } from './matchupDifficultyLookup';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
 import { athleticismScoreForSpan } from './athleticismLookup';
@@ -914,6 +915,10 @@ function withDbpmOnFinal(span: PlayerSpan, measured: number): number {
 
 // 2026-12-11 (`ACC_CAP`, measurement; the user: Mourning 1998-00 at 96 over Robinson, whose box reads 88.8 to his 81.5 — two
 // DPOYs credit him +11): the most the awards add over the box ladder.
+const MD_K = Number(envVar('MD_K') ?? '0');
+const MD_BASE = Number(envVar('MD_BASE') ?? '58');
+const MD_SLOPE = Number(envVar('MD_SLOPE') ?? '13');
+const MD_TOP = Number(envVar('MD_TOP') ?? '88');
 const ACC_CAP = Number(envVar('ACC_CAP') ?? '4');
 function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const accoladeRate = individualDefenseRate(span);
@@ -1478,7 +1483,14 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // reads at least `DPOY_FLOOR` (0 = off) — the strongest signal of an individual defender there is.
   // `DPOY_K` of the way up (1 = the floor itself, as first measured).
   const dpoy = DPOY_FLOOR > 0 && dpoyAwards(span) >= 1 && floored < DPOY_FLOOR ? Math.round(floored + DPOY_K * (DPOY_FLOOR - floored)) : floored;
-  if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, dpoy);
-  return dpoy;
+  // 2026-12-11 (`MD_K`, measurement; the user: Gordon 2020-24 — the hardest assignments in the league, held them 5-6 points
+  // per 100 under their mark, read 49-57): from 2017-18 on, a perimeter window is pulled `MD_K` of the way up toward the
+  // defense its matchups imply — `MD_BASE` + `MD_SLOPE` × ((difficulty percentile − 0.5) × 2 − points held / 5), at most
+  // `MD_TOP`. Centres are left out (they guard finishers, who score efficiently on everyone).
+  const mw = MD_K > 0 && span.primaryPosition !== 'C' ? matchupWindow(span) : null;
+  const implied = mw ? Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 - mw.ptsVsExpected / 5)) : 0;
+  const matched = mw && implied > dpoy ? Math.round(dpoy + MD_K * (implied - dpoy)) : dpoy;
+  if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, matched);
+  return matched;
 }
 
