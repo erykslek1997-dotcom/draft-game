@@ -10,7 +10,7 @@
  * Messages out: { type: 'pick', gen, index, playerId } | { type: 'done', gen }
  *               | { type: 'finalized', gen, rosters: string[][] } | { type: 'error', gen, message }
  */
-import { activeDraftPool, currentTeamIndex, resolveAiPickIfNeeded, type DraftState } from './draft';
+import { activeDraftPool, currentTeamIndex, makePick, resolveAiPickIfNeeded, type DraftState } from './draft';
 import { AI_PLAN } from './aiDrafter';
 import { finalizeAiRoster } from './finalizeAiRoster';
 import type { Team } from './types';
@@ -19,7 +19,8 @@ AI_PLAN.on = true;
 
 type WireState = Omit<DraftState, 'pool'>;
 type Inbound =
-  | { type: 'runAhead'; gen: number; state: WireState }
+  | { type: 'runAhead'; gen: number; state: WireState; skip?: string[] }
+  | { type: 'speculate'; gen: number; state: WireState; candidates: string[]; depth: number }
   | { type: 'finalize'; gen: number; teams: Team[]; capLimit: number }
   | { type: 'cancel' };
 
@@ -47,6 +48,38 @@ function step(gen: number, state: DraftState): void {
   }
 }
 
+/**
+ * 2026-12-11 (the user's night measure: the CPU picks right after the human's waited 2-6 s, the worker idle while he thought):
+ * while the human is on the clock, the CPU picks that would follow each of his likeliest picks, `depth` deep, one pick per task
+ * so his real pick (a new run) cuts in. Each candidate's picks are posted as soon as they are done.
+ */
+function speculate(gen: number, base: DraftState, candidates: string[], depth: number): void {
+  let ci = 0, state: DraftState | null = null, picks: string[] = [];
+  const tick = () => {
+    if (gen !== current) return;
+    try {
+      if (!state) {
+        if (ci >= candidates.length) return;
+        state = makePick(base, candidates[ci]);
+        picks = [];
+      }
+      const done = picks.length >= depth || state.complete || state.teams[currentTeamIndex(state)].isHuman;
+      const next = done ? null : resolveAiPickIfNeeded(state);
+      if (!next || next.history.length === state.history.length) {
+        scope.postMessage({ type: 'spec', gen, candidate: candidates[ci], picks });
+        ci++; state = null;
+      } else {
+        picks.push(next.history[next.history.length - 1].playerId);
+        state = next;
+      }
+      setTimeout(tick, 0);
+    } catch {
+      ci++; state = null; setTimeout(tick, 0);
+    }
+  };
+  tick();
+}
+
 scope.onmessage = (event: MessageEvent<Inbound>) => {
   const message = event.data;
   if (message.type === 'cancel') {
@@ -55,7 +88,15 @@ scope.onmessage = (event: MessageEvent<Inbound>) => {
   }
   if (message.type === 'runAhead') {
     current = message.gen;
-    step(message.gen, { ...message.state, pool: activeDraftPool });
+    // Picks already worked out while the human was on the clock (`speculate`) are laid down first, then the run goes on.
+    let state: DraftState = { ...message.state, pool: activeDraftPool };
+    try { for (const id of message.skip ?? []) state = makePick(state, id); } catch { state = { ...message.state, pool: activeDraftPool }; }
+    step(message.gen, state);
+    return;
+  }
+  if (message.type === 'speculate') {
+    current = message.gen;
+    speculate(message.gen, { ...message.state, pool: activeDraftPool }, message.candidates, message.depth);
     return;
   }
   if (message.type === 'finalize') {

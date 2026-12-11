@@ -13,7 +13,7 @@ import { maxSustainableMinutes } from './durability';
 import { allocateMinutes, BENCH_MINUTES_CAP, SIXTH_MAN_MINUTES_CAP } from './minuteAllocation';
 import { STARTER_STANDARD_TAL, isJustifiedRoleStarter, isStopperOnlyStarter } from './starterStandard';
 import { overallTierForSpan, effectiveTalent, spacesTheFloor } from './grades';
-import { computeOffensiveTalent } from './talent';
+import { computeOffensiveTalent, computeDefensiveTalent } from './talent';
 import { tierContextWithSixthMan } from './sixthMan';
 import { cardTierMinutesCap, minuteProfileForSpan, playableMinutesCap, MINUTES_CAP_TOLERANCE, OVERRUN_BANDS } from './rotationRoleMinutes';
 import { teamSpacingValue } from './midrangeGravity';
@@ -1257,6 +1257,10 @@ const ROT_SLOTCUT = (envVar('ROT_SLOTCUT') ?? '1') === '1'; // top-3 players und
 const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3 FGA 10 -> 0 in 10 drafts; judges unchanged
 // The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
 // 2026-12-04: a tenth (`BENCH` 5) plays the real tenth man's share, ~12 (the profile is rescaled to 240).
+// 2026-12-11 (`ROT_DEF_K`, measurement; the user: Tampa — Lillard (D 43) 30 minutes, Gobert (D 92) 30, both TAL 81): the minutes
+// rank reads TAL plus `ROT_DEF_K` per 10 points of D-TAL over 60 (under it, less).
+const ROT_DEF_K = Number(envVar('ROT_DEF_K') ?? '0');
+const rankKey = (p: PlayerSpan) => effectiveTalent(p) + (ROT_DEF_K ? (ROT_DEF_K * (computeDefensiveTalent(p) - 60)) / 10 : 0);
 const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7, 12.0];
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
@@ -1405,6 +1409,10 @@ export type DepthChart = Record<Position, DepthChartEntry>;
 /** The chart a built rotation implies: each slot's first listed player starts, the one with the most minutes after him
  * backs up (a player already at `DC_MAX_SLOTS` slots is passed over), the best remaining player who can play it is the
  * emergency backup. */
+const POS_ORDER: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+function positionDistance(p: PlayerSpan, slot: Position): number {
+  return Math.min(...[p.primaryPosition, ...(p.secondaryPositions ?? [])].map((pos) => Math.abs(POS_ORDER.indexOf(pos as Position) - POS_ORDER.indexOf(slot))));
+}
 export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation): DepthChart {
   const chart = {} as DepthChart;
   const count = new Map<string, number>();
@@ -1436,7 +1444,9 @@ export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation)
     // 2026-12-10 (the user: "jeden gracz maksymalnie na 3 pozycjach"): emergency included, three positions at most.
     const free = roster.filter((p) => !taken.has(p.id) && (count.get(p.id) ?? 0) < DC_MAX_ALL);
     const em = (free.filter((p) => positionFitMultiplier(p, slot) > 0).sort((a, b) => tal(b.id) - tal(a.id))[0]
-      ?? free.sort((a, b) => positionFitMultiplier(b, slot) - positionFitMultiplier(a, slot) || tal(b.id) - tal(a.id))[0])?.id;
+      // 2026-12-11 (the user: Curry as the emergency C): with no one who fits, the nearest position on the floor (a PF for a
+      // C, a SG for a PG), then talent — not the best player at any position.
+      ?? free.sort((a, b) => positionDistance(a, slot) - positionDistance(b, slot) || tal(b.id) - tal(a.id))[0])?.id;
     chart[slot].emergency = em; inc(em);
   }
   return chart;
@@ -1500,7 +1510,7 @@ function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<s
   const live = [...new Set(out.map((r) => r.player))];
   if (live.length < 5) return out;
   // Depth chart: starters first, then main backups, then rotation players, each by TAL.
-  const ranked = [...live].sort((a, b) => (roleTier ? (roleTier.get(a.id) ?? 9) - (roleTier.get(b.id) ?? 9) : 0) || effectiveTalent(b) - effectiveTalent(a));
+  const ranked = [...live].sort((a, b) => (roleTier ? (roleTier.get(a.id) ?? 9) - (roleTier.get(b.id) ?? 9) : 0) || rankKey(b) - rankKey(a));
   // 2026-12-10 (`ROT_PROF_N`, measurement; the user: Kawhi 2015-17 under Paul George — with Kawhi the built rotation listed
   // Portis as a ninth man, the profile spread over nine ranks and every starter lost 3-6 minutes): ranks past `ROT_PROF_N`
   // start at zero and take only what the others' ceilings leave (0 = off).
