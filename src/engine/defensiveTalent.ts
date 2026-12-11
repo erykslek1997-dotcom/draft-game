@@ -4,6 +4,7 @@ import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
 import { envVar } from './env';
 import { matchupWindow } from './matchupDifficultyLookup';
+import { allDefenseVoteShare } from './allDefenseVotesLookup';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
 import { athleticismScoreForSpan } from './athleticismLookup';
@@ -921,6 +922,10 @@ const MD_SLOPE = Number(envVar('MD_SLOPE') ?? '13');
 const MD_TOP = Number(envVar('MD_TOP') ?? '88');
 const MD_PTS_BY_DIFF = (envVar('MD_PTS_BY_DIFF') ?? '0') === '1';
 const MD_GATE = Number(envVar('MD_GATE') ?? '0');
+const VOTE_K = Number(envVar('VOTE_K') ?? '0');
+const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
+const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
+const VOTE_TOP = Number(envVar('VOTE_TOP') ?? '90');
 const ACC_CAP = Number(envVar('ACC_CAP') ?? '4');
 function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const accoladeRate = individualDefenseRate(span);
@@ -1496,7 +1501,12 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // them 4-8 under their mark — that says who he guarded, not how well).
   const ptsTerm = mw ? (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1) : 0;
   const implied = mw ? Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm)) : 0;
-  const matched = mw && implied > dpoy ? Math.round(dpoy + MD_K * (implied - dpoy)) : dpoy;
+  const matched0 = mw && implied > dpoy ? Math.round(dpoy + MD_K * (implied - dpoy)) : dpoy;
+  // 2026-12-11 (`VOTE_K`, measurement): the All-Defense voting (1989-90+) as a pull for the defenders the voters saw and the
+  // box did not — the window's mean vote share implies `VOTE_BASE` + `VOTE_SLOPE` × share (at most `VOTE_TOP`); up only.
+  const vs = VOTE_K > 0 ? allDefenseVoteShare(span) : null;
+  const voteImplied = vs ? Math.min(VOTE_TOP, VOTE_BASE + VOTE_SLOPE * vs) : 0;
+  const matched = vs && voteImplied > matched0 ? Math.round(matched0 + VOTE_K * (voteImplied - matched0)) : matched0;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, matched);
   return matched;
 }
