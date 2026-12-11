@@ -1019,7 +1019,13 @@ function isValidatedPortableTwoWayWing(p: PlayerSpan): boolean {
   );
 }
 
+// 2026-12-11 (`AI_HV_K`, measurement; the user: Booker, Rose, Melo never drafted — the shots already cost in `fgaCost`):
+// the share of this penalty kept (1 = as before).
+const AI_HV_K = Number(envVar('AI_HV_K') ?? '1');
 function highVolumeNonElitePenalty(p: PlayerSpan): number {
+  return AI_HV_K * highVolumeNonElitePenaltyFull(p);
+}
+function highVolumeNonElitePenaltyFull(p: PlayerSpan): number {
   const excess = p.fga - HIGH_VOLUME_FGA_THRESHOLD[p.primaryPosition];
   if (excess <= 0) return 0;
 
