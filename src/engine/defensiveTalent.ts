@@ -916,12 +916,12 @@ function withDbpmOnFinal(span: PlayerSpan, measured: number): number {
 
 // 2026-12-11 (`ACC_CAP`, measurement; the user: Mourning 1998-00 at 96 over Robinson, whose box reads 88.8 to his 81.5 — two
 // DPOYs credit him +11): the most the awards add over the box ladder.
-const MD_K = Number(envVar('MD_K') ?? '0');
+const MD_K = Number(envVar('MD_K') ?? '1');
 const MD_BASE = Number(envVar('MD_BASE') ?? '58');
 const MD_SLOPE = Number(envVar('MD_SLOPE') ?? '13');
 const MD_TOP = Number(envVar('MD_TOP') ?? '88');
-const MD_PTS_BY_DIFF = (envVar('MD_PTS_BY_DIFF') ?? '0') === '1';
-const MD_GATE = Number(envVar('MD_GATE') ?? '0');
+const MD_PTS_BY_DIFF = (envVar('MD_PTS_BY_DIFF') ?? '1') === '1';
+const MD_GATE = Number(envVar('MD_GATE') ?? '0.9');
 const VOTE_K = Number(envVar('VOTE_K') ?? '0');
 const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
 const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
