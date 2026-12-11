@@ -11,6 +11,7 @@ import { envVar } from './env';
 export const DC_OPT = Number(envVar('DC_OPT') ?? '0');
 const DC_FIX = (envVar('DC_FIX') ?? '0') === '1';
 const DC_BENCH_CAP = Number(envVar('DC_BENCH_CAP') ?? '0');
+const DC_STARTER_UP = (envVar('DC_STARTER_UP') ?? '0') === '1';
 /** `DC_DISTINCT` (on): the five starters and five main backups are ten different players — every position has its own
  * backup (the user, 2026-12-04); the rotation role may be a player who already holds one. */
 const DC_DISTINCT = (envVar('DC_DISTINCT') ?? '1') === '1';
@@ -71,6 +72,22 @@ function chartOverAutomat(roster: PlayerSpan[], chart: DepthChart): Rotation {
         const others = list.filter((x) => x !== me && x !== st);
         for (const o of others) { if (give <= 0) break; const add = Math.min(give, Math.max(0, DC_BENCH_CAP - total(o.playerId))); o.minutes += add; give -= add; }
         if (give > 0) me.minutes += give;
+      }
+    }
+  }
+  // 2026-12-11 (`DC_STARTER_UP`, measurement; the user: Williams the SF starter 23, Stojaković off the bench 30): no player who
+  // starts nowhere plays more than a starter — the starter takes minutes from the bench players at his own slot until he does.
+  if (DC_STARTER_UP) {
+    const starters = new Set(STARTER_SLOTS.map((s) => chart[s]?.starter).filter(Boolean));
+    const tot = (id: string) => STARTER_SLOTS.reduce((a, s) => a + (slots[s] ?? []).filter((x) => x.playerId === id).reduce((b, x) => b + x.minutes, 0), 0);
+    const benchMax = () => Math.max(0, ...roster.filter((p) => !starters.has(p.id)).map((p) => tot(p.id)));
+    for (const slot of STARTER_SLOTS) {
+      const id = chart[slot]?.starter; if (!id) continue;
+      const list = slots[slot] ?? []; const st = list.find((x) => x.playerId === id); if (!st) continue;
+      for (const o of list.filter((x) => !starters.has(x.playerId)).sort((a, b) => tot(b.playerId) - tot(a.playerId))) {
+        const need = Math.min(benchMax() - tot(id), 40 - tot(id), o.minutes);
+        if (need <= 0) break;
+        o.minutes -= need; st.minutes += need;
       }
     }
   }
