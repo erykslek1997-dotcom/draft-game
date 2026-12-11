@@ -914,7 +914,7 @@ function withDbpmOnFinal(span: PlayerSpan, measured: number): number {
 
 // 2026-12-11 (`ACC_CAP`, measurement; the user: Mourning 1998-00 at 96 over Robinson, whose box reads 88.8 to his 81.5 — two
 // DPOYs credit him +11): the most the awards add over the box ladder.
-const ACC_CAP = Number(envVar('ACC_CAP') ?? 'Infinity');
+const ACC_CAP = Number(envVar('ACC_CAP') ?? '4');
 function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const accoladeRate = individualDefenseRate(span);
   const corroborationStrength = Math.min(

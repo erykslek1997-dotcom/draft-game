@@ -95,7 +95,7 @@ function starterFloorCost(starters: Partial<Record<Position, PlayerSpan>>): numb
     return p ? sum + FLOORS.perTal * Math.max(0, FLOORS.starterTal - effectiveTalent(p)) : sum;
   }, 0);
 }
-const AI_REL = (envVar('AI_REL') ?? '0') === '1';
+const AI_REL = (envVar('AI_REL') ?? '1') === '1';
 const AI_REL_MED = { spacing: 63, size: 71 };
 function structuredTeamValue(roster: PlayerSpan[]): number {
   const team = { id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: structuredRotation(roster) };
