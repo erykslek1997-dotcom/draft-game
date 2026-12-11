@@ -34,3 +34,4 @@ scripts/out/
 src/data/precomputedTiers.json
 src/data/raw/pbpstats/
 src/data/raw/pbpOnOff/
+__pycache__/

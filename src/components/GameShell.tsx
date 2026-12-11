@@ -19,8 +19,10 @@ import {
   TEAM_COUNT,
   ROUNDS,
   activeDraftPool,
+  isPickLegal,
   type DraftState,
 } from '../engine/draft';
+import { effectiveTalent } from '../engine/grades';
 import { aiWorkerClient } from './aiWorkerClient';
 import { autoAssignRotation } from '../engine/rotation';
 import { playerAutoRotation } from '../engine/rotationSearch';
@@ -171,6 +173,9 @@ const AUTO_FINISH_CHUNK = 6;
 // worker's plan breaks the shape most of the time (28% of teams whole in a test, 100% with plans);
 // waiting a little longer for the worker is the better trade.
 const WORKER_GRACE_MS = 10000;
+/** The human's likeliest picks the worker looks ahead for, and how many CPU picks deep (2026-12-11). */
+const SPEC_CANDIDATES = 4;
+const SPEC_DEPTH = 6;
 const TOTAL_PICKS = TEAM_COUNT * ROUNDS;
 
 /** `?draftSeed=123` on the URL replays a specific draft — the seed `createDraft` logs to the
@@ -425,6 +430,23 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     if (draftState.teams[currentTeamIndex(draftState)].isHuman || draftState.pool !== activeDraftPool) return;
     ai.request(draftState);
   }, [ai, draftState, phase, autoFinishing]);
+  // 2026-12-11 (the night measure: the CPU picks right after the human's waited 2-6 s): while the human is on the clock, the
+  // worker works out the CPU picks that would follow his likeliest picks — the best legal players on the board (`SPEC_*`).
+  useEffect(() => {
+    if (mp || phase !== 'draft' || draftState.complete || draftState.commissionerMode || autoFinishing || draftState.pool !== activeDraftPool) return;
+    if (!draftState.teams[currentTeamIndex(draftState)].isHuman) return;
+    const taken = new Set(draftState.history.map((h) => h.playerId));
+    const takenNames = new Set(draftState.teams.flatMap((t) => t.roster.map((p) => p.playerName)));
+    const best = new Map<string, { id: string; tal: number }>();
+    for (const p of draftState.pool) {
+      if (taken.has(p.id) || takenNames.has(p.playerName)) continue;
+      const tal = effectiveTalent(p);
+      const b = best.get(p.playerName);
+      if ((!b || tal > b.tal) && isPickLegal(draftState, p.id)) best.set(p.playerName, { id: p.id, tal });
+    }
+    const candidates = [...best.values()].sort((a, b) => b.tal - a.tal).slice(0, SPEC_CANDIDATES).map((c) => c.id);
+    ai.speculate(draftState, candidates, SPEC_DEPTH);
+  }, [ai, draftState, phase, autoFinishing, mp]);
   // Online: the room's log is the draft. A CPU team's pick (or a friend's who left or ran out of
   // time) is sent by the leading screen, the others step in a few seconds later if it didn't;
   // your own waits for you until your clock runs out.
