@@ -2327,6 +2327,7 @@ const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
 const AI_MIN_TAL_ALL = Number(envVar('AI_MIN_TAL_ALL') ?? '55'); // TAL<50 at 10+ min 16 -> 0, zero-minute 22 -> 2, AI OVR +0.34 (10 drafts)
 const AI_TRACE = envVar('AI_TRACE') ?? '';
+const AI_TRACE_DBG = envVar('AI_TRACE_DBG') ?? '';
 const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '1') === '1'; // AI OVR 83.13 -> 82.96, the struck names 42 -> 0 in 10 drafts
 const AI_EXCLUDED_NAMES: ReadonlySet<string> = new Set(
   ['Bob Gross', 'Bobby Jones', 'Cedric Maxwell', 'Tree Rollins', 'Micheal Williams', 'Oliver Miller'].map(normalizePlayerName),
@@ -2972,7 +2973,7 @@ function pickForAiSized(
     if (!AI_TRACE) return;
     const i = list.findIndex((e) => e.player.playerName === AI_TRACE);
     console.error(`[trace] pick ${pickNumber} roster ${roster.length} ${step}: ${AI_TRACE} ${i < 0 ? 'absent' : `#${i + 1}/${list.length} value ${list[i].value?.toFixed?.(2)} (top ${list[0]?.player.playerName} ${list[0]?.value?.toFixed?.(2)})`}`);
-    if (i >= 0 && process.env.AI_TRACE_DBG) for (const e of [list[i], ...list.filter((e) => process.env.AI_TRACE_DBG!.split(',').includes(e.player.playerName))]) console.error(`   ${e.player.playerName} ${e.player.spanLabel}: ${JSON.stringify((e as any).debug ?? {}).slice(0, 1500)}`);
+    if (i >= 0 && AI_TRACE_DBG) for (const e of [list[i], ...list.filter((e) => AI_TRACE_DBG.split(',').includes(e.player.playerName))]) console.error(`   ${e.player.playerName} ${e.player.spanLabel}: ${JSON.stringify((e as any).debug ?? {}).slice(0, 1500)}`);
   };
   traceAt('scored', scored as any);
   if (inBenchRound) {
