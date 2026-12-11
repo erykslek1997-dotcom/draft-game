@@ -46,6 +46,7 @@ import { fitScore, ELITE_SCORING_GRAVITY_OTAL, ELITE_PRIMARY_CREATOR_THRESHOLD }
 import { STARTER_STANDARD_TAL, isJustifiedRoleStarter } from './starterStandard';
 import spanContext from '../data/spanContext.json';
 import { envVar } from './env';
+import { usageForSpan } from './usageLookup';
 import { positionAdjustedTsBaseline } from './era';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 import { reviewAdjustment } from './reviewRules';
@@ -2775,9 +2776,15 @@ export function leagueSpacingMedian(spacings: number[]): number {
  */
 const REL_K = { size: Number(envVar('REL_SIZE_K') ?? '4'), weak: Number(envVar('REL_WEAK_K') ?? '0'), bench: Number(envVar('REL_BENCH_K') ?? '0') };
 const REL_SD = { size: 7.51, weak: 10.96, bench: 6.77 };
+// 2026-12-11 (`REL_USG_K`, measurement; the user: Spokane — Harden, Pierce, Payton beside Shaq): the two highest usage rates in
+// the five OVER the league's median (scripts/_ball.ts, 527 real teams 1997+: top fifth −0.36 SRS beyond Overall, playoffs
+// +0.22). A window without usage data (before 1996-97) reads 0.10 + 0.010 × FGA (r 0.87 over 7177 windows with both).
+const REL_USG_K = Number(envVar('REL_USG_K') ?? '0');
+const REL_USG_SD = Number(envVar('REL_USG_SD') ?? '0.05');
+const REL_USG_GAP = Number(envVar('REL_USG_GAP') ?? '0.5');
 const REL_GAP = Number(envVar('REL_GAP') ?? '0.5');
-export const REL_ON = REL_K.size || REL_K.weak || REL_K.bench;
-export type RelFeatures = { size: number; weak: number; bench: number };
+export const REL_ON = REL_K.size || REL_K.weak || REL_K.bench || REL_USG_K;
+export type RelFeatures = { size: number; weak: number; bench: number; usg?: number };
 export function relFeatures(team: Team): RelFeatures {
   const st = primaryStarters(team).map((a) => a.player);
   const bench = allAssignments(team).filter((a) => !st.some((p) => p.id === a.player.id));
@@ -2786,14 +2793,17 @@ export function relFeatures(team: Team): RelFeatures {
     size: fitScore(team).components.sizeCoverage ?? 0,
     weak: Math.min(...st.map((p) => effectiveTalent(p))),
     bench: bm ? bench.reduce((s, a) => s + a.minutes * effectiveTalent(a.player), 0) / bm : 0,
+    usg: REL_USG_K ? st.map((p) => usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga).sort((a, b) => b - a).slice(0, 2).reduce((a, c) => a + c, 0) : undefined,
   };
 }
 export function relMedians(fs: RelFeatures[]): RelFeatures {
-  return { size: leagueSpacingMedian(fs.map((f) => f.size)), weak: leagueSpacingMedian(fs.map((f) => f.weak)), bench: leagueSpacingMedian(fs.map((f) => f.bench)) };
+  const u = fs.map((f) => f.usg).filter((v): v is number => v !== undefined);
+  return { size: leagueSpacingMedian(fs.map((f) => f.size)), weak: leagueSpacingMedian(fs.map((f) => f.weak)), bench: leagueSpacingMedian(fs.map((f) => f.bench)), usg: u.length >= 4 ? leagueSpacingMedian(u) : undefined };
 }
 export function relCost(f: RelFeatures, med: RelFeatures): number {
   let c = 0;
   for (const k of ['size', 'weak', 'bench'] as const) if (REL_K[k]) c += REL_K[k] * Math.max(0, (med[k] - f[k]) / REL_SD[k] - REL_GAP);
+  if (REL_USG_K && f.usg !== undefined && med.usg !== undefined) c += REL_USG_K * Math.max(0, (f.usg - med.usg) / REL_USG_SD - REL_USG_GAP);
   return c;
 }
 export function rankTeams(teams: Team[]): { team: Team; breakdown: ScoreBreakdown; rank: number }[] {
