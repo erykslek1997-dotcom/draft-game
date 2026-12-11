@@ -3,7 +3,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
 import { envVar } from './env';
-import { matchupWindow } from './matchupDifficultyLookup';
+import { matchupCarry, matchupWindow } from './matchupDifficultyLookup';
 import { allDefenseVoteShare } from './allDefenseVotesLookup';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
@@ -928,13 +928,16 @@ const MD_GATE = Number(envVar('MD_GATE') ?? '0.9');
  * mark: that says who he guarded, not how well). */
 function matchupPull(span: PlayerSpan, d: number): number {
   if (MD_K <= 0 || span.primaryPosition === 'C') return d;
-  const mw = matchupWindow(span);
+  // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
+  const own = matchupWindow(span);
+  const mw = own ? { ...own, share: 1 } : matchupCarry(span, MD_CARRY);
   if (!mw || mw.difficultyPct < MD_GATE) return d;
   const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
   const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
-  return implied > d ? Math.round(d + MD_K * (implied - d)) : d;
+  return implied > d ? Math.round(d + MD_K * mw.share * (implied - d)) : d;
 }
 const MD_TAL = (envVar('MD_TAL') ?? '0') === '1';
+const MD_CARRY = Number(envVar('MD_CARRY') ?? '0');
 const VOTE_K = Number(envVar('VOTE_K') ?? '0');
 const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
 const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
