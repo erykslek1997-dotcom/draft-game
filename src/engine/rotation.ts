@@ -1250,6 +1250,8 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
 /** On (`ROT_RANK=0` off): series 0.5654 → 0.5657, SRS / prior unchanged, pairs 53 → 51 (Curry–Stockton, Shaq–Robinson at the
  * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
  * a rotation the player set by hand is left alone. */
+/** 2026-12-12 (`MIN_TABLE`, the user): the Team tab sets minutes per player (MinutesTable) instead of the depth chart. */
+export const MIN_TABLE = (envVar('MIN_TABLE') ?? '1') === '1';
 export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
 const ROT_CONSOL = (envVar('ROT_CONSOL') ?? '1') === '1'; // series 0.5821 -> 0.5823; split reserves 20 -> 17 in 160 teams
 const ROT_FLEX = Number(envVar('ROT_FLEX') ?? '1'); // series 0.5757 -> 0.5821; TAL 75+ reserves under 12 min 78 -> 26 (10 drafts)
