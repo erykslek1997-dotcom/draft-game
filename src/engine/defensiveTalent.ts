@@ -954,6 +954,8 @@ function bridgePull(span: PlayerSpan, d: number): number {
   return implied > d ? Math.round(d + MD_BRIDGE * (implied - d)) : d;
 }
 const VOTE_K = Number(envVar('VOTE_K') ?? '0');
+const SUSPECT_LIFT = Number(envVar('SUSPECT_LIFT') ?? '0');
+const SUSPECTS = new Set((envVar('SUSPECTS') ?? 'Joe Dumars,Bryon Russell,Raja Bell,Tayshaun Prince,Horace Grant,Derrick McKey,Rick Fox,Mario Elie').split(','));
 const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
 const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
 const VOTE_TOP = Number(envVar('VOTE_TOP') ?? '90');
@@ -1533,7 +1535,10 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // box did not — the window's mean vote share implies `VOTE_BASE` + `VOTE_SLOPE` × share (at most `VOTE_TOP`); up only.
   const vs = VOTE_K > 0 ? allDefenseVoteShare(span) : null;
   const voteImplied = vs ? Math.min(VOTE_TOP, VOTE_BASE + VOTE_SLOPE * vs) : 0;
-  const matched = vs && voteImplied > matched0 ? Math.round(matched0 + VOTE_K * (voteImplied - matched0)) : matched0;
+  const matched1 = vs && voteImplied > matched0 ? Math.round(matched0 + VOTE_K * (voteImplied - matched0)) : matched0;
+  // 2026-12-12 (`SUSPECT_LIFT`, measurement only; the user: "podejrzanych o słabą obronę zmieniać i zobaczyć czy sędziowie się
+  // poprawiają"): the named suspects' windows + `SUSPECT_LIFT` D-TAL (`SUSPECTS`, comma-separated, overrides the list).
+  const matched = SUSPECT_LIFT && SUSPECTS.has(span.playerName) ? Math.max(0, Math.min(100, matched1 + SUSPECT_LIFT)) : matched1;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, matched);
   return matched;
 }
