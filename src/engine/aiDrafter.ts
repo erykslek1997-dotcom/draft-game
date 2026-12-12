@@ -1936,7 +1936,9 @@ export function setAiClassicTeamScorer(scorer: ((roster: PlayerSpan[]) => number
 const TEAM_SCORE_SHORTLIST = 10;
 
 /** From the fifth pick the AI looks ahead (see `completeRosterGreedy`). */
-const LOOKAHEAD_ROSTER_SIZE = 4;
+// 2026-12-12 (`AI_LOOK_FROM`, measurement; the user: the AI pairs Jokić with Dirk and Kobe with SGA, the swap is better and
+// the team score agrees): the pick from which the team-score lookahead runs (4 = from the fifth pick, as before).
+const LOOKAHEAD_ROSTER_SIZE = Number(envVar('AI_LOOK_FROM') ?? '4');
 /** The cheapest a fill is assumed to cost when reserving cap for the slots after it. */
 const LOOKAHEAD_MIN_FILL_FGA = 3;
 /** Team-score points the starting five's biggest gap is worth: a near-tie breaker, not a driver. */
