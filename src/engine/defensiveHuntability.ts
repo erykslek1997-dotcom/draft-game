@@ -262,10 +262,10 @@ const PERIMETER_COVER_GATE = Number(HUNT_ENV?.COVER_GATE ?? 78);
  * za dużo, 86-88 ok"). Nash (−41) needs an 88 beside him; a −10 weak link an 80-81. */
 const COVER_GATE_RAMP = { perShortfall: Number(HUNT_ENV?.COVER_RAMP ?? 0.25), max: 88 };
 const COVER_SOFTENS_HEADROOM = HUNT_ENV?.HEAD_DAMP !== '0';
-/** 2026-12-12 (the user: "ktoś bardzo dobry na poziomie 76 nie daje nic"): the rim cover's gate (`RIM_GATE`, off = 88) and
- * the share a second rim protector adds (`RIM_SECOND`, off = 0; the perimeter already adds half of its weaker cover). */
-const RIM_GATE = Number(HUNT_ENV?.RIM_GATE ?? ANCHOR_DTAL_GATE);
-const RIM_SECOND = Number(HUNT_ENV?.RIM_SECOND ?? 0);
+/** 2026-12-12 (the user: "ktoś bardzo dobry na poziomie 76 nie daje nic"): the rim cover's gate (`RIM_GATE`, 72 on; 88 off) and
+ * the share a second rim protector adds (`RIM_SECOND`, 0.5 on; 0 off; the perimeter already adds half of its weaker cover). */
+const RIM_GATE = Number(HUNT_ENV?.RIM_GATE ?? 72);
+const RIM_SECOND = Number(HUNT_ENV?.RIM_SECOND ?? 0.5);
 function coverFactors(team: Team, minutesByPlayer: Map<string, number>, roles: readonly string[], gate: number): number[] {
   const out: number[] = [];
   for (const player of team.roster) {
