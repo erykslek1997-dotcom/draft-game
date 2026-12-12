@@ -342,7 +342,8 @@ check(threeLayerDefense >= 75 && threeLayerDefense <= 88, 'Jordan plus the two-a
 // fixture's projected DRTG moves 94.9 -> 93.3, still well short of the elite ~85 target.
 // 2026-11-28 (DT_RAPM, D-TAL pulled toward multi-season D-RAPM; RAPM is ~35% narrower than the old D-TAL): DRTG 93.3 -> 99.2. Re-measured.
 // 2026-12-12: band 96-102 -> 95-102 with ROT_DEF_K 1 (better defenders get more minutes: 95.6) — the user approved.
-check(threeLayerProjection.defense >= 95 && threeLayerProjection.defense <= 102, 'two-anchor foundation earns only a bounded DRTG correction');
+// 2026-12-12: band 95-102 -> 94-102 with RIM_GATE 72 / RIM_SECOND 0.5 / DC_BACK 60 (the duo now covers: 94.7) — the user approved.
+check(threeLayerProjection.defense >= 94 && threeLayerProjection.defense <= 102, 'two-anchor foundation earns only a bounded DRTG correction');
 // 2026-09-05: exact 100 -> >=99 after `defensiveHuntability.ts`'s position-relative average
 // ceiling first shipped position-only: Mitchell Robinson's 63 D-TAL sat a touch below the flat C
 // average (71), registering a tiny (12-minute, 0.19-penalty) shortfall the old flat 60 couldn't
