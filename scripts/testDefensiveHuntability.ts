@@ -286,7 +286,8 @@ check(eliteCoreProjection.defense <= 93, 'elite defensive core projects into an 
 // two guards' share shrinks. Same two targets; re-measured directly (48), not guessed.
 // 2026-11-26: band 44-52 -> 55-63. Same two targets (Brunson 36 + Barros 23 = 59), Pierce and DeAndre Jordan still
 // out; the same 59 with every 2026-11-26 Overall change switched off, so it came with the earlier rotation work.
-check(threeLayerHunt.targetableMinutes >= 55 && threeLayerHunt.targetableMinutes <= 63, 'Brunson and Barros retain their real weak-link minutes; Pierce and DeAndre Jordan no longer misread as targets');
+// 2026-12-12: band 55-63 -> 44-52 with ROT_DEF_K 1 (the automat's minutes rank reads D-TAL: Brunson 37 -> 32) — the user approved. Same two targets. Re-measured (48).
+check(threeLayerHunt.targetableMinutes >= 44 && threeLayerHunt.targetableMinutes <= 52, 'Brunson and Barros retain their real weak-link minutes; Pierce and DeAndre Jordan no longer misread as targets');
 // 2026-08-19: threshold lowered 0.6->0.25 after talent.ts's spacing-conditional TAL correction.
 // Root cause, checked directly: Paul Pierce (real plus-shooter, SPC 81) gained TAL from the same
 // correction that dropped Andre Roberson (real near-zero shooter, SPC 5) — `autoAssignRotation`
