@@ -10,7 +10,11 @@ import type { Rotation } from './types';
  * the starter. Minutes that find no slot with room are returned as `unplaced` (the table shows them).
  */
 const ORDER: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
-export function minutesRotation(roster: PlayerSpan[], minutes: Record<string, number>): { rotation: Rotation; unplaced: number } {
+export function minutesRotation(
+  roster: PlayerSpan[],
+  minutes: Record<string, number>,
+  locks: Record<string, Position> = {},
+): { rotation: Rotation; unplaced: number } {
   const left = roster.map((p) => Math.max(0, minutes[p.id] ?? 0));
   const room: Record<Position, number> = { PG: 48, SG: 48, SF: 48, PF: 48, C: 48 };
   const slots: Record<Position, { playerId: string; minutes: number }[]> = { PG: [], SG: [], SF: [], PF: [], C: [] };
@@ -23,12 +27,14 @@ export function minutesRotation(roster: PlayerSpan[], minutes: Record<string, nu
     if (row) row.minutes += take;
     else slots[slot].push({ playerId: roster[i].id, minutes: take });
   };
-  const byMinutes = roster.map((_, i) => i).sort((a, b) => left[b] - left[a]);
-  for (const i of byMinutes) put(i, roster[i].primaryPosition as Position, left[i]);
+  // A player the user pinned to one position plays only there, and goes on the floor first (the user's word beats the rule).
+  const locked = (i: number) => locks[roster[i].id];
+  const byMinutes = roster.map((_, i) => i).sort((a, b) => Number(!!locked(b)) - Number(!!locked(a)) || left[b] - left[a]);
+  for (const i of byMinutes) put(i, locked(i) ?? (roster[i].primaryPosition as Position), left[i]);
   const dist = (p: PlayerSpan, s: Position) => Math.abs(ORDER.indexOf(p.primaryPosition as Position) - ORDER.indexOf(s));
   for (let pass = 0; pass < 3; pass++) {
     for (const i of byMinutes) {
-      if (left[i] <= 0) continue;
+      if (left[i] <= 0 || locked(i)) continue;
       const order = [...ORDER]
         .filter((s) => room[s] > 0)
         .sort((a, b) => positionFitMultiplier(roster[i], b) - positionFitMultiplier(roster[i], a) || dist(roster[i], a) - dist(roster[i], b));

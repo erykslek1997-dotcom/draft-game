@@ -1688,3 +1688,5 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
   .nt .mt-step button { width: 32px; height: 32px; }
   .nt .mt-step input { width: 40px; }
 }
+.nt-rot.mt .mt-pin { font: inherit; color: inherit; background: none; border: 1px dashed var(--rule); border-radius: 4px; padding: 0 5px; cursor: pointer; }
+.nt-rot.mt .mt-pin.on { border-style: solid; border-color: var(--gold); color: var(--gold); }

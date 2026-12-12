@@ -53,6 +53,17 @@ function readPersisted(key: string | undefined, roster: PlayerSpan[]): Record<st
   }
 }
 
+function readLocks(key: string | undefined): Record<string, Position> {
+  if (!key) return {};
+  try {
+    return JSON.parse(window.localStorage.getItem(`${key}-pos`) ?? '{}') as Record<string, Position>;
+  } catch {
+    return {};
+  }
+}
+/** The positions a player can be pinned to: his own and every one he really plays. */
+const pinnable = (p: PlayerSpan): Position[] => STARTER_SLOTS.filter((s) => s === p.primaryPosition || isRealPositionFit(p, s));
+
 function MinutesTableComponent({
   roster,
   onConfirm,
@@ -68,7 +79,27 @@ function MinutesTableComponent({
   showSubmit = true,
 }: Props) {
   const [minutes, setMinutes] = useState<Record<string, number>>(() => readPersisted(persistKey, roster) ?? autoMinutes(roster));
+  const [locks, setLocks] = useState<Record<string, Position>>(() => readLocks(persistKey));
   const edited = useRef(false);
+  useEffect(() => {
+    if (!persistKey) return;
+    try {
+      window.localStorage.setItem(`${persistKey}-pos`, JSON.stringify(locks));
+    } catch {
+      // Not kept.
+    }
+  }, [persistKey, locks]);
+  function cyclePos(p: PlayerSpan) {
+    const opts = pinnable(p);
+    const cur = locks[p.id];
+    const next = cur === undefined ? opts[0] : opts[opts.indexOf(cur) + 1];
+    setLocks((l) => {
+      const n = { ...l };
+      if (next) n[p.id] = next;
+      else delete n[p.id];
+      return n;
+    });
+  }
 
   useEffect(() => {
     if (!persistKey) return;
@@ -96,7 +127,7 @@ function MinutesTableComponent({
 
   const total = roster.reduce((s, p) => s + (minutes[p.id] ?? 0), 0);
   const over = roster.filter((p) => (minutes[p.id] ?? 0) > capOf(p));
-  const { rotation, unplaced } = useMemo(() => minutesRotation(roster, minutes), [roster, minutes]);
+  const { rotation, unplaced } = useMemo(() => minutesRotation(roster, minutes, locks), [roster, minutes, locks]);
   const bombShort = minMinutes && roster.some((p) => p.id === minMinutes.playerId) && (minutes[minMinutes.playerId] ?? 0) < minMinutes.minutes ? minMinutes : null;
   const valid = rosterComplete && total === TOTAL && over.length === 0 && unplaced === 0 && !bombShort;
 
@@ -117,7 +148,7 @@ function MinutesTableComponent({
         : over.length > 0
           ? `Past what his body allows: ${over.map((p) => `${maskName(p.playerName)} (max ${capOf(p)})`).join(', ')}.`
           : unplaced > 0
-            ? `${unplaced} minutes find no position — give them to a player who plays the open one.`
+            ? `${unplaced} minutes find no position — a pinned player's spot is full, or no one left plays the open one.`
             : bombShort
               ? `${bombShort.label} has to play at least ${bombShort.minutes} minutes.`
               : undefined;
@@ -197,7 +228,15 @@ function MinutesTableComponent({
                 <span className="mt-name">
                   <b>{maskName(p.playerName)}</b>
                   <small>
-                    {p.primaryPosition} · {p.spanLabel} · max {cap}
+                    <button
+                      type="button"
+                      className={`mt-pin${locks[p.id] ? ' on' : ''}`}
+                      aria-label={`${p.playerName} position: ${locks[p.id] ?? 'auto'} — tap to change`}
+                      onClick={() => cyclePos(p)}
+                    >
+                      {locks[p.id] ?? `${p.primaryPosition} auto`}
+                    </button>{' '}
+                    · {p.spanLabel} · max {cap}
                   </small>
                 </span>
                 <span className="mt-step">
@@ -224,13 +263,14 @@ function MinutesTableComponent({
         {reason && rosterComplete && <p className="empty-note warn">{reason}</p>}
         <p className="empty-note" style={{ marginTop: 10 }}>
           The bars show where the minutes land: each player at his own position first, the rest where he can really play. The
-          biggest share at a position starts there.{' '}
+          biggest share at a position starts there. Tap a player's position to pin all his minutes to one spot.{' '}
           {rosterComplete && (
             <button
               type="button"
               className="lk-inline"
               onClick={() => {
                 edited.current = false;
+                setLocks({});
                 setMinutes(autoMinutes(roster));
               }}
             >
