@@ -9,9 +9,9 @@ import { envVar } from './env';
  * built rotation — single changes (a role given to another player, or two players swapping roles) are kept while they
  * raise `overallExact`. The player's own chart is rated against this one ("vs automat"). */
 export const DC_OPT = Number(envVar('DC_OPT') ?? '0');
-const DC_FIX = (envVar('DC_FIX') ?? '0') === '1';
+const DC_FIX = (envVar('DC_FIX') ?? '1') === '1';
 const DC_BENCH_CAP = Number(envVar('DC_BENCH_CAP') ?? '0');
-const DC_STARTER_UP = (envVar('DC_STARTER_UP') ?? '0') === '1';
+const DC_STARTER_UP = (envVar('DC_STARTER_UP') ?? '1') === '1';
 /** `DC_DISTINCT` (on): the five starters and five main backups are ten different players — every position has its own
  * backup (the user, 2026-12-04); the rotation role may be a player who already holds one. */
 const DC_DISTINCT = (envVar('DC_DISTINCT') ?? '1') === '1';

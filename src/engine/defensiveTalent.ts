@@ -937,8 +937,8 @@ function matchupPull(span: PlayerSpan, d: number): number {
   const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
   return implied > d ? Math.round(d + MD_K * mw.share * (implied - d)) : d;
 }
-const MD_TAL = (envVar('MD_TAL') ?? '0') === '1';
-const MD_CARRY = Number(envVar('MD_CARRY') ?? '0');
+const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
+const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
 // gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
 // and, at `MD_BRIDGE_GATE` or more, the same pull toward the score's implied D, `MD_BRIDGE` of the way.

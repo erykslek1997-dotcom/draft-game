@@ -51,7 +51,7 @@ const roster = readFileSync(resolve(import.meta.dirname, '../src/data/raw/player
 }).filter((r): r is NonNullable<typeof r> => r !== null);
 const byTeam = Object.groupBy(roster, (r) => `${r.end}|${r.team}`);
 // 2026-12-11 (`JUDGE_REAL=1`; the user: the judges should read the teams' real minutes): the eight's real season minutes laid on the floor.
-const JUDGE_REAL = process.env.JUDGE_REAL === '1';
+const JUDGE_REAL = (process.env.JUDGE_REAL ?? '1') === '1';
 const teamOf = (r: PlayerSpan[], id: string, mins?: number[], teamMins?: number): Team => ({ id, name: id, draftSlot: 1, isHuman: false, roster: r, rotation: JUDGE_REAL && mins ? realRotation(r, mins, teamMins) : autoAssignRotation(r) });
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
