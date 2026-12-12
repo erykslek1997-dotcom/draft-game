@@ -1259,7 +1259,7 @@ const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3
 // 2026-12-04: a tenth (`BENCH` 5) plays the real tenth man's share, ~12 (the profile is rescaled to 240).
 // 2026-12-11 (`ROT_DEF_K`, measurement; the user: Tampa — Lillard (D 43) 30 minutes, Gobert (D 92) 30, both TAL 81): the minutes
 // rank reads TAL plus `ROT_DEF_K` per 10 points of D-TAL over 60 (under it, less).
-const ROT_DEF_K = Number(envVar('ROT_DEF_K') ?? '0');
+const ROT_DEF_K = Number(envVar('ROT_DEF_K') ?? '1');
 const rankKey = (p: PlayerSpan) => effectiveTalent(p) + (ROT_DEF_K ? (ROT_DEF_K * (computeDefensiveTalent(p) - 60)) / 10 : 0);
 const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7, 12.0];
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */

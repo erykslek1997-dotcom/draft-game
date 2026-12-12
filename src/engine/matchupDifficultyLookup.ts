@@ -27,3 +27,28 @@ export function matchupWindow(span: PlayerSpan): { difficultyPct: number; ptsVsE
     poss,
   };
 }
+
+/**
+ * 2026-12-11 (`MD_CARRY`; the user: "mosty" — Ariza read 84 at 32 from the matchups, 55 at 28 with none): a window the matchups
+ * don't cover (it ends before 2017-18, or covers it only in part) borrows the player's nearest covered seasons — his first
+ * `take` seasons with data — weighted by how close they are: `share` falls from 1 linearly to 0 at `maxGap` years between the
+ * window's last season and the first season with data. Null when he has no data within reach.
+ */
+export function matchupCarry(span: PlayerSpan, maxGap: number, take = 3): { difficultyPct: number; ptsVsExpected: number; share: number } | null {
+  if (maxGap <= 0) return null;
+  const rows = (byName.get(norm(span.playerName)) ?? []).map((r) => ({ ...r, end: 2000 + Number(r.season.slice(5)) })).sort((a, b) => a.end - b.end);
+  if (rows.length === 0) return null;
+  const years = spanEndYears(span.spanLabel);
+  const last = Math.max(...years);
+  const gap = rows[0].end - last;
+  if (gap >= maxGap) return null;
+  const covered = rows.filter((r) => years.includes(r.end));
+  const pool = covered.length > 0 ? covered : rows.slice(0, take);
+  const poss = pool.reduce((s, r) => s + r.poss, 0);
+  const share = covered.length > 0 ? covered.length / years.length : Math.max(0, 1 - Math.max(0, gap) / maxGap);
+  return {
+    difficultyPct: pool.reduce((s, r) => s + r.poss * r.difficultyPct, 0) / poss,
+    ptsVsExpected: pool.reduce((s, r) => s + r.poss * r.ptsVsExpected, 0) / poss,
+    share,
+  };
+}

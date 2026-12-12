@@ -3,7 +3,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
 import { envVar } from './env';
-import { matchupWindow } from './matchupDifficultyLookup';
+import { matchupCarry, matchupWindow } from './matchupDifficultyLookup';
 import { allDefenseVoteShare } from './allDefenseVotesLookup';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
@@ -922,6 +922,37 @@ const MD_SLOPE = Number(envVar('MD_SLOPE') ?? '13');
 const MD_TOP = Number(envVar('MD_TOP') ?? '88');
 const MD_PTS_BY_DIFF = (envVar('MD_PTS_BY_DIFF') ?? '1') === '1';
 const MD_GATE = Number(envVar('MD_GATE') ?? '0.9');
+/** The matchup pull (`MD_K`): `d` moved `MD_K` of the way up toward the defense the window's NBA.com matchups imply.
+ * Only a non-centre window whose assignments rank at the `MD_GATE` percentile or higher in difficulty; the points held
+ * count by how hard the assignments were (`MD_PTS_BY_DIFF` — Curry, hidden on the weakest scorers, held them under their
+ * mark: that says who he guarded, not how well). */
+function matchupPull(span: PlayerSpan, d: number): number {
+  if (MD_K <= 0 || span.primaryPosition === 'C') return d;
+  // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
+  const own = matchupWindow(span);
+  const mw = own ? { ...own, share: 1 } : matchupCarry(span, MD_CARRY);
+  if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
+  if (mw.difficultyPct < MD_GATE) return d;
+  const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
+  const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
+  return implied > d ? Math.round(d + MD_K * mw.share * (implied - d)) : d;
+}
+const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
+const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
+// 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
+// gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
+// and, at `MD_BRIDGE_GATE` or more, the same pull toward the score's implied D, `MD_BRIDGE` of the way.
+const MD_BRIDGE = Number(envVar('MD_BRIDGE') ?? '0');
+const MD_BRIDGE_GATE = Number(envVar('MD_BRIDGE_GATE') ?? '1.2');
+function bridgePull(span: PlayerSpan, d: number): number {
+  const b = span.box as { spg?: number; bpg?: number; rpg?: number; apg?: number };
+  const h = (getHeightInches(span.playerName) ?? 78) - 78;
+  const score = -1.062 + 0.602 * (b.spg ?? 0) - 0.308 * (b.bpg ?? 0) - 0.024 * (b.rpg ?? 0) - 0.142 * (b.apg ?? 0) + 0.027 * span.fga - 0.056 * h
+    + 0.349 * (span.primaryPosition === 'SF' || span.primaryPosition === 'PF' ? 1 : 0) + 0.192 * d / 10;
+  if (score < MD_BRIDGE_GATE) return d;
+  const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * score);
+  return implied > d ? Math.round(d + MD_BRIDGE * (implied - d)) : d;
+}
 const VOTE_K = Number(envVar('VOTE_K') ?? '0');
 const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
 const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
@@ -1187,7 +1218,10 @@ export function computeDefensiveTalentBase(rawSpan: PlayerSpan): number {
   const bonus = NAMED_OFF.has('bonus') ? 0 : (NAMED_DTAL_BONUS.get(normalizePlayerName(span.playerName)) ?? 0) + (NAMED_SPAN_DTAL_BONUS.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0);
   const measured = computeDefensiveTalentRegularSeason(span) + playoffImpactForSpan(span).defense + bonus + dbpmAnchor(span);
   const floored = Math.max(measured, recognizedDefenderFloor(span), rimProtectorFloor(span), boxEliteConfirmedFloor(span), neutralDataFloor(span));
-  const result = Math.max(0, Math.min(100, Math.round(floored)));
+  const result0 = Math.max(0, Math.min(100, Math.round(floored)));
+  // 2026-12-11 (`MD_TAL`; the user: Gordon at TAL 49-65 "nie ma sensu, po to to poprawialiśmy żeby był grywalnym zawodnikiem"):
+  // the matchup pull (`MD_K`) on the D the tiers and TAL read too, not only the D the team scores.
+  const result = MD_TAL ? matchupPull(span, result0) : result0;
   playoffDefensiveTalentCache.set(span.id, result);
   return result;
 }
@@ -1494,14 +1528,7 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // per 100 under their mark, read 49-57): from 2017-18 on, a perimeter window is pulled `MD_K` of the way up toward the
   // defense its matchups imply — `MD_BASE` + `MD_SLOPE` × ((difficulty percentile − 0.5) × 2 − points held / 5), at most
   // `MD_TOP`. Centres are left out (they guard finishers, who score efficiently on everyone).
-  const mw0 = MD_K > 0 && span.primaryPosition !== 'C' ? matchupWindow(span) : null;
-  // `MD_GATE`: only a window whose assignments rank at least this high in difficulty (the stoppers the box misses).
-  const mw = mw0 && mw0.difficultyPct >= MD_GATE ? mw0 : null;
-  // `MD_PTS_BY_DIFF` (measurement): the points held count by how hard the assignments were (Curry, hidden on the weakest scorers, held
-  // them 4-8 under their mark — that says who he guarded, not how well).
-  const ptsTerm = mw ? (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1) : 0;
-  const implied = mw ? Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm)) : 0;
-  const matched0 = mw && implied > dpoy ? Math.round(dpoy + MD_K * (implied - dpoy)) : dpoy;
+  const matched0 = matchupPull(span, dpoy);
   // 2026-12-11 (`VOTE_K`, measurement): the All-Defense voting (1989-90+) as a pull for the defenders the voters saw and the
   // box did not — the window's mean vote share implies `VOTE_BASE` + `VOTE_SLOPE` × share (at most `VOTE_TOP`); up only.
   const vs = VOTE_K > 0 ? allDefenseVoteShare(span) : null;
