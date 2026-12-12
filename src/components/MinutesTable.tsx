@@ -62,7 +62,7 @@ function readLocks(key: string | undefined): Record<string, Position> {
   }
 }
 /** The positions a player can be pinned to: his own and every one he really plays. */
-const pinnable = (p: PlayerSpan): Position[] => STARTER_SLOTS.filter((s) => s === p.primaryPosition || isRealPositionFit(p, s));
+const pinnable = (p: PlayerSpan): Position[] => [p.primaryPosition as Position, ...STARTER_SLOTS.filter((s) => s !== p.primaryPosition && isRealPositionFit(p, s))];
 
 function MinutesTableComponent({
   roster,
