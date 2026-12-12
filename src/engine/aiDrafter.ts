@@ -2038,6 +2038,18 @@ export function seedPlanMemory(planSeed: number, team: string, names: string[]):
 const PLAN_MEMORY_MAX = 4_000;
 const AI_BENCH_FGA = Number(envVar('AI_BENCH_FGA') ?? '0');
 const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
+// 2026-12-12 (`AI_REACH`, measurement; the user: "jest tak samo wyceniony z Aaronem Gordonem który będzie dostępny w 5 rundzie,
+// jak z Dirkiem którego weźmie w 2"): the plan assumed every player on the board is there at every later turn. Its players past
+// the first (by talent) are laid on the team's next turns, and each one over the talent still likely left at that turn — the
+// board's `k`-th best when `k` other picks come first, the others taking by talent — costs `AI_REACH` team points a TAL point.
+const AI_REACH = Number(envVar('AI_REACH') ?? '0');
+let reachCtx: { othersBefore: number[] } | null = null;
+function myLaterTurns(pickNumber: number, teamCount: number, turns: number): number[] {
+  const idx = (q: number) => { const r = Math.floor((q - 1) / teamCount), i = (q - 1) % teamCount; return r % 2 === 0 ? i : teamCount - 1 - i; };
+  const me = idx(pickNumber); const out: number[] = [];
+  for (let q = pickNumber + 1; out.length < turns && q < pickNumber + teamCount * (turns + 1); q++) if (idx(q) === me) out.push(q - pickNumber - 1 - out.length);
+  return out;
+}
 const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '1'); // on 2026-12-09: 4 AI drafts, mean team Overall 86.06 -> 86.17; Paul George 34/43/38/29 -> 38/42/21/31
 /** 2026-12-09 (`AI_PLAN_WIN`, the user: Terry Porter 1989-91 — TAL 80, 11.9 shots — was the better fit, but the board
  * had kept only his 1991-93 window, 78 at 13.7, by its window noise): the plan also tries a candidate's other windows
@@ -2126,8 +2138,21 @@ function planPick(
         if (better) { lost += effectiveTalent(better) - effectiveTalent(st); excess -= Math.max(0, better.fga - st.fga); }
       }
     }
-    return teamScorer!(team) - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost;
+    let reach = 0;
+    if (AI_REACH > 0 && reachCtx) {
+      const mine = new Set(roster.map((p) => p.id));
+      const members = team.filter((p) => !mine.has(p.id)).map((p) => effectiveTalent(p)).sort((a, b) => b - a);
+      for (let i = 1; i < members.length; i++) {
+        const k = reachCtx.othersBefore[i - 1];
+        if (k === undefined) break;
+        const left = boardTal[Math.min(boardTal.length - 1, k + i)] ?? 0;
+        reach += Math.max(0, members[i] - left);
+      }
+    }
+    return teamScorer!(team) - AI_REACH * reach - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost;
   };
+  // One entry a player (his best window): a pick takes the man, all his windows go.
+  const boardTal = AI_REACH > 0 ? [...board.reduce((m, p) => m.set(key(p), Math.max(m.get(key(p)) ?? 0, effectiveTalent(p))), new Map<string, number>()).values()].sort((a, b) => b - a) : [];
   let best = score([...roster, ...plan]);
   for (let pass = 0; pass < (warm ? AI_PLAN.warmPasses : AI_PLAN.passes); pass++) {
     let improved = false;
@@ -2381,6 +2406,7 @@ function pickForAiSized(
 ): PlayerSpan {
   const rosterSize = ruleset?.rosterSize ?? ROSTER_SIZE;
   const capLimit = ruleset?.capLimit ?? CAP_LIMIT;
+  reachCtx = AI_REACH > 0 && pickNumber !== undefined ? { othersBefore: myLaterTurns(pickNumber, teamCount, rosterSize - roster.length) } : null;
   // `isPickCapLegal` (positions.ts) hardcodes the real 9-man CAP_LIMIT — this local mirrors its
   // exact `totalFga([...currentFgas, fga]) <= limit` check against the resolved `capLimit`
   // instead, so every legality check inside this function honors a ruleset override too. Byte-
