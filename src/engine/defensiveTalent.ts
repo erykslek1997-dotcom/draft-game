@@ -1,3 +1,4 @@
+import teamResidual from '../data/awards/teamResidual.json';
 import { tierCalibrationFor } from './tierCalibration';
 import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
@@ -955,6 +956,23 @@ function bridgePull(span: PlayerSpan, d: number): number {
 }
 const VOTE_K = Number(envVar('VOTE_K') ?? '0');
 const SUSPECT_LIFT = Number(envVar('SUSPECT_LIFT') ?? '0');
+// 2026-12-12 (`TEAMRES_K`, measurement; the user: McKie / Snow took the hardest assignments on a top-5 defense the engine read
+// as average — the Gordon gap before matchup data): a perimeter window moves `TEAMRES_K` D-TAL per sd of how much better (or
+// worse) his teams defended than the engine said in the seasons he played 1,500+ minutes (`teamResidual.json`, built by
+// scripts/_teamres.ts), shrunk toward 0 by `TEAMRES_N0` seasons. `TEAMRES_PART` all / even / odd picks the seasons fitted.
+const TEAMRES_K = Number(envVar('TEAMRES_K') ?? '0');
+const TEAMRES_N0 = Number(envVar('TEAMRES_N0') ?? '3');
+const TEAMRES_UP = envVar('TEAMRES_UP') === '1';
+const TEAMRES_PART = (envVar('TEAMRES_PART') ?? 'all') as 'all' | 'even' | 'odd';
+function teamResidualLift(span: PlayerSpan): number {
+  if (span.primaryPosition === 'C' || span.primaryPosition === 'PF') return 0;
+  const seasons = (teamResidual as Record<string, Record<string, Record<string, number>>>)[TEAMRES_PART][span.playerName];
+  if (!seasons) return 0;
+  const vals = spanEndYears(span.spanLabel).map((y) => seasons[String(y)]).filter((v): v is number => v !== undefined);
+  if (!vals.length) return 0;
+  const lift = (TEAMRES_K * vals.reduce((a, b) => a + b, 0)) / (vals.length + TEAMRES_N0);
+  return TEAMRES_UP ? Math.max(0, lift) : lift;
+}
 const SUSPECTS = new Set((envVar('SUSPECTS') ?? 'Joe Dumars,Bryon Russell,Raja Bell,Tayshaun Prince,Horace Grant,Derrick McKey,Rick Fox,Mario Elie').split(','));
 const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
 const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
@@ -1538,7 +1556,8 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   const matched1 = vs && voteImplied > matched0 ? Math.round(matched0 + VOTE_K * (voteImplied - matched0)) : matched0;
   // 2026-12-12 (`SUSPECT_LIFT`, measurement only; the user: "podejrzanych o słabą obronę zmieniać i zobaczyć czy sędziowie się
   // poprawiają"): the named suspects' windows + `SUSPECT_LIFT` D-TAL (`SUSPECTS`, comma-separated, overrides the list).
-  const matched = SUSPECT_LIFT && SUSPECTS.has(span.playerName) ? Math.max(0, Math.min(100, matched1 + SUSPECT_LIFT)) : matched1;
+  const matched2 = SUSPECT_LIFT && SUSPECTS.has(span.playerName) ? Math.max(0, Math.min(100, matched1 + SUSPECT_LIFT)) : matched1;
+  const matched = TEAMRES_K ? Math.max(0, Math.min(100, Math.round(matched2 + teamResidualLift(span)))) : matched2;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, matched);
   return matched;
 }
