@@ -2060,6 +2060,9 @@ const AI_REAL2 = (envVar('AI_REAL2') ?? '0') === '1';
 const AI_REAL2_ROOTS = Number(envVar('AI_REAL2_ROOTS') ?? '0');
 const AI_REAL2_ROOTS_UPTO = Number(envVar('AI_REAL2_ROOTS_UPTO') ?? '3'); // the first rounds only (speed)
 const AI_REAL2_ROOT_PASSES = Number(envVar('AI_REAL2_ROOT_PASSES') ?? '2');
+const AI_DOM_GUARD = (envVar('AI_DOM_GUARD') ?? '0') === '1';
+const AI_DOM_TAL = Number(envVar('AI_DOM_TAL') ?? '4');
+const AI_DOM_FGA = Number(envVar('AI_DOM_FGA') ?? '1.5');
 const AI_REAL2_FIRST = (envVar('AI_REAL2_FIRST') ?? '0') === '1';
 const AI_REAL2_UPTO = Number(envVar('AI_REAL2_UPTO') ?? '99');
 const AI_REAL2_POOL = Number(envVar('AI_REAL2_POOL') ?? '30');
@@ -2361,6 +2364,19 @@ function planPick(
       if (left <= AI_PLAN.scarceRole && (!scarcest || left < scarcest.left)) scarcest = { p, left };
     }
     if (scarcest) pick = scarcest.p;
+  }
+  // 2026-12-16 (`AI_DOM_GUARD`, the user: DeAndre Jordan 73 at #62 with Ben Wallace 84 and Rudy Gobert 81 on the board — "skrajna
+  // głupota"): a player at the same position, `AI_DOM_TAL`+ TAL better, no worse on defense or spacing and at most
+  // `AI_DOM_FGA` shots dearer (room left for the rest) is taken instead.
+  if (AI_DOM_GUARD && pick) {
+    const p0 = pick;
+    const room = capLeft - (slots - 1) * LOOKAHEAD_MIN_FILL_FGA;
+    const better = board
+      .filter((q) => q.primaryPosition === p0.primaryPosition && key(q) !== key(p0) && effectiveTalent(q) >= effectiveTalent(p0) + AI_DOM_TAL && q.fga <= p0.fga + AI_DOM_FGA && q.fga <= room
+        && computeDefensiveTalent(q) >= computeDefensiveTalent(p0) - 3 && computeSpacing(q) >= computeSpacing(p0) - 5
+        && (!structureHoles || (canStillComplete([...checked, q], size) && keepsRoles(checked, q))))
+      .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
+    if (better) pick = better;
   }
   if (memoryKey) {
     if (planMemory.size >= PLAN_MEMORY_MAX) planMemory.clear();
