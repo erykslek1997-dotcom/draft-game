@@ -2056,6 +2056,7 @@ const AI_REAL2 = (envVar('AI_REAL2') ?? '0') === '1';
 const AI_REAL2_ROOTS = Number(envVar('AI_REAL2_ROOTS') ?? '0');
 const AI_REAL2_ROOTS_UPTO = Number(envVar('AI_REAL2_ROOTS_UPTO') ?? '3'); // the first rounds only (speed)
 const AI_REAL2_ROOT_PASSES = Number(envVar('AI_REAL2_ROOT_PASSES') ?? '2');
+const AI_REAL2_FIRST = (envVar('AI_REAL2_FIRST') ?? '0') === '1';
 const AI_REAL2_POOL = Number(envVar('AI_REAL2_POOL') ?? '30');
 const AI_ANCHOR = Number(envVar('AI_ANCHOR') ?? '0'); // rounds after the first that build around the anchor (0 = off)
 const AI_ANCHOR_FROM = Number(envVar('AI_ANCHOR_FROM') ?? '1'); // 0 = from the first pick
@@ -2327,6 +2328,16 @@ function planPick(
       if (v > topV) { topV = v; top = c; }
     }
     if (top) byLoss = [top, ...byLoss.filter((p) => p !== top)];
+  }
+  // 2026-12-16 (`AI_REAL2_FIRST`, the user's reference draft: Tulsa at #46 planned Adebayo now and Embiid at its next turn —
+  // the same two players either way round, and Embiid was gone by #51): of the plan's players, the best one whose turn the
+  // first turn's player can take instead (still on the board by then) goes now.
+  if (AI_REAL2 && AI_REAL2_FIRST) {
+    for (const m of [...plan].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) {
+      if (m === plan[0]) break;
+      const j = plan.indexOf(m);
+      if (slotOk(plan[0], j)) { plan[j] = plan[0]; plan[0] = m; break; }
+    }
   }
   if (AI_REAL2) byLoss = [plan[0], ...byLoss.filter((p) => p !== plan[0])];
   let pick = (structureHoles ? byLoss.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? byLoss[0] ?? null;
