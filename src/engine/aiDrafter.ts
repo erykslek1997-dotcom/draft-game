@@ -1992,6 +1992,9 @@ const AI_BENCH_ROLE_GAP = Number(envVar('AI_BENCH_ROLE_GAP') ?? '8');
 const AI_BENCH_RESERVE = 6;
 const AI_GLUE_SLACK = 5;
 const AI_NEED_FLOOR = 0;
+// 2026-12-16 (`AI_DEEP`, the user's reference draft: "każda ma wyjść najlepiej jak może"): a deeper plan search — more candidates and
+// swap passes; too slow for the browser, for a reference draft only.
+const AI_DEEP = (envVar('AI_DEEP') ?? '0') === '1';
 export const AI_PLAN = {
   // 2026-11-19 (the user: "zrób żeby wszystko dobrze było w grze"): on everywhere, not only in the
   // worker — auto-finish and the page's fallback pick drafted unplanned (a weaker AI). AI_PLAN=0 turns it off.
@@ -1999,9 +2002,9 @@ export const AI_PLAN = {
   // The structured test plans from the first pick (the user: two centres in the first two rounds,
   // Embiid left as a 19.9-FGA glue).
   fromRoster: STRUCTURED_AI ? 0 : 2,
-  alternatives: STRUCTURED_AI ? 8 : 14,
+  alternatives: AI_DEEP ? 24 : STRUCTURED_AI ? 8 : 14,
   cheapFga: 7,
-  talentAlternatives: Number(envVar('AI_PLAN_TAL') ?? '12'), // 2026-12-03: AI OVR 82.75 -> 83.12 (Gross 69 over Amen Thompson 77: the swap pool never tried him)
+  talentAlternatives: AI_DEEP ? 30 : Number(envVar('AI_PLAN_TAL') ?? '12'), // 2026-12-03: AI OVR 82.75 -> 83.12 (Gross 69 over Amen Thompson 77: the swap pool never tried him)
   /** The structured test (STRUCT=1, structuredRoster.ts) also tries the best players on few shots. */
   glueFga: 4,
   reserveGlue: STRUCTURED_AI,
@@ -2011,10 +2014,10 @@ export const AI_PLAN = {
   scarceRole: -1,
   glueAlternatives: STRUCTURED_AI ? 4 : 0,
   structuralPerPair: 2,
-  structuralPerSlot: 1,
+  structuralPerSlot: AI_DEEP ? 3 : 1,
   cheapAlternatives: STRUCTURED_AI ? 4 : 6,
-  passes: 2,
-  warmPasses: 1,
+  passes: AI_DEEP ? 4 : 2,
+  warmPasses: AI_DEEP ? 3 : 1,
   crowdCost: 1.5,
   benchCost: 1,
   benchFloor: 68,
