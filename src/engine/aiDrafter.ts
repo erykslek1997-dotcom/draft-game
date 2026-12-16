@@ -2046,6 +2046,10 @@ const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
 const AI_PLAN_DEF = Number(envVar('AI_PLAN_DEF') ?? '0');
 const AI_PICK_LOSS = (envVar('AI_PICK_LOSS') ?? '0') === '1';
 const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
+const AI_ANCHOR = Number(envVar('AI_ANCHOR') ?? '0'); // rounds after the first that build around the anchor (0 = off)
+const AI_ANCHOR_CAND = Number(envVar('AI_ANCHOR_CAND') ?? '12');
+const AI_ANCHOR_POOL = Number(envVar('AI_ANCHOR_POOL') ?? '25');
+const AI_ANCHOR_GONE = Number(envVar('AI_ANCHOR_GONE') ?? '16');
 const AI_OLD1_TAL = Number(envVar('AI_OLD1_TAL') ?? '85');
 const AI_PLAN_FIT = Number(envVar('AI_PLAN_FIT') ?? '0');
 const AI_PLAN_FIT_OF = Number(envVar('AI_PLAN_FIT_OF') ?? '60');
@@ -2219,6 +2223,33 @@ function planPick(
       return [m.id, best - score([...roster, ...rest, ...(sub ? [sub] : [])])];
     }));
     byLoss = [...ordered].sort((a, b) => (loss.get(b.id) ?? 0) - (loss.get(a.id) ?? 0));
+  }
+  // 2026-12-16 (`AI_ANCHOR`, the user: "AI powinno budować wokół gracza wybranego w 1st round"): in the rounds right after the
+  // first, each of the board's best candidates is scored with the rest of the roster filled only from players likely still
+  // there at later turns (the top `AI_ANCHOR_GONE` x turns-ahead by talent are gone) — a cover that will not last to round
+  // five does not count, and a star still wins when his value outweighs the poorer fit.
+  if (AI_ANCHOR && roster.length >= 1 && roster.length <= AI_ANCHOR) {
+    const byTal = [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const fill = (team: PlayerSpan[], room: number, left: number) => {
+      const out = [...team];
+      const used = new Set(out.map(key));
+      for (let j = 1; j <= left; j++) {
+        const reserve = (left - j) * LOOKAHEAD_MIN_FILL_FGA;
+        const pool = byTal.slice(AI_ANCHOR_GONE * j).filter((p) => !used.has(key(p)) && p.fga <= room - reserve).slice(0, AI_ANCHOR_POOL);
+        let bestP: PlayerSpan | null = null, bestV = -Infinity;
+        for (const p of pool) { const v = score([...out, p]); if (v > bestV) { bestV = v; bestP = p; } }
+        if (!bestP) break;
+        out.push(bestP); used.add(key(bestP)); room -= bestP.fga;
+      }
+      return out;
+    };
+    let top: PlayerSpan | null = null, topV = -Infinity;
+    for (const c of byTal.filter((p) => p.fga <= capLeft - (slots - 1) * LOOKAHEAD_MIN_FILL_FGA).slice(0, AI_ANCHOR_CAND)) {
+      if (structureHoles && !(canStillComplete([...checked, c], size) && keepsRoles(checked, c))) continue;
+      const v = score(fill([...roster, c], capLeft - c.fga, slots - 1));
+      if (v > topV) { topV = v; top = c; }
+    }
+    if (top) byLoss = [top, ...byLoss.filter((p) => p !== top)];
   }
   let pick = (structureHoles ? byLoss.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? byLoss[0] ?? null;
   // The structured test: a planned backup whose pair has few others left on the board goes first —
