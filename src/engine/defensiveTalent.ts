@@ -3,7 +3,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
 import { envVar } from './env';
-import { matchupCarry, matchupWindow } from './matchupDifficultyLookup';
+import { matchupCarry, matchupWindow, pbpMatchupWindow } from './matchupDifficultyLookup';
 import { allDefenseVoteShare } from './allDefenseVotesLookup';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
@@ -930,7 +930,8 @@ function matchupPull(span: PlayerSpan, d: number): number {
   if (MD_K <= 0 || span.primaryPosition === 'C') return d;
   // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
   const own = matchupWindow(span);
-  const mw = own ? { ...own, share: 1 } : matchupCarry(span, MD_CARRY);
+  const pbp = !own && MD_PBP > 0 ? pbpMatchupWindow(span) : null;
+  const mw = own ? { ...own, share: 1 } : pbp ? { ...pbp, ptsVsExpected: MD_PBP_PTS ? pbp.ptsVsExpected : 0, share: MD_PBP } : matchupCarry(span, MD_CARRY);
   if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
   if (mw.difficultyPct < MD_GATE) return d;
   const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
@@ -938,6 +939,11 @@ function matchupPull(span: PlayerSpan, d: number): number {
   return implied > d ? Math.round(d + MD_K * mw.share * (implied - d)) : d;
 }
 const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
+// 2026-12-16 (`MD_PBP`, measurement): a window before 2017-18 with play-by-play matchups (`pbpMatchupWindow`) is pulled by them,
+// `MD_PBP` of the way (they read who he guarded at r 0.70 to NBA.com's, how well at 0.29); 0 = off.
+const MD_PBP = Number(envVar('MD_PBP') ?? '0');
+/** `MD_PBP_PTS=0`: the play-by-play window's points term left out (who he guarded only). */
+const MD_PBP_PTS = (envVar('MD_PBP_PTS') ?? '1') === '1';
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
 // gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
@@ -954,6 +960,8 @@ function bridgePull(span: PlayerSpan, d: number): number {
   return implied > d ? Math.round(d + MD_BRIDGE * (implied - d)) : d;
 }
 const VOTE_K = Number(envVar('VOTE_K') ?? '0');
+const SUSPECT_LIFT = Number(envVar('SUSPECT_LIFT') ?? '0');
+const SUSPECTS = new Set((envVar('SUSPECTS') ?? 'Joe Dumars,Bryon Russell,Raja Bell,Tayshaun Prince,Horace Grant,Derrick McKey,Rick Fox,Mario Elie').split(','));
 const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
 const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
 const VOTE_TOP = Number(envVar('VOTE_TOP') ?? '90');
@@ -1533,7 +1541,10 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // box did not — the window's mean vote share implies `VOTE_BASE` + `VOTE_SLOPE` × share (at most `VOTE_TOP`); up only.
   const vs = VOTE_K > 0 ? allDefenseVoteShare(span) : null;
   const voteImplied = vs ? Math.min(VOTE_TOP, VOTE_BASE + VOTE_SLOPE * vs) : 0;
-  const matched = vs && voteImplied > matched0 ? Math.round(matched0 + VOTE_K * (voteImplied - matched0)) : matched0;
+  const matched1 = vs && voteImplied > matched0 ? Math.round(matched0 + VOTE_K * (voteImplied - matched0)) : matched0;
+  // 2026-12-12 (`SUSPECT_LIFT`, measurement only; the user: "podejrzanych o słabą obronę zmieniać i zobaczyć czy sędziowie się
+  // poprawiają"): the named suspects' windows + `SUSPECT_LIFT` D-TAL (`SUSPECTS`, comma-separated, overrides the list).
+  const matched = SUSPECT_LIFT && SUSPECTS.has(span.playerName) ? Math.max(0, Math.min(100, matched1 + SUSPECT_LIFT)) : matched1;
   if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, matched);
   return matched;
 }

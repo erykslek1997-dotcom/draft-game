@@ -5,7 +5,7 @@ import { projectedNetRating } from './netRatingProjection';
 import { fitScore } from './fit';
 import { scoreTeam } from './scoring';
 import { defensiveHuntability, HUNTABILITY_DRTG_POINTS_PER_PENALTY, type DefensiveHuntabilityResult } from './defensiveHuntability';
-import { primaryStarters } from './rotation';
+import { playoffRotation, primaryStarters } from './rotation';
 import { computeOffensiveTalent } from './talent';
 
 /**
@@ -267,6 +267,18 @@ export interface MatchupProjection {
 // On at 1: season projection vs real SRS 0.8838 → 0.8842 (2 reads the same); Overall, the playoffs and the series judge untouched.
 const USE_SHARE_SEASON = Number(envVar('USE_SHARE_SEASON') ?? '1');
 const PO_MICRO = Number(envVar('PO_MICRO') ?? '2.5'); // playoff-projection series 0.5851 -> ~0.591; Overall, SRS, prior untouched
+const PO_SIM = Number(envVar('PO_SIM') ?? '2'); // 2026-12-16: on (the user)
+const PO_SIM_CAP = Number(envVar('PO_SIM_CAP') ?? '44');
+const playoffSides = new WeakMap<Team, { team: Team; cache: MatchupTeamCache }>();
+function playoffSide(team: Team): { team: Team; cache: MatchupTeamCache } {
+  let hit = playoffSides.get(team);
+  if (!hit) {
+    const t: Team = { ...team, rotation: team.rotation ? playoffRotation(team.rotation, PO_SIM, PO_SIM_CAP) : team.rotation };
+    hit = { team: t, cache: { overall: scoreTeam(t).overall, netRating: projectedNetRating(t).net, huntingPotential: fitScore(t).inputs.huntingPotential, huntability: defensiveHuntability(t), style: styleProfile(t) } };
+    playoffSides.set(team, hit);
+  }
+  return hit;
+}
 export function projectMatchup(
   teamA: Team,
   teamB: Team,
@@ -288,6 +300,12 @@ export function projectMatchup(
   cacheB?: MatchupTeamCache,
   context: MatchupContext = 'single',
 ): MatchupProjection {
+  // 2026-12-16 (`PO_SIM`, the series judge: real teams on playoff-shortened minutes 0.5886 -> 0.5960): in the playoffs each
+  // team plays its shortened rotation (`playoffRotation`) — its own cache, built once a team.
+  if (context === 'playoffs' && PO_SIM !== 1) {
+    const a = playoffSide(teamA), b = playoffSide(teamB);
+    teamA = a.team; teamB = b.team; cacheA = a.cache; cacheB = b.cache;
+  }
   const netMargin = (cacheA?.netRating ?? projectedNetRating(teamA).net) - (cacheB?.netRating ?? projectedNetRating(teamB).net);
   const oA = cacheA?.overall ?? scoreTeam(teamA).overall;
   const oB = cacheB?.overall ?? scoreTeam(teamB).overall;

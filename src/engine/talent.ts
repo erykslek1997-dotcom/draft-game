@@ -1404,6 +1404,7 @@ export function extremeUsageRatioPenalty(span: PlayerSpan): number {
  */
 const ELITE_DEFENSE_BONUS_THRESHOLD = 85;
 const MAX_ELITE_DEFENSE_BONUS = 15;
+const ELITE_D_START = Number(envVar('ELITE_D_START') ?? '80'); // 2026-12-16: 80 on (the user)
 // 2026-12-02 (`TW_OFF=elite,syn`, measurement): leave out the elite-defense and/or two-way synergy TAL bonus.
 const TW_OFF = new Set((envVar('TW_OFF') ?? '').split(',').filter(Boolean));
 // 2026-12-02 (`PG_INEFF`, measurement): a PG's below-average efficiency weighs this many times.
@@ -1414,6 +1415,9 @@ function eliteDefenseTalBonus(span: PlayerSpan): number {
   // Regular-season D-TAL: the playoff defense already reaches TAL through `playoffTalentTerm`.
   // 2026-12-02 (`ELITE_D=base`, measurement): read the D-TAL with the named corrections, playoffs and floors.
   const dtal = ELITE_D_BASE ? computeDefensiveTalentBase(span) : computeDefensiveTalentRegularSeason(span);
+  // 2026-12-16 (`ELITE_D_START`, measurement; the user: a very good defender at 76 got nothing, the step at 85): the bonus ramps
+  // from `ELITE_D_START` to the same 15 at D-TAL 100 (85 = the old step, 1 a point from 85).
+  if (ELITE_D_START < ELITE_DEFENSE_BONUS_THRESHOLD) return Math.max(0, Math.min(MAX_ELITE_DEFENSE_BONUS, (MAX_ELITE_DEFENSE_BONUS * (dtal - ELITE_D_START)) / (100 - ELITE_D_START)));
   return Math.min(MAX_ELITE_DEFENSE_BONUS, Math.max(0, dtal - ELITE_DEFENSE_BONUS_THRESHOLD));
 }
 

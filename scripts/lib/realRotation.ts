@@ -18,6 +18,25 @@ export function realRotation(spans: PlayerSpan[], seasonMinutes: number[], teamM
   const head = left.map((m) => Math.max(0, 40 - m));
   const headSum = head.reduce((a, b) => a + b, 0) || 1;
   for (let i = 0; i < left.length; i++) left[i] += (rest * head[i]) / headSum;
+  // 2026-12-12 (`PO_TIGHT`, measurement; the user approved playoff tightening): playoff rotations shorten — minutes
+  // ∝ minutes^PO_TIGHT, back to 240, nobody past `PO_CAP` (the excess to the rest by the same weights).
+  const PO_TIGHT = Number(process.env.PO_TIGHT ?? '1');
+  const PO_CAP = Number(process.env.PO_CAP ?? '42');
+  if (PO_TIGHT !== 1) {
+    const w = left.map((m) => Math.pow(Math.max(0, m), PO_TIGHT));
+    const capped = new Set<number>();
+    for (let it = 0; it < 8; it++) {
+      const free = 240 - capped.size * PO_CAP;
+      const ws = w.reduce((a, x, i) => a + (capped.has(i) ? 0 : x), 0) || 1;
+      let changed = false;
+      for (let i = 0; i < left.length; i++) {
+        if (capped.has(i)) { left[i] = PO_CAP; continue; }
+        left[i] = (free * w[i]) / ws;
+        if (left[i] > PO_CAP) { capped.add(i); changed = true; }
+      }
+      if (!changed) break;
+    }
+  }
   const room: Record<Position, number> = { PG: 48, SG: 48, SF: 48, PF: 48, C: 48 };
   const slots: Record<Position, { playerId: string; minutes: number }[]> = { PG: [], SG: [], SF: [], PF: [], C: [] };
   const put = (i: number, slot: Position, m: number) => {
