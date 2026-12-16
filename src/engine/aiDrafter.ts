@@ -2040,6 +2040,7 @@ const AI_BENCH_FGA = Number(envVar('AI_BENCH_FGA') ?? '0');
 const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
 // 2026-12-12 (`AI_REACH`, measured and dropped 2026-12-16: the plan's later players laid on the team's later turns, each over the
 // talent likely left there paying for it — AI mean Overall 86.60 -> 86.36).
+const AI_PLAN_DEF = Number(envVar('AI_PLAN_DEF') ?? '0');
 const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '1'); // on 2026-12-09: 4 AI drafts, mean team Overall 86.06 -> 86.17; Paul George 34/43/38/29 -> 38/42/21/31
 /** 2026-12-09 (`AI_PLAN_WIN`, the user: Terry Porter 1989-91 — TAL 80, 11.9 shots — was the better fit, but the board
  * had kept only his 1991-93 window, 78 at 13.7, by its window noise): the plan also tries a candidate's other windows
@@ -2153,7 +2154,10 @@ function planPick(
       // 6930th), so the plan never tries him though the team score rates him well; the best talents
       // that fit the room come up too (`AI_PLAN_TAL`, 0 = as before).
       const byTal = AI_PLAN.talentAlternatives > 0 ? [...open].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN.talentAlternatives) : [];
-      const pool = [...new Set([...byTal, ...open.slice(0, AI_PLAN.alternatives), ...open.filter((p) => p.fga <= AI_PLAN.cheapFga).slice(0, AI_PLAN.cheapAlternatives), ...glue, ...structural])];
+      // 2026-12-16 (`AI_PLAN_DEF`, measurement; the user's ideal draft: Kidd 2001-03, TAL 87 / D-TAL 94, left from #46 to #89 — he
+      // was never among the candidates tried): the best defenders of TAL 75+ that fit the room join the swap pool.
+      const byDef = AI_PLAN_DEF > 0 ? open.filter((p) => effectiveTalent(p) >= 75).sort((a, b) => computeDefensiveTalent(b) - computeDefensiveTalent(a)).slice(0, AI_PLAN_DEF) : [];
+      const pool = [...new Set([...byDef, ...byTal, ...open.slice(0, AI_PLAN.alternatives), ...open.filter((p) => p.fga <= AI_PLAN.cheapFga).slice(0, AI_PLAN.cheapAlternatives), ...glue, ...structural])];
       // A candidate's window that is no dearer and no weaker (one of the two strictly) joins the pool.
       if (planWindows) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) {
         const tc = effectiveTalent(c), ta = effectiveTalent(alt);
