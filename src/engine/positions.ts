@@ -3,6 +3,7 @@ import { positionCompetence, positionCompetenceScore, COMPETENCE_MULTIPLIER, PAR
 import { normalizePlayerName } from '../data/schema';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import { envVar } from './env';
+import { computeSpacing } from './spacing';
 import { getHeightInches } from '../data/heightLookup';
 const BIG_GUARD_IN = Number(envVar('BIG_GUARD_IN') ?? '81');
 const PG_WING_PM = Number(envVar('PG_WING_PM') ?? '85'); // on 2026-12-09: series 0.5860 -> 0.5858, SRS/prior/fives unchanged, pairs 54
@@ -78,8 +79,18 @@ export function hardLockedPosition(player: PlayerSpan): Position | null {
  */
 /** 2026-12-09 (`BIG_GUARD_IN`, measurement; the user: Ben Simmons could not play SF or PF): a guard of forward size
  * (`BIG_GUARD_IN` inches and up — Simmons 6'10, Magic 6'9) plays SF at 0.9 and PF at 0.85 at least. */
+// 2026-12-16 (`PG_SG_SPC`, measurement; the user: two point guards in a five, Rondo — spacing 0 — at 0.92 at the two): a point
+// guard whose spacing is under `PG_SG_SPC` plays the two only in an emergency (0.6), rising to his own fit at +20 spacing; a point
+// guard whose natural positions include SG (Hardaway) is left alone. 0 = off.
+const PG_SG_SPC = Number(envVar('PG_SG_SPC') ?? '0');
 export function positionFitMultiplier(player: PlayerSpan, slot: Position): number {
-  const base = positionFitMultiplierBase(player, slot);
+  const base0 = positionFitMultiplierBase(player, slot);
+  let base = base0;
+  if (PG_SG_SPC > 0 && slot === 'SG' && player.primaryPosition === 'PG' && !player.secondaryPositions.includes('SG') && base0 > 0 && positionCompetenceScore(player, 'SG') < 0.9) {
+    const spc = computeSpacing(player);
+    const k = Math.max(0, Math.min(1, (spc - PG_SG_SPC) / 20));
+    base = Math.min(base0, 0.6 + k * (base0 - 0.6));
+  }
   if (BIG_GUARD_IN && (player.primaryPosition === 'PG' || player.primaryPosition === 'SG') && (slot === 'SF' || slot === 'PF')) {
     const h = getHeightInches(player.playerName);
     if (h !== undefined && h >= BIG_GUARD_IN) return Math.max(base, slot === 'SF' ? 0.9 : 0.85);
