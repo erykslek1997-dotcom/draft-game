@@ -2048,6 +2048,8 @@ const AI_PICK_LOSS = (envVar('AI_PICK_LOSS') ?? '0') === '1';
 const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
 const AI_REAL = Number(envVar('AI_REAL') ?? '0'); // team points per planned player the league will have taken by his turn (0 = off)
 const AI_REAL_GONE = Number(envVar('AI_REAL_GONE') ?? '16'); // board players gone per turn
+const AI_REAL2 = (envVar('AI_REAL2') ?? '0') === '1';
+const AI_REAL2_POOL = Number(envVar('AI_REAL2_POOL') ?? '30');
 const AI_ANCHOR = Number(envVar('AI_ANCHOR') ?? '0'); // rounds after the first that build around the anchor (0 = off)
 const AI_ANCHOR_FROM = Number(envVar('AI_ANCHOR_FROM') ?? '1'); // 0 = from the first pick
 const AI_ANCHOR_CAND = Number(envVar('AI_ANCHOR_CAND') ?? '12');
@@ -2164,15 +2166,36 @@ function planPick(
     ranks.forEach((r, k) => { if (r < AI_REAL_GONE * k) miss += 1; });
     return v - AI_REAL * miss;
   };
+  // 2026-12-16 (`AI_REAL2`, the user's reference draft: Tulsa took Wade at #14 for a plan of Wade, Kawhi, Garnett, Draymond,
+  // Harden… — five stars the league would never leave it): the plan is a list of turns; the player planned for the k-th turn
+  // ahead must rank past the best `AI_REAL_GONE` x k players on the board (by talent, one per player) — the ones the league
+  // takes first. The plan is filled turn by turn, then the usual swap passes work within the same limit; the pick is turn 0.
+  const nameRank = new Map<string, number>();
+  if (AI_REAL2) for (const p of [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) if (!nameRank.has(key(p))) nameRank.set(key(p), nameRank.size);
+  const slotOk = (p: PlayerSpan, i: number) => !AI_REAL2 || (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i;
+  if (AI_REAL2) {
+    plan.length = 0;
+    let room = capLeft;
+    const used = new Set(roster.map(key));
+    for (let i = 0; i < slots; i++) {
+      const reserve = (slots - i - 1) * LOOKAHEAD_MIN_FILL_FGA;
+      const pool = [...board].filter((p) => !used.has(key(p)) && slotOk(p, i) && p.fga <= room - reserve).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_REAL2_POOL);
+      let pick: PlayerSpan | null = null, top = -Infinity;
+      for (const p of pool) { const v = score([...roster, ...plan, p]); if (v > top) { top = v; pick = p; } }
+      if (!pick) break;
+      plan.push(pick); used.add(key(pick)); room -= pick.fga;
+    }
+    if (plan.length === 0) return null;
+  }
   let best = realScore([...roster, ...plan]);
-  for (let pass = 0; pass < (warm ? AI_PLAN.warmPasses : AI_PLAN.passes); pass++) {
+  for (let pass = 0; pass < (warm && !AI_REAL2 ? AI_PLAN.warmPasses : AI_PLAN.passes); pass++) {
     let improved = false;
     for (let i = 0; i < plan.length; i++) {
       const others = plan.filter((_, j) => j !== i);
       const taken = new Set([...roster, ...others].map(key));
       const reserve = (slots - plan.length) * LOOKAHEAD_MIN_FILL_FGA;
       const room = capLeft - others.reduce((sum, p) => sum + p.fga, 0) - reserve;
-      const open = board.filter((p) => !taken.has(key(p)) && p.fga <= room && p.id !== plan[i].id);
+      const open = board.filter((p) => !taken.has(key(p)) && p.fga <= room && p.id !== plan[i].id && slotOk(p, i));
       // The board's best, plus its best cheap ones: a 10-14-minute backup costs 5-6 shots (the user).
       const glue = AI_PLAN.glueAlternatives > 0 ? [...open].filter((p) => p.fga <= AI_PLAN.glueFga).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN.glueAlternatives) : [];
       // The structured test also tries the best few for every backup pair and every starting slot,
@@ -2196,7 +2219,7 @@ function planPick(
         const tc = effectiveTalent(c), ta = effectiveTalent(alt);
         if (alt.id !== c.id && alt.id !== plan[i].id && alt.fga <= room && alt.fga <= c.fga && ta >= tc && (alt.fga < c.fga || ta > tc) && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
       }
-      for (const candidate of pool) {
+      for (const candidate of (AI_REAL2 ? pool.filter((c) => slotOk(c, i)) : pool)) {
         const value = realScore([...roster, ...others, candidate]);
         if (value > best + 1e-6) {
           best = value;
@@ -2267,6 +2290,7 @@ function planPick(
     }
     if (top) byLoss = [top, ...byLoss.filter((p) => p !== top)];
   }
+  if (AI_REAL2) byLoss = [plan[0], ...byLoss.filter((p) => p !== plan[0])];
   let pick = (structureHoles ? byLoss.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? byLoss[0] ?? null;
   // The structured test: a planned backup whose pair has few others left on the board goes first —
   // Honolulu planned a PG/SG, took its stars first and found none left (`AI_PLAN.scarceRole`).
