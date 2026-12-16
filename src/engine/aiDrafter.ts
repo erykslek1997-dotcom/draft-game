@@ -2061,6 +2061,9 @@ const AI_REAL2_ROOTS = Number(envVar('AI_REAL2_ROOTS') ?? '0');
 const AI_REAL2_ROOTS_UPTO = Number(envVar('AI_REAL2_ROOTS_UPTO') ?? '3'); // the first rounds only (speed)
 const AI_REAL2_ROOT_PASSES = Number(envVar('AI_REAL2_ROOT_PASSES') ?? '2');
 const AI_DOM_GUARD = (envVar('AI_DOM_GUARD') ?? '0') === '1';
+const AI_CORE_BAL = Number(envVar('AI_CORE_BAL') ?? '0');
+const AI_CORE_D = Number(envVar('AI_CORE_D') ?? '66');
+const AI_CORE_SPC = Number(envVar('AI_CORE_SPC') ?? '50');
 const AI_DOM_GUARD2 = (envVar('AI_DOM_GUARD2') ?? '0') === '1';
 const AI_DOM_TAL = Number(envVar('AI_DOM_TAL') ?? '4');
 const AI_DOM_FGA = Number(envVar('AI_DOM_FGA') ?? '1.5');
@@ -2173,7 +2176,16 @@ function planPick(
       const [a, b] = [...team].sort((x, y) => effectiveTalent(y) - effectiveTalent(x));
       if (a.primaryPosition !== 'C' && b.primaryPosition !== 'C') duo = Math.max(0, AI_DUO_SPC_FLOOR - (computeSpacing(a) + computeSpacing(b)) / 2) / 10;
     }
-    return teamScorer!(team) - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost - AI_DUO_SPC * duo;
+    // 2026-12-16 (`AI_CORE_BAL`, the user's review of the reference draft: Long Beach all offense, Chicago and Tampa with no
+    // shooting, "obrona się spina?"): the four best averaging under `AI_CORE_D` D-TAL or `AI_CORE_SPC` spacing cost
+    // `AI_CORE_BAL` per 5 points short.
+    let core = 0;
+    if (AI_CORE_BAL > 0 && team.length >= 4) {
+      const four = [...team].sort((x, y) => effectiveTalent(y) - effectiveTalent(x)).slice(0, 4);
+      const d = four.reduce((sum, p) => sum + computeDefensiveTalent(p), 0) / 4, sp = four.reduce((sum, p) => sum + computeSpacing(p), 0) / 4;
+      core = (Math.max(0, AI_CORE_D - d) + Math.max(0, AI_CORE_SPC - sp)) / 5;
+    }
+    return teamScorer!(team) - AI_CORE_BAL * core - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost - AI_DUO_SPC * duo;
   };
   // 2026-12-16 (`AI_PLAN_FIT`, measurement; the user's ideal draft, Kidd untried for 40 picks): of the board's best `AI_PLAN_FIT_OF`
   // by talent, the `AI_PLAN_FIT` that lift the current roster most (each added alone) join every swap pool.
