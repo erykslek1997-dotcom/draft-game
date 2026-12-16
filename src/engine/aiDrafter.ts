@@ -2046,6 +2046,8 @@ const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
 const AI_PLAN_DEF = Number(envVar('AI_PLAN_DEF') ?? '0');
 const AI_PICK_LOSS = (envVar('AI_PICK_LOSS') ?? '0') === '1';
 const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
+const AI_REAL = Number(envVar('AI_REAL') ?? '0'); // team points per planned player the league will have taken by his turn (0 = off)
+const AI_REAL_GONE = Number(envVar('AI_REAL_GONE') ?? '16'); // board players gone per turn
 const AI_ANCHOR = Number(envVar('AI_ANCHOR') ?? '0'); // rounds after the first that build around the anchor (0 = off)
 const AI_ANCHOR_CAND = Number(envVar('AI_ANCHOR_CAND') ?? '12');
 const AI_ANCHOR_POOL = Number(envVar('AI_ANCHOR_POOL') ?? '25');
@@ -2148,7 +2150,20 @@ function planPick(
   const fitScreen = AI_PLAN_FIT > 0 && teamScorer
     ? (() => { const base = [...board].filter((p) => p.fga <= capLeft).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN_FIT_OF); const now = roster.length ? teamScorer!(roster) : 0; return base.map((p) => ({ p, d: teamScorer!([...roster, p]) - now })).sort((a, b) => b.d - a.d).slice(0, AI_PLAN_FIT).map((x) => x.p); })()
     : [];
-  let best = score([...roster, ...plan]);
+  // 2026-12-16 (`AI_REAL`, the user's reference draft: Tulsa took Wade at #14 for a plan of Wade, Kawhi, Garnett, Draymond,
+  // Harden… — five stars the league would never leave it): the plan's players, taken best-ranked first, each get one turn;
+  // the one at the k-th turn ahead must rank past the top `AI_REAL_GONE` x k on the board, or costs `AI_REAL` points.
+  const rank = AI_REAL ? new Map([...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).map((p, i) => [p.id, i])) : null;
+  const plain = score;
+  const realScore = (team: PlayerSpan[]) => {
+    const v = plain(team);
+    if (!rank) return v;
+    const ranks = team.slice(roster.length).map((p) => rank.get(p.id) ?? 1e9).sort((a, b) => a - b);
+    let miss = 0;
+    ranks.forEach((r, k) => { if (r < AI_REAL_GONE * k) miss += 1; });
+    return v - AI_REAL * miss;
+  };
+  let best = realScore([...roster, ...plan]);
   for (let pass = 0; pass < (warm ? AI_PLAN.warmPasses : AI_PLAN.passes); pass++) {
     let improved = false;
     for (let i = 0; i < plan.length; i++) {
@@ -2181,7 +2196,7 @@ function planPick(
         if (alt.id !== c.id && alt.id !== plan[i].id && alt.fga <= room && alt.fga <= c.fga && ta >= tc && (alt.fga < c.fga || ta > tc) && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
       }
       for (const candidate of pool) {
-        const value = score([...roster, ...others, candidate]);
+        const value = realScore([...roster, ...others, candidate]);
         if (value > best + 1e-6) {
           best = value;
           plan[i] = candidate;
