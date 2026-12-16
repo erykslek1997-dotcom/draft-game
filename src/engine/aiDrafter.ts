@@ -2057,6 +2057,7 @@ const AI_REAL2_ROOTS = Number(envVar('AI_REAL2_ROOTS') ?? '0');
 const AI_REAL2_ROOTS_UPTO = Number(envVar('AI_REAL2_ROOTS_UPTO') ?? '3'); // the first rounds only (speed)
 const AI_REAL2_ROOT_PASSES = Number(envVar('AI_REAL2_ROOT_PASSES') ?? '2');
 const AI_REAL2_FIRST = (envVar('AI_REAL2_FIRST') ?? '0') === '1';
+const AI_REAL2_UPTO = Number(envVar('AI_REAL2_UPTO') ?? '99');
 const AI_REAL2_POOL = Number(envVar('AI_REAL2_POOL') ?? '30');
 const AI_ANCHOR = Number(envVar('AI_ANCHOR') ?? '0'); // rounds after the first that build around the anchor (0 = off)
 const AI_ANCHOR_FROM = Number(envVar('AI_ANCHOR_FROM') ?? '1'); // 0 = from the first pick
@@ -2087,6 +2088,8 @@ function planPick(
   forecast?: Set<string>[],
 ): { pick: PlayerSpan; score: number; plan: PlayerSpan[] } | null {
   if (!teamScorer || slots <= 0 || fullBoard.length === 0) return null;
+  // `AI_REAL2_UPTO`: the realistic plan for the first picks only (the user's hybrid: rounds one and two).
+  const real2 = AI_REAL2 && roster.length < AI_REAL2_UPTO;
   const key = (p: PlayerSpan) => normalizePlayerName(p.playerName);
   // Stage 2 (`AI_PLAN.share`): players another AI team has planned for are off this team's board.
   const shared = AI_PLAN.share && team !== undefined && claims !== undefined;
@@ -2187,8 +2190,8 @@ function planPick(
   // ahead must rank past the best `AI_REAL_GONE` x k players on the board (by talent, one per player) — the ones the league
   // takes first. The plan is filled turn by turn, then the usual swap passes work within the same limit; the pick is turn 0.
   const nameRank = new Map<string, number>();
-  if (AI_REAL2) for (const p of [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) if (!nameRank.has(key(p))) nameRank.set(key(p), nameRank.size);
-  const slotOk = (p: PlayerSpan, i: number) => !AI_REAL2 || (forecast ? i === 0 || !(forecast[Math.min(i, forecast.length - 1)]?.has(key(p)) ?? false) : (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i);
+  if (real2) for (const p of [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) if (!nameRank.has(key(p))) nameRank.set(key(p), nameRank.size);
+  const slotOk = (p: PlayerSpan, i: number) => !real2 || (forecast ? i === 0 || !(forecast[Math.min(i, forecast.length - 1)]?.has(key(p)) ?? false) : (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i);
   const realFill = (first?: PlayerSpan): PlayerSpan[] => {
     const out: PlayerSpan[] = first ? [first] : [];
     let room = capLeft - (first?.fga ?? 0);
@@ -2203,7 +2206,7 @@ function planPick(
     }
     return out;
   };
-  if (AI_REAL2) {
+  if (real2) {
     plan.splice(0, plan.length, ...realFill());
     if (plan.length === 0) return null;
   }
@@ -2240,7 +2243,7 @@ function planPick(
         const tc = effectiveTalent(c), ta = effectiveTalent(alt);
         if (alt.id !== c.id && alt.id !== plan[i].id && alt.fga <= room && alt.fga <= c.fga && ta >= tc && (alt.fga < c.fga || ta > tc) && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
       }
-      for (const candidate of (AI_REAL2 ? pool.filter((c) => slotOk(c, i)) : pool)) {
+      for (const candidate of (real2 ? pool.filter((c) => slotOk(c, i)) : pool)) {
         const value = realScore([...roster, ...others, candidate]);
         if (value > best + 1e-6) {
           best = value;
@@ -2253,11 +2256,11 @@ function planPick(
   }
   return best;
   };
-  let best = swapPasses(plan, 0, warm && !AI_REAL2 ? AI_PLAN.warmPasses : AI_PLAN.passes);
+  let best = swapPasses(plan, 0, warm && !real2 ? AI_PLAN.warmPasses : AI_PLAN.passes);
   // 2026-12-16 (`AI_REAL2_ROOTS`, the user's reference draft: Tulsa with Kawhi took Eddie Jones at #19 over David Robinson — its
   // plan already held two centers, and one swap at a time could not rebuild it around Robinson): each of the board's best
   // `AI_REAL2_ROOTS` for this pick gets a plan of its own, built and swapped around him; the best plan's first turn is the pick.
-  if (AI_REAL2 && AI_REAL2_ROOTS > 0 && roster.length < AI_REAL2_ROOTS_UPTO) {
+  if (real2 && AI_REAL2_ROOTS > 0 && roster.length < AI_REAL2_ROOTS_UPTO) {
     const roots = [...board].filter((p) => p.fga <= capLeft - (slots - 1) * LOOKAHEAD_MIN_FILL_FGA && p.id !== plan[0]?.id).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
     const seenRoot = new Set<string>([key(plan[0])]);
     for (const c of roots) {
@@ -2332,14 +2335,14 @@ function planPick(
   // 2026-12-16 (`AI_REAL2_FIRST`, the user's reference draft: Tulsa at #46 planned Adebayo now and Embiid at its next turn —
   // the same two players either way round, and Embiid was gone by #51): of the plan's players, the best one whose turn the
   // first turn's player can take instead (still on the board by then) goes now.
-  if (AI_REAL2 && AI_REAL2_FIRST) {
+  if (real2 && AI_REAL2_FIRST) {
     for (const m of [...plan].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) {
       if (m === plan[0]) break;
       const j = plan.indexOf(m);
       if (slotOk(plan[0], j)) { plan[j] = plan[0]; plan[0] = m; break; }
     }
   }
-  if (AI_REAL2) byLoss = [plan[0], ...byLoss.filter((p) => p !== plan[0])];
+  if (real2) byLoss = [plan[0], ...byLoss.filter((p) => p !== plan[0])];
   let pick = (structureHoles ? byLoss.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? byLoss[0] ?? null;
   // The structured test: a planned backup whose pair has few others left on the board goes first —
   // Honolulu planned a PG/SG, took its stars first and found none left (`AI_PLAN.scarceRole`).
