@@ -170,7 +170,7 @@ const SIZE_CAP = { sfMinInches: 78, pfMinInches: 80, pfRebounds36: 5.5, pfMinLbs
  * natural positions include the two and not the four plays the four only in an emergency; a wing under `WING_PF_LB` lb under
  * 6'8" too, and one under 215 lb only partly. 0 = off.
  */
-const WING_PF = Number(envVar('WING_PF') ?? '0');
+const WING_PF = Number(envVar('WING_PF') ?? '1'); // 2026-12-16 on (the user): series ~0.6015 -> 0.6018, prior 0.716 -> 0.717, pairs 55/56
 const WING_PF_LB = Number(envVar('WING_PF_LB') ?? '200');
 const WING_PF_EMERGENCY = 0.25; // positions.ts EMERGENCY_SCORE
 function wingAtFour(span: PlayerSpan, slot: Position): number {
