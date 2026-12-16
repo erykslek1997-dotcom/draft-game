@@ -930,7 +930,7 @@ function matchupPull(span: PlayerSpan, d: number): number {
   if (MD_K <= 0 || span.primaryPosition === 'C') return d;
   // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
   const own = matchupWindow(span);
-  const pbp = !own && MD_PBP > 0 ? pbpMatchupWindow(span) : null;
+  const pbp = !own && MD_PBP > 0 && (!MD_PBP_POS || MD_PBP_POS.includes(span.primaryPosition)) ? pbpMatchupWindow(span) : null;
   const mw = own ? { ...own, share: 1 } : pbp ? { ...pbp, ptsVsExpected: MD_PBP_PTS ? pbp.ptsVsExpected : 0, share: MD_PBP } : matchupCarry(span, MD_CARRY);
   if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
   if (mw.difficultyPct < MD_GATE) return d;
@@ -944,6 +944,8 @@ const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
 const MD_PBP = Number(envVar('MD_PBP') ?? '0');
 /** `MD_PBP_PTS=0`: the play-by-play window's points term left out (who he guarded only). */
 const MD_PBP_PTS = (envVar('MD_PBP_PTS') ?? '1') === '1';
+/** `MD_PBP_POS=PG,SG`: only these positions read the play-by-play window (empty = all but centres). */
+const MD_PBP_POS = (envVar('MD_PBP_POS') ?? '').split(',').filter(Boolean);
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
 // gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
