@@ -177,8 +177,9 @@ function wingAtFour(span: PlayerSpan, slot: Position): number {
   if (!WING_PF || slot !== 'PF' || span.primaryPosition === 'PF' || span.primaryPosition === 'C') return 1;
   const entry = entryFor(span);
   const nat = entry?.nat ?? [span.primaryPosition, ...span.secondaryPositions];
-  if (nat.includes('SG') && !nat.includes('PF')) return WING_PF_EMERGENCY;
   const h = getHeightInches(span.playerName), w = getBodyWeightLbs(span.playerName);
+  // A strong two-guard who really played the four (Butler, Jaylen Brown, 230 lb) keeps it.
+  if (nat.includes('SG') && !nat.includes('PF') && (w === undefined || w < 215)) return WING_PF_EMERGENCY;
   if (h === undefined || w === undefined || h >= 80) return 1;
   if (w < WING_PF_LB) return WING_PF_EMERGENCY;
   if (w < 215) return 0.6;
