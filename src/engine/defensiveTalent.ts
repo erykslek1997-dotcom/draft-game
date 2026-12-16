@@ -947,7 +947,7 @@ const MD_PBP_PTS = (envVar('MD_PBP_PTS') ?? '1') === '1';
 /** `MD_PBP_POS=PG,SG`: only these positions read the play-by-play window (empty = all but centres). */
 const MD_PBP_POS = (envVar('MD_PBP_POS') ?? '').split(',').filter(Boolean);
 /** `MD_PBP_ROLE=Point of Attack,Wing Stopper`: only these defensive roles read it (the user: SG stoppers without steals/blocks). */
-const MD_PBP_ROLE = (envVar('MD_PBP_ROLE') ?? '').split(',').filter(Boolean);
+const MD_PBP_ROLE = (envVar('MD_PBP_ROLE') ?? '').split(',').filter(Boolean).map((r) => r.replace(/_/g, ' '));
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
 // gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
