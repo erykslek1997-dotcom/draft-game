@@ -1680,3 +1680,43 @@ export function benchWithMinutes(team: Team): { player: PlayerSpan; minutes: num
     .filter((p) => !primaryIds.has(p.id))
     .map((p) => ({ player: p, minutes: totalMinutesForPlayer(team.rotation, p.id) }));
 }
+
+/**
+ * 2026-12-16 (`PO_SIM`; the user approved playoff tightening): a rotation shortened the way playoff rotations are — each slot's
+ * minutes go by minutes^`power` (the starters take more, the bench less), still 48 a slot, and a player past `cap` minutes in
+ * all gives the excess back to the others in his slots.
+ */
+export function playoffRotation(rotation: Rotation, power: number, cap: number): Rotation {
+  const slots = {} as Rotation['slots'];
+  for (const [slot, list] of Object.entries(rotation.slots) as [Position, Rotation['slots'][Position]][]) {
+    const w = list.map((x) => Math.pow(Math.max(0, x.minutes), power));
+    const ws = w.reduce((a, b) => a + b, 0) || 1;
+    slots[slot] = list.map((x, i) => ({ ...x, minutes: (48 * w[i]) / ws }));
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    const total = new Map<string, number>();
+    for (const list of Object.values(slots)) for (const x of list) total.set(x.playerId, (total.get(x.playerId) ?? 0) + x.minutes);
+    let moved = false;
+    for (const list of Object.values(slots)) {
+      for (const x of list) {
+        const t = total.get(x.playerId)!;
+        if (t <= cap + 1e-6) continue;
+        const cut = ((t - cap) * x.minutes) / t;
+        const others = list.filter((o) => o !== x && (total.get(o.playerId) ?? 0) < cap);
+        const os = others.reduce((a, o) => a + o.minutes, 0);
+        if (!others.length) continue;
+        x.minutes -= cut;
+        for (const o of others) o.minutes += os > 0 ? (cut * o.minutes) / os : cut / others.length;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  for (const list of Object.values(slots)) {
+    let acc = 0;
+    for (const x of list) { x.minutes = Math.round(x.minutes); acc += x.minutes; }
+    const top = [...list].sort((a, b) => b.minutes - a.minutes)[0];
+    if (top) top.minutes += 48 - acc;
+  }
+  return { ...rotation, slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.filter((x) => x.minutes > 0)])) as Rotation['slots'] };
+}
