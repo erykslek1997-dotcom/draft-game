@@ -2041,6 +2041,8 @@ const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
 // 2026-12-12 (`AI_REACH`, measured and dropped 2026-12-16: the plan's later players laid on the team's later turns, each over the
 // talent likely left there paying for it — AI mean Overall 86.60 -> 86.36).
 const AI_PLAN_DEF = Number(envVar('AI_PLAN_DEF') ?? '0');
+const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
+const AI_OLD1_TAL = Number(envVar('AI_OLD1_TAL') ?? '85');
 const AI_PLAN_FIT = Number(envVar('AI_PLAN_FIT') ?? '0');
 const AI_PLAN_FIT_OF = Number(envVar('AI_PLAN_FIT_OF') ?? '60');
 const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '1'); // on 2026-12-09: 4 AI drafts, mean team Overall 86.06 -> 86.17; Paul George 34/43/38/29 -> 38/42/21/31
@@ -2394,6 +2396,14 @@ function pickForAiSized(
 ): PlayerSpan {
   const rosterSize = ruleset?.rosterSize ?? ROSTER_SIZE;
   const capLimit = ruleset?.capLimit ?? CAP_LIMIT;
+  // 2026-12-16 (`AI_OLD1`, the user: "maksymalnie jeden zawodnik przed 1976 w drużynie, ale w miarę realnie a nie jakiegoś
+  // pastucha"): a window ending before 1976 only at `AI_OLD1_TAL`+ TAL, and only when the roster has none yet.
+  if (AI_OLD1) {
+    const old = (p: PlayerSpan) => Math.max(...spanEndYears(p.spanLabel)) < 1976;
+    const hasOld = roster.some(old);
+    const kept = available.filter((p) => !old(p) || (!hasOld && effectiveTalent(p) >= AI_OLD1_TAL));
+    if (kept.length) available = kept;
+  }
   // `isPickCapLegal` (positions.ts) hardcodes the real 9-man CAP_LIMIT — this local mirrors its
   // exact `totalFga([...currentFgas, fga]) <= limit` check against the resolved `capLimit`
   // instead, so every legality check inside this function honors a ruleset override too. Byte-

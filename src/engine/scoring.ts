@@ -2670,6 +2670,10 @@ function sharedBallCost(team: Team): number {
 }
 const TRAITS_ON = true;
 const OVR_DROP = new Set((envVar('OVR_DROP') ?? '').split(',').filter(Boolean));
+const POS_REQ = Number(envVar('POS_REQ') ?? '0');
+export function positionGaps(team: Team): number {
+  return STARTER_SLOTS.filter((sl) => team.roster.filter((p) => p.primaryPosition === sl || positionFitMultiplier(p, sl) >= 0.9).length < 2).length;
+}
 export function scoreTeam(team: Team): ScoreBreakdown {
   const talent = talentScore(team);
   const benchDepth = benchDepthScore(team);
@@ -2728,6 +2732,9 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     ['orgEff', -d('orgEff', () => organiserEfficiencyCost(team))],
     // 2026-12-02 (`USE_SHARE`, measurement): two high-usage stars share one ball.
     ['useShare', -d('useShare', () => sharedBallCost(team))],
+    // 2026-12-16 (`POS_REQ`, the user: the league optimisation's best team had one player who could play centre): each position
+    // a rotation cannot cover with two players who really play it (fit 0.9+) costs `POS_REQ` Overall.
+    ['posReq', POS_REQ ? -POS_REQ * positionGaps(team) : 0],
   ];
   let overallExact = core;
   for (const [, v] of adj) overallExact += v;
