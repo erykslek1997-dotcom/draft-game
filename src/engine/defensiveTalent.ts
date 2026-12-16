@@ -926,24 +926,52 @@ const MD_GATE = Number(envVar('MD_GATE') ?? '0.9');
  * Only a non-centre window whose assignments rank at the `MD_GATE` percentile or higher in difficulty; the points held
  * count by how hard the assignments were (`MD_PTS_BY_DIFF` — Curry, hidden on the weakest scorers, held them under their
  * mark: that says who he guarded, not how well). */
-function matchupPull(span: PlayerSpan, d: number): number {
+function matchupPull(span: PlayerSpan, d: number, noPbp = false): number {
   if (MD_K <= 0 || span.primaryPosition === 'C') return d;
   // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
   const own = matchupWindow(span);
-  const pbp = !own && MD_PBP > 0 ? pbpMatchupWindow(span) : null;
-  const mw = own ? { ...own, share: 1 } : pbp ? { ...pbp, ptsVsExpected: MD_PBP_PTS ? pbp.ptsVsExpected : 0, share: MD_PBP } : matchupCarry(span, MD_CARRY);
+  const pbp = !own && !noPbp && MD_PBP > 0 && (!MD_PBP_POS.length || MD_PBP_POS.includes(span.primaryPosition)) && (!MD_PBP_ROLE.length || MD_PBP_ROLE.includes(span.defensiveRole)) && (!MD_PBP_STK || (span.box.spg ?? 0) + (span.box.bpg ?? 0) <= MD_PBP_STK) ? pbpMatchupWindow(span) : null;
+  const pbpOk = pbp && (MD_PBP_HOLD >= 99 || pbp.ptsVsExpected <= MD_PBP_HOLD) ? pbp : null;
+  // The play-by-play reading never takes away what the bridge from his later NBA.com seasons gives (Courtney Lee).
+  if (pbpOk) return Math.max(matchupPull(span, d, true), pbpPull(span, d, pbpOk));
+  const mw = own ? { ...own, share: 1 } : matchupCarry(span, MD_CARRY);
   if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
   if (mw.difficultyPct < MD_GATE) return d;
   const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
   const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
-  return implied > d ? Math.round(d + MD_K * mw.share * (implied - d)) : d;
+  const lift = implied > d ? MD_K * mw.share * (implied - d) : 0;
+  return Math.round(d + lift);
+}
+function pbpPull(span: PlayerSpan, d: number, w: { difficultyPct: number; ptsVsExpected: number }): number {
+  if (w.difficultyPct < MD_GATE) return d;
+  const pts = MD_PBP_PTS ? w.ptsVsExpected : 0;
+  const ptsTerm = (-pts / 5) * (MD_PTS_BY_DIFF ? w.difficultyPct : 1);
+  const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((w.difficultyPct - 0.5) * 2 + ptsTerm));
+  const lift = implied > d ? MD_K * MD_PBP * (implied - d) : 0;
+  // `MD_PBP_CAP`: an estimate lifts at most this many points; the pull runs twice (the base D-TAL that feeds TAL, then the
+  // final one), so the cap counts from the first reading.
+  const first = pbpFirst.get(span.id) ?? d;
+  pbpFirst.set(span.id, first);
+  return Math.round(Math.max(d, Math.min(d + lift, first + MD_PBP_CAP)));
 }
 const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
 // 2026-12-16 (`MD_PBP`, measurement): a window before 2017-18 with play-by-play matchups (`pbpMatchupWindow`) is pulled by them,
-// `MD_PBP` of the way (they read who he guarded at r 0.70 to NBA.com's, how well at 0.29); 0 = off.
-const MD_PBP = Number(envVar('MD_PBP') ?? '0');
+// `MD_PBP` of the way (they read who he guarded at r 0.63 to NBA.com's, how well at 0.26); 0 = off. On 2026-12-16 (the user,
+// after the list): 1, with `MD_PBP_HOLD` -2.5 and `MD_PBP_CAP` 12 — series 0.5890 -> 0.5900, SRS and prior as they were.
+const MD_PBP = Number(envVar('MD_PBP') ?? '1');
 /** `MD_PBP_PTS=0`: the play-by-play window's points term left out (who he guarded only). */
 const MD_PBP_PTS = (envVar('MD_PBP_PTS') ?? '1') === '1';
+/** `MD_PBP_POS=PG,SG`: only these positions read the play-by-play window (empty = all but centres). */
+const MD_PBP_POS = (envVar('MD_PBP_POS') ?? '').split(',').filter(Boolean);
+/** `MD_PBP_ROLE=Point of Attack,Wing Stopper`: only these defensive roles read it (the user: SG stoppers without steals/blocks). */
+// 2026-12-16 (the user: "trafić w graczy którzy skutecznie bronili na piłce mimo słabego impactu box"): `MD_PBP_STK` — only a
+// window whose steals + blocks a game are at most this (0 = any); `MD_PBP_HOLD` — only when his guarded scorers fell this far
+// under their mark (points per 100; 99 = any).
+const MD_PBP_STK = Number(envVar('MD_PBP_STK') ?? '0');
+const MD_PBP_CAP = Number(envVar('MD_PBP_CAP') ?? '12');
+const pbpFirst = new Map<string, number>();
+const MD_PBP_HOLD = Number(envVar('MD_PBP_HOLD') ?? '-2.5');
+const MD_PBP_ROLE = (envVar('MD_PBP_ROLE') ?? '').split(',').filter(Boolean).map((r) => r.replace(/_/g, ' '));
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
 // gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
