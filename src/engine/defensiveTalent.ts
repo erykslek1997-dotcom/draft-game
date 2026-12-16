@@ -956,8 +956,9 @@ function pbpPull(span: PlayerSpan, d: number, w: { difficultyPct: number; ptsVsE
 }
 const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
 // 2026-12-16 (`MD_PBP`, measurement): a window before 2017-18 with play-by-play matchups (`pbpMatchupWindow`) is pulled by them,
-// `MD_PBP` of the way (they read who he guarded at r 0.70 to NBA.com's, how well at 0.29); 0 = off.
-const MD_PBP = Number(envVar('MD_PBP') ?? '0');
+// `MD_PBP` of the way (they read who he guarded at r 0.63 to NBA.com's, how well at 0.26); 0 = off. On 2026-12-16 (the user,
+// after the list): 1, with `MD_PBP_HOLD` -2.5 and `MD_PBP_CAP` 12 — series 0.5890 -> 0.5900, SRS and prior as they were.
+const MD_PBP = Number(envVar('MD_PBP') ?? '1');
 /** `MD_PBP_PTS=0`: the play-by-play window's points term left out (who he guarded only). */
 const MD_PBP_PTS = (envVar('MD_PBP_PTS') ?? '1') === '1';
 /** `MD_PBP_POS=PG,SG`: only these positions read the play-by-play window (empty = all but centres). */
@@ -967,9 +968,9 @@ const MD_PBP_POS = (envVar('MD_PBP_POS') ?? '').split(',').filter(Boolean);
 // window whose steals + blocks a game are at most this (0 = any); `MD_PBP_HOLD` — only when his guarded scorers fell this far
 // under their mark (points per 100; 99 = any).
 const MD_PBP_STK = Number(envVar('MD_PBP_STK') ?? '0');
-const MD_PBP_CAP = Number(envVar('MD_PBP_CAP') ?? '99');
+const MD_PBP_CAP = Number(envVar('MD_PBP_CAP') ?? '12');
 const pbpFirst = new Map<string, number>();
-const MD_PBP_HOLD = Number(envVar('MD_PBP_HOLD') ?? '99');
+const MD_PBP_HOLD = Number(envVar('MD_PBP_HOLD') ?? '-2.5');
 const MD_PBP_ROLE = (envVar('MD_PBP_ROLE') ?? '').split(',').filter(Boolean).map((r) => r.replace(/_/g, ' '));
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
