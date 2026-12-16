@@ -930,8 +930,9 @@ function matchupPull(span: PlayerSpan, d: number): number {
   if (MD_K <= 0 || span.primaryPosition === 'C') return d;
   // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
   const own = matchupWindow(span);
-  const pbp = !own && MD_PBP > 0 && (!MD_PBP_POS.length || MD_PBP_POS.includes(span.primaryPosition)) && (!MD_PBP_ROLE.length || MD_PBP_ROLE.includes(span.defensiveRole)) ? pbpMatchupWindow(span) : null;
-  const mw = own ? { ...own, share: 1 } : pbp ? { ...pbp, ptsVsExpected: MD_PBP_PTS ? pbp.ptsVsExpected : 0, share: MD_PBP } : matchupCarry(span, MD_CARRY);
+  const pbp = !own && MD_PBP > 0 && (!MD_PBP_POS.length || MD_PBP_POS.includes(span.primaryPosition)) && (!MD_PBP_ROLE.length || MD_PBP_ROLE.includes(span.defensiveRole)) && (!MD_PBP_STK || (span.box.spg ?? 0) + (span.box.bpg ?? 0) <= MD_PBP_STK) ? pbpMatchupWindow(span) : null;
+  const pbpOk = pbp && (MD_PBP_HOLD >= 99 || pbp.ptsVsExpected <= MD_PBP_HOLD) ? pbp : null;
+  const mw = own ? { ...own, share: 1 } : pbpOk ? { ...pbpOk, ptsVsExpected: MD_PBP_PTS ? pbpOk.ptsVsExpected : 0, share: MD_PBP } : matchupCarry(span, MD_CARRY);
   if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
   if (mw.difficultyPct < MD_GATE) return d;
   const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
@@ -947,6 +948,11 @@ const MD_PBP_PTS = (envVar('MD_PBP_PTS') ?? '1') === '1';
 /** `MD_PBP_POS=PG,SG`: only these positions read the play-by-play window (empty = all but centres). */
 const MD_PBP_POS = (envVar('MD_PBP_POS') ?? '').split(',').filter(Boolean);
 /** `MD_PBP_ROLE=Point of Attack,Wing Stopper`: only these defensive roles read it (the user: SG stoppers without steals/blocks). */
+// 2026-12-16 (the user: "trafić w graczy którzy skutecznie bronili na piłce mimo słabego impactu box"): `MD_PBP_STK` — only a
+// window whose steals + blocks a game are at most this (0 = any); `MD_PBP_HOLD` — only when his guarded scorers fell this far
+// under their mark (points per 100; 99 = any).
+const MD_PBP_STK = Number(envVar('MD_PBP_STK') ?? '0');
+const MD_PBP_HOLD = Number(envVar('MD_PBP_HOLD') ?? '99');
 const MD_PBP_ROLE = (envVar('MD_PBP_ROLE') ?? '').split(',').filter(Boolean).map((r) => r.replace(/_/g, ' '));
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
