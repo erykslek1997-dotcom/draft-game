@@ -21,7 +21,7 @@ import {
   MARGIN_PER_CONTENDING_TEAM,
   type CheapestLookup,
 } from './positions';
-import { pickForAi, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
+import { pickForAi, rememberedPlan, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
 import { scoreTeam, spacingLeagueCost, relCost, relFeatures, topTwoUsage } from './scoring';
 import { envVar } from './env';
 import { autoAssignRotation } from './rotation';
@@ -705,6 +705,9 @@ function aiProfileStrengthForSlot(seed: number, draftSlot: number): number {
 // holds the names gone before the k-th turn ahead (entry 0 empty). Read by `AI_REAL2`'s plan.
 const AI_FORECAST = (envVar('AI_FORECAST') ?? '0') === '1';
 const AI_FORECAST_NEED = Number(envVar('AI_FORECAST_NEED') ?? '4');
+// 2026-12-16 (`AI_FORECAST_PLANS`): a rival AI team is predicted to take the best player still left from its own remembered
+// plan (its own logic, from its last turn); the talent-and-need guess only when it has none left.
+const AI_FORECAST_PLANS = (envVar('AI_FORECAST_PLANS') ?? '0') === '1';
 function forecastPicks(state: DraftState, teamIdx: number, available: PlayerSpan[]): Set<string>[] {
   const cap = draftCapLimit(state);
   const board = [...available].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
@@ -721,7 +724,11 @@ function forecastPicks(state: DraftState, teamIdx: number, available: PlayerSpan
     const counts = new Map<string, number>();
     for (const p of r) counts.set(p.primaryPosition, (counts.get(p.primaryPosition) ?? 0) + 1);
     let best: PlayerSpan | null = null, top = -Infinity, seen = 0;
-    for (const p of board) {
+    if (AI_FORECAST_PLANS && !state.teams[idx].isHuman) {
+      const names = new Set(rememberedPlan(mixSeed(state.seed, 0x7b00 + state.teams[idx].draftSlot), state.teams[idx].id) ?? []);
+      if (names.size) best = board.find((p) => names.has(normalizePlayerName(p.playerName)) && !gone.has(normalizePlayerName(p.playerName)) && spent + p.fga <= cap) ?? null;
+    }
+    if (!best) for (const p of board) {
       if (gone.has(normalizePlayerName(p.playerName)) || spent + p.fga > cap) continue;
       const c = counts.get(p.primaryPosition) ?? 0;
       const v = effectiveTalent(p) + (c === 0 ? AI_FORECAST_NEED : c >= 2 ? -AI_FORECAST_NEED : 0);

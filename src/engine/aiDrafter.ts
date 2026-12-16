@@ -2029,6 +2029,10 @@ export const AI_PLAN = {
 };
 /** Each team's plan from its last turn (normalized names), by draft and team (`planPick`). */
 const planMemory = new Map<string, string[]>();
+/** `AI_FORECAST_PLANS` (draft.ts): a rival AI team's remembered plan — the names it means to take next. */
+export function rememberedPlan(planSeed: number, team: string): string[] | undefined {
+  return planMemory.get(`${planSeed}|${team}`);
+}
 /** 2026-11-19: a new draft starts from empty plan memory — a second draft with the same seed in one
  * process (tests, judges, a replayed daily) read the first one's finished plans and diverged by the
  * third pick; across processes the drafts were already identical. */
