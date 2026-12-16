@@ -937,7 +937,9 @@ function matchupPull(span: PlayerSpan, d: number): number {
   if (mw.difficultyPct < MD_GATE) return d;
   const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
   const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
-  return implied > d ? Math.round(d + MD_K * mw.share * (implied - d)) : d;
+  const lift = implied > d ? MD_K * mw.share * (implied - d) : 0;
+  // `MD_PBP_CAP`: a play-by-play estimate lifts at most this many points (its own reading, not NBA.com's).
+  return Math.round(d + (own || !pbpOk ? lift : Math.min(MD_PBP_CAP, lift)));
 }
 const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
 // 2026-12-16 (`MD_PBP`, measurement): a window before 2017-18 with play-by-play matchups (`pbpMatchupWindow`) is pulled by them,
@@ -952,6 +954,7 @@ const MD_PBP_POS = (envVar('MD_PBP_POS') ?? '').split(',').filter(Boolean);
 // window whose steals + blocks a game are at most this (0 = any); `MD_PBP_HOLD` — only when his guarded scorers fell this far
 // under their mark (points per 100; 99 = any).
 const MD_PBP_STK = Number(envVar('MD_PBP_STK') ?? '0');
+const MD_PBP_CAP = Number(envVar('MD_PBP_CAP') ?? '99');
 const MD_PBP_HOLD = Number(envVar('MD_PBP_HOLD') ?? '99');
 const MD_PBP_ROLE = (envVar('MD_PBP_ROLE') ?? '').split(',').filter(Boolean).map((r) => r.replace(/_/g, ' '));
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
