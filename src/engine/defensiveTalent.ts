@@ -939,7 +939,11 @@ function matchupPull(span: PlayerSpan, d: number): number {
   const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
   const lift = implied > d ? MD_K * mw.share * (implied - d) : 0;
   // `MD_PBP_CAP`: a play-by-play estimate lifts at most this many points (its own reading, not NBA.com's).
-  return Math.round(d + (own || !pbpOk ? lift : Math.min(MD_PBP_CAP, lift)));
+  if (own || !pbpOk) return Math.round(d + lift);
+  // The pull runs twice (the base D-TAL that feeds TAL, then the final one): the cap counts from the first reading.
+  const first = pbpFirst.get(span.id) ?? d;
+  pbpFirst.set(span.id, first);
+  return Math.round(Math.max(d, Math.min(d + lift, first + MD_PBP_CAP)));
 }
 const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
 // 2026-12-16 (`MD_PBP`, measurement): a window before 2017-18 with play-by-play matchups (`pbpMatchupWindow`) is pulled by them,
@@ -955,6 +959,7 @@ const MD_PBP_POS = (envVar('MD_PBP_POS') ?? '').split(',').filter(Boolean);
 // under their mark (points per 100; 99 = any).
 const MD_PBP_STK = Number(envVar('MD_PBP_STK') ?? '0');
 const MD_PBP_CAP = Number(envVar('MD_PBP_CAP') ?? '99');
+const pbpFirst = new Map<string, number>();
 const MD_PBP_HOLD = Number(envVar('MD_PBP_HOLD') ?? '99');
 const MD_PBP_ROLE = (envVar('MD_PBP_ROLE') ?? '').split(',').filter(Boolean).map((r) => r.replace(/_/g, ' '));
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
