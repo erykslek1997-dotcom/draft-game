@@ -2777,7 +2777,7 @@ export function leagueSpacingMedian(spacings: number[]): number {
  * and −0.54 series, the weakest starter's TAL −1.07 SRS, the bench's minutes-weighted TAL −0.70 SRS): Overall points per sd
  * under the league's median past `REL_GAP` sd.
  */
-const REL_K = { size: Number(envVar('REL_SIZE_K') ?? '4'), weak: Number(envVar('REL_WEAK_K') ?? '0'), bench: Number(envVar('REL_BENCH_K') ?? '0') };
+const REL_K = { size: Number(envVar('REL_SIZE_K') ?? '2') /* 2026-12-16: 4 -> 2 (the user) */, weak: Number(envVar('REL_WEAK_K') ?? '0'), bench: Number(envVar('REL_BENCH_K') ?? '0') };
 const REL_SD = { size: 7.51, weak: 10.96, bench: 6.77 };
 // 2026-12-11 (`REL_USG_K`, measurement; the user: Spokane — Harden, Pierce, Payton beside Shaq): the two highest usage rates in
 // the five OVER the league's median (scripts/_ball.ts, 527 real teams 1997+: top fifth −0.36 SRS beyond Overall, playoffs
