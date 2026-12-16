@@ -1414,8 +1414,12 @@ function eliteDefenseTalBonus(span: PlayerSpan): number {
   // Regular-season D-TAL: the playoff defense already reaches TAL through `playoffTalentTerm`.
   // 2026-12-02 (`ELITE_D=base`, measurement): read the D-TAL with the named corrections, playoffs and floors.
   const dtal = ELITE_D_BASE ? computeDefensiveTalentBase(span) : computeDefensiveTalentRegularSeason(span);
+  // 2026-12-16 (`ELITE_D_START`, measurement; the user: a very good defender at 76 got nothing, the step at 85): the bonus ramps
+  // from `ELITE_D_START` to the same 15 at D-TAL 100 (85 = the old step, 1 a point from 85).
+  if (ELITE_D_START < ELITE_DEFENSE_BONUS_THRESHOLD) return Math.max(0, Math.min(MAX_ELITE_DEFENSE_BONUS, (MAX_ELITE_DEFENSE_BONUS * (dtal - ELITE_D_START)) / (100 - ELITE_D_START)));
   return Math.min(MAX_ELITE_DEFENSE_BONUS, Math.max(0, dtal - ELITE_DEFENSE_BONUS_THRESHOLD));
 }
+const ELITE_D_START = Number(envVar('ELITE_D_START') ?? '85');
 
 // 2026-08-31: a one-off named TAL bonus for Klay Thompson 2015-17 (matching his D-TAL floor's
 // display fix, see defensiveTalent.ts's NAMED_DTAL_FLOOR) was tried and reverted here — the
