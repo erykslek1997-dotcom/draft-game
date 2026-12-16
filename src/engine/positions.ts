@@ -83,6 +83,7 @@ export function hardLockedPosition(player: PlayerSpan): Position | null {
 // guard whose spacing is under `PG_SG_SPC` plays the two only in an emergency (0.6), rising to his own fit at +20 spacing; a point
 // guard whose natural positions include SG (Hardaway) is left alone. 0 = off.
 const PG_SG_SPC = Number(envVar('PG_SG_SPC') ?? '0');
+const PG_WING_ONLY = (envVar('PG_WING_ONLY') ?? '0') === '1';
 export function positionFitMultiplier(player: PlayerSpan, slot: Position): number {
   const base0 = positionFitMultiplierBase(player, slot);
   let base = base0;
@@ -105,6 +106,9 @@ function positionFitMultiplierBase(player: PlayerSpan, slot: Position): number {
   if (slot === 'PG' && player.primaryPosition !== 'PG' && player.primaryPosition !== 'SG' && !(player.secondaryPositions ?? []).includes('PG')) {
     // 2026-12-09 (`PG_WING_PM`, measurement; the user: Jalen Williams as an emergency PG — "SF który całkiem nieźle
     // rozgrywa"): a wing whose playmaking score reaches `PG_WING_PM` can run the point at `PG_WING_FIT`.
+    // 2026-12-16 (`PG_WING_ONLY`, the user's league optimisation: Embiid at 0.85 at the point, 25 minutes there): a wing only —
+    // the rule was for Jalen Williams, not for a centre who passes.
+    if (PG_WING_ONLY && player.primaryPosition !== 'SF') return 0;
     const pm = PG_WING_PM > 0 ? playmakingScoreForPlayer(player) : null;
     return pm !== null && pm >= PG_WING_PM ? PG_WING_FIT : 0;
   }

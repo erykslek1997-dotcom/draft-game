@@ -1779,6 +1779,40 @@ export function capRotation(roster: PlayerSpan[], rotation: Rotation, cap = MAX_
     }
     if (!moved) break;
   }
+  // Minutes laid where a player cannot play (Embiid 25 at PG beside a bench point guard on 0): they go to the best player who can
+  // play there and has room under the cap; the displaced player then takes as many back at a slot he plays, from the weakest
+  // player there.
+  {
+    const t = total();
+    for (const sl of STARTER_SLOTS) for (const x of [...(slots[sl] ?? [])]) {
+      const px = roster.find((p) => p.id === x.playerId);
+      if (!px || x.minutes <= 0 || can(px, sl)) continue;
+      const take = roster.filter((p) => p.id !== px.id && can(p, sl) && (t.get(p.id) ?? 0) < cap).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+      for (const h of take) {
+        if (x.minutes <= 0) break;
+        const give = Math.min(x.minutes, cap - (t.get(h.id) ?? 0));
+        if (give <= 0) continue;
+        x.minutes -= give;
+        const row = (slots[sl] ?? []).find((e) => e.playerId === h.id);
+        if (row) row.minutes += give; else (slots[sl] ??= []).push({ playerId: h.id, minutes: give });
+        t.set(h.id, (t.get(h.id) ?? 0) + give); t.set(px.id, (t.get(px.id) ?? 0) - give);
+        // px takes `give` back at his own slots from the weakest player there
+        let back = give;
+        for (const own of STARTER_SLOTS.filter((o) => can(px, o))) {
+          const weak = (slots[own] ?? []).filter((e) => e.playerId !== px.id && e.minutes > 0).map((e) => ({ e, p: roster.find((q) => q.id === e.playerId)! })).filter((w) => w.p && effectiveTalent(w.p) < effectiveTalent(px)).sort((a, b) => effectiveTalent(a.p) - effectiveTalent(b.p));
+          for (const w of weak) {
+            if (back <= 0) break;
+            const m = Math.min(back, w.e.minutes);
+            w.e.minutes -= m; back -= m;
+            const mine = (slots[own] ?? []).find((e) => e.playerId === px.id);
+            if (mine) mine.minutes += m; else (slots[own] ??= []).push({ playerId: px.id, minutes: m });
+            t.set(px.id, (t.get(px.id) ?? 0) + m); t.set(w.p.id, (t.get(w.p.id) ?? 0) - m);
+          }
+          if (back <= 0) break;
+        }
+      }
+    }
+  }
   for (const sl of STARTER_SLOTS) {
     const l = slots[sl] ?? [];
     let acc = 0; for (const x of l) { x.minutes = Math.round(x.minutes); acc += x.minutes; }
