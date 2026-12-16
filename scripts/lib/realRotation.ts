@@ -9,7 +9,7 @@ import type { Rotation } from '../../src/engine/types';
  * position), every slot 48. Each slot is listed by minutes, so its biggest share is the starter.
  */
 const ORDER: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
-export function realRotation(spans: PlayerSpan[], seasonMinutes: number[], teamMinutes?: number): Rotation {
+export function realRotation(spans: PlayerSpan[], seasonMinutes: number[], teamMinutes?: number, po?: { power: number; cap: number }): Rotation {
   // Each player's real share of his team's minutes (the whole roster's), as minutes a game; the minutes of the players past
   // the eight go to the eight by how far each is from 40 (the bench, not the stars, absorbs them).
   const total = teamMinutes ?? seasonMinutes.reduce((a, b) => a + b, 0);
@@ -20,8 +20,9 @@ export function realRotation(spans: PlayerSpan[], seasonMinutes: number[], teamM
   for (let i = 0; i < left.length; i++) left[i] += (rest * head[i]) / headSum;
   // 2026-12-12 (`PO_TIGHT`, measurement; the user approved playoff tightening): playoff rotations shorten — minutes
   // ∝ minutes^PO_TIGHT, back to 240, nobody past `PO_CAP` (the excess to the rest by the same weights).
-  const PO_TIGHT = Number(process.env.PO_TIGHT ?? '1');
-  const PO_CAP = Number(process.env.PO_CAP ?? '42');
+  // 2026-12-16: the series judge passes the game's own playoff shortening (`po`); `PO_TIGHT` still overrides for a measurement.
+  const PO_TIGHT = Number(process.env.PO_TIGHT ?? po?.power ?? '1');
+  const PO_CAP = Number(process.env.PO_CAP ?? po?.cap ?? '42');
   if (PO_TIGHT !== 1) {
     const w = left.map((m) => Math.pow(Math.max(0, m), PO_TIGHT));
     const capped = new Set<number>();

@@ -52,7 +52,10 @@ const roster = readFileSync(resolve(import.meta.dirname, '../src/data/raw/player
 const byTeam = Object.groupBy(roster, (r) => `${r.end}|${r.team}`);
 // 2026-12-11 (`JUDGE_REAL=1`; the user: the judges should read the teams' real minutes): the eight's real season minutes laid on the floor.
 const JUDGE_REAL = (process.env.JUDGE_REAL ?? '1') === '1';
-const teamOf = (r: PlayerSpan[], id: string, mins?: number[], teamMins?: number): Team => ({ id, name: id, draftSlot: 1, isHuman: false, roster: r, rotation: JUDGE_REAL && mins ? realRotation(r, mins, teamMins) : autoAssignRotation(r) });
+// 2026-12-16 (the user: "puść sędziego playoffów"): the playoff series are judged on the game's playoff rotations (PO_SIM 2, cap 44);
+// `JUDGE_PO=1` reads the season minutes as before.
+const JUDGE_PO = { power: Number(process.env.JUDGE_PO ?? '2'), cap: Number(process.env.JUDGE_PO_CAP ?? '44') };
+const teamOf = (r: PlayerSpan[], id: string, mins?: number[], teamMins?: number): Team => ({ id, name: id, draftSlot: 1, isHuman: false, roster: r, rotation: JUDGE_REAL && mins ? realRotation(r, mins, teamMins, JUDGE_PO) : autoAssignRotation(r) });
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
 type Row = { spc?: number; rel?: any; team: Team; label: string; end: number; srs: number; ovr: number; off: number; def: number; tal: number; spans: PlayerSpan[]; minShare: number[] };

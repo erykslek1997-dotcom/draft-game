@@ -246,7 +246,8 @@ const MAX_ANCHOR_DAMPENING = 0.35;
 /** 2026-11-04, week 3 (the user: Shreveport's Defense 71 with Nash the only weak defender; 372 real
  * five-man units show the weakest link adds next to nothing to DRtg beyond the five's mean D-TAL):
  * how much of the hunting penalty counts. */
-export const HUNT_RULES = { scale: Number(processEnv?.HUNT_SCALE ?? 0.25) };
+// 2026-12-16 (the user): 0.25 -> 0.5 — on the playoff-rotation series judge 0.5980 -> ~0.6015, SRS 0.887 -> 0.889, prior 0.712 -> ~0.716.
+export const HUNT_RULES = { scale: Number(processEnv?.HUNT_SCALE ?? 0.5) };
 const PERIMETER_COVER_ROLES = ['Point of Attack', 'Wing Stopper', 'Chaser'];
 const MAX_COVER_DAMPENING = 0.55;
 
