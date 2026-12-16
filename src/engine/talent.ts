@@ -1404,6 +1404,7 @@ export function extremeUsageRatioPenalty(span: PlayerSpan): number {
  */
 const ELITE_DEFENSE_BONUS_THRESHOLD = 85;
 const MAX_ELITE_DEFENSE_BONUS = 15;
+const ELITE_D_START = Number(envVar('ELITE_D_START') ?? '85');
 // 2026-12-02 (`TW_OFF=elite,syn`, measurement): leave out the elite-defense and/or two-way synergy TAL bonus.
 const TW_OFF = new Set((envVar('TW_OFF') ?? '').split(',').filter(Boolean));
 // 2026-12-02 (`PG_INEFF`, measurement): a PG's below-average efficiency weighs this many times.
@@ -1419,7 +1420,6 @@ function eliteDefenseTalBonus(span: PlayerSpan): number {
   if (ELITE_D_START < ELITE_DEFENSE_BONUS_THRESHOLD) return Math.max(0, Math.min(MAX_ELITE_DEFENSE_BONUS, (MAX_ELITE_DEFENSE_BONUS * (dtal - ELITE_D_START)) / (100 - ELITE_D_START)));
   return Math.min(MAX_ELITE_DEFENSE_BONUS, Math.max(0, dtal - ELITE_DEFENSE_BONUS_THRESHOLD));
 }
-const ELITE_D_START = Number(envVar('ELITE_D_START') ?? '85');
 
 // 2026-08-31: a one-off named TAL bonus for Klay Thompson 2015-17 (matching his D-TAL floor's
 // display fix, see defensiveTalent.ts's NAMED_DTAL_FLOOR) was tried and reverted here — the
