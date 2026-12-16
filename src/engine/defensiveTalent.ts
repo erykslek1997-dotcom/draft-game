@@ -3,7 +3,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
 import { envVar } from './env';
-import { matchupCarry, matchupWindow } from './matchupDifficultyLookup';
+import { matchupCarry, matchupWindow, pbpMatchupWindow } from './matchupDifficultyLookup';
 import { allDefenseVoteShare } from './allDefenseVotesLookup';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
@@ -930,7 +930,8 @@ function matchupPull(span: PlayerSpan, d: number): number {
   if (MD_K <= 0 || span.primaryPosition === 'C') return d;
   // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
   const own = matchupWindow(span);
-  const mw = own ? { ...own, share: 1 } : matchupCarry(span, MD_CARRY);
+  const pbp = !own && MD_PBP > 0 ? pbpMatchupWindow(span) : null;
+  const mw = own ? { ...own, share: 1 } : pbp ? { ...pbp, share: MD_PBP } : matchupCarry(span, MD_CARRY);
   if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
   if (mw.difficultyPct < MD_GATE) return d;
   const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
@@ -938,6 +939,9 @@ function matchupPull(span: PlayerSpan, d: number): number {
   return implied > d ? Math.round(d + MD_K * mw.share * (implied - d)) : d;
 }
 const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
+// 2026-12-16 (`MD_PBP`, measurement): a window before 2017-18 with play-by-play matchups (`pbpMatchupWindow`) is pulled by them,
+// `MD_PBP` of the way (they read who he guarded at r 0.70 to NBA.com's, how well at 0.29); 0 = off.
+const MD_PBP = Number(envVar('MD_PBP') ?? '0');
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
 // gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —

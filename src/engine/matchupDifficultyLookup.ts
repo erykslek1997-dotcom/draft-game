@@ -1,4 +1,5 @@
 import data from '../data/awards/matchupDifficulty.json';
+import pbpData from '../data/awards/matchupDifficultyPbp.json';
 import type { PlayerSpan } from '../data/schema';
 import { spanEndYears } from './era';
 
@@ -50,5 +51,28 @@ export function matchupCarry(span: PlayerSpan, maxGap: number, take = 3): { diff
     difficultyPct: pool.reduce((s, r) => s + r.poss * r.difficultyPct, 0) / poss,
     ptsVsExpected: pool.reduce((s, r) => s + r.poss * r.ptsVsExpected, 0) / poss,
     share,
+  };
+}
+
+/**
+ * 2026-12-16 (`MD_PBP`; the user: McKie, Snow — the Gordon gap before 2017): the same two numbers for 1996-97..2016-17 read from
+ * play-by-play (scripts/pbpDefense): `difficultyPct` = the season percentile of the scorers he guarded by his defensive fouls,
+ * blocks and steals (r 0.70 to NBA.com's, seasons left out); `ptsVsExpected` = predicted from the guarded scorers' points with
+ * him on vs off the floor (r 0.29). A window's value needs every season covered.
+ */
+const pbpByName = new Map<string, Row[]>();
+for (const r of pbpData as Row[]) {
+  const k = norm(r.name);
+  pbpByName.set(k, [...(pbpByName.get(k) ?? []), r]);
+}
+export function pbpMatchupWindow(span: PlayerSpan): { difficultyPct: number; ptsVsExpected: number; poss: number } | null {
+  const years = spanEndYears(span.spanLabel);
+  const rows = (pbpByName.get(norm(span.playerName)) ?? []).filter((r) => years.includes(Number(r.season.slice(0, 4)) + 1));
+  if (rows.length < years.length || rows.length === 0) return null;
+  const poss = rows.reduce((s, r) => s + r.poss, 0);
+  return {
+    difficultyPct: rows.reduce((s, r) => s + r.poss * r.difficultyPct, 0) / poss,
+    ptsVsExpected: rows.reduce((s, r) => s + r.poss * r.ptsVsExpected, 0) / poss,
+    poss,
   };
 }
