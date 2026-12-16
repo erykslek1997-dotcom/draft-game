@@ -926,21 +926,30 @@ const MD_GATE = Number(envVar('MD_GATE') ?? '0.9');
  * Only a non-centre window whose assignments rank at the `MD_GATE` percentile or higher in difficulty; the points held
  * count by how hard the assignments were (`MD_PTS_BY_DIFF` — Curry, hidden on the weakest scorers, held them under their
  * mark: that says who he guarded, not how well). */
-function matchupPull(span: PlayerSpan, d: number): number {
+function matchupPull(span: PlayerSpan, d: number, noPbp = false): number {
   if (MD_K <= 0 || span.primaryPosition === 'C') return d;
   // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
   const own = matchupWindow(span);
-  const pbp = !own && MD_PBP > 0 && (!MD_PBP_POS.length || MD_PBP_POS.includes(span.primaryPosition)) && (!MD_PBP_ROLE.length || MD_PBP_ROLE.includes(span.defensiveRole)) && (!MD_PBP_STK || (span.box.spg ?? 0) + (span.box.bpg ?? 0) <= MD_PBP_STK) ? pbpMatchupWindow(span) : null;
+  const pbp = !own && !noPbp && MD_PBP > 0 && (!MD_PBP_POS.length || MD_PBP_POS.includes(span.primaryPosition)) && (!MD_PBP_ROLE.length || MD_PBP_ROLE.includes(span.defensiveRole)) && (!MD_PBP_STK || (span.box.spg ?? 0) + (span.box.bpg ?? 0) <= MD_PBP_STK) ? pbpMatchupWindow(span) : null;
   const pbpOk = pbp && (MD_PBP_HOLD >= 99 || pbp.ptsVsExpected <= MD_PBP_HOLD) ? pbp : null;
-  const mw = own ? { ...own, share: 1 } : pbpOk ? { ...pbpOk, ptsVsExpected: MD_PBP_PTS ? pbpOk.ptsVsExpected : 0, share: MD_PBP } : matchupCarry(span, MD_CARRY);
+  // The play-by-play reading never takes away what the bridge from his later NBA.com seasons gives (Courtney Lee).
+  if (pbpOk) return Math.max(matchupPull(span, d, true), pbpPull(span, d, pbpOk));
+  const mw = own ? { ...own, share: 1 } : matchupCarry(span, MD_CARRY);
   if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
   if (mw.difficultyPct < MD_GATE) return d;
   const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
   const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
   const lift = implied > d ? MD_K * mw.share * (implied - d) : 0;
-  // `MD_PBP_CAP`: a play-by-play estimate lifts at most this many points (its own reading, not NBA.com's).
-  if (own || !pbpOk) return Math.round(d + lift);
-  // The pull runs twice (the base D-TAL that feeds TAL, then the final one): the cap counts from the first reading.
+  return Math.round(d + lift);
+}
+function pbpPull(span: PlayerSpan, d: number, w: { difficultyPct: number; ptsVsExpected: number }): number {
+  if (w.difficultyPct < MD_GATE) return d;
+  const pts = MD_PBP_PTS ? w.ptsVsExpected : 0;
+  const ptsTerm = (-pts / 5) * (MD_PTS_BY_DIFF ? w.difficultyPct : 1);
+  const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((w.difficultyPct - 0.5) * 2 + ptsTerm));
+  const lift = implied > d ? MD_K * MD_PBP * (implied - d) : 0;
+  // `MD_PBP_CAP`: an estimate lifts at most this many points; the pull runs twice (the base D-TAL that feeds TAL, then the
+  // final one), so the cap counts from the first reading.
   const first = pbpFirst.get(span.id) ?? d;
   pbpFirst.set(span.id, first);
   return Math.round(Math.max(d, Math.min(d + lift, first + MD_PBP_CAP)));
