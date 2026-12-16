@@ -699,6 +699,40 @@ function aiProfileStrengthForSlot(seed: number, draftSlot: number): number {
   return gms[(draftSlot - 1) % gms.length].strength;
 }
 
+// 2026-12-16 (`AI_FORECAST`, the user: "jako draftujący … staram się przewidzieć co inna drużyna może wybrać i w ten sposób
+// planuję picki"): before each of this team's turns ahead, every team picking in between is predicted to take the best
+// talent it can afford, `AI_FORECAST_NEED` points up for a position it has nobody at, down for a third at one. Entry k
+// holds the names gone before the k-th turn ahead (entry 0 empty). Read by `AI_REAL2`'s plan.
+const AI_FORECAST = (envVar('AI_FORECAST') ?? '0') === '1';
+const AI_FORECAST_NEED = Number(envVar('AI_FORECAST_NEED') ?? '4');
+function forecastPicks(state: DraftState, teamIdx: number, available: PlayerSpan[]): Set<string>[] {
+  const cap = draftCapLimit(state);
+  const board = [...available].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const gone = new Set<string>();
+  const rosters = state.teams.map((t) => [...t.roster]);
+  const out: Set<string>[] = [new Set()];
+  const total = ROSTER_SIZE * TEAM_COUNT;
+  for (let n = state.round * TEAM_COUNT + state.pickInRound + 1; n < total; n++) {
+    const idx = snakeOrderIndex(Math.floor(n / TEAM_COUNT), n % TEAM_COUNT);
+    if (idx === teamIdx) { out.push(new Set(gone)); continue; }
+    const r = rosters[idx];
+    if (r.length >= ROSTER_SIZE) continue;
+    const spent = r.reduce((sum, p) => sum + p.fga, 0);
+    const counts = new Map<string, number>();
+    for (const p of r) counts.set(p.primaryPosition, (counts.get(p.primaryPosition) ?? 0) + 1);
+    let best: PlayerSpan | null = null, top = -Infinity, seen = 0;
+    for (const p of board) {
+      if (gone.has(normalizePlayerName(p.playerName)) || spent + p.fga > cap) continue;
+      const c = counts.get(p.primaryPosition) ?? 0;
+      const v = effectiveTalent(p) + (c === 0 ? AI_FORECAST_NEED : c >= 2 ? -AI_FORECAST_NEED : 0);
+      if (v > top) { top = v; best = p; }
+      if (++seen >= 40) break;
+    }
+    if (best) { gone.add(normalizePlayerName(best.playerName)); r.push(best); }
+  }
+  return out;
+}
+
 function resolveAutomatedPick(state: DraftState): DraftState | null {
   if (isBombTurn(state)) return makeBombPick(state);
   const teamIdx = currentTeamIndex(state);
@@ -729,6 +763,7 @@ function resolveAutomatedPick(state: DraftState): DraftState | null {
     boardSeed: mixSeed(state.seed, 0x7b00 + team.draftSlot),
     planTeam: team.id,
     planClaims: jointClaims(state),
+    forecast: AI_FORECAST ? forecastPicks(state, teamIdx, available) : undefined,
   };
   const preferred = pickForAi(team.roster, currentFgas, available, TEAM_COUNT, pickNumber, rng, ruleset);
   const preferredState = makePick(state, preferred.id);

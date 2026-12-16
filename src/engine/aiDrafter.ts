@@ -1844,6 +1844,8 @@ function gmProfileBonus(profile: AiGmProfile | undefined, p: PlayerSpan, strengt
 
 export interface AiDraftRuleset {
   rosterSize: number;
+  /** `AI_FORECAST`: for this team's k-th turn ahead (index k), the players the other teams are predicted to take before it. */
+  forecast?: Set<string>[];
   capLimit: number;
   /** Omitted (every existing caller) is byte-identical to today's behavior — see this type's own
    * docstring. Only `draft.ts`'s real 16-team AI draft assigns one per team, by `draftSlot`. */
@@ -2076,6 +2078,7 @@ function planPick(
   /** The roster the pick check reads (`canStillComplete`) — without a stand-in glue, which the
    * reading would otherwise count as the backup covering his spot. */
   realRoster?: PlayerSpan[],
+  forecast?: Set<string>[],
 ): { pick: PlayerSpan; score: number; plan: PlayerSpan[] } | null {
   if (!teamScorer || slots <= 0 || fullBoard.length === 0) return null;
   const key = (p: PlayerSpan) => normalizePlayerName(p.playerName);
@@ -2172,7 +2175,7 @@ function planPick(
   // takes first. The plan is filled turn by turn, then the usual swap passes work within the same limit; the pick is turn 0.
   const nameRank = new Map<string, number>();
   if (AI_REAL2) for (const p of [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) if (!nameRank.has(key(p))) nameRank.set(key(p), nameRank.size);
-  const slotOk = (p: PlayerSpan, i: number) => !AI_REAL2 || (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i;
+  const slotOk = (p: PlayerSpan, i: number) => !AI_REAL2 || (forecast ? i === 0 || !(forecast[Math.min(i, forecast.length - 1)]?.has(key(p)) ?? false) : (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i);
   if (AI_REAL2) {
     plan.length = 0;
     let room = capLeft;
@@ -3332,9 +3335,9 @@ function pickForAiSized(
     }
     planWindows = AI_PLAN_WIN ? new Map() : null;
     if (planWindows) for (const e of scoredBySpan) { const k = normalizePlayerName(e.player.playerName); planWindows.set(k, [...(planWindows.get(k) ?? []), e.player]); }
-    const full = () => planPick(roster, board, capLimit - spent, slots, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed);
+    const full = () => planPick(roster, board, capLimit - spent, slots, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed, undefined, ruleset?.forecast);
     let planned = glue
-      ? planPick([...roster, glue], board.filter((p) => p.id !== glue.id), capLimit - spent - glue.fga, slots - 1, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed, roster)
+      ? planPick([...roster, glue], board.filter((p) => p.id !== glue.id), capLimit - spent - glue.fga, slots - 1, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed, roster, ruleset?.forecast)
       : full();
     // The user ("Jeśli drużyna z góry wie że ma brak, niech zaplanuje drużynę bez kleja"): a plan that
     // still leaves a hole with the glue set aside is weighed against one that uses all nine slots.
