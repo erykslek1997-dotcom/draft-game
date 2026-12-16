@@ -1682,41 +1682,45 @@ export function benchWithMinutes(team: Team): { player: PlayerSpan; minutes: num
 }
 
 /**
- * 2026-12-16 (`PO_SIM`; the user approved playoff tightening): a rotation shortened the way playoff rotations are — each slot's
- * minutes go by minutes^`power` (the starters take more, the bench less), still 48 a slot, and a player past `cap` minutes in
- * all gives the excess back to the others in his slots.
+ * 2026-12-16 (`PO_SIM`; the user approved playoff tightening): a rotation shortened the way playoff rotations are — each player's
+ * minutes in all go by minutes^`power`, back to 240, nobody past `cap` (as the series judge's real teams); his slots scale with
+ * him and each slot is brought back to 48 (a few rounds of both, iterative proportional fitting).
  */
 export function playoffRotation(rotation: Rotation, power: number, cap: number): Rotation {
-  const slots = {} as Rotation['slots'];
-  for (const [slot, list] of Object.entries(rotation.slots) as [Position, Rotation['slots'][Position]][]) {
-    const w = list.map((x) => Math.pow(Math.max(0, x.minutes), power));
-    const ws = w.reduce((a, b) => a + b, 0) || 1;
-    slots[slot] = list.map((x, i) => ({ ...x, minutes: (48 * w[i]) / ws }));
+  const cells = (Object.entries(rotation.slots) as [Position, Rotation['slots'][Position]][]).flatMap(([slot, list]) => list.filter((x) => x.minutes > 0).map((x) => ({ slot, x: { ...x } })));
+  const total = new Map<string, number>();
+  for (const c of cells) total.set(c.x.playerId, (total.get(c.x.playerId) ?? 0) + c.x.minutes);
+  const ids = [...total.keys()];
+  const w = ids.map((id) => Math.pow(total.get(id)!, power));
+  const target = new Map<string, number>();
+  const capped = new Set<string>();
+  for (let it = 0; it < 10; it++) {
+    const free = 240 - capped.size * cap;
+    const ws = ids.reduce((a, id, i) => a + (capped.has(id) ? 0 : w[i]), 0) || 1;
+    let changed = false;
+    ids.forEach((id, i) => {
+      const t = capped.has(id) ? cap : (free * w[i]) / ws;
+      if (!capped.has(id) && t > cap) { capped.add(id); changed = true; }
+      target.set(id, Math.min(cap, t));
+    });
+    if (!changed) break;
   }
-  for (let pass = 0; pass < 3; pass++) {
-    const total = new Map<string, number>();
-    for (const list of Object.values(slots)) for (const x of list) total.set(x.playerId, (total.get(x.playerId) ?? 0) + x.minutes);
-    let moved = false;
-    for (const list of Object.values(slots)) {
-      for (const x of list) {
-        const t = total.get(x.playerId)!;
-        if (t <= cap + 1e-6) continue;
-        const cut = ((t - cap) * x.minutes) / t;
-        const others = list.filter((o) => o !== x && (total.get(o.playerId) ?? 0) < cap);
-        const os = others.reduce((a, o) => a + o.minutes, 0);
-        if (!others.length) continue;
-        x.minutes -= cut;
-        for (const o of others) o.minutes += os > 0 ? (cut * o.minutes) / os : cut / others.length;
-        moved = true;
-      }
-    }
-    if (!moved) break;
+  for (let it = 0; it < 30; it++) {
+    const now = new Map<string, number>();
+    for (const c of cells) now.set(c.x.playerId, (now.get(c.x.playerId) ?? 0) + c.x.minutes);
+    for (const c of cells) c.x.minutes *= target.get(c.x.playerId)! / (now.get(c.x.playerId) || 1);
+    const slotSum = new Map<Position, number>();
+    for (const c of cells) slotSum.set(c.slot, (slotSum.get(c.slot) ?? 0) + c.x.minutes);
+    for (const c of cells) c.x.minutes *= 48 / (slotSum.get(c.slot) || 48);
   }
+  const slots = Object.fromEntries((Object.keys(rotation.slots) as Position[]).map((s) => [s, [] as Rotation['slots'][Position]])) as Rotation['slots'];
+  for (const c of cells) slots[c.slot].push(c.x);
   for (const list of Object.values(slots)) {
     let acc = 0;
     for (const x of list) { x.minutes = Math.round(x.minutes); acc += x.minutes; }
     const top = [...list].sort((a, b) => b.minutes - a.minutes)[0];
     if (top) top.minutes += 48 - acc;
+    list.sort((a, b) => b.minutes - a.minutes);
   }
   return { ...rotation, slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.filter((x) => x.minutes > 0)])) as Rotation['slots'] };
 }
