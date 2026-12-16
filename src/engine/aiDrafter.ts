@@ -2275,6 +2275,10 @@ function planPick(
     for (const p of plan) if (p !== pick) claims!.set(key(p), team!);
   }
   // 2026-12-16 (`AI_TRACE_PLAN=<team id>`, diagnosis only): print this team's plan at each turn.
+  if (team !== undefined && envVar('AI_TRACE_PLAN') === team) {
+    const alts = [...board].filter((p) => p.fga <= capLeft).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, 15);
+    console.log(`[alts ${team}] ` + alts.map((p) => `${p.playerName} ${p.primaryPosition} T${Math.round(effectiveTalent(p))} now ${teamScorer!([...roster, p]).toFixed(1)}`).join(' | '));
+  }
   if (team !== undefined && envVar('AI_TRACE_PLAN') === team) console.log(`[plan ${team}] roster ${roster.map((p) => p.playerName).join(', ')} | pick ${pick?.playerName} | plan ${plan.map((p) => `${p.playerName} ${p.spanLabel} T${Math.round(effectiveTalent(p))}`).join(', ')} | score ${best.toFixed(2)}`);
   return pick ? { pick, score: best, plan } : null;
 }
