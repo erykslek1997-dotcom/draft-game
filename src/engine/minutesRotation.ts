@@ -44,6 +44,35 @@ export function minutesRotation(
       }
     }
   }
+  // 2026-12-16 (the user: the automat put Cheeks at PF): a player laid where he cannot play (fit 0) swaps those minutes with one
+  // placed elsewhere who can take the slot, when he can play that other slot (Hawkins at PF, Hauser at SF -> Hauser PF, Hawkins SF).
+  const fit = (i: number, s: Position) => s === roster[i].primaryPosition || positionFitMultiplier(roster[i], s) > 0;
+  const idx = new Map(roster.map((p, i) => [p.id, i]));
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const s of ORDER) {
+      for (const x of slots[s]) {
+        const xi = idx.get(x.playerId)!;
+        if (x.minutes <= 0 || fit(xi, s)) continue;
+        for (const t of ORDER) {
+          if (t === s || !fit(xi, t) || x.minutes <= 0) continue;
+          for (const y of slots[t]) {
+            const yi = idx.get(y.playerId)!;
+            if (y.playerId === x.playerId || y.minutes <= 0 || !fit(yi, s)) continue;
+            const a = Math.min(x.minutes, y.minutes);
+            x.minutes -= a; y.minutes -= a;
+            const xt = slots[t].find((e) => e.playerId === x.playerId);
+            if (xt) xt.minutes += a; else slots[t].push({ playerId: x.playerId, minutes: a });
+            const ys = slots[s].find((e) => e.playerId === y.playerId);
+            if (ys) ys.minutes += a; else slots[s].push({ playerId: y.playerId, minutes: a });
+            moved = true;
+            if (x.minutes <= 0) break;
+          }
+        }
+      }
+    }
+    if (!moved) break;
+  }
   for (const s of ORDER) slots[s] = slots[s].filter((x) => x.minutes > 0).sort((a, b) => b.minutes - a.minutes);
   return { rotation: { slots } as unknown as Rotation, unplaced: left.reduce((a, b) => a + b, 0) };
 }
