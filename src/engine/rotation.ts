@@ -1387,8 +1387,27 @@ export function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rota
       }
     }
   }
+  // 2026-12-16 (`ROT_SLOTRANK`; the user's Long Beach: Bill Russell, TAL 87, at 0 minutes while Divac, 77, backed up Robinson): in a
+  // slot, a player ranked `gap`+ higher (`rankKey`) with fewer minutes there than one ranked lower takes that one's minutes in it.
+  if (ROT_SLOTRANK > 0) for (const sl of STARTER_SLOTS) {
+    const list = slots[sl] ?? [];
+    const key = (id: string) => { const p = roster.find((x) => x.id === id); return p ? rankKey(p) : 0; };
+    const listed = new Set(list.map((x) => x.playerId));
+    // A rostered player with no minutes anywhere who plays this slot is a candidate too.
+    const idle = roster.filter((p) => !listed.has(p.id) && !STARTER_SLOTS.some((t) => (slots[t] ?? []).some((x) => x.playerId === p.id && x.minutes > 0)) && (p.primaryPosition === sl || positionFitMultiplier(p, sl) > 0));
+    for (const p of idle) list.push({ playerId: p.id, minutes: 0 });
+    for (const lo of [...list].sort((a, b) => key(a.playerId) - key(b.playerId))) {
+      if (lo.minutes <= 0) continue;
+      const total = (id: string) => STARTER_SLOTS.reduce((sum, t) => sum + ((slots[t] ?? []).find((x) => x.playerId === id)?.minutes ?? 0), 0) + (list.find((x) => x.playerId === id && !(slots[sl] ?? []).includes(x))?.minutes ?? 0);
+      const hi = list.filter((x) => x !== lo && x.playerId !== lo.playerId && key(x.playerId) >= key(lo.playerId) + ROT_SLOTRANK && x.minutes < lo.minutes && total(x.playerId) + lo.minutes - x.minutes <= MAX_MINUTES_PER_PLAYER).sort((a, b) => key(b.playerId) - key(a.playerId))[0];
+      if (!hi) continue;
+      const t = hi.minutes; hi.minutes = lo.minutes; lo.minutes = t;
+    }
+    slots[sl] = list.filter((x) => x.minutes > 0 || list.indexOf(x) < (rotation.slots[sl] ?? []).length);
+  }
   return { ...rotation, slots };
 }
+const ROT_SLOTRANK = Number(envVar('ROT_SLOTRANK') ?? '5');
 /**
  * 2026-12-09 (`DC`, measurement; the user: "zamiast minut gracz podaje startera, głównego zmiennika i awaryjnego"): a depth
  * chart lists, per slot, a starter, a main backup and an emergency backup (who plays only in foul trouble, 0 minutes in
