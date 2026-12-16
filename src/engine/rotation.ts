@@ -1743,3 +1743,47 @@ export function playoffRotation(rotation: Rotation, power: number, cap: number):
   }
   return { ...rotation, slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.filter((x) => x.minutes > 0)])) as Rotation['slots'] };
 }
+
+/**
+ * 2026-12-16 (the user's league optimisation: Portland's Bosh at 48 minutes, the only natural centre): a built rotation where a
+ * player runs past `cap` gives the excess, slot by slot, to the teammate under the cap who can play there (fit > 0) and has the
+ * most room; slot totals hold. Applied to the CPU's rotation (`aiRotation`).
+ */
+export function capRotation(roster: PlayerSpan[], rotation: Rotation, cap = MAX_MINUTES_PER_PLAYER): Rotation {
+  const slots = Object.fromEntries(Object.entries(rotation.slots).map(([k, l]) => [k, (l ?? []).map((x) => ({ ...x }))])) as Rotation['slots'];
+  const total = () => { const t = new Map<string, number>(); for (const l of Object.values(slots)) for (const x of l ?? []) t.set(x.playerId, (t.get(x.playerId) ?? 0) + x.minutes); return t; };
+  const can = (p: PlayerSpan, sl: Position) => p.primaryPosition === sl || positionFitMultiplier(p, sl) > 0;
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    const t = total();
+    for (const sl of STARTER_SLOTS) for (const x of slots[sl] ?? []) {
+      let over = (t.get(x.playerId) ?? 0) - cap;
+      if (over <= 0.5) continue;
+      const ORDER5: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+      const dist = (p: PlayerSpan) => Math.abs(ORDER5.indexOf(p.primaryPosition as Position) - ORDER5.indexOf(sl));
+      const fit = roster.filter((p) => p.id !== x.playerId && can(p, sl) && (t.get(p.id) ?? 0) < cap).sort((a, b) => (t.get(a.id) ?? 0) - (t.get(b.id) ?? 0) || effectiveTalent(b) - effectiveTalent(a));
+      // Nobody else can play the slot (one natural centre): the nearest position covers it in an emergency — the team score
+      // charges him for playing out of position, instead of the lone big playing 48.
+      const emergency = fit.length ? [] : roster.filter((p) => p.id !== x.playerId && dist(p) === 1 && (t.get(p.id) ?? 0) < cap).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+      const helpers = [...fit, ...emergency];
+      for (const h of helpers) {
+        if (over <= 0.5) break;
+        const give = Math.min(over, x.minutes, cap - (t.get(h.id) ?? 0));
+        if (give <= 0) continue;
+        x.minutes -= give; over -= give;
+        const row = (slots[sl] ?? []).find((e) => e.playerId === h.id);
+        if (row) row.minutes += give; else (slots[sl] ??= []).push({ playerId: h.id, minutes: give });
+        t.set(x.playerId, (t.get(x.playerId) ?? 0) - give); t.set(h.id, (t.get(h.id) ?? 0) + give);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  for (const sl of STARTER_SLOTS) {
+    const l = slots[sl] ?? [];
+    let acc = 0; for (const x of l) { x.minutes = Math.round(x.minutes); acc += x.minutes; }
+    const top = [...l].sort((a, b) => b.minutes - a.minutes)[0]; if (top) top.minutes += 48 - acc;
+    slots[sl] = l.filter((x) => x.minutes > 0).sort((a, b) => b.minutes - a.minutes);
+  }
+  return { ...rotation, slots };
+}

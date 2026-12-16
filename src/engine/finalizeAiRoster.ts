@@ -1,6 +1,7 @@
 import type { PlayerSpan } from '../data/schema';
+import { envVar } from './env';
 import { effectiveTalent } from './grades';
-import { autoAssignRotation } from './rotation';
+import { autoAssignRotation, capRotation } from './rotation';
 import { scoreTeam } from './scoring';
 import { optimizeSpans, spanOptionsFor } from './spanOptimizer';
 import type { Rotation, Team } from './types';
@@ -8,8 +9,11 @@ import { cheapestGlueWindows, structuredRotation } from './structuredRoster';
 import { STRUCTURED_AI } from './structuredMode';
 
 /** A CPU team's rotation: the structured 8-man rotation (`structuredMode.ts`), or the classic one. */
+// 2026-12-16 (`AI_ROT_CAP`): the CPU's rotation keeps everyone within 40 minutes (`capRotation`); 0 = off.
+const AI_ROT_CAP = (envVar('AI_ROT_CAP') ?? '0') === '1';
 export function aiRotation(roster: PlayerSpan[]): Rotation {
-  return STRUCTURED_AI ? structuredRotation(roster) : autoAssignRotation(roster);
+  const r = STRUCTURED_AI ? structuredRotation(roster) : autoAssignRotation(roster);
+  return AI_ROT_CAP ? capRotation(roster, r) : r;
 }
 
 /**
