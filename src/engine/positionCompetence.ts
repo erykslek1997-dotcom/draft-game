@@ -80,7 +80,7 @@ export function positionCompetenceScore(span: PlayerSpan, slot: Position): numbe
     if (height !== undefined && height < MIN_SG_HEIGHT_INCHES) return SG_SMALL && height >= SG_SMALL_MIN ? Math.min(PARTIAL_SCORE, rawCompetenceScore(span, slot) || PARTIAL_SCORE) : 0;
   }
   const name = normalizePlayerName(span.playerName);
-  return Math.max(NAMED_SLOT_FLOORS[name]?.[slot] ?? 0, shootingPointAtTwo(span, slot), Math.min(rawCompetenceScore(span, slot), sizeCap(span, slot), crossCourtCap(span, slot), NAMED_SLOT_CAPS[name]?.[slot] ?? 1, nonShootingPointAtTwo(span, slot)));
+  return Math.max(NAMED_SLOT_FLOORS[name]?.[slot] ?? 0, shootingPointAtTwo(span, slot), Math.min(rawCompetenceScore(span, slot), sizeCap(span, slot), crossCourtCap(span, slot), NAMED_SLOT_CAPS[name]?.[slot] ?? 1, nonShootingPointAtTwo(span, slot), wingAtFour(span, slot)));
 }
 /**
  * 2026-11-28 (the user: John Wall, spacing 45, backing up Jordan at the two "zamiast nominalnego SG"): a point
@@ -165,6 +165,25 @@ const NAMED_SLOT_FLOORS: Record<string, Partial<Record<Position, number>>> = {
  * Melo, Butler 2020-22 and Anunoby keep it.
  */
 const SIZE_CAP = { sfMinInches: 78, pfMinInches: 80, pfRebounds36: 5.5, pfMinLbs: 225, partial: 0.6, emergency: 0.4 };
+/**
+ * 2026-12-16 (`WING_PF`, measurement; the user: Walter Davis 1977-79 — "nie powinno być przeskoku między SG i PF"): a player whose
+ * natural positions include the two and not the four plays the four only in an emergency; a wing under `WING_PF_LB` lb under
+ * 6'8" too, and one under 215 lb only partly. 0 = off.
+ */
+const WING_PF = Number(envVar('WING_PF') ?? '0');
+const WING_PF_LB = Number(envVar('WING_PF_LB') ?? '200');
+const WING_PF_EMERGENCY = 0.25; // positions.ts EMERGENCY_SCORE
+function wingAtFour(span: PlayerSpan, slot: Position): number {
+  if (!WING_PF || slot !== 'PF' || span.primaryPosition === 'PF' || span.primaryPosition === 'C') return 1;
+  const entry = entryFor(span);
+  const nat = entry?.nat ?? [span.primaryPosition, ...span.secondaryPositions];
+  if (nat.includes('SG') && !nat.includes('PF')) return WING_PF_EMERGENCY;
+  const h = getHeightInches(span.playerName), w = getBodyWeightLbs(span.playerName);
+  if (h === undefined || w === undefined || h >= 80) return 1;
+  if (w < WING_PF_LB) return WING_PF_EMERGENCY;
+  if (w < 215) return 0.6;
+  return 1;
+}
 function sizeCap(span: PlayerSpan, slot: Position): number {
   const from = POSITION_ORDER.indexOf(span.primaryPosition);
   const to = POSITION_ORDER.indexOf(slot);
