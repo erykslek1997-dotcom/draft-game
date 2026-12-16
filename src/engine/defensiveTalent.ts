@@ -930,7 +930,7 @@ function matchupPull(span: PlayerSpan, d: number): number {
   if (MD_K <= 0 || span.primaryPosition === 'C') return d;
   // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
   const own = matchupWindow(span);
-  const pbp = !own && MD_PBP > 0 && (!MD_PBP_POS || MD_PBP_POS.includes(span.primaryPosition)) ? pbpMatchupWindow(span) : null;
+  const pbp = !own && MD_PBP > 0 && (!MD_PBP_POS.length || MD_PBP_POS.includes(span.primaryPosition)) && (!MD_PBP_ROLE.length || MD_PBP_ROLE.includes(span.defensiveRole)) ? pbpMatchupWindow(span) : null;
   const mw = own ? { ...own, share: 1 } : pbp ? { ...pbp, ptsVsExpected: MD_PBP_PTS ? pbp.ptsVsExpected : 0, share: MD_PBP } : matchupCarry(span, MD_CARRY);
   if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
   if (mw.difficultyPct < MD_GATE) return d;
@@ -946,6 +946,8 @@ const MD_PBP = Number(envVar('MD_PBP') ?? '0');
 const MD_PBP_PTS = (envVar('MD_PBP_PTS') ?? '1') === '1';
 /** `MD_PBP_POS=PG,SG`: only these positions read the play-by-play window (empty = all but centres). */
 const MD_PBP_POS = (envVar('MD_PBP_POS') ?? '').split(',').filter(Boolean);
+/** `MD_PBP_ROLE=Point of Attack,Wing Stopper`: only these defensive roles read it (the user: SG stoppers without steals/blocks). */
+const MD_PBP_ROLE = (envVar('MD_PBP_ROLE') ?? '').split(',').filter(Boolean);
 const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
 // 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
 // gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
