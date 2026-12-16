@@ -2049,6 +2049,7 @@ const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
 const AI_REAL = Number(envVar('AI_REAL') ?? '0'); // team points per planned player the league will have taken by his turn (0 = off)
 const AI_REAL_GONE = Number(envVar('AI_REAL_GONE') ?? '16'); // board players gone per turn
 const AI_ANCHOR = Number(envVar('AI_ANCHOR') ?? '0'); // rounds after the first that build around the anchor (0 = off)
+const AI_ANCHOR_FROM = Number(envVar('AI_ANCHOR_FROM') ?? '1'); // 0 = from the first pick
 const AI_ANCHOR_CAND = Number(envVar('AI_ANCHOR_CAND') ?? '12');
 const AI_ANCHOR_POOL = Number(envVar('AI_ANCHOR_POOL') ?? '25');
 const AI_ANCHOR_GONE = Number(envVar('AI_ANCHOR_GONE') ?? '16');
@@ -2243,7 +2244,7 @@ function planPick(
   // first, each of the board's best candidates is scored with the rest of the roster filled only from players likely still
   // there at later turns (the top `AI_ANCHOR_GONE` x turns-ahead by talent are gone) — a cover that will not last to round
   // five does not count, and a star still wins when his value outweighs the poorer fit.
-  if (AI_ANCHOR && roster.length >= 1 && roster.length <= AI_ANCHOR) {
+  if (AI_ANCHOR && roster.length >= AI_ANCHOR_FROM && roster.length <= AI_ANCHOR) {
     const byTal = [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
     const fill = (team: PlayerSpan[], room: number, left: number) => {
       const out = [...team];
