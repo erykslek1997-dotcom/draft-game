@@ -2050,6 +2050,8 @@ const AI_PICK_LOSS = (envVar('AI_PICK_LOSS') ?? '0') === '1';
 const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
 const AI_REAL = Number(envVar('AI_REAL') ?? '0'); // team points per planned player the league will have taken by his turn (0 = off)
 const AI_REAL_GONE = Number(envVar('AI_REAL_GONE') ?? '16'); // board players gone per turn
+const AI_DUO_SPC = Number(envVar('AI_DUO_SPC') ?? '0');
+const AI_DUO_SPC_FLOOR = Number(envVar('AI_DUO_SPC_FLOOR') ?? '50');
 const AI_REAL2 = (envVar('AI_REAL2') ?? '0') === '1';
 const AI_REAL2_ROOTS = Number(envVar('AI_REAL2_ROOTS') ?? '0');
 const AI_REAL2_ROOTS_UPTO = Number(envVar('AI_REAL2_ROOTS_UPTO') ?? '3'); // the first rounds only (speed)
@@ -2152,7 +2154,14 @@ function planPick(
         if (better) { lost += effectiveTalent(better) - effectiveTalent(st); excess -= Math.max(0, better.fga - st.fga); }
       }
     }
-    return teamScorer!(team) - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost;
+    // 2026-12-16 (`AI_DUO_SPC`, the user's two-round review: Wade + Pippen, Jordan + Draymond "słabe", Nash over Stockton next to
+    // Garnett): the team's two best, neither a center, averaging under `AI_DUO_SPC_FLOOR` spacing cost `AI_DUO_SPC` per 10 points short.
+    let duo = 0;
+    if (AI_DUO_SPC > 0 && team.length >= 2) {
+      const [a, b] = [...team].sort((x, y) => effectiveTalent(y) - effectiveTalent(x));
+      if (a.primaryPosition !== 'C' && b.primaryPosition !== 'C') duo = Math.max(0, AI_DUO_SPC_FLOOR - (computeSpacing(a) + computeSpacing(b)) / 2) / 10;
+    }
+    return teamScorer!(team) - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost - AI_DUO_SPC * duo;
   };
   // 2026-12-16 (`AI_PLAN_FIT`, measurement; the user's ideal draft, Kidd untried for 40 picks): of the board's best `AI_PLAN_FIT_OF`
   // by talent, the `AI_PLAN_FIT` that lift the current roster most (each added alone) join every swap pool.
