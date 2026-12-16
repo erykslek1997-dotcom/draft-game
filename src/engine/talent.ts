@@ -1404,7 +1404,7 @@ export function extremeUsageRatioPenalty(span: PlayerSpan): number {
  */
 const ELITE_DEFENSE_BONUS_THRESHOLD = 85;
 const MAX_ELITE_DEFENSE_BONUS = 15;
-const ELITE_D_START = Number(envVar('ELITE_D_START') ?? '85');
+const ELITE_D_START = Number(envVar('ELITE_D_START') ?? '80'); // 2026-12-16: 80 on (the user)
 // 2026-12-02 (`TW_OFF=elite,syn`, measurement): leave out the elite-defense and/or two-way synergy TAL bonus.
 const TW_OFF = new Set((envVar('TW_OFF') ?? '').split(',').filter(Boolean));
 // 2026-12-02 (`PG_INEFF`, measurement): a PG's below-average efficiency weighs this many times.
