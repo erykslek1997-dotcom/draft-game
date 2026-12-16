@@ -2051,6 +2051,9 @@ const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
 const AI_REAL = Number(envVar('AI_REAL') ?? '0'); // team points per planned player the league will have taken by his turn (0 = off)
 const AI_REAL_GONE = Number(envVar('AI_REAL_GONE') ?? '16'); // board players gone per turn
 const AI_REAL2 = (envVar('AI_REAL2') ?? '0') === '1';
+const AI_REAL2_ROOTS = Number(envVar('AI_REAL2_ROOTS') ?? '0');
+const AI_REAL2_ROOTS_UPTO = Number(envVar('AI_REAL2_ROOTS_UPTO') ?? '3'); // the first rounds only (speed)
+const AI_REAL2_ROOT_PASSES = Number(envVar('AI_REAL2_ROOT_PASSES') ?? '2');
 const AI_REAL2_POOL = Number(envVar('AI_REAL2_POOL') ?? '30');
 const AI_ANCHOR = Number(envVar('AI_ANCHOR') ?? '0'); // rounds after the first that build around the anchor (0 = off)
 const AI_ANCHOR_FROM = Number(envVar('AI_ANCHOR_FROM') ?? '1'); // 0 = from the first pick
@@ -2176,24 +2179,29 @@ function planPick(
   const nameRank = new Map<string, number>();
   if (AI_REAL2) for (const p of [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) if (!nameRank.has(key(p))) nameRank.set(key(p), nameRank.size);
   const slotOk = (p: PlayerSpan, i: number) => !AI_REAL2 || (forecast ? i === 0 || !(forecast[Math.min(i, forecast.length - 1)]?.has(key(p)) ?? false) : (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i);
-  if (AI_REAL2) {
-    plan.length = 0;
-    let room = capLeft;
-    const used = new Set(roster.map(key));
-    for (let i = 0; i < slots; i++) {
+  const realFill = (first?: PlayerSpan): PlayerSpan[] => {
+    const out: PlayerSpan[] = first ? [first] : [];
+    let room = capLeft - (first?.fga ?? 0);
+    const used = new Set([...roster, ...out].map(key));
+    for (let i = out.length; i < slots; i++) {
       const reserve = (slots - i - 1) * LOOKAHEAD_MIN_FILL_FGA;
       const pool = [...board].filter((p) => !used.has(key(p)) && slotOk(p, i) && p.fga <= room - reserve).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_REAL2_POOL);
       let pick: PlayerSpan | null = null, top = -Infinity;
-      for (const p of pool) { const v = score([...roster, ...plan, p]); if (v > top) { top = v; pick = p; } }
+      for (const p of pool) { const v = score([...roster, ...out, p]); if (v > top) { top = v; pick = p; } }
       if (!pick) break;
-      plan.push(pick); used.add(key(pick)); room -= pick.fga;
+      out.push(pick); used.add(key(pick)); room -= pick.fga;
     }
+    return out;
+  };
+  if (AI_REAL2) {
+    plan.splice(0, plan.length, ...realFill());
     if (plan.length === 0) return null;
   }
+  const swapPasses = (plan: PlayerSpan[], from: number, passes: number): number => {
   let best = realScore([...roster, ...plan]);
-  for (let pass = 0; pass < (warm && !AI_REAL2 ? AI_PLAN.warmPasses : AI_PLAN.passes); pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     let improved = false;
-    for (let i = 0; i < plan.length; i++) {
+    for (let i = from; i < plan.length; i++) {
       const others = plan.filter((_, j) => j !== i);
       const taken = new Set([...roster, ...others].map(key));
       const reserve = (slots - plan.length) * LOOKAHEAD_MIN_FILL_FGA;
@@ -2232,6 +2240,24 @@ function planPick(
       }
     }
     if (!improved) break;
+  }
+  return best;
+  };
+  let best = swapPasses(plan, 0, warm && !AI_REAL2 ? AI_PLAN.warmPasses : AI_PLAN.passes);
+  // 2026-12-16 (`AI_REAL2_ROOTS`, the user's reference draft: Tulsa with Kawhi took Eddie Jones at #19 over David Robinson — its
+  // plan already held two centers, and one swap at a time could not rebuild it around Robinson): each of the board's best
+  // `AI_REAL2_ROOTS` for this pick gets a plan of its own, built and swapped around him; the best plan's first turn is the pick.
+  if (AI_REAL2 && AI_REAL2_ROOTS > 0 && roster.length < AI_REAL2_ROOTS_UPTO) {
+    const roots = [...board].filter((p) => p.fga <= capLeft - (slots - 1) * LOOKAHEAD_MIN_FILL_FGA && p.id !== plan[0]?.id).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const seenRoot = new Set<string>([key(plan[0])]);
+    for (const c of roots) {
+      if (seenRoot.size > AI_REAL2_ROOTS) break;
+      if (seenRoot.has(key(c))) continue;
+      seenRoot.add(key(c));
+      const alt = realFill(c);
+      const v = swapPasses(alt, 1, AI_REAL2_ROOT_PASSES);
+      if (v > best + 1e-6) { best = v; plan.splice(0, plan.length, ...alt); }
+    }
   }
   // The planned player most likely to be gone by the next turn: the best one. Ordering by the board's
   // own value (need bonuses in) took Wesley Person (70) in round four ahead of Rudy Gobert (83).
