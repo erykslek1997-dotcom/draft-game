@@ -2044,6 +2044,7 @@ const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
 // 2026-12-12 (`AI_REACH`, measured and dropped 2026-12-16: the plan's later players laid on the team's later turns, each over the
 // talent likely left there paying for it — AI mean Overall 86.60 -> 86.36).
 const AI_PLAN_DEF = Number(envVar('AI_PLAN_DEF') ?? '0');
+const AI_PICK_LOSS = (envVar('AI_PICK_LOSS') ?? '0') === '1';
 const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
 const AI_OLD1_TAL = Number(envVar('AI_OLD1_TAL') ?? '85');
 const AI_PLAN_FIT = Number(envVar('AI_PLAN_FIT') ?? '0');
@@ -2203,7 +2204,23 @@ function planPick(
     return Math.max(0, effectiveTalent(p) - next);
   };
   const ordered = AI_SCARCE ? [...byTalent].sort((a, b) => effectiveTalent(b) + AI_SCARCE * dropOff(b) - (effectiveTalent(a) + AI_SCARCE * dropOff(a))) : byTalent;
-  let pick = (structureHoles ? ordered.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? ordered[0] ?? null;
+  // 2026-12-16 (`AI_PICK_LOSS`, measurement; the user's reference draft: Tulsa planned Wade, Nash, Stockton, Wembanyama, Ben Wallace…
+  // and took Nash first — the cover never came): the plan's players go in order of what the plan loses without each, each one
+  // replaced by the best player off the plan that fits the room — the hardest to replace first.
+  let byLoss = ordered;
+  if (AI_PICK_LOSS && plan.length > 1) {
+    const inPlan = new Set(plan.map((p) => key(p)));
+    const spare = [...board].filter((p) => !inPlan.has(key(p))).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const spend = plan.reduce((sum, p) => sum + p.fga, 0);
+    const loss = new Map(plan.map((m) => {
+      const room = capLeft - (spend - m.fga);
+      const sub = spare.find((p) => p.fga <= room);
+      const rest = plan.filter((p) => p !== m);
+      return [m.id, best - score([...roster, ...rest, ...(sub ? [sub] : [])])];
+    }));
+    byLoss = [...ordered].sort((a, b) => (loss.get(b.id) ?? 0) - (loss.get(a.id) ?? 0));
+  }
+  let pick = (structureHoles ? byLoss.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? byLoss[0] ?? null;
   // The structured test: a planned backup whose pair has few others left on the board goes first —
   // Honolulu planned a PG/SG, took its stars first and found none left (`AI_PLAN.scarceRole`).
   if (structureHoles) {
@@ -2226,6 +2243,8 @@ function planPick(
     for (const [name, owner] of claims!) if (owner === team) claims!.delete(name);
     for (const p of plan) if (p !== pick) claims!.set(key(p), team!);
   }
+  // 2026-12-16 (`AI_TRACE_PLAN=<team id>`, diagnosis only): print this team's plan at each turn.
+  if (team !== undefined && envVar('AI_TRACE_PLAN') === team) console.log(`[plan ${team}] roster ${roster.map((p) => p.playerName).join(', ')} | pick ${pick?.playerName} | plan ${plan.map((p) => `${p.playerName} ${p.spanLabel} T${Math.round(effectiveTalent(p))}`).join(', ')} | score ${best.toFixed(2)}`);
   return pick ? { pick, score: best, plan } : null;
 }
 
