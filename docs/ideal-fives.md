@@ -12,3 +12,6 @@ Uwaga użytkownika: TAL Robinsona (92) za niski.
 Kobe–Chris Paul · Kawhi–Wade · SGA–Anthony Davis · Robinson–Nash · Magic–Wembanyama · Bird–Kareem · Durant–Paul George ·
 Giannis–Luka · KG–Harden · Jokic–Pippen · Hakeem–Oscar Robertson · Shaq–Jerry West · Duncan–McGrady · Curry–Embiid ·
 Jordan–Wilt · LeBron–Dirk
+
+## Runda 3 (w toku)
+D1 LeBron–Dirk–Klay Thompson · D2 Jordan–Wilt–Chauncey Billups
