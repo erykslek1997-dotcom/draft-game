@@ -11,7 +11,7 @@ import { spanEndYears } from './era';
 // Role players at ~78 TAL at every position (the first fillers were 83-85 at PG but 65-66 at PF and C, so a big looked
 // like a far bigger upgrade than a guard).
 const FILLER_NAMES: [string, Position][] = [
-  ['Terry Porter', 'PG'], ['Danny Green', 'SG'], ['Mikal Bridges', 'SF'], ['Paul Millsap', 'PF'], ["Jermaine O'Neal", 'C'],
+  ['Terry Porter', 'PG'], ['Danny Green', 'SG'], ['Mikal Bridges', 'SF'], ['Paul Millsap', 'PF'], ['Brook Lopez', 'C'],
   ['Doc Rivers', 'PG'], ['Richard Hamilton', 'SG'], ['Shane Battier', 'SF'], ['Aaron Gordon', 'PF'], ['Vlade Divac', 'C'],
 ];
 const best = (n: string) => draftPool.filter((p) => p.playerName === n).sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];

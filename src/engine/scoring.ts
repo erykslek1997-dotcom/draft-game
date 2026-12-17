@@ -6,6 +6,7 @@ import { astPctForSpan, ballHandlerCost, ballShare } from './ballHandling';
 import type { Position, PlayerSpan, OffensiveArchetype } from '../data/schema';
 import type { Team } from './types';
 import { positionFitMultiplier, STARTER_SLOTS, isUpwardSlide } from './positions';
+import { scoreV2 } from './scoringV2';
 import { computeOffensiveTalent, computeUncappedOffensiveTalent, computeUncappedOffensiveTalentBase, computeDefensiveTalent, computeDefensiveImpact, computeTalent } from './talent';
 import { isPlusShooter } from './shooting';
 import {
@@ -2679,6 +2680,7 @@ const POS_REQ = Number(envVar('POS_REQ') ?? '0');
 export function positionGaps(team: Team): number {
   return STARTER_SLOTS.filter((sl) => team.roster.filter((p) => p.primaryPosition === sl || positionFitMultiplier(p, sl) >= 0.9).length < 2).length;
 }
+const SCORE_V2 = envVar('SCORE_V2') === '1'; // the simple team score (scoringV2.ts) as Overall
 const SC_DUMP = envVar('SC_DUMP') === '1'; // diagnosis only: expose the score's parts
 export function scoreTeam(team: Team): ScoreBreakdown {
   const talent = talentScore(team);
@@ -2743,6 +2745,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     ['posReq', POS_REQ ? -POS_REQ * positionGaps(team) : 0],
   ];
   let overallExact = core;
+  if (SCORE_V2) { overallExact = scoreV2(team); for (const a of adj) a[1] = 0; }
   if (SC_DUMP) (globalThis as any).__scDump = { quality: qualityPart, fitPart, adj };
   for (const [, v] of adj) overallExact += v;
   const groups = scoreGroups(talent, benchDepth, rotation.score, fit.score, offense, defense, adj);

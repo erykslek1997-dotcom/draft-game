@@ -1,0 +1,61 @@
+// 2026-12-17 (`SCORE_V2`, the user: "za dużo namieszałem reguł" — a new, simple team score beside the old one): four parts,
+// each readable on its own, no adjustments on top. A rule joins only when a named roster reads wrong and the real-team judges
+// agree it helps.
+//
+//   star power  the five's card TAL, best weighted most
+//   bench       the reserves' TAL by minutes
+//   offense     the five's O-TAL, best creators weighted most, minus the shooting the five lacks (one non-shooter is free,
+//               a big never has to shoot unless both bigs don't)
+//   defense     the best defender anchors, the other four average; the weakest perimeter defender counts half (he is hidden)
+//
+// O-TAL and D-TAL are the engine's own (before any named lift of the card), O past 100 at half.
+import type { PlayerSpan } from '../data/schema';
+import type { Team } from './types';
+import { effectiveTalent } from './grades';
+import { computeUncappedOffensiveTalentBase } from './talent';
+import { computeDefensiveTalentBase } from './defensiveTalent';
+import { computeSpacing } from './spacing';
+import { allAssignments, primaryStarters } from './rotation';
+
+export const V2_WEIGHTS = { star: 0.3, bench: 0.15, offense: 0.3, defense: 0.25 };
+const STAR_W = [0.3, 0.25, 0.2, 0.15, 0.1];
+const O_W = [0.35, 0.25, 0.2, 0.12, 0.08];
+const SHOOT_BAR = 45; // spacing under this is a non-shooter
+const SHOOT_COST = 0.25; // offense points per spacing point short (perimeter)
+const BIG_SHOOT_COST = 0.1; // the second non-shooting big crowds the paint less than a non-shooting wing
+const ANCHOR_W = 0.35;
+
+const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
+const oOf = (p: PlayerSpan) => { const o = computeUncappedOffensiveTalentBase(p); return Math.min(100, o) + 0.5 * Math.max(0, o - 100); };
+const dOf = (p: PlayerSpan) => computeDefensiveTalentBase(p);
+const weighted = (vals: number[], w: number[]) => { const v = [...vals].sort((a, b) => b - a); const ws = w.slice(0, v.length); return v.reduce((s, x, i) => s + x * ws[i], 0) / ws.reduce((a, b) => a + b, 0); };
+
+export type V2Breakdown = { star: number; bench: number; offense: number; defense: number; shootShort: number; total: number };
+
+export function scoreV2Breakdown(team: Team): V2Breakdown {
+  const five = primaryStarters(team).map((a) => a.player);
+  if (five.length === 0) return { star: 0, bench: 0, offense: 0, defense: 0, shootShort: 0, total: 0 };
+  const star = weighted(five.map(effectiveTalent), STAR_W);
+  const fiveIds = new Set(five.map((p) => p.id));
+  const res = allAssignments(team).filter((a) => a.minutes > 0 && !fiveIds.has(a.player.id));
+  const mins = res.reduce((s, a) => s + a.minutes, 0);
+  const bench = mins > 0 ? res.reduce((s, a) => s + effectiveTalent(a.player) * a.minutes, 0) / mins : star - 15;
+  // Shooting: perimeter shortfalls past the worst one; bigs only when every big in the five is short (the second-best counts).
+  const perimShort = five.filter((p) => !isBig(p)).map((p) => Math.max(0, SHOOT_BAR - computeSpacing(p))).sort((a, b) => b - a).slice(1);
+  const bigShort = five.filter(isBig).map((p) => Math.max(0, SHOOT_BAR - computeSpacing(p))).sort((a, b) => a - b);
+  const bigCrowd = bigShort.length >= 2 ? bigShort[0] : 0;
+  const shootShort = perimShort.reduce((a, b) => a + b, 0) + bigCrowd;
+  const offense = weighted(five.map(oOf), O_W) - SHOOT_COST * (shootShort - bigCrowd) - BIG_SHOOT_COST * bigCrowd;
+  // Defense: the anchor, then the rest with the weakest perimeter defender at half weight.
+  const ds = five.map((p) => ({ d: dOf(p), big: isBig(p) })).sort((a, b) => b.d - a.d);
+  const anchor = ds[0].d;
+  const rest = ds.slice(1);
+  const weakPerim = rest.filter((x) => !x.big).sort((a, b) => a.d - b.d)[0];
+  const rw = rest.map((x) => (x === weakPerim ? 0.5 : 1));
+  const restAvg = rest.length ? rest.reduce((s, x, i) => s + x.d * rw[i], 0) / rw.reduce((a, b) => a + b, 0) : anchor;
+  const defense = ANCHOR_W * anchor + (1 - ANCHOR_W) * restAvg;
+  const W = V2_WEIGHTS;
+  const total = W.star * star + W.bench * bench + W.offense * offense + W.defense * defense;
+  return { star, bench, offense, defense, shootShort, total };
+}
+export const scoreV2 = (team: Team) => scoreV2Breakdown(team).total;
