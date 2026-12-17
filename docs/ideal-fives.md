@@ -1,0 +1,9 @@
+# Idealne pierwsze piątki — wspólny draft (wzorzec dla AI)
+
+## Runda 1 (zatwierdzona)
+1 D1 LeBron James · 2 D2 Michael Jordan · 3 D3 Stephen Curry · 4 D4 Tim Duncan · 5 D5 Shaquille O'Neal ·
+6 D6 Nikola Jokic · 7 D7 Kevin Garnett · 8 D8 Hakeem Olajuwon · 9 D9 Giannis Antetokounmpo · 10 D10 Kevin Durant ·
+11 D11 Larry Bird · 12 D12 Magic Johnson · 13 D13 David Robinson · 14 D14 Shai Gilgeous-Alexander · 15 D15 Kawhi Leonard ·
+16 D16 Kobe Bryant
+
+Uwaga użytkownika: TAL Robinsona (92) za niski.
