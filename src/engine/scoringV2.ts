@@ -20,7 +20,7 @@ import { allAssignments, primaryStarters } from './rotation';
 import { namedShiftFor } from './namedShift';
 
 const ev = (k: string, d: number) => Number(envVar(k) ?? d);
-export const V2_WEIGHTS = { star: ev('V2_W_STAR', 0.3), bench: ev('V2_W_BENCH', 0.15), offense: ev('V2_W_OFF', 0.3), defense: ev('V2_W_DEF', 0.25) };
+export const V2_WEIGHTS = { star: ev('V2_W_STAR', 0.4), bench: ev('V2_W_BENCH', 0.5), offense: ev('V2_W_OFF', 0.2), defense: ev('V2_W_DEF', 0.3) };
 const STAR_W = [0.3, 0.25, 0.2, 0.15, 0.1];
 const O_W = [0.35, 0.25, 0.2, 0.12, 0.08];
 const SHOOT_BAR = 45; // spacing under this is a non-shooter
