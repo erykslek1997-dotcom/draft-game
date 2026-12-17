@@ -1353,8 +1353,8 @@ export function isoOffense(five: PlayerSpan[]): { points: number; met: number } 
 // 2026-11-26 (the user: "Curry powinien mieć atak bliski 100… wypłaszczenie które pozwala przekroczyć 100"):
 // the team offense reads O-TAL past the 100 display cap — above `OFF_SOFTCAP_AT` the uncapped value
 // counts at `OFF_SOFTCAP` per point (Curry 112 -> 105 at 0.5; Stockton 95 unchanged). 0 = off.
-const OFF_SOFTCAP = 0.5;
-const OFF_SOFTCAP_AT = 95;
+const OFF_SOFTCAP = Number(envVar('OFF_SOFTCAP') ?? '0.5');
+const OFF_SOFTCAP_AT = Number(envVar('OFF_SOFTCAP_AT') ?? '95');
 export function teamOffensiveTalent(p: PlayerSpan): number {
   const c = computeOffensiveTalent(p);
   if (OFF_SOFTCAP <= 0 || c < OFF_SOFTCAP_AT) return c;
