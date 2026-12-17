@@ -7,3 +7,7 @@
 16 D16 Kobe Bryant
 
 Uwaga użytkownika: TAL Robinsona (92) za niski.
+
+## Runda 2 (propozycje użytkownika, w toku)
+Kobe–Chris Paul · Kawhi–Wade · SGA–Anthony Davis · Robinson–Nash · Magic–Wembanyama · Bird–Kareem · Durant–Paul George ·
+Giannis–Embiid · KG–Luka · Jokic–Pippen · Duncan–McGrady · LeBron–Dirk · Hakeem, Shaq, Curry, Jordan: otwarte
