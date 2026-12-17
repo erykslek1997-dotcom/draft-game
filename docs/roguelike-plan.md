@@ -1,4 +1,10 @@
-# Plan rozbudowy: „Pokonaj mistrzów” (roguelike)
+# Plan rozbudowy: Pantheon Hardwood — roguelike „Pokonaj mistrzów”
+
+**Decyzja (2026-12-17):** roguelike to projekt **Pantheon Hardwood** (marka z `docs/pantheon/README.md`: pixel-art × Grecja,
+paleta Night/Marble/Gold…, fonty Press Start 2P / VT323 / JetBrains Mono). **Primeball** (All-time draft) zostaje osobnym,
+odłożonym projektem. Wspólny jest silnik: Pantheon dostaje z niego tylko wyeksportowane dane (`export.ts` → `data.json`).
+Pantheon żyje w osobnym folderze `pantheon/`. Pierwszy krok o 17:30: przeniesienie prototypu do `pantheon/` z wyglądem
+Pantheonu, potem Etap 2.
 
 Zasada: człowiek wybiera, silnik tylko ocenia i pokazuje konsekwencje. Każdy krok kończy się grywalną wersją
 (`scripts/experimental/roguelike/index.html`) + botem balansującym (odsetek wygranych runów, gdzie odpada).
