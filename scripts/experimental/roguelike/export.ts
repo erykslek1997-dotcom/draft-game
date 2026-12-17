@@ -7,7 +7,7 @@ import { computeSpacing } from '../../../src/engine/spacing';
 import { usageForSpan } from '../../../src/engine/usageLookup';
 import { spanEndYears } from '../../../src/engine/era';
 import { writeFileSync } from 'node:fs';
-const row = (p: any) => ({ n: p.playerName, w: p.spanLabel, p: p.primaryPosition, t: Math.round(effectiveTalent(p)), o: computeOffensiveTalent(p), d: computeDefensiveTalent(p), s: Math.round(computeSpacing(p)), u: +((usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga)).toFixed(3), a: p.box.apg });
+const row = (p: any) => ({ n: p.playerName, w: p.spanLabel, p: p.primaryPosition, t: Math.round(effectiveTalent(p)), o: computeOffensiveTalent(p), d: computeDefensiveTalent(p), s: Math.round(computeSpacing(p)), u: +((usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga)).toFixed(3), a: p.box.apg, f: p.fga });
 const best = new Map<string, any>();
 for (const p of draftPool) { const t = effectiveTalent(p); if (t < 66) continue; const q = best.get(p.playerName); if (!q || t > q.t) best.set(p.playerName, { ...row(p), t: Math.round(t) }); }
 const players = [...best.values()];
