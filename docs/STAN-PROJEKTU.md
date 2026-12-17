@@ -1,5 +1,11 @@
 # Stan projektu — AI draftu (2026-12-17)
 
+> **Kierunek (2026-12-17): człowiek wybiera, silnik ocenia i pokazuje konsekwencje — nigdy nie decyduje za niego.
+> Im mniej AI, tym lepiej.** Wszędzie, gdzie AI wybierało (draft, dopasowanie), wychodziły absurdy; wszędzie, gdzie silnik
+> tylko liczył lub porównywał z rzeczywistością, działało. Pierwszy prototyp w tym duchu: `scripts/experimental/roguelike/`
+> („Pokonaj mistrzów” — użytkownik: „nie jest to głupie”). Ocena składu ma pokazywać rozbicie (atak/obrona/rzut/ostrzeżenia),
+> nie tylko jedną liczbę.
+
 Gra na `main` działa bez zmian. Wszystko poniżej jest na gałęzi `claude/game-ui-ux-analysis-p9x9ga`, za przełącznikami (domyślnie wyłączone).
 
 ## Wartościowe — od tego zacząć po powrocie
