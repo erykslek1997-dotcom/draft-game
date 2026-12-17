@@ -2020,7 +2020,6 @@ function lukaMvpTierCeiling(span: PlayerSpan): number {
  */
 const NAMED_TAL_PENALTY: ReadonlyMap<string, number> = new Map(
   [
-    { name: 'Shai Gilgeous-Alexander', spanLabel: '2024-26', penalty: 3 },
     { name: 'Kawhi Leonard', spanLabel: '2015-17', penalty: 3 },
     { name: 'Kawhi Leonard', spanLabel: '2018-20', penalty: 3 },
     { name: 'Kawhi Leonard', spanLabel: '2019-21', penalty: 3 },

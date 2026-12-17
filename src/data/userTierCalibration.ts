@@ -40,7 +40,7 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
   ['Luka Doncic', '2022-24', 123, 'MVP'],
   ['Oscar Robertson', '1961-63', 119, 'MVP'],
   ['Scottie Pippen', '1993-95', 116, 'MVP'],
-  ['Shai Gilgeous-Alexander', '2024-26', 116, 'MVP'],
+  ['Shai Gilgeous-Alexander', '2024-26', 116, 'Legend'], // 2026-12-17 the user: "ściągnij kaganiec SGA" (MVP band capped him at 91)
   ['Chris Paul', '2013-15', 113, 'MVP'],
   ['Anthony Davis', '2017-19', 111, 'MVP'],
   // 2026-10-29, the user after a live draft (McAdoo 1975-77 at TAL 95, 19th in the pool, in round 2):
