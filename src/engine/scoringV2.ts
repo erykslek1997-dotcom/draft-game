@@ -17,13 +17,17 @@ import { computeDefensiveTalentBase } from './defensiveTalent';
 import { computeSpacing } from './spacing';
 import { allAssignments, primaryStarters } from './rotation';
 
-export const V2_WEIGHTS = { star: 0.3, bench: 0.15, offense: 0.3, defense: 0.25 };
+const ev = (k: string, d: number) => Number(process.env[k] ?? d);
+export const V2_WEIGHTS = { star: ev('V2_W_STAR', 0.3), bench: ev('V2_W_BENCH', 0.15), offense: ev('V2_W_OFF', 0.3), defense: ev('V2_W_DEF', 0.25) };
 const STAR_W = [0.3, 0.25, 0.2, 0.15, 0.1];
 const O_W = [0.35, 0.25, 0.2, 0.12, 0.08];
 const SHOOT_BAR = 45; // spacing under this is a non-shooter
 const SHOOT_COST = 0.25; // offense points per spacing point short (perimeter)
 const BIG_SHOOT_COST = 0.1; // the second non-shooting big crowds the paint less than a non-shooting wing
-const ANCHOR_W = 0.35;
+const ANCHOR_W = Number(process.env.V2_ANCHOR ?? '0.35');
+// The five's shooting past an average five lifts the offense too (Curry's gravity on the four others), per spacing point.
+const SPACE_GAIN = Number(process.env.V2_SPACE_GAIN ?? '0.15');
+const SPACE_MID = 55;
 
 const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
 const oOf = (p: PlayerSpan) => { const o = computeUncappedOffensiveTalentBase(p); return Math.min(100, o) + 0.5 * Math.max(0, o - 100); };
@@ -45,7 +49,8 @@ export function scoreV2Breakdown(team: Team): V2Breakdown {
   const bigShort = five.filter(isBig).map((p) => Math.max(0, SHOOT_BAR - computeSpacing(p))).sort((a, b) => a - b);
   const bigCrowd = bigShort.length >= 2 ? bigShort[0] : 0;
   const shootShort = perimShort.reduce((a, b) => a + b, 0) + bigCrowd;
-  const offense = weighted(five.map(oOf), O_W) - SHOOT_COST * (shootShort - bigCrowd) - BIG_SHOOT_COST * bigCrowd;
+  const spaceAvg = five.reduce((s, p) => s + computeSpacing(p), 0) / five.length;
+  const offense = weighted(five.map(oOf), O_W) - SHOOT_COST * (shootShort - bigCrowd) - BIG_SHOOT_COST * bigCrowd + SPACE_GAIN * Math.max(0, spaceAvg - SPACE_MID);
   // Defense: the anchor, then the rest with the weakest perimeter defender at half weight.
   const ds = five.map((p) => ({ d: dOf(p), big: isBig(p) })).sort((a, b) => b.d - a.d);
   const anchor = ds[0].d;

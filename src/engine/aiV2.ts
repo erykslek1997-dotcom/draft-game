@@ -8,11 +8,13 @@ import { normalizePlayerName } from '../data/schema';
 import { effectiveTalent } from './grades';
 import { spanEndYears } from './era';
 
-// Role players at ~78 TAL at every position (the first fillers were 83-85 at PG but 65-66 at PF and C, so a big looked
+// Role players at ~75 TAL at every position (the first fillers were 83-85 at PG but 65-66 at PF and C, so a big looked
 // like a far bigger upgrade than a guard).
 const FILLER_NAMES: [string, Position][] = [
-  ['Terry Porter', 'PG'], ['Danny Green', 'SG'], ['Mikal Bridges', 'SF'], ['Paul Millsap', 'PF'], ['Brook Lopez', 'C'],
-  ['Doc Rivers', 'PG'], ['Richard Hamilton', 'SG'], ['Shane Battier', 'SF'], ['Aaron Gordon', 'PF'], ['Vlade Divac', 'C'],
+  // ~O 66 / D 60 at every position, so no star replaces a stronger or weaker stand-in than another (Curry swapped out
+  // Terry Porter's O 85, Durant Mikal Bridges' O 58).
+  ['Darrell Armstrong', 'PG'], ['Hersey Hawkins', 'SG'], ['Clifford Robinson', 'SF'], ['Toni Kukoč', 'PF'], ['Jack Sikma', 'C'],
+  ['Terrell Brandon', 'PG'], ['Dan Majerle', 'SG'], ['Otto Porter Jr.', 'SF'], ['Paul Millsap', 'PF'], ['Arvydas Sabonis', 'C'],
 ];
 const best = (n: string) => draftPool.filter((p) => p.playerName === n).sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
 let fillers: PlayerSpan[] | null = null;
