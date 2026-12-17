@@ -8,6 +8,8 @@ import { draftPool } from '../data/draftPool';
 import { normalizePlayerName } from '../data/schema';
 import { effectiveTalent } from './grades';
 import { spanEndYears } from './era';
+import { scoreV2Ai } from './scoringV2';
+import { structuredRotation } from './structuredRoster';
 
 // Role players at ~75 TAL at every position (the first fillers were 83-85 at PG but 65-66 at PF and C, so a big looked
 // like a far bigger upgrade than a guard).
@@ -47,7 +49,9 @@ export function pickV2(
     .filter((p) => { const k = normalizePlayerName(p.playerName); if (seen.has(k)) return false; seen.add(k); return true; })
     .slice(0, AI_V2_POOL);
   let top: PlayerSpan | null = null, topV = -Infinity;
-  for (const p of cands) { const v = scorer(fillToNine([...roster, p])); if (v > topV) { topV = v; top = p; } }
+  // With the new team score on (`SCORE_V2`), the AI values a nine on its own weights (`V2_AI_WEIGHTS`), not the table's.
+  const value = envVar('SCORE_V2') === '1' ? (r: PlayerSpan[]) => scoreV2Ai({ id: 'ai-v2', name: '', draftSlot: 0, isHuman: false, roster: r, rotation: structuredRotation(r) } as never) : scorer;
+  for (const p of cands) { const v = value(fillToNine([...roster, p])); if (v > topV) { topV = v; top = p; } }
   if (envVar('AI_V2_DBG')) console.log(`[v2] ${roster.map((p) => p.playerName).join(', ')} -> ${top?.playerName} ${topV.toFixed(2)}`);
   return top;
 }

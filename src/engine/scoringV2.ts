@@ -21,6 +21,9 @@ import { namedShiftFor } from './namedShift';
 
 const ev = (k: string, d: number) => Number(envVar(k) ?? d);
 export const V2_WEIGHTS = { star: ev('V2_W_STAR', 0.4), bench: ev('V2_W_BENCH', 0.5), offense: ev('V2_W_OFF', 0.2), defense: ev('V2_W_DEF', 0.3) };
+// 2026-12-17 (the user chose "B"): the AI drafts on its own weights — an all-time draft, where every team has stars and
+// similar benches, turns on fit, so offense keeps the weight the real-team fit (above, for the table) takes from it.
+export const V2_AI_WEIGHTS = { star: ev('V2_AI_W_STAR', 0.3), bench: ev('V2_AI_W_BENCH', 0.15), offense: ev('V2_AI_W_OFF', 0.3), defense: ev('V2_AI_W_DEF', 0.25) };
 const STAR_W = [0.3, 0.25, 0.2, 0.15, 0.1];
 const O_W = [0.35, 0.25, 0.2, 0.12, 0.08];
 const SHOOT_BAR = 45; // spacing under this is a non-shooter
@@ -54,7 +57,7 @@ const weighted = (vals: number[], w: number[]) => { const v = [...vals].sort((a,
 
 export type V2Breakdown = { star: number; bench: number; offense: number; defense: number; shootShort: number; total: number };
 
-export function scoreV2Breakdown(team: Team): V2Breakdown {
+export function scoreV2Breakdown(team: Team, W: typeof V2_WEIGHTS = V2_WEIGHTS): V2Breakdown {
   const five = primaryStarters(team).map((a) => a.player);
   if (five.length === 0) return { star: 0, bench: 0, offense: 0, defense: 0, shootShort: 0, total: 0 };
   const star = weighted(five.map(effectiveTalent), STAR_W);
@@ -83,8 +86,8 @@ export function scoreV2Breakdown(team: Team): V2Breakdown {
   const rw = rest.map((x) => (x === weakPerim ? 0.5 : 1));
   const restAvg = rest.length ? rest.reduce((s, x, i) => s + x.d * rw[i], 0) / rw.reduce((a, b) => a + b, 0) : anchor;
   const defense = ANCHOR_W * anchor + (1 - ANCHOR_W) * restAvg;
-  const W = V2_WEIGHTS;
   const total = W.star * star + W.bench * bench + W.offense * offense + W.defense * defense;
   return { star, bench, offense, defense, shootShort, total };
 }
 export const scoreV2 = (team: Team) => scoreV2Breakdown(team).total;
+export const scoreV2Ai = (team: Team) => scoreV2Breakdown(team, V2_AI_WEIGHTS).total;
