@@ -18,6 +18,8 @@ import { computeDefensiveTalentBase } from './defensiveTalent';
 import { computeSpacing } from './spacing';
 import { allAssignments, primaryStarters } from './rotation';
 import { namedShiftFor } from './namedShift';
+import { positionCompetenceScore } from './positionCompetence';
+import type { Position } from '../data/schema';
 
 const ev = (k: string, d: number) => Number(envVar(k) ?? d);
 export const V2_WEIGHTS = { star: ev('V2_W_STAR', 0.4), bench: ev('V2_W_BENCH', 0.5), offense: ev('V2_W_OFF', 0.2), defense: ev('V2_W_DEF', 0.3) };
@@ -57,14 +59,36 @@ const weighted = (vals: number[], w: number[]) => { const v = [...vals].sort((a,
 
 export type V2Breakdown = { star: number; bench: number; offense: number; defense: number; shootShort: number; total: number };
 
-export function scoreV2Breakdown(team: Team, W: typeof V2_WEIGHTS = V2_WEIGHTS): V2Breakdown {
-  const five = primaryStarters(team).map((a) => a.player);
+const SLOTS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+const MIN_FIT = 0.6;
+/** 2026-12-17 (the user: "LeBron gra wtedy naturalnie na SF" — the rotation benched Dirk behind LeBron at PF): the best five
+ * of a hypothetical roster, each slot by a player who can play it (competence 0.6+), most TAL x competence in all. */
+export function bestFive(roster: PlayerSpan[]): PlayerSpan[] {
+  const fit = roster.map((p) => SLOTS.map((s) => positionCompetenceScore(p, s)));
+  let best: number[] = [], bestV = -1;
+  const pick: number[] = [];
+  const go = (si: number, used: number, v: number) => {
+    if (si === SLOTS.length) { if (v > bestV) { bestV = v; best = [...pick]; } return; }
+    for (let i = 0; i < roster.length; i++) {
+      if (used & (1 << i) || fit[i][si] < MIN_FIT) continue;
+      pick.push(i); go(si + 1, used | (1 << i), v + effectiveTalent(roster[i]) * fit[i][si]); pick.pop();
+    }
+  };
+  go(0, 0, 0);
+  return best.map((i) => roster[i]);
+}
+
+export function scoreV2Breakdown(team: Team, W: typeof V2_WEIGHTS = V2_WEIGHTS, ownFive = false): V2Breakdown {
+  const own = ownFive ? bestFive(team.roster) : [];
+  const five = own.length === 5 ? own : primaryStarters(team).map((a) => a.player);
   if (five.length === 0) return { star: 0, bench: 0, offense: 0, defense: 0, shootShort: 0, total: 0 };
   const star = weighted(five.map(effectiveTalent), STAR_W);
   const fiveIds = new Set(five.map((p) => p.id));
   const res = allAssignments(team).filter((a) => a.minutes > 0 && !fiveIds.has(a.player.id));
   const mins = res.reduce((s, a) => s + a.minutes, 0);
-  const bench = mins > 0 ? res.reduce((s, a) => s + effectiveTalent(a.player) * a.minutes, 0) / mins : star - 15;
+  // With its own five, the bench is the next four by TAL (the rotation's minutes belonged to its own five).
+  const rest4 = own.length === 5 ? team.roster.filter((p) => !fiveIds.has(p.id)).map(effectiveTalent).sort((a, b) => b - a).slice(0, 4) : [];
+  const bench = rest4.length ? rest4.reduce((a, b) => a + b, 0) / rest4.length : mins > 0 ? res.reduce((s, a) => s + effectiveTalent(a.player) * a.minutes, 0) / mins : star - 15;
   // Shooting: perimeter shortfalls past the worst one; bigs only when every big in the five is short (the second-best counts).
   const perimShort = five.filter((p) => !isBig(p)).map((p) => Math.max(0, SHOOT_BAR - computeSpacing(p))).sort((a, b) => b - a).slice(1);
   const bigShort = five.filter(isBig).map((p) => Math.max(0, SHOOT_BAR - computeSpacing(p))).sort((a, b) => a - b);
@@ -90,4 +114,4 @@ export function scoreV2Breakdown(team: Team, W: typeof V2_WEIGHTS = V2_WEIGHTS):
   return { star, bench, offense, defense, shootShort, total };
 }
 export const scoreV2 = (team: Team) => scoreV2Breakdown(team).total;
-export const scoreV2Ai = (team: Team) => scoreV2Breakdown(team, V2_AI_WEIGHTS).total;
+export const scoreV2Ai = (team: Team) => scoreV2Breakdown(team, V2_AI_WEIGHTS, (envVar('V2_OWN_FIVE') ?? '1') === '1').total;
