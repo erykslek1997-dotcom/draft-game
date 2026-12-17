@@ -30,6 +30,7 @@ const ANCHOR_W = Number(envVar('V2_ANCHOR') ?? '0.15');
 // The five's shooting past an average five lifts the offense too (Curry's gravity on the four others), per spacing point.
 const SPACE_GAIN = Number(envVar('V2_SPACE_GAIN') ?? '0.15');
 const SPACE_MID = 55;
+const NS_STAR_K = Number(envVar('V2_NS_STAR') ?? '1');
 
 const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
 // The card's named lift (the user's table over the engine's number) goes to the side that earned it, by each side's margin
@@ -67,7 +68,13 @@ export function scoreV2Breakdown(team: Team): V2Breakdown {
   const bigCrowd = bigShort.length >= 2 ? bigShort[0] : 0;
   const shootShort = perimShort.reduce((a, b) => a + b, 0) + bigCrowd;
   const spaceAvg = five.reduce((s, p) => s + computeSpacing(p), 0) / five.length;
-  const offense = weighted(five.map(oOf), O_W) - SHOOT_COST * (shootShort - bigCrowd) - BIG_SHOOT_COST * bigCrowd + SPACE_GAIN * Math.max(0, spaceAvg - SPACE_MID);
+  // 2026-12-17 (`V2_NS_STAR`, the user: Wade wants Paul George's shooting more than Pippen's defense): each star (TAL 90+)
+  // in the five who does not shoot is paid for the two best shooters beside him — their spacing past 60, per 10 points.
+  const nsStars = five.filter((p) => effectiveTalent(p) >= 90 && computeSpacing(p) < SHOOT_BAR);
+  const shooters = five.filter((p) => !nsStars.includes(p)).map((p) => Math.max(0, computeSpacing(p) - 60)).sort((x, y) => y - x).slice(0, 2);
+  const nsBonus = NS_STAR_K * nsStars.length * shooters.reduce((x, y) => x + y, 0) / 10;
+  const gain = SPACE_GAIN;
+  const offense = weighted(five.map(oOf), O_W) - SHOOT_COST * (shootShort - bigCrowd) - BIG_SHOOT_COST * bigCrowd + gain * Math.max(0, spaceAvg - SPACE_MID) + nsBonus;
   // Defense: the anchor, then the rest with the weakest perimeter defender at half weight.
   const ds = five.map((p) => ({ d: dOf(p), big: isBig(p) })).sort((a, b) => b.d - a.d);
   const anchor = ds[0].d;
