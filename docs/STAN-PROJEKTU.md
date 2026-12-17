@@ -27,3 +27,11 @@ Stare AI (`pickForAiSized` z planerem i nadpisaniami) — do zastąpienia przez 
 ## Znane błędy danych (do listy poprawek kart)
 Obrona skrzydłowych zaniżona przy małej liczbie przechwytów/bloków (Middleton, Marion, George, Klay, J. Brown, Edwards);
 Siakam 2024-26 TAL za wysoko; rzut: brak przeliczenia prób na 36 min (Ginóbili), za ostre progi skuteczności (Rasheed).
+
+## Ostatni eksperyment (najlepszy wynik dnia)
+`scripts/experimental/humanLikeDraft.ts` — AI wybiera według TAL z kart użytkownika, dopasowanie tylko jako remis
+(role: kotwica / 3&D / stretch big) + kilka zakazów zdrowego rozsądku. Zgodność kolejności z draftem użytkownika
+0.85 (63/80 tych samych graczy). Ocena użytkownika pierwszych 6 piątek: 3 ok, 3 nie (Jordan–Ray Allen–Barkley,
+Carter u KG, Wilt u Giannisa). Wniosek: wybór graczy działa, dopasowanie nadal nie.
+`scripts/experimental/pureOdsDraft.ts` — czysty model O/D/rzut z optymalizacją: piątki AI oceniane wyżej (248.7)
+niż piątki użytkownika (237.9) → miara nie zgadza się z oceną człowieka (np. Stockton+Nash+Magic+LeBron).
