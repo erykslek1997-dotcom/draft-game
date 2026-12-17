@@ -9,6 +9,7 @@ import { normalizePlayerName } from '../data/schema';
 import { effectiveTalent } from './grades';
 import { spanEndYears } from './era';
 import { scoreV2Ai } from './scoringV2';
+import { positionCompetenceScore } from './positionCompetence';
 import { structuredRotation } from './structuredRoster';
 
 // Role players at ~75 TAL at every position (the first fillers were 83-85 at PG but 65-66 at PF and C, so a big looked
@@ -37,6 +38,22 @@ export function fillToNine(team: PlayerSpan[], size = 9): PlayerSpan[] {
   return out;
 }
 
+/** 2026-12-17 (the ideal fives: every team's first five picks were a five): how many of the five starting spots
+ * these players can fill (competence 0.6+), as a maximum matching. */
+const SLOTS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+export function coveredSlots(players: PlayerSpan[]): number {
+  const fit = players.map((p) => SLOTS.map((sl) => positionCompetenceScore(p, sl) >= 0.6));
+  let best = 0;
+  const go = (i: number, used: number, n: number) => {
+    if (n + (players.length - i) <= best) return;
+    if (i === players.length) { best = Math.max(best, n); return; }
+    go(i + 1, used, n);
+    for (let sl = 0; sl < 5; sl++) if (fit[i][sl] && !(used & (1 << sl))) go(i + 1, used | (1 << sl), n + 1);
+  };
+  go(0, 0, 0);
+  return best;
+}
+const AI_V2_FIVE = (envVar('AI_V2_FIVE') ?? '1') === '1';
 const AI_V2_POOL = 40;
 const AI_V2_PLAN = (envVar('AI_V2_PLAN') ?? '1') === '1';
 const PLAN_TOP = 6, OTHERS_POOL = 25;
@@ -62,7 +79,10 @@ export function pickV2(
   const names: string[] = [];
   for (const p of byTal) { if (names.length >= AI_V2_POOL) break; if (legal(p) && mine(p) && !names.includes(key(p))) names.push(key(p)); }
   const nameSet = new Set(names);
-  const cands = byTal.filter((p) => nameSet.has(key(p)) && legal(p) && mine(p));
+  // The first five picks must still be able to make a five: after this pick, the open starting spots fit in the picks left.
+  const fiveOk = (p: PlayerSpan) => !AI_V2_FIVE || roster.length >= 5 || 5 - coveredSlots([...roster, p]) <= 5 - (roster.length + 1);
+  const cands0 = byTal.filter((p) => nameSet.has(key(p)) && legal(p) && mine(p));
+  const cands = cands0.some(fiveOk) ? cands0.filter(fiveOk) : cands0;
   const scored = cands.map((p) => ({ p, v: value(fillToNine([...roster, p])) })).sort((a, b) => b.v - a.v);
   if (!scored.length) return null;
   let top = scored[0].p, topV = scored[0].v;
