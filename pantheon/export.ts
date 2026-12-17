@@ -1,13 +1,13 @@
 // Exports player windows (engine ratings) and real champion fives for the roguelike prototype.
-import { draftPool } from '../../../src/data/draftPool';
-import { effectiveTalent } from '../../../src/engine/grades';
-import { computeOffensiveTalent } from '../../../src/engine/talent';
-import { computeDefensiveTalent } from '../../../src/engine/defensiveTalent';
-import { computeSpacing } from '../../../src/engine/spacing';
-import { usageForSpan } from '../../../src/engine/usageLookup';
-import { spanEndYears } from '../../../src/engine/era';
+import { draftPool } from '../src/data/draftPool';
+import { effectiveTalent } from '../src/engine/grades';
+import { computeOffensiveTalent } from '../src/engine/talent';
+import { computeDefensiveTalent } from '../src/engine/defensiveTalent';
+import { computeSpacing } from '../src/engine/spacing';
+import { usageForSpan } from '../src/engine/usageLookup';
+import { spanEndYears } from '../src/engine/era';
 import { writeFileSync } from 'node:fs';
-import { positionCompetenceScore } from '../../../src/engine/positionCompetence';
+import { positionCompetenceScore } from '../src/engine/positionCompetence';
 const row = (p: any) => ({ n: p.playerName, w: p.spanLabel, p: p.primaryPosition, t: Math.round(effectiveTalent(p)), o: computeOffensiveTalent(p), d: computeDefensiveTalent(p), s: Math.round(computeSpacing(p)), u: +((usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga)).toFixed(3), a: p.box.apg, f: p.fga, c: ['PG','SG','SF','PF','C'].map((sl) => +positionCompetenceScore(p, sl as any).toFixed(2)) });
 const best = new Map<string, any>();
 for (const p of draftPool) { const t = effectiveTalent(p); if (t < 66) continue; const q = best.get(p.playerName); if (!q || t > q.t) best.set(p.playerName, { ...row(p), t: Math.round(t) }); }
