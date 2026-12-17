@@ -38,20 +38,65 @@ export function fillToNine(team: PlayerSpan[], size = 9): PlayerSpan[] {
 }
 
 const AI_V2_POOL = 40;
+const AI_V2_PLAN = (envVar('AI_V2_PLAN') ?? '1') === '1';
+const PLAN_TOP = 6, OTHERS_POOL = 25;
+/**
+ * 2026-12-17 (the ideal-fives draft with the user): one value — the nine's score — and three habits the user drafted by.
+ *  - Every window of a candidate is weighed, not just his highest-TAL one (Jrue 2020-22 over 2017-19, George 2018-20,
+ *    Horford 2021-23: the role in the five, not the card, decides).
+ *  - `between` (the rosters picking before this team's next turn, in order): their picks are forecast with the same value,
+ *    and the pick is the one whose PAIR with the best player still there next turn is worth most — take now what will be
+ *    gone (a shooting big, an anchor), leave what nobody ahead needs (D15: Horford now, the point guard later).
+ */
 export function pickV2(
   roster: PlayerSpan[], available: PlayerSpan[], legal: (p: PlayerSpan) => boolean, scorer: (r: PlayerSpan[]) => number,
+  between?: PlayerSpan[][],
 ): PlayerSpan | null {
   const old = (p: PlayerSpan) => Math.max(...spanEndYears(p.spanLabel)) < 1976;
-  const hasOld = roster.some(old);
-  const seen = new Set<string>();
-  const cands = [...available].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))
-    .filter((p) => legal(p) && !(old(p) && hasOld))
-    .filter((p) => { const k = normalizePlayerName(p.playerName); if (seen.has(k)) return false; seen.add(k); return true; })
-    .slice(0, AI_V2_POOL);
-  let top: PlayerSpan | null = null, topV = -Infinity;
-  // With the new team score on (`SCORE_V2`), the AI values a nine on its own weights (`V2_AI_WEIGHTS`), not the table's.
+  const key = (p: PlayerSpan) => normalizePlayerName(p.playerName);
   const value = envVar('SCORE_V2') === '1' ? (r: PlayerSpan[]) => scoreV2Ai({ id: 'ai-v2', name: '', draftSlot: 0, isHuman: false, roster: r, rotation: structuredRotation(r) } as never) : scorer;
-  for (const p of cands) { const v = value(fillToNine([...roster, p])); if (v > topV) { topV = v; top = p; } }
-  if (envVar('AI_V2_DBG')) console.log(`[v2] ${roster.map((p) => p.playerName).join(', ')} -> ${top?.playerName} ${topV.toFixed(2)}`);
+  const byTal = [...available].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const okFor = (r: PlayerSpan[]) => { const hasOld = r.some(old); return (p: PlayerSpan) => !(old(p) && hasOld); };
+  // The pool's names: the best `AI_V2_POOL` legal names by their best window; every legal window of each.
+  const mine = okFor(roster);
+  const names: string[] = [];
+  for (const p of byTal) { if (names.length >= AI_V2_POOL) break; if (legal(p) && mine(p) && !names.includes(key(p))) names.push(key(p)); }
+  const nameSet = new Set(names);
+  const cands = byTal.filter((p) => nameSet.has(key(p)) && legal(p) && mine(p));
+  const scored = cands.map((p) => ({ p, v: value(fillToNine([...roster, p])) })).sort((a, b) => b.v - a.v);
+  if (!scored.length) return null;
+  let top = scored[0].p, topV = scored[0].v;
+  if (AI_V2_PLAN && between && between.length && roster.length < 8) {
+    // Forecast the picks ahead: each team takes its best by the same value from the board's top names.
+    const gone = new Set<string>();
+    for (const r of between) {
+      const ok = okFor(r);
+      let best: PlayerSpan | null = null, bv = -Infinity, seen = new Set<string>();
+      for (const p of byTal) {
+        if (seen.size >= OTHERS_POOL) break;
+        if (gone.has(key(p)) || seen.has(key(p)) || !ok(p)) continue;
+        seen.add(key(p));
+        const v = value(fillToNine([...r, p]));
+        if (v > bv) { bv = v; best = p; }
+      }
+      if (best) gone.add(key(best));
+    }
+    // My best pair: a candidate now and the best survivor next turn.
+    const firsts = scored.filter((x, i, a) => a.findIndex((y) => key(y.p) === key(x.p)) === i).slice(0, PLAN_TOP);
+    let bestPair = -Infinity;
+    for (const { p } of firsts) {
+      const r1 = [...roster, p];
+      const ok = okFor(r1);
+      let b2 = -Infinity, seen = new Set<string>();
+      for (const q of cands) {
+        if (seen.size >= OTHERS_POOL) break;
+        if (key(q) === key(p) || gone.has(key(q)) || !ok(q)) continue;
+        seen.add(key(q) + q.spanLabel);
+        b2 = Math.max(b2, value(fillToNine([...r1, q])));
+      }
+      if (b2 > bestPair) { bestPair = b2; top = p; topV = b2; }
+    }
+  }
+  if (envVar('AI_V2_DBG')) console.log(`[v2] ${roster.map((p) => p.playerName).join(', ')} -> ${top?.playerName} ${top?.spanLabel} ${topV.toFixed(2)}`);
   return top;
 }

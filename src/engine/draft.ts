@@ -708,6 +708,17 @@ const AI_FORECAST_NEED = Number(envVar('AI_FORECAST_NEED') ?? '4');
 // 2026-12-16 (`AI_FORECAST_PLANS`): a rival AI team is predicted to take the best player still left from its own remembered
 // plan (its own logic, from its last turn); the talent-and-need guess only when it has none left.
 const AI_FORECAST_PLANS = (envVar('AI_FORECAST_PLANS') ?? '0') === '1';
+/** 2026-12-17 (`AI_V2`): the rosters of the teams that pick between this pick and this team's next, in order. */
+function teamsBefore(state: DraftState, teamIdx: number): PlayerSpan[][] {
+  const out: PlayerSpan[][] = [];
+  const total = ROSTER_SIZE * TEAM_COUNT;
+  for (let n = state.round * TEAM_COUNT + state.pickInRound + 1; n < total; n++) {
+    const idx = snakeOrderIndex(Math.floor(n / TEAM_COUNT), n % TEAM_COUNT);
+    if (idx === teamIdx) break;
+    if (state.teams[idx].roster.length < ROSTER_SIZE) out.push(state.teams[idx].roster);
+  }
+  return out;
+}
 function forecastPicks(state: DraftState, teamIdx: number, available: PlayerSpan[]): Set<string>[] {
   const cap = draftCapLimit(state);
   const board = [...available].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
@@ -771,6 +782,7 @@ function resolveAutomatedPick(state: DraftState): DraftState | null {
     planTeam: team.id,
     planClaims: jointClaims(state),
     forecast: AI_FORECAST ? forecastPicks(state, teamIdx, available) : undefined,
+    between: envVar('AI_V2') === '1' ? teamsBefore(state, teamIdx) : undefined,
   };
   const preferred = pickForAi(team.roster, currentFgas, available, TEAM_COUNT, pickNumber, rng, ruleset);
   const preferredState = makePick(state, preferred.id);

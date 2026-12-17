@@ -1847,6 +1847,8 @@ export interface AiDraftRuleset {
   rosterSize: number;
   /** `AI_FORECAST`: for this team's k-th turn ahead (index k), the players the other teams are predicted to take before it. */
   forecast?: Set<string>[];
+  /** `AI_V2`: rosters of the teams picking before this team's next turn. */
+  between?: PlayerSpan[][];
   capLimit: number;
   /** Omitted (every existing caller) is byte-identical to today's behavior — see this type's own
    * docstring. Only `draft.ts`'s real 16-team AI draft assigns one per team, by `draftSlot`. */
@@ -2631,7 +2633,7 @@ function pickForAiSized(
   if (AI_V2 && teamScorer) {
     const spent0 = currentFgas.reduce((a, b) => a + b, 0);
     const legal = (p: PlayerSpan) => isCapLegal(p.fga) && (!structureHoles || canStillComplete([...roster, p], rosterSize, capLimit - spent0 - p.fga));
-    const v2 = pickV2(roster, available, legal, teamScorer);
+    const v2 = pickV2(roster, available, legal, teamScorer, ruleset?.between);
     if (v2) return v2;
   }
   const slotsLeft = rosterSize - roster.length;
