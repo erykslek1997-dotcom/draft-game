@@ -19,6 +19,7 @@ import { computeSpacing } from './spacing';
 import { allAssignments, primaryStarters } from './rotation';
 import { namedShiftFor } from './namedShift';
 import { positionCompetenceScore } from './positionCompetence';
+import { usageForSpan } from './usageLookup';
 import type { Position } from '../data/schema';
 
 const ev = (k: string, d: number) => Number(envVar(k) ?? d);
@@ -36,6 +37,11 @@ const ANCHOR_W = Number(envVar('V2_ANCHOR') ?? '0.15');
 const SPACE_GAIN = Number(envVar('V2_SPACE_GAIN') ?? '0.15');
 const SPACE_MID = 55;
 const NS_STAR_K = Number(envVar('V2_NS_STAR') ?? '1');
+// 2026-12-17 (`V2_USG`, the user: the AI paired Jordan with Vince Carter, Brunson with Arenas — one ball): the five's usage past
+// what one ball holds — the second-highest over 0.27, the third over 0.24, the fourth over 0.22 — costs `V2_USG` offense points per
+// usage point. A window without usage data reads 0.10 + 0.010 x FGA.
+const USG_K = Number(envVar('V2_USG') ?? '1');
+const usg = (p: PlayerSpan) => usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga;
 
 const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
 // The card's named lift (the user's table over the engine's number) goes to the side that earned it, by each side's margin
@@ -101,7 +107,9 @@ export function scoreV2Breakdown(team: Team, W: typeof V2_WEIGHTS = V2_WEIGHTS, 
   const shooters = five.filter((p) => !nsStars.includes(p)).map((p) => Math.max(0, computeSpacing(p) - 60)).sort((x, y) => y - x).slice(0, 2);
   const nsBonus = NS_STAR_K * nsStars.length * shooters.reduce((x, y) => x + y, 0) / 10;
   const gain = SPACE_GAIN;
-  const offense = weighted(five.map(oOf), O_W) - SHOOT_COST * (shootShort - bigCrowd) - BIG_SHOOT_COST * bigCrowd + gain * Math.max(0, spaceAvg - SPACE_MID) + nsBonus;
+  const us = five.map(usg).sort((a, b) => b - a);
+  const usgCost = USG_K * 100 * (Math.max(0, (us[1] ?? 0) - 0.27) + Math.max(0, (us[2] ?? 0) - 0.24) + Math.max(0, (us[3] ?? 0) - 0.22));
+  const offense = -usgCost + weighted(five.map(oOf), O_W) - SHOOT_COST * (shootShort - bigCrowd) - BIG_SHOOT_COST * bigCrowd + gain * Math.max(0, spaceAvg - SPACE_MID) + nsBonus;
   // Defense: the anchor, then the rest with the weakest perimeter defender at half weight.
   const ds = five.map((p) => ({ d: dOf(p), big: isBig(p) })).sort((a, b) => b.d - a.d);
   const anchor = ds[0].d;
