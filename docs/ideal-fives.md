@@ -13,5 +13,8 @@ Kobe–Chris Paul · Kawhi–Wade · SGA–Anthony Davis · Robinson–Nash · M
 Giannis–Luka · KG–Harden · Jokic–Pippen · Hakeem–Oscar Robertson · Shaq–Jerry West · Duncan–McGrady · Curry–Embiid ·
 Jordan–Wilt · LeBron–Dirk
 
-## Runda 3 (w toku)
-D1 LeBron–Dirk–Klay Thompson · D2 Jordan–Wilt–Chauncey Billups · D3 Curry–Embiid–Draymond Green · D4 Duncan–McGrady–Stockton · D5 Shaq–West–Paul Pierce · D6 Jokic–Pippen–Eddie Jones · D7 KG–Harden–Jalen Williams · D8 Hakeem–Oscar–Manu Ginóbili (2004-06) · D9 Giannis–Luka–Jrue Holiday (2020-22) · D10 Durant–George–Dwight Howard · D11 Bird–Kareem–Kyle Lowry · D12 Magic–Wembanyama–Derrick White · D13 Robinson–Nash–Karl Malone · D14 SGA–Anthony Davis–OG Anunoby · D15 Kawhi–Wade–Al Horford (2021-23, PF)
+## Runda 3
+D1 LeBron–Dirk–Klay Thompson · D2 Jordan–Wilt–Chauncey Billups · D3 Curry–Embiid–Draymond Green · D4 Duncan–McGrady–Stockton · D5 Shaq–West–Paul Pierce · D6 Jokic–Pippen–Eddie Jones · D7 KG–Harden–Jalen Williams · D8 Hakeem–Oscar–Manu Ginóbili (2004-06) · D9 Giannis–Luka–Jrue Holiday (2020-22) · D10 Durant–George–Dwight Howard · D11 Bird–Kareem–Kyle Lowry · D12 Magic–Wembanyama–Derrick White · D13 Robinson–Nash–Karl Malone · D14 SGA–Anthony Davis–OG Anunoby · D15 Kawhi–Wade–Al Horford (2021-23, PF) · D16 Kobe–CP3–Alonzo Mourning
+
+## Runda 4 (w toku)
+D16 Kobe–CP3–Mourning–Rasheed Wallace (2006-08)
