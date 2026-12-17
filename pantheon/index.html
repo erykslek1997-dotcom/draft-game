@@ -104,8 +104,8 @@ main{background:radial-gradient(ellipse 60% 220px at 50% 0,rgba(242,193,78,.08),
 @keyframes swish{0%{opacity:1;top:-30px}60%{top:24px}100%{opacity:1;top:58px}}
 @keyframes miss{0%{opacity:1;top:-30px;left:33px}50%{top:22px;left:55px}100%{opacity:0;top:-10px;left:95px}}
 .gl{font:15px 'JetBrains Mono',monospace;min-height:2.6em;margin-top:8px}
-.map{position:relative;height:250px;margin:10px 0;background:linear-gradient(#2a1e33,#1C1420);border:3px solid var(--out);overflow:hidden}
-.map .stp{position:absolute;width:30%;padding:5px 4px;font:8px/1.4 'Press Start 2P',monospace;text-align:center;background:#E8DCC4;color:var(--out);border:3px solid var(--out);box-shadow:3px 3px 0 var(--out)}
+.map{position:relative;height:250px;box-sizing:content-box;margin:10px 0;background:linear-gradient(#2a1e33,#1C1420);border:3px solid var(--out);overflow:hidden}
+.map .stp{position:absolute;width:30%;height:50px;box-sizing:border-box;overflow:hidden;padding:5px 4px;font:8px/1.4 'Press Start 2P',monospace;text-align:center;background:#E8DCC4;color:var(--out);border:3px solid var(--out);box-shadow:3px 3px 0 var(--out)}
 .map .stp small{display:block;font:13px VT323,monospace;line-height:1}
 .map .stp.won{background:var(--gold)}.map .stp.cur{outline:3px solid var(--terra);animation:pulse 1.2s steps(2) infinite}.map .stp.fut{opacity:.55}
 .map .tmp{position:absolute;right:10px;top:6px;text-align:center;font:8px 'Press Start 2P',monospace;color:var(--gold)}
@@ -217,10 +217,10 @@ function count(){st.phase='count';render();scrollTo(0,0);const P2=parts();const 
 }
 
 const MP=[[4,200],[36,160],[8,115],[40,72],[12,26]]; // left%,top px for steps R1..BOSS
-function map(r,won){const pts=MP.map(([x,y])=>`${x+15},${y+16}`);return `<div class="map"><svg class="path" viewBox="0 0 100 250" preserveAspectRatio="none"><polyline points="${pts.map(p=>p).join(' ')} 85,30" fill="none" stroke="#7A4A2B" stroke-width="1.5" stroke-dasharray="3 2"/></svg>
+function map(r,won){const pts=MP.map(([x,y])=>`${x+15},${y+25}`);return `<div class="map"><svg class="path" viewBox="0 0 100 250" preserveAspectRatio="none"><polyline points="${pts.map(p=>p).join(' ')}" fill="none" stroke="#7A4A2B" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></svg>
   ${st.ladder.map((c,i)=>`<div class="stp ${i<r||(won&&i<=r)?'won':i===r?'cur':'fut'}" style="left:${MP[i][0]}%;top:${MP[i][1]}px">${i===4?'BOSS':'R'+(i+1)}<small>${c.name}</small></div>`).join('')}
   <div class="tmp"><svg width="66" height="60" viewBox="0 0 11 10" shape-rendering="crispEdges"><path fill="${won&&r===4?'#F2C14E':'#B8A88F'}" d="M5 0h1v1H5zM3 1h5v1H3zM1 2h9v1H1zM1 3h9v1H1zM2 4h1v4H2zM5 4h1v4H5zM8 4h1v4H8zM1 8h9v1H1zM0 9h11v1H0z"/></svg><div>PANTEON</div></div>
-  <div class="pawn" id="pawn" style="left:calc(${MP[Math.min(r,4)][0]+28}% );top:${MP[Math.min(r,4)][1]-8}px"></div></div>`}
+  <div class="pawn" id="pawn" style="left:calc(${MP[Math.min(r,4)][0]+15}% - 11px);top:${MP[Math.min(r,4)][1]-20}px"></div></div>`}
 function runBoard(){const S=st.ser;let i=0,w=0,l=0;const el=id=>document.getElementById(id);
   const next=()=>{if(!el('su'))return;if(i>=S.gd.length){el('gnext').hidden=false;return}const g=S.gd[i];el('gl').textContent='';el('hp').className='hoop';
     let t=0;const dur=1400;const t0=performance.now();
@@ -238,7 +238,7 @@ function render(){
     <div class="dig" id="su">0</div><div class="qt" id="q">Q1</div><div class="dig th" id="sth">0</div></div><div class="dots" id="dots"></div><div class="hoop" id="hp"><div class="bd"></div><div class="rim"></div><div class="net"></div><div class="bl"></div></div><div class="gl" id="gl"></div></div>
     <button class="cta" id="gnext" hidden onclick="go('result')">Wynik serii ▸</button> <button class="cta sec" onclick="go('result')">Pomiń animację</button>`;setTimeout(runBoard,50);return}
   if(st.phase==='result'&&!st.over){const s2=st.ser;
-    a.innerHTML=`<div class="big2 ${s2.w===4?'w':'l'}">${s2.w}–${s2.l}</div>${map(s2.round,s2.w===4)}<div style="text-align:center" class="mut">${s2.w===4?'Pokonałeś':'Przegrałeś z'} ${s2.name}</div>${st.event?`<div class="panel">${st.event}</div>`:''}<button class="cta" onclick="go('pick')">Wybór zawodnika ▸</button>`;if(s2.w===4&&s2.round<4)setTimeout(()=>{const pw=document.getElementById('pawn');if(pw){pw.style.left=`calc(${MP[s2.round+1][0]+28}%)`;pw.style.top=`${MP[s2.round+1][1]-8}px`}},500);return}
+    a.innerHTML=`<div class="big2 ${s2.w===4?'w':'l'}">${s2.w}–${s2.l}</div>${map(s2.round,s2.w===4)}<div style="text-align:center" class="mut">${s2.w===4?'Pokonałeś':'Przegrałeś z'} ${s2.name}</div>${st.event?`<div class="panel">${st.event}</div>`:''}<button class="cta" onclick="go('pick')">Wybór zawodnika ▸</button>`;if(s2.w===4&&s2.round<4)setTimeout(()=>{const pw=document.getElementById('pawn');if(pw){pw.style.left=`calc(${MP[s2.round+1][0]+15}% - 11px)`;pw.style.top=`${MP[s2.round+1][1]-20}px`}},500);return}
   if(st.over){const bestPick=[...st.hist].sort((a,b)=>b.gain-a.gain)[0];const s2=st.ser||{w:0,l:0};
     a.innerHTML=`${lad}<div class="big2 ${st.won?'w':'l'}">${s2.w}–${s2.l}</div><h2 style="text-align:center">${st.won?'🏛 Wstąpiłeś do Panteonu!':'Koniec wędrówki — runda '+(st.round+1)+'/5'}</h2>
     <div class="panel"><h3>Twoja piątka ${stats(st.roster)}</h3>${five(st.roster)}</div>
