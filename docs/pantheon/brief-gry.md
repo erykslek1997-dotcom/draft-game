@@ -1,4 +1,4 @@
-# Pantheon Hardwood — brief wizualny (wzór prompta)
+# Pantheon Hardwood — brief gry (wygląd + mechaniki, wzór prompta)
 
 > Uzupełnij pola `[...]`. Pomiń, co nie ma znaczenia — puste pole = „decyduj sam”.
 > Gdzie są opcje, zostaw wybraną, resztę skreśl. Wklej całość do nowej sesji
@@ -11,9 +11,9 @@
 Pracujemy nad grą **Pantheon Hardwood** — roguelike koszykarski w folderze `pantheon/`
 (gałąź `claude/game-ui-ux-analysis-p9x9ga`). Gracz losuje piątkę, wymienia zawodników
 i gra serie do 4 zwycięstw z 5 prawdziwymi mistrzami NBA; jedna przegrana seria kończy run.
-Silnik (ocena siły, symulacja) działa i **nie zmieniamy rozgrywki ani balansu** —
-ta praca dotyczy tylko wyglądu, animacji, dźwięku i struktury kodu UI.
-Bot balansu: `node pantheon/bot.cjs` (wynik ma zostać ~27–31%).
+Silnik (ocena siły, symulacja) działa. Zmiany rozgrywki robimy **tylko te opisane w części 12–17**;
+każdą sprawdzaj botem balansu `node pantheon/bot.cjs` (obecnie ~27–31% wygranych runów) i podawaj wynik przed/po.
+Wygląd, animacje, dźwięk i kod UI — części 1–11.
 Stan projektu: `docs/STAN-PROJEKTU.md`, plan: `docs/roguelike-plan.md`,
 makiety kierunków: https://claude.ai/artifact/EswQfBfGSCpZ1g1YGTj6xq.
 Zasady: odpowiadaj po polsku, commit i push po każdej zmianie, nie pushuj na main.
@@ -103,12 +103,70 @@ Dla każdego ekranu: co musi być widać od razu, co jest za dużo, uwagi.
 
 ## 10. Kolejność i sposób pracy
 
-- Priorytety (ponumeruj): `[ ] twarze  [ ] karty  [ ] ekrany  [ ] animacje  [ ] dźwięk  [ ] przebudowa kodu  [ ] ekran tytułowy`
+- Priorytety (ponumeruj): `[ ] twarze  [ ] karty  [ ] ekrany  [ ] animacje  [ ] dźwięk  [ ] przebudowa kodu  [ ] ekran tytułowy  [ ] mechaniki (cz. II)`
 - Jak chcę akceptować: `[makieta przed kodem dla każdego ekranu / pokaż na koniec etapu / rób sam, pokaż na końcu]`
 - Ile mojej uwagi: `[mało — decyduj sam / średnio / chcę wybierać detale]`
 - Czego mi nie pokazywać (np. szczegóły techniczne): `[...]`
 - Termin / ile sesji: `[...]`
 
-## 11. Wolne uwagi
+# CZĘŚĆ II — MECHANIKI
+
+> Obecny stan w skrócie: loteria startowa (5 + 2 ławka, 1 przelosowanie) → co rundę wybór 1 z 3
+> (zawodnicy rosnącego poziomu albo karta trenera) → seria do 4 wygranych z mistrzem →
+> zdarzenia (kontuzja, rookie, konflikt) → 5 rund, ostatnia z legendą (boss).
+> Siła = talent + atak + obrona + rzut − kara za 2 kreatorów − kara za grę poza pozycją + ławka + karty.
+> Meta: laury za wygrane serie odblokowują: wybór gwiazdy, wyrocznię, tryb Olimp.
+
+## 12. Ogólne wrażenie z gry
+
+- Co jest teraz fajne (zostaw): `[...]`
+- Co jest nudne / irytujące: `[...]`
+- Docelowa długość runu: `[np. 5 min / 15 min / 30 min]`
+- Docelowa trudność (ile runów na 10 wygrywa przeciętny gracz): `[ ]`
+- Ile decyzji na rundę: `[mniej / tyle samo / więcej]`
+
+## 13. Budowanie składu
+
+- Loteria na starcie: `[zostaje / zmiana: ...]` — przelosowania: `[0 / 1 / więcej / za laury]`
+- Wybór co rundę: `[1 z 3 / więcej opcji / sklep z walutą / draft z puli]`
+- Ławka: `[2 / 3 / większa / bez ławki]` — jak wpływa na mecz: `[...]`
+- Limit rzutów (FGA 76) / pozycje / kara za 2 kreatorów: `[zostaw / zmień: ...]`
+- Wymiana zawodnika: `[za darmo / kosztuje / limit wymian]`
+- Sezony zawodników (jeden gracz w różnych latach): `[zostaw / ...]`
+- Chemia (prawdziwi koledzy z drużyny, ta sama epoka, ten sam trener): `[chcę / nie / pomysł: ...]`
+- Rozwój zawodników w trakcie runu (forma, doświadczenie, starzenie): `[...]`
+
+## 14. Rywale i mecze
+
+- Lista mistrzów (21 teraz): `[więcej / konkretne drużyny: ...]`
+- Bossowie (legendy): `[zostaw / cechy specjalne, np. „Bulls ’96: obrona +3 przeciw kreatorom”]`
+- Zapowiedź intencji rywala przed serią: `[chcę / nie]`
+- Mapa: `[liniowa jak teraz / rozwidlenia (trudniejszy rywal = lepsza nagroda) / ...]`
+- Format serii: `[do 4 / do 3 / pojedynczy mecz / mieszane]`
+- Wpływ gracza w trakcie serii (zmiana taktyki, timeout, zmiana piątki między meczami): `[chcę / nie / pomysł: ...]`
+- Losowość: `[mniej / tyle samo / więcej]`
+
+## 15. Karty, zdarzenia, przedmioty
+
+- Karty trenerów (teraz: atak, obrona, weteran, chemia, wyrocznia): `[zostaw / nowe pomysły: ...]`
+- Zdarzenia między rundami (kontuzja, rookie, konflikt): `[zostaw / nowe: ...]`
+- Waluta (np. drachmy) i sklep: `[chcę / nie]`
+- Synergie / „buildy” (np. drużyna trójek, drużyna obrony): `[chcę / pomysły: ...]`
+
+## 16. Meta-progresja
+
+- Laury i odblokowania: `[zostaw / nowe odblokowania: ...]`
+- Kolekcja zawodników / album: `[chcę / nie]`
+- Poziomy trudności (np. Olimp+1, +2…): `[chcę / nie]`
+- Wyzwania dzienne (ta sama loteria dla wszystkich): `[chcę / nie]`
+- Statystyki i historia runów: `[chcę / nie]`
+
+## 17. Tryby i inne
+
+- Tryby gry poza głównym: `[np. tylko legendy, jedna epoka, „bez gwiazd” ...]`
+- Granie ze znajomymi (ranking, porównanie wyników): `[chcę / nie / później]`
+- Powrót do pomysłów z All-time Draft (Primeball): `[nic / coś konkretnego: ...]`
+
+## 18. Wolne uwagi
 
 `[wszystko inne: co cię drażni teraz, inspiracje, linki, zrzuty ekranu]`
