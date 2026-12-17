@@ -1,0 +1,32 @@
+# Plan rozbudowy: „Pokonaj mistrzów” (roguelike)
+
+Zasada: człowiek wybiera, silnik tylko ocenia i pokazuje konsekwencje. Każdy krok kończy się grywalną wersją
+(`scripts/experimental/roguelike/index.html`) + botem balansującym (odsetek wygranych runów, gdzie odpada).
+
+## Etap 1 — rdzeń decyzji (najpierw)
+1. **Limit rzutów (FGA) dla piątki** — nie da się zebrać samych gwiazd; każda wymiana pokazuje, ile budżetu zostaje.
+2. **Rozbicie oceny przy każdym wyborze**: co się zmieni w ataku / obronie / rzucie po wymianie (podgląd przed kliknięciem)
+   + ostrzeżenie „dwóch kreatorów na obwodzie” (jedyna reguła potwierdzona na prawdziwych piątkach).
+3. **Ławka 2 graczy** (zmiennicy wpływają na serię o 10–20%) — więcej decyzji bez komplikacji.
+
+## Etap 2 — karty i ryzyko
+4. Po każdej serii wybór: gracz **albo** karta. Karty: trener (+obrona / +atak), scout (podgląd 2 kolejnych rywali),
+   chemia (bonus za 2 graczy z tej samej drużyny/ery), weteran (mniejsza losowość serii), „ryzyko” (lepszy gracz z kontuzją
+   na 1 serię).
+5. **Wydarzenia losowe** między rundami (kontuzja, trade request, rookie z potencjałem).
+
+## Etap 3 — rywale i odmienność runów
+6. Pula ~20 prawdziwych mistrzów (różne ery), losowa drabinka 5 rywali rosnąca siłą; boss z puli legend
+   (96 Bulls, 2016/2017 Warriors, 86 Celtics, 87 Lakers, 2001 Lakers).
+7. Mistrzowie z okien dopasowanych do sezonu tytułu (nie 3-letnich średnich) — sprawdzić okna (Kareem 1985-87 za słaby).
+
+## Etap 4 — klimat
+8. Seria jako mecze z momentami („Jordan trafia na wygraną w meczu 7”) z prostych szablonów + liczby z silnika.
+9. Ekran końca runu: Twoja piątka, kogo pokonałeś, najlepszy wybór runu.
+
+## Etap 5 — meta
+10. Odblokowania między runami (ery, legendy w puli, trudniejsze drabinki), zapis w localStorage.
+
+## Kolejność pracy dziś (od 17:30)
+Etap 1 (1–3) → bot balansujący → Etap 2 (4) → jeśli zostanie czas: Etap 3 (6–7).
+Po każdym etapie commit + krótki raport z balansu.
