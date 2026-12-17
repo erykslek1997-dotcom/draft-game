@@ -50,15 +50,35 @@ const out = new Map<string, any>();
 for (const p of draftPool) { const ys = years(p.spanLabel); const r = seasonRow(p, ys[ys.length - 1]); if (r && r.t >= 68) out.set(`${r.n}|${r.w}`, r); }
 const players = [...out.values()];
 const titleSeason = (name: string, year: number) => { const p = draftPool.find((x) => x.playerName === name && years(x.spanLabel).at(-1) === year) ?? draftPool.filter((x) => x.playerName === name && years(x.spanLabel).includes(year))[0]; if (!p) return null; return seasonRow(p, year) ?? { n: name, w: String(year), p: p.primaryPosition, t: Math.round(effectiveTalent(p)), o: computeOffensiveTalent(p), d: computeDefensiveTalent(p), s: Math.round(computeSpacing(p)), u: usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga, a: p.box.apg, f: p.fga, c: compFor(p) }; };
-const BOSSES: [string, number, string[]][] = [
+// The champions: title-season starting fives (PG, SG, SF, PF, C). `legend` ones are boss material.
+const CHAMPS: [string, number, string[], boolean?][] = [
+  ['1986 Boston Celtics', 1986, ['Dennis Johnson', 'Danny Ainge', 'Larry Bird', 'Kevin McHale', 'Robert Parish'], true],
   ['1987 Los Angeles Lakers', 1987, ['Magic Johnson', 'Byron Scott', 'James Worthy', 'A.C. Green', 'Kareem Abdul-Jabbar']],
-  ['2016 Cleveland Cavaliers', 2016, ['Kyrie Irving', 'J.R. Smith', 'LeBron James', 'Kevin Love', 'Tristan Thompson']],
+  ['1989 Detroit Pistons', 1989, ['Isiah Thomas', 'Joe Dumars', 'Mark Aguirre', 'Rick Mahorn', 'Bill Laimbeer']],
+  ['1991 Chicago Bulls', 1991, ['John Paxson', 'Michael Jordan', 'Scottie Pippen', 'Horace Grant', 'Bill Cartwright']],
+  ['1994 Houston Rockets', 1994, ['Kenny Smith', 'Vernon Maxwell', 'Robert Horry', 'Otis Thorpe', 'Hakeem Olajuwon']],
+  ['1996 Chicago Bulls', 1996, ['Ron Harper', 'Michael Jordan', 'Scottie Pippen', 'Dennis Rodman', 'Luc Longley'], true],
+  ['1999 San Antonio Spurs', 1999, ['Avery Johnson', 'Mario Elie', 'Sean Elliott', 'Tim Duncan', 'David Robinson']],
+  ['2001 Los Angeles Lakers', 2001, ['Derek Fisher', 'Kobe Bryant', 'Rick Fox', 'Horace Grant', "Shaquille O'Neal"], true],
+  ['2003 San Antonio Spurs', 2003, ['Tony Parker', 'Stephen Jackson', 'Bruce Bowen', 'Tim Duncan', 'David Robinson']],
   ['2004 Detroit Pistons', 2004, ['Chauncey Billups', 'Richard Hamilton', 'Tayshaun Prince', 'Rasheed Wallace', 'Ben Wallace']],
-  ['1996 Chicago Bulls', 1996, ['Ron Harper', 'Michael Jordan', 'Scottie Pippen', 'Dennis Rodman', 'Luc Longley']],
-  ['2016 Golden State Warriors (73-9)', 2016, ['Stephen Curry', 'Klay Thompson', 'Harrison Barnes', 'Draymond Green', 'Andrew Bogut']],
+  ['2008 Boston Celtics', 2008, ['Rajon Rondo', 'Ray Allen', 'Paul Pierce', 'Kevin Garnett', 'Kendrick Perkins']],
+  ['2011 Dallas Mavericks', 2011, ['Jason Kidd', 'DeShawn Stevenson', 'Shawn Marion', 'Dirk Nowitzki', 'Tyson Chandler']],
+  ['2013 Miami Heat', 2013, ['Mario Chalmers', 'Dwyane Wade', 'LeBron James', 'Shane Battier', 'Chris Bosh']],
+  ['2014 San Antonio Spurs', 2014, ['Tony Parker', 'Danny Green', 'Kawhi Leonard', 'Tim Duncan', 'Tiago Splitter']],
+  ['2016 Cleveland Cavaliers', 2016, ['Kyrie Irving', 'J.R. Smith', 'LeBron James', 'Kevin Love', 'Tristan Thompson']],
+  ['2016 Golden State Warriors (73-9)', 2016, ['Stephen Curry', 'Klay Thompson', 'Harrison Barnes', 'Draymond Green', 'Andrew Bogut'], true],
+  ['2017 Golden State Warriors', 2017, ['Stephen Curry', 'Klay Thompson', 'Kevin Durant', 'Draymond Green', 'Zaza Pachulia'], true],
+  ['2019 Toronto Raptors', 2019, ['Kyle Lowry', 'Danny Green', 'Kawhi Leonard', 'Pascal Siakam', 'Marc Gasol']],
+  ['2021 Milwaukee Bucks', 2021, ['Jrue Holiday', 'Khris Middleton', 'P.J. Tucker', 'Giannis Antetokounmpo', 'Brook Lopez']],
+  ['2023 Denver Nuggets', 2023, ['Jamal Murray', 'Kentavious Caldwell-Pope', 'Michael Porter Jr.', 'Aaron Gordon', 'Nikola Jokic']],
+  ['2024 Boston Celtics', 2024, ['Jrue Holiday', 'Derrick White', 'Jaylen Brown', 'Jayson Tatum', 'Kristaps Porziņģis']],
 ];
-const bosses = BOSSES.map(([name, y, five]) => ({ name, five: five.map((n) => titleSeason(n, y)).filter(Boolean) }));
-for (const b of bosses) console.log(b.name, b.five.map((p: any) => `${p.n.split(' ').pop()} ${p.w} T${p.t} O${p.o} D${p.d} R${p.s}`).join(', '));
+// a starter missing from the pool plays as a solid role player at his listed spot
+const standIn = (name: string, year: number, i: number) => ({ n: name, w: String(year), p: SL[i], t: 62, o: 58, d: 60, s: i < 3 ? 55 : 10, u: 0.16, a: i === 0 ? 4 : 1.5, f: 8, c: SL.map((_, k) => (k === i ? 1 : 0)), standIn: true });
+const champs = CHAMPS.map(([name, y, five, legend]) => ({ name, legend: !!legend, five: five.map((n, i) => titleSeason(n, y) ?? standIn(n, y, i)) }));
+for (const c of champs) console.log(c.name, c.five.map((p: any) => `${p.n.split(' ').pop()}${p.standIn ? '*' : ''} T${p.t}`).join(', '));
+
 for (const n of ['Michael Jordan', 'Kareem Abdul-Jabbar', 'Ron Harper', 'Harrison Barnes']) console.log(n, players.filter((p) => p.n === n).map((p) => `${p.w}:T${p.t}`).join(' '), 'pozycje', JSON.stringify(players.find((p) => p.n === n)?.c));
-writeFileSync(process.argv[2], JSON.stringify({ players, bosses }));
+writeFileSync(process.argv[2], JSON.stringify({ players, champs }));
 console.log('sezony', players.length);
