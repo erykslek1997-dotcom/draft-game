@@ -2674,6 +2674,7 @@ const POS_REQ = Number(envVar('POS_REQ') ?? '0');
 export function positionGaps(team: Team): number {
   return STARTER_SLOTS.filter((sl) => team.roster.filter((p) => p.primaryPosition === sl || positionFitMultiplier(p, sl) >= 0.9).length < 2).length;
 }
+const SC_DUMP = envVar('SC_DUMP') === '1'; // diagnosis only: expose the score's parts
 export function scoreTeam(team: Team): ScoreBreakdown {
   const talent = talentScore(team);
   const benchDepth = benchDepthScore(team);
@@ -2737,6 +2738,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     ['posReq', POS_REQ ? -POS_REQ * positionGaps(team) : 0],
   ];
   let overallExact = core;
+  if (SC_DUMP) (globalThis as any).__scDump = { quality: qualityPart, fitPart, adj };
   for (const [, v] of adj) overallExact += v;
   const groups = scoreGroups(talent, benchDepth, rotation.score, fit.score, offense, defense, adj);
   const overall = Math.round(overallExact);
