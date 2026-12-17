@@ -51,6 +51,25 @@ main{background:radial-gradient(ellipse 60% 220px at 50% 0,rgba(242,193,78,.08),
 .vs::after{content:"";width:30px;height:30px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#f7a865,#E07A2E 55%,#9c4716);border:3px solid var(--out)}
 .court{height:26px;margin:6px 0 0;border-top:3px solid rgba(241,230,210,.35);position:relative;overflow:hidden}
 .court::before{content:"";position:absolute;left:50%;top:-40px;width:120px;height:60px;margin-left:-63px;border:3px solid rgba(241,230,210,.35);border-radius:50%}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.five>div{min-width:0}
+.offer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:300px;margin:0 auto}
+.tile{position:relative;background:#E8DCC4;color:var(--out);border:3px solid var(--out);box-shadow:3px 3px 0 var(--out);padding:4px 3px 5px;text-align:center;min-width:0}
+.tile.leg{box-shadow:3px 3px 0 var(--gold)}.tile.pick{cursor:pointer}.tile.pick:hover,.tile.sel{border-color:var(--gold);box-shadow:4px 4px 0 var(--gold);transform:translate(-1px,-1px)}
+.tile .av{position:relative;width:100%;height:auto;aspect-ratio:3/4;max-width:100%;margin:0 auto;border-width:2px}
+.tile .av svg{left:12%;top:8%;width:76%;height:80%}
+.tile .ball{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f7a865,#E07A2E 55%,#9c4716);border:2px solid var(--out);font:700 12px 'JetBrains Mono',monospace;color:#fff;text-shadow:1px 1px 0 var(--out)}
+.tile.leg .ball{box-shadow:0 0 0 2px var(--gold),0 0 8px var(--gold)}
+.tn{font-size:17px;line-height:1;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp{font:9px/1.5 'Press Start 2P',monospace;color:#5a4a40;white-space:nowrap;overflow:hidden}
+.ts{font:10px 'JetBrains Mono',monospace;color:#7a6a5a}
+.pv{font:11px 'JetBrains Mono',monospace;text-align:center;margin-top:3px}
+.panel{background:var(--dusk);border:3px solid var(--out);box-shadow:4px 4px 0 var(--out);padding:10px;margin:12px 0}
+.panel h3{font:10px 'Press Start 2P',monospace;color:var(--gold);margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
+.panel h3 span{color:var(--ink2)}
+.cta{display:block;width:100%;font-size:14px;padding:14px}
+.big2{font:40px 'Press Start 2P',monospace;text-align:center;margin:16px 0 4px}
+.ccard{background:var(--gold);color:var(--out);border:3px solid var(--out);box-shadow:3px 3px 0 var(--out);padding:6px;font-size:17px;line-height:1.05;cursor:pointer;text-align:center}
+@media(max-width:380px){.tp{font-size:7px}.tn{font-size:15px}}
 </style></head><body><main>
 <div class="logo"><svg width="44" height="40" viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F2C14E" d="M5 0h1v1H5zM3 1h5v1H3zM1 2h9v1H1zM1 3h9v1H1zM2 4h1v4H2zM5 4h1v4H5zM8 4h1v4H8zM1 8h9v1H1zM0 9h11v1H0z"/></svg><h1>PANTHEON</h1></div><div class="mut">HARDWOOD · zdobądź miejsce wśród bogów: zbuduj piątkę i pokonaj 5 prawdziwych mistrzów. Jedna przegrana seria kończy wędrówkę.</div><div class="meander"></div><div class="court"></div>
 <div id="app"></div></main>
@@ -87,7 +106,7 @@ let st;
 function start(olymp){
   const pool=P.filter(p=>p.t>=66&&p.t<=74);
   do{st={round:0,roster:SL.map(s=>rnd(pool.filter(p=>p.p===s))),bench:[0,1].map(()=>rnd(P.filter(p=>p.t>=68&&p.t<=71))),ladder:ladder(),hist:[],offer:null,sel:null,log:[],mods:{off:0,def:0,vet:0,chem:0},cards:[],hurt:null,event:''}}while(fga(st.roster)>CAP);
-  st.olymp=!!olymp;
+  st.olymp=!!olymp;st.phase='pick';
   if(has('oracleStart')&&!st.cards.includes('scout'))st.cards.push('scout');
   newOffer();
   if(has('pickStar')){const names=new Set(st.roster.map(p=>p.n));const pool=P.filter(p=>p.t>=80&&p.t<=85&&!names.has(p.n));st.offer=[rnd(pool),rnd(pool),rnd(pool)];st.starPick=true}
@@ -129,44 +148,59 @@ const POSC={PG:'#5C8FC9',SG:'#7FA35A',SF:'#C0603A',PF:'#7A4A2B',C:'#6b4a8a'};
 function ini(n){return n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()}
 function hue(n){let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;return h}
 function sb(l,v,c){return `<span>${l}</span><i style="color:${c};width:${Math.max(4,Math.min(100,v))}%"></i><b>${v}</b>`}
-function card(p,extra='',slot){const off=slot&&slot!==p.p;return `<div class="card ${extra}"><div class="av">${SIL[hue(p.n)%4===0?["drib","shot","dunk","post"][hue(p.n)%3]:POSE[p.p]]}<span>${ini(p.n)}</span></div><div class="nm" title="${p.n}">${p.n}</div><div class="coin${p.t>=90?' leg':''}" title="TAL">${p.t}</div><div class="st"><span class="pos" style="background:${POSC[p.p]}">${p.p}</span>${+p.w-1}-${String(p.w).slice(2)}${off?` <span style="color:var(--bad)">→ ${slot}</span>`:''}</div><div class="sb">${sb('ATK',p.o,'#C0603A')}${sb('OBR',p.d,'#5C8FC9')}${sb('RZT',p.s,'#7FA35A')}</div></div>`}
+function face(p){return `<div class="av">${SIL[hue(p.n)%4===0?["drib","shot","dunk","post"][hue(p.n)%3]:POSE[p.p]]}</div>`}
+function last(n){const w=n.split(' ');return w.length>1?w.slice(1).join(' '):n}
+function card(p,extra='',slot){const off=slot&&slot!==p.p;return `<div class="tile ${extra}${p.t>=90?' leg':''}" title="${p.n} · ${+p.w-1}-${String(p.w).slice(2)} · Atak ${p.o} · Obrona ${p.d} · Rzut ${p.s}">${face(p)}<div class="ball">${p.t}</div><div class="tn">${last(p.n)}</div><div class="tp"><span style="color:${POSC[p.p]}">${p.p}</span>${off?`→${slot}`:''} ’${String(p.w).slice(2)}</div><div class="ts">${p.o}·${p.d}·${p.s}</div></div>`}
 function preview(j){ if(st.sel===null)return ''; const c=st.offer[st.sel];
-  if(j>=5){const nb=[...st.bench];nb[j-5]=c;const d=teamV(st.roster,nb)-teamV(st.roster,st.bench);return `<div class="st">${d>=0?'+':''}${d.toFixed(1)} siły (ławka)</div>`}
+  if(j>=5){const nb=[...st.bench];nb[j-5]=c;const d=teamV(st.roster,nb)-teamV(st.roster,st.bench);return `<div class="pv" style="color:var(--ok)">${d>=0?'+':''}${d.toFixed(1)}</div>`}
   const nf=[...st.roster];nf[j]=c;const over=fga(nf)>CAP;const nofit=assign(nf).fit<0;const d=teamV(nf,st.bench)-teamV(st.roster,st.bench);const warn=creatorsOf(nf)>=2&&creatorsOf(st.roster)<2;
-  return `<div class="st" style="color:${over||nofit?'var(--bad)':d>=0?'var(--ok)':'var(--bad)'}">${nofit?'brak pozycji w piątce':over?'przekroczony limit rzutów':(d>=0?'+':'')+d.toFixed(1)+' siły'}${warn?' · ⚠ dwóch kreatorów':''}</div>`}
+  return `<div class="pv" style="color:${over||nofit?'var(--bad)':d>=0?'var(--ok)':'var(--bad)'}">${nofit?'pozycje ✗':over?'FGA ✗':(d>=0?'+':'')+d.toFixed(1)}${warn?' ⚠':''}</div>`}
 function bar(f){const r=rate(f);return `<div class="bar"><span>Siła <b>${r.v.toFixed(1)}</b></span><span>TAL ${r.T.toFixed(0)}</span><span>Atak ${r.O.toFixed(0)}</span><span>Obrona ${r.D.toFixed(0)}</span><span>Rzut ${r.S.toFixed(0)}</span><span>Rzuty (FGA) ${fga(f).toFixed(0)}${f===st.roster?'/'+CAP:''}</span>${creatorsOf(f)>=2?'<span style="color:var(--bad)">⚠ dwóch kreatorów na obwodzie</span>':''}</div>`}
 function unlockList(){return `<div class="bar">${UNLOCKS.map(u=>`${meta.laurels>=u.at?'✓':'🔒 '+u.at+' laurów:'} ${u.n}`).join(' · ')}</div>`}
+function five(f,click,slots){return `<div class="five">${f.map((p,i)=>`<div ${click?`onclick="swap(${i})"`:''}>${card(p,click&&st.sel!==null?'pick':'',slots?SL[slots[i]]:'')}${click?preview(i):''}</div>`).join('')}</div>`}
+function stats(f){const r=rate(f);return `<span>Siła <b style="color:var(--gold)">${r.v.toFixed(1)}</b></span>`}
+function go(ph){st.phase=ph;render();scrollTo(0,0)}
 function render(){
   const a=document.getElementById('app');const b=st.ladder[st.round];
-  if(st.over){const bestPick=[...st.hist].sort((a,b)=>b.gain-a.gain)[0];
-    a.innerHTML=`<h2>${st.won?'🏛 Wstąpiłeś do Panteonu!':'Koniec wędrówki — runda '+(st.round+1)+'/5'}</h2>${st.log.join('')}
-    <h2>Twoja piątka</h2><div class="row">${st.roster.map(p=>card(p)).join('')}</div>
+  const lad=`<div class="ladder">${st.ladder.map((c,i)=>`<div class="${i<st.round||(st.over&&st.won)?'won':i===st.round?'cur':''}${i===4?' boss':''}" title="${c.name}"><span class="col"></span>${i===4?'BOSS':'R'+(i+1)}</div>`).join('')}</div>`;
+  if(st.phase==='sim'){const s2=st.ser;
+    a.innerHTML=`${lad}<div class="vs"><span class="score">VS</span><span class="big">${s2.name}</span></div><div class="g" style="font-size:15px">${s2.games.join('')}</div><button class="cta" style="margin-top:16px;opacity:0;animation:in .3s ${s2.games.length*0.35+0.2}s forwards" onclick="go('result')">Wynik serii ▸</button>`;return}
+  if(st.phase==='result'&&!st.over){const s2=st.ser;
+    a.innerHTML=`${lad}<div class="big2 ${s2.w===4?'w':'l'}">${s2.w}–${s2.l}</div><div style="text-align:center" class="mut">${s2.w===4?'Pokonałeś':'Przegrałeś z'} ${s2.name}</div>${st.event?`<div class="panel">${st.event}</div>`:''}<button class="cta" onclick="go('pick')">Wybór zawodnika ▸</button>`;return}
+  if(st.over){const bestPick=[...st.hist].sort((a,b)=>b.gain-a.gain)[0];const s2=st.ser||{w:0,l:0};
+    a.innerHTML=`${lad}<div class="big2 ${st.won?'w':'l'}">${s2.w}–${s2.l}</div><h2 style="text-align:center">${st.won?'🏛 Wstąpiłeś do Panteonu!':'Koniec wędrówki — runda '+(st.round+1)+'/5'}</h2>
+    <div class="panel"><h3>Twoja piątka ${stats(st.roster)}</h3>${five(st.roster)}</div>
     <div class="bar">Pokonani: ${st.ladder.slice(0,st.won_series||0).map(c=>c.name).join(' · ')||'—'}</div>
     ${bestPick?`<div class="bar">Najlepszy wybór runu: <b>${bestPick.p.n}</b> (+${bestPick.gain.toFixed(1)} siły)</div>`:''}
-    <div class="bar">Laury: +${st.lau} (razem ${meta.laurels}) · Runy ${meta.runs} · Wygrane ${meta.wins}</div>
-    ${unlockList()}
-    <button onclick="start()">Nowa wędrówka</button>${has('olymp')?' <button class="sec" onclick="start(true)">Tryb Olimp</button>':''}`;return}
-  a.innerHTML=`${st.event?`<div class="card plain" style="background:var(--dusk);color:var(--ink)">${st.event}</div>`:''}${st.cards.length?`<div class="bar">Karty: ${st.cards.map(k=>CARDS.find(c=>c.k===k).n).join(' · ')}</div>`:''}${st.cards.includes('scout')?`<div class="bar">Wyrocznia: ${st.ladder.slice(st.round).map(x=>x.name).join(' → ')}</div>`:''}<div class="bar">Laury ${meta.laurels}${st.olymp?' · TRYB OLIMP':''}</div><div class="ladder">${st.ladder.map((c,i)=>`<div class="${i<st.round?'won':i===st.round?'cur':''}${i===4?' boss':''}" title="${c.name}"><span class="col"></span>${i===4?'BOSS':'R'+(i+1)}</div>`).join('')}</div><div class="vs"><span class="score">VS</span><span class="big">${b.name}${st.round===4?' ★':''}</span><span class="mut">runda ${st.round+1}/5</span></div>${bar(b.five)}<div class="row">${b.five.map(p=>card(p)).join('')}</div>
-  <h2>Twój skład</h2>${bar(st.roster)}<div class="row">${st.roster.map((p,i)=>`<div onclick="swap(${i})">${card(p,st.sel!==null?'pick':'',SL[(rate(st.roster).slots||[])[i]])}${preview(i)}</div>`).join('')}</div><h2>Ławka <span class="mut" style="font-size:13px">(wpływa ~15% na siłę)</span></h2><div class="row">${st.bench.map((p,i)=>`<div onclick="swap(${i+5})">${card(p,st.sel!==null?'pick':'')}${preview(i+5)}</div>`).join('')}</div>
-  <h2>${st.starPick?'Wybierz gwiazdę na start — ':''}Wybierz 1 z 3${st.sel!==null?' — teraz kliknij gracza ze składu, którego wymieniasz':''}</h2>
-  <div class="row">${st.offer.map((p,i)=>p.card?`<div onclick="takeCard(${i})"><div class="card pick plain" style="background:var(--gold)"><div class="nm">⚱ ${p.card.n}</div><div class="st">${p.card.d}</div></div></div>`:`<div onclick="choose(${i})">${card(p,'pick'+(st.sel===i?' sel':''))}</div>`).join('')}</div>
-  <button class="sec" onclick="play()">Pomiń i graj serię</button>${st.log.join('')}`;
+    <div class="bar">Laury: +${st.lau} (razem ${meta.laurels}) · Runy ${meta.runs} · Wygrane ${meta.wins}</div>${unlockList()}
+    <button class="cta" onclick="start()">Nowa wędrówka</button>${has('olymp')?'<button class="cta sec" onclick="start(true)">Tryb Olimp</button>':''}`;return}
+  const slots=rate(st.roster).slots;
+  const top=`${lad}${st.cards.length?`<div class="bar">Karty: ${st.cards.map(k=>CARDS.find(c=>c.k===k).n).join(' · ')}</div>`:''}${st.cards.includes('scout')?`<div class="bar">Wyrocznia: ${st.ladder.slice(st.round).map(x=>x.name).join(' → ')}</div>`:''}`;
+  const mine=`<div class="panel"><h3>Twój skład ${stats(st.roster)}</h3>${five(st.roster,st.phase==='pick',slots)}<h3 style="margin-top:12px">Ławka <span>FGA ${fga(st.roster).toFixed(0)}/${CAP}${creatorsOf(st.roster)>=2?' · ⚠ 2 kreatorów':''}</span></h3><div class="five">${st.bench.map((p,i)=>`<div ${st.phase==='pick'?`onclick="swap(${i+5})"`:''}>${card(p,st.phase==='pick'&&st.sel!==null?'pick':'')}${st.phase==='pick'?preview(i+5):''}</div>`).join('')}</div></div>`;
+  if(st.phase==='pre'){
+    a.innerHTML=`${top}<div class="vs"><span class="score">VS</span><span class="big">${b.name}${st.round===4?' ★':''}</span><span class="mut">runda ${st.round+1}/5</span></div>${st.event?`<div class="panel">${st.event}</div>`:''}
+    <div class="panel"><h3>${b.name.replace(/^\d+ /,'')} ${stats(b.five)}</h3>${five(b.five)}</div>${mine}
+    <button class="cta" onclick="play()">▶ Rozpocznij serię</button><div class="bar" style="justify-content:center">Laury ${meta.laurels}${st.olymp?' · TRYB OLIMP':''}</div>`;return}
+  // pick
+  a.innerHTML=`${top}<h2>${st.starPick?'Wybierz gwiazdę na start':'Wybierz 1 z '+st.offer.length}${st.sel!==null?' — kliknij, kogo wymieniasz':''}</h2>
+  <div class="offer">${st.offer.map((p,i)=>p.card?`<div class="ccard" onclick="takeCard(${i})">⚱ ${p.card.n}<div class="ts" style="color:var(--out)">${p.card.d}</div></div>`:`<div onclick="choose(${i})">${card(p,'pick'+(st.sel===i?' sel':''))}</div>`).join('')}</div>
+  ${mine}<button class="cta sec" onclick="go('pre')">Pomiń ▸</button>`;
 }
 function endRun(){const lau=(st.won_series||0)*(st.olymp?2:1);meta.laurels+=lau;meta.runs++;if(st.won)meta.wins++;meta.best=Math.max(meta.best,st.won_series||0);saveMeta(meta);st.lau=lau}
 function choose(i){st.sel=i;render()}
-function takeCard(i){const c=st.offer[i].card;st.cards.push(c.k);if(c.k in st.mods)st.mods[c.k]=1;st.offer=[];st.sel=null;play()}
-function swap(j){if(st.sel===null)return;const c=st.offer[st.sel];const before=teamV(st.roster,st.bench,true);if(j>=5){st.bench[j-5]=c}else{const nf=[...st.roster];nf[j]=c;if(fga(nf)>CAP||assign(nf).fit<0)return;st.roster=nf}st.offer=[];st.sel=null;play()}
+function takeCard(i){const c=st.offer[i].card;st.cards.push(c.k);if(c.k in st.mods)st.mods[c.k]=1;st.offer=[];st.sel=null;st.phase='pre';render()}
+function swap(j){if(st.sel===null)return;const c=st.offer[st.sel];const before=teamV(st.roster,st.bench,true);if(j>=5){st.bench[j-5]=c}else{const nf=[...st.roster];nf[j]=c;if(fga(nf)>CAP||assign(nf).fit<0)return;st.roster=nf}st.offer=[];st.sel=null;st.phase='pre';render()}
 function play(){
   const me=teamV(st.roster,st.bench,true),them=rate(st.ladder[st.round].five).v+0.2*st.round+(st.olymp?2:0);const p=1/(1+Math.exp(-(me-them)/(st.mods.vet?1.8:2.5)));
   let w=0,l=0,games=[];while(w<4&&l<4){const win=Math.random()<p;const m=Math.max(1,Math.round(Math.abs((me-them)*0.8+(Math.random()-0.5)*20)));const line=moment(win?st.roster:st.ladder[st.round].five,win,m,w+l+1,w,l);win?w++:l++;games.push(`<div class="game" style="animation-delay:${(w+l)*0.35}s"><span class="${win?'w':'l'}">Mecz ${w+l}: ${win?'W':'P'} ${win?'+':'−'}${m}</span> <span class="mut">${win?'':'Rywale: '}${line}</span></div>`)}
-  st.log=[`<h2>Seria z ${st.ladder[st.round].name}</h2><div class="score ${w===4?'w':'l'}">${w}–${l}</div><div class="mut">Szansa na wygranie meczu: ${(p*100).toFixed(0)}%</div><div class="g" style="font-size:15px">${games.join('')}</div>`];st.won_series=(st.won_series||0)+(w===4?1:0);
+  st.ser={name:st.ladder[st.round].name,w,l,p,games};st.phase='sim';st.log=[`<h2>Seria z ${st.ladder[st.round].name}</h2><div class="score ${w===4?'w':'l'}">${w}–${l}</div><div class="mut">Szansa na wygranie meczu: ${(p*100).toFixed(0)}%</div><div class="g" style="font-size:15px">${games.join('')}</div>`];st.won_series=(st.won_series||0)+(w===4?1:0);
   st.hurt=null;st.event='';st.mods.feud=0;
   if(l===4){st.over=true;st.won=false;endRun()}else if(st.round===4){st.over=true;st.won=true;endRun()}else{st.round++;newOffer();
     const r=Math.random();
     if(r<0.15){st.hurt=Math.floor(Math.random()*5);st.event=`⚠ Kontuzja: ${st.roster[st.hurt].n} gra osłabiony w następnej serii (−12).`}
     else if(r<0.27){const rk=rnd(P.filter(p=>p.t>=68&&p.t<=74));const j=st.bench[0].t<st.bench[1].t?0:1;st.event=`✦ Rookie: ${rk.n} dołącza na ławkę za ${st.bench[j].n}.`;st.bench[j]=rk}
     else if(r<0.42&&creatorsOf(st.roster)>=2){st.event='⚠ Konflikt w szatni: dwóch kreatorów kłóci się o piłkę (w tej serii −1.5).';st.mods.feud=1}}
-  render();
+  if(!st.over)st.event=st.event;render();
 }
 start();
 </script></body></html>
