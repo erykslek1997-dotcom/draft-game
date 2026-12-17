@@ -9,6 +9,7 @@
 //   defense     the best defender anchors, the other four average; the weakest perimeter defender counts half (he is hidden)
 //
 // O-TAL and D-TAL are the engine's own (before any named lift of the card), O past 100 at half.
+import { envVar } from './env';
 import type { PlayerSpan } from '../data/schema';
 import type { Team } from './types';
 import { effectiveTalent } from './grades';
@@ -18,24 +19,24 @@ import { computeSpacing } from './spacing';
 import { allAssignments, primaryStarters } from './rotation';
 import { namedShiftFor } from './namedShift';
 
-const ev = (k: string, d: number) => Number(process.env[k] ?? d);
+const ev = (k: string, d: number) => Number(envVar(k) ?? d);
 export const V2_WEIGHTS = { star: ev('V2_W_STAR', 0.3), bench: ev('V2_W_BENCH', 0.15), offense: ev('V2_W_OFF', 0.3), defense: ev('V2_W_DEF', 0.25) };
 const STAR_W = [0.3, 0.25, 0.2, 0.15, 0.1];
 const O_W = [0.35, 0.25, 0.2, 0.12, 0.08];
 const SHOOT_BAR = 45; // spacing under this is a non-shooter
 const SHOOT_COST = 0.25; // offense points per spacing point short (perimeter)
 const BIG_SHOOT_COST = 0.1; // the second non-shooting big crowds the paint less than a non-shooting wing
-const ANCHOR_W = Number(process.env.V2_ANCHOR ?? '0.15');
+const ANCHOR_W = Number(envVar('V2_ANCHOR') ?? '0.15');
 // The five's shooting past an average five lifts the offense too (Curry's gravity on the four others), per spacing point.
-const SPACE_GAIN = Number(process.env.V2_SPACE_GAIN ?? '0.15');
+const SPACE_GAIN = Number(envVar('V2_SPACE_GAIN') ?? '0.15');
 const SPACE_MID = 55;
 
 const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
 // The card's named lift (the user's table over the engine's number) goes to the side that earned it, by each side's margin
 // over an average 50, keeping the 60 / 40 blend's total (the old split moved O and D by the same points, so Duncan's lift
 // landed on his offense: O 88 -> 103).
-const V2_CARD = (process.env.V2_CARD ?? '1') === '1';
-const V2_LIFT_SIDE = (process.env.V2_LIFT_SIDE ?? '1') === '1';
+const V2_CARD = (envVar('V2_CARD') ?? '1') === '1';
+const V2_LIFT_SIDE = (envVar('V2_LIFT_SIDE') ?? '1') === '1';
 function sides(p: PlayerSpan): { o: number; d: number } {
   const o0 = computeUncappedOffensiveTalentBase(p), d0 = computeDefensiveTalentBase(p);
   // 2026-12-17 (`V2_CARD`, the user approved "D"): the level is the card's TAL (the user's table), the engine gives only the

@@ -2,6 +2,7 @@
 // candidate is valued by the team score of a FULL nine — the roster, the candidate, and neutral role players filling the
 // open spots by position — so a pair is never judged by a half-empty roster. The best value is the pick. No plans, no
 // overrides after the fact: when a pick is wrong, the valuation is what gets fixed.
+import { envVar } from './env';
 import type { PlayerSpan, Position } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import { normalizePlayerName } from '../data/schema';
@@ -47,6 +48,6 @@ export function pickV2(
     .slice(0, AI_V2_POOL);
   let top: PlayerSpan | null = null, topV = -Infinity;
   for (const p of cands) { const v = scorer(fillToNine([...roster, p])); if (v > topV) { topV = v; top = p; } }
-  if (process.env.AI_V2_DBG) console.log(`[v2] ${roster.map((p) => p.playerName).join(', ')} -> ${top?.playerName} ${topV.toFixed(2)}`);
+  if (envVar('AI_V2_DBG')) console.log(`[v2] ${roster.map((p) => p.playerName).join(', ')} -> ${top?.playerName} ${topV.toFixed(2)}`);
   return top;
 }
