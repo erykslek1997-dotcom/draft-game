@@ -15,6 +15,14 @@ Zasada: człowiek wybiera, silnik tylko ocenia i pokazuje konsekwencje. Każdy k
    na 1 serię).
 5. **Wydarzenia losowe** między rundami (kontuzja, trade request, rookie z potencjałem).
 
+## Etap 2.5 — pojedyncze sezony (przed pulą mistrzów)
+- Od razu: mistrzowie i oferty z okna, którego środkiem jest dany sezon (np. Bulls 1996 → okno 1995-97).
+- Uproszczony silnik 1-sezonowy z `src/data/raw/playerSeasonStats.csv`: atak, obrona, rzut, usage, asysty i FGA z danego
+  sezonu, bez pełnej kalibracji kart (dla roguelike wystarczą wiarygodne liczby, nie idealna karta). Mistrzowie grają
+  sezonem tytułu; oferty mogą być sezonami (np. „Jordan 1990-91”).
+- Pozycje: naturalne pozycje gracza (cała lista, nie tylko pierwsza) zawsze 1.0, a wpis okna może pozycje tylko dodawać
+  (Harper PG, Barnes SF; ~30% okien gubi dziś jakąś pozycję gracza).
+
 ## Etap 3 — rywale i odmienność runów
 6. Pula ~20 prawdziwych mistrzów (różne ery), losowa drabinka 5 rywali rosnąca siłą; boss z puli legend
    (96 Bulls, 2016/2017 Warriors, 86 Celtics, 87 Lakers, 2001 Lakers).
@@ -28,5 +36,5 @@ Zasada: człowiek wybiera, silnik tylko ocenia i pokazuje konsekwencje. Każdy k
 10. Odblokowania między runami (ery, legendy w puli, trudniejsze drabinki), zapis w localStorage.
 
 ## Kolejność pracy dziś (od 17:30)
-Etap 1 (1–3) → bot balansujący → Etap 2 (4) → jeśli zostanie czas: Etap 3 (6–7).
+Etap 1 (1–3, zrobione + pozycje) → Etap 2 (4) → Etap 2.5 (pojedyncze sezony) → Etap 3 (6–7).
 Po każdym etapie commit + krótki raport z balansu.
