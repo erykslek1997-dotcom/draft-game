@@ -2064,6 +2064,10 @@ const AI_DOM_GUARD = (envVar('AI_DOM_GUARD') ?? '0') === '1';
 const AI_CORE_BAL = Number(envVar('AI_CORE_BAL') ?? '0');
 const AI_CORE_D = Number(envVar('AI_CORE_D') ?? '66');
 const AI_CORE_SPC = Number(envVar('AI_CORE_SPC') ?? '50');
+const AI_CORE_POS = Number(envVar('AI_CORE_POS') ?? '0');
+const AI_CORE_POS_D = Number(envVar('AI_CORE_POS_D') ?? '45');
+const AI_CORE_POS_SPC = Number(envVar('AI_CORE_POS_SPC') ?? '40');
+const AI_CORE_POS_RIM = Number(envVar('AI_CORE_POS_RIM') ?? '80');
 const AI_DOM_GUARD2 = (envVar('AI_DOM_GUARD2') ?? '0') === '1';
 const AI_DOM_TAL = Number(envVar('AI_DOM_TAL') ?? '4');
 const AI_DOM_FGA = Number(envVar('AI_DOM_FGA') ?? '1.5');
@@ -2179,13 +2183,25 @@ function planPick(
     // 2026-12-16 (`AI_CORE_BAL`, the user's review of the reference draft: Long Beach all offense, Chicago and Tampa with no
     // shooting, "obrona się spina?"): the four best averaging under `AI_CORE_D` D-TAL or `AI_CORE_SPC` spacing cost
     // `AI_CORE_BAL` per 5 points short.
-    let core = 0;
+    let core = 0, corePos = 0;
     if (AI_CORE_BAL > 0 && team.length >= 4) {
       const four = [...team].sort((x, y) => effectiveTalent(y) - effectiveTalent(x)).slice(0, 4);
       const d = four.reduce((sum, p) => sum + computeDefensiveTalent(p), 0) / 4, sp = four.reduce((sum, p) => sum + computeSpacing(p), 0) / 4;
       core = (Math.max(0, AI_CORE_D - d) + Math.max(0, AI_CORE_SPC - sp)) / 5;
     }
-    return teamScorer!(team) - AI_CORE_BAL * core - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost - AI_DUO_SPC * duo;
+    // 2026-12-17 (`AI_CORE_POS`, the user: judge defense and shooting by position, not one average — Nash fell 22 picks under
+    // AI_CORE_BAL): in the best five, one weak perimeter defender and one perimeter non-shooter are free (hidden), each
+    // further one costs by how far short it is; bigs never need to shoot, but the five needs a rim anchor.
+    if (AI_CORE_POS > 0 && team.length >= 4) {
+      const five = [...team].sort((x, y) => effectiveTalent(y) - effectiveTalent(x)).slice(0, 5);
+      const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
+      const perim = five.filter((p) => !isBig(p));
+      const dShort = perim.map((p) => Math.max(0, AI_CORE_POS_D - computeDefensiveTalent(p))).sort((a, b) => b - a).slice(1);
+      const sShort = perim.map((p) => Math.max(0, AI_CORE_POS_SPC - computeSpacing(p))).sort((a, b) => b - a).slice(1);
+      const rim = Math.max(0, ...five.filter(isBig).map((p) => computeDefensiveTalent(p)));
+      corePos = (dShort.reduce((a, b) => a + b, 0) + sShort.reduce((a, b) => a + b, 0) + Math.max(0, AI_CORE_POS_RIM - rim)) / 10;
+    }
+    return teamScorer!(team) - AI_CORE_POS * corePos - AI_CORE_BAL * core - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost - AI_DUO_SPC * duo;
   };
   // 2026-12-16 (`AI_PLAN_FIT`, measurement; the user's ideal draft, Kidd untried for 40 picks): of the board's best `AI_PLAN_FIT_OF`
   // by talent, the `AI_PLAN_FIT` that lift the current roster most (each added alone) join every swap pool.
