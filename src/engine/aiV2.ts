@@ -10,6 +10,9 @@ import { effectiveTalent } from './grades';
 import { spanEndYears } from './era';
 import { scoreV2Ai } from './scoringV2';
 import { positionCompetenceScore } from './positionCompetence';
+import { computeSpacing } from './spacing';
+import { computeDefensiveTalent } from './defensiveTalent';
+import { usageForSpan } from './usageLookup';
 import { structuredRotation } from './structuredRoster';
 
 // Role players at ~75 TAL at every position (the first fillers were 83-85 at PG but 65-66 at PF and C, so a big looked
@@ -54,6 +57,26 @@ export function coveredSlots(players: PlayerSpan[]): number {
   return best;
 }
 const AI_V2_FIVE = (envVar('AI_V2_FIVE') ?? '1') === '1';
+/**
+ * 2026-12-17 (`AI_V2_ROLES`, the user's 16 ideal fives as the rule book — not a template, only the combinations none of them
+ * has): the starters (the first five picks) may not hold two perimeter creators (PG/SG at 0.28+ usage), a third player at
+ * 0.29+, three non-shooters (spacing under 40), two perimeter non-shooters, a non-shooting big beside a perimeter non-shooter
+ * and no shooter to spare, or two perimeter defenders under 40; the fifth must leave the five an anchor (a big at D 70+).
+ */
+const AI_V2_ROLES = (envVar('AI_V2_ROLES') ?? '1') === '1';
+const usgOf = (p: PlayerSpan) => usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga;
+const isBigP = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
+const isGuard = (p: PlayerSpan) => p.primaryPosition === 'PG' || p.primaryPosition === 'SG';
+export function startersBroken(five: PlayerSpan[]): boolean {
+  if (five.filter((p) => isGuard(p) && usgOf(p) >= 0.28).length >= 2) return true;
+  if ([...five].map(usgOf).sort((a, b) => b - a)[2] >= 0.29) return true;
+  const ns = five.filter((p) => computeSpacing(p) < 40);
+  if (ns.length >= 3) return true;
+  if (ns.filter((p) => !isBigP(p)).length >= 2) return true;
+  if (five.filter((p) => !isBigP(p) && computeDefensiveTalent(p) < 40).length >= 2) return true;
+  if (five.length === 5 && Math.max(0, ...five.filter(isBigP).map(computeDefensiveTalent)) < 70) return true;
+  return false;
+}
 const AI_V2_POOL = Number(envVar('AI_V2_POOL') ?? '40');
 const AI_V2_PLAN = (envVar('AI_V2_PLAN') ?? '1') === '1';
 const PLAN_TOP = 6, OTHERS_POOL = 25;
@@ -87,7 +110,9 @@ export function pickV2(
   // The first five picks must still be able to make a five: after this pick, the open starting spots fit in the picks left.
   const fiveOk = (p: PlayerSpan) => !AI_V2_FIVE || roster.length >= 5 || 5 - coveredSlots([...roster, p]) <= 5 - (roster.length + 1);
   const cands0 = byTal.filter((p) => nameSet.has(key(p)) && legal(p) && mine(p));
-  const cands = cands0.some(fiveOk) ? cands0.filter(fiveOk) : cands0;
+  const cands1 = cands0.some(fiveOk) ? cands0.filter(fiveOk) : cands0;
+  const rolesOk = (p: PlayerSpan) => !AI_V2_ROLES || roster.length >= 5 || !startersBroken([...roster, p]);
+  const cands = cands1.some(rolesOk) ? cands1.filter(rolesOk) : cands1;
   const scored = cands.map((p) => ({ p, v: value(fillToNine([...roster, p])) })).sort((a, b) => b.v - a.v);
   if (!scored.length) return null;
   let top = scored[0].p, topV = scored[0].v;
