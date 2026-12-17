@@ -34,9 +34,13 @@ const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition
 // The card's named lift (the user's table over the engine's number) goes to the side that earned it, by each side's margin
 // over an average 50, keeping the 60 / 40 blend's total (the old split moved O and D by the same points, so Duncan's lift
 // landed on his offense: O 88 -> 103).
+const V2_CARD = (process.env.V2_CARD ?? '1') === '1';
 const V2_LIFT_SIDE = (process.env.V2_LIFT_SIDE ?? '1') === '1';
 function sides(p: PlayerSpan): { o: number; d: number } {
   const o0 = computeUncappedOffensiveTalentBase(p), d0 = computeDefensiveTalentBase(p);
+  // 2026-12-17 (`V2_CARD`, the user approved "D"): the level is the card's TAL (the user's table), the engine gives only the
+  // profile — both sides move by the same points until 0.6 O + 0.4 D reads the card's TAL.
+  if (V2_CARD) { const gap = effectiveTalent(p) - (0.6 * o0 + 0.4 * d0); return { o: o0 + gap, d: d0 + gap }; }
   const move = namedShiftFor(p).offense;
   if (!V2_LIFT_SIDE || move <= 0) return { o: o0, d: d0 };
   const mo = Math.max(1, o0 - 50), md = Math.max(1, d0 - 50), wo = mo / (mo + md);
