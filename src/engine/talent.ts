@@ -966,6 +966,7 @@ function offenseAnchor(span: PlayerSpan, boxOffense: number): number {
   return OFFENSE_ANCHOR.share * Math.min(1, real.minutes / OFFENSE_ANCHOR.fullMinutes) * (implied - boxOffense);
 }
 
+const OTAL_DUMP = process.env.OTAL_DUMP === '1'; // diagnosis only
 function rawComponents(
   span: PlayerSpan,
   applyCurryException: boolean,
@@ -1033,6 +1034,7 @@ function rawComponents(
     (scoringRate + efficiency + playmaking + centerPlaymaking + gravity + playmakingThreeLevel + rimPressureOffense) *
     usageScale;
   const offense = boxOffense + offenseAnchor(span, boxOffense);
+  if (OTAL_DUMP && !applyCurryException) (globalThis as any).__otal = { scoringRate, efficiency, playmaking, centerPlaymaking, gravity, playmakingThreeLevel, rimPressureOffense, anchor: offense - boxOffense };
 
   // Real DARKO plus-minus data (where it exists, 1997-98+) can reveal defensive value the
   // box score alone can't see (see darkoCorrection.ts) — Garnett and Duncan are the clearest
@@ -2472,6 +2474,7 @@ export function computeUncappedOffensiveTalentBase(rawSpan: PlayerSpan): number 
   // Plus the offensive half of the playoff impact (`playoffImpact.ts`), in TAL points — O-TAL's
   // per-position scales (1.16-1.45 per raw offense point) sit close to TAL's own 0.6 x 2.15.
   const scaled = onPositionNeutralOffense(span.primaryPosition, offense * scale + intercept + playoffImpactForSpan(span).offense) + OTAL_SELF_CREATION * selfCreationTalentBonus(span);
+  if (OTAL_DUMP) (globalThis as any).__otal2 = { offense, scaledLinear: offense * scale + intercept, playoff: playoffImpactForSpan(span).offense, neutral: onPositionNeutralOffense(span.primaryPosition, offense * scale + intercept + playoffImpactForSpan(span).offense) - (offense * scale + intercept + playoffImpactForSpan(span).offense), selfCreation: OTAL_SELF_CREATION * selfCreationTalentBonus(span), scaled, lifted: liftForReducedRole(span, scaled, computeUncappedOffensiveTalentBase) };
   const result = Math.max(0, Math.round(liftForReducedRole(span, scaled, computeUncappedOffensiveTalentBase)));
   uncappedOffensiveTalentCache.set(span.id, result);
   return result;

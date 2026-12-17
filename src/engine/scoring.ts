@@ -6,7 +6,7 @@ import { astPctForSpan, ballHandlerCost, ballShare } from './ballHandling';
 import type { Position, PlayerSpan, OffensiveArchetype } from '../data/schema';
 import type { Team } from './types';
 import { positionFitMultiplier, STARTER_SLOTS, isUpwardSlide } from './positions';
-import { computeOffensiveTalent, computeUncappedOffensiveTalent, computeDefensiveTalent, computeDefensiveImpact, computeTalent } from './talent';
+import { computeOffensiveTalent, computeUncappedOffensiveTalent, computeUncappedOffensiveTalentBase, computeDefensiveTalent, computeDefensiveImpact, computeTalent } from './talent';
 import { isPlusShooter } from './shooting';
 import {
   spacingBreakdown,
@@ -1355,7 +1355,12 @@ export function isoOffense(five: PlayerSpan[]): { points: number; met: number } 
 // counts at `OFF_SOFTCAP` per point (Curry 112 -> 105 at 0.5; Stockton 95 unchanged). 0 = off.
 const OFF_SOFTCAP = Number(envVar('OFF_SOFTCAP') ?? '0.5');
 const OFF_SOFTCAP_AT = Number(envVar('OFF_SOFTCAP_AT') ?? '95');
+// 2026-12-17 (`OTAL_TEAM_BASE`, the user: the bigs are overvalued — Duncan's O read 103, over Curry and Kobe): a named lift of
+// the card's TAL moves O-TAL and D-TAL by the same points, so a defender's lift (Duncan +15) lands on his offense too. The team
+// offense reads the engine's own O-TAL (before the lift, uncapped) instead. 0 = off.
+const OTAL_TEAM_BASE = envVar('OTAL_TEAM_BASE') === '1';
 export function teamOffensiveTalent(p: PlayerSpan): number {
+  if (OTAL_TEAM_BASE) { const u = computeUncappedOffensiveTalentBase(p); return OFF_SOFTCAP <= 0 || u < OFF_SOFTCAP_AT ? Math.min(100, u) : OFF_SOFTCAP_AT + (u - OFF_SOFTCAP_AT) * OFF_SOFTCAP; }
   const c = computeOffensiveTalent(p);
   if (OFF_SOFTCAP <= 0 || c < OFF_SOFTCAP_AT) return c;
   return OFF_SOFTCAP_AT + (computeUncappedOffensiveTalent(p) - OFF_SOFTCAP_AT) * OFF_SOFTCAP;
