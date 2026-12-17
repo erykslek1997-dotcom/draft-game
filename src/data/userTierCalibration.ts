@@ -85,7 +85,7 @@ export const USER_TIER_CALIBRATION: ReadonlyArray<readonly [name: string, spanLa
   ['Bernard King', '1983-85', 95, 'All-NBA'],
   ['Donovan Mitchell', '2022-24', 95, 'All-NBA'],
   ['Devin Booker', '2022-24', 94, 'All-NBA'],
-  ['Paul George', '2015-17', 94, 'All-NBA'],
+  ['Paul George', '2018-20', 94, 'All-NBA'],
   ['Walt Frazier', '1970-72', 93, 'All-NBA'],
   ['Klay Thompson', '2014-16', 92, 'All-NBA'],
   ['Reggie Miller', '1993-95', 91, 'All-NBA'],
@@ -286,6 +286,10 @@ export const USER_TAL_TARGET: Readonly<Record<string, number>> = {
   // not above Moses; Mutombo a point under Gobert's 84.
   'Kevin McHale': 85,
   'Dikembe Mutombo': 83,
+  // 2026-12-17, the user: "Pippen i George oboje powinni mieć około 90" (Pippen read 95, George's 2018-20 84 under an
+  // engine 96 — his reviewed window moves to 2018-20).
+  'Scottie Pippen': 90,
+  'Paul George': 90,
 };
 
 /**
