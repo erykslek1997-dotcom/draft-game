@@ -2053,6 +2053,7 @@ const AI_PLAN_DEF = Number(envVar('AI_PLAN_DEF') ?? '0');
 const AI_PICK_LOSS = (envVar('AI_PICK_LOSS') ?? '0') === '1';
 const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
 const AI_REAL = Number(envVar('AI_REAL') ?? '0'); // team points per planned player the league will have taken by his turn (0 = off)
+const REAL2_FREE = new Set((envVar('AI_REAL2_FREE') ?? '').split(',').filter(Boolean).map((n) => normalizePlayerName(n)));
 const AI_REAL_GONE = Number(envVar('AI_REAL_GONE') ?? '16'); // board players gone per turn
 const AI_DUO_SPC = Number(envVar('AI_DUO_SPC') ?? '0');
 const AI_DUO_SPC_FLOOR = Number(envVar('AI_DUO_SPC_FLOOR') ?? '50');
@@ -2227,7 +2228,8 @@ function planPick(
   // takes first. The plan is filled turn by turn, then the usual swap passes work within the same limit; the pick is turn 0.
   const nameRank = new Map<string, number>();
   if (real2) for (const p of [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) if (!nameRank.has(key(p))) nameRank.set(key(p), nameRank.size);
-  const slotOk = (p: PlayerSpan, i: number) => !real2 || (forecast ? i === 0 || !(forecast[Math.min(i, forecast.length - 1)]?.has(key(p)) ?? false) : (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i);
+  // `AI_REAL2_FREE=<names,...>` (diagnosis only): these never count as gone.
+  const slotOk = (p: PlayerSpan, i: number) => !real2 || REAL2_FREE.has(key(p)) || (forecast ? i === 0 || !(forecast[Math.min(i, forecast.length - 1)]?.has(key(p)) ?? false) : (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i);
   const realFill = (first?: PlayerSpan): PlayerSpan[] => {
     const out: PlayerSpan[] = first ? [first] : [];
     let room = capLeft - (first?.fga ?? 0);
