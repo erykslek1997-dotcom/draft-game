@@ -68,10 +68,15 @@ const PLAN_TOP = 6, OTHERS_POOL = 25;
 export function pickV2(
   roster: PlayerSpan[], available: PlayerSpan[], legal: (p: PlayerSpan) => boolean, scorer: (r: PlayerSpan[]) => number,
   between?: PlayerSpan[][],
+  seed = 0,
 ): PlayerSpan | null {
   const old = (p: PlayerSpan) => Math.max(...spanEndYears(p.spanLabel)) < 1976;
   const key = (p: PlayerSpan) => normalizePlayerName(p.playerName);
-  const value = envVar('SCORE_V2') === '1' ? (r: PlayerSpan[]) => scoreV2Ai({ id: 'ai-v2', name: '', draftSlot: 0, isHuman: false, roster: r, rotation: structuredRotation(r) } as never) : scorer;
+  // `AI_V2_JITTER` (measurement only): a fixed per-seed, per-player nudge so different seeds give different drafts.
+  const J = Number(envVar('AI_V2_JITTER') ?? '0');
+  const jit = (p: PlayerSpan) => { if (!J) return 0; let h = seed >>> 0; for (const c of p.id) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0; return ((h % 1000) / 1000 - 0.5) * J; };
+  const value0 = envVar('SCORE_V2') === '1' ? (r: PlayerSpan[]) => scoreV2Ai({ id: 'ai-v2', name: '', draftSlot: 0, isHuman: false, roster: r, rotation: structuredRotation(r) } as never) : scorer;
+  const value = (r: PlayerSpan[]) => value0(r) + (J ? r.reduce((a, p) => a + jit(p), 0) : 0);
   const byTal = [...available].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
   const okFor = (r: PlayerSpan[]) => { const hasOld = r.some(old); return (p: PlayerSpan) => !(old(p) && hasOld); };
   // The pool's names: the best `AI_V2_POOL` legal names by their best window; every legal window of each.

@@ -2633,7 +2633,7 @@ function pickForAiSized(
   if (AI_V2 && teamScorer) {
     const spent0 = currentFgas.reduce((a, b) => a + b, 0);
     const legal = (p: PlayerSpan) => isCapLegal(p.fga) && (!structureHoles || canStillComplete([...roster, p], rosterSize, capLimit - spent0 - p.fga));
-    const v2 = pickV2(roster, available, legal, teamScorer, ruleset?.between);
+    const v2 = pickV2(roster, available, legal, teamScorer, ruleset?.between, ruleset?.boardSeed ?? 0);
     if (v2) return v2;
   }
   const slotsLeft = rosterSize - roster.length;

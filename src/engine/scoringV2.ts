@@ -41,6 +41,7 @@ const NS_STAR_K = Number(envVar('V2_NS_STAR') ?? '1');
 // what one ball holds — the second-highest over 0.27, the third over 0.24, the fourth over 0.22 — costs `V2_USG` offense points per
 // usage point. A window without usage data reads 0.10 + 0.010 x FGA.
 const USG_K = Number(envVar('V2_USG') ?? '1');
+const GUARD_USG_K = Number(envVar('V2_GUARD_USG') ?? '3');
 const usg = (p: PlayerSpan) => usageForSpan(p)?.usgPct ?? 0.1 + 0.01 * p.fga;
 
 const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
@@ -108,7 +109,11 @@ export function scoreV2Breakdown(team: Team, W: typeof V2_WEIGHTS = V2_WEIGHTS, 
   const nsBonus = NS_STAR_K * nsStars.length * shooters.reduce((x, y) => x + y, 0) / 10;
   const gain = SPACE_GAIN;
   const us = five.map(usg).sort((a, b) => b - a);
-  const usgCost = USG_K * 100 * (Math.max(0, (us[1] ?? 0) - 0.27) + Math.max(0, (us[2] ?? 0) - 0.24) + Math.max(0, (us[3] ?? 0) - 0.22));
+  // 2026-12-17 (the fit check on the user's 16 fives: none has two perimeter creators; the AI's had four): the second-busiest
+  // guard (PG/SG) over 0.25 usage costs `V2_GUARD_USG` offense points per usage point on top.
+  const gU = five.filter((p) => p.primaryPosition === 'PG' || p.primaryPosition === 'SG').map(usg).sort((a, b) => b - a);
+  const guardCost = GUARD_USG_K * 100 * Math.max(0, (gU[1] ?? 0) - 0.25);
+  const usgCost = guardCost + USG_K * 100 * (Math.max(0, (us[1] ?? 0) - 0.27) + Math.max(0, (us[2] ?? 0) - 0.24) + Math.max(0, (us[3] ?? 0) - 0.22));
   const offense = -usgCost + weighted(five.map(oOf), O_W) - SHOOT_COST * (shootShort - bigCrowd) - BIG_SHOOT_COST * bigCrowd + gain * Math.max(0, spaceAvg - SPACE_MID) + nsBonus;
   // Defense: the anchor, then the rest with the weakest perimeter defender at half weight.
   const ds = five.map((p) => ({ d: dOf(p), big: isBig(p) })).sort((a, b) => b.d - a.d);
