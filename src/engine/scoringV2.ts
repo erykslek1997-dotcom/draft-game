@@ -16,6 +16,7 @@ import { computeUncappedOffensiveTalentBase } from './talent';
 import { computeDefensiveTalentBase } from './defensiveTalent';
 import { computeSpacing } from './spacing';
 import { allAssignments, primaryStarters } from './rotation';
+import { namedShiftFor } from './namedShift';
 
 const ev = (k: string, d: number) => Number(process.env[k] ?? d);
 export const V2_WEIGHTS = { star: ev('V2_W_STAR', 0.3), bench: ev('V2_W_BENCH', 0.15), offense: ev('V2_W_OFF', 0.3), defense: ev('V2_W_DEF', 0.25) };
@@ -30,8 +31,19 @@ const SPACE_GAIN = Number(process.env.V2_SPACE_GAIN ?? '0.15');
 const SPACE_MID = 55;
 
 const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
-const oOf = (p: PlayerSpan) => { const o = computeUncappedOffensiveTalentBase(p); return Math.min(100, o) + 0.5 * Math.max(0, o - 100); };
-const dOf = (p: PlayerSpan) => computeDefensiveTalentBase(p);
+// The card's named lift (the user's table over the engine's number) goes to the side that earned it, by each side's margin
+// over an average 50, keeping the 60 / 40 blend's total (the old split moved O and D by the same points, so Duncan's lift
+// landed on his offense: O 88 -> 103).
+const V2_LIFT_SIDE = (process.env.V2_LIFT_SIDE ?? '1') === '1';
+function sides(p: PlayerSpan): { o: number; d: number } {
+  const o0 = computeUncappedOffensiveTalentBase(p), d0 = computeDefensiveTalentBase(p);
+  const move = namedShiftFor(p).offense;
+  if (!V2_LIFT_SIDE || move <= 0) return { o: o0, d: d0 };
+  const mo = Math.max(1, o0 - 50), md = Math.max(1, d0 - 50), wo = mo / (mo + md);
+  return { o: o0 + (move * wo) / 0.6, d: d0 + (move * (1 - wo)) / 0.4 };
+}
+const oOf = (p: PlayerSpan) => { const o = sides(p).o; return Math.min(100, o) + 0.5 * Math.max(0, o - 100); };
+const dOf = (p: PlayerSpan) => Math.min(100, sides(p).d);
 const weighted = (vals: number[], w: number[]) => { const v = [...vals].sort((a, b) => b - a); const ws = w.slice(0, v.length); return v.reduce((s, x, i) => s + x * ws[i], 0) / ws.reduce((a, b) => a + b, 0); };
 
 export type V2Breakdown = { star: number; bench: number; offense: number; defense: number; shootShort: number; total: number };

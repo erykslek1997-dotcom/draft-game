@@ -823,7 +823,7 @@ const DEFENSE_FLOOR = 20;
  * correction; this is the first case where no general rule fit without either overcorrecting
  * Curry or undercorrecting everyone else). */
 const SHOOTING_GRAVITY_SCALE = 12;
-const MAX_SHOOTING_GRAVITY_BONUS = 5;
+const MAX_SHOOTING_GRAVITY_BONUS = Number(process.env.GRAV_CAP ?? '5'); // `GRAV_CAP`, 2026-12-17 measurement: Curry's raw 11.2 clipped to 5
 
 /**
  * 2026-08-08, user's own direct ask, after a dry-run comparison (same technique as Magic's SF
