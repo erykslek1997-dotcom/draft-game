@@ -14,4 +14,4 @@ Giannis–Luka · KG–Harden · Jokic–Pippen · Hakeem–Oscar Robertson · S
 Jordan–Wilt · LeBron–Dirk
 
 ## Runda 3 (w toku)
-D1 LeBron–Dirk–Klay Thompson · D2 Jordan–Wilt–Chauncey Billups · D3 Curry–Embiid–Draymond Green · D4 Duncan–McGrady–Stockton · D5 Shaq–West–Paul Pierce · D6 Jokic–Pippen–Eddie Jones
+D1 LeBron–Dirk–Klay Thompson · D2 Jordan–Wilt–Chauncey Billups · D3 Curry–Embiid–Draymond Green · D4 Duncan–McGrady–Stockton · D5 Shaq–West–Paul Pierce · D6 Jokic–Pippen–Eddie Jones · D7 KG–Harden–Jalen Williams
