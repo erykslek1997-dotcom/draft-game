@@ -80,6 +80,9 @@ export function startersBroken(five: PlayerSpan[]): boolean {
 const AI_V2_POOL = Number(envVar('AI_V2_POOL') ?? '40');
 const AI_V2_PLAN = (envVar('AI_V2_PLAN') ?? '1') === '1';
 const PLAN_TOP = 6, OTHERS_POOL = 25;
+// 2026-12-17 (seed 55: Jordan at #18, Bird at #29 — every team put the star off for a rarer piece): a pick may be put off for
+// the plan only when the candidate taken instead is within `AI_V2_DEFER` of the best value now.
+const DEFER = Number(envVar('AI_V2_DEFER') ?? '0.4');
 /**
  * 2026-12-17 (the ideal-fives draft with the user): one value — the nine's score — and three habits the user drafted by.
  *  - Every window of a candidate is weighed, not just his highest-TAL one (Jrue 2020-22 over 2017-19, George 2018-20,
@@ -132,7 +135,7 @@ export function pickV2(
       if (best) gone.add(key(best));
     }
     // My best pair: a candidate now and the best survivor next turn.
-    const firsts = scored.filter((x, i, a) => a.findIndex((y) => key(y.p) === key(x.p)) === i).slice(0, PLAN_TOP);
+    const firsts = scored.filter((x, i, a) => a.findIndex((y) => key(y.p) === key(x.p)) === i).filter((x) => x.v >= scored[0].v - DEFER).slice(0, PLAN_TOP);
     let bestPair = -Infinity;
     for (const { p } of firsts) {
       const r1 = [...roster, p];
