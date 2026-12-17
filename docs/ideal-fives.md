@@ -10,5 +10,5 @@ Uwaga użytkownika: TAL Robinsona (92) za niski.
 
 ## Runda 2 (użytkownik)
 Kobe–Chris Paul · Kawhi–Wade · SGA–Anthony Davis · Robinson–Nash · Magic–Wembanyama · Bird–Kareem · Durant–Paul George ·
-Giannis–Ray Allen · KG–Luka · Jokic–Pippen · Hakeem–Oscar Robertson · Shaq–Jerry West · Duncan–McGrady · Curry–Embiid ·
+Giannis–Luka · KG–Harden · Jokic–Pippen · Hakeem–Oscar Robertson · Shaq–Jerry West · Duncan–McGrady · Curry–Embiid ·
 Jordan–Wilt · LeBron–Dirk
