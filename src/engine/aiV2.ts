@@ -54,7 +54,7 @@ export function coveredSlots(players: PlayerSpan[]): number {
   return best;
 }
 const AI_V2_FIVE = (envVar('AI_V2_FIVE') ?? '1') === '1';
-const AI_V2_POOL = 40;
+const AI_V2_POOL = Number(envVar('AI_V2_POOL') ?? '40');
 const AI_V2_PLAN = (envVar('AI_V2_PLAN') ?? '1') === '1';
 const PLAN_TOP = 6, OTHERS_POOL = 25;
 /**
