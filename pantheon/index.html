@@ -88,6 +88,30 @@ main{background:radial-gradient(ellipse 60% 220px at 50% 0,rgba(242,193,78,.08),
 .meter .n{font:30px 'Press Start 2P',monospace;color:var(--gold);min-width:3ch;text-align:center}
 .meter .n.them{color:var(--terra)}.meter .x{font:11px 'Press Start 2P',monospace;color:var(--ink2)}
 .n.bump{animation:hit .3s}
+.sb2{background:#0c0a0e;border:4px solid var(--out);box-shadow:4px 4px 0 var(--wood),inset 0 0 0 2px #3a2b44;padding:12px;margin:12px 0;text-align:center}
+.sb2 .tm{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.sb2 .lbl{font:8px/1.6 'Press Start 2P',monospace;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dig{font:34px 'Press Start 2P',monospace;color:#ffb347;text-shadow:0 0 8px #ff7a1a;background:#1a0f0a;border:2px solid #3a2420;padding:8px 4px;letter-spacing:2px}
+.dig.th{color:#ff5a4a;text-shadow:0 0 8px #ff2a1a}
+.qt{font:10px 'Press Start 2P',monospace;color:var(--olive);margin-top:8px}
+.dots{display:flex;justify-content:center;gap:5px;margin-top:10px}.dots i{width:12px;height:12px;border:2px solid var(--ink2);display:block}.dots i.w{background:var(--olive);border-color:var(--olive)}.dots i.l{background:var(--terra);border-color:var(--terra)}
+.hoop{position:relative;height:70px;margin:6px auto 0;width:90px}
+.hoop .rim{position:absolute;left:20px;top:34px;width:50px;height:6px;background:#E07A2E;border:2px solid var(--out)}
+.hoop .net{position:absolute;left:26px;top:42px;width:38px;height:20px;background:repeating-linear-gradient(90deg,#E8DCC4 0 2px,transparent 2px 7px);clip-path:polygon(0 0,100% 0,80% 100%,20% 100%);opacity:.8}
+.hoop .bd{position:absolute;left:5px;top:0;width:80px;height:36px;border:3px solid #E8DCC4;border-bottom:none;opacity:.4}
+.hoop .bl{position:absolute;left:33px;top:-30px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7a865,#E07A2E 55%,#9c4716);border:2px solid var(--out);opacity:0}
+.hoop.go .bl{animation:swish .8s ease-in forwards}.hoop.miss .bl{animation:miss .8s ease-out forwards}
+@keyframes swish{0%{opacity:1;top:-30px}60%{top:24px}100%{opacity:1;top:58px}}
+@keyframes miss{0%{opacity:1;top:-30px;left:33px}50%{top:22px;left:55px}100%{opacity:0;top:-10px;left:95px}}
+.gl{font:15px 'JetBrains Mono',monospace;min-height:2.6em;margin-top:8px}
+.map{position:relative;height:250px;margin:10px 0;background:linear-gradient(#2a1e33,#1C1420);border:3px solid var(--out);overflow:hidden}
+.map .stp{position:absolute;width:30%;padding:5px 4px;font:8px/1.4 'Press Start 2P',monospace;text-align:center;background:#E8DCC4;color:var(--out);border:3px solid var(--out);box-shadow:3px 3px 0 var(--out)}
+.map .stp small{display:block;font:13px VT323,monospace;line-height:1}
+.map .stp.won{background:var(--gold)}.map .stp.cur{outline:3px solid var(--terra);animation:pulse 1.2s steps(2) infinite}.map .stp.fut{opacity:.55}
+.map .tmp{position:absolute;right:10px;top:6px;text-align:center;font:8px 'Press Start 2P',monospace;color:var(--gold)}
+.map .pawn{position:absolute;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7a865,#E07A2E 55%,#9c4716);border:2px solid var(--out);transition:all .8s cubic-bezier(.3,1.5,.5,1);z-index:2}
+.map svg.path{position:absolute;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
 </style></head><body><main>
 <div class="logo"><svg width="44" height="40" viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F2C14E" d="M5 0h1v1H5zM3 1h5v1H3zM1 2h9v1H1zM1 3h9v1H1zM2 4h1v4H2zM5 4h1v4H5zM8 4h1v4H8zM1 8h9v1H1zM0 9h11v1H0z"/></svg><h1>PANTHEON</h1></div><div class="mut">HARDWOOD · zdobądź miejsce wśród bogów: zbuduj piątkę i pokonaj 5 prawdziwych mistrzów. Jedna przegrana seria kończy wędrówkę.</div><div class="meander"></div><div class="court"></div>
 <div id="app"></div></main>
@@ -191,14 +215,30 @@ function count(){st.phase='count';render();scrollTo(0,0);const P2=parts();const 
   P2.rows.forEach(([k,v])=>step(()=>{tl.insertAdjacentHTML('beforeend',`<div>${k}</div><div class="${v<0?'neg':'up'}">${v>=0?'+':''}${v.toFixed(1)}</div>`);cur+=v;nEl.textContent=cur.toFixed(1);nEl.classList.remove('bump');void nEl.offsetWidth;nEl.classList.add('bump')},450));
   step(()=>{document.getElementById('th').textContent=P2.them.toFixed(1);const p=1/(1+Math.exp(-(P2.me-P2.them)/(st.mods.vet?1.8:2.5)));document.getElementById('pc').textContent=`Szansa na mecz: ${(p*100).toFixed(0)}%`;document.getElementById('gob').hidden=false},600);
 }
+
+const MP=[[4,200],[36,160],[8,115],[40,72],[12,26]]; // left%,top px for steps R1..BOSS
+function map(r,won){const pts=MP.map(([x,y])=>`${x+15},${y+16}`);return `<div class="map"><svg class="path" viewBox="0 0 100 250" preserveAspectRatio="none"><polyline points="${pts.map(p=>p).join(' ')} 85,30" fill="none" stroke="#7A4A2B" stroke-width="1.5" stroke-dasharray="3 2"/></svg>
+  ${st.ladder.map((c,i)=>`<div class="stp ${i<r||(won&&i<=r)?'won':i===r?'cur':'fut'}" style="left:${MP[i][0]}%;top:${MP[i][1]}px">${i===4?'BOSS':'R'+(i+1)}<small>${c.name}</small></div>`).join('')}
+  <div class="tmp"><svg width="66" height="60" viewBox="0 0 11 10" shape-rendering="crispEdges"><path fill="${won&&r===4?'#F2C14E':'#B8A88F'}" d="M5 0h1v1H5zM3 1h5v1H3zM1 2h9v1H1zM1 3h9v1H1zM2 4h1v4H2zM5 4h1v4H5zM8 4h1v4H8zM1 8h9v1H1zM0 9h11v1H0z"/></svg><div>PANTEON</div></div>
+  <div class="pawn" id="pawn" style="left:calc(${MP[Math.min(r,4)][0]+28}% );top:${MP[Math.min(r,4)][1]-8}px"></div></div>`}
+function runBoard(){const S=st.ser;let i=0,w=0,l=0;const el=id=>document.getElementById(id);
+  const next=()=>{if(!el('su'))return;if(i>=S.gd.length){el('gnext').hidden=false;return}const g=S.gd[i];el('gl').textContent='';el('hp').className='hoop';
+    let t=0;const dur=1400;const t0=performance.now();
+    const tick=now=>{if(!el('su'))return;const k=Math.min(1,(now-t0)/dur);const e=k<.8?k/.8*0.9:0.9+(k-.8)/.2*0.1;el('su').textContent=Math.round(g.us*e);el('sth').textContent=Math.round(g.them*e);el('q').textContent=k<1?'Q'+Math.min(4,1+Math.floor(k*4)):'KONIEC';
+      if(k<1)requestAnimationFrame(tick);else{g.win?w++:l++;el('hp').classList.add(g.win?'go':'miss');el('gl').innerHTML=`<span class="${g.win?'w':'l'}">Mecz ${i+1}: ${g.win?'W':'P'}</span> <span class="mut">${g.win?'':'Rywale: '}${g.line}</span>`;
+        el('dots').innerHTML=S.gd.map((x,j)=>`<i class="${j<=i?(x.win?'w':'l'):''}"></i>`).join('');el('ser').textContent=`${w}–${l}`;i++;setTimeout(next,1300)}};
+    requestAnimationFrame(tick)};
+  next()}
 function go(ph){st.phase=ph;render();scrollTo(0,0)}
 function render(){
   const a=document.getElementById('app');const b=st.ladder[st.round];
   const lad=`<div class="ladder">${st.ladder.map((c,i)=>`<div class="${i<st.round||(st.over&&st.won)?'won':i===st.round?'cur':''}${i===4?' boss':''}" title="${c.name}"><span class="col"></span>${i===4?'BOSS':'R'+(i+1)}</div>`).join('')}</div>`;
   if(st.phase==='sim'){const s2=st.ser;
-    a.innerHTML=`${lad}<div class="vs"><span class="score">VS</span><span class="big">${s2.name}</span></div><div class="g" style="font-size:15px">${s2.games.join('')}</div><button class="cta" style="margin-top:16px;opacity:0;animation:in .3s ${s2.games.length*0.35+0.2}s forwards" onclick="go('result')">Wynik serii ▸</button>`;return}
+    a.innerHTML=`${lad}<div class="sb2"><div class="tm"><div class="lbl">TY</div><div class="lbl">SERIA <span id="ser" style="color:var(--gold)">0–0</span></div><div class="lbl">${s2.name}</div>
+    <div class="dig" id="su">0</div><div class="qt" id="q">Q1</div><div class="dig th" id="sth">0</div></div><div class="dots" id="dots"></div><div class="hoop" id="hp"><div class="bd"></div><div class="rim"></div><div class="net"></div><div class="bl"></div></div><div class="gl" id="gl"></div></div>
+    <button class="cta" id="gnext" hidden onclick="go('result')">Wynik serii ▸</button> <button class="cta sec" onclick="go('result')">Pomiń animację</button>`;setTimeout(runBoard,50);return}
   if(st.phase==='result'&&!st.over){const s2=st.ser;
-    a.innerHTML=`${lad}<div class="big2 ${s2.w===4?'w':'l'}">${s2.w}–${s2.l}</div><div style="text-align:center" class="mut">${s2.w===4?'Pokonałeś':'Przegrałeś z'} ${s2.name}</div>${st.event?`<div class="panel">${st.event}</div>`:''}<button class="cta" onclick="go('pick')">Wybór zawodnika ▸</button>`;return}
+    a.innerHTML=`<div class="big2 ${s2.w===4?'w':'l'}">${s2.w}–${s2.l}</div>${map(s2.round,s2.w===4)}<div style="text-align:center" class="mut">${s2.w===4?'Pokonałeś':'Przegrałeś z'} ${s2.name}</div>${st.event?`<div class="panel">${st.event}</div>`:''}<button class="cta" onclick="go('pick')">Wybór zawodnika ▸</button>`;if(s2.w===4&&s2.round<4)setTimeout(()=>{const pw=document.getElementById('pawn');if(pw){pw.style.left=`calc(${MP[s2.round+1][0]+28}%)`;pw.style.top=`${MP[s2.round+1][1]-8}px`}},500);return}
   if(st.over){const bestPick=[...st.hist].sort((a,b)=>b.gain-a.gain)[0];const s2=st.ser||{w:0,l:0};
     a.innerHTML=`${lad}<div class="big2 ${st.won?'w':'l'}">${s2.w}–${s2.l}</div><h2 style="text-align:center">${st.won?'🏛 Wstąpiłeś do Panteonu!':'Koniec wędrówki — runda '+(st.round+1)+'/5'}</h2>
     <div class="panel"><h3>Twoja piątka ${stats(st.roster)}</h3>${five(st.roster)}</div>
@@ -211,7 +251,7 @@ function render(){
   const mine=`<div class="panel"><h3>Twój skład ${stats(st.roster)}</h3>${five(st.roster,st.phase==='pick',slots)}<h3 style="margin-top:12px">Ławka <span>FGA ${fga(st.roster).toFixed(0)}/${CAP}${creatorsOf(st.roster)>=2?' · ⚠ 2 kreatorów':''}</span></h3><div class="five">${st.bench.map((p,i)=>`<div ${st.phase==='pick'?`onclick="swap(${i+5})"`:''}>${card(p,st.phase==='pick'&&st.sel!==null?'pick':'')}${st.phase==='pick'?preview(i+5):''}</div>`).join('')}</div></div>`;
   if(st.phase==='count'){a.innerHTML=`${lad}<div class="meter"><span class="n" id="mn">0.0</span><span class="x">VS</span><span class="n them" id="th">?</span></div><div style="text-align:center" class="mut" id="pc">&nbsp;</div><div class="panel" id="mine"><h3>Twój skład</h3>${five(st.roster)}<div class="tally" id="tally"></div></div><button class="cta" id="gob" hidden onclick="play()">▶ Graj</button>`;return}
   if(st.phase==='pre'){
-    a.innerHTML=`${top}<div class="vs"><span class="score">VS</span><span class="big">${b.name}${st.round===4?' ★':''}</span><span class="mut">runda ${st.round+1}/5</span></div>${st.event?`<div class="panel">${st.event}</div>`:''}
+    a.innerHTML=`${top.replace(lad,map(st.round,false))}<div class="vs"><span class="score">VS</span><span class="big">${b.name}${st.round===4?' ★':''}</span><span class="mut">runda ${st.round+1}/5</span></div>${st.event?`<div class="panel">${st.event}</div>`:''}
     <div class="panel"><h3>${b.name.replace(/^\d+ /,'')} ${stats(b.five)}</h3>${five(b.five)}</div>${mine}
     <button class="cta" onclick="count()">▶ Rozpocznij serię</button><div class="bar" style="justify-content:center">Laury ${meta.laurels}${st.olymp?' · TRYB OLIMP':''}</div>`;return}
   // pick
@@ -225,8 +265,8 @@ function takeCard(i){const c=st.offer[i].card;st.cards.push(c.k);if(c.k in st.mo
 function swap(j){if(st.sel===null)return;const c=st.offer[st.sel];const before=teamV(st.roster,st.bench,true);if(j>=5){st.bench[j-5]=c;st.fresh=c}else{const nf=[...st.roster];nf[j]=c;if(fga(nf)>CAP||assign(nf).fit<0)return;st.roster=nf}st.fresh=c;st.offer=[];st.sel=null;st.phase='pre';render()}
 function play(){st.fresh=null;
   const me=teamV(st.roster,st.bench,true),them=rate(st.ladder[st.round].five).v+0.2*st.round+(st.olymp?2:0);const p=1/(1+Math.exp(-(me-them)/(st.mods.vet?1.8:2.5)));
-  let w=0,l=0,games=[];while(w<4&&l<4){const win=Math.random()<p;const m=Math.max(1,Math.round(Math.abs((me-them)*0.8+(Math.random()-0.5)*20)));const line=moment(win?st.roster:st.ladder[st.round].five,win,m,w+l+1,w,l);win?w++:l++;games.push(`<div class="game" style="animation-delay:${(w+l)*0.35}s"><span class="${win?'w':'l'}">Mecz ${w+l}: ${win?'W':'P'} ${win?'+':'−'}${m}</span> <span class="mut">${win?'':'Rywale: '}${line}</span></div>`)}
-  st.ser={name:st.ladder[st.round].name,w,l,p,games};st.phase='sim';st.log=[`<h2>Seria z ${st.ladder[st.round].name}</h2><div class="score ${w===4?'w':'l'}">${w}–${l}</div><div class="mut">Szansa na wygranie meczu: ${(p*100).toFixed(0)}%</div><div class="g" style="font-size:15px">${games.join('')}</div>`];st.won_series=(st.won_series||0)+(w===4?1:0);
+  let w=0,l=0,games=[],gd=null;while(w<4&&l<4){const win=Math.random()<p;const m=Math.max(1,Math.round(Math.abs((me-them)*0.8+(Math.random()-0.5)*20)));const line=moment(win?st.roster:st.ladder[st.round].five,win,m,w+l+1,w,l);const base=96+Math.round(Math.random()*16);(gd=gd||[]).push({win,us:win?base+m:base,them:win?base:base+m,line});win?w++:l++;games.push(`<div class="game" style="animation-delay:${(w+l)*0.35}s"><span class="${win?'w':'l'}">Mecz ${w+l}: ${win?'W':'P'} ${win?'+':'−'}${m}</span> <span class="mut">${win?'':'Rywale: '}${line}</span></div>`)}
+  st.ser={name:st.ladder[st.round].name,w,l,p,games,gd,round:st.round};st.phase='sim';st.log=[`<h2>Seria z ${st.ladder[st.round].name}</h2><div class="score ${w===4?'w':'l'}">${w}–${l}</div><div class="mut">Szansa na wygranie meczu: ${(p*100).toFixed(0)}%</div><div class="g" style="font-size:15px">${games.join('')}</div>`];st.won_series=(st.won_series||0)+(w===4?1:0);
   st.hurt=null;st.event='';st.mods.feud=0;
   if(l===4){st.over=true;st.won=false;endRun()}else if(st.round===4){st.over=true;st.won=true;endRun()}else{st.round++;newOffer();
     const r=Math.random();
