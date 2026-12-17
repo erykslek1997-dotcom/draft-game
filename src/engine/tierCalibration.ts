@@ -23,7 +23,8 @@ import type { OverallTier } from './grades';
 const BANDS_ON_LABELS = true;
 const TIER_BANDS: Partial<Record<OverallTier, readonly [number, number]>> = BANDS_ON_LABELS ? {
   GOAT: [104, 105],
-  'Legend': [96, 99],
+  // `LEGEND_BAND=lo,hi` (2026-12-17 measurement; the user: legends sit 2-3 points apart in a 96-99 band).
+  'Legend': (envVar('LEGEND_BAND')?.split(',').map(Number) as [number, number] | undefined) ?? [96, 99],
   MVP: [90, 95],
   'All-NBA': [84, 89],
   'All-star': [78, 83],
