@@ -112,6 +112,15 @@ main{background:radial-gradient(ellipse 60% 220px at 50% 0,rgba(242,193,78,.08),
 .map .pawn{position:absolute;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7a865,#E07A2E 55%,#9c4716);border:2px solid var(--out);transition:all .8s cubic-bezier(.3,1.5,.5,1);z-index:2}
 .map svg.path{position:absolute;inset:0;width:100%;height:100%}
 [hidden]{display:none!important}
+.lot{position:relative;width:150px;height:150px;margin:8px auto 0;border-radius:50%;border:4px solid var(--out);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.25),rgba(92,143,201,.15) 60%,rgba(15,10,18,.6));box-shadow:0 0 0 4px var(--gold),6px 6px 0 4px var(--out);overflow:hidden}
+.lot i{position:absolute;width:20px;height:20px;border-radius:50%;background:#E8DCC4;border:2px solid var(--out);font:700 8px/16px 'JetBrains Mono',monospace;text-align:center;font-style:normal;color:var(--out);animation:tumble 1.1s ease-in-out infinite alternate}
+@keyframes tumble{0%{transform:translate(0,0)}33%{transform:translate(30px,-50px)}66%{transform:translate(-25px,-20px)}100%{transform:translate(15px,-70px)}}
+.lot.calm i{animation-duration:3s}
+.chute{width:26px;height:24px;margin:0 auto;background:var(--wood);border:4px solid var(--out);border-top:none}
+.slot{min-width:0;position:relative}.slot .bk{aspect-ratio:3/5;border:3px dashed var(--rule);display:grid;place-items:center;font:9px 'Press Start 2P',monospace;color:var(--ink2)}
+.slot.old .tile{animation:bob 2.6s ease-in-out infinite}.slot:not(.old) .tile{animation:reveal .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes reveal{0%{transform:translateY(-120px) scale(.2);opacity:0;filter:brightness(3)}60%{filter:brightness(1.6)}100%{filter:none}}
+.slot.can .tile{cursor:pointer;outline:2px dashed var(--gold);outline-offset:3px}
 </style></head><body><main>
 <div class="logo"><svg width="44" height="40" viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F2C14E" d="M5 0h1v1H5zM3 1h5v1H3zM1 2h9v1H1zM1 3h9v1H1zM2 4h1v4H2zM5 4h1v4H5zM8 4h1v4H8zM1 8h9v1H1zM0 9h11v1H0z"/></svg><h1>PANTHEON</h1></div><div class="mut">HARDWOOD · zdobądź miejsce wśród bogów: zbuduj piątkę i pokonaj 5 prawdziwych mistrzów. Jedna przegrana seria kończy wędrówkę.</div><div class="meander"></div><div class="court"></div>
 <div id="app"></div></main>
@@ -148,7 +157,7 @@ let st;
 function start(olymp){
   const pool=P.filter(p=>p.t>=66&&p.t<=74);
   do{st={round:0,roster:SL.map(s=>rnd(pool.filter(p=>p.p===s))),bench:[0,1].map(()=>rnd(P.filter(p=>p.t>=68&&p.t<=71))),ladder:ladder(),hist:[],offer:null,sel:null,log:[],mods:{off:0,def:0,vet:0,chem:0},cards:[],hurt:null,event:''}}while(fga(st.roster)>CAP);
-  st.olymp=!!olymp;st.phase='pick';
+  st.olymp=!!olymp;st.phase='draw';st.pool0=pool;st.rerolled=false;st.shown=0;
   if(has('oracleStart')&&!st.cards.includes('scout'))st.cards.push('scout');
   newOffer();
   if(has('pickStar')){const names=new Set(st.roster.map(p=>p.n));const pool=P.filter(p=>p.t>=80&&p.t<=85&&!names.has(p.n));st.offer=[rnd(pool),rnd(pool),rnd(pool)];st.starPick=true}
@@ -229,6 +238,11 @@ function runBoard(){const S=st.ser;let i=0,w=0,l=0;const el=id=>document.getElem
         el('dots').innerHTML=S.gd.map((x,j)=>`<i class="${j<=i?(x.win?'w':'l'):''}"></i>`).join('');el('ser').textContent=`${w}–${l}`;i++;setTimeout(next,1300)}};
     requestAnimationFrame(tick)};
   next()}
+
+function drawNext(){if(st.phase!=='draw')return;if(st.shown<7){st.shown++;render();setTimeout(drawNext,520)}else render()}
+function reroll(j){if(st.rerolled||st.shown<7)return;const names=new Set([...st.roster,...st.bench].map(p=>p.n));
+  for(let k=0;k<200;k++){if(j<5){const c=rnd(st.pool0.filter(p=>p.p===SL[j]&&!names.has(p.n)));const nf=[...st.roster];nf[j]=c;if(fga(nf)>CAP||assign(nf).fit<0)continue;st.roster=nf}else{st.bench[j-5]=rnd(P.filter(p=>p.t>=68&&p.t<=71&&!names.has(p.n)))}
+    st.rerolled=true;st.fresh=j<5?st.roster[j]:st.bench[j-5];render();return}}
 function go(ph){st.phase=ph;render();scrollTo(0,0)}
 function render(){
   const a=document.getElementById('app');const b=st.ladder[st.round];
@@ -249,6 +263,12 @@ function render(){
   const slots=rate(st.roster).slots;
   const top=`${lad}${st.cards.length?`<div class="bar">Karty: ${st.cards.map(k=>CARDS.find(c=>c.k===k).n).join(' · ')}</div>`:''}${st.cards.includes('scout')?`<div class="bar">Wyrocznia: ${st.ladder.slice(st.round).map(x=>x.name).join(' → ')}</div>`:''}`;
   const mine=`<div class="panel"><h3>Twój skład ${stats(st.roster)}</h3>${five(st.roster,st.phase==='pick',slots)}<h3 style="margin-top:12px">Ławka <span>FGA ${fga(st.roster).toFixed(0)}/${CAP}${creatorsOf(st.roster)>=2?' · ⚠ 2 kreatorów':''}</span></h3><div class="five">${st.bench.map((p,i)=>`<div ${st.phase==='pick'?`onclick="swap(${i+5})"`:''}>${card(p,st.phase==='pick'&&st.sel!==null?'pick':'')}${st.phase==='pick'?preview(i+5):''}</div>`).join('')}</div></div>`;
+  if(st.phase==='draw'){const all=[...st.roster,...st.bench];const done=st.shown>=7;const can=done&&!st.rerolled;
+    const sl=(p,j)=>`<div class="slot${can?' can':''}${j<st.shown-1||done?' old':''}" ${can?`onclick="reroll(${j})"`:''}>${j<st.shown?card(p):`<div class="bk">${j<5?SL[j]:'ŁAW'}</div>`}</div>`;
+    a.innerHTML=`<h2 style="text-align:center">Loteria draftu</h2><div class="lot${done?' calm':''}">${[...Array(12)].map((_,k)=>`<i style="left:${10+(k*37)%110}px;top:${60+(k*23)%70}px;animation-delay:-${k*0.17}s">${k+1}</i>`).join('')}</div><div class="chute"></div>
+    <div class="panel"><h3>Piątka ${done?stats(st.roster):''}</h3><div class="five">${st.roster.map((p,j)=>sl(p,j)).join('')}</div><h3 style="margin-top:12px">Ławka</h3><div class="five">${st.bench.map((p,j)=>sl(p,j+5)).join('')}</div></div>
+    ${done?`<div class="mut" style="text-align:center">${st.rerolled?'Bogowie przyjęli ofiarę.':'⚱ Ofiara bogom: kliknij jednego zawodnika, by wylosować go ponownie (raz na wędrówkę).'}</div><button class="cta" onclick="go('pick')">Dalej ▸</button>`:''}`;
+    if(st.shown===0){st.shown=0;setTimeout(drawNext,700)}return}
   if(st.phase==='count'){a.innerHTML=`${lad}<div class="meter"><span class="n" id="mn">0.0</span><span class="x">VS</span><span class="n them" id="th">?</span></div><div style="text-align:center" class="mut" id="pc">&nbsp;</div><div class="panel" id="mine"><h3>Twój skład</h3>${five(st.roster)}<div class="tally" id="tally"></div></div><button class="cta" id="gob" hidden onclick="play()">▶ Graj</button>`;return}
   if(st.phase==='pre'){
     a.innerHTML=`${top.replace(lad,map(st.round,false))}<div class="vs"><span class="score">VS</span><span class="big">${b.name}${st.round===4?' ★':''}</span><span class="mut">runda ${st.round+1}/5</span></div>${st.event?`<div class="panel">${st.event}</div>`:''}
