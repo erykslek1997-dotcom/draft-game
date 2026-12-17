@@ -5,6 +5,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { positionCompetence, positionCompetenceScore, realSecondaryPositions, FULL_SCORE } from './positionCompetence';
 import { offPositionMinutes } from './minuteAllocation';
 import { STRUCTURED_AI } from './structuredMode';
+import { pickV2 } from './aiV2';
 import { BACKUP_PAIRS, backupOptions, bigThreat, startedIrl, canStillComplete, keepsRoles, pairsFor, playsGuard, readStructure, STRUCTURE, STRUCTURE_STAR_TAL, AI_PRIME, AI_MIN_O_ON, isNoStartWindow } from './structuredRoster';
 import { isRealRimProtector } from './rimProtection';
 import { normalizePlayerName } from '../data/schema';
@@ -2051,6 +2052,7 @@ const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
 // talent likely left there paying for it — AI mean Overall 86.60 -> 86.36).
 const AI_PLAN_DEF = Number(envVar('AI_PLAN_DEF') ?? '0');
 const AI_PICK_LOSS = (envVar('AI_PICK_LOSS') ?? '0') === '1';
+const AI_V2 = (envVar('AI_V2') ?? '0') === '1';
 const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
 const AI_REAL = Number(envVar('AI_REAL') ?? '0'); // team points per planned player the league will have taken by his turn (0 = off)
 const REAL2_FREE = new Set((envVar('AI_REAL2_FREE') ?? '').split(',').filter(Boolean).map((n) => normalizePlayerName(n)));
@@ -2625,6 +2627,12 @@ function pickForAiSized(
     // player it keeps can still complete the shape, the full board stays.
     const shapeOk = (list: PlayerSpan[]) => !structureHoles || list.some((p) => canStillComplete([...roster, p], rosterSize, capLimit - currentFgas.reduce((a, b) => a + b, 0) - p.fga));
     if (kept.length > 0 && shapeOk(kept)) available = kept;
+  }
+  if (AI_V2 && teamScorer) {
+    const spent0 = currentFgas.reduce((a, b) => a + b, 0);
+    const legal = (p: PlayerSpan) => isCapLegal(p.fga) && (!structureHoles || canStillComplete([...roster, p], rosterSize, capLimit - spent0 - p.fga));
+    const v2 = pickV2(roster, available, legal, teamScorer);
+    if (v2) return v2;
   }
   const slotsLeft = rosterSize - roster.length;
   const needs = assessNeeds(roster);
