@@ -35,3 +35,10 @@ Siakam 2024-26 TAL za wysoko; rzut: brak przeliczenia prób na 36 min (Ginóbili
 Carter u KG, Wilt u Giannisa). Wniosek: wybór graczy działa, dopasowanie nadal nie.
 `scripts/experimental/pureOdsDraft.ts` — czysty model O/D/rzut z optymalizacją: piątki AI oceniane wyżej (248.7)
 niż piątki użytkownika (237.9) → miara nie zgadza się z oceną człowieka (np. Stockton+Nash+Magic+LeBron).
+
+## Dopasowanie w prawdziwych piątkach NBA (`scripts/experimental/fitFromLineups.ts`)
+1012 prawdziwych piątek (150+ min, 2007-08+); sam średni TAL przewiduje ich wynik z r 0.569 (0.48 pkt/100 na punkt TAL).
+Jedyna flaga z realnym efektem: **dwóch kreatorów na obwodzie: −1.77 ± 0.84 pkt/100** (≈ 3.7 punktu TAL), n 75.
+Bez wyraźnego efektu: 3+ nierzucających (−0.44 ± 0.31), 2 nierzucających na obwodzie, brak kotwicy (−0.07 ± 0.27),
+2 dziury w obronie, rzucający wysoki (+0.21). Kombinacje typowe dla draftu all-time (2+ 3&D, gwiazda bez rzutu + strzelcy,
+trzech kreatorów) mają w prawdziwej NBA za mało przypadków (n 11–15), żeby cokolwiek powiedzieć.
