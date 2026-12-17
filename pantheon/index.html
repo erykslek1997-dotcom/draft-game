@@ -30,7 +30,10 @@ const fga=f=>f.reduce((a,p)=>a+p.f,0);
 const creatorsOf=f=>f.filter(p=>!big(p)&&(p.a>=6||p.u>=0.28)).length;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const big=p=>p.p==='PF'||p.p==='C';
-function teamV(f,bench){return rate(f).v+(bench?0.15*(bench.reduce((a,p)=>a+p.t,0)/bench.length-66):0)}
+function decades(f){const c={};for(const p of f){const d=Math.floor(parseInt(p.w)/10);c[d]=(c[d]||0)+1}return Math.max(...Object.values(c))}
+function teamV(f,bench,mine){let ff=f;if(mine&&st.hurt!==null){ff=[...f];ff[st.hurt]={...f[st.hurt],t:f[st.hurt].t-12,o:f[st.hurt].o-12,d:f[st.hurt].d-12}}
+  let v=rate(ff).v+(bench?0.15*(bench.reduce((a,p)=>a+p.t,0)/bench.length-66):0);
+  if(mine){if(st.mods.feud)v-=1.5;v+=0.25*st.mods.off*2+0.25*st.mods.def*2;if(st.mods.chem&&decades(f)>=3)v+=1.5}return v}
 // Positions: the five's best assignment to PG..C (each slot needs competence 0.6+); a player off his own spot plays at his
 // competence there — 1.0 at home, 0.6 barely — and the five loses 8 strength points per full slot of misfit.
 function assign(f){let best=-1,bp=null;const go=(i,used,acc,sum)=>{if(i===5){if(sum>best){best=sum;bp=[...acc]}return}for(let s=0;s<5;s++){const c=f[i].c[s];if(!(used&(1<<s))&&c>=0.6){acc.push(s);go(i+1,used|(1<<s),acc,sum+c);acc.pop()}}};go(0,0,[],0);return {fit:best,slots:bp}}
@@ -47,13 +50,21 @@ function rate(f){
 let st;
 function start(){
   const pool=P.filter(p=>p.t>=66&&p.t<=74);
-  do{st={round:0,roster:SL.map(s=>rnd(pool.filter(p=>p.p===s))),bench:[0,1].map(()=>rnd(P.filter(p=>p.t>=60&&p.t<=67))),offer:null,sel:null,log:[]}}while(fga(st.roster)>CAP);
+  do{st={round:0,roster:SL.map(s=>rnd(pool.filter(p=>p.p===s))),bench:[0,1].map(()=>rnd(P.filter(p=>p.t>=60&&p.t<=67))),offer:null,sel:null,log:[],mods:{off:0,def:0,vet:0,chem:0},cards:[],hurt:null,event:''}}while(fga(st.roster)>CAP);
   newOffer();render();
 }
+const CARDS=[
+ {k:'off',n:'Trener ataku',d:'+2 do ataku drużyny do końca runu'},
+ {k:'def',n:'Trener obrony',d:'+2 do obrony drużyny do końca runu'},
+ {k:'vet',n:'Weteran w szatni',d:'Serie mniej losowe: lepsza drużyna wygrywa częściej'},
+ {k:'chem',n:'Wspólna era',d:'+1.5 siły, gdy 3+ graczy piątki jest z tej samej dekady'},
+ {k:'scout',n:'Wyrocznia',d:'Pokazuje kolejnych rywali do końca runu'},
+];
 function newOffer(){
   const r=st.round,lo=74+3*r,hi=84+4*r,names=new Set([...st.roster,...st.bench].map(p=>p.n));
   const pool=P.filter(p=>p.t>=lo&&p.t<=hi&&!names.has(p.n));const o=[];
-  while(o.length<3&&pool.length){const p=rnd(pool);if(!o.includes(p))o.push(p)}
+  const nP=st.round>0?2:3;while(o.length<nP&&pool.length){const p=rnd(pool);if(!o.includes(p))o.push(p)}
+  if(st.round>0){const left=CARDS.filter(c=>!st.cards.includes(c.k));if(left.length)o.push({card:rnd(left)})}
   st.offer=o;st.sel=null;
 }
 function card(p,extra='',slot){const off=slot&&slot!==p.p;return `<div class="card ${extra}"><div class="nm">${p.n}</div><div class="st">${p.p}${off?` <span style="color:var(--bad)">gra jako ${slot}</span>`:''} · ${p.w} · TAL ${p.t}</div><div class="st">Atak ${p.o} · Obrona ${p.d} · Rzut ${p.s}</div></div>`}
@@ -65,19 +76,25 @@ function bar(f){const r=rate(f);return `<div class="bar"><span>Siła <b>${r.v.to
 function render(){
   const a=document.getElementById('app');const b=B[st.round];
   if(st.over){a.innerHTML=`<h2>${st.won?'🏆 Pokonałeś wszystkich mistrzów!':'Koniec runu — runda '+(st.round+1)}</h2>${st.log.join('')}<button onclick="start()">Nowy run</button>`;return}
-  a.innerHTML=`<h2>Runda ${st.round+1}/5 — rywal: ${b.name}${st.round===4?' (BOSS)':''}</h2>${bar(b.five)}<div class="row">${b.five.map(p=>card(p)).join('')}</div>
+  a.innerHTML=`${st.event?`<div class="card" style="background:var(--dusk);color:var(--ink)">${st.event}</div>`:''}${st.cards.length?`<div class="bar">Karty: ${st.cards.map(k=>CARDS.find(c=>c.k===k).n).join(' · ')}</div>`:''}${st.cards.includes('scout')?`<div class="bar">Wyrocznia: ${B.slice(st.round).map(x=>x.name).join(' → ')}</div>`:''}<h2>Runda ${st.round+1}/5 — rywal: ${b.name}${st.round===4?' (BOSS)':''}</h2>${bar(b.five)}<div class="row">${b.five.map(p=>card(p)).join('')}</div>
   <h2>Twój skład</h2>${bar(st.roster)}<div class="row">${st.roster.map((p,i)=>`<div onclick="swap(${i})">${card(p,st.sel!==null?'pick':'',SL[(rate(st.roster).slots||[])[i]])}${preview(i)}</div>`).join('')}</div><h2>Ławka <span class="mut" style="font-size:13px">(wpływa ~15% na siłę)</span></h2><div class="row">${st.bench.map((p,i)=>`<div onclick="swap(${i+5})">${card(p,st.sel!==null?'pick':'')}${preview(i+5)}</div>`).join('')}</div>
   <h2>Wybierz 1 z 3${st.sel!==null?' — teraz kliknij gracza ze składu, którego wymieniasz':''}</h2>
-  <div class="row">${st.offer.map((p,i)=>`<div onclick="choose(${i})">${card(p,'pick'+(st.sel===i?' sel':''))}</div>`).join('')}</div>
+  <div class="row">${st.offer.map((p,i)=>p.card?`<div onclick="takeCard(${i})"><div class="card pick" style="background:var(--gold)"><div class="nm">⚱ ${p.card.n}</div><div class="st">${p.card.d}</div></div></div>`:`<div onclick="choose(${i})">${card(p,'pick'+(st.sel===i?' sel':''))}</div>`).join('')}</div>
   <button class="sec" onclick="play()">Pomiń i graj serię</button>${st.log.join('')}`;
 }
 function choose(i){st.sel=i;render()}
+function takeCard(i){const c=st.offer[i].card;st.cards.push(c.k);if(c.k in st.mods)st.mods[c.k]=1;st.offer=[];st.sel=null;play()}
 function swap(j){if(st.sel===null)return;const c=st.offer[st.sel];if(j>=5){st.bench[j-5]=c}else{const nf=[...st.roster];nf[j]=c;if(fga(nf)>CAP||assign(nf).fit<0)return;st.roster=nf}st.offer=[];st.sel=null;play()}
 function play(){
-  const me=teamV(st.roster,st.bench),them=rate(B[st.round].five).v+0.8*st.round;const p=1/(1+Math.exp(-(me-them)/2.5));
+  const me=teamV(st.roster,st.bench,true),them=rate(B[st.round].five).v+0.5*st.round;const p=1/(1+Math.exp(-(me-them)/(st.mods.vet?1.8:2.5)));
   let w=0,l=0,games=[];while(w<4&&l<4){const win=Math.random()<p;win?w++:l++;const m=Math.round(4+Math.random()*12);games.push(`<span class="${win?'w':'l'}">${win?'W':'P'} ${win?'+':'-'}${m}</span>`)}
   st.log=[`<h2>Seria z ${B[st.round].name}: ${w}–${l}</h2><div class="mut">Szansa na wygranie meczu: ${(p*100).toFixed(0)}%</div><div class="bar g">${games.join(' ')}</div>`];
-  if(l===4){st.over=true;st.won=false}else if(st.round===4){st.over=true;st.won=true}else{st.round++;newOffer()}
+  st.hurt=null;st.event='';st.mods.feud=0;
+  if(l===4){st.over=true;st.won=false}else if(st.round===4){st.over=true;st.won=true}else{st.round++;newOffer();
+    const r=Math.random();
+    if(r<0.15){st.hurt=Math.floor(Math.random()*5);st.event=`⚠ Kontuzja: ${st.roster[st.hurt].n} gra osłabiony w następnej serii (−12).`}
+    else if(r<0.27){const rk=rnd(P.filter(p=>p.t>=68&&p.t<=74));const j=st.bench[0].t<st.bench[1].t?0:1;st.event=`✦ Rookie: ${rk.n} dołącza na ławkę za ${st.bench[j].n}.`;st.bench[j]=rk}
+    else if(r<0.42&&creatorsOf(st.roster)>=2){st.event='⚠ Konflikt w szatni: dwóch kreatorów kłóci się o piłkę (w tej serii −1.5).';st.mods.feud=1}}
   render();
 }
 start();
