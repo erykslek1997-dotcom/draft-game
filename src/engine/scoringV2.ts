@@ -25,7 +25,7 @@ const O_W = [0.35, 0.25, 0.2, 0.12, 0.08];
 const SHOOT_BAR = 45; // spacing under this is a non-shooter
 const SHOOT_COST = 0.25; // offense points per spacing point short (perimeter)
 const BIG_SHOOT_COST = 0.1; // the second non-shooting big crowds the paint less than a non-shooting wing
-const ANCHOR_W = Number(process.env.V2_ANCHOR ?? '0.35');
+const ANCHOR_W = Number(process.env.V2_ANCHOR ?? '0.15');
 // The five's shooting past an average five lifts the offense too (Curry's gravity on the four others), per spacing point.
 const SPACE_GAIN = Number(process.env.V2_SPACE_GAIN ?? '0.15');
 const SPACE_MID = 55;
