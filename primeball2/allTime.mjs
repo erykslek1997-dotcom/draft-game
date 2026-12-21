@@ -7,7 +7,8 @@ const corr = (a, b) => { const n = a.length, ma = a.reduce((s, v) => s + v, 0) /
 const rank = a => { const s = a.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]); const r = Array(a.length); s.forEach(([, i], j) => r[i] = j); return r; };
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(k + '=')); return a ? +a.slice(k.length + 1) : d; }; const W = arg('obrona', 0.7);
 const T2 = JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')), T = new Map(JSON.parse(readFileSync('primeball2/tal.json', 'utf8')).map(e => [`${e.id}|${e.y}`, e])); const SHAPE = (process.argv.find(x => x.startsWith('ksztalt=')) ?? 'ksztalt=6-7-8').slice(8); const ERA = JSON.parse(readFileSync('primeball2/eraCurve2.json', 'utf8'))[SHAPE];
-const rows = T2.filter(e => e.min >= 1500 && T.get(`${e.id}|${e.y}`)).map(e => ({ n: e.n, y: e.y, A: e.A, D: T.get(`${e.id}|${e.y}`).d, TAL: e.TAL, min: e.min }));
+const OD = arg('od', 1974); /* na teraz: tylko sezony od 1974 (pełne dane: przechwyty, bloki) */
+const rows = T2.filter(e => e.min >= 1500 && e.y >= OD && T.get(`${e.id}|${e.y}`)).map(e => ({ n: e.n, y: e.y, A: e.A, D: T.get(`${e.id}|${e.y}`).d, TAL: e.TAL, min: e.min }));
 
 // NAGRODY (tylko przed 1997, gdy brak danych z boiska): All-NBA 1./2./3. piątka = 1/0.6/0.3, MVP +0.5; β × wynik dodane do sezonu (z)
 const BETA = arg('nagrody', 0.3); const AW = {}; const nm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

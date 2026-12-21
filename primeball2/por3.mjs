@@ -13,7 +13,8 @@ const lg = {}; for (const r of S) { const g = lg[r.seasonEnd] ??= { p: 0, a: 0, 
 const BLKW = +(arg.bloki ?? 0); const CSW = +(arg.cs ?? 0); const DOK = +(arg.obronaOk ?? 1.5); const UW = +(arg.pilka ?? 0.75), WYS = +(arg.wys ?? 0.6); const PRE74D = +(arg.pre74 ?? 1); const SPK = +(arg.spacingKara ?? 1.5), BON = arg.bonus !== '0'; const KARA = +(arg.kara ?? 2); const RW = +(arg.rapm ?? 0.6); const MR = JSON.parse(readFileSync('primeball2/myRapm.json', 'utf8'));
 const AS = JSON.parse(readFileSync('primeball2/assisted.json', 'utf8')); const ASW = +(arg.asysta ?? 0.5);
 const rows = [];
-for (const r of S) { if (r.numMinutes < 1500) continue; const t = T.get(r.personId + '|' + r.seasonEnd); if (!t) continue; const m = r.numMinutes / 36, y = r.seasonEnd, g = lg[y];
+const OD = +(arg.od ?? 1974);
+for (const r of S) { if (r.numMinutes < 1500 || r.seasonEnd < OD) continue; const t = T.get(r.personId + '|' + r.seasonEnd); if (!t) continue; const m = r.numMinutes / 36, y = r.seasonEnd, g = lg[y];
   const tsa = r.fieldGoalsAttempted + 0.44 * r.freeThrowsAttempted, use = (tsa + r.turnovers + r.assists) / m;
   const l3 = g.a3 ? g.m3 / g.a3 : 0, p3 = (r.threePointersMade + 30 * l3) / (r.threePointersAttempted + 30);
   const sp = y >= 1980 ? [r.threePointersMade / m, (p3 - l3) * Math.sqrt(r.threePointersAttempted / m)] : null;

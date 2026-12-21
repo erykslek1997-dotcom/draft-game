@@ -528,3 +528,7 @@ Problemy: Kobe poza draftem (zasada 'max 1 obwodowy kreator' w piątce + SCL na 
 ## Ustalenia wdrożone: krótkie kariery w TAL all-time (sezon × min/(min+1000)), malejąca strata SCL (du²/0.22), minuty 34/14 w ocenie drużyny
 All-time: kolejność 0.788, Taylor 75%; Wemby 37→47, Holmgren 160, J. Williams 159.
 Draft: Kobe 67 (w piątce z Curry), Duncan 42, Bird 11, KG 14, Oscar 26, West 43. Ranking 7.9–9.7; Curry+Kobe+Tatum+Howard dopiero 11.
+
+## Na teraz tylko sezony od 1974 (allTime od=1974, por3 od=1974): Wilt, Russell, Oscar, West, Boerwinkle poza pulą; Kareem liczony z 1974+.
+All-time: kolejność 0.767, Taylor 72%. Draft: R1 LeBron, Jordan, Robinson, Curry, SGA, Jokić, Erving, Shaq, Giannis, Stockton, Kawhi, Bird, Magic, Kareem, KG, Durant. Kobe 98 (ławka za Jordanem), Wade 31, Klay 101.
+Ranking 8.3–8.9 (bardzo wyrównany).
