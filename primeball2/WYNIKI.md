@@ -388,3 +388,13 @@ Parametry: `node primeball2/por2.mjs alfa=0.05 mix=0.5`.
 - Waga obrony w POR (użytkownik: Hakeem, KG, Duncan = obrona): ×1.5 → kolejność 0.786, uwagi 6/10; ×2 → 0.783, 5/10; ×2.5 → 0.768, 6/10; ×3 → 0.752, 6/10.
   Więcej obrony podnosi Hakeema (50 → 26) i Duncana (29 → 19), ale spycha Birda (25 → 36) i Kobe (27 → 37) i wynosi Wilta i Russella (lata 60. mają wysoką obronę).
   Z wynikami drużyn ×0.5 przy obronie ×1.5 Hakeem 42., Duncan 26. przy lepszych sprawdzianach — **ten wariant zostaje rekomendowany**.
+
+## Piątki z pbp (2001–2026) jako wejście — nasz własny RAPM (`LINE_W=0.002 node primeball2/model.mjs`)
+
+- Działa dla pojedynczych graczy: KG 2003/04/08 → 6.0 / 6.3 / 6.3 (prawdziwy RAPM 6.8 / 5.9 / 5.9; wcześniej 2.5 / 3.1 / 2.4);
+  Duncan 2003/05/07 → 4.0 / 6.2 / 4.2 (RAPM 3.6 / 5.6 / 4.4). Most przez łączenie sezonów w czasie do lat przed 2001 — słaby (KG 2000: 1.9 → 2.6).
+- **Ale rozjeżdża epoki:** od 2001 oceny precyzyjne i szerokie, wcześniej ściśnięte. TAL: pary 7/20, kolejność 0.751; POR: kolejność 0.615;
+  Wembanyama 2., Kirilenko w top 15, Hakeem 118., Bird 75., Kobe 140. **Wyłączone (LINE_W=0).**
+- Wniosek: piątek nie można dokładać wprost tylko dla części historii. Droga zgodna z zasadą jednej metody: **most kalibracyjny** —
+  na 2001–2026 nauczyć się, jak sygnały dostępne dla całej historii (box, wyniki drużyn, mecze opuszczone) przewidują wpływ z piątek,
+  i stosować ten sam przelicznik wszędzie (także po 2001). Nie zrobione.

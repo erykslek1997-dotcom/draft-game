@@ -121,7 +121,14 @@ for (const side of ['o', 'd']) { let b = null; for (const lam of [1, 3, 10]) for
   best[side] = b; }
 log('najlepsze:', JSON.stringify(best));
 // końcowe dopasowanie na wszystkich drużynach
-const MO = fit('o', best.o.lam, best.o.kap, true); let MD = fit('d', best.d.lam, best.d.kap, true);
+// ---------- piątki z pbp (2001–2026): kto był na boisku — nasz własny RAPM tą samą metodą; most do wcześniejszych lat przez łączenie sezonów gracza w czasie ----------
+const LINE_W = +(process.env.LINE_W ?? 0); /* piątki wprost rozjeżdżają epoki — wyłączone, patrz WYNIKI.md */ const lineExtra = { o: [], d: [] };
+if (LINE_W > 0) { const { readdirSync } = await import('node:fs'); const lg = {}; const raw = [];
+  for (const f of readdirSync('src/data/raw/pbpLineups')) { const y = +f.slice(0, 4) + 1; for (const [ids, op, dp, pf, pa] of JSON.parse(readFileSync('src/data/raw/pbpLineups/' + f, 'utf8'))) { if (op + dp < 40) continue; raw.push({ y, ids: ids.split('-'), op, dp, pf, pa }); lg[y] ??= [0, 0, 0, 0]; lg[y][0] += pf; lg[y][1] += op; lg[y][2] += pa; lg[y][3] += dp; } }
+  let used = 0; for (const l of raw) { const ks = l.ids.map(id => `${id}|${l.y}`); if (!ks.every(k => ps.has(k))) continue; used++; const xs = ks.map(k => [ps.get(k), 1]);
+    lineExtra.o.push({ xs, o: 100 * l.pf / l.op - 100 * lg[l.y][0] / lg[l.y][1], wt: LINE_W * l.op }); lineExtra.d.push({ xs, d: 100 * lg[l.y][2] / lg[l.y][3] - 100 * l.pa / l.dp, wt: LINE_W * l.dp }); }
+  log(`piątki pbp: ${used} z ${raw.length} (waga ${LINE_W} na posiadanie)`); }
+const MO = fit('o', best.o.lam, best.o.kap, true, lineExtra.o); let MD = fit('d', best.d.lam, best.d.kap, true, lineExtra.d);
 // ---------- WOWYR (z nim / bez niego, cała historia, jedna liczba na szczyt kariery) jako obserwacja obrony: obrona = cały wpływ − atak ----------
 const WOW = JSON.parse(readFileSync('src/data/awards/wowyrPrimeByName.json', 'utf8')); const wowN = {}; for (const k in WOW) wowN[norm(k)] = WOW[k];
 const primeOf = id => { const a = (byPid[id] || []).map(([y, i]) => ({ y, i, r: byKey.get(psList[i]) })).filter(e => e.r.numMinutes >= 1500); a.sort((x, z) => (dot(w0O, z.r.xo) + dot(w0D, z.r.xd)) - (dot(w0O, x.r.xo) + dot(w0D, x.r.xd))); return a.slice(0, 6); };
@@ -131,17 +138,17 @@ const cand = []; for (const id in byPid) { const r0 = byKey.get(psList[byPid[id]
 const calW = cand.filter(c => c.pr.every(e => e.y >= 1974)); const tp = calW.map(c => c.pr.reduce((s, e) => s + tal(MO, e.i) + tal(MD, e.i), 0) / c.pr.length);
 const ab = lsq(calW.map(c => [1, c.wv]), tp, null, 0.001); log(`WOWYR: graczy ${cand.length} (w tym sprzed 1974: ${cand.filter(c => c.early).length}); skala: TAL ≈ ${ab[0].toFixed(2)} + ${ab[1].toFixed(3)} × WOWYR, r=${corr(calW.map(c => c.wv), tp).toFixed(3)}`);
 const mkExtra = om => cand.map(c => { const n = c.pr.length; const oAvg = c.pr.reduce((s, e) => s + tal(MO, e.i), 0) / n; return { xs: c.pr.map(e => [e.i, 1 / n]), d: ab[0] + ab[1] * c.wv - oAvg, wt: om }; });
-for (const om of [0, 1, 3, 10]) { const M = fit('d', best.d.lam, best.d.kap, false, mkExtra(om)); const H = obs.filter(o => o.hold);
+for (const om of [0, 1, 3, 10]) { const M = fit('d', best.d.lam, best.d.kap, false, [...mkExtra(om), ...lineExtra.d]); const H = obs.filter(o => o.hold);
   const a = [], b = []; for (let i = 0; i < NP; i++) { const [id, y] = psList[i].split('|'); const r = byKey.get(psList[i]); if (+y < 2013 || +y > 2019 || r.numMinutes < 1000) continue; const t = r3(r.name, +y, 2); if (t === null) continue; a.push(tal(M, i)); b.push(t); }
   log(`WOWYR waga ${om}: odłożone drużyny obrona r=${corr(H.map(o => predTeam(M, o)), H.map(o => o.d)).toFixed(3)}, vs RAPM obrona 2013-19 r=${corr(a, b).toFixed(3)}`); }
-const OM = +(process.env.WOWYR_W ?? 3); MD = fit('d', best.d.lam, best.d.kap, true, mkExtra(OM)); log(`WOWYR użyty z wagą ${OM}`);
+const OM = +(process.env.WOWYR_W ?? 3); MD = fit('d', best.d.lam, best.d.kap, true, [...mkExtra(OM), ...lineExtra.d]); log(`WOWYR użyty z wagą ${OM}`);
 if (ALLDEF > 0) { const AD = JSON.parse(readFileSync('src/data/awards/allDefense.json', 'utf8')); const nameY = new Map(); for (let i = 0; i < NP; i++) { const r = byKey.get(psList[i]); nameY.set(`${norm(r.name)}|${r.seasonEnd}`, i); }
   const sel = []; for (const s0 of AD) { const y = +s0.season.slice(0, 4) + 1; s0.tiers.forEach((t, k) => t.forEach(n => { const i = nameY.get(`${norm(n)}|${y}`); if (i !== undefined) sel.push({ i, k, y }); })); }
   const lvl = [0, 1].map(k => { const a = sel.filter(x => x.k === k && x.y >= 1974); return a.reduce((s1, x) => s1 + tal(MD, x.i), 0) / a.length; }); log(`All-Defense: wyborów ${sel.length} (sprzed 1974: ${sel.filter(x => x.y < 1974).length}); średnia obrona 1. piątki ${lvl[0].toFixed(2)}, 2. piątki ${lvl[1].toFixed(2)}`);
   const extraAD = sel.map(x => ({ xs: [[x.i, 1]], d: lvl[x.k], wt: ALLDEF }));
-  { const M = fit('d', best.d.lam, best.d.kap, false, [...mkExtra(OM), ...extraAD]); const H = obs.filter(o => o.hold); const a = [], b = []; for (let i = 0; i < NP; i++) { const r = byKey.get(psList[i]); if (r.seasonEnd < 2013 || r.seasonEnd > 2019 || r.numMinutes < 1000) continue; const t = r3(r.name, r.seasonEnd, 2); if (t === null) continue; a.push(tal(M, i)); b.push(t); }
+  { const M = fit('d', best.d.lam, best.d.kap, false, [...mkExtra(OM), ...extraAD, ...lineExtra.d]); const H = obs.filter(o => o.hold); const a = [], b = []; for (let i = 0; i < NP; i++) { const r = byKey.get(psList[i]); if (r.seasonEnd < 2013 || r.seasonEnd > 2019 || r.numMinutes < 1000) continue; const t = r3(r.name, r.seasonEnd, 2); if (t === null) continue; a.push(tal(M, i)); b.push(t); }
     log(`All-Defense waga ${ALLDEF}: odłożone drużyny obrona r=${corr(H.map(o => predTeam(M, o)), H.map(o => o.d)).toFixed(3)}, vs RAPM obrona r=${corr(a, b).toFixed(3)}`); }
-  MD = fit('d', best.d.lam, best.d.kap, true, [...mkExtra(OM), ...extraAD]); }
+  MD = fit('d', best.d.lam, best.d.kap, true, [...mkExtra(OM), ...extraAD, ...lineExtra.d]); }
 log('wagi końcowe atak:', FO.map((f, i) => `${f} ${MO.w[i].toFixed(3)}`).join(' · '));
 log('wagi końcowe obrona:', FD.map((f, i) => `${f} ${MD.w[i].toFixed(3)}`).join(' · '));
 // ---------- TAL dla każdego sezonu gracza (także przed 1974: sam box score, δ z sąsiednich sezonów, jeśli są) ----------
