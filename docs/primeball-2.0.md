@@ -149,3 +149,20 @@ flowchart TD
 4. POR = TAL + epoka + SCL → egzamin kolejności.
 5. AI z wetami → egzamin absurdów i idealnych piątek → przegląd draftów.
 6. Tabela na końcu.
+
+## Co bierzemy ze starej wersji, a co nie
+
+Zasada: **nowa logika od zera, stare dane i sprawdziany zostają.** Kod 2.0 w osobnym folderze `primeball2/` (jak `pantheon/`), stary silnik nietknięty.
+
+**Bierzemy (dane i sprawdziany):**
+- surowe dane: `src/data/raw/playerSeasonStats.csv`, `src/data/apbrRapm.json`, `src/data/awards/lineups5.json`, wzrost/pozycje;
+- Twoje oceny: `docs/ideal-fives.md`, `scripts/experimental/idealOrder.json`, lista absurdów (do spisania);
+- sędziów (SRS, sezony, lineups) — tylko jako egzaminy, nie jako cel strojenia;
+- stare TAL — tylko jako punkt odniesienia („czy nowe jest lepsze?”), nie jako wejście.
+
+**Nie bierzemy (logika):**
+- formuł oceny (`scoringV2`, rdzeń, kary, malejące zwroty 1.0), AI draftu (`aiV2` i starsze);
+- tagów (Post Defender, Helper, archetypy), kagańców, ręcznych korekt kart, pinów i progów 1.0;
+- przełączników env (`AI_V2_*`, `V2_*`, `OTAL_*`…).
+
+**Wyjątek do sprawdzenia:** pozycje z eksportu Pantheonu (naturalne pozycje) — dane, nie logika; bierzemy po weryfikacji.
