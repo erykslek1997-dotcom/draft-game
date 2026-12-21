@@ -1,0 +1,52 @@
+# Primeball 2.0 — szybkie sprawdzenie nowego TAL (2026-12-21)
+
+Skrypt: `node primeball2/quickcheck.mjs` (stare TAL do porównania: `npx tsx primeball2/oldTal.ts`).
+Wzór: 11 statystyk z box score na 36 min (punkty, nadwyżka skuteczności × próby, 3PA, asysty, zbiórki A/O,
+przechwyty, bloki, straty, faule, minuty/mecz), wagi dobrane regresją grzbietową tak, by przewidywały RAPM.
+
+## Wyniki (wszystko zmierzone)
+
+| Test | Nowy wzór | Stare TAL | Uwagi |
+|---|---|---|---|
+| RAPM razem, test 2013–19 (uczony 1997–2012) | 0.52 (1 sezon), 0.56 (cel 3-letni) | — | RAPM sam ze sobą rok do roku tylko 0.37 |
+| Stabilność rok do roku | 0.70 | — | RAPM 0.37 |
+| RAPM atak, te same sezony | 0.66 | 0.67 | stary atak nie używa RAPM — **uczciwy remis**, nowy 11 statystyk vs setki linii |
+| RAPM obrona, te same sezony | 0.43 (box), 0.46 (+ All-Defense) | 0.70 | stary używa RAPM i nagród wprost — przewaga częściowo „z odpowiedzi” |
+| Historyczny APM 1977–96 (inna epoka) | 0.67–0.70 | 0.70 | wzór przenosi się między epokami; stary używa tego APM |
+| DARKO 2020–26 (inna epoka) | 0.67 | — | DARKO częściowo sam bazuje na box score |
+| Prawdziwe piątki 2008+ (net rating), te same 720 | sam box 0.39; **box + wpływ 0.56** | 0.49 | stary silnik nie używa piątek — najuczciwszy test |
+
+„Box + wpływ”: wynik z box score jako punkt wyjścia, łączony z wpływem tam, gdzie jest
+(RAPM 1997–2019 ważony liczbą posiadań; DARKO 1997–2026; historyczny APM 1977–2016).
+Przed 1977 zostaje sam box score.
+
+## Wniosek
+
+**Kierunek ma sens.** Prosty, przejrzysty wzór dorównuje staremu w ataku i — z wpływem — bije stare TAL
+na prawdziwych piątkach (0.56 vs 0.49). Dane potrzebne do tego już są w repo (`src/data/awards/`:
+historicalApm, darko, allDefense, dpoy, teamSeasons) — internet na razie niepotrzebny.
+
+## Znalezione problemy (do naprawy w kolejnych krokach)
+
+1. **Obrona z samego box score jest słaba** (0.43). Box nie widzi obrony — dlatego wpływ (RAPM/DARKO/APM) jest potrzebny.
+2. **Gwiazdy są ściśnięte** — Jordan ’91 +3.4, Wilt ’67 +2.8, Nash ’05 +1.2: regresja liniowa ciągnie skrajności do średniej.
+   Potrzebna skala nieliniowa albo kalibracja na Twojej kolejności draftu (egzamin POR).
+3. **Przed 1974 brak przechwytów i bloków** (w wzorze = 0) — Russell ’65 tylko +0.7. Trzeba je szacować (wzrost, zbiórki, pozycja).
+4. **Ten sam problem w starym silniku**: stara obrona (`defensiveTalent.ts`, 1567 linii) i `realValueFloor.ts` używają wprost RAPM,
+   historycznego APM, All-Defense i DPOY — dlatego część jego przewagi w testach to „znajomość odpowiedzi”.
+
+## Przykłady (nowy: +/- na 100 posiadań, źródło wpływu; stare TAL)
+
+| Gracz | Nowy | Źródło | Stare TAL |
+|---|---|---|---|
+| Brook Lopez 2013 | −0.6 | RAPM | — |
+| Brook Lopez 2019 | +2.7 | RAPM | 65 |
+| Brook Lopez 2023 | +1.8 | DARKO | — |
+| Draymond Green 2016 | +7.2 | RAPM | 86 |
+| Kevin Garnett 2004 | +5.6 | RAPM | — |
+| SGA 2025 | +4.3 | DARKO | 97 |
+| Wembanyama 2025 | +3.9 | DARKO | 82 |
+| Hakeem 1994 | +3.5 | APM | 97 |
+| Jordan 1991 | +3.4 | box | 103 |
+| Wilt 1967 | +2.8 | box | — |
+| Russell 1965 | +0.7 | box | 85 |
