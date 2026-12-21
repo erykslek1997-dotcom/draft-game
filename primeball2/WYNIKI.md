@@ -487,3 +487,6 @@ Top: Gobert, Curry, Wemby, Robinson, Hakeem 5, KG 6, I. Joe, Kareem, D. Green 9,
 
 ## POR 3.0 + ściąganie do średniej wg minut (sezon × min/(min+1000); szczyt zawsze dzielony przez 3 — brak sezonów = średnia)
 Top: Curry, Gobert, Robinson, Hakeem, Wemby, Ewing, KG, Kareem, Duncan, Wilt, Jokić, D. Green, Giannis… Korver 16, Draymond 19, Russell 21, Klay 22, Billups 41, Hauser 60, I. Joe 89.
+
+## POR 3.0 + kara za potrzebę piłki (−0.75 × z użycia powyżej średniej, wszyscy) i słabsza premia 'wysokie' (0.3→0.9)
+Top: Gobert, Robinson, D. Green, Curry, KG, Korver, Wilt, Hakeem 8, Kawhi, Redick, Battier, Draymond 12, Ewing 13, Wemby… Duncan 17, Klay 21, Russell 23, Billups 50.
