@@ -32,7 +32,7 @@ duety gwiazd (Kobe/Shaq, Wade/LeBron, KD/Curry, Pippen/Jordan) w granicach ±1 o
 
 ---
 
-## 2. TAL — ✅ ZAMKNIĘTE 2026-12-21 (tal2.json; pary 17/21, kolejność 0.791, All-NBA 0.945; spory: Nash/Stockton, Durant/Kawhi, Russell/Moses)
+## 2. TAL — ✅ ZAMKNIĘTE 2026-12-21 (tal2.json; obrona ×1.5; pary 18/21, kolejność 0.781, All-NBA 0.944; spory: Nash/Stockton, Russell/Moses)
 
 Stan: `tal2.json`, pary 18/21, kolejność 0.79, All-NBA 0.94. Spory: Nash/Stockton, Durant/Kawhi (bez wyjątków).
 

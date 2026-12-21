@@ -35,11 +35,11 @@ function evaluate(name, f, wowW = 0) {
   const pos = [], neg = []; for (const r of big) { if (r.y < 1955) continue; (an[`${r.key}|${r.y}`] ? pos : neg).push(f(r)); } neg.sort((x, y) => x - y); let c = 0; for (const p of pos) { let lo = 0, hi = neg.length; while (lo < hi) { const m = (lo + hi) >> 1; if (neg[m] < p) lo = m + 1; else hi = m; } c += lo; }
   let tk = 0, tt = 0; for (let i = 0; i < taylor.length; i++) for (let j = i + 1; j < taylor.length; j++) { const a = peakOf[norm(taylor[i])], b = peakOf[norm(taylor[j])]; if (!a || !b || Math.floor((a.best - 1) / 10) !== Math.floor((b.best - 1) / 10)) continue; tt++; if (a.p > b.p) tk++; }
   console.log(`${name.padEnd(48)} pary ${ok}/${nn} (źle: ${bad.join(',') || '—'})  kolejność ${sp.toFixed(3)}  All-NBA ${(c / pos.length / neg.length).toFixed(3)}  Taylor ${tk}/${tt}`); return peakOf; }
-// skala obrony: z danych wychodzi ~2.3 (rozrzut DBPM); między 2.0 a 2.34 kolejność/All-NBA bez zmian, pary wolą 2.0 (Iverson/Payton, Melo/Marion) — przyjęte 2.0
-const KD_USED = 2.0; const A = r => r.obpm + (r.ru - 1) + r.dO, D = r => KD_USED * r.Dm;
+// skala obrony: z danych wychodzi ~2.3 (rozrzut DBPM); między 2.0 a 2.34 kolejność/All-NBA bez zmian, pary wolą 2.0 (Iverson/Payton, Melo/Marion) — przyjęte 1.5 (po korekcie Trae/Conley: pary 18/21; użytkownik: przy 1. opcji atak waży więcej)
+const KD_USED = 1.5; const A = r => r.obpm + (r.ru - 1) + r.dO, D = r => KD_USED * r.Dm;
 evaluate('baza (obrona ×2 na oko)', r => A(r) + 2 * r.Dm);
 evaluate(`obrona × ${kD.toFixed(2)} (skala z danych)`, r => A(r) + kD * r.Dm);
-const base = evaluate('TAL (obrona × 2.0)', r => A(r) + D(r));
+const base = evaluate('TAL (obrona × 1.5)', r => A(r) + D(r));
 for (const w of [0.5, 1, 2]) evaluate(`+ ${w} × samodzielne punkty (bez asysty × użycie, 1997+)`, r => A(r) + D(r) + (r.sc == null ? 0 : w * (r.sc - 0.4) * Math.max(0, r.ru - 1) * 5));
 for (const w of [0.1, 0.2, 0.3]) evaluate(`+ ${w} × WOWYR (dźwiganie, szczyt kariery)`, r => A(r) + D(r), w);
 // zapis wersji bazowej

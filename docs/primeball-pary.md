@@ -26,7 +26,7 @@ Wpisz `A`, `B` albo `=`. Opcjonalnie o ile (np. `A +5`) albo krótki komentarz. 
 | 14 | Steve Nash | John Stockton | A | B |
 | 15 | Giannis Antetokounmpo | Hakeem Olajuwon | A | B |
 | 16 | Anthony Edwards | Klay Thompson | A | B |
-| 17 | Trae Young | Mike Conley | B | B |
+| 17 | Trae Young | Mike Conley | A | B |
 | 18 | Rudy Gobert | Patrick Ewing | B | A |
 | 19 | Jayson Tatum | Paul Pierce | = | = |
 | 20 | Bill Russell | Moses Malone | B | A |
@@ -40,3 +40,4 @@ Wpisz `A`, `B` albo `=`. Opcjonalnie o ile (np. `A +5`) albo krótki komentarz. 
 - 11 Durant vs Kawhi — TAL nie docenia obrony KD i tego, jak uniwersalnym strzelcem jest KD.
 - 14 Nash vs Stockton — TAL nie docenia „one-man army” w ataku (Nash).
 - 21 West vs Drexler — naprawią dane sprzed 1974 / 1980.
+- 17 Trae vs Conley — jako 1. opcja zmienione na Trae (A).

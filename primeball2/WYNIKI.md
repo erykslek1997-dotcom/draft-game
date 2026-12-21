@@ -350,3 +350,5 @@ ograniczona piłka (już jest), pozycje (już są) + krótka lista reguł zdrowe
 - Waga obrony w TAL (użytkownik: przy 1. opcji liczy się atak): ×2.0 → pary 17/21, kolejność 0.791; ×1.5 → 17/21, 0.781; ×1.0 → 17/21, 0.761.
   Mniejsza waga naprawia Russell/Moses (dopiero przy ×1.0) i Duranta (×1.5), ale psuje Trae/Conley i Malone/KG, a kolejność spada.
   **Zostaje ×2.0**; Russell vs Moses dopisany do sporów. TAL zamknięty.
+- **Korekta (użytkownik):** Trae vs Conley jako 1. opcja → Trae. Po niej: obrona ×2.0 → pary 16/21; **×1.5 → 18/21** (naprawia Duranta i Trae), kolejność 0.781 (−0.01), Taylor 98.
+  **Przyjęte ×1.5** (zgodne z zasadą „przy 1. opcji atak waży więcej”). Russell/Moses naprawia dopiero ×1.0 (psuje Malone/KG, kolejność 0.761) — zostaje sporem.
