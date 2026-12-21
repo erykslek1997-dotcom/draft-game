@@ -263,3 +263,19 @@ Westbrook, Wilt, Kareem, KG, Magic, Kawhi, Bird, Embiid, Shaq, AD, McGrady, Stoc
 
 **Wniosek:** żadna zmiana nie naprawia Nasha, a każda psuje inne pary albo kolejność/All-NBA. Zostaje baza.
 Durant (obrona + uniwersalność rzutu) i Nash („one-man army”) = spory, których box score + wyniki drużyn nie rozstrzygają.
+
+## TAL — wersja do użytku (`node primeball2/tal2.mjs` → `primeball2/tal2.json`)
+
+TAL sezonu = ATAK (OBPM + użycie − 1 + on/off ataku) + OBRONA (model × 2.0). Każdy sezon ma pewność: wysoka (1997+), średnia (1974–96), niska (przed 1974).
+
+| Sprawdzenie | Wynik | Decyzja |
+|---|---|---|
+| skala obrony z danych (rozrzut DBPM) | × 2.34: pary 16/21, kolejność 0.792 | przyjęte **× 2.0** — kolejność/All-NBA bez różnicy, pary 18/21 (Iverson/Payton, Melo/Marion to prawie remisy) |
+| samodzielne zdobywanie punktów (rzuty bez asysty × użycie, 1997+) | brak sygnału ponad OBPM (r = −0.12 z resztą RAPM ataku); pary 17/21, kolejność gorsza | **odrzucone** |
+| WOWYR jako sygnał dźwigania | kolejność 0.794 → 0.828, Taylor 97 → 102/134, ale pary 14/21 | **odrzucone na razie** — dane WOWYR kończą się ok. 2019, więc karze obecnych graczy (Luka, Lillard); wróci z danymi do 2026 |
+| obrona KD: model vs prawdziwy RAPM | 2014: −0.05 vs +0.95; 2016: −0.16 vs +0.59 | zaniżenie **indywidualne** — brak błędu dla grupy wzrostu (rozjazdy ≤ 0.12) |
+
+**TAL: pary 18/21, kolejność 0.794, All-NBA 0.939, Taylor w obrębie dekady 96/134 (72%).**
+Top 40 (bez epoki): LeBron, Jordan, Curry, SGA, Jokić, Robinson, Giannis, Kawhi, Shaq, Westbrook, Durant, Luka, Embiid, Magic, Wade, Harden, CP3, Stockton, AD, KG,
+Erving, Duncan, Wembanyama, Malone, Kobe, Bird, Wilt, Dirk, McGrady, Kareem, Drexler, Pippen, Ginóbili, Hakeem, Mitchell, Barkley, Tatum, Gus Williams, Irving, Lillard.
+Spory: Nash/Stockton, Durant/Kawhi (+ West/Drexler — dane).
