@@ -352,3 +352,4 @@ ograniczona piłka (już jest), pozycje (już są) + krótka lista reguł zdrowe
   **Zostaje ×2.0**; Russell vs Moses dopisany do sporów. TAL zamknięty.
 - **Korekta (użytkownik):** Trae vs Conley jako 1. opcja → Trae. Po niej: obrona ×2.0 → pary 16/21; **×1.5 → 18/21** (naprawia Duranta i Trae), kolejność 0.781 (−0.01), Taylor 98.
   **Przyjęte ×1.5** (zgodne z zasadą „przy 1. opcji atak waży więcej”). Russell/Moses naprawia dopiero ×1.0 (psuje Malone/KG, kolejność 0.761) — zostaje sporem.
+- Korekta: Malone vs KG jako 1. opcja = remis. Teraz ×1.5 → 17/20 (źle: Nash, Russell, West); ×1.0 → 18/20 (naprawia Russella), ale kolejność 0.781 → 0.761 i Taylor 98 → 93. Zostaje ×1.5.

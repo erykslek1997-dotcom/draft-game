@@ -22,7 +22,7 @@ Wpisz `A`, `B` albo `=`. Opcjonalnie o ile (np. `A +5`) albo krótki komentarz. 
 | 10 | Joel Embiid | David Robinson | B | B |
 | 11 | Kevin Durant | Kawhi Leonard | A | B |
 | 12 | Dirk Nowitzki | Kevin McHale | A | A |
-| 13 | Karl Malone | Kevin Garnett | B | B |
+| 13 | Karl Malone | Kevin Garnett | = | B |
 | 14 | Steve Nash | John Stockton | A | B |
 | 15 | Giannis Antetokounmpo | Hakeem Olajuwon | A | B |
 | 16 | Anthony Edwards | Klay Thompson | A | B |
@@ -41,3 +41,4 @@ Wpisz `A`, `B` albo `=`. Opcjonalnie o ile (np. `A +5`) albo krótki komentarz. 
 - 14 Nash vs Stockton — TAL nie docenia „one-man army” w ataku (Nash).
 - 21 West vs Drexler — naprawią dane sprzed 1974 / 1980.
 - 17 Trae vs Conley — jako 1. opcja zmienione na Trae (A).
+- 13 Malone vs KG — jako 1. opcja remis (=).
