@@ -35,3 +35,5 @@ for (const lam of [2, 5, 10, 20]) { const d = solve(lam); const A = [], B = [], 
     console.log('największe poprawki δ:', Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n, v]) => `${n} +${v}`).join(', '));
     console.log('najmniejsze:', Object.entries(out).sort((a, b) => a[1] - b[1]).slice(0, 8).map(([n, v]) => `${n} ${v}`).join(', '));
     console.log('wybrani:', ['Bill Russell', 'Brook Lopez', 'Moses Malone', 'Draymond Green', 'Ben Wallace', 'Steve Nash', 'Damian Lillard', 'Kevin Garnett', 'Tim Duncan', 'Larry Bird'].map(n => `${n} ${out[n] ?? '—'}`).join(', ')); } }
+{ const d = JSON.parse(readFileSync('primeball2/seasonRapmDelta.json', 'utf8'));
+  for (const n of ['Brook Lopez']) { const rs = stats.filter(r => r.name === n && r.numMinutes >= 1000); console.log(n, 'δ', d[n], rs.map(r => { const b = box.get(`${r.personId}|${r.seasonEnd}`); const R = rapm[n]?.[r.seasonEnd]; return `${String(r.seasonEnd).slice(2)}: box ${b.toFixed(1)} → TAL ${(b + d[n]).toFixed(1)}${R ? ` (RAPM ${R[3].toFixed(1)})` : ''}`; }).join(' | ')); } }
