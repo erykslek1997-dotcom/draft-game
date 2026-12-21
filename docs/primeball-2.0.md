@@ -1,0 +1,61 @@
+# Primeball 2.0 — plan od nowa
+
+> Status: plan, nic nie wdrożone. Primeball (All-time Draft) jest zaparkowany; ten dokument mówi, jak do niego wrócić.
+
+## Dlaczego 1.0 nie działał
+
+1. **AI optymalizowało naszą własną formułę** — każda ręczna miara ma dziury, optymalizator je znajduje
+   (Stockton + Nash + Magic + LeBron bił idealne piątki 248.7 vs 237.9).
+2. **Objawy łatane regułami i kagańcami** — reguły zaczęły się gryźć, każda poprawka odsłaniała nowy błąd.
+3. **Brak twardej definicji „dobrze”** — sędziowie (SRS, sezony) mierzą przewidywanie wyników, nie sens składów.
+4. **Błędy danych pod spodem** — pozycje źle w ~30% okien, słaba obrona skrzydłowych, pojedyncze złe karty.
+
+## Zasady 2.0
+
+- Najpierw egzamin, potem kod: `docs/ideal-fives.md` + `scripts/experimental/idealOrder.json` + lista absurdów jako testy
+  (Arenas + Brunson, Stockton + Nash, Jordan + Carter, Porzingis na PF obok Magica, LaVine ponad Klayem…).
+- AI **naśladuje człowieka** (najlepszy dostępny + kilka reguł składu), **nie optymalizuje** formuły.
+  Punkt wyjścia: `scripts/experimental/humanLikeDraft.ts` (Spearman 0.85, 63/80 wspólnych wyborów).
+- Ocena drużyny w tabeli jest osobna od decyzji AI.
+- Najpierw naprawa danych (pozycje: naturalne pozycje jak w eksporcie Pantheonu; obrona skrzydłowych; złe karty).
+- Mały zakres: same piątki, 8 drużyn; po każdej zmianie 5 draftów do przeglądu „ok / absurd”, absurdy → testy.
+
+## Trzy warstwy wartości zawodnika (zamiast jednego TAL)
+
+| Warstwa | Pytanie | Z czego | Egzamin |
+|---|---|---|---|
+| 1. Sezon | Jak dobry był wtedy, w swojej drużynie? | produkcja, efektywność, wpływ (RAPM/on-off) | prawdziwe wyniki drużyn |
+| 2. All-time | Jak dobry byłby w dowolnej epoce? | warstwa 1 + przeliczenie epoki i przenośność umiejętności | twoja kolejność draftu i idealne piątki |
+| 3. Skillset / dopasowanie | Ile da tej konkretnej drużynie? | wektor umiejętności 0–100 z malejącym zwrotem | prawdziwe piątki (lineups5.json) + lista absurdów |
+
+Umiejętności warstwy 3 (propozycja do ustalenia razem): kreowanie z piłką, rzut z dystansu, gra bez piłki/podania,
+obrona na obwodzie, ochrona kosza, zbiórki, wszechstronność obronna.
+
+Uwagi:
+- Warstwa 3 waży mało — w prawdziwych piątkach talent tłumaczy większość (r 0.569), z dopasowania mierzalny był tylko koszt dwóch kreatorów (−1.8 pkt/100).
+- AI bierze warstwę 2 jako bazę i dopasowaniem przestawia tylko wybory o podobnej wartości (np. ±3).
+- Kolejność prac: warstwa 3 od strony ludzkiej (lista umiejętności + ręczne oceny kilkunastu graczy), potem liczenie z danych i porównanie.
+
+## Przykład: Brook Lopez (dane z repo)
+
+Per 36 min, `src/data/raw/playerSeasonStats.csv`; RAPM z `src/data/apbrRapm.json` (O, D, razem; dane do 2019).
+
+| Sezon | pkt | zb | blk | 3PA | 3P% | TS% | RAPM |
+|---|---|---|---|---|---|---|---|
+| 2011 Nets | 20.8 | 6.1 | 1.5 | 0.0 | – | 55 | −1.1 |
+| 2013 Nets | 23.0 | 8.2 | 2.5 | 0.0 | – | 57 | −0.8 |
+| 2017 Nets | 24.9 | 6.5 | 2.0 | 6.3 | 35 | 58 | −0.1 |
+| 2019 Bucks | 15.6 | 6.1 | 2.8 | 7.9 | 37 | 60 | **+2.8** |
+| 2023 Bucks | 18.8 | 7.9 | 2.9 | 5.5 | 37 | 63 | brak (2. w DPOY) |
+
+- **Warstwa 1:** dwie kariery. Nets-Lopez zdobywa więcej punktów, ale wpływ ujemny (puste punkty z postu, słaba zbiórka jak na C).
+  Bucks-Lopez rzuca mniej, a ma jeden z najlepszych wpływów w lidze. Box score i wpływ mówią przeciwne rzeczy.
+- **Warstwa 2:** Nets-Lopez to typ „center z postu”, którego wartość spada w każdej epoce poza swoją.
+  Bucks-Lopez (rzut + ochrona kosza) jest bardzo przenośny — przydaje się w każdej epoce i przy każdej gwieździe.
+  Nadal rola, nie gwiazda.
+- **Warstwa 3 (szkic, Bucks 2019–23):** rzut ~75, ochrona kosza ~90, kreowanie ~15, obrona na obwodzie ~30 (drop),
+  zbiórki ~45 (słabo jak na C), podania ~20. Idealny obok kreatora potrzebującego miejsca w pomalowanym (Giannis, Shaq-less drużyny);
+  słabszy, gdy drużyna potrzebuje zbiórek albo zmian krycia na obwodzie.
+- **Co to mówi o obecnych danych:** Pantheon ma 2020 TAL 76 / rzut 52 i 2024 TAL 69 / rzut 76, mimo podobnych 37% za 3 —
+  rzut liczony z jednego sezonu skacze (2020: 31%); okres 2. miejsca w DPOY (2023) wypada słabiej niż 2020;
+  w głównej grze rola obronna dla 2024–26 to „Post Defender”, choć to wciąż kotwica pod koszem.
