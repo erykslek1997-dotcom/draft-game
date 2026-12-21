@@ -37,12 +37,16 @@ const match = (ns, cap) => { const slot = Array(5).fill(0).map(() => []); const 
   const ok = []; for (const n of ns) if (tryP(n, new Set())) ok.push(n); ok.slot = slot; return ok; };
 const startersOf = ns => POS_ON ? match([...ns].sort((x, y) => AT.get(y) - AT.get(x)), 1) : [...ns].sort((x, y) => AT.get(y) - AT.get(x)).slice(0, 5);
 const fits = (ns, n) => !POS_ON || match([...ns, n], 2).length === ns.length + 1;
+const PORTAL = +(arg.porTal ?? 2.5);
 const teamVal = ns => { const five = startersOf(ns).sort((x, y) => AT.get(y) - AT.get(x)); const a = [...five, ...ns.filter(n => !five.includes(n)).sort((x, y) => AT.get(y) - AT.get(x))]; const u = n => P2[n]?.u ?? 1, sl = n => P2[n]?.s ?? 0;
   const room = Math.max(0, CAP - u(five[0] ?? '')); const need = five.slice(1).reduce((t, n) => t + u(n), 0); const c = need > room ? room / need : 1; let v = 0;
-  a.forEach((n, i) => { const k = Math.min(i, 4); const loss = i === 0 || i >= 5 ? 0 : sl(n) * Math.min(DU, u(n) * (1 - c)) * toAT; const x = AT.get(n) - loss + wR[k] * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += i < 5 ? x : BENCH * x; }); return v; };
+  a.forEach((n, i) => { const k = Math.min(i, 4); const loss = i === 0 || i >= 5 ? 0 : sl(n) * Math.min(DU, u(n) * (1 - c)) * toAT; const x = AT.get(n) - loss + wR[k] * Math.min(1, Math.max(0.25, AT.get(n) / PORTAL)) * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += i < 5 ? x : BENCH * x; }); return v; };
 if (arg.kontekst !== '0') { const teams = Array.from({ length: TEAMS }, () => []); const tk = new Set(), ord = [];
   for (let rd = 0; rd < 10; rd++) { const seq = rd % 2 ? [...Array(TEAMS).keys()].reverse() : [...Array(TEAMS).keys()];
-    for (const t of seq) { const base = teamVal(teams[t]); let best = null, bg = -1e9; for (const n of pool) if (!tk.has(n) && fits(teams[t], n)) { const g = teamVal([...teams[t], n]) - base; if (g > bg) { bg = g; best = n; } } tk.add(best); teams[t].push(best); ord.push({ pick: ord.length + 1, rd: rd + 1, team: t + 1, n: best }); } }
+    const REPM = Math.max(1, Math.round(+(arg.rep ?? TEAMS / 2)));
+    const repAt = p => { const c = pool.filter(n => !tk.has(n) && elig(n)[0] === p).map(n => AT.get(n)).sort((a, b) => b - a); return c[Math.min(c.length - 1, REPM - 1)] ?? 0; };
+    const REP = POSN.map((_, p) => repAt(p)); const plan = ns => { const st = match([...ns].sort((x, y) => AT.get(y) - AT.get(x)), 1); return teamVal(ns) + (arg.plan === '0' ? 0 : POSN.reduce((a, _, p) => a + (st.slot[p].length ? 0 : REP[p]), 0)); };
+    for (const t of seq) { const base = plan(teams[t]); let best = null, bg = -1e9; for (const n of pool) if (!tk.has(n) && fits(teams[t], n)) { const g = plan([...teams[t], n]) - base; if (g > bg) { bg = g; best = n; } } tk.add(best); teams[t].push(best); ord.push({ pick: ord.length + 1, rd: rd + 1, team: t + 1, n: best }); } }
   writeFileSync('primeball2/mixDraft.json', JSON.stringify({ ord, teams }));
   console.log('\n=== DRAFT Z KONTEKSTEM (wąż, 16 drużyn) ===');
   for (let rd = 1; rd <= 4; rd++) console.log(`R${rd}: ` + ord.filter(o => o.rd === rd).map(o => o.n).join(', '));

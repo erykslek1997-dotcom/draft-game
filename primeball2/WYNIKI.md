@@ -515,3 +515,6 @@ Sąsiednia pozycja bywa naciągana: Jordan/Kobe/Pierce na PG, Wilt/Kareem/Jokić
 Ranking: 1 (Pritchard, LeBron, Tatum, Howard, DeAndre), 3 (Mitchell, Manu, Kirilenko, Kukoč, Robinson), 7 (Frazier, Wade, E. Jones, Chandler, Wilt)… 15 (DJ, Kobe, Bird, Duncan, B. Wallace) 14. miejsce.
 
 ## Jedna pozycja na gracza (najczęstsza główna z Primeball 1.0): ranking 1 (Mills, Mitchell, LeBron, Grant, Howard), 2 (Cousy, Jordan, Ingles, Dirk, Gobert), 7 (Frazier, Wade, Posey, B. Jones, Wilt)… 15 (McMillan, Kobe, Bird, McHale, Duncan) 13., 8 (G. Williams, McGrady, G. Wallace, Giannis, M. Robinson; Malone na ławce) ostatnie.
+
+## POR ważony TAL (×min(1, max(0.25, TAL/2.5))) + planowanie pozycji (puste miejsce w piątce = m-ty najlepszy dostępny na tej pozycji, m = drużyny/2)
+Plan nie rozwiązuje problemu: zachłanny wybór dalej zostawia dziury (Mills PG w drużynie 15), a gwiazdy lądują na ławce za inną gwiazdą tej samej pozycji (Duncan za Robinsonem, Kareem za Wiltem, Shaq za Jokiciem). Bez planu (plan=0) Mills PG w drużynie 2. Potrzebne prawdziwe planowanie składu (patrzenie na kolejne rundy) albo elastyczne pozycje.
