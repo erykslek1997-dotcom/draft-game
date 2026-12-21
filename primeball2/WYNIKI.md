@@ -553,3 +553,7 @@ Wniosek: CIĘŻAR z danych nie obniży Stocktona; podpinanie do oceny drużyny w
 A) Gracze 1974+ (n=3260, ≥150 min w PO): ΔOBPM (PO − sezon) ≈ −1.20 − 0.17·OBPM_sezon + 0.00·użycie + **1.38·udział samodzielnych pkt** (90%: 1.01…1.77). Samo użycie nic; liczy się samodzielne tworzenie — gracze żyjący z podań tracą w play-offach.
 B) Drużyny 1997+ (n=455): wygrane serie ≈ 0.80 + 0.243·SRS + **0.48·użycie lidera** (90%: 0.02…0.93) **− 0.25·suma użycia piątki** (90%: −0.49…−0.01). Lider pomaga ponad siłę z sezonu; nadmiar biorących piłkę szkodzi.
 W skali punktów: 0.48 / 0.243 ≈ **+2.0 pkt SRS na jednostkę użycia lidera** i −1.0 pkt na jednostkę sumy użycia.
+
+## Wdrożone: wartość w warunkach play-offów (mix.mjs po=1, domyślnie): gracz +1.38·(udział samodzielnych − średnia)/2.46; drużyna +(2.0·max użycia − 1.0·Σ użycia piątki)/2.46; limit straty SCL wyłączony (zastąpiony).
+Draft z kontekstem: Kobe 37→25, Wade 16→9, Harden 41→21, Luka 44→23, Westbrook 40→18, Iverson 77, Nash 112; Stockton nadal 7 (R1), Gus Williams 31.
+Efekt samodzielnego tworzenia na gracza jest mały (~0.1–0.2 w skali AT) — Stocktona z 1. rundy nie zdejmuje; to zostaje dla LEGACY.

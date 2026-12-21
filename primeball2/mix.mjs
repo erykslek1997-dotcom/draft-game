@@ -39,9 +39,17 @@ const startersOf = ns => POS_ON ? match([...ns].sort((x, y) => AT.get(y) - AT.ge
 const fits = (ns, n) => !POS_ON || match([...ns, n], 2).length === ns.length + 1;
 const SCL_MAL = arg.malejaca !== '0', MIN_S = +(arg.minS ?? 34), MIN_B = +(arg.minB ?? 14);
 const PORTAL = +(arg.porTal ?? 2.5);
+// PLAY-OFFY (poTest.mjs, jedna skala): gracz +1.38 pkt ataku na pełny udział samodzielnych punktów (względem średniej);
+// drużyna +2.0 pkt na jednostkę użycia lidera (max w piątce) i −1.0 pkt na jednostkę sumy użycia piątki. Zastępuje limit straty SCL. Punkty → skala AT: / 2.46 (rozrzut ataku w sezonie).
+const PO_ON = arg.po !== '0', SDA = 2.46; const SELF = {}; { const TT = JSON.parse(readFileSync('primeball2/tal.json', 'utf8')); const ASd = JSON.parse(readFileSync('primeball2/assisted.json', 'utf8'));
+  const PTS = new Map(readFileSync('src/data/raw/playerSeasonStats.csv', 'utf8').trim().split('\n').slice(1).map(l => { const c = l.split(','); return [c[0] + '|' + c[2], +c[5] / Math.max(1, +c[4]) * 36]; }));
+  const acc = {}; for (const e of TT) { if (e.min < 1500 || e.y < 1974) continue; const p = PTS.get(e.id + '|' + e.y), a = ASd[e.id + '|' + e.y]; if (!p || a == null) continue; (acc[e.n] ??= []).push(Math.max(0, Math.min(1, 1 - a / p))); }
+  for (const n in acc) SELF[n] = acc[n].reduce((x, v) => x + v, 0) / acc[n].length; }
+const selfM = (() => { const v = pool.map(n => SELF[n]).filter(x => x != null); return v.reduce((a, b) => a + b, 0) / v.length; })();
+const ATpo = n => AT.get(n) + (PO_ON && SELF[n] != null ? 1.38 * (SELF[n] - selfM) / SDA : 0);
 const teamVal = ns => { const five = startersOf(ns).sort((x, y) => AT.get(y) - AT.get(x)); const a = [...five, ...ns.filter(n => !five.includes(n)).sort((x, y) => AT.get(y) - AT.get(x))]; const u = n => P2[n]?.u ?? 1, sl = n => P2[n]?.s ?? 0;
   const room = Math.max(0, CAP - u(five[0] ?? '')); const need = five.slice(1).reduce((t, n) => t + u(n), 0); const c = need > room ? room / need : 1; let v = 0;
-  a.forEach((n, i) => { const k = Math.min(i, 4); const du = Math.min(DU, u(n) * (1 - c)); const loss = i === 0 || i >= 5 ? 0 : sl(n) * (SCL_MAL ? du * du / DU : du) * toAT; /* malejąca strata: pierwsze oddane posiadania tanie */ const x = AT.get(n) - loss + wR[k] * Math.min(1, Math.max(0.25, AT.get(n) / PORTAL)) * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += x * (i < 5 ? MIN_S : MIN_B) / 48; }); return v; };
+  a.forEach((n, i) => { const k = Math.min(i, 4); const du = Math.min(DU, u(n) * (1 - c)); const loss = PO_ON || i === 0 || i >= 5 ? 0 : sl(n) * (SCL_MAL ? du * du / DU : du) * toAT; /* malejąca strata: pierwsze oddane posiadania tanie */ const x = ATpo(n) - loss + wR[k] * Math.min(1, Math.max(0.25, AT.get(n) / PORTAL)) * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += x * (i < 5 ? MIN_S : MIN_B) / 48; }); if (PO_ON && five.length) v += (2.0 * Math.max(...five.map(u)) - 1.0 * five.reduce((t, n) => t + u(n), 0)) / SDA; return v; };
 
 // ===== AI draftu wg Primeball 1.0 (aiV2): =====
 // 1) wartość = skład uzupełniony do 9 NEUTRALNYMI zadaniowcami (ten sam poziom na każdej pozycji, tam gdzie najcieniej) — nigdy pół-pusty skład
