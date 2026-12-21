@@ -89,3 +89,15 @@ Sam box wyjaśnia wyniki drużyn w r = 0.76. Poprawki δ (λ=5) mają sens koszy
 plus — Duncan, Rodman, Parker, Pippen, Bird, LeBron, Moncrief, Robinson, Ginóbili, Steven Adams;
 minus — Ricky Davis, Abdur-Rahim, Bryant Reeves, Nick Young (puste punkty).
 Lopez −0.2 (cała kariera: Nets + Bucks razem), Moses +1.0, Draymond +1.0, Ben Wallace +0.7.
+
+## Obrona jako reszta: „cały wpływ − atak” (`node primeball2/residualD.mjs`)
+
+Sprawdzian: prawdziwy RAPM obrona (3-letni), sezony 2013–19, gracze 1000+ min; wzory uczone na 1997–2012.
+
+| Wariant | r |
+|---|---|
+| obrona z box score | 0.44 |
+| cały wpływ (1 sezon) − atak z box | 0.61 |
+| 0.3 × (wpływ − atak) + 0.7 × box obrona | **0.67** |
+
+Uwaga: cały wpływ 1 sezonu i cel (obrona 3-letnia) dzielą ten sam sezon — część zysku może być z tego. Uczciwy test: wpływ z wyników drużyn („RAPM z sezonów”) zamiast prawdziwego RAPM.
