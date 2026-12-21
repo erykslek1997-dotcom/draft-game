@@ -59,3 +59,23 @@ Per 36 min, `src/data/raw/playerSeasonStats.csv`; RAPM z `src/data/apbrRapm.json
 - **Co to mówi o obecnych danych:** Pantheon ma 2020 TAL 76 / rzut 52 i 2024 TAL 69 / rzut 76, mimo podobnych 37% za 3 —
   rzut liczony z jednego sezonu skacze (2020: 31%); okres 2. miejsca w DPOY (2023) wypada słabiej niż 2020;
   w głównej grze rola obronna dla 2024–26 to „Post Defender”, choć to wciąż kotwica pod koszem.
+
+## Nowe statystyki (propozycja użytkownika, 2026-12-21)
+
+| Skrót | Nazwa | Pytanie | Rola |
+|---|---|---|---|
+| **TAL** | Talent | Jak dobry jest sam w sobie, w swoim sezonie? | wejście |
+| **SCL** | Scalability | Co się dzieje, gdy z 1. opcji staje się 3. (w dół) i z 3. staje się 1. (w górę)? | wejście |
+| **POR** | Portability | Ile jest wart w drafcie all-time, w dowolnej drużynie i epoce? | wynik, kolejność draftu |
+
+- **SCL ma dwa kierunki**, bo to różne umiejętności:
+  - SCL↓ (skaluje w dół): ile wartości zostaje przy mniejszej liczbie piłek — rzut bez piłki, obrona, zbiórka, efektywność, podania z jednego kontaktu.
+  - SCL↑ (skaluje w górę): czy uniesie więcej posiadań bez spadku efektywności — kreowanie własnego rzutu, rzut z kozła, rzuty wolne.
+- **Pomiar SCL z danych:** ten sam zawodnik w różnych sezonach i drużynach ma różne użycie piłki — nachylenie efektywności (TS%) i wpływu (RAPM)
+  względem użycia mówi, jak skaluje. Do tego prawdziwe piątki: gracz obok innego kreatora vs jako jedyny.
+- **POR** = TAL przeliczony na epokę + premia/kara z SCL (w all-time drafcie prawie każdy przestaje być 1. opcją, więc SCL↓ waży najwięcej).
+  Egzamin: kolejność draftu użytkownika i idealne piątki.
+- AI dalej nie optymalizuje — POR to kolejność „najlepszy dostępny”, dopasowanie (warstwa 3) przestawia tylko wybory o podobnym POR.
+
+Lopez jako test: Nets (użycie wysokie, TS 55–57, RAPM ujemny) → Bucks (użycie niskie, TS 60–63, RAPM +2.8).
+Wysokie SCL↓, niskie SCL↑ → POR wyraźnie powyżej jego TAL; kariera z Nets pokazuje, że jako 1. opcja nie działa.
