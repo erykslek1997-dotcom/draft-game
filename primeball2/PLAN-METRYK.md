@@ -47,7 +47,7 @@ West/Drexler sprawdzone po danych; spory opisane, nie łatane.
 
 ---
 
-## 3. POR — zbudować (po SCL i TAL)
+## 3. POR — 🟡 ZBUDOWANY 2026-12-21 (por2.json): kolejność 0.798, Taylor 72%, kotwica epoki OK — czeka na przegląd top 64 przez użytkownika
 
 Definicja: wartość w drafcie all-time, „wszyscy w jednym garze”.
 

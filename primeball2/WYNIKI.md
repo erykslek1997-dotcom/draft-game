@@ -353,3 +353,19 @@ ograniczona piłka (już jest), pozycje (już są) + krótka lista reguł zdrowe
 - **Korekta (użytkownik):** Trae vs Conley jako 1. opcja → Trae. Po niej: obrona ×2.0 → pary 16/21; **×1.5 → 18/21** (naprawia Duranta i Trae), kolejność 0.781 (−0.01), Taylor 98.
   **Przyjęte ×1.5** (zgodne z zasadą „przy 1. opcji atak waży więcej”). Russell/Moses naprawia dopiero ×1.0 (psuje Malone/KG, kolejność 0.761) — zostaje sporem.
 - Korekta: Malone vs KG jako 1. opcja = remis. Teraz ×1.5 → 17/20 (źle: Nash, Russell, West); ×1.0 → 18/20 (naprawia Russella), ale kolejność 0.781 → 0.761 i Taylor 98 → 93. Zostaje ×1.5.
+
+## POR (`node primeball2/por2.mjs` → `por2.json`, `POR-top64.md`)
+
+- POR = średni wkład gracza w losowych piątkach z najlepszymi graczami all-time (model ograniczonej piłki, skala SCL kTAL 4.76),
+  szczyt 3 sezonów, play-offy 0.1 × różnica BPM, kara za epokę α × krzywa łańcucha (eraCurve2.json).
+- **Granica ekstrapolacji:** w prawdziwych drużynach gracze prawie nigdy nie oddawali piłki ponad pojemność (99%: < 0.07, maks 0.22).
+  Strata ograniczona do 0.22 (bez ekstrapolacji) — przy 0.5 kolejność 0.757, przy 0.3 0.788, **przy 0.22 0.798**.
+- Kotwica epoki spełniona już przy α = 0: gwiazdy lat 60. — Wilt 15., Russell 31., West 45., Oscar 46. (mediana w rundach 2–3);
+  z graczy do 1970 w top 160 tylko 6%. (Starzy gracze i tak tracą w TAL względem swojej ligi — dodatkowa kara byłaby podwójna.)
+
+| Sprawdzian | Cel | Wynik |
+|---|---|---|
+| kolejność użytkownika | ≥ 0.80 | **0.798** |
+| Taylor w obrębie dekady | ≥ 75% | 72% |
+| gwiazdy lat 60. w rundach 2–4 | tak | Wilt 15 (koniec 1. rundy), reszta 31–46 ✓ |
+| top 64 „czy X powinien być X-tym” | przegląd użytkownika | `POR-top64.md` |
