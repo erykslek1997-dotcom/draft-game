@@ -532,3 +532,8 @@ Draft: Kobe 67 (w piątce z Curry), Duncan 42, Bird 11, KG 14, Oscar 26, West 43
 ## Na teraz tylko sezony od 1974 (allTime od=1974, por3 od=1974): Wilt, Russell, Oscar, West, Boerwinkle poza pulą; Kareem liczony z 1974+.
 All-time: kolejność 0.767, Taylor 72%. Draft: R1 LeBron, Jordan, Robinson, Curry, SGA, Jokić, Erving, Shaq, Giannis, Stockton, Kawhi, Bird, Magic, Kareem, KG, Durant. Kobe 98 (ławka za Jordanem), Wade 31, Klay 101.
 Ranking 8.3–8.9 (bardzo wyrównany).
+
+## Analiza: Kobe 98 vs Gus Williams w R2
+Przyczyna 1 (główna): SCL — w składach all-time suma użycia piłki ≫ pojemność (CAP 5.3), więc każdy poza 1. opcją trafia w limit utraty piłki 0.22; strata = nachylenie × 0.22, a nachylenie Kobego 18.9 (Gus 14, Moncrief 8) → Kobe jako 2. opcja traci ~1.7 (prawie całą przewagę). Limit 0.22 był poza danymi (99% realnych spadków < 0.07).
+Zmiana: limit = 0.07 (z danych). Kobe 98→37, Wade 42→16, Harden 87→41, Luka 80→44, Westbrook 86→40.
+Przyczyna 2: TAL all-time zawyża Gusa Williamsa (32., blisko Kobego 25.) — nadal R2/R3. Do zbadania osobno.

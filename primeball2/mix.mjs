@@ -23,7 +23,7 @@ console.log('\n' + ['Michael Jordan', 'Tim Duncan', 'Kevin Garnett', 'Hakeem Ola
 // --- draft z kontekstem: drużyna wybiera gracza, który najbardziej podnosi wartość jej składu ---
 // skład: role wg TAL (najlepszy = 1. opcja); wartość gracza w roli k = TAL − SCL·strata(k) + wR[k]·POR; ławka (6.+) liczy się ×0.3
 const wR = [0.1, 0.25, 0.4, 0.5, 0.6]; const BENCH = 0.3;
-const P2 = Object.fromEntries(JSON.parse(readFileSync('primeball2/por2.json', 'utf8')).map(p => [p.n, p])); const SS = JSON.parse(readFileSync('primeball2/sclScale.json', 'utf8')); const CAP = SS.CAP ?? 5.3, DU = 0.22;
+const P2 = Object.fromEntries(JSON.parse(readFileSync('primeball2/por2.json', 'utf8')).map(p => [p.n, p])); const SS = JSON.parse(readFileSync('primeball2/sclScale.json', 'utf8')); const CAP = SS.CAP ?? 5.3, DU = +(arg.du ?? 0.07);
 const [, sdT2] = sdOf(pool.filter(n => P2[n]).map(n => P2[n].tal)); const toAT = sdAT / sdT2;
 // SCL z modelu pojemności piłki (skalibrowany): 1. opcja trzyma piłkę, reszta dzieli resztę proporcjonalnie; strata = nachylenie × utracone użycie (≤0.22)
 
