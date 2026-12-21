@@ -213,3 +213,11 @@ Współczynnik siły ligi na każdy sezon, z trzech niezależnych źródeł:
   - zadaniowcy — oceniani po WPŁYWIE w małej roli (SCL↓) i dopasowaniu do rdzenia.
   - rola wynika z typu gracza, nie z numeru wyboru (Garnett, Robinson = idealne drugie opcje).
 - SCL = most między TAL a WPŁYWEM: jak gracz wypada, gdy jego rola rośnie / maleje.
+
+## Decyzje (2026-12-21, cd.)
+- **TAL = „overall jak w NBA 2K”** — talent w szczycie, nie rola w drużynie.
+- Głosowania (MVP, All-NBA): wstępnie OK jako **sprawdzian** (bywają mało wymierne), nie wejście.
+- Kotwice: lista par do oceny przez użytkownika — `docs/primeball-pary.md`.
+- Rozkład ról w piątce **z danych** (`node primeball2/roles.mjs`, 135 najlepszych drużyn 1980+, top-5 minut):
+  **27 / 23 / 20 / 17 / 13 %** piłki (średnia i mediana prawie identyczne).
+- Wartość kandydata w drafcie = o ile podniesie drużynę w roli, którą w niej dostanie (role rozdane wg TAL); bez przełącznika rdzeń/zadaniowcy.
