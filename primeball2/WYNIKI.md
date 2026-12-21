@@ -469,3 +469,7 @@ Wniosek: przechył na obwodowych wynika z doboru części (3 z 5 obwodowe), nie 
 ## POR 3.0: 6. część 'wysokie' (zbiórki/36 względem sezonu; bloki już są w obronie, bloki=0) + wagi wg roli (wzrost 76→83": spacing i podawanie 1→0.5, wysokie 0.3→1.2)
 Top: Wilt, Gobert, Russell, Stockton, Robinson, Curry, Kareem, Boerwinkle(!), Mutombo, Rollins. Hakeem 15, KG 18, Duncan 22, Billups 48, Draymond 53, Jordan 161, Magic 170.
 Problemy: wysocy z epoki przed 1980 zawyżeni (Boerwinkle 8, Wilt 1) — zbiórki w słabej lidze; Magic/Jordan nisko (POR = gra bez piłki, oni jej potrzebują).
+
+## POR 3.0 + epoka (ta sama krzywa łańcucha 4-5-6 co allTime, α 0.3 × rozrzut POR, dodane do każdego sezonu)
+α 0.3: Gobert, Wilt, Curry, Stockton, Robinson, Russell, Mutombo, CP3, KG 9, B. Wallace… Duncan 17, Hakeem 20, Kareem 22, Boerwinkle 36, Mikan 129, Billups 39, Draymond 38.
+α 0.5: Wilt 2, Russell 32, Hakeem 30, Boerwinkle 70, Kareem 54 (za mocno dla starszych).
