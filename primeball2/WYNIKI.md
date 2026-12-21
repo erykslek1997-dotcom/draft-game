@@ -279,3 +279,18 @@ TAL sezonu = ATAK (OBPM + użycie − 1 + on/off ataku) + OBRONA (model × 2.0).
 Top 40 (bez epoki): LeBron, Jordan, Curry, SGA, Jokić, Robinson, Giannis, Kawhi, Shaq, Westbrook, Durant, Luka, Embiid, Magic, Wade, Harden, CP3, Stockton, AD, KG,
 Erving, Duncan, Wembanyama, Malone, Kobe, Bird, Wilt, Dirk, McGrady, Kareem, Drexler, Pippen, Ginóbili, Hakeem, Mitchell, Barkley, Tatum, Gus Williams, Irving, Lillard.
 Spory: Nash/Stockton, Durant/Kawhi (+ West/Drexler — dane).
+
+## Krzywa wartości od roli (`node primeball2/roleValue.mjs` → `primeball2/roleValue.json`)
+
+wartość(rola) = TAL sezonu, a od roli 2. w dół: TAL − nachylenie SCL × (użycie gracza − użycie roli), maks. −0.5 użycia; role z danych 1.37/1.15/0.98/0.83/0.68.
+Szczyt = 3 najlepsze sezony w danej roli. Decyzje: rola 1 = gwiazda zachowuje piłkę (użytkownik); bez ekstrapolacji w górę (dawała Porterowi więcej niż Kobe).
+
+| skala nachylenia SCL | pary 1. opcja | pary rola 4 | pary rola 5 |
+|---|---|---|---|
+| × 1 | 18/21 | 13/21 | 13/21 |
+| × 2 | 18/21 | 18/21 | 16/21 |
+| **× 2.98 (z danych: rozrzut ataku TAL / ataku modelu)** | **18/21** | **20/21** | **20/21** |
+
+Przykłady (1. / 2. / 3. / 4. / 5. opcja): Jordan 11.7 / 6.3 / 6.1 / 6.1 / 6.1 · Kobe 8.1 / 3.2 / 2.4 · Porter 5.1 / 5.1 / 4.7 / 4.1 / 3.7 ·
+Melo 5.1 / 1.2 / 0.7 · Marion 4.7 / 4.7 / 4.3 / 4.0 / 3.7 · KG 8.4 / 6.8 / 5.6 · Robinson 10.1 / 8.0 / 7.0 · Stockton 8.5 / 8.5 / 8.5 / 7.8 / 6.9 · Draymond 3.8 / 3.8 / 3.8 / 3.6 / 3.4.
+**Otwarte:** skok gwiazd z roli 1. do 2. jest duży (Jordan −5.4, Kobe −4.9, Iverson −5.3) — do oceny przez użytkownika.
