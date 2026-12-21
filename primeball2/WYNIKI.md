@@ -445,3 +445,8 @@ wartość = zAtak + 0.7 × zObrona + α × epoka (krzywa łańcucha przeliczona 
 Top: Curry, Wilt, Robinson, Danny Green, Manute Bol, Russell, Kawhi, Korver, Gobert, Kerr, Bowen, Battier, Bird (16), Kareem (20), Hakeem (30).
 Billups 74 vs Westbrook 1341 (zgodnie z przykładem użytkownika). Duncan 87, KG 125, Jordan 80, Draymond 143, Rodman 56.
 Problemy: brak części „podawanie/playmaking” (Draymond nisko), obrońcy bez ataku za wysoko (Bol), Wilt wysoko przez bez piłki (TS + ORB).
+
+## Własny RAPM z piątek pbp 2001–2026 (`node primeball2/myRapm.mjs`, λ 8000, okna 3-letnie, bez rywala)
+Zgodność z prawdziwym RAPM (APBR, n=4971 sezonów): atak r=0.728, **obrona r=0.677**, razem r=0.710 (λ 500: 0.67/0.62; λ 15000: 0.72/0.67).
+Top obrona: 2004 Duncan 3.33, Wallace; 2008 KG 3.31, Hayes, Bowen; 2016 Draymond, Bogut, Gobert; 2024 Draymond, Caruso, Gobert, Wemby.
+KG 2008–12: +3.1…+3.5 (box: ~+2.2 w skali z). Do zrobienia: jak włączyć do obrony dla 2001+.
