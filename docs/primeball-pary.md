@@ -10,25 +10,25 @@ Wpisz `A`, `B` albo `=`. Opcjonalnie o ile (np. `A +5`) albo krótki komentarz. 
 
 | # | A | B | jako 1. opcja | jako 3.–5. opcja |
 |---|---|---|---|---|
-| 1 | Kobe Bryant | Terry Porter | | |
-| 2 | Dwyane Wade | Mark Price | | |
-| 3 | Luka Dončić | Chris Paul | | |
-| 4 | James Harden | Jason Kidd | | |
-| 5 | Allen Iverson | Gary Payton | | |
-| 6 | Carmelo Anthony | Shawn Marion | | |
-| 7 | Tracy McGrady | Scottie Pippen | | |
-| 8 | Damian Lillard | Chauncey Billups | | |
-| 9 | Russell Westbrook | Manu Ginóbili | | |
-| 10 | Joel Embiid | David Robinson | | |
-| 11 | Kevin Durant | Kawhi Leonard | | |
-| 12 | Dirk Nowitzki | Kevin McHale | | |
-| 13 | Karl Malone | Kevin Garnett | | |
-| 14 | Steve Nash | John Stockton | | |
-| 15 | Giannis Antetokounmpo | Hakeem Olajuwon | | |
-| 16 | Anthony Edwards | Klay Thompson | | |
-| 17 | Trae Young | Mike Conley | | |
-| 18 | Rudy Gobert | Patrick Ewing | | |
-| 19 | Jayson Tatum | Paul Pierce | | |
-| 20 | Bill Russell | Moses Malone | | |
-| 21 | Jerry West | Clyde Drexler | | |
-| 22 | Draymond Green | Chris Webber | | |
+| 1 | Kobe Bryant | Terry Porter | A | B |
+| 2 | Dwyane Wade | Mark Price | A | B |
+| 3 | Luka Dončić | Chris Paul | A | B |
+| 4 | James Harden | Jason Kidd | A | B |
+| 5 | Allen Iverson | Gary Payton | A | B |
+| 6 | Carmelo Anthony | Shawn Marion | A | B |
+| 7 | Tracy McGrady | Scottie Pippen | A | B |
+| 8 | Damian Lillard | Chauncey Billups | A | B |
+| 9 | Russell Westbrook | Manu Ginóbili | A | B |
+| 10 | Joel Embiid | David Robinson | A | B |
+| 11 | Kevin Durant | Kawhi Leonard | A | B |
+| 12 | Dirk Nowitzki | Kevin McHale | A | A |
+| 13 | Karl Malone | Kevin Garnett | B | B |
+| 14 | Steve Nash | John Stockton | A | B |
+| 15 | Giannis Antetokounmpo | Hakeem Olajuwon | B | B |
+| 16 | Anthony Edwards | Klay Thompson | A | B |
+| 17 | Trae Young | Mike Conley | B | B |
+| 18 | Rudy Gobert | Patrick Ewing | B | A |
+| 19 | Jayson Tatum | Paul Pierce | = | = |
+| 20 | Bill Russell | Moses Malone | B | A |
+| 21 | Jerry West | Clyde Drexler | A | A |
+| 22 | Draymond Green | Chris Webber | B | A |

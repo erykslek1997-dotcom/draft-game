@@ -203,3 +203,19 @@ Zbieranie meczów z basketball-reference dla lat 1983–2000 prawdopodobnie też
   (za wysoko) vs Kobe 59., Harden 60., Wade 71., Luka 77., Embiid 78. (za nisko).
   Przyczyna: wagi z RAPM nagradzają skutecznych, oszczędnych rozgrywających (asysty, przechwyty), a nie widzą wartości dźwigania dużej roli.
   Brakuje SCL↑ (premia za zdolność bycia pierwszą opcją, której w drafcie 16 drużyn jest deficyt).
+
+## Pary użytkownika (`docs/primeball-pary.md`) — dwie role
+
+| Miara | zgodność „1. opcja” | zgodność „3.–5. opcja” |
+|---|---|---|
+| WPŁYW (obecny model), szczyt 3 sezonów | 7/21 | 10/21 |
+| **WPŁYW + krzywa SCL** do roli (`primeball2/roleCurve.mjs`, mała rola = 0.75 średniego użycia) | 4/21 | **19/21** |
+| BPM (box plus-minus, cała historia) | 14/21 | — |
+| szkic: box atak + obrona + premia za użycie | 13/21 | — |
+| All-NBA (3 najlepsze sezony) | **16/21** | — |
+
+**Wnioski (zmierzone):**
+- Mała rola jest rozwiązana: WPŁYW + SCL odtwarza 19/21 ocen użytkownika. Jedyne rozjazdy: Dirk vs McHale, West vs Drexler.
+- Duża rola (TAL = „overall jak w 2K”) wymaga innej miary: WPŁYW (kalibrowany na RAPM) z niej nie wychodzi.
+  Miary produkcji przy dużej roli (BPM, All-NBA) trafiają 14–16/21.
+- 21 par to mała próba — nie stroić pod nie; służą jako sprawdzian obok kolejności draftu i głosowań.
