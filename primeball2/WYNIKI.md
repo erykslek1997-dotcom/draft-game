@@ -294,3 +294,15 @@ Szczyt = 3 najlepsze sezony w danej roli. Decyzje: rola 1 = gwiazda zachowuje pi
 Przykłady (1. / 2. / 3. / 4. / 5. opcja): Jordan 11.7 / 6.3 / 6.1 / 6.1 / 6.1 · Kobe 8.1 / 3.2 / 2.4 · Porter 5.1 / 5.1 / 4.7 / 4.1 / 3.7 ·
 Melo 5.1 / 1.2 / 0.7 · Marion 4.7 / 4.7 / 4.3 / 4.0 / 3.7 · KG 8.4 / 6.8 / 5.6 · Robinson 10.1 / 8.0 / 7.0 · Stockton 8.5 / 8.5 / 8.5 / 7.8 / 6.9 · Draymond 3.8 / 3.8 / 3.8 / 3.6 / 3.4.
 **Otwarte:** skok gwiazd z roli 1. do 2. jest duży (Jordan −5.4, Kobe −4.9, Iverson −5.3) — do oceny przez użytkownika.
+
+## Próbny draft 16 × 10 — co wyszło (2026-12-21, późny wieczór)
+
+1. **Sztywne role (27/23/20/17/13 %)** — zawyżają stratę gwiazdy jako 2. opcji: Kobe −4.9, a naprawdę obok Shaqa ok. −0.8; Durant obok Curry’ego −1.5..−2.4; Wade obok LeBrona −2.8.
+   Przyczyna m.in. jednostek: udziały ról liczone względem ligi, a piątki najlepszych drużyn biorą więcej piłki (mediana użycia 1.–5. opcji: 1.47 / 1.19 / 1.03 / 0.89 / 0.73).
+2. **Ograniczona piłka w piątce** (`team.mjs`: pojemność 5.30, gwiazda zachowuje piłkę, reszta dzieli proporcjonalnie) — na duetach gwiazd 3/4 trafnie
+   (Wade −3.0 vs −2.8, Durant −1.6, Pippen −0.5 vs −1; Kobe −3.5 vs −0.8).
+3. **Ale w drafcie gwiazdy lądują na ławce** (Shaq za Benem Wallace’em, Kareem za Russellem, Westbrook, Luka, Embiid, Wade, Kobe, Hakeem, KG jako zmiennicy):
+   kara za dzielenie piłki jest za duża względem wartości zmiennika — model woli w piątce graczy z małym użyciem.
+   **Wniosek: siła kary SCL (skala × 2.98 z rozrzutu) nie jest skalibrowana na tym, o co pytamy.** Następny krok: skalibrować ją na prawdziwych
+   drużynach z dwiema–trzema gwiazdami (ile naprawdę tracą), nie na rozrzucie statystyk; dopiero potem draft.
+4. Dane: podający obok strzelca (Jokić/Oscar + Kobe) — brak spójnego sygnału w danych (wynik zależy od sposobu mierzenia), nie wprowadzone.

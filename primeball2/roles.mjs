@@ -11,3 +11,9 @@ const shares = []; for (const k in roster) { const five = roster[k].sort((a, b) 
 const avg = [0, 1, 2, 3, 4].map(i => shares.reduce((s, a) => s + a[i], 0) / shares.length); const med = [0, 1, 2, 3, 4].map(i => { const v = shares.map(a => a[i]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; });
 console.log(`drużyn: ${shares.length}`); console.log('średnio:', avg.map(v => (v * 100).toFixed(1) + '%').join(' / ')); console.log('mediana:', med.map(v => (v * 100).toFixed(1) + '%').join(' / '));
 writeFileSync('primeball2/roles.json', JSON.stringify({ avg, med, n: shares.length }));
+// użycie (względem ligi, jak w tal.json) graczy piątek najlepszych drużyn — żeby przeliczyć udziały ról na tę samą skalę
+{ const T = JSON.parse(readFileSync('primeball2/tal.json', 'utf8')); const ru = new Map(T.map(e => [`${e.id}|${e.y}`, e.ru])); const byRole = [[], [], [], [], []];
+  for (const k in roster) { const five = roster[k].sort((a, b) => b.minutes - a.minutes).slice(0, 5); const u = five.map(r => ru.get(`${r.personId}|${r.seasonEnd}`)); if (u.some(x => x == null)) continue; u.sort((a, b) => b - a).forEach((v, i) => byRole[i].push(v)); }
+  const med = byRole.map(a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; });
+  console.log('użycie (względem ligi) 1.–5. opcji w piątkach najlepszych drużyn, mediana:', med.map(v => v.toFixed(2)).join(' / '));
+  const j = JSON.parse(readFileSync('primeball2/roles.json', 'utf8')); j.ru = med; writeFileSync('primeball2/roles.json', JSON.stringify(j)); }
