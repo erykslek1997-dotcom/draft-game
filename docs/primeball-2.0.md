@@ -79,3 +79,73 @@ Per 36 min, `src/data/raw/playerSeasonStats.csv`; RAPM z `src/data/apbrRapm.json
 
 Lopez jako test: Nets (użycie wysokie, TS 55–57, RAPM ujemny) → Bucks (użycie niskie, TS 60–63, RAPM +2.8).
 Wysokie SCL↓, niskie SCL↑ → POR wyraźnie powyżej jego TAL; kariera z Nets pokazuje, że jako 1. opcja nie działa.
+
+## Schemat działania
+
+```mermaid
+flowchart TD
+  subgraph DANE["0 · Dane (naprawione najpierw)"]
+    S[Sezony: box score, TS%, użycie]
+    R[Wpływ: RAPM / on-off]
+    L[Prawdziwe piątki: lineups5.json]
+    P[Pozycje: naturalne + grane]
+  end
+  subgraph ZAW["1 · Zawodnik (osobno, każda liczba ma swój egzamin)"]
+    TAL[TAL — talent w sezonie]
+    SCL[SCL↓ / SCL↑ — skalowanie]
+    SK[Umiejętności 0–100: kreowanie, rzut, gra bez piłki, obrona obwodu, ochrona kosza, zbiórka, wszechstronność]
+    POR[POR — wartość all-time]
+  end
+  subgraph AI["2 · AI draftu (naśladuje, nie optymalizuje)"]
+    BA[Kandydaci: najlepsi dostępni wg POR]
+    FIT[Dopasowanie: przestawia tylko w obrębie ±3 POR]
+    VETO[Weta: lista absurdów, pozycje]
+    PICK[Wybór]
+  end
+  subgraph TAB["3 · Tabela (osobno od AI)"]
+    TEAM[Ocena drużyny: TAL + umiejętności z malejącym zwrotem]
+  end
+  S --> TAL
+  R --> TAL
+  S --> SCL
+  R --> SCL
+  S --> SK
+  L --> SK
+  P --> SK
+  TAL --> POR
+  SCL --> POR
+  POR --> BA --> FIT --> VETO --> PICK
+  SK --> FIT
+  TAL --> TEAM
+  SK --> TEAM
+  PICK -.drużyny.-> TEAM
+```
+
+### Egzaminy (każdy blok ma swój, żaden nie stroi drugiego)
+
+| Blok | Egzamin | Próg zaliczenia (do ustalenia) |
+|---|---|---|
+| TAL | prawdziwe wyniki drużyn (SRS, sezony) | nie gorzej niż dziś (r ≥ 0.87) |
+| SCL | zmiana TS%/RAPM przy zmianie użycia u tych samych graczy; Twoja ocena 10 znanych | zgodność z Twoją oceną |
+| Umiejętności | Twoje ręczne oceny kilkunastu graczy; prawdziwe piątki | zgodność z Twoją oceną; lineups r nie gorzej |
+| POR | Twoja kolejność draftu (`idealOrder.json`) | Spearman ≥ 0.85 |
+| AI | idealne piątki + lista absurdów + 5 draftów do przeglądu | 0 absurdów, ≥ 5/6 piątek „ok” |
+| Tabela | prawdziwe piątki (net rating) | lineups r ≥ 0.58 |
+
+### Bezpieczniki (czego NIE robimy — błędy z 1.0)
+
+1. AI nigdy nie liczy „najlepszej możliwej drużyny” według formuły — tylko wybiera z najlepszych dostępnych.
+2. Żadnych tagów (Post Defender, Helper…) w obliczeniach — tylko podpis na karcie, liczony z umiejętności.
+3. Żadnych kagańców na pojedynczych graczy — zła liczba = błąd danych, naprawiamy dane.
+4. Nowa reguła tylko z testem, który bez niej pada; reguła bez testu jest usuwana.
+5. Zmiana jednego bloku nie zmienia progów innego; progi i piny tylko za zgodą.
+6. Twierdzenia oznaczane: **zmierzone** vs **hipoteza**.
+
+### Kolejność prac
+
+1. Dane: pozycje, pojedyncze sezony (lub ważone okna), obrona skrzydłowych.
+2. Umiejętności: wspólna lista + Twoje oceny 10–15 graczy → wzór z danych → porównanie.
+3. SCL z danych → porównanie z Twoją oceną (Lopez, Klay, Arenas, Melo, Horford, Harden…).
+4. POR = TAL + epoka + SCL → egzamin kolejności.
+5. AI z wetami → egzamin absurdów i idealnych piątek → przegląd draftów.
+6. Tabela na końcu.
