@@ -415,3 +415,18 @@ Dwie kotwice użytkownika („Duncan/KG/Hakeem top 15” i „Bird/Kobe wyżej�
 stara wersja godziła je nagrodami (All-NBA, MVP, All-Defense) i ręcznymi korektami.
 - **Po pozycjach** (prawdziwy RAPM 2001–2019): obrona/atak PG 0.76, SG 0.77, SF 0.89, PF 0.87, C 1.11 → waga obrony w TAL 4.30 / 3.97 / 4.04 / 4.04 / 4.41.
   Różnice między pozycjami małe; na każdej pozycji nasza obrona waży ok. 2.6–2.9× za mało. Skala po pozycjach nie rozwiązuje konfliktu Duncan/KG/Hakeem vs Bird/Kobe.
+
+## Pomysł użytkownika: ocena na skali sezonu, potem wspólna skala all-time (`node primeball2/talZ.mjs`)
+
+Atak i obrona jako odchylenia od ligi w sezonie (z-score, gracze 1500+ min), łączone: zAtak + w × zObrona (RAPM: w ≈ 0.86).
+
+| | pary | kolejność | All-NBA | Duncan | KG | Hakeem | Bird | Kobe | Magic | Wilt | Russell | Lillard |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| obecny TAL | 17/20 | 0.780 | 0.944 | 31 | 21 | 51 | 24 | 26 | 14 | 17 | 55 | 29 |
+| sezon, w 0.5 | 14/20 | **0.800** | **0.946** | 25 | 20 | 37 | **19** | 29 | 17 | 7 | 36 | 61 |
+| sezon, w 0.7 | 11/20 | 0.776 | 0.940 | 20 | 18 | 24 | 26 | 35 | 21 | 6 | 19 | 98 |
+| sezon, w 0.86 | 11/20 | 0.752 | 0.931 | 17 | 19 | 15 | 29 | 39 | 25 | 5 | 10 | 148 |
+
+Skala sezonu łagodzi konflikt (przy w 0.7: Duncan/KG/Hakeem 18–24 i Bird 26 naraz), ale nie usuwa go; Kobe nadal spada.
+Wilt i Russell bardzo wysoko — dominacja w małej lidze; to rola drugiego kroku (przeliczenie na wspólną skalę: krzywa epoki).
+Pary („1. opcja”) z natury wolą atak — spadek par przy większej wadze obrony jest oczekiwany.
