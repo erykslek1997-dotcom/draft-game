@@ -18,3 +18,5 @@ run('BPM + użycie (dotychczas)', s => s.obpm + s.dbpm + (s.ru - 1));
 run('OBPM + użycie + obrona z modelu', s => s.obpm + (s.ru - 1) + 2 * s.D);
 for (const A of [1, 2, 3]) run(`OBPM + użycie + ${A}×on/off ataku + obrona z modelu`, s => s.obpm + (s.ru - 1) + A * s.dO + 2 * s.D);
 run('OBPM + użycie + 2×on/off ataku + DBPM', s => s.obpm + (s.ru - 1) + 2 * s.dO + s.dbpm);
+console.log('--- atak ważniejszy dla 1. opcji ---');
+for (const W of [0.5, 1, 1.5]) run(`OBPM + użycie + 1×on/off ataku + ${W}×obrona z modelu`, s => s.obpm + (s.ru - 1) + s.dO + W * s.D);
