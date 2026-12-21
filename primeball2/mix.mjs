@@ -37,10 +37,11 @@ const match = (ns, cap) => { const slot = Array(5).fill(0).map(() => []); const 
   const ok = []; for (const n of ns) if (tryP(n, new Set())) ok.push(n); ok.slot = slot; return ok; };
 const startersOf = ns => POS_ON ? match([...ns].sort((x, y) => AT.get(y) - AT.get(x)), 1) : [...ns].sort((x, y) => AT.get(y) - AT.get(x)).slice(0, 5);
 const fits = (ns, n) => !POS_ON || match([...ns, n], 2).length === ns.length + 1;
+const SCL_MAL = arg.malejaca !== '0', MIN_S = +(arg.minS ?? 34), MIN_B = +(arg.minB ?? 14);
 const PORTAL = +(arg.porTal ?? 2.5);
 const teamVal = ns => { const five = startersOf(ns).sort((x, y) => AT.get(y) - AT.get(x)); const a = [...five, ...ns.filter(n => !five.includes(n)).sort((x, y) => AT.get(y) - AT.get(x))]; const u = n => P2[n]?.u ?? 1, sl = n => P2[n]?.s ?? 0;
   const room = Math.max(0, CAP - u(five[0] ?? '')); const need = five.slice(1).reduce((t, n) => t + u(n), 0); const c = need > room ? room / need : 1; let v = 0;
-  a.forEach((n, i) => { const k = Math.min(i, 4); const loss = i === 0 || i >= 5 ? 0 : sl(n) * Math.min(DU, u(n) * (1 - c)) * toAT; const x = AT.get(n) - loss + wR[k] * Math.min(1, Math.max(0.25, AT.get(n) / PORTAL)) * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += i < 5 ? x : BENCH * x; }); return v; };
+  a.forEach((n, i) => { const k = Math.min(i, 4); const du = Math.min(DU, u(n) * (1 - c)); const loss = i === 0 || i >= 5 ? 0 : sl(n) * (SCL_MAL ? du * du / DU : du) * toAT; /* malejąca strata: pierwsze oddane posiadania tanie */ const x = AT.get(n) - loss + wR[k] * Math.min(1, Math.max(0.25, AT.get(n) / PORTAL)) * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += x * (i < 5 ? MIN_S : MIN_B) / 48; }); return v; };
 
 // ===== AI draftu wg Primeball 1.0 (aiV2): =====
 // 1) wartość = skład uzupełniony do 9 NEUTRALNYMI zadaniowcami (ten sam poziom na każdej pozycji, tam gdzie najcieniej) — nigdy pół-pusty skład

@@ -524,3 +524,7 @@ Ranking wyrównany (15.5–17.3), piątki sensowne: Conley-Mitchell-LeBron-B.Jon
 Problemy: Kobe poza draftem (zasada 'max 1 obwodowy kreator' w piątce + SCL na ławce), gwiazdy na ławce (Embiid za Jokiciem, Luka, West, Drexler, Wade, Harden).
 
 ## Zasady piątki wyłączone (zasady=1 włącza). Ranking 15.5–16.8; Kobe 94 (ławka za Curry/Mitchellem), West 65 (PG obok Drexlera i LeBrona), Westbrook 85, Luka na ławce za Stocktonem.
+
+## Ustalenia wdrożone: krótkie kariery w TAL all-time (sezon × min/(min+1000)), malejąca strata SCL (du²/0.22), minuty 34/14 w ocenie drużyny
+All-time: kolejność 0.788, Taylor 75%; Wemby 37→47, Holmgren 160, J. Williams 159.
+Draft: Kobe 67 (w piątce z Curry), Duncan 42, Bird 11, KG 14, Oscar 26, West 43. Ranking 7.9–9.7; Curry+Kobe+Tatum+Howard dopiero 11.
