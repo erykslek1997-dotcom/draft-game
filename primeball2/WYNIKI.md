@@ -50,3 +50,15 @@ historicalApm, darko, allDefense, dpoy, teamSeasons) — internet na razie niepo
 | Jordan 1991 | +3.4 | box | 103 |
 | Wilt 1967 | +2.8 | box | — |
 | Russell 1965 | +0.7 | box | 85 |
+
+## Egzamin kolejności all-time (Spearman z kolejnością użytkownika, 78 graczy, szczyt = 2 najlepsze sezony)
+
+| Wariant | Spearman |
+|---|---|
+| stare TAL (strojone ręcznie pod oceny użytkownika) | 0.905 |
+| sam box score | 0.628 |
+| box + wpływ (na 100 posiadań) | 0.568 |
+| box + wpływ + obciążenie (k=0.2) | 0.723 |
+
+Wpływ na posiadanie nie widzi, ile gracz dźwiga: bez obciążenia Danny Green 59→11, Bird 11→57, Magic 12→53, Hakeem 8→45.
+Z obciążeniem rozjazdy to głównie: Nash 20→58, Russell 50→77 (brak bloków przed 1974), Lillard 58→17, Tatum 52→22, Edwards 72→33.
