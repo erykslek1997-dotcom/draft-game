@@ -319,3 +319,20 @@ Znaki wag niespójne (kreowanie i rzut — rosnący zwrot; malejący tylko zbió
 Przyczyna (hipoteza): prawdziwe piątki dobierają trenerzy — absurdalnych połączeń (bez wysokiego, pięciu kreatorów) prawie nie ma w danych,
 więc dane nie widzą tego, czego draft all-time potrzebuje. Wniosek: dopasowanie nie z regresji, tylko z mechanizmów:
 ograniczona piłka (już jest), pozycje (już są) + krótka lista reguł zdrowego rozsądku z testami (lista absurdów użytkownika).
+
+## SCL — dokończone (`scl.mjs` → `sclCal.mjs` → `sclScale.json`)
+
+- **Jedna definicja:** SCL = ile **wpływu na drużynę** gracz traci przy mniejszym udziale w piłce (nachylenie z zmian roli wymuszonych przez kolegów, jednostki wpływu).
+- **Jedna skala** dla wszystkich zastosowań (koszt dzielenia piłki w drużynie i wartość gracza w małej roli): **kTAL = 4.78** (90%: 3.39–5.94),
+  skalibrowana na ratingu ataku 1350 drużyn 1974+ (gracze z naturalnymi wartościami z innych sezonów kariery; trening parzyste / test nieparzyste).
+- Sprawdziany:
+
+| | bez SCL | z SCL |
+|---|---|---|
+| wszystkie drużyny (test) | r 0.759, błąd 2.03 | r 0.766, błąd 2.01 |
+| drużyny z ≥ 2 gwiazdami (test, n=29) | r 0.803, błąd 1.96 | **r 0.846, błąd 1.73** |
+| pary użytkownika, mała rola (rola 4 / 5) | — | **19/21 / 20/21** |
+
+- Kryterium z planu „duety gwiazd ±1 od prawdziwego spadku” było źle postawione: porównywało spadek **statystyk** gwiazdy (Kobe −0.8),
+  a SCL to koszt dla **drużyny** (rzuty przechodzą do kolegów, część kosztu ponoszą inni). Zastąpione sprawdzianem na wynikach drużyn (wyżej).
+- Pliki: `team.mjs` i `roleValue.mjs` czytają skalę z `sclScale.json` (koniec dwóch skal ×1 / ×2.98).

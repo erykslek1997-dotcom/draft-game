@@ -3,7 +3,7 @@
 // Δatak ~ Δużycie przewidziane z kolegów (drugi krok) — osobno dla typów graczy (rzut, kreowanie). Wynik: ile ataku zmienia się przy zmianie roli.
 import { readFileSync, writeFileSync } from 'node:fs';
 const T = JSON.parse(readFileSync('primeball2/tal.json', 'utf8'));
-const UNIT = process.env.SCL_UNIT ?? 'tal'; const T2m = new Map(JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')).map(e => [`${e.id}|${e.y}`, e.A])); if (UNIT === 'tal') for (const e of T) { const a = T2m.get(`${e.id}|${e.y}`); e.o = a ?? NaN; }
+const UNIT = process.env.SCL_UNIT ?? 'model'; // jednostki wpływu (skala do TAL: sclScale.json) const T2m = new Map(JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')).map(e => [`${e.id}|${e.y}`, e.A])); if (UNIT === 'tal') for (const e of T) { const a = T2m.get(`${e.id}|${e.y}`); e.o = a ?? NaN; }
 const L = readFileSync('src/data/raw/playerSeasonTeams.csv', 'utf8').replace(/\r/g, '').trim().split('\n').slice(1).map(l => { const c = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { c.push(cur); cur = ''; } else cur += ch; } c.push(cur); return { id: c[0], y: +c[2], team: c[3], min: +c[5] }; });
 const tal = new Map(T.map(e => [`${e.id}|${e.y}`, e]));
 const team = {}; for (const r of L) { const k = `${r.team}|${r.y}`; (team[k] ??= []).push(r); }

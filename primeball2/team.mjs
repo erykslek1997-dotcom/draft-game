@@ -8,7 +8,7 @@ const sd = a => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math
 const T2 = JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')), T = JSON.parse(readFileSync('primeball2/tal.json', 'utf8')); const SM = JSON.parse(readFileSync('primeball2/scl.json', 'utf8')).smooth;
 export const CAP = JSON.parse(readFileSync('primeball2/roles.json', 'utf8')).ru.reduce((s, v) => s + v, 0);
 const tm = {}; for (const e of T) tm[`${e.id}|${e.y}`] = e;
-const both = T2.filter(e => e.min >= 1500 && tm[`${e.id}|${e.y}`]); const kS = +(process.env.KS ?? 1); // kara drużynowa w jednostkach wpływu (rzuty przechodzą do kolegi — gra o sumie prawie zerowej), nie ×2.98
+const both = T2.filter(e => e.min >= 1500 && tm[`${e.id}|${e.y}`]); const kS = +(process.env.KS ?? JSON.parse(readFileSync('primeball2/sclScale.json', 'utf8')).kTAL); // jedna skala SCL (sclCal.mjs)
 const slopeOf = m => Math.max(0, [1, (m.tpa * (m.tpp ?? 0.3) - SM.Z.shoot.m) / SM.Z.shoot.sd, (m.ast - SM.Z.ast.m) / SM.Z.ast.sd, (m.ru - SM.Z.ru.m) / SM.Z.ru.sd].reduce((s, v, i) => s + v * SM.b[i], 0));
 const by = {}; for (const e of both) (by[e.id] ??= []).push({ e, m: tm[`${e.id}|${e.y}`] });
 export const PLAYERS = Object.values(by).map(a => { const top = a.sort((x, y) => y.e.TAL - x.e.TAL).slice(0, 3); const avg = f => top.reduce((s, x) => s + f(x), 0) / 3;

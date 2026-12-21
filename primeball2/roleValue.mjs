@@ -12,7 +12,7 @@ const T2 = JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')), T = JSON.pa
 const ROLES = JSON.parse(readFileSync('primeball2/roles.json', 'utf8')).avg.map(x => x / 0.2); // 1.36, 1.15, 0.98, 0.84, 0.68
 const tm = {}; for (const e of T) tm[`${e.id}|${e.y}`] = e;
 // przeliczenie nachylenia SCL (liczonego na ataku z model.mjs) na skalę ataku w TAL
-const pairs = T2.filter(e => e.min >= 1500 && tm[`${e.id}|${e.y}`]); const kS0 = sd(pairs.map(e => e.A)) / sd(pairs.map(e => tm[`${e.id}|${e.y}`].o)); const KS = process.argv.find(a => a.startsWith('k='))?.slice(2); const kS = KS ? +KS : kS0;
+const pairs = T2.filter(e => e.min >= 1500 && tm[`${e.id}|${e.y}`]); const kS0 = sd(pairs.map(e => e.A)) / sd(pairs.map(e => tm[`${e.id}|${e.y}`].o)); const KS = process.argv.find(a => a.startsWith('k='))?.slice(2); const kS = KS ? +KS : JSON.parse(readFileSync('primeball2/sclScale.json', 'utf8')).kTAL; // jedna skala SCL (sclCal.mjs)
 const slope = m => Math.max(0, [1, (m.tpa * (m.tpp ?? 0.3) - SM.Z.shoot.m) / SM.Z.shoot.sd, (m.ast - SM.Z.ast.m) / SM.Z.ast.sd, (m.ru - SM.Z.ru.m) / SM.Z.ru.sd].reduce((s, v, i) => s + v * SM.b[i], 0));
 console.log(`skala: nachylenie SCL × ${kS.toFixed(2)} (atak w TAL ma większy rozrzut niż atak modelu); role = ${ROLES.map(r => r.toFixed(2)).join(' / ')}`);
 const per = {}; for (const e of T2) { if (e.min < 1500) continue; const m = tm[`${e.id}|${e.y}`]; if (!m) continue; const s = kS * slope(m);

@@ -14,7 +14,7 @@ dane sprzed 1974 (z użytkownikiem, basketball-reference)
 
 ---
 
-## 1. SCL — dokończyć (pierwsze)
+## 1. SCL — ✅ DOKOŃCZONE 2026-12-21 (kTAL 4.78, sclScale.json; szczegóły w WYNIKI.md)
 
 **Problem dziś:** dwie skale (×2.98 do oceny w małej roli, ×1 do kosztu dzielenia piłki), nieskalibrowane.
 
