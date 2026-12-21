@@ -497,3 +497,7 @@ Problem: roleValue to stary model sztywnych udziałów — wysokie straty gwiazd
 
 ## Draft z kontekstem v1 (`mix.mjs`, wąż 16×10): drużyna bierze gracza o największym przyroście wartości składu (role wg TAL, w POR rośnie z rolą 0.1→0.6, ławka ×0.3)
 Westbrook 103→21 (jako 2. opcja przy gwieździe nadal wartościowy), Billups 30, Draymond 33. Brak pozycji: drużyna 16 = AD, Kareem, Embiid, Mutombo; drużyna 8 = Wilt + Gobert. Kobe nadal poza draftem (stary roleValue).
+
+## Draft z kontekstem v2: SCL z modelu pojemności piłki (por2: u, nachylenie s×kTAL; CAP 5.3; utrata użycia ≤0.22; 1. opcja trzyma piłkę)
+Kobe -→41, West 57→48, Westbrook 21, Duncan 17, KG 12, Hakeem 23, Bird 26. Oscar poza draftem: dodanie go do składu z gwiazdą daje przyrost ~0 (sam traci ~0.6 i zabiera piłkę reszcie), a niskoużyciowy zadaniowiec (Majerle) +0.6.
+W drafcie all-time prawie każdy skład przekracza pojemność → strata trafia w limit 0.22 (poza zakresem danych, gdzie 99% spadków < 0.07).

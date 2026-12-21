@@ -23,7 +23,12 @@ console.log('\n' + ['Michael Jordan', 'Tim Duncan', 'Kevin Garnett', 'Hakeem Ola
 // --- draft z kontekstem: drużyna wybiera gracza, który najbardziej podnosi wartość jej składu ---
 // skład: role wg TAL (najlepszy = 1. opcja); wartość gracza w roli k = TAL − SCL·strata(k) + wR[k]·POR; ławka (6.+) liczy się ×0.3
 const wR = [0.1, 0.25, 0.4, 0.5, 0.6]; const BENCH = 0.3;
-const teamVal = ns => { const a = [...ns].sort((x, y) => AT.get(y) - AT.get(x)); let v = 0; a.forEach((n, i) => { const k = Math.min(i, 4); const x = AT.get(n) - SC * Math.max(0, RVn[n][0] - RVn[n][k]) + wR[k] * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += i < 5 ? x : BENCH * x; }); return v; };
+const P2 = Object.fromEntries(JSON.parse(readFileSync('primeball2/por2.json', 'utf8')).map(p => [p.n, p])); const SS = JSON.parse(readFileSync('primeball2/sclScale.json', 'utf8')); const CAP = SS.CAP ?? 5.3, DU = 0.22;
+const [, sdT2] = sdOf(pool.filter(n => P2[n]).map(n => P2[n].tal)); const toAT = sdAT / sdT2;
+// SCL z modelu pojemności piłki (skalibrowany): 1. opcja trzyma piłkę, reszta dzieli resztę proporcjonalnie; strata = nachylenie × utracone użycie (≤0.22)
+const teamVal = ns => { const a = [...ns].sort((x, y) => AT.get(y) - AT.get(x)); const five = a.slice(0, 5); const u = n => P2[n]?.u ?? 1, sl = n => P2[n]?.s ?? 0;
+  const room = Math.max(0, CAP - u(five[0] ?? '')); const need = five.slice(1).reduce((t, n) => t + u(n), 0); const c = need > room ? room / need : 1; let v = 0;
+  a.forEach((n, i) => { const k = Math.min(i, 4); const loss = i === 0 || i >= 5 ? 0 : sl(n) * Math.min(DU, u(n) * (1 - c)) * toAT; const x = AT.get(n) - loss + wR[k] * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += i < 5 ? x : BENCH * x; }); return v; };
 if (arg.kontekst !== '0') { const teams = Array.from({ length: TEAMS }, () => []); const tk = new Set(), ord = [];
   for (let rd = 0; rd < 10; rd++) { const seq = rd % 2 ? [...Array(TEAMS).keys()].reverse() : [...Array(TEAMS).keys()];
     for (const t of seq) { const base = teamVal(teams[t]); let best = null, bg = -1e9; for (const n of pool) if (!tk.has(n)) { const g = teamVal([...teams[t], n]) - base; if (g > bg) { bg = g; best = n; } } tk.add(best); teams[t].push(best); ord.push({ pick: ord.length + 1, rd: rd + 1, team: t + 1, n: best }); } }
@@ -32,3 +37,5 @@ if (arg.kontekst !== '0') { const teams = Array.from({ length: TEAMS }, () => []
   for (let rd = 1; rd <= 4; rd++) console.log(`R${rd}: ` + ord.filter(o => o.rd === rd).map(o => o.n).join(', '));
   const pk2 = Object.fromEntries(ord.map(o => [o.n, o.pick])); console.log(['Michael Jordan', 'Kobe Bryant', 'Tim Duncan', 'Kevin Garnett', 'Hakeem Olajuwon', 'Larry Bird', 'Oscar Robertson', 'Jerry West', 'Klay Thompson', 'Danny Green', 'Draymond Green', 'Chauncey Billups', 'Russell Westbrook', 'Rudy Gobert'].map(n => `${n.split(' ').pop()} ${pk2[n] ?? '-'}`).join(', '));
   for (const t of [0, 7, 15]) console.log(`Drużyna ${t + 1}: ` + teams[t].join(', ')); }
+if (arg.debug) { const d = JSON.parse(readFileSync('primeball2/mixDraft.json', 'utf8')); const n = arg.debug; console.log(n, 'w puli:', pool.includes(n), 'AT', AT.get(n), 'POR z', ((pm[n] - mP) / sdP).toFixed(2), 'toAT', toAT.toFixed(3));
+  const t = d.teams[0]; console.log('przyrost dla drużyny 1 po 5 graczach:', (teamVal([...t.slice(0, 5), n]) - teamVal(t.slice(0, 5))).toFixed(2), 'vs', t[5], (teamVal(t.slice(0, 6)) - teamVal(t.slice(0, 5))).toFixed(2)); }
