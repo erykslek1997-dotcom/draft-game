@@ -32,3 +32,13 @@ Nash vs Stockton (1. opcja), Russell vs Moses, West vs Drexler.
 
 ## Nie ruszamy, dopóki POR nie jest zamknięty
 Dopasowanie, AI draftu, draft.
+
+## Ustalenie (koniec sesji): nowy podział metryk
+- **TAL** = czysta wartość ze statystyk (obecny tal2 — zostaje).
+- **SCL** = jak skaluje się w ataku jako 2.–5. opcja (gotowe — zostaje).
+- **POR** = co daje drużynie poza własną piłką — **do zbudowania od nowa** z 4 części:
+  1. spacing (3PT obj. + skuteczność vs sezon), 2. gra bez piłki (wartość przy małym usage: TS%, ORB, cięcia),
+  3. obrona (część obronna modelu, obwód / obręcz), 4. pewność z piłką (straty, decyzje przy małym usage).
+- **Wartość w drafcie** = mieszanka: waga TAL maleje z rundami, rosną POR i SCL, w kontekście składu
+  (przy Jordanie Billups > Westbrook). Nie ma jednego top-64 — `por2.mjs`/`allTime.mjs` to stare podejście (TAL przez SCL).
+- Następny krok: zaprojektować POR z 4 części.
