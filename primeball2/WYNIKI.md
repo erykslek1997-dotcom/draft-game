@@ -413,3 +413,5 @@ Prawidłowa skala obrony naprawia Duncana, KG i Hakeema, ale spycha ofensywne gw
 (kara za epokę ich nie zrzuca — ich wartość to obrona). To ten sam obraz co w prawdziwym RAPM (Kobe 22. w RAPM).
 Dwie kotwice użytkownika („Duncan/KG/Hakeem top 15” i „Bird/Kobe wyżej”) przy jednej spójnej skali się wykluczają;
 stara wersja godziła je nagrodami (All-NBA, MVP, All-Defense) i ręcznymi korektami.
+- **Po pozycjach** (prawdziwy RAPM 2001–2019): obrona/atak PG 0.76, SG 0.77, SF 0.89, PF 0.87, C 1.11 → waga obrony w TAL 4.30 / 3.97 / 4.04 / 4.04 / 4.41.
+  Różnice między pozycjami małe; na każdej pozycji nasza obrona waży ok. 2.6–2.9× za mało. Skala po pozycjach nie rozwiązuje konfliktu Duncan/KG/Hakeem vs Bird/Kobe.
