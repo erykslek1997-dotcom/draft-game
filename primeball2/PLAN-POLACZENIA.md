@@ -42,3 +42,10 @@
 - Szczyt w LEGACY: najlepsze 3 kolejne lata wg osiągnięć (nie te same co TAL).
 - Play-offy: wyniki drużyny (wygrane serie, finały) ważone rolą gracza.
 - Kalibracja wagi: Kobe wchodzi do 1. rundy; Stockton spada z 1. rundy (mało rzucał, nie pociągnie ataku).
+
+## Ustalenia (cd.)
+- **SCL = krzywa wartości od roli w obie strony**: w dół (zadaniowiec, dzisiejszy SCL) i w górę (CIĘŻAR — czy udźwignie atak jako 1. opcja). Na karcie: „jako lider / jako zadaniowiec”.
+- **Rola w ataku: 1. opcją jest ten, kto najlepiej dźwiga** (górna strona krzywej), nie najwyższy TAL.
+- **Role w obronie: tak** — piątka potrzebuje obrońcy obręczy i obrońcy na obwodzie (kryjącego najlepszego rywala).
+- **Bez innych interakcji** w piątce (spacing, podający — nie, na razie).
+- **Symulacja sezonu/meczu/play-offów i jej zasady — z 1.0 bez zmian.** Błędne koło w 1.0 było w ocenie graczy i AI; to przebudowujemy.
