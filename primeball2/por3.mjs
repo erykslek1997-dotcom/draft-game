@@ -10,7 +10,7 @@ const L = readFileSync('src/data/raw/playerSeasonStats.csv', 'utf8').trim().spli
 const S = L.slice(1).map(l => { const c = l.split(','); const o = {}; H.forEach((h, i) => o[h] = i >= 2 ? +c[i] || 0 : c[i]); return o; });
 const T = new Map(JSON.parse(readFileSync('primeball2/tal.json', 'utf8')).map(r => [r.id + '|' + r.y, r]));
 const lg = {}; for (const r of S) { const g = lg[r.seasonEnd] ??= { p: 0, a: 0, m3: 0, a3: 0 }; g.p += r.points; g.a += 2 * (r.fieldGoalsAttempted + 0.44 * r.freeThrowsAttempted); g.m3 += r.threePointersMade; g.a3 += r.threePointersAttempted; }
-const RW = +(arg.rapm ?? 0.6); const MR = JSON.parse(readFileSync('primeball2/myRapm.json', 'utf8'));
+const KARA = +(arg.kara ?? 2); const RW = +(arg.rapm ?? 0.6); const MR = JSON.parse(readFileSync('primeball2/myRapm.json', 'utf8'));
 const rows = [];
 for (const r of S) { if (r.numMinutes < 1500) continue; const t = T.get(r.personId + '|' + r.seasonEnd); if (!t) continue; const m = r.numMinutes / 36, y = r.seasonEnd, g = lg[y];
   const tsa = r.fieldGoalsAttempted + 0.44 * r.freeThrowsAttempted, use = (tsa + r.turnovers) / m;
@@ -22,7 +22,7 @@ for (const r of S) { if (r.numMinutes < 1500) continue; const t = T.get(r.person
 const byY = {}; for (const r of rows) (byY[r.y] ??= []).push(r);
 const z = (arr, f, k) => { const v = arr.map(f).filter(x => x != null); const mu = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / v.length) || 1; for (const r of arr) { const x = f(r); r[k] = x == null ? 0 : (x - mu) / sd; } };
 for (const y in byY) { const a = byY[y]; if (+y >= 1980) { z(a, r => r.sp[0], 'z3m'); z(a, r => r.sp[1], 'z3p'); for (const r of a) r.zsp = (r.z3m + r.z3p) / 2; } else { z(a, r => r.ft, 'zft'); for (const r of a) r.zsp = 0.6 * r.zft; }
-  z(a, r => r.ob, 'zob'); z(a, r => r.d, 'zd'); if (+y >= 2001 && RW > 0) { z(a, r => r.rd, 'zrd'); for (const r of a) if (r.rd != null) r.zd = (1 - RW) * r.zd + RW * r.zrd; } z(a, r => r.bs, 'zbs'); for (const r of a) r.por = W[0] * r.zsp + W[1] * r.zob + W[2] * r.zd + W[3] * r.zbs; }
+  z(a, r => r.ob, 'zob'); z(a, r => r.d, 'zd'); if (+y >= 2001 && RW > 0) { z(a, r => r.rd, 'zrd'); for (const r of a) if (r.rd != null) r.zd = (1 - RW) * r.zd + RW * r.zrd; } z(a, r => r.bs, 'zbs'); for (const r of a) r.por = W[0] * r.zsp + W[1] * r.zob + W[2] * (r.zd < 0 ? KARA * r.zd : r.zd) + W[3] * r.zbs; }
 const byP = {}; for (const r of rows) (byP[r.id] ??= []).push(r);
 const out = Object.values(byP).map(s => { const b = [...s].sort((a, c) => c.por - a.por).slice(0, PEAK); const av = k => +(b.reduce((x, r) => x + r[k], 0) / b.length).toFixed(2);
   return { n: s[0].n, por: av('por'), spacing: av('zsp'), bezPilki: av('zob'), obrona: av('zd'), pewnosc: av('zbs'), lata: b.map(r => r.y).sort().join(',') }; }).filter(r => r.lata.split(',').length >= Math.min(PEAK, 2)).sort((a, b) => b.por - a.por);

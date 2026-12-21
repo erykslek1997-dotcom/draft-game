@@ -454,3 +454,5 @@ KG 2008–12: +3.1…+3.5 (box: ~+2.2 w skali z). Do zrobienia: jak włączyć d
 ## POR 3.0 + własny RAPM w obronie 2001+ (`por3.mjs rapm=0.6`: obrona = 0.4 z modelu + 0.6 z RAPM, w skali sezonu)
 KG 126 → 63, Draymond 153 → 92, Caruso 167 → 86, Gobert 10 → 6, Wemby 185 → 145, Duncan 86 → 88, Billups 71 → 103.
 Top: Korver, Curry, D. Green, Battier, Wilt, Gobert, Russell, Mikan, I. Joe, Kerr. Specjaliści od rzutu nadal dominują (suma 4 części bez sufitu).
+
+## POR 3.0 + kara za słabą obronę (kara=2: ujemna obrona ×2). Nash 644, Trae 1591, Westbrook dalej daleko. Top bez zmian: Korver (obrona +0.77), Kerr (0), I. Joe (+1.15), D. Green (+1.59) — dane nie widzą ich jako słabych obrońców.
