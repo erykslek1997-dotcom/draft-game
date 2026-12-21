@@ -1,56 +1,47 @@
-# Primeball 2.0 — stan (2026-12-21)
+# Primeball 2.0 — stan (aktualizacja 2026-12-21, wieczór)
 
-Plan i decyzje: `docs/primeball-2.0.md` · wyniki pomiarów: `primeball2/WYNIKI.md` · kod: `primeball2/*.mjs`.
+Plan i decyzje: `docs/primeball-2.0.md` · pomiary: `primeball2/WYNIKI.md` · pary użytkownika: `docs/primeball-pary.md` · kod: `primeball2/*.mjs`.
 
-## Trzy metryki (wszystkie w pkt / 100 posiadań, skala kart dopiero na końcu)
+## Dwie osie gracza (najważniejsza korekta dnia)
 
-| | Co mierzy | Skala |
-|---|---|---|
-| **TAL** | wpływ gracza w jego sezonie, względem jego ligi | ta sama metoda dla wszystkich |
-| **SCL** | ile wpływu traci / zyskuje przy mniejszej / większej roli (↓ / ↑) | jw. |
-| **POR** | wartość w drafcie all-time, „wszyscy w jednym garze”: TAL − epoka, skorygowany o SCL i odporność | jw.; to jest kolejność draftu |
+| | Co mierzy | Z czego | Zgodność z ocenami użytkownika |
+|---|---|---|---|
+| **TAL** — „overall jak w 2K”, wartość przy **dużej roli** (1. opcja) | talent, zdolność dźwigania | OBPM + mała premia za użycie + on/off ataku (mała waga) + obrona z modelu WPŁYW | pary 16/21, kolejność 0.794, All-NBA 0.939 |
+| **WPŁYW** — wartość przy **małej roli** (3.–5. opcja) | ile pomaga na posiadanie, bez piłki | `model.mjs` (box kalibrowany na RAPM + poprawka z wyników drużyn, atak/obrona osobno) + krzywa SCL | pary **19/21** |
+| **SCL** — most między nimi | ile gracz traci / zyskuje, gdy rola maleje / rośnie | `scl.mjs`: zmiany roli wymuszone przez kolegów (bez skrzywienia) | strzelcy nic nie tracą, kreatorzy i duże użycie dużo |
 
-## Jak ma być liczony TAL (uzgodnione)
+Wcześniejszy „TAL” = w rzeczywistości WPŁYW (przenośność). Nakładanie na niego kary SCL liczyło przenośność dwa razy (Porter przed Kobe).
 
-1. **Jeden model statystyczny dla całej historii**: wyniki drużyn w sezonie (osobno rating ataku i obrony)
-   wyjaśnione minutami graczy — ta sama matematyka co RAPM, ale na sezonach drużyn, więc działa dla każdej epoki.
-2. **Wartość gracza = box score (te same wagi dla wszystkich) + osobista poprawka zmieniająca się płynnie w czasie.**
-3. **Atak i obrona osobno.** Atak dobrze widać w statystykach; obrona = to, czego atak nie tłumaczy w całym wpływie,
-   łączone z obroną z box score. Lepszy atak ⇒ lepsza obrona.
-4. Wagi i poprawki liczone razem; siła ściągania do box score wyznaczona z danych; niepewność pokazana na karcie.
-5. Prawdziwy RAPM / DARKO / APM / Taylor — **tylko sprawdziany**, nie wejścia.
+## Draft (uzgodnione)
 
-## Co już zmierzyliśmy
+- Drużyna buduje **mocny rdzeń** i obudowuje go **wartościowymi zadaniowcami** — płynnie, bez przełącznika.
+- Wartość kandydata = o ile podniesie drużynę **w roli, jaką w niej dostanie**; role rozdawane wg TAL.
+- Rozkład ról z danych (135 najlepszych drużyn 1980+): **27 / 23 / 20 / 17 / 13 %** piłki.
+- Rola wynika z typu gracza, nie z numeru wyboru (Garnett, Robinson = idealne drugie opcje). 16 drużyn w drafcie.
+- Dopasowanie: cechy z malejącym zwrotem — tu trafia **rzut dla kolegów** (Dirk vs McHale, West vs Drexler).
+- AI wybiera tylko spośród najlepszych dostępnych (okno), nie szuka „najlepszej piątki wg formuły”.
 
-| Pomiar | Wynik |
-|---|---|
-| prosty box + wpływ vs stare TAL na prawdziwych piątkach | 0.56 vs 0.49 |
-| atak z box vs prawdziwy RAPM atak | 0.66 (stary system 0.67) |
-| obrona z box | 0.44 |
-| obrona = wpływ − atak, połączona z box | 0.67 |
-| „RAPM z sezonów” (1974–2026) vs prawdziwy RAPM | 0.61 → 0.67 |
-| wzór przenosi się między epokami (APM 1977–96, DARKO 2020–26) | 0.67–0.70 |
-| krzywa siły ligi (łańcuch graczy) | kształt pewny; głębokość = suwak (domyślnie środkowy, 1965 ≈ −4.5) |
+## POR
 
-## Decyzje użytkownika
+- POR = wartość w drafcie all-time; liczona z TAL/WPŁYWU w roli + przeliczenie epoki + play-offy „trochę” (szczyt 3 sezonów).
+- Kara za epokę: krzywa z łańcucha graczy (kształt pewny), siła = suwak; kotwica: gwiazdy lat 60. w rundach 2–4.
+  Na TAL z modelu kotwica wychodziła przy suwaku ≈ 0 (podwójna kara przez brak danych) — **do ustawienia po danych sprzed 1974**.
 
-- Skala POR: jeden gar. Taylor tylko w obrębie epoki. WOWYR = „dźwiganie”.
-- Gwiazdy lat 60. → rundy 2–4 draftu; większość tamtej epoki poza draftem.
-- Kara za epokę: suwak, ostatecznie po pełnym TAL.
-- Lopez vs Moses: POR ~równy, wygrywa tam, gdzie pasuje.
-- 6 cech na start (kreowanie, rzut, wykończenie, obrona obwodu, ochrona kosza, zbiórka); reszta w poczekalni.
+## Zmierzone fakty
 
-## Znane problemy
+- Wyniki drużyn sezonowe = tyle samo co dane z piątek (test „do przodu”: obrona 0.60 vs 0.59). **Zbieranie meczów niepotrzebne.**
+- Dopasowanie wag box score do wyników drużyn uczy „księgowości” — nie robić.
+- Mniejsza waga obrony i „silnik ataku” nie pomagają — odrzucone.
 
-- Skala ściśnięta (gwiazdy za nisko) — przez uczenie na zaszumionym RAPM 1 sezonu.
-- Poprawka z wyników drużyn stała na całą karierę (Lopez Nets = Bucks) — ma się zmieniać w czasie.
-- Przed 1974 brak wyników drużyn w repo, przed 1974 brak bloków/przechwytów, przed 1978 brak strat.
-- Dziwne wagi do sprawdzenia: faule na plus, zbiórki w ataku na minus.
+## Spory (statystyka nie rozstrzyga — nie dopisujemy wyjątków)
+
+- Nash vs Stockton jako 1. opcja (Stockton całą karierę z Malone’em i Sloanem).
+- Pozostałe rozjazdy TAL z parami: Embiid/Robinson, Durant/Kawhi, Giannis/Hakeem, West/Drexler (stara epoka).
 
 ## Następne kroki
 
-1. Lepszy model ataku (użycie piłki, samodzielne kreowanie, rozgrywanie; rodzaje rzutów tylko do kalibracji).
-2. Obrona jako reszta + box → pomiar.
-3. Pełny model atak + obrona na wynikach drużyn, poprawka zmienna w czasie.
-4. Dane przed 1974 (wyniki drużyn) — w sesji na środowisku „draft-game” (basketball-reference).
-5. Potem: SCL, cechy, POR, AI draftu, tabela.
+1. **Z użytkownikiem:** wyniki drużyn sprzed 1974 z basketball-reference (punkty zdobyte/stracone, tempo) — tylko to.
+2. Złożyć TAL porządnie (skala obrony zamiast „×2” na oko) i zapisać jak `tal.json`.
+3. Krzywa wartości od roli dla każdego gracza (TAL ↔ WPŁYW przez SCL).
+4. Dopasowanie (6 cech z malejącym zwrotem, w tym rzut).
+5. POR + suwak epoki po danych sprzed 1974; potem AI draftu i przegląd.
