@@ -465,3 +465,7 @@ Problem: 3 z 5 części to umiejętności obwodowych (spacing, podawanie, pewno�
 pozycja=0: Stockton, Curry, Wilt, Buse, Korver… Billups 21, Draymond 35, KG 73, Hakeem 105, Duncan 123, Westbrook 999.
 pozycja=1: nie pomaga wysokim (Duncan 104, Hakeem 136, KG 83) — wśród wysokich ich obrona to tylko z≈2.1–2.5; grupy wg wzrostu mylą (Magic/Bird jako skrzydłowi). Domyślnie wyłączone.
 Wniosek: przechył na obwodowych wynika z doboru części (3 z 5 obwodowe), nie ze skali → potrzebne wagi wg pozycji lub część 'wysokie'.
+
+## POR 3.0: 6. część 'wysokie' (zbiórki/36 względem sezonu; bloki już są w obronie, bloki=0) + wagi wg roli (wzrost 76→83": spacing i podawanie 1→0.5, wysokie 0.3→1.2)
+Top: Wilt, Gobert, Russell, Stockton, Robinson, Curry, Kareem, Boerwinkle(!), Mutombo, Rollins. Hakeem 15, KG 18, Duncan 22, Billups 48, Draymond 53, Jordan 161, Magic 170.
+Problemy: wysocy z epoki przed 1980 zawyżeni (Boerwinkle 8, Wilt 1) — zbiórki w słabej lidze; Magic/Jordan nisko (POR = gra bez piłki, oni jej potrzebują).
