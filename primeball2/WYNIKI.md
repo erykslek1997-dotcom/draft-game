@@ -177,3 +177,18 @@ Wersja płynna: nachylenie = 0.60 − 0.36·rzut + 0.39·asysty + 1.12·użycie 
 Giannis 9→62, Luka 24→77, Wade 18→70, Kobe 16→59, Embiid 30→78. Albo założenie „gwiazdy w drużynie all-time tracą piłkę” jest za mocne,
 albo użytkownik ceni dźwiganie bardziej. Nie stroję pod kolejność użytkownika (przeuczenie) — do decyzji razem.
 Druga obserwacja: TAL wynosi wysoko skutecznych, oszczędnych rozgrywających (Stockton 2., Billups, Porter, Price, Blaylock).
+
+## Czy dokładniejsze dane (kto był na boisku) są warte zbierania? (`node primeball2/lineupTest.mjs`)
+
+API pbpstats dławiło (44 s na zapytanie) — pobieranie meczów przerwane. Zamiast tego: 118 375 piątek z repo (`src/data/raw/pbpLineups`, 2001–2026),
+czyli dane dokładniejsze niż mecze. Uczciwy test „do przodu”: poprawki z sezonów s−2..s, przewidujemy rating drużyn w s+1 na nowych składach.
+
+| Wersja | atak | obrona |
+|---|---|---|
+| sam box score | 0.904 | 0.320 |
+| A: wyniki całych sezonów drużyn | 0.914 | **0.596** |
+| B: piątki (kto był na boisku) | 0.915 | 0.591 |
+
+**Wniosek (zmierzony): dane z piątek nie dają nic ponad wyniki sezonów.** Cały zysk (obrona 0.32 → 0.60) jest już w wersji sezonowej.
+Zbieranie meczów z basketball-reference dla lat 1983–2000 prawdopodobnie też niewiele da. Z basketball-reference naprawdę potrzebne są
+**wyniki drużyn sprzed 1974** — żeby stara epoka była liczona tą samą metodą.
