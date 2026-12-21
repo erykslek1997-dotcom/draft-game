@@ -440,3 +440,8 @@ wartość = zAtak + 0.7 × zObrona + α × epoka (krzywa łańcucha przeliczona 
 - Top 16: LeBron, Jordan, Curry, Robinson, SGA, Jokić, Giannis, Wilt, Kawhi, Wade, Shaq, CP3, Westbrook, Durant, Erving, Stockton.
 - **Wilt:** żadna jedna krzywa epoki nie zrzuca go do 2. rundy bez wyrzucania Oscara z draftu (α 0.6: Wilt 18, Oscar 104) — jego dominacja nad ligą
   jest w danych wyraźnie większa niż Oscara/Westa. Spór lub wyjątek do decyzji użytkownika.
+
+## POR 3.0 — pierwsza wersja z 4 części (`node primeball2/por3.mjs`, wagi 1/1/1.5/0.5, szczyt 3)
+Top: Curry, Wilt, Robinson, Danny Green, Manute Bol, Russell, Kawhi, Korver, Gobert, Kerr, Bowen, Battier, Bird (16), Kareem (20), Hakeem (30).
+Billups 74 vs Westbrook 1341 (zgodnie z przykładem użytkownika). Duncan 87, KG 125, Jordan 80, Draymond 143, Rodman 56.
+Problemy: brak części „podawanie/playmaking” (Draymond nisko), obrońcy bez ataku za wysoko (Bol), Wilt wysoko przez bez piłki (TS + ORB).
