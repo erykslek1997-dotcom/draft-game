@@ -1,0 +1,876 @@
+PRIMEBALL · FULL DRAFT EXPORT · seed 7 · 16 teams · 2026-12-21 18:35 UTC
+You: Test
+
+==== DRAFT · every pick in order ===========================================
+
+R1 #  1  MIA  LeBron James 2012-14 (PF) · 17.7 caps
+R1 #  2  DUL  Michael Jordan 1988-90 (SG) · 23.1 caps
+R1 #  3  SXF  David Robinson 1993-95 (C) · 19.5 caps
+R1 #  4  SPO  Stephen Curry 2016-18 (PG) · 17.7 caps
+R1 #  5  LUB  Nikola Jokic 2022-24 (C) · 16.4 caps
+R1 #  6  YON  Giannis Antetokounmpo 2020-22 (PF) · 18.3 caps
+R1 #  7  CHI  Shaquille O'Neal 1999-01 (C) · 20.2 caps
+R1 #  8  LBC  Kawhi Leonard 2015-17 (SF) · 16.5 caps
+R1 #  9  SJC  Shai Gilgeous-Alexander 2024-26 (PG) · 20.7 caps
+R1 # 10  TUC  John Stockton 1990-92 (PG) · 11.7 caps
+R1 # 11  ASP  Julius Erving 1980-82 (SF) · 18.1 caps
+R1 # 12  TUL  Magic Johnson 1989-91 (PG) · 13.4 caps
+R1 # 13  DEN  Dwyane Wade 2009-11 (SG) · 18.9 caps
+R1 # 14  TES  (YOU) Larry Bird 1983-85 (SF) · 20.8 caps
+R1 # 15  MOB  Kevin Durant 2016-18 (PF) · 17.3 caps
+R1 # 16  BOI  Kareem Abdul-Jabbar 1975-77 (C) · 19.9 caps
+R2 # 17  BOI  Chris Paul 2013-15 (PG) · 14.2 caps
+R2 # 18  MOB  Wilt Chamberlain 1966-68 (C) · 15.5 caps
+R2 # 19  TES  (YOU) Kevin Garnett 2002-04 (PF) · 18.9 caps
+R2 # 20  DEN  Scottie Pippen 1995-97 (SF) · 16.2 caps
+R2 # 21  TUL  Tim Duncan 2001-03 (C) · 17.8 caps
+R2 # 22  ASP  Karl Malone 1997-99 (PF) · 17.5 caps
+R2 # 23  TUC  Joel Embiid 2019-21 (C) · 16.7 caps
+R2 # 24  SJC  Hakeem Olajuwon 1992-94 (C) · 20.4 caps
+R2 # 25  LBC  Bill Russell 1964-66 (C) · 12.3 caps
+R2 # 26  CHI  Jerry West 1970-72 (PG) · 19.8 caps
+R2 # 27  YON  Victor Wembanyama 2024-26 (C) · 17.6 caps
+R2 # 28  LUB  Dirk Nowitzki 2004-06 (PF) · 18.9 caps
+R2 # 29  SPO  Kobe Bryant 2008-10 (SG) · 21.2 caps
+R2 # 30  SXF  Anthony Davis 2018-20 (PF) · 18.0 caps
+R2 # 31  DUL  Rudy Gobert 2018-20 (C) · 8.5 caps
+R2 # 32  MIA  Chauncey Billups 2003-05 (PG) · 12.1 caps
+R3 # 33  MIA  Dwight Howard 2010-12 (C) · 13.4 caps
+R3 # 34  DUL  Paul George 2018-20 (SF) · 19.2 caps
+R3 # 35  SXF  Paul Pierce 2004-06 (SF) · 16.7 caps
+R3 # 36  SPO  Bill Walton 1976-78 (C) · 14.7 caps
+R3 # 37  LUB  Kyrie Irving 2022-24 (PG) · 19.8 caps
+R3 # 38  YON  Jayson Tatum 2023-25 (SF) · 19.8 caps
+R3 # 39  CHI  Manu Ginóbili 2006-08 (SG) · 12.3 caps
+R3 # 40  LBC  Gary Payton 1995-97 (PG) · 16.9 caps
+R3 # 41  SJC  Kevin Love 2013-15 (PF) · 15.6 caps
+R3 # 42  TUC  Eddie Jones 1997-99 (SG) · 12.3 caps
+R3 # 43  ASP  Oscar Robertson 1961-63 (PG) · 21.4 caps
+R3 # 44  TUL  DeAndre Jordan 2014-16 (C) · 6.6 caps
+R3 # 45  DEN  Kristaps Porziņģis 2022-24 (C) · 14.5 caps
+R3 # 46  TES  (YOU) Sidney Moncrief 1982-84 (SG) · 14.7 caps
+R3 # 47  MOB  Tracy McGrady 2001-03 (SG) · 22.5 caps
+R3 # 48  BOI  Evan Mobley 2024-26 (PF) · 13.0 caps
+R4 # 49  BOI  Danny Green 2012-14 (SG) · 7.9 caps
+R4 # 50  MOB  Shawn Marion 2002-04 (SF) · 17.5 caps
+R4 # 51  TES  (YOU) Karl-Anthony Towns 2024-26 (C) · 15.3 caps
+R4 # 52  DEN  Toni Kukoč 1996-98 (PF) · 11.0 caps
+R4 # 53  TUL  Vince Carter 2000-02 (SG) · 21.9 caps
+R4 # 54  ASP  DeMarcus Cousins 2016-18 (C) · 19.1 caps
+R4 # 55  TUC  Rasheed Wallace 2000-02 (PF) · 15.8 caps
+R4 # 56  SJC  Andrei Kirilenko 2008-10 (SF) · 8.4 caps
+R4 # 57  LBC  James Harden 2014-16 (SG) · 18.9 caps
+R4 # 58  CHI  Draymond Green 2014-16 (PF) · 9.9 caps
+R4 # 59  YON  Paul Pressey 1984-86 (SG) · 11.1 caps
+R4 # 60  LUB  Ron Artest 2005-07 (SF) · 15.1 caps
+R4 # 61  SPO  Chet Holmgren 2023-25 (PF) · 11.4 caps
+R4 # 62  SXF  Walt Frazier 1970-72 (PG) · 16.7 caps
+R4 # 63  DUL  Ray Williams 1980-82 (PG) · 16.9 caps
+R4 # 64  MIA  Clyde Drexler 1990-92 (SG) · 17.8 caps
+R5 # 65  MIA  Derrick White 2023-25 (SG) · 12.1 caps
+R5 # 66  DUL  Chris Webber 2000-02 (PF) · 21.9 caps
+R5 # 67  SXF  Reggie Miller 1993-95 (SG) · 13.3 caps
+R5 # 68  SPO  Jalen Williams 2023-25 (SF) · 15.4 caps
+R5 # 69  LUB  Klay Thompson 2014-16 (SG) · 17.1 caps
+R5 # 70  YON  Kyle Lowry 2016-18 (PG) · 13.5 caps
+R5 # 71  CHI  Jimmy Butler 2018-20 (SF) · 13.5 caps
+R5 # 72  LBC  Al Horford 2021-23 (PF) · 7.9 caps
+R5 # 73  SJC  Donovan Mitchell 2022-24 (SG) · 20.3 caps
+R5 # 74  TUC  Luol Deng 2010-12 (SF) · 14.0 caps
+R5 # 75  ASP  Ronnie Brewer 2006-08 (SG) · 6.3 caps
+R5 # 76  TUL  Carmelo Anthony 2012-14 (SF) · 21.8 caps
+R5 # 77  DEN  Terry Porter 1990-92 (PG) · 12.7 caps
+R5 # 78  TES  (YOU) Damian Lillard 2019-21 (PG) · 20.2 caps
+R5 # 79  MOB  Mike Conley 2015-17 (PG) · 13.6 caps
+R5 # 80  BOI  Clifford Robinson 1998-00 (SF) · 13.6 caps
+R6 # 81  BOI  Gilbert Arenas 2005-07 (PG) · 20.9 caps
+R6 # 82  MOB  Pau Gasol 2008-10 (C) · 12.9 caps
+R6 # 83  TES  (YOU) Steve Nash 2006-08 (PG) · 12.3 caps
+R6 # 84  DEN  Nenê 2009-11 (C) · 8.7 caps
+R6 # 85  TUL  Anfernee Hardaway 1998-00 (SG) · 13.8 caps
+R6 # 86  ASP  Tyrese Haliburton 2022-24 (PG) · 15.1 caps
+R6 # 87  TUC  Shawn Kemp 1992-94 (C) · 13.0 caps
+R6 # 88  SJC  Jermaine O'Neal 2001-03 (C) · 16.1 caps
+R6 # 89  LBC  Dan Majerle 1991-93 (SG) · 13.7 caps
+R6 # 90  CHI  Danny Granger 2008-10 (SF) · 18.7 caps
+R6 # 91  YON  Ron Harper 1987-89 (SG) · 13.5 caps
+R6 # 92  LUB  Jason Kidd 2008-10 (PG) · 8.0 caps
+R6 # 93  SPO  Deron Williams 2007-09 (PG) · 14.0 caps
+R6 # 94  SXF  Anthony Edwards 2023-25 (SG) · 20.1 caps
+R6 # 95  DUL  Tim Hardaway 1997-99 (PG) · 15.9 caps
+R6 # 96  MIA  Rick Barry 1973-75 (SF) · 24.8 caps
+R7 # 97  MIA  Marc Gasol 2012-14 (C) · 11.4 caps
+R7 # 98  DUL  Ben Wallace 2002-04 (C) · 7.7 caps
+R7 # 99  SXF  Alvan Adams 1980-82 (C) · 12.3 caps
+R7 #100  SPO  Phil Chenier 1973-75 (SG) · 20.5 caps
+R7 #101  LUB  Patrick Ewing 1987-89 (C) · 15.2 caps
+R7 #102  YON  Bob Lanier 1972-74 (C) · 19.4 caps
+R7 #103  CHI  Isiah Thomas 1989-91 (PG) · 15.4 caps
+R7 #104  LBC  Larry Nance 1987-89 (PF) · 13.1 caps
+R7 #105  SJC  Mookie Blaylock 1993-95 (PG) · 14.1 caps
+R7 #106  TUC  Allen Iverson 2000-02 (PG) · 26.6 caps
+R7 #107  ASP  Jack Sikma 1981-83 (C) · 14.4 caps
+R7 #108  TUL  Jaren Jackson Jr. 2023-25 (PF) · 17.0 caps
+R7 #109  DEN  Terrell Brandon 1995-97 (PG) · 15.7 caps
+R7 #110  TES  (YOU) Joakim Noah 2011-13 (C) · 8.6 caps
+R7 #111  MOB  Kevin Johnson 1990-92 (PG) · 14.6 caps
+R7 #112  BOI  Hassan Whiteside 2014-16 (C) · 8.8 caps
+R8 #113  BOI  Serge Ibaka 2013-15 (PF) · 12.2 caps
+R8 #114  MOB  Shane Battier 2005-07 (SF) · 7.8 caps
+R8 #115  TES  (YOU) James Posey 2005-07 (SF) · 6.0 caps
+R8 #116  DEN  John Havlicek 1973-75 (SF) · 18.4 caps
+R8 #117  TUL  Patty Mills 2015-17 (PG) · 7.7 caps
+R8 #118  ASP  Derrick Favors 2017-19 (C) · 8.6 caps
+R8 #119  TUC  Amen Thompson 2023-25 (SF) · 8.7 caps
+R8 #120  SJC  Robert Horry 2004-06 (PF) · 4.8 caps
+R8 #121  LBC  Horace Grant 1994-96 (PF) · 10.1 caps
+R8 #122  CHI  Dikembe Mutombo 1996-98 (C) · 9.0 caps
+R8 #123  YON  Detlef Schrempf 1995-97 (SF) · 11.8 caps
+R8 #124  LUB  Dennis Rodman 1988-90 (PF) · 6.3 caps
+R8 #125  SPO  Robert Williams 2020-22 (C) · 5.5 caps
+R8 #126  SXF  Rajon Rondo 2007-09 (PG) · 9.4 caps
+R8 #127  DUL  Jerome Kersey 1990-92 (SF) · 11.6 caps
+R8 #128  MIA  Jason Terry 2004-06 (PG) · 11.5 caps
+R9 #129  MIA  John Salley 1988-90 (PF) · 5.0 caps
+R9 #130  DUL  Thabo Sefolosha 2011-13 (SG) · 5.0 caps
+R9 #131  SXF  Bo Outlaw 2000-02 (PF) · 4.1 caps
+R9 #132  SPO  Joe Ingles 2019-21 (SF) · 8.0 caps
+R9 #133  LUB  Andre Iguodala 2013-15 (SF) · 6.8 caps
+R9 #134  YON  Greg Anthony 1999-01 (PG) · 4.8 caps
+R9 #135  CHI  Hot Rod Williams 1991-93 (C) · 8.4 caps
+R9 #136  LBC  Baron Davis 2000-02 (PG) · 14.0 caps
+R9 #137  SJC  Brent Barry 2000-02 (SG) · 8.0 caps
+R9 #138  TUC  George Hill 2014-16 (PG) · 10.9 caps
+R9 #139  ASP  Doc Rivers 1983-85 (PG) · 8.3 caps
+R9 #140  TUL  Derrick McKey 1992-94 (SF) · 9.7 caps
+R9 #141  DEN  Rashard Lewis 2008-10 (PF) · 12.5 caps
+R9 #142  TES  (YOU) Josh Howard 2004-06 (SF) · 11.4 caps
+R9 #143  MOB  Nicolas Batum 2020-22 (SF) · 6.3 caps
+R9 #144  BOI  Bernard King 1982-84 (SF) · 17.5 caps
+R10 #145  BOI  Nate McMillan 1992-94 (PG) · 5.9 caps
+R10 #146  MOB  Isaiah Hartenstein 2023-25 (C) · 6.4 caps
+R10 #147  TES  (YOU) Kyle Anderson 2022-24 (SF) · 6.3 caps
+R10 #148  DEN  Andrew Bogut 2014-16 (C) · 4.6 caps
+R10 #149  TUL  Ersan İlyasova 2018-20 (PF) · 5.3 caps
+R10 #150  ASP  Bruce Bowen 2005-07 (SF) · 6.1 caps
+R10 #151  TUC  Mitchell Robinson 2021-23 (C) · 4.8 caps
+R10 #152  SJC  Sam Hauser 2022-24 (SF) · 6.0 caps
+R10 #153  LBC  Dennis Johnson 1986-88 (PG) · 11.3 caps
+R10 #154  CHI  Cason Wallace 2023-25 (SG) · 6.2 caps
+R10 #155  YON  Dale Davis 2002-04 (C) · 4.7 caps
+R10 #156  LUB  Ben Simmons 2019-21 (PG) · 10.7 caps
+R10 #157  SPO  Anderson Varejão 2008-10 (C) · 6.2 caps
+R10 #158  SXF  Tom Boerwinkle 1973-75 (C) · 3.1 caps
+R10 #159  DUL  Sam Perkins 1997-99 (PF) · 5.2 caps
+R10 #160  MIA  Donyell Marshall 2004-06 (PF) · 8.7 caps
+
+==== TEAMS · scores, ingredients, players ==================================
+
+DRAFT EXPORT · seed 7 · 16 teams
+
+#1 Boise Mooses — overall 89 (89.39) · title 14%
+Groups: Starpower 87 (27%) · Offense 89 (23%) · Defense 83 (25%) · Chemistry 99 (24%)
+Talent 83 · Bench 91 · Offense 81 · Defense 80 · Spacing 54 · Fit 81 · Rotation 94
+Offense: raw 82.9 · O-TAL 79 · Creation 93 · Rim 100 · Playmaking 87 · Self-creation 62 · Mismatch 84
+Defense: D-TAL 83 · Coverage 81 · Switch 69 · Hunt 93 · Elite-unit bonus 64 · Reb 76
+Style: Creator + rim protector (Creator + rim protector)
+Fit: pairingStructure 84 · defensiveRoleCoverage 81
+Fit inputs: on-ball demand 1.72 · creators 100/70 · plus shooters 2 · hard non-spacers 1 · POA Chris Paul 90 · wing Danny Green 76 · rim Kareem Abdul-Jabbar 95 · weak link Clifford Robinson 64
+Fit notes: The roster has a credible playoff defensive ceiling.
+Rotation: basePositionFit 100 · optimalMinutes 7 · bonusCap -7 · depthQuality -6
+Rotation notes: All starters in natural or realistic secondary positions.
+Depth chart: PG Chris Paul / Gilbert Arenas / Danny Green · SG Danny Green / Bernard King / Chris Paul · SF Clifford Robinson / Danny Green / Bernard King · PF Evan Mobley / Serge Ibaka / Clifford Robinson · C Kareem Abdul-Jabbar / Hassan Whiteside / Serge Ibaka
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Chris Paul 2013-15 (PG) · 37m · TAL 94 MVP · O 95 / D 90 (engine 96 / 86) · SPC 75(75) · rim 8 · PM 99 · FGA 14.2 · Primary Ball Handler / Point of Attack · max 36m
+  PG Gilbert Arenas 2005-07 (PG) · 11m · TAL 86 All-NBA · O 92 / D 43 (engine 88 / 32) · SPC 92(92) · rim 37 · PM 81 · FGA 20.9 · Shot Creator / Helper · max 38m
+  SG Danny Green 2012-14 (SG) · 31m · TAL 77 Starter · O 63 / D 85 (engine 57 / 72) · SPC 85(85) · rim 0 · PM 44 · FGA 7.9 · Stationary Shooter / Wing Stopper · max 32m
+  SG Bernard King 1982-84 (SF) · 17m · TAL 78 All-star · O 90 / D 49 (engine 80 / 42) · SPC 20(39) · rim 37 · PM 64 · FGA 17.5 · Shot Creator / Low Activity · max 36m
+  SF Clifford Robinson 1998-00 (SF) · 36m · TAL 80 All-star · O 75 / D 64 (engine 67 / 54) · SPC 61(61) · rim 20 · PM 66 · FGA 13.6 · Slasher / Chaser · max 36m
+  SF Bernard King 1982-84 (SF) · 12m · TAL 78 All-star · O 90 / D 49 (engine 80 / 42) · SPC 20(39) · rim 37 · PM 64 · FGA 17.5 · Shot Creator / Low Activity · max 36m
+  PF Evan Mobley 2024-26 (PF) · 31m · TAL 83 All-star · O 73 / D 88 (engine 69 / 82) · SPC 36(36) · rim 45 · PM 64 · FGA 13.0 · Versatile Big / Mobile Big · max 34m
+  PF Serge Ibaka 2013-15 (PF) · 17m · TAL 73 Starter · O 59 / D 87 (engine 56 / 81) · SPC 52(44) · rim 22 · PM 46 · FGA 12.2 · Post Scorer / Anchor Big · max 34m
+  C  Kareem Abdul-Jabbar 1975-77 (C) · 38m · TAL 95 MVP · O 94 / D 93 (engine 94 / 93) · SPC 0(0) · rim 100 · PM 70 · FGA 19.9 · Post Scorer / Anchor Big · max 38m
+  C  Hassan Whiteside 2014-16 (C) · 10m · TAL 74 Starter · O 73 / D 76 (engine 65 / 71) · SPC 0(0) · rim 45 · PM 46 · FGA 8.8 · Roll & Cut Big / Anchor Big · max 32m
+
+#2 Miami Comets — overall 89 (89.24) · title 20%
+Groups: Starpower 96 (27%) · Offense 87 (23%) · Defense 87 (25%) · Chemistry 85 (24%)
+Talent 89 · Bench 93 · Offense 89 · Defense 82 · Spacing 59 · Fit 78 · Rotation 88
+Offense: raw 93.3 · O-TAL 87 · Creation 96 · Rim 100 · Playmaking 90 · Self-creation 87 · Mismatch 84
+Defense: D-TAL 84 · Coverage 79 · Switch 95 · Hunt 99 · Elite-unit bonus 62 · Reb 83
+Style: Big lineup + shooting (Big lineup + shooting)
+Fit: pairingStructure 84 · defensiveRoleCoverage 79 · lineup penalty −3
+Fit inputs: on-ball demand 3.68 · creators 100/98 · plus shooters 2 · hard non-spacers 1 · POA Clyde Drexler 76 · wing LeBron James 83 · rim Dwight Howard 92 · weak link Chauncey Billups 72
+Fit notes: On-ball demand is crowded (3.68 weighted roles). | The roster has a credible playoff defensive ceiling. | Clyde Drexler needs the ball but can't space the floor when a teammate has it.
+Rotation: basePositionFit 100 · optimalMinutes 6 · bonusCap -6 · tierMinutesOverage -5 · depthQuality -7
+Rotation notes: All starters in natural or realistic secondary positions. | Over their tier's real minutes ceiling: Clyde Drexler (All-NBA) 40/36m.
+Depth chart: PG Chauncey Billups / Jason Terry / Derrick White · SG Clyde Drexler / Derrick White / Jason Terry · SF Rick Barry / Donyell Marshall / Clyde Drexler · PF LeBron James / John Salley / Rick Barry · C Dwight Howard / Marc Gasol / John Salley
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Chauncey Billups 2003-05 (PG) · 37m · TAL 86 All-NBA · O 81 / D 80 (engine 73 / 66) · SPC 88(88) · rim 15 · PM 98 · FGA 12.1 · Secondary Ball Handler / Helper · max 38m
+  PG Derrick White 2023-25 (SG) · 11m · TAL 83 All-star · O 67 / D 90 (engine 69 / 88) · SPC 69(69) · rim 0 · PM 78 · FGA 12.1 · Secondary Ball Handler / Point of Attack · max 36m
+  SG Clyde Drexler 1990-92 (SG) · 20m · TAL 83 All-star · O 95 / D 77 (engine 91 / 68) · SPC 38(42) · rim 33 · PM 86 · FGA 17.8 · Slasher / Wing Stopper · max 36m
+  SG Derrick White 2023-25 (SG) · 18m · TAL 83 All-star · O 67 / D 90 (engine 69 / 88) · SPC 69(69) · rim 0 · PM 78 · FGA 12.1 · Secondary Ball Handler / Point of Attack · max 36m
+  SG Jason Terry 2004-06 (PG) · 10m · TAL 69 Starter · O 78 / D 50 (engine 69 / 40) · SPC 80(80) · rim 3 · PM 85 · FGA 11.5 · Secondary Ball Handler / Low Activity · max 34m
+  SF Rick Barry 1973-75 (SF) · 28m · TAL 82 All-star · O 89 / D 74 (engine 82 / 63) · SPC 55(55) · rim 26 · PM 87 · FGA 24.8 · Shot Creator / Wing Stopper · max 36m
+  SF Clyde Drexler 1990-92 (SG) · 20m · TAL 83 All-star · O 95 / D 77 (engine 91 / 68) · SPC 38(42) · rim 33 · PM 86 · FGA 17.8 · Slasher / Wing Stopper · max 36m
+  PF LeBron James 2012-14 (PF) · 40m · TAL 99+ GOAT · O 99 / D 89 (engine 100 / 78) · SPC 75(75) · rim 100 · PM 96 · FGA 17.7 · Primary Ball Handler / Wing Stopper · max 40m
+  PF Rick Barry 1973-75 (SF) · 8m · TAL 82 All-star · O 89 / D 74 (engine 82 / 63) · SPC 55(55) · rim 26 · PM 87 · FGA 24.8 · Shot Creator / Wing Stopper · max 36m
+  C  Dwight Howard 2010-12 (C) · 38m · TAL 87 All-NBA · O 82 / D 91 (engine 76 / 90) · SPC 0(0) · rim 100 · PM 22 · FGA 13.4 · Post Scorer / Anchor Big · max 38m
+  C  Marc Gasol 2012-14 (C) · 10m · TAL 81 All-star · O 68 / D 86 (engine 61 / 83) · SPC 0(10) · rim 23 · PM 72 · FGA 11.4 · Post Scorer / Post Defender · max 36m
+
+#3 Duluth Yetis — overall 89 (88.70) · title 17%
+Groups: Starpower 92 (27%) · Offense 80 (23%) · Defense 91 (25%) · Chemistry 91 (24%)
+Talent 86 · Bench 90 · Offense 79 · Defense 87 · Spacing 57 · Fit 76 · Rotation 89
+Offense: raw 80.8 · O-TAL 81 · Creation 83 · Rim 100 · Playmaking 81 · Self-creation 72 · Mismatch 59
+Defense: D-TAL 90 · Coverage 88 · Switch 92 · Hunt 96 · Elite-unit bonus 74 · Reb 92
+Style: Defense-first, leaning Two-way star (Defense-first + Two-way star)
+Fit: pairingStructure 59 · defensiveRoleCoverage 88
+Fit inputs: on-ball demand 2.75 · creators 93/81 · plus shooters 1 · hard non-spacers 2 · POA Michael Jordan 96 · wing Paul George 87 · rim Rudy Gobert 95 · weak link Chris Webber 72
+Fit notes: On-ball demand is crowded (2.75 weighted roles). | Rim gravity does not have enough shooting support. | The roster has a credible playoff defensive ceiling. | Spacing limits the portability of the creation package. | Paul George defends and spaces the floor around the scorers — the right complement.
+Rotation: basePositionFit 100 · optimalMinutes 6 · bonusCap -6 · tierMinutesOverage -1 · depthQuality -10
+Rotation notes: All starters in natural or realistic secondary positions.
+Depth chart: PG Ray Williams / Tim Hardaway / Michael Jordan · SG Michael Jordan / Thabo Sefolosha / Tim Hardaway · SF Paul George / Jerome Kersey / Michael Jordan · PF Chris Webber / Sam Perkins / Jerome Kersey · C Rudy Gobert / Ben Wallace / Chris Webber
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Ray Williams 1980-82 (PG) · 34m · TAL 65 Starter · O 70 / D 80 (engine 64 / 66) · SPC 40(39) · rim 16 · PM 81 · FGA 16.9 · Secondary Ball Handler / Chaser · max 32m
+  PG Tim Hardaway 1997-99 (PG) · 14m · TAL 77 Starter · O 84 / D 72 (engine 79 / 61) · SPC 82(82) · rim 14 · PM 94 · FGA 15.9 · Primary Ball Handler / Chaser · max 36m
+  SG Michael Jordan 1988-90 (SG) · 38m · TAL 99+ GOAT · O 99 / D 99 (engine 100 / 94) · SPC 43(56) · rim 71 · PM 87 · FGA 23.1 · Shot Creator / Point of Attack · max 40m
+  SG Tim Hardaway 1997-99 (PG) · 10m · TAL 77 Starter · O 84 / D 72 (engine 79 / 61) · SPC 82(82) · rim 14 · PM 94 · FGA 15.9 · Primary Ball Handler / Chaser · max 36m
+  SF Paul George 2018-20 (SF) · 37m · TAL 88 All-NBA · O 86 / D 86 (engine 86 / 82) · SPC 99(99) · rim 21 · PM 70 · FGA 19.2 · Shot Creator / Wing Stopper · max 36m
+  SF Jerome Kersey 1990-92 (SF) · 11m · TAL 67 Starter · O 61 / D 78 (engine 59 / 70) · SPC 5(18) · rim 12 · PM 42 · FGA 11.6 · Slasher / Chaser · max 32m
+  PF Chris Webber 2000-02 (PF) · 38m · TAL 84 All-NBA · O 92 / D 66 (engine 85 / 57) · SPC 0(38) · rim 75 · PM 77 · FGA 21.9 · Post Scorer / Mobile Big · max 38m
+  PF Jerome Kersey 1990-92 (SF) · 10m · TAL 67 Starter · O 61 / D 78 (engine 59 / 70) · SPC 5(18) · rim 12 · PM 42 · FGA 11.6 · Slasher / Chaser · max 32m
+  C  Rudy Gobert 2018-20 (C) · 35m · TAL 83 All-star · O 73 / D 95 (engine 66 / 93) · SPC 0(0) · rim 57 · PM 48 · FGA 8.5 · Roll & Cut Big / Anchor Big · max 34m
+  C  Ben Wallace 2002-04 (C) · 13m · TAL 86 All-NBA · O 50 / D 97 (engine 49 / 96) · SPC 0(0) · rim 26 · PM 58 · FGA 7.7 · Roll & Cut Big / Anchor Big · max 38m
+
+#4 Tucson Cacti — overall 87 (87.47) · title <1%
+Groups: Starpower 83 (27%) · Offense 79 (23%) · Defense 92 (25%) · Chemistry 96 (24%)
+Talent 80 · Bench 92 · Offense 75 · Defense 86 · Spacing 48 · Fit 72 · Rotation 93
+Offense: raw 79.8 · O-TAL 78 · Creation 97 · Rim 71 · Playmaking 89 · Self-creation 52 · Mismatch 62
+Defense: D-TAL 86 · Coverage 84 · Switch 73 · Hunt 100 · Elite-unit bonus 79 · Reb 75
+Style: Defense-first, leaning Creator + rim protector (Defense-first + Creator + rim protector)
+Fit: pairingStructure 62 · defensiveRoleCoverage 84
+Fit inputs: on-ball demand 1.89 · creators 100/86 · plus shooters 0 · hard non-spacers 0 · POA John Stockton 92 · wing Eddie Jones 88 · rim Joel Embiid 81 · weak link Luol Deng 80
+Fit notes: The roster has a credible playoff defensive ceiling.
+Rotation: basePositionFit 100 · benchSpacingCoverage 7 · benchRimCoverage 7 · optimalMinutes -5 · bonusCap -9 · tierMinutesOverage -1 · depthQuality -6
+Rotation notes: All starters in natural or realistic secondary positions. | Bench brings shooting the starting five lacks. | Bench brings rim protection the starting five lacks. | Luol Deng (All-star) underplayed: 23/24 min minimum.
+Depth chart: PG John Stockton / George Hill / Allen Iverson · SG Eddie Jones / Allen Iverson / George Hill · SF Luol Deng / Amen Thompson / Eddie Jones · PF Rasheed Wallace / Shawn Kemp / Luol Deng · C Joel Embiid / Shawn Kemp / Mitchell Robinson
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG John Stockton 1990-92 (PG) · 35m · TAL 90 MVP · O 94 / D 94 (engine 95 / 89) · SPC 59(59) · rim 18 · PM 99 · FGA 11.7 · Primary Ball Handler / Point of Attack · max 38m
+  PG Allen Iverson 2000-02 (PG) · 13m · TAL 81 All-star · O 89 / D 68 (engine 79 / 57) · SPC 29(29) · rim 56 · PM 88 · FGA 26.6 · Shot Creator / Point of Attack · max 36m
+  SG Eddie Jones 1997-99 (SG) · 13m · TAL 85 All-NBA · O 73 / D 89 (engine 72 / 84) · SPC 64(64) · rim 23 · PM 68 · FGA 12.3 · Stationary Shooter / Wing Stopper · max 36m
+  SG Allen Iverson 2000-02 (PG) · 23m · TAL 81 All-star · O 89 / D 68 (engine 79 / 57) · SPC 29(29) · rim 56 · PM 88 · FGA 26.6 · Shot Creator / Point of Attack · max 36m
+  SG George Hill 2014-16 (PG) · 12m · TAL 73 Starter · O 63 / D 78 (engine 60 / 68) · SPC 69(69) · rim 7 · PM 76 · FGA 10.9 · Secondary Ball Handler / Helper · max 34m
+  SF Luol Deng 2010-12 (SF) · 23m · TAL 72 Starter · O 62 / D 85 (engine 60 / 78) · SPC 42(42) · rim 20 · PM 62 · FGA 14.0 · Stationary Shooter / Wing Stopper · max 36m
+  SF Eddie Jones 1997-99 (SG) · 25m · TAL 85 All-NBA · O 73 / D 89 (engine 72 / 84) · SPC 64(64) · rim 23 · PM 68 · FGA 12.3 · Stationary Shooter / Wing Stopper · max 36m
+  PF Rasheed Wallace 2000-02 (PF) · 35m · TAL 85 All-NBA · O 75 / D 86 (engine 70 / 79) · SPC 51(51) · rim 25 · PM 50 · FGA 15.8 · Post Scorer / Mobile Big · max 38m
+  PF Shawn Kemp 1992-94 (C) · 13m · TAL 77 Starter · O 83 / D 75 (engine 75 / 71) · SPC 0(8) · rim 46 · PM 28 · FGA 13.0 · Post Scorer / Mobile Big · max 36m
+  C  Joel Embiid 2019-21 (C) · 31m · TAL 86 All-NBA · O 91 / D 84 (engine 87 / 82) · SPC 56(56) · rim 56 · PM 86 · FGA 16.7 · Versatile Big / Mobile Big · max 33m
+  C  Shawn Kemp 1992-94 (C) · 17m · TAL 77 Starter · O 83 / D 75 (engine 75 / 71) · SPC 0(8) · rim 46 · PM 28 · FGA 13.0 · Post Scorer / Mobile Big · max 36m
+
+#5 Tulsa Twisters — overall 87 (87.44) · title 8%
+Groups: Starpower 85 (27%) · Offense 93 (23%) · Defense 78 (25%) · Chemistry 95 (24%)
+Talent 81 · Bench 93 · Offense 86 · Defense 77 · Spacing 58 · Fit 70 · Rotation 92
+Offense: raw 86.7 · O-TAL 92 · Creation 92 · Rim 100 · Playmaking 88 · Self-creation 58 · Mismatch 73
+Defense: D-TAL 84 · Coverage 73 · Switch 61 · Hunt 82 · Elite-unit bonus 50 · Reb 84
+Style: Creator + rim protector, leaning Shooting + switching (Creator + rim protector + Shooting + switching)
+Fit: pairingStructure 73 · defensiveRoleCoverage 73 · lineup penalty −1
+Fit inputs: on-ball demand 2.87 · creators 100/80 · plus shooters 2 · hard non-spacers 1 · POA Magic Johnson 73 · wing Jaren Jackson Jr. 77 · rim Tim Duncan 99 · weak link Carmelo Anthony 25
+Fit notes: On-ball demand is crowded (2.87 weighted roles). | Wing coverage is inferred from box activity, not a confirmed incumbent Wing Stopper role. | Carmelo Anthony is a huntable defensive weak link in the starting five. | The roster has a low defensive floor even if its best lineup can defend.
+Rotation: basePositionFit 100 · optimalMinutes -18 · depthQuality 10
+Rotation notes: All starters in natural or realistic secondary positions. | Carmelo Anthony (All-NBA) underplayed: 20/24 min minimum. | Jaren Jackson Jr. (All-star) underplayed: 21/24 min minimum.
+Depth chart: PG Magic Johnson / Patty Mills / Anfernee Hardaway · SG Vince Carter / Anfernee Hardaway / Magic Johnson · SF Carmelo Anthony / Derrick McKey / Vince Carter · PF Jaren Jackson Jr. / Ersan İlyasova / Tim Duncan · C Tim Duncan / DeAndre Jordan / Jaren Jackson Jr.
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Magic Johnson 1989-91 (PG) · 33m · TAL 96 Legend · O 97 / D 79 (engine 100 / 68) · SPC 58(58) · rim 39 · PM 98 · FGA 13.4 · Primary Ball Handler / Wing Stopper · max 40m
+  PG Patty Mills 2015-17 (PG) · 15m · TAL 62 Sixth Man · O 61 / D 69 (engine 51 / 55) · SPC 70(70) · rim 0 · PM 47 · FGA 7.7 · Stationary Shooter / Helper · max 28m
+  SG Vince Carter 2000-02 (SG) · 17m · TAL 86 All-NBA · O 94 / D 65 (engine 92 / 57) · SPC 81(81) · rim 34 · PM 80 · FGA 21.9 · Athletic Finisher / Chaser · max 38m
+  SG Anfernee Hardaway 1998-00 (SG) · 30m · TAL 82 All-star · O 69 / D 80 (engine 67 / 70) · SPC 14(14) · rim 23 · PM 93 · FGA 13.8 · Secondary Ball Handler / Wing Stopper · max 36m
+  SG Magic Johnson 1989-91 (PG) · 1m · TAL 96 Legend · O 97 / D 79 (engine 100 / 68) · SPC 58(58) · rim 39 · PM 98 · FGA 13.4 · Primary Ball Handler / Wing Stopper · max 40m
+  SF Carmelo Anthony 2012-14 (SF) · 20m · TAL 84 All-NBA · O 94 / D 43 (engine 91 / 31) · SPC 81(81) · rim 27 · PM 69 · FGA 21.8 · Versatile Big / Low Activity · max 38m
+  SF Magic Johnson 1989-91 (PG) · 6m · TAL 96 Legend · O 97 / D 79 (engine 100 / 68) · SPC 58(58) · rim 39 · PM 98 · FGA 13.4 · Primary Ball Handler / Wing Stopper · max 40m
+  SF Vince Carter 2000-02 (SG) · 22m · TAL 86 All-NBA · O 94 / D 65 (engine 92 / 57) · SPC 81(81) · rim 34 · PM 80 · FGA 21.9 · Athletic Finisher / Chaser · max 38m
+  PF Jaren Jackson Jr. 2023-25 (PF) · 21m · TAL 78 All-star · O 70 / D 83 (engine 58 / 75) · SPC 59(59) · rim 31 · PM 61 · FGA 17.0 · Stretch Big / Anchor Big · max 33m
+  PF Tim Duncan 2001-03 (C) · 27m · TAL 99+ Legend · O 94 / D 95 (engine 100 / 100) · SPC 0(12) · rim 86 · PM 65 · FGA 17.8 · Post Scorer / Anchor Big · max 40m
+  C  Tim Duncan 2001-03 (C) · 13m · TAL 99+ Legend · O 94 / D 95 (engine 100 / 100) · SPC 0(12) · rim 86 · PM 65 · FGA 17.8 · Post Scorer / Anchor Big · max 40m
+  C  DeAndre Jordan 2014-16 (C) · 35m · TAL 73 Starter · O 74 / D 83 (engine 66 / 80) · SPC 0(0) · rim 52 · PM 59 · FGA 6.6 · Roll & Cut Big / Anchor Big · max 36m
+
+#6 Sioux Falls Bison — overall 87 (87.20) · title 13%
+Groups: Starpower 93 (27%) · Offense 84 (23%) · Defense 89 (25%) · Chemistry 82 (24%)
+Talent 88 · Bench 91 · Offense 78 · Defense 86 · Spacing 54 · Fit 79 · Rotation 90
+Offense: raw 83.2 · O-TAL 82 · Creation 70 · Rim 100 · Playmaking 76 · Self-creation 62 · Mismatch 75
+Defense: D-TAL 85 · Coverage 84 · Switch 72 · Hunt 92 · Elite-unit bonus 75 · Reb 79
+Style: Defense-first, leaning Big lineup + shooting (Defense-first + Big lineup + shooting)
+Fit: pairingStructure 75 · defensiveRoleCoverage 84
+Fit inputs: on-ball demand 1.98 · creators 81/80 · plus shooters 2 · hard non-spacers 1 · POA Walt Frazier 92 · wing Anthony Davis 80 · rim David Robinson 96 · weak link Reggie Miller 67
+Fit notes: Wing coverage is inferred from box activity, not a confirmed incumbent Wing Stopper role. | The roster has a credible playoff defensive ceiling.
+Rotation: basePositionFit 100 · optimalMinutes 7 · bonusCap -7 · tierMinutesOverage -1 · depthQuality -9
+Rotation notes: All starters in natural or realistic secondary positions.
+Depth chart: PG Walt Frazier / Rajon Rondo / Reggie Miller · SG Reggie Miller / Anthony Edwards / Walt Frazier · SF Paul Pierce / Reggie Miller / Anthony Edwards · PF Anthony Davis / Bo Outlaw / David Robinson · C David Robinson / Alvan Adams / Anthony Davis
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Walt Frazier 1970-72 (PG) · 33m · TAL 81 All-star · O 79 / D 94 (engine 75 / 88) · SPC 57(57) · rim 25 · PM 81 · FGA 16.7 · Secondary Ball Handler / Point of Attack · max 36m
+  PG Rajon Rondo 2007-09 (PG) · 15m · TAL 68 Starter · O 62 / D 83 (engine 61 / 75) · SPC 0(0) · rim 22 · PM 96 · FGA 9.4 · Secondary Ball Handler / Point of Attack · max 33m
+  SG Reggie Miller 1993-95 (SG) · 35m · TAL 84 All-NBA · O 90 / D 58 (engine 83 / 51) · SPC 87(87) · rim 25 · PM 78 · FGA 13.3 · Movement Shooter / Chaser · max 37m
+  SG Anthony Edwards 2023-25 (SG) · 13m · TAL 87 All-NBA · O 92 / D 53 (engine 87 / 47) · SPC 91(91) · rim 43 · PM 74 · FGA 20.1 · Shot Creator / Helper · max 38m
+  SF Paul Pierce 2004-06 (SF) · 37m · TAL 87 All-NBA · O 91 / D 69 (engine 83 / 58) · SPC 71(71) · rim 47 · PM 72 · FGA 16.7 · Shot Creator / Chaser · max 38m
+  SF Anthony Edwards 2023-25 (SG) · 11m · TAL 87 All-NBA · O 92 / D 53 (engine 87 / 47) · SPC 91(91) · rim 43 · PM 74 · FGA 20.1 · Shot Creator / Helper · max 38m
+  PF Anthony Davis 2018-20 (PF) · 37m · TAL 91 MVP · O 90 / D 90 (engine 90 / 87) · SPC 32(32) · rim 91 · PM 44 · FGA 18.0 · Versatile Big / Anchor Big · max 35m
+  PF Bo Outlaw 2000-02 (PF) · 11m · TAL 64 Role Player · O 45 / D 85 (engine 46 / 78) · SPC 0(0) · rim 22 · PM 52 · FGA 4.1 · Roll & Cut Big / Mobile Big · max 29m
+  C  David Robinson 1993-95 (C) · 38m · TAL 92 MVP · O 96 / D 97 (engine 99 / 96) · SPC 0(27) · rim 100 · PM 71 · FGA 19.5 · Post Scorer / Anchor Big · max 38m
+  C  Alvan Adams 1980-82 (C) · 10m · TAL 65 Starter · O 73 / D 78 (engine 64 / 72) · SPC 0(11) · rim 15 · PM 63 · FGA 12.3 · Post Scorer / Helper · max 32m
+
+#7 Chicago Blizzard — overall 87 (86.78) · title 5%
+Groups: Starpower 85 (27%) · Offense 82 (23%) · Defense 86 (25%) · Chemistry 94 (24%)
+Talent 83 · Bench 91 · Offense 80 · Defense 80 · Spacing 45 · Fit 78 · Rotation 63
+Offense: raw 84.5 · O-TAL 83 · Creation 98 · Rim 100 · Playmaking 87 · Self-creation 79 · Mismatch 73
+Defense: D-TAL 87 · Coverage 81 · Switch 80 · Hunt 100 · Elite-unit bonus 75 · Reb 86
+Style: Creator + rim protector (Creator + rim protector)
+Fit: pairingStructure 73 · defensiveRoleCoverage 81
+Fit inputs: on-ball demand 2.08 · creators 100/92 · plus shooters 2 · hard non-spacers 2 · POA Draymond Green 79 · wing Jimmy Butler 79 · rim Shaquille O'Neal 91 · weak link Jerry West 76
+Fit notes: 2 non-spacing starters compress the starting lineup. | The roster has a credible playoff defensive ceiling. | Manu Ginóbili defends and spaces the floor around the scorers — the right complement.
+Rotation: basePositionFit 100 · optimalMinutes 6 · bonusCap -6 · tierMinutesOverage -25 · depthQuality -12
+Rotation notes: All starters in natural or realistic secondary positions. | 1 weak backup(s): a slot's second player reads under 50. | Over their tier's real minutes ceiling: Manu Ginóbili (All-NBA) 40/31m, Jimmy Butler (All-NBA) 37/34m.
+Depth chart: PG Jerry West / Cason Wallace / Manu Ginóbili · SG Manu Ginóbili / Isiah Thomas / Jerry West · SF Jimmy Butler / Manu Ginóbili / Danny Granger · PF Draymond Green / Danny Granger / Hot Rod Williams · C Shaquille O'Neal / Dikembe Mutombo / Draymond Green
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Jerry West 1970-72 (PG) · 37m · TAL 89 All-NBA · O 93 / D 82 (engine 91 / 74) · SPC 80(80) · rim 32 · PM 82 · FGA 19.8 · Primary Ball Handler / Chaser · max 38m
+  PG Manu Ginóbili 2006-08 (SG) · 11m · TAL 81 All-star · O 87 / D 82 (engine 87 / 76) · SPC 73(73) · rim 20 · PM 92 · FGA 12.3 · Secondary Ball Handler / Chaser · max 31m
+  SG Manu Ginóbili 2006-08 (SG) · 29m · TAL 81 All-star · O 87 / D 82 (engine 87 / 76) · SPC 73(73) · rim 20 · PM 92 · FGA 12.3 · Secondary Ball Handler / Chaser · max 31m
+  SG Isiah Thomas 1989-91 (PG) · 19m · TAL 77 Starter · O 79 / D 70 (engine 71 / 57) · SPC 18(42) · rim 15 · PM 99 · FGA 15.4 · Primary Ball Handler / Chaser · max 36m
+  SF Jimmy Butler 2018-20 (SF) · 37m · TAL 86 All-NBA · O 82 / D 82 (engine 76 / 71) · SPC 13(13) · rim 28 · PM 79 · FGA 13.5 · Slasher / Wing Stopper · max 34m
+  SF Danny Granger 2008-10 (SF) · 11m · TAL 80 All-star · O 86 / D 53 (engine 78 / 46) · SPC 84(84) · rim 27 · PM 59 · FGA 18.7 · Shot Creator / Chaser · max 36m
+  PF Draymond Green 2014-16 (PF) · 36m · TAL 86 All-NBA · O 66 / D 96 (engine 64 / 93) · SPC 47(47) · rim 24 · PM 91 · FGA 9.9 · Versatile Big / Anchor Big · max 37m
+  PF Danny Granger 2008-10 (SF) · 12m · TAL 80 All-star · O 86 / D 53 (engine 78 / 46) · SPC 84(84) · rim 27 · PM 59 · FGA 18.7 · Shot Creator / Chaser · max 36m
+  C  Shaquille O'Neal 1999-01 (C) · 40m · TAL 96 Legend · O 97 / D 85 (engine 100 / 85) · SPC 0(0) · rim 100 · PM 51 · FGA 20.2 · Post Scorer / Anchor Big · max 40m
+  C  Dikembe Mutombo 1996-98 (C) · 8m · TAL 83 All-star · O 58 / D 89 (engine 55 / 88) · SPC 0(0) · rim 35 · PM 17 · FGA 9.0 · Roll & Cut Big / Anchor Big · max 36m
+
+#8 San Jose Condors — overall 86 (86.42) · title <1%
+Groups: Starpower 86 (27%) · Offense 91 (23%) · Defense 84 (25%) · Chemistry 85 (24%)
+Talent 83 · Bench 90 · Offense 85 · Defense 81 · Spacing 56 · Fit 78 · Rotation 94
+Offense: raw 87.7 · O-TAL 87 · Creation 79 · Rim 100 · Playmaking 80 · Self-creation 67 · Mismatch 75
+Defense: D-TAL 87 · Coverage 80 · Switch 62 · Hunt 90 · Elite-unit bonus 41 · Reb 84
+Style: Creator + rim protector, leaning Balanced two-way (Creator + rim protector + Balanced two-way)
+Fit: pairingStructure 75 · defensiveRoleCoverage 80
+Fit inputs: on-ball demand 2.77 · creators 87/85 · plus shooters 3 · hard non-spacers 2 · POA Shai Gilgeous-Alexander 81 · wing Andrei Kirilenko 76 · rim Hakeem Olajuwon 100 · weak link Kevin Love 60
+Fit notes: On-ball demand is crowded (2.77 weighted roles). | Wing coverage is inferred from box activity, not a confirmed incumbent Wing Stopper role.
+Rotation: basePositionFit 100 · optimalMinutes 7 · bonusCap -7 · depthQuality -6
+Rotation notes: All starters in natural or realistic secondary positions.
+Depth chart: PG Shai Gilgeous-Alexander / Brent Barry / Mookie Blaylock · SG Donovan Mitchell / Mookie Blaylock / Shai Gilgeous-Alexander · SF Andrei Kirilenko / Robert Horry / Donovan Mitchell · PF Kevin Love / Jermaine O'Neal / Robert Horry · C Hakeem Olajuwon / Kevin Love / Jermaine O'Neal
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Shai Gilgeous-Alexander 2024-26 (PG) · 34m · TAL 96 Legend · O 99 / D 84 (engine 100 / 75) · SPC 80(80) · rim 75 · PM 87 · FGA 20.7 · Shot Creator / Point of Attack · max 37m
+  PG Mookie Blaylock 1993-95 (PG) · 14m · TAL 79 All-star · O 68 / D 92 (engine 68 / 87) · SPC 59(59) · rim 0 · PM 97 · FGA 14.1 · Primary Ball Handler / Point of Attack · max 36m
+  SG Donovan Mitchell 2022-24 (SG) · 28m · TAL 87 All-NBA · O 94 / D 57 (engine 94 / 47) · SPC 91(91) · rim 41 · PM 52 · FGA 20.3 · Shot Creator / Chaser · max 38m
+  SG Mookie Blaylock 1993-95 (PG) · 20m · TAL 79 All-star · O 68 / D 92 (engine 68 / 87) · SPC 59(59) · rim 0 · PM 97 · FGA 14.1 · Primary Ball Handler / Point of Attack · max 36m
+  SF Andrei Kirilenko 2008-10 (SF) · 29m · TAL 80 All-star · O 64 / D 87 (engine 57 / 74) · SPC 3(2) · rim 18 · PM 81 · FGA 8.4 · Versatile Big / Mobile Big · max 30m
+  SF Robert Horry 2004-06 (PF) · 9m · TAL 76 Starter · O 60 / D 79 (engine 57 / 73) · SPC 51(44) · rim 15 · PM 75 · FGA 4.8 · Stretch Big / Mobile Big · max 23m
+  SF Donovan Mitchell 2022-24 (SG) · 10m · TAL 87 All-NBA · O 94 / D 57 (engine 94 / 47) · SPC 91(91) · rim 41 · PM 52 · FGA 20.3 · Shot Creator / Chaser · max 38m
+  PF Kevin Love 2013-15 (PF) · 25m · TAL 81 All-star · O 93 / D 56 (engine 86 / 47) · SPC 82(82) · rim 26 · PM 84 · FGA 15.6 · Stretch Big / Helper · max 36m
+  PF Jermaine O'Neal 2001-03 (C) · 16m · TAL 77 Starter · O 78 / D 78 (engine 73 / 77) · SPC 0(1) · rim 45 · PM 35 · FGA 16.1 · Post Scorer / Anchor Big · max 36m
+  PF Robert Horry 2004-06 (PF) · 7m · TAL 76 Starter · O 60 / D 79 (engine 57 / 73) · SPC 51(44) · rim 15 · PM 75 · FGA 4.8 · Stretch Big / Mobile Big · max 23m
+  C  Hakeem Olajuwon 1992-94 (C) · 40m · TAL 97 Legend · O 87 / D 97 (engine 88 / 100) · SPC 0(23) · rim 97 · PM 42 · FGA 20.4 · Post Scorer / Anchor Big · max 40m
+  C  Jermaine O'Neal 2001-03 (C) · 8m · TAL 77 Starter · O 78 / D 78 (engine 73 / 77) · SPC 0(1) · rim 45 · PM 35 · FGA 16.1 · Post Scorer / Anchor Big · max 36m
+
+#9 Yonkers Yaks — overall 86 (85.71) · title 17%
+Groups: Starpower 85 (27%) · Offense 87 (23%) · Defense 89 (25%) · Chemistry 82 (24%)
+Talent 81 · Bench 89 · Offense 85 · Defense 84 · Spacing 60 · Fit 80 · Rotation 60
+Offense: raw 86.6 · O-TAL 84 · Creation 95 · Rim 100 · Playmaking 86 · Self-creation 62 · Mismatch 79
+Defense: D-TAL 89 · Coverage 82 · Switch 85 · Hunt 99 · Elite-unit bonus 73 · Reb 93
+Style: Creator + rim protector (Creator + rim protector)
+Fit: pairingStructure 79 · defensiveRoleCoverage 82
+Fit inputs: on-ball demand 2.49 · creators 100/93 · plus shooters 3 · hard non-spacers 2 · POA Giannis Antetokounmpo 76 · wing Paul Pressey 92 · rim Victor Wembanyama 94 · weak link Jayson Tatum 71
+Fit notes: The roster has a credible playoff defensive ceiling.
+Rotation: basePositionFit 100 · optimalMinutes -6 · downwardPosition -3 · tierMinutesOverage -25 · depthQuality -6
+Rotation notes: All starters in natural or realistic secondary positions. | Victor Wembanyama (MVP) underplayed: 31/32 min minimum. | Playing below natural position: Ron Harper (SG) at PG (19m). | Over their tier's real minutes ceiling: Paul Pressey (Starter) 40/32m.
+Depth chart: PG Kyle Lowry / Ron Harper / Paul Pressey · SG Paul Pressey / Greg Anthony / Kyle Lowry · SF Jayson Tatum / Detlef Schrempf / Paul Pressey · PF Giannis Antetokounmpo / Dale Davis / Victor Wembanyama · C Victor Wembanyama / Bob Lanier / Giannis Antetokounmpo
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Kyle Lowry 2016-18 (PG) · 29m · TAL 84 All-NBA · O 83 / D 78 (engine 81 / 71) · SPC 83(83) · rim 13 · PM 90 · FGA 13.5 · Primary Ball Handler / Chaser · max 36m
+  PG Ron Harper 1987-89 (SG) · 19m · TAL 73 Starter · O 68 / D 80 (engine 68 / 73) · SPC 19(21) · rim 20 · PM 68 · FGA 13.5 · Secondary Ball Handler / Wing Stopper · max 32m
+  SG Paul Pressey 1984-86 (SG) · 40m · TAL 73 Starter · O 76 / D 91 (engine 76 / 88) · SPC 29(29) · rim 17 · PM 87 · FGA 11.1 · Secondary Ball Handler / Wing Stopper · max 32m
+  SG Kyle Lowry 2016-18 (PG) · 8m · TAL 84 All-NBA · O 83 / D 78 (engine 81 / 71) · SPC 83(83) · rim 13 · PM 90 · FGA 13.5 · Primary Ball Handler / Chaser · max 36m
+  SF Jayson Tatum 2023-25 (SF) · 38m · TAL 88 All-NBA · O 93 / D 72 (engine 89 / 62) · SPC 92(92) · rim 48 · PM 82 · FGA 19.8 · Shot Creator / Wing Stopper · max 38m
+  SF Detlef Schrempf 1995-97 (SF) · 10m · TAL 68 Starter · O 75 / D 60 (engine 69 / 53) · SPC 44(44) · rim 21 · PM 74 · FGA 11.8 · Athletic Finisher / Helper · max 36m
+  PF Giannis Antetokounmpo 2020-22 (PF) · 36m · TAL 97 Legend · O 98 / D 91 (engine 100 / 88) · SPC 24(24) · rim 100 · PM 70 · FGA 18.3 · Slasher / Mobile Big · max 36m
+  PF Victor Wembanyama 2024-26 (C) · 12m · TAL 88 All-NBA · O 84 / D 92 (engine 81 / 92) · SPC 68(68) · rim 33 · PM 69 · FGA 17.6 · Stretch Big / Anchor Big · max 34m
+  C  Victor Wembanyama 2024-26 (C) · 19m · TAL 88 All-NBA · O 84 / D 92 (engine 81 / 92) · SPC 68(68) · rim 33 · PM 69 · FGA 17.6 · Stretch Big / Anchor Big · max 34m
+  C  Bob Lanier 1972-74 (C) · 29m · TAL 76 Starter · O 79 / D 77 (engine 72 / 73) · SPC 43(43) · rim 40 · PM 39 · FGA 19.4 · Post Scorer / Mobile Big · max 36m
+
+#10 Test (YOU) — overall 85 (85.35) · title 1%
+Groups: Starpower 87 (27%) · Offense 103 (23%) · Defense 62 (25%) · Chemistry 91 (24%)
+Talent 84 · Bench 90 · Offense 94 · Defense 69 · Spacing 70 · Fit 72 · Rotation 88
+Offense: raw 92.3 · O-TAL 91 · Creation 85 · Rim 83 · Playmaking 83 · Self-creation 69 · Mismatch 70
+Defense: D-TAL 78 · Coverage 77 · Switch 37 · Hunt 72 · Elite-unit bonus 36 · Reb 95
+Style: Creator + rim protector, leaning Shooting + switching (Creator + rim protector + Shooting + switching)
+Fit: pairingStructure 70 · defensiveRoleCoverage 77
+Fit inputs: on-ball demand 2.93 · creators 96/92 · plus shooters 3 · hard non-spacers 1 · POA Sidney Moncrief 80 · wing Larry Bird 87 · rim Kevin Garnett 89 · weak link Damian Lillard 25
+Fit notes: On-ball demand is crowded (2.93 weighted roles). | Damian Lillard is a huntable defensive weak link in the starting five. | The roster has a low defensive floor even if its best lineup can defend.
+Rotation: basePositionFit 100 · optimalMinutes 6 · bonusCap -6 · tierMinutesOverage -5 · depthQuality -7
+Rotation notes: All starters in natural or realistic secondary positions. | Over their tier's real minutes ceiling: Sidney Moncrief (Starter) 36/32m.
+Depth chart: PG Damian Lillard / Larry Bird / Steve Nash · SG Sidney Moncrief / Steve Nash / Damian Lillard · SF Larry Bird / Josh Howard / Sidney Moncrief · PF Kevin Garnett / James Posey / Josh Howard · C Karl-Anthony Towns / Joakim Noah / Kevin Garnett
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Damian Lillard 2019-21 (PG) · 37m · TAL 87 All-NBA · O 98 / D 48 (engine 100 / 34) · SPC 98(98) · rim 36 · PM 88 · FGA 20.2 · Shot Creator / Low Activity · max 38m
+  PG Steve Nash 2006-08 (PG) · 11m · TAL 90 MVP · O 95 / D 39 (engine 100 / 11) · SPC 99(99) · rim 6 · PM 99 · FGA 12.3 · Primary Ball Handler / Low Activity · max 37m
+  SG Sidney Moncrief 1982-84 (SG) · 36m · TAL 71 Starter · O 83 / D 87 (engine 80 / 83) · SPC 43(43) · rim 42 · PM 67 · FGA 14.7 · Secondary Ball Handler / Chaser · max 32m
+  SG Steve Nash 2006-08 (PG) · 12m · TAL 90 MVP · O 95 / D 39 (engine 100 / 11) · SPC 99(99) · rim 6 · PM 99 · FGA 12.3 · Primary Ball Handler / Low Activity · max 37m
+  SF Larry Bird 1983-85 (SF) · 39m · TAL 97 Legend · O 95 / D 85 (engine 100 / 79) · SPC 65(65) · rim 27 · PM 91 · FGA 20.8 · Shot Creator / Wing Stopper · max 40m
+  SF Josh Howard 2004-06 (SF) · 9m · TAL 64 Role Player · O 64 / D 71 (engine 58 / 61) · SPC 21(18) · rim 22 · PM 39 · FGA 11.4 · Slasher / Chaser · max 34m
+  PF Kevin Garnett 2002-04 (PF) · 39m · TAL 96 Legend · O 92 / D 93 (engine 95 / 93) · SPC 2(48) · rim 41 · PM 83 · FGA 18.9 · Versatile Big / Mobile Big · max 40m
+  PF Josh Howard 2004-06 (SF) · 9m · TAL 64 Role Player · O 64 / D 71 (engine 58 / 61) · SPC 21(18) · rim 22 · PM 39 · FGA 11.4 · Slasher / Chaser · max 34m
+  C  Karl-Anthony Towns 2024-26 (C) · 30m · TAL 80 All-star · O 88 / D 54 (engine 70 / 41) · SPC 80(80) · rim 51 · PM 32 · FGA 15.3 · Versatile Big / Helper · max 33m
+  C  Joakim Noah 2011-13 (C) · 18m · TAL 76 Starter · O 63 / D 89 (engine 59 / 88) · SPC 0(0) · rim 27 · PM 73 · FGA 8.6 · Roll & Cut Big / Anchor Big · max 34m
+
+#11 Spokane Sasquatch — overall 85 (84.67) · title 3%
+Groups: Starpower 84 (27%) · Offense 81 (23%) · Defense 85 (25%) · Chemistry 94 (24%)
+Talent 78 · Bench 88 · Offense 78 · Defense 80 · Spacing 85 · Fit 74 · Rotation 91
+Offense: raw 84.4 · O-TAL 79 · Creation 94 · Rim 57 · Playmaking 86 · Self-creation 55 · Mismatch 60
+Defense: D-TAL 84 · Coverage 82 · Switch 72 · Hunt 98 · Elite-unit bonus 59 · Reb 82
+Style: Shooting + switching (Shooting + switching)
+Fit: pairingStructure 60 · defensiveRoleCoverage 82
+Fit inputs: on-ball demand 2.45 · creators 100/89 · plus shooters 3 · hard non-spacers 1 · POA Kobe Bryant 81 · wing Jalen Williams 80 · rim Bill Walton 95 · weak link Stephen Curry 74
+Fit notes: The roster has a credible playoff defensive ceiling. | Jalen Williams defends and spaces the floor around the scorers — the right complement.
+Rotation: basePositionFit 100 · optimalMinutes 7 · bonusCap -7 · depthQuality -9
+Rotation notes: All starters in natural or realistic secondary positions.
+Depth chart: PG Stephen Curry / Deron Williams / Jalen Williams · SG Kobe Bryant / Stephen Curry / Deron Williams · SF Jalen Williams / Phil Chenier / Kobe Bryant · PF Chet Holmgren / Joe Ingles / Anderson Varejão · C Bill Walton / Robert Williams / Chet Holmgren
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Stephen Curry 2016-18 (PG) · 32m · TAL 99 Legend · O 95 / D 80 (engine 100 / 66) · SPC 100(100) · rim 19 · PM 92 · FGA 17.7 · Primary Ball Handler / Chaser · max 36m
+  PG Deron Williams 2007-09 (PG) · 16m · TAL 86 All-NBA · O 92 / D 46 (engine 86 / 35) · SPC 53(53) · rim 25 · PM 99 · FGA 14.0 · Primary Ball Handler / Low Activity · max 38m
+  SG Kobe Bryant 2008-10 (SG) · 39m · TAL 97 Legend · O 94 / D 80 (engine 93 / 73) · SPC 61(61) · rim 36 · PM 87 · FGA 21.2 · Shot Creator / Point of Attack · max 40m
+  SG Deron Williams 2007-09 (PG) · 9m · TAL 86 All-NBA · O 92 / D 46 (engine 86 / 35) · SPC 53(53) · rim 25 · PM 99 · FGA 14.0 · Primary Ball Handler / Low Activity · max 38m
+  SF Jalen Williams 2023-25 (SF) · 32m · TAL 85 All-NBA · O 76 / D 81 (engine 74 / 75) · SPC 76(76) · rim 27 · PM 89 · FGA 15.4 · Secondary Ball Handler / Wing Stopper · max 35m
+  SF Phil Chenier 1973-75 (SG) · 16m · TAL 71 Starter · O 71 / D 77 (engine 72 / 71) · SPC 58(58) · rim 13 · PM 55 · FGA 20.5 · Shot Creator / Chaser · max 36m
+  PF Chet Holmgren 2023-25 (PF) · 32m · TAL 75 Starter · O 63 / D 85 (engine 58 / 76) · SPC 67(67) · rim 26 · PM 51 · FGA 11.4 · Stretch Big / Anchor Big · max 31m
+  PF Joe Ingles 2019-21 (SF) · 16m · TAL 61 Sixth Man · O 63 / D 72 (engine 62 / 65) · SPC 90(90) · rim 0 · PM 86 · FGA 8.0 · Stretch Big / Helper · max 30m
+  C  Bill Walton 1976-78 (C) · 36m · TAL 82 All-star · O 78 / D 92 (engine 73 / 92) · SPC 17(17) · rim 34 · PM 60 · FGA 14.7 · Post Scorer / Anchor Big · max 36m
+  C  Robert Williams 2020-22 (C) · 12m · TAL 76 Starter · O 70 / D 78 (engine 64 / 75) · SPC 0(0) · rim 31 · PM 56 · FGA 5.5 · Roll & Cut Big / Anchor Big · max 17m
+
+#12 Mobile Gators — overall 85 (84.58) · title <1%
+Groups: Starpower 88 (27%) · Offense 92 (23%) · Defense 69 (25%) · Chemistry 90 (24%)
+Talent 83 · Bench 91 · Offense 91 · Defense 69 · Spacing 70 · Fit 72 · Rotation 92
+Offense: raw 93.8 · O-TAL 91 · Creation 89 · Rim 100 · Playmaking 85 · Self-creation 62 · Mismatch 72
+Defense: D-TAL 74 · Coverage 74 · Switch 74 · Hunt 90 · Elite-unit bonus 11 · Reb 86
+Style: Two-way star (Two-way star)
+Fit: pairingStructure 72 · defensiveRoleCoverage 74
+Fit inputs: on-ball demand 1.97 · creators 93/92 · plus shooters 3 · hard non-spacers 1 · POA Kevin Durant 70 · wing Shawn Marion 86 · rim Wilt Chamberlain 88 · weak link Mike Conley 61
+Fit notes: The roster has a credible playoff defensive ceiling.
+Rotation: basePositionFit 100 · optimalMinutes 7 · bonusCap -7 · depthQuality -8
+Rotation notes: All starters in natural or realistic secondary positions.
+Depth chart: PG Mike Conley / Kevin Johnson / Tracy McGrady · SG Tracy McGrady / Nicolas Batum / Kevin Johnson · SF Shawn Marion / Shane Battier / Kevin Durant · PF Kevin Durant / Pau Gasol / Shawn Marion · C Wilt Chamberlain / Isaiah Hartenstein / Pau Gasol
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Mike Conley 2015-17 (PG) · 30m · TAL 83 All-star · O 87 / D 59 (engine 78 / 48) · SPC 78(78) · rim 17 · PM 89 · FGA 13.6 · Secondary Ball Handler / Chaser · max 34m
+  PG Kevin Johnson 1990-92 (PG) · 18m · TAL 80 All-star · O 93 / D 62 (engine 87 / 52) · SPC 20(31) · rim 44 · PM 92 · FGA 14.6 · Primary Ball Handler / Chaser · max 36m
+  SG Tracy McGrady 2001-03 (SG) · 37m · TAL 90 MVP · O 97 / D 62 (engine 100 / 53) · SPC 78(78) · rim 52 · PM 93 · FGA 22.5 · Shot Creator / Chaser · max 38m
+  SG Kevin Johnson 1990-92 (PG) · 11m · TAL 80 All-star · O 93 / D 62 (engine 87 / 52) · SPC 20(31) · rim 44 · PM 92 · FGA 14.6 · Primary Ball Handler / Chaser · max 36m
+  SF Shawn Marion 2002-04 (SF) · 35m · TAL 85 All-NBA · O 73 / D 84 (engine 70 / 77) · SPC 49(49) · rim 22 · PM 46 · FGA 17.5 · Stationary Shooter / Wing Stopper · max 38m
+  SF Shane Battier 2005-07 (SF) · 13m · TAL 79 All-star · O 52 / D 92 (engine 51 / 88) · SPC 73(67) · rim 2 · PM 48 · FGA 7.8 · Stationary Shooter / Wing Stopper · max 36m
+  PF Kevin Durant 2016-18 (PF) · 37m · TAL 95 MVP · O 98 / D 76 (engine 100 / 68) · SPC 93(93) · rim 40 · PM 77 · FGA 17.3 · Shot Creator / Wing Stopper · max 37m
+  PF Pau Gasol 2008-10 (C) · 11m · TAL 87 All-NBA · O 91 / D 51 (engine 78 / 42) · SPC 0(0) · rim 45 · PM 81 · FGA 12.9 · Post Scorer / Mobile Big · max 38m
+  C  Wilt Chamberlain 1966-68 (C) · 38m · TAL 89 All-NBA · O 97 / D 86 (engine 100 / 85) · SPC 0(0) · rim 82 · PM 61 · FGA 15.5 · Versatile Big / Anchor Big · max 38m
+  C  Pau Gasol 2008-10 (C) · 10m · TAL 87 All-NBA · O 91 / D 51 (engine 78 / 42) · SPC 0(0) · rim 45 · PM 81 · FGA 12.9 · Post Scorer / Mobile Big · max 38m
+
+#13 Long Beach Sea Lions — overall 84 (84.16) · title <1%
+Groups: Starpower 87 (27%) · Offense 77 (23%) · Defense 80 (25%) · Chemistry 93 (24%)
+Talent 84 · Bench 91 · Offense 74 · Defense 79 · Spacing 42 · Fit 66 · Rotation 89
+Offense: raw 76.6 · O-TAL 77 · Creation 95 · Rim 72 · Playmaking 81 · Self-creation 61 · Mismatch 46
+Defense: D-TAL 88 · Coverage 88 · Switch 65 · Hunt 91 · Elite-unit bonus 79 · Reb 89
+Style: Creator + rim protector, leaning Balanced two-way (Creator + rim protector + Balanced two-way) · risk: defenses pack the paint if the shooting isn't there
+Fit: pairingStructure 46 · defensiveRoleCoverage 88 · lineup penalty −2
+Fit inputs: on-ball demand 2.22 · creators 100/95 · plus shooters 2 · hard non-spacers 2 · POA Gary Payton 95 · wing Kawhi Leonard 93 · rim Bill Russell 87 · weak link James Harden 66
+Fit notes: 2 non-spacing starters compress the starting lineup.
+Rotation: basePositionFit 100 · optimalMinutes 7 · bonusCap -7 · tierMinutesOverage -3 · depthQuality -8
+Rotation notes: All starters in natural or realistic secondary positions. | Over their tier's real minutes ceiling: Kawhi Leonard (MVP) 37/34m.
+Depth chart: PG Gary Payton / Dennis Johnson / James Harden · SG James Harden / Baron Davis / Kawhi Leonard · SF Kawhi Leonard / Dan Majerle / James Harden · PF Larry Nance / Horace Grant / Kawhi Leonard · C Bill Russell / Al Horford / Larry Nance
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Gary Payton 1995-97 (PG) · 31m · TAL 87 All-NBA · O 75 / D 98 (engine 73 / 93) · SPC 31(31) · rim 29 · PM 81 · FGA 16.9 · Primary Ball Handler / Point of Attack · max 38m
+  PG Dennis Johnson 1986-88 (PG) · 17m · TAL 72 Starter · O 70 / D 75 (engine 64 / 61) · SPC 45(44) · rim 1 · PM 83 · FGA 11.3 · Primary Ball Handler / Point of Attack · max 32m
+  SG James Harden 2014-16 (SG) · 32m · TAL 90 MVP · O 97 / D 58 (engine 100 / 49) · SPC 91(91) · rim 48 · PM 92 · FGA 18.9 · Shot Creator / Helper · max 37m
+  SG Baron Davis 2000-02 (PG) · 16m · TAL 82 All-star · O 71 / D 79 (engine 68 / 69) · SPC 58(58) · rim 23 · PM 95 · FGA 14.0 · Primary Ball Handler / Point of Attack · max 36m
+  SF Kawhi Leonard 2015-17 (SF) · 37m · TAL 95 MVP · O 95 / D 96 (engine 96 / 91) · SPC 81(81) · rim 20 · PM 54 · FGA 16.5 · Shot Creator / Wing Stopper · max 34m
+  SF Dan Majerle 1991-93 (SG) · 11m · TAL 75 Starter · O 66 / D 82 (engine 66 / 75) · SPC 71(71) · rim 7 · PM 61 · FGA 13.7 · Slasher / Wing Stopper · max 36m
+  PF Larry Nance 1987-89 (PF) · 32m · TAL 78 All-star · O 70 / D 83 (engine 64 / 74) · SPC 4(12) · rim 44 · PM 45 · FGA 13.1 · Post Scorer / Anchor Big · max 36m
+  PF Horace Grant 1994-96 (PF) · 16m · TAL 69 Starter · O 67 / D 84 (engine 63 / 77) · SPC 0(0) · rim 15 · PM 53 · FGA 10.1 · Roll & Cut Big / Mobile Big · max 32m
+  C  Bill Russell 1964-66 (C) · 38m · TAL 87 All-NBA · O 61 / D 94 (engine 53 / 91) · SPC 0(0) · rim 15 · PM 50 · FGA 12.3 · Roll & Cut Big / Anchor Big · max 38m
+  C  Al Horford 2021-23 (PF) · 10m · TAL 83 All-star · O 66 / D 75 (engine 59 / 66) · SPC 83(83) · rim 15 · PM 89 · FGA 7.9 · Stretch Big / Post Defender · max 33m
+
+#14 Denver Peaks — overall 84 (83.70) · title <1%
+Groups: Starpower 85 (27%) · Offense 79 (23%) · Defense 79 (25%) · Chemistry 96 (24%)
+Talent 81 · Bench 91 · Offense 76 · Defense 76 · Spacing 45 · Fit 67 · Rotation 79
+Offense: raw 80.7 · O-TAL 78 · Creation 78 · Rim 94 · Playmaking 89 · Self-creation 57 · Mismatch 59
+Defense: D-TAL 77 · Coverage 80 · Switch 86 · Hunt 95 · Elite-unit bonus 41 · Reb 68
+Style: Creator + rim protector (Creator + rim protector)
+Fit: pairingStructure 59 · defensiveRoleCoverage 80 · lineup penalty −2
+Fit inputs: on-ball demand 2.28 · creators 93/92 · plus shooters 1 · hard non-spacers 1 · POA Dwyane Wade 80 · wing Scottie Pippen 88 · rim Kristaps Porziņģis 80 · weak link Terrell Brandon 70
+Fit notes: Rim gravity does not have enough shooting support. | The roster has a credible playoff defensive ceiling.
+Rotation: basePositionFit 100 · optimalMinutes 7 · bonusCap -7 · tierMinutesOverage -15 · depthQuality -6
+Rotation notes: All starters in natural or realistic secondary positions. | Over their tier's real minutes ceiling: Toni Kukoč (All-star) 32/26m.
+Depth chart: PG Terrell Brandon / Terry Porter / Dwyane Wade · SG Dwyane Wade / Scottie Pippen / John Havlicek · SF Scottie Pippen / John Havlicek / Toni Kukoč · PF Toni Kukoč / Nenê / Scottie Pippen · C Kristaps Porziņģis / Andrew Bogut / Nenê
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Terrell Brandon 1995-97 (PG) · 33m · TAL 78 All-star · O 86 / D 66 (engine 80 / 55) · SPC 52(52) · rim 10 · PM 92 · FGA 15.7 · Secondary Ball Handler / Point of Attack · max 36m
+  PG Terry Porter 1990-92 (PG) · 15m · TAL 79 All-star · O 82 / D 70 (engine 78 / 61) · SPC 78(78) · rim 15 · PM 94 · FGA 12.7 · Primary Ball Handler / Chaser · max 36m
+  SG Dwyane Wade 2009-11 (SG) · 36m · TAL 95 MVP · O 96 / D 79 (engine 100 / 69) · SPC 22(22) · rim 85 · PM 92 · FGA 18.9 · Slasher / Point of Attack · max 38m
+  SG John Havlicek 1973-75 (SF) · 12m · TAL 72 Starter · O 73 / D 77 (engine 69 / 68) · SPC 47(47) · rim 18 · PM 60 · FGA 18.4 · Slasher / Wing Stopper · max 36m
+  SF Scottie Pippen 1995-97 (SF) · 34m · TAL 90 MVP · O 86 / D 91 (engine 82 / 84) · SPC 60(60) · rim 20 · PM 87 · FGA 16.2 · Secondary Ball Handler / Wing Stopper · max 38m
+  SF John Havlicek 1973-75 (SF) · 14m · TAL 72 Starter · O 73 / D 77 (engine 69 / 68) · SPC 47(47) · rim 18 · PM 60 · FGA 18.4 · Slasher / Wing Stopper · max 36m
+  PF Toni Kukoč 1996-98 (PF) · 32m · TAL 73 Starter · O 77 / D 78 (engine 68 / 67) · SPC 40(40) · rim 21 · PM 87 · FGA 11.0 · Slasher / Helper · max 26m
+  PF Nenê 2009-11 (C) · 16m · TAL 76 Starter · O 69 / D 78 (engine 62 / 74) · SPC 0(0) · rim 44 · PM 34 · FGA 8.7 · Roll & Cut Big / Mobile Big · max 34m
+  C  Kristaps Porziņģis 2022-24 (C) · 33m · TAL 85 All-NBA · O 85 / D 75 (engine 75 / 68) · SPC 80(80) · rim 28 · PM 68 · FGA 14.5 · Stretch Big / Anchor Big · max 33m
+  C  Nenê 2009-11 (C) · 15m · TAL 76 Starter · O 69 / D 78 (engine 62 / 74) · SPC 0(0) · rim 44 · PM 34 · FGA 8.7 · Roll & Cut Big / Mobile Big · max 34m
+
+#15 Lubbock Armadillos — overall 83 (83.03) · title <1%
+Groups: Starpower 84 (27%) · Offense 92 (23%) · Defense 69 (25%) · Chemistry 87 (24%)
+Talent 80 · Bench 87 · Offense 86 · Defense 71 · Spacing 76 · Fit 70 · Rotation 88
+Offense: raw 88.4 · O-TAL 84 · Creation 83 · Rim 66 · Playmaking 83 · Self-creation 60 · Mismatch 78
+Defense: D-TAL 78 · Coverage 67 · Switch 34 · Hunt 87 · Elite-unit bonus 36 · Reb 82
+Style: Shooting + switching, but fragile (Shooting + switching + Fragile mix of specialists)
+Fit: pairingStructure 78 · defensiveRoleCoverage 67 · lineup penalty −1
+Fit inputs: on-ball demand 2.34 · creators 91/84 · plus shooters 4 · hard non-spacers 0 · POA Klay Thompson 67 · wing Ron Artest 91 · rim Dirk Nowitzki 63 · weak link Kyrie Irving 59
+Fit notes: The roster has a low defensive floor even if its best lineup can defend.
+Rotation: basePositionFit 100 · benchRimCoverage 7 · optimalMinutes 6 · bonusCap -13 · tierMinutesOverage -1 · depthQuality -11
+Rotation notes: All starters in natural or realistic secondary positions. | Bench brings rim protection the starting five lacks.
+Depth chart: PG Kyrie Irving / Andre Iguodala / Nikola Jokic · SG Klay Thompson / Ben Simmons / Kyrie Irving · SF Ron Artest / Ben Simmons / Klay Thompson · PF Dirk Nowitzki / Dennis Rodman / Ron Artest · C Nikola Jokic / Patrick Ewing / Dirk Nowitzki
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Kyrie Irving 2022-24 (PG) · 33m · TAL 83 All-star · O 90 / D 56 (engine 81 / 43) · SPC 92(92) · rim 24 · PM 84 · FGA 19.8 · Shot Creator / Helper · max 36m
+  PG Ben Simmons 2019-21 (PG) · 10m · TAL 71 Starter · O 62 / D 93 (engine 63 / 89) · SPC 0(0) · rim 40 · PM 92 · FGA 10.7 · Primary Ball Handler / Point of Attack · max 35m
+  PG Andre Iguodala 2013-15 (SF) · 5m · TAL 79 All-star · O 50 / D 87 (engine 49 / 80) · SPC 34(29) · rim 0 · PM 85 · FGA 6.8 · Secondary Ball Handler / Wing Stopper · max 31m
+  SG Klay Thompson 2014-16 (SG) · 34m · TAL 85 All-NBA · O 84 / D 66 (engine 82 / 60) · SPC 96(96) · rim 13 · PM 62 · FGA 17.1 · Movement Shooter / Wing Stopper · max 35m
+  SG Ben Simmons 2019-21 (PG) · 14m · TAL 71 Starter · O 62 / D 93 (engine 63 / 89) · SPC 0(0) · rim 40 · PM 92 · FGA 10.7 · Primary Ball Handler / Point of Attack · max 35m
+  SF Ron Artest 2005-07 (SF) · 37m · TAL 81 All-star · O 60 / D 96 (engine 56 / 89) · SPC 54(54) · rim 25 · PM 55 · FGA 15.1 · Slasher / Wing Stopper · max 36m
+  SF Ben Simmons 2019-21 (PG) · 11m · TAL 71 Starter · O 62 / D 93 (engine 63 / 89) · SPC 0(0) · rim 40 · PM 92 · FGA 10.7 · Primary Ball Handler / Point of Attack · max 35m
+  PF Dirk Nowitzki 2004-06 (PF) · 31m · TAL 90 MVP · O 95 / D 69 (engine 94 / 62) · SPC 77(77) · rim 27 · PM 71 · FGA 18.9 · Stretch Big / Post Defender · max 38m
+  PF Dennis Rodman 1988-90 (PF) · 17m · TAL 65 Starter · O 55 / D 88 (engine 51 / 81) · SPC 0(0) · rim 15 · PM 41 · FGA 6.3 · Athletic Finisher / Wing Stopper · max 32m
+  C  Nikola Jokic 2022-24 (C) · 39m · TAL 96 Legend · O 99 / D 68 (engine 100 / 60) · SPC 65(65) · rim 63 · PM 91 · FGA 16.4 · Versatile Big / Post Defender · max 39m
+  C  Dirk Nowitzki 2004-06 (PF) · 9m · TAL 90 MVP · O 95 / D 69 (engine 94 / 62) · SPC 77(77) · rim 27 · PM 71 · FGA 18.9 · Stretch Big / Post Defender · max 38m
+
+#16 Aspen Ibexes — overall 74 (73.65) · title 0%
+Groups: Starpower 86 (27%) · Offense 83 (23%) · Defense 53 (25%) · Chemistry 72 (24%)
+Talent 81 · Bench 90 · Offense 78 · Defense 60 · Spacing 49 · Fit 52 · Rotation 90
+Offense: raw 81.9 · O-TAL 86 · Creation 96 · Rim 100 · Playmaking 87 · Self-creation 81 · Mismatch 69
+Defense: D-TAL 69 · Coverage 64 · Switch 61 · Hunt 78 · Elite-unit bonus 27 · Reb 89
+Style: Shooting + switching, but fragile (Shooting + switching + Fragile mix of specialists)
+Fit: pairingStructure 69 · defensiveRoleCoverage 64 · lineup penalty −15
+Fit inputs: on-ball demand 3.27 · creators 100/100 · plus shooters 2 · hard non-spacers 2 · POA Oscar Robertson 75 · wing Julius Erving 82 · rim DeMarcus Cousins 68 · weak link Tyrese Haliburton 25
+Fit notes: On-ball demand is crowded (3.27 weighted roles). | Tyrese Haliburton is a huntable defensive weak link in the starting five. | The roster has a low defensive floor even if its best lineup can defend. | Julius Erving needs the ball but can't space the floor when a teammate has it. | Two starters who both run the offense take turns with the ball.
+Rotation: basePositionFit 99 · benchRimCoverage 7 · optimalMinutes -17 · tierMinutesOverage -1 · depthQuality 2
+Rotation notes: All starters in natural or realistic secondary positions. | Bench brings rim protection the starting five lacks. | DeMarcus Cousins (All-star) underplayed: 12/24 min minimum. | Tyrese Haliburton (All-NBA) underplayed: 23/24 min minimum.
+Depth chart: PG Oscar Robertson / Doc Rivers / Tyrese Haliburton · SG Tyrese Haliburton / Bruce Bowen / Oscar Robertson · SF Julius Erving / Ronnie Brewer / Bruce Bowen · PF Karl Malone / Derrick Favors / Julius Erving · C DeMarcus Cousins / Jack Sikma / Karl Malone
+Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min
+  PG Oscar Robertson 1961-63 (PG) · 15m · TAL 88 All-NBA · O 95 / D 71 (engine 100 / 62) · SPC 60(60) · rim 36 · PM 81 · FGA 21.4 · Primary Ball Handler / Point of Attack · max 38m
+  PG Doc Rivers 1983-85 (PG) · 33m · TAL 72 Starter · O 60 / D 86 (engine 55 / 75) · SPC 28(21) · rim 11 · PM 95 · FGA 8.3 · Secondary Ball Handler / Point of Attack · max 36m
+  SG Tyrese Haliburton 2022-24 (PG) · 23m · TAL 85 All-NBA · O 94 / D 41 (engine 94 / 22) · SPC 87(87) · rim 14 · PM 94 · FGA 15.1 · Primary Ball Handler / Low Activity · max 34m
+  SG Oscar Robertson 1961-63 (PG) · 25m · TAL 88 All-NBA · O 95 / D 71 (engine 100 / 62) · SPC 60(60) · rim 36 · PM 81 · FGA 21.4 · Primary Ball Handler / Point of Attack · max 38m
+  SF Julius Erving 1980-82 (SF) · 30m · TAL 81 All-star · O 94 / D 85 (engine 86 / 71) · SPC 22(39) · rim 36 · PM 62 · FGA 18.1 · Shot Creator / Wing Stopper · max 36m
+  SF Ronnie Brewer 2006-08 (SG) · 18m · TAL 62 Role Player · O 60 / D 68 (engine 52 / 55) · SPC 0(0) · rim 14 · PM 48 · FGA 6.3 · Athletic Finisher / Chaser · max 32m
+  PF Karl Malone 1997-99 (PF) · 36m · TAL 89 All-NBA · O 95 / D 76 (engine 92 / 68) · SPC 0(37) · rim 78 · PM 80 · FGA 17.5 · Versatile Big / Post Defender · max 38m
+  PF Derrick Favors 2017-19 (C) · 5m · TAL 65 Starter · O 70 / D 63 (engine 59 / 53) · SPC 2(2) · rim 33 · PM 62 · FGA 8.6 · Roll & Cut Big / Mobile Big · max 32m
+  PF Julius Erving 1980-82 (SF) · 7m · TAL 81 All-star · O 94 / D 85 (engine 86 / 71) · SPC 22(39) · rim 36 · PM 62 · FGA 18.1 · Shot Creator / Wing Stopper · max 36m
+  C  DeMarcus Cousins 2016-18 (C) · 12m · TAL 78 All-star · O 87 / D 64 (engine 79 / 60) · SPC 69(69) · rim 60 · PM 66 · FGA 19.1 · Versatile Big / Post Defender · max 36m
+  C  Jack Sikma 1981-83 (C) · 36m · TAL 75 Starter · O 82 / D 76 (engine 76 / 74) · SPC 33(33) · rim 26 · PM 72 · FGA 14.4 · Post Scorer / Mobile Big · max 36m
+
+
+==== DESCRIPTIONS · the report each team got, then every detector that fired ====
+
+#1 Boise Mooses
+  Detectors: +ELITE_DEFENSIVE_LAYERING 0.94 · +ELITE_TWO_WAY_CORE 0.90 · +RIM_PROTECTION_CONTINUITY 0.87 · −DEFENSE_DEPENDS_ON_STARTERS 0.86 · +SHOT_BLOCKING_ANCHOR 0.82 · −DEAD_SLOT_HURTS_ROTATION 0.82 · +ELITE_FLOOR_GENERAL 0.82 · −NO_FRONTCOURT_SPACING 0.82 · +WING_STOPPER_PRESENT 0.79 · +MATCHUP_SPECIALIST_AVAILABLE 0.75
+
+#2 Miami Comets
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +ELITE_DEFENSIVE_LAYERING 0.94 · −STAR_POWER_WITH_USAGE_COLLISION 0.92 · −DEAD_SLOT_HURTS_ROTATION 0.82 · −SINGLE_RIM_PROTECTOR_DEPENDENCY 0.81 · −PLAYER_ABOVE_MINUTES_CEILING 0.81 · +BALL_HAWKS 0.80 · −STAR_FGA_COST_HURTS_DEPTH 0.80 · +WING_STOPPER_PRESENT 0.79 · +MATCHUP_SPECIALIST_AVAILABLE 0.75
+
+#3 Duluth Yetis
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +ELITE_RIM_PROTECTION 0.92 · +DEFENSIVE_COVERAGE_CAPACITY_ELITE 0.91 · +ELITE_TWO_WAY_CORE 0.90 · +CLOSING_FIVE_STABLE 0.89 · +STRONG_STARTING_REBOUNDING 0.89 · −DEFENSE_AT_COST_OF_SPACING 0.86 · +MULTIPLE_PERIMETER_DEFENDERS 0.85 · −SEVERE_USAGE_COLLISION 0.84 · −DEAD_SLOT_HURTS_ROTATION 0.82 · +BALL_HAWKS 0.82 · −SPACING_CONCENTRATED 0.81 · +DEFENSE_SURVIVES_SUBSTITUTIONS 0.80 · +MATCHUP_SPECIALIST_AVAILABLE 0.75 · −NON_SPACER_OVERLOAD 0.69
+
+#4 Tucson Cacti
+  Detectors: +ELITE_DEFENSIVE_LAYERING 0.94 · −LOW_STARTING_SPACING 0.94 · +ELITE_TWO_WAY_CORE 0.90 · +CLOSING_FIVE_STABLE 0.89 · +ELITE_FLOOR_GENERAL 0.89 · −DEFENSE_DEPENDS_ON_STARTERS 0.85 · +BALL_HAWKS 0.84 · −DEAD_SLOT_HURTS_ROTATION 0.82 · +WING_STOPPER_PRESENT 0.79 · −SINGLE_RIM_PROTECTOR_DEPENDENCY 0.76 · +MATCHUP_SPECIALIST_AVAILABLE 0.75
+
+#5 Tulsa Twisters
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +ELITE_DEFENSIVE_LAYERING 0.94 · +RIM_PROTECTION_CONTINUITY 0.84 · −DEAD_SLOT_HURTS_ROTATION 0.82 · −NO_FRONTCOURT_SPACING 0.82 · +ELITE_FLOOR_GENERAL 0.81 · +HIGH_VALUE_ROLE_PLAYERS 0.81 · +WING_STOPPER_PRESENT 0.79 · +MATCHUP_SPECIALIST_AVAILABLE 0.75
+
+#6 Sioux Falls Bison
+  Detectors: +ELITE_DEFENSIVE_LAYERING 0.94 · +ELITE_TWO_WAY_CORE 0.90 · +MOVEMENT_SHOOTING_GRAVITY 0.85 · −DEAD_SLOT_HURTS_ROTATION 0.82 · −DEFENSE_DEPENDS_ON_STARTERS 0.82 · −NO_FRONTCOURT_SPACING 0.82 · +RIM_PROTECTION_CONTINUITY 0.81 · +SHOT_BLOCKING_ANCHOR 0.81
+
+#7 Chicago Blizzard
+  Detectors: +ELITE_DEFENSIVE_LAYERING 0.94 · +CLOSING_FIVE_STABLE 0.90 · −DEFENSE_DEPENDS_ON_STARTERS 0.86 · −DEAD_SLOT_HURTS_ROTATION 0.82 · −MULTIPLE_MINUTES_CEILING_VIOLATIONS 0.82 · −SINGLE_RIM_PROTECTOR_DEPENDENCY 0.81 · −STAR_FGA_COST_HURTS_DEPTH 0.80 · +WING_STOPPER_PRESENT 0.79 · −NON_SPACER_OVERLOAD 0.69
+
+#8 San Jose Condors
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +ELITE_DEFENSIVE_LAYERING 0.94 · +SHOT_BLOCKING_ANCHOR 0.83 · −DEAD_SLOT_HURTS_ROTATION 0.82 · +RIM_PROTECTION_CONTINUITY 0.81 · +BALL_HAWKS 0.80 · +WING_STOPPER_PRESENT 0.79 · +PERIMETER_DEFENSE_BENCH_DEPTH 0.78 · +MATCHUP_SPECIALIST_AVAILABLE 0.75 · −NON_SPACER_OVERLOAD 0.69
+
+#9 Yonkers Yaks
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +ELITE_DEFENSIVE_LAYERING 0.94 · +ELITE_TWO_WAY_CORE 0.90 · +CLOSING_FIVE_STABLE 0.90 · +STRONG_STARTING_REBOUNDING 0.89 · −PLAYER_ABOVE_MINUTES_CEILING 0.89 · −DEAD_SLOT_HURTS_ROTATION 0.82 · +SHOT_BLOCKING_ANCHOR 0.81 · +RIM_PROTECTION_CONTINUITY 0.81 · +WING_STOPPER_PRESENT 0.79 · −NON_SPACER_OVERLOAD 0.69
+
+#10 Test (YOU)
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +ELITE_TWO_WAY_CORE 0.90 · +STRONG_STARTING_REBOUNDING 0.89 · −NO_RIM_PROTECTOR 0.88 · +SPACING_WITH_TWO_BIGS_VIABLE 0.83 · −DEAD_SLOT_HURTS_ROTATION 0.82 · −PLAYER_ABOVE_MINUTES_CEILING 0.81 · −HUNTABLE_STARTER_EXPOSED 0.80 · +WING_STOPPER_PRESENT 0.79 · +MATCHUP_SPECIALIST_AVAILABLE 0.75 · −DEFENSE_IS_THE_WEAK_SIDE 0.78
+
+#11 Spokane Sasquatch
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +ELITE_DEFENSIVE_LAYERING 0.94 · +RIM_PROTECTION_CONTINUITY 0.84 · +SPACING_WITH_TWO_BIGS_VIABLE 0.83 · −DEFENSE_DEPENDS_ON_STARTERS 0.82 · −DEAD_SLOT_HURTS_ROTATION 0.82 · +WING_STOPPER_PRESENT 0.79 · +PERIMETER_DEFENSE_BENCH_DEPTH 0.78 · −ROLE_FLEXIBILITY_LOW 0.78 · +MATCHUP_SPECIALIST_AVAILABLE 0.75
+
+#12 Mobile Gators
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +STRONG_STARTING_REBOUNDING 0.89 · −DEFENSE_DEPENDS_ON_STARTERS 0.89 · +SPACING_WITH_TWO_BIGS_VIABLE 0.83 · −DEAD_SLOT_HURTS_ROTATION 0.82 · +BALANCED_DEFENSIVE_COVERAGE 0.81 · −SINGLE_RIM_PROTECTOR_DEPENDENCY 0.81 · +WING_STOPPER_PRESENT 0.79 · −PERIMETER_DEFENSE_BUT_NO_RIM_PROTECTION 0.77 · +MATCHUP_SPECIALIST_AVAILABLE 0.75 · −DEFENSE_IS_THE_WEAK_SIDE 0.78
+
+#13 Long Beach Sea Lions
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +ELITE_PERIMETER_DEFENSE 0.93 · +DEFENSIVE_COVERAGE_CAPACITY_ELITE 0.90 · +STRONG_STARTING_REBOUNDING 0.89 · −SEVERE_USAGE_COLLISION 0.87 · −SINGLE_RIM_PROTECTOR_DEPENDENCY 0.81 · +DEFENSE_SURVIVES_SUBSTITUTIONS 0.80 · +BALL_HAWKS 0.80 · −PLAYER_ABOVE_MINUTES_CEILING 0.79 · −NON_SPACER_OVERLOAD 0.69
+
+#14 Denver Peaks
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · −SEVERE_USAGE_COLLISION 0.87 · +BALANCED_DEFENSIVE_COVERAGE 0.86 · +MULTIPLE_PERIMETER_DEFENDERS 0.85 · −PLAYER_ABOVE_MINUTES_CEILING 0.85 · −SPACING_CONCENTRATED 0.82 · −DEAD_SLOT_HURTS_ROTATION 0.82 · −SINGLE_RIM_PROTECTOR_DEPENDENCY 0.78 · −WEAK_STARTING_REBOUNDING 0.72
+
+#15 Lubbock Armadillos
+  Detectors: −SEVERE_POSITIONAL_STRAIN 0.92 · +ELITE_STARTING_SPACING 0.90 · +MOVEMENT_SHOOTING_GRAVITY 0.89 · −NO_RIM_PROTECTOR 0.88 · +BALANCED_DEFENSIVE_COVERAGE 0.86 · +SPACING_WITH_TWO_BIGS_VIABLE 0.83 · −DEAD_SLOT_HURTS_ROTATION 0.82 · +WING_STOPPER_PRESENT 0.79 · +MATCHUP_SPECIALIST_AVAILABLE 0.75 · −CLOSING_FIVE_REQUIRES_TRADEOFF 0.53 · −DEFENSE_IS_THE_WEAK_SIDE 0.75
+
+#16 Aspen Ibexes
+  Detectors: +ELITE_PRIMARY_CREATOR 0.95 · +STRONG_STARTING_REBOUNDING 0.89 · −DEAD_SLOT_HURTS_ROTATION 0.82 · −SPACING_CONCENTRATED 0.82 · +HIGH_VALUE_ROLE_PLAYERS 0.81 · +DEFENSE_SURVIVES_SUBSTITUTIONS 0.80 · +WING_STOPPER_PRESENT 0.79 · −NON_SPACER_OVERLOAD 0.69 · −DEFENSE_IS_THE_WEAK_SIDE 0.88
+
+
+==== REGULAR SEASON ========================================================
+
+Standings: place team W-L · PF PA net per game · FG% 3PA 3P% FTA REB AST TOV · opp FG% 3PA 3P% REB TOV · games within 5
+ 1. BOI  Boise Mooses 51-31 · 128.1 123.5 +4.6 · 54.0% 29.2 35.9% 32.1 46.2 27.6 11.8 · opp 48.7% 32.4 35.4% 43.1 11.8 · close 11-7
+ 2. DUL  Duluth Yetis 48-34 · 122.5 117.4 +5.1 · 51.1% 25.8 36.4% 34.5 46.1 23.1 11.9 · opp 48.1% 30.9 34.3% 43.9 13.3 · close 8-8
+ 3. MOB  Mobile Gators 48-34 · 132.3 129.2 +3.0 · 54.5% 33.4 40.4% 38.1 42.9 26.4 11.5 · opp 53.5% 32.4 39.3% 41.6 12.7 · close 11-4
+ 4. TUL  Tulsa Twisters 48-34 · 126.1 124.4 +1.7 · 50.7% 35.8 38.7% 37.4 43.8 25.4 12.0 · opp 51.7% 31.6 35.5% 43.4 12.0 · close 7-8
+ 5. MIA  Miami Comets 47-35 · 126.8 123.6 +3.2 · 50.5% 37.8 38.4% 34.9 43.6 27.7 11.8 · opp 50.3% 32.0 35.5% 45.8 12.4 · close 5-12
+ 6. SPO  Spokane Sasquatch 47-35 · 127.2 125.2 +2.0 · 51.7% 36.7 37.0% 26.7 43.8 28.7 12.0 · opp 50.0% 32.1 36.2% 45.9 11.7 · close 14-10
+ 7. TES  Test (YOU) 46-36 · 131.8 129.6 +2.2 · 55.6% 26.5 41.1% 32.6 41.6 26.7 11.9 · opp 54.3% 33.5 40.3% 37.9 11.5 · close 6-4
+ 8. SXF  Sioux Falls Bison 43-39 · 125.5 124.1 +1.4 · 52.6% 26.7 37.7% 39.8 43.2 24.7 13.7 · opp 50.3% 31.7 37.8% 42.0 12.8 · close 10-12
+ 9. YON  Yonkers Yaks 41-41 · 121.7 120.4 +1.3 · 49.7% 30.7 36.0% 39.0 45.6 24.6 13.8 · opp 49.2% 31.3 34.7% 43.3 12.2 · close 8-10
+10. SJC  San Jose Condors 41-41 · 123.2 123.6 -0.3 · 49.3% 30.8 33.3% 35.2 44.0 23.2 11.2 · opp 51.9% 31.1 38.6% 43.7 13.0 · close 9-7
+11. TUC  Tucson Cacti 40-42 · 120.9 119.8 +1.1 · 47.9% 37.4 35.3% 35.8 44.0 24.1 12.3 · opp 49.0% 30.1 34.6% 47.5 12.6 · close 5-7
+12. CHI  Chicago Blizzard 40-42 · 124.1 124.4 -0.3 · 50.4% 30.3 36.3% 39.6 45.3 25.1 11.9 · opp 49.6% 32.5 36.1% 45.2 11.4 · close 10-9
+13. DEN  Denver Peaks 38-44 · 122.9 125.0 -2.2 · 50.4% 38.0 37.2% 32.2 42.6 26.9 13.0 · opp 50.7% 31.7 36.2% 45.2 11.5 · close 5-9
+14. LUB  Lubbock Armadillos 37-45 · 124.7 124.8 -0.2 · 51.8% 34.2 36.9% 30.5 42.9 27.4 13.0 · opp 51.7% 31.6 37.5% 42.2 12.1 · close 9-8
+15. LBC  Long Beach Sea Lions 36-46 · 122.0 123.1 -1.1 · 47.7% 36.4 35.1% 35.0 46.2 23.6 12.9 · opp 49.1% 31.8 35.5% 47.2 12.9 · close 6-7
+16. ASP  Aspen Ibexes 5-77 · 114.2 135.7 -21.5 · 48.0% 18.0 31.9% 37.3 39.2 22.5 11.4 · opp 58.3% 31.1 42.0% 43.1 12.0 · close 2-4
+
+Awards:
+  MVP: Kareem Abdul-Jabbar (BOI, 26.3/11.8/3.4)
+  DPOY: Hakeem Olajuwon (SJC, 23.9/11.9/2.6)
+  Sixth Man: Allen Iverson (TUC, 21.1/3.3/4.2)
+  All-NBA 1st: Michael Jordan (DUL, 30.5/6.1/5.5) · Magic Johnson (TUL, 23.5/5.0/9.4) · Larry Bird (TES, 27.5/8.0/4.6) · LeBron James (MIA, 25.9/7.8/5.9) · Kareem Abdul-Jabbar (BOI, 26.3/11.8/3.4)
+  All-NBA 2nd: Damian Lillard (TES, 26.3/2.9/6.2) · Chris Paul (BOI, 19.5/3.8/10.8) · Dirk Nowitzki (LUB, 27.3/8.8/2.5) · Giannis Antetokounmpo (YON, 24.0/8.8/4.3) · Wilt Chamberlain (MOB, 24.5/12.8/5.7)
+  All-NBA 3rd: Jerry West (CHI, 27.2/3.1/6.6) · Shai Gilgeous-Alexander (SJC, 25.6/3.7/5.5) · Rick Barry (MIA, 24.6/5.4/4.6) · Kevin Durant (MOB, 23.4/6.3/3.3) · Nikola Jokic (LUB, 25.3/11.2/9.9)
+  All-Defense 1st: Michael Jordan (DUL, 30.5/6.1/5.5) · Paul Pressey (YON, 13.0/4.7/5.5) · Hakeem Olajuwon (SJC, 23.9/11.9/2.6) · Rudy Gobert (DUL, 12.3/11.8/1.3) · Tim Duncan (TUL, 24.2/10.2/3.6)
+  All-Defense 2nd: John Stockton (TUC, 19.1/2.6/8.4) · Eddie Jones (TUC, 14.5/3.6/2.7) · David Robinson (SXF, 26.2/10.3/2.8) · Victor Wembanyama (YON, 18.4/9.2/2.0) · Kareem Abdul-Jabbar (BOI, 26.3/11.8/3.4)
+  All-Stars (24): Nikola Jokic (LUB, 25.3/11.2/9.9) · Wilt Chamberlain (MOB, 24.5/12.8/5.7) · Michael Jordan (DUL, 30.5/6.1/5.5) · Kareem Abdul-Jabbar (BOI, 26.3/11.8/3.4) · Larry Bird (TES, 27.5/8.0/4.6) · Magic Johnson (TUL, 23.5/5.0/9.4) · LeBron James (MIA, 25.9/7.8/5.9) · David Robinson (SXF, 26.2/10.3/2.8) · Damian Lillard (TES, 26.3/2.9/6.2) · Tim Duncan (TUL, 24.2/10.2/3.6) · Dirk Nowitzki (LUB, 27.3/8.8/2.5) · Dwyane Wade (DEN, 28.8/6.0/5.0) · Jerry West (CHI, 27.2/3.1/6.6) · Shai Gilgeous-Alexander (SJC, 25.6/3.7/5.5) · Chris Paul (BOI, 19.5/3.8/10.8) · Hakeem Olajuwon (SJC, 23.9/11.9/2.6) · Shaquille O'Neal (CHI, 23.3/12.6/2.5) · Tracy McGrady (MOB, 25.5/5.4/3.8) · Giannis Antetokounmpo (YON, 24.0/8.8/4.3) · Kobe Bryant (SPO, 26.6/5.1/4.7) · Rick Barry (MIA, 24.6/5.4/4.6) · Kevin Durant (MOB, 23.4/6.3/3.3) · Stephen Curry (SPO, 23.3/4.1/5.3) · Kevin Garnett (TES, 20.8/10.3/3.7)
+
+Players, regular season: team player (pos) G · MIN PTS REB AST STL BLK TOV PF per game · FG FG% 3P 3P% FT FT% totals · DD TD
+  MIA  LeBron James 2012-14 (PF) 82 · 37.7 25.9 7.8 5.9 1.1 0.4 2.4 2.6 · 713/1347 52.9% 231/593 39.0% 468/637 73.5% · 24 0
+  MIA  Rick Barry 1973-75 (SF) 82 · 37.3 24.6 5.4 4.6 1.6 0.4 2.1 2.6 · 724/1470 49.3% 243/566 42.9% 328/360 91.1% · 5 0
+  MIA  Clyde Drexler 1990-92 (SG) 82 · 36.2 19.9 5.7 5.0 1.1 0.6 1.7 2.7 · 498/1182 42.1% 246/735 33.5% 389/483 80.5% · 10 0
+  MIA  Dwight Howard 2010-12 (C) 82 · 34.2 17.7 12.2 1.0 0.8 1.5 1.9 3.9 · 533/802 66.5% 8/21 38.1% 377/626 60.2% · 65 0
+  MIA  Chauncey Billups 2003-05 (PG) 82 · 33.5 14.7 2.9 4.7 0.8 0.1 1.2 2.3 · 342/703 48.6% 186/444 41.9% 337/374 90.1% · 2 0
+  MIA  Derrick White 2023-25 (SG) bench 82 · 30.7 11.5 3.8 3.4 0.6 0.6 1.1 2.7 · 313/692 45.2% 178/464 38.4% 138/155 89.0% · 1 0
+  MIA  Marc Gasol 2012-14 (C) bench 82 · 14.3 5.2 3.6 1.2 0.3 0.3 0.5 1.5 · 161/290 55.5% 5/14 35.7% 101/114 88.6% · 0 0
+  MIA  Jason Terry 2004-06 (PG) bench 82 · 14.0 5.7 1.0 1.6 0.4 0.1 0.6 1.2 · 159/326 48.8% 76/207 36.7% 72/93 77.4% · 0 0
+  MIA  Donyell Marshall 2004-06 (PF) bench 45 · 8.6 2.9 2.1 0.3 0.2 0.1 0.3 0.9 · 48/95 50.5% 18/55 32.7% 15/21 71.4% · 0 0
+  DUL  Michael Jordan 1988-90 (SG) 82 · 37.9 30.5 6.1 5.5 1.6 0.3 2.7 3.1 · 851/1630 52.2% 184/551 33.4% 619/729 84.9% · 11 1
+  DUL  Chris Webber 2000-02 (PF) 82 · 37.8 18.9 9.0 3.1 1.0 1.1 1.9 3.0 · 625/1195 52.3% 25/89 28.1% 277/400 69.3% · 36 0
+  DUL  Paul George 2018-20 (SF) 82 · 37.0 21.2 6.2 2.9 1.4 0.3 2.2 2.3 · 542/1204 45.0% 300/735 40.8% 357/424 84.2% · 4 0
+  DUL  Rudy Gobert 2018-20 (C) 82 · 34.6 12.3 11.8 1.3 0.5 1.4 1.0 3.9 · 377/546 69.0% 5/8 62.5% 250/401 62.3% · 47 0
+  DUL  Ray Williams 1980-82 (PG) 82 · 34.1 15.8 3.0 4.2 1.4 0.3 0.7 2.6 · 476/955 49.8% 50/173 28.9% 292/357 81.8% · 1 0
+  DUL  Tim Hardaway 1997-99 (PG) bench 82 · 24.1 12.8 1.6 4.5 0.7 0.1 1.8 2.0 · 331/749 44.2% 192/513 37.4% 199/263 75.7% · 0 0
+  DUL  Jerome Kersey 1990-92 (SF) bench 82 · 21.2 8.0 4.4 1.2 0.7 0.4 1.0 1.7 · 261/522 50.0% 11/35 31.4% 126/177 71.2% · 0 0
+  DUL  Ben Wallace 2002-04 (C) bench 82 · 13.5 2.8 4.0 0.3 0.4 0.7 0.5 1.8 · 92/160 57.5% 2/11 18.2% 44/82 53.7% · 0 0
+  SXF  David Robinson 1993-95 (C) 82 · 38.2 26.2 10.3 2.8 1.1 1.7 2.5 3.9 · 782/1341 58.3% 29/100 29.0% 559/729 76.7% · 45 0
+  SXF  Paul Pierce 2004-06 (SF) 82 · 37.3 18.0 5.3 4.0 1.1 0.3 2.4 2.7 · 408/883 46.2% 200/549 36.4% 460/577 79.7% · 6 0
+  SXF  Anthony Davis 2018-20 (PF) 82 · 36.7 18.7 10.2 2.8 1.0 1.4 1.6 2.7 · 511/934 54.7% 85/241 35.3% 424/518 81.9% · 41 0
+  SXF  Reggie Miller 1993-95 (SG) 82 · 34.7 17.4 2.4 2.7 1.2 0.2 1.6 2.7 · 417/848 49.2% 225/529 42.5% 369/406 90.9% · 0 0
+  SXF  Walt Frazier 1970-72 (PG) 82 · 33.2 18.6 4.3 5.1 1.0 0.2 2.0 2.6 · 535/976 54.8% 115/301 38.2% 344/429 80.2% · 2 0
+  SXF  Anthony Edwards 2023-25 (SG) bench 82 · 24.5 14.8 3.4 2.4 0.6 0.3 1.6 2.5 · 385/846 45.5% 159/423 37.6% 284/345 82.3% · 0 0
+  SXF  Rajon Rondo 2007-09 (PG) bench 82 · 15.2 5.6 2.2 3.3 0.6 0.1 0.9 1.3 · 190/328 57.9% 12/39 30.8% 70/117 59.8% · 0 0
+  SXF  Bo Outlaw 2000-02 (PF) bench 82 · 11.6 2.2 2.6 0.6 0.4 0.4 0.5 1.3 · 76/114 66.7% 0/2 0.0% 26/69 37.7% · 0 0
+  SXF  Alvan Adams 1980-82 (C) bench 82 · 10.1 3.9 2.6 0.9 0.2 0.2 0.9 1.0 · 131/262 50.0% 0/3 0.0% 61/77 79.2% · 0 0
+  SPO  Kobe Bryant 2008-10 (SG) 82 · 39.2 26.6 5.1 4.7 1.1 0.3 2.2 2.8 · 742/1572 47.2% 206/732 28.1% 493/576 85.6% · 1 0
+  SPO  Bill Walton 1976-78 (C) 82 · 35.8 16.0 13.0 3.6 0.5 1.6 1.7 3.6 · 553/964 57.4% 36/97 37.1% 168/254 66.1% · 63 0
+  SPO  Stephen Curry 2016-18 (PG) 82 · 32.2 23.3 4.1 5.3 1.1 0.1 2.1 2.8 · 592/1191 49.7% 329/781 42.1% 396/430 92.1% · 3 0
+  SPO  Jalen Williams 2023-25 (SF) 82 · 32.2 15.7 3.6 4.3 1.0 0.3 1.3 2.3 · 496/949 52.3% 127/317 40.1% 169/209 80.9% · 1 0
+  SPO  Chet Holmgren 2023-25 (PF) 82 · 32.1 13.9 7.9 1.8 0.6 1.3 1.2 3.0 · 394/735 53.6% 119/311 38.3% 229/274 83.6% · 15 0
+  SPO  Deron Williams 2007-09 (PG) bench 82 · 25.2 13.3 1.9 5.2 0.6 0.1 1.6 2.5 · 387/742 52.2% 142/372 38.2% 176/223 78.9% · 5 0
+  SPO  Joe Ingles 2019-21 (SF) bench 82 · 16.2 4.8 2.1 2.0 0.3 0.1 0.6 1.5 · 138/285 48.4% 83/181 45.9% 33/37 89.2% · 0 0
+  SPO  Phil Chenier 1973-75 (SG) bench 82 · 16.0 7.9 1.8 1.1 0.7 0.2 0.8 1.0 · 238/525 45.3% 68/206 33.0% 101/116 87.1% · 0 0
+  SPO  Robert Williams 2020-22 (C) bench 82 · 12.4 5.8 4.4 0.7 0.3 0.5 0.6 1.8 · 207/285 72.6% 6/16 37.5% 55/71 77.5% · 0 0
+  LUB  Dirk Nowitzki 2004-06 (PF) 82 · 39.9 27.3 8.8 2.5 0.8 0.9 1.9 2.7 · 712/1418 50.2% 244/622 39.2% 570/645 88.4% · 31 0
+  LUB  Nikola Jokic 2022-24 (C) 82 · 39.1 25.3 11.2 9.9 0.9 0.6 3.0 3.3 · 777/1305 59.5% 98/282 34.8% 423/500 84.6% · 72 34
+  LUB  Ron Artest 2005-07 (SF) 82 · 37.0 12.0 4.7 2.7 1.7 0.5 1.6 3.7 · 312/808 38.6% 158/544 29.0% 198/276 71.7% · 0 0
+  LUB  Ben Simmons 2019-21 (PG) bench 82 · 34.9 14.5 6.0 5.3 1.3 0.3 2.5 3.4 · 480/781 61.5% 13/41 31.7% 220/347 63.4% · 7 0
+  LUB  Klay Thompson 2014-16 (SG) 82 · 34.1 17.6 2.8 1.9 0.7 0.4 1.3 2.2 · 491/1046 46.9% 274/665 41.2% 185/208 88.9% · 0 0
+  LUB  Kyrie Irving 2022-24 (PG) 82 · 33.1 20.7 3.3 4.0 0.7 0.3 1.4 3.2 · 585/1167 50.1% 217/564 38.5% 314/345 91.0% · 0 0
+  LUB  Dennis Rodman 1988-90 (PF) bench 82 · 17.2 5.8 5.4 0.6 0.2 0.3 0.8 1.9 · 181/295 61.4% 13/38 34.2% 99/154 64.3% · 1 0
+  LUB  Andre Iguodala 2013-15 (SF) bench 82 · 5.2 1.5 0.7 0.5 0.3 0.0 0.3 0.6 · 43/89 48.3% 18/49 36.7% 17/22 77.3% · 0 0
+  YON  Paul Pressey 1984-86 (SG) 82 · 42.3 13.0 4.7 5.5 1.7 0.6 2.8 3.4 · 348/824 42.2% 30/124 24.2% 343/448 76.6% · 3 0
+  YON  Jayson Tatum 2023-25 (SF) 82 · 38.3 22.8 6.2 3.3 0.8 0.5 1.8 2.7 · 564/1239 45.5% 272/719 37.8% 468/553 84.6% · 7 0
+  YON  Giannis Antetokounmpo 2020-22 (PF) 82 · 36.0 24.0 8.8 4.3 1.0 0.9 2.5 2.9 · 680/1204 56.5% 81/293 27.6% 526/775 67.9% · 31 0
+  YON  Kyle Lowry 2016-18 (PG) 82 · 35.3 16.5 3.8 4.5 1.0 0.2 1.8 2.8 · 408/845 48.3% 234/559 41.9% 301/370 81.4% · 2 0
+  YON  Victor Wembanyama 2024-26 (C) 82 · 31.1 18.4 9.2 2.0 0.9 2.2 2.0 3.3 · 492/996 49.4% 160/460 34.8% 361/421 85.7% · 35 0
+  YON  Bob Lanier 1972-74 (C) bench 82 · 29.5 15.4 9.4 2.1 0.1 0.0 1.4 2.8 · 478/860 55.6% 47/124 37.9% 262/322 81.4% · 34 0
+  YON  Ron Harper 1987-89 (SG) bench 82 · 19.0 7.8 2.1 2.0 0.6 0.2 1.0 1.4 · 231/452 51.1% 44/125 35.2% 133/180 73.9% · 0 0
+  YON  Detlef Schrempf 1995-97 (SF) bench 82 · 10.0 3.8 1.5 1.0 0.3 0.0 0.5 0.9 · 89/202 44.1% 38/110 34.5% 97/128 75.8% · 0 0
+  CHI  Shaquille O'Neal 1999-01 (C) 82 · 39.8 23.3 12.6 2.5 0.4 2.0 1.9 3.8 · 783/1236 63.3% 12/33 36.4% 331/633 52.3% · 66 0
+  CHI  Manu Ginóbili 2006-08 (SG) 82 · 38.9 18.9 6.3 4.2 1.5 0.4 2.0 3.2 · 442/1018 43.4% 243/654 37.2% 425/492 86.4% · 16 0
+  CHI  Jimmy Butler 2018-20 (SF) 82 · 37.2 18.3 5.7 3.4 1.0 0.5 1.1 2.6 · 472/963 49.0% 89/262 34.0% 465/541 86.0% · 7 0
+  CHI  Jerry West 1970-72 (PG) 82 · 37.2 27.2 3.1 6.6 0.9 0.2 2.3 3.0 · 755/1446 52.2% 184/456 40.4% 537/646 83.1% · 7 0
+  CHI  Draymond Green 2014-16 (PF) 82 · 35.8 11.2 9.5 3.5 0.9 0.8 1.6 2.9 · 292/637 45.8% 144/394 36.5% 188/299 62.9% · 22 0
+  CHI  Danny Granger 2008-10 (SF) bench 82 · 23.5 12.3 3.2 1.3 0.6 0.4 1.1 2.2 · 293/678 43.2% 163/461 35.4% 258/298 86.6% · 0 0
+  CHI  Isiah Thomas 1989-91 (PG) bench 82 · 20.2 9.9 2.1 3.3 0.7 0.1 1.5 1.4 · 281/643 43.7% 65/218 29.8% 183/242 75.6% · 0 0
+  CHI  Dikembe Mutombo 1996-98 (C) bench 82 · 8.4 3.1 2.9 0.1 0.1 0.4 0.5 1.0 · 95/148 64.2% 0/3 0.0% 64/96 66.7% · 0 0
+  LBC  Bill Russell 1964-66 (C) 82 · 38.4 12.1 14.6 3.8 0.9 2.2 1.2 3.9 · 392/774 50.6% 5/21 23.8% 202/358 56.4% · 50 0
+  LBC  Kawhi Leonard 2015-17 (SF) 82 · 37.4 26.2 6.0 2.1 1.4 0.5 1.8 2.7 · 704/1425 49.4% 264/674 39.2% 478/548 87.2% · 9 0
+  LBC  Larry Nance 1987-89 (PF) 82 · 30.0 13.6 6.1 1.3 0.4 1.0 1.3 2.6 · 418/688 60.8% 6/40 15.0% 271/315 86.0% · 9 0
+  LBC  James Harden 2014-16 (SG) 82 · 30.0 22.8 4.0 4.7 0.9 0.2 2.9 2.7 · 502/1228 40.9% 291/802 36.3% 577/683 84.5% · 4 1
+  LBC  Gary Payton 1995-97 (PG) 82 · 29.2 14.0 2.7 4.1 1.2 0.1 1.9 2.4 · 385/916 42.0% 180/572 31.5% 197/280 70.4% · 1 0
+  LBC  Baron Davis 2000-02 (PG) bench 82 · 18.4 9.1 1.9 2.8 0.7 0.2 1.6 1.5 · 245/572 42.8% 127/369 34.4% 127/212 59.9% · 0 0
+  LBC  Dennis Johnson 1986-88 (PG) bench 82 · 15.3 7.3 1.4 2.1 0.3 0.1 1.0 1.3 · 215/443 48.5% 22/90 24.4% 148/172 86.0% · 0 0
+  LBC  Dan Majerle 1991-93 (SG) bench 82 · 14.8 6.5 2.3 1.0 0.5 0.1 0.4 1.3 · 174/389 44.7% 82/236 34.7% 101/140 72.1% · 0 0
+  LBC  Horace Grant 1994-96 (PF) bench 82 · 14.4 6.3 4.0 0.5 0.3 0.4 0.4 1.1 · 216/375 57.6% 2/16 12.5% 81/116 69.8% · 0 0
+  LBC  Al Horford 2021-23 (PF) bench 82 · 13.9 4.2 3.2 1.3 0.2 0.3 0.4 1.0 · 119/250 47.6% 66/161 41.0% 37/43 86.0% · 1 0
+  SJC  Hakeem Olajuwon 1992-94 (C) 82 · 39.6 23.9 11.9 2.6 1.4 1.9 2.1 4.0 · 766/1426 53.7% 19/73 26.0% 405/544 74.4% · 59 0
+  SJC  Donovan Mitchell 2022-24 (SG) 82 · 37.9 22.8 3.8 3.8 1.2 0.2 1.7 3.2 · 613/1393 44.0% 227/723 31.4% 415/469 88.5% · 0 0
+  SJC  Shai Gilgeous-Alexander 2024-26 (PG) 82 · 34.5 25.6 3.7 5.5 1.0 0.5 1.6 2.3 · 703/1328 52.9% 133/383 34.7% 559/634 88.2% · 4 0
+  SJC  Mookie Blaylock 1993-95 (PG) bench 82 · 34.5 15.1 4.5 6.1 1.7 0.2 2.0 2.6 · 431/945 45.6% 213/602 35.4% 161/215 74.9% · 5 0
+  SJC  Andrei Kirilenko 2008-10 (SF) 82 · 29.5 10.3 3.7 1.6 1.0 0.7 1.2 1.9 · 258/499 51.7% 56/178 31.5% 269/347 77.5% · 0 0
+  SJC  Kevin Love 2013-15 (PF) 82 · 25.0 11.2 7.2 2.1 0.4 0.1 1.0 1.9 · 267/620 43.1% 142/408 34.8% 240/283 84.8% · 6 0
+  SJC  Jermaine O'Neal 2001-03 (C) bench 82 · 24.7 10.8 6.1 0.8 0.3 0.7 1.0 2.3 · 327/584 56.0% 7/28 25.0% 221/297 74.4% · 9 0
+  SJC  Robert Horry 2004-06 (PF) bench 82 · 16.0 3.8 3.1 0.7 0.4 0.4 0.5 1.2 · 96/219 43.8% 46/134 34.3% 71/95 74.7% · 0 0
+  TUC  Eddie Jones 1997-99 (SG) 82 · 36.5 14.5 3.6 2.7 1.5 0.8 1.1 2.7 · 377/815 46.3% 182/501 36.3% 251/328 76.5% · 1 0
+  TUC  Allen Iverson 2000-02 (PG) bench 82 · 36.2 21.1 3.3 4.2 1.5 0.2 1.8 2.4 · 557/1268 43.9% 181/560 32.3% 438/557 78.6% · 0 0
+  TUC  Rasheed Wallace 2000-02 (PF) 82 · 35.0 14.5 7.5 1.9 0.8 0.8 1.3 2.4 · 414/914 45.3% 159/509 31.2% 204/272 75.0% · 16 0
+  TUC  John Stockton 1990-92 (PG) 82 · 34.7 19.1 2.6 8.4 1.3 0.1 2.6 3.0 · 476/1008 47.2% 264/668 39.5% 348/412 84.5% · 23 0
+  TUC  Joel Embiid 2019-21 (C) 82 · 31.1 22.5 11.5 2.5 0.5 0.8 2.3 3.3 · 604/1168 51.7% 102/303 33.7% 534/647 82.5% · 65 0
+  TUC  Shawn Kemp 1992-94 (C) bench 82 · 30.0 15.8 10.0 1.4 1.1 1.2 1.9 3.5 · 490/912 53.7% 12/51 23.5% 305/436 70.0% · 41 0
+  TUC  Luol Deng 2010-12 (SF) 82 · 23.0 8.5 3.5 1.4 0.4 0.3 0.6 1.6 · 218/463 47.1% 107/285 37.5% 152/201 75.6% · 0 0
+  TUC  George Hill 2014-16 (PG) bench 82 · 13.7 4.9 1.7 1.6 0.4 0.1 0.5 1.4 · 129/270 47.8% 76/187 40.6% 65/79 82.3% · 0 0
+  ASP  Karl Malone 1997-99 (PF) 82 · 39.5 22.0 9.0 2.9 1.1 0.5 2.6 2.6 · 622/1257 49.5% 14/69 20.3% 547/728 75.1% · 30 0
+  ASP  Oscar Robertson 1961-63 (PG) 82 · 33.6 21.1 5.2 5.8 1.0 0.2 2.2 2.4 · 572/1320 43.3% 113/389 29.0% 477/595 80.2% · 9 0
+  ASP  Jack Sikma 1981-83 (C) bench 82 · 29.6 13.1 7.8 1.4 0.6 0.3 1.4 2.9 · 365/771 47.3% 3/28 10.7% 341/399 85.5% · 23 0
+  ASP  Julius Erving 1980-82 (SF) 82 · 29.0 15.5 4.3 1.8 1.0 0.5 0.7 2.6 · 493/982 50.2% 15/68 22.1% 267/343 77.8% · 0 0
+  ASP  Doc Rivers 1983-85 (PG) bench 82 · 28.9 8.7 2.0 2.4 0.8 0.2 1.1 2.8 · 232/452 51.3% 26/64 40.6% 226/279 81.0% · 0 0
+  ASP  Tyrese Haliburton 2022-24 (PG) 82 · 26.3 12.7 2.1 5.6 0.7 0.2 1.4 2.6 · 343/782 43.9% 178/490 36.3% 180/209 86.1% · 3 0
+  ASP  Ronnie Brewer 2006-08 (SG) bench 82 · 22.8 8.9 1.9 0.9 0.9 0.1 0.6 1.5 · 281/468 60.0% 22/78 28.2% 148/192 77.1% · 0 0
+  ASP  Derrick Favors 2017-19 (C) bench 82 · 11.4 4.9 3.3 0.6 0.2 0.3 0.4 1.2 · 159/286 55.6% 12/46 26.1% 69/117 59.0% · 0 0
+  ASP  DeMarcus Cousins 2016-18 (C) 82 · 11.3 6.0 2.8 0.7 0.3 0.2 0.9 1.3 · 145/354 41.0% 65/183 35.5% 133/181 73.5% · 0 0
+  ASP  Bruce Bowen 2005-07 (SF) bench 63 · 9.3 1.7 0.9 0.6 0.2 0.1 0.2 1.3 · 36/90 40.0% 24/63 38.1% 10/17 58.8% · 0 0
+  TUL  DeAndre Jordan 2014-16 (C) bench 82 · 36.9 10.7 12.4 0.9 0.6 1.1 1.0 3.5 · 347/517 67.1% 4/15 26.7% 176/447 39.4% · 36 0
+  TUL  Magic Johnson 1989-91 (PG) 82 · 36.4 23.5 5.0 9.4 1.1 0.1 2.7 2.6 · 514/1106 46.5% 282/733 38.5% 620/684 90.6% · 40 4
+  TUL  Tim Duncan 2001-03 (C) 82 · 36.3 24.2 10.2 3.6 0.6 1.3 1.9 3.4 · 766/1327 57.7% 23/68 33.8% 430/577 74.5% · 45 0
+  TUL  Vince Carter 2000-02 (SG) 82 · 35.9 22.8 3.6 2.8 1.2 0.5 1.4 3.0 · 614/1267 48.5% 313/786 39.8% 328/411 79.8% · 0 0
+  TUL  Anfernee Hardaway 1998-00 (SG) bench 82 · 32.1 13.5 3.9 3.6 1.3 0.3 1.5 2.5 · 360/819 44.0% 130/400 32.5% 253/342 74.0% · 0 0
+  TUL  Jaren Jackson Jr. 2023-25 (PF) 82 · 19.5 10.3 3.1 1.3 0.8 0.5 1.0 1.7 · 292/570 51.2% 86/216 39.8% 175/229 76.4% · 1 0
+  TUL  Patty Mills 2015-17 (PG) bench 82 · 18.3 6.2 1.2 2.2 0.5 0.0 0.8 1.6 · 173/382 45.3% 100/258 38.8% 66/80 82.5% · 0 0
+  TUL  Carmelo Anthony 2012-14 (SF) 82 · 18.0 11.7 3.0 1.3 0.4 0.2 1.0 2.1 · 301/628 47.9% 165/376 43.9% 189/229 82.5% · 0 0
+  TUL  Derrick McKey 1992-94 (SF) bench 44 · 7.3 3.0 0.9 0.4 0.2 0.0 0.8 0.5 · 42/108 38.9% 11/35 31.4% 35/54 64.8% · 0 0
+  TUL  Ersan İlyasova 2018-20 (PF) bench 44 · 7.3 3.1 1.7 0.3 0.1 0.0 0.3 0.4 · 50/103 48.5% 22/50 44.0% 15/17 88.2% · 0 0
+  DEN  Dwyane Wade 2009-11 (SG) 82 · 37.2 28.8 6.0 5.0 1.3 0.7 3.2 2.7 · 787/1576 49.9% 194/588 33.0% 594/784 75.8% · 10 0
+  DEN  Scottie Pippen 1995-97 (SF) 82 · 31.5 14.1 5.9 4.1 1.0 0.5 1.9 2.5 · 394/884 44.6% 193/557 34.6% 178/272 65.4% · 5 0
+  DEN  Terrell Brandon 1995-97 (PG) 82 · 30.1 17.1 3.2 5.5 0.9 0.3 1.6 2.2 · 452/1014 44.6% 203/592 34.3% 297/333 89.2% · 5 0
+  DEN  Toni Kukoč 1996-98 (PF) 82 · 29.5 10.2 5.1 3.4 0.7 0.4 1.3 2.5 · 275/606 45.4% 125/362 34.5% 158/227 69.6% · 2 0
+  DEN  Kristaps Porziņģis 2022-24 (C) 82 · 29.4 15.2 7.5 1.5 0.5 0.9 1.2 3.2 · 394/748 52.7% 129/319 40.4% 333/386 86.3% · 19 0
+  DEN  Nenê 2009-11 (C) bench 82 · 28.3 11.6 7.2 1.6 0.7 0.7 1.2 3.0 · 416/589 70.6% 5/16 31.3% 117/176 66.5% · 13 0
+  DEN  John Havlicek 1973-75 (SF) bench 82 · 27.7 14.3 3.7 2.6 0.5 0.2 1.3 2.1 · 416/831 50.1% 140/316 44.3% 201/229 87.8% · 1 0
+  DEN  Terry Porter 1990-92 (PG) bench 82 · 18.1 9.1 1.8 2.7 0.4 0.0 0.9 1.4 · 223/427 52.2% 139/300 46.3% 159/188 84.6% · 0 0
+  DEN  Rashard Lewis 2008-10 (PF) bench 45 · 8.0 3.1 1.1 0.4 0.2 0.0 0.3 0.6 · 40/79 50.6% 30/62 48.4% 28/32 87.5% · 0 0
+  DEN  Andrew Bogut 2014-16 (C) bench 45 · 8.0 1.3 3.2 0.5 0.1 0.4 0.3 1.0 · 26/40 65.0% 0/0 — 6/16 37.5% · 0 0
+  TES  Larry Bird 1983-85 (SF) 82 · 39.1 27.5 8.0 4.6 1.2 0.6 2.0 2.5 · 859/1504 57.1% 163/351 46.4% 370/422 87.7% · 18 0
+  TES  Kevin Garnett 2002-04 (PF) 82 · 38.9 20.8 10.3 3.7 1.0 1.0 2.0 3.1 · 706/1177 60.0% 35/135 25.9% 260/345 75.4% · 48 0
+  TES  Damian Lillard 2019-21 (PG) 82 · 37.0 26.3 2.9 6.2 0.6 0.2 1.9 3.1 · 610/1271 48.0% 346/836 41.4% 591/647 91.3% · 6 0
+  TES  Sidney Moncrief 1982-84 (SG) 82 · 36.0 18.1 4.2 3.0 1.0 0.2 1.8 2.8 · 534/907 58.9% 16/64 25.0% 401/495 81.0% · 2 0
+  TES  Karl-Anthony Towns 2024-26 (C) 82 · 30.0 14.1 7.5 1.8 0.4 0.3 1.2 2.5 · 384/727 52.8% 104/260 40.0% 281/325 86.5% · 14 0
+  TES  Steve Nash 2006-08 (PG) bench 82 · 23.2 11.6 1.6 5.3 0.4 0.0 1.5 2.7 · 297/558 53.2% 173/378 45.8% 181/205 88.3% · 2 0
+  TES  Josh Howard 2004-06 (SF) bench 82 · 18.2 7.6 2.5 0.8 0.6 0.2 0.6 1.2 · 235/437 53.8% 49/138 35.5% 101/141 71.6% · 0 0
+  TES  Joakim Noah 2011-13 (C) bench 82 · 18.1 5.9 4.7 1.2 0.3 0.6 0.9 1.7 · 207/311 66.6% 7/11 63.6% 63/91 69.2% · 0 0
+  MOB  Wilt Chamberlain 1966-68 (C) 82 · 38.1 24.5 12.8 5.7 1.1 2.0 2.0 3.4 · 833/1182 70.5% 12/35 34.3% 335/830 40.4% · 68 4
+  MOB  Tracy McGrady 2001-03 (SG) 82 · 37.1 25.5 5.4 3.8 1.2 0.5 1.9 2.3 · 671/1380 48.6% 336/811 41.4% 415/541 76.7% · 1 0
+  MOB  Kevin Durant 2016-18 (PF) 82 · 36.9 23.4 6.3 3.3 0.8 0.7 2.2 2.7 · 630/1148 54.9% 259/573 45.2% 397/449 88.4% · 10 0
+  MOB  Shawn Marion 2002-04 (SF) 82 · 35.0 15.8 6.6 1.8 1.1 0.4 1.3 2.6 · 446/913 48.8% 197/534 36.9% 207/243 85.2% · 8 0
+  MOB  Mike Conley 2015-17 (PG) 82 · 30.3 14.9 2.4 4.4 0.9 0.1 1.3 2.4 · 358/784 45.7% 226/532 42.5% 278/343 81.0% · 1 0
+  MOB  Kevin Johnson 1990-92 (PG) bench 82 · 29.2 15.4 2.4 5.8 0.9 0.0 1.9 2.4 · 441/834 52.9% 32/133 24.1% 346/419 82.6% · 6 0
+  MOB  Pau Gasol 2008-10 (C) bench 82 · 21.4 10.0 5.6 1.1 0.3 0.3 0.7 1.9 · 308/494 62.3% 4/13 30.8% 199/242 82.2% · 4 0
+  MOB  Shane Battier 2005-07 (SF) bench 82 · 13.2 2.8 1.5 0.4 0.3 0.2 0.3 1.3 · 76/164 46.3% 41/106 38.7% 36/60 60.0% · 0 0
+  BOI  Kareem Abdul-Jabbar 1975-77 (C) 82 · 34.1 26.3 11.8 3.4 0.8 1.7 1.9 3.6 · 854/1378 62.0% 55/142 38.7% 392/568 69.0% · 54 0
+  BOI  Danny Green 2012-14 (SG) 82 · 33.5 10.2 3.4 2.3 0.8 0.6 1.2 2.7 · 303/631 48.0% 164/394 41.6% 67/83 80.7% · 0 0
+  BOI  Chris Paul 2013-15 (PG) 82 · 33.4 19.5 3.8 10.8 1.4 0.1 2.0 2.4 · 519/1095 47.4% 218/621 35.1% 346/393 88.0% · 52 0
+  BOI  Clifford Robinson 1998-00 (SF) 82 · 32.4 14.0 3.6 2.5 0.9 0.4 1.2 2.9 · 372/767 48.5% 185/497 37.2% 223/315 70.8% · 1 0
+  BOI  Bernard King 1982-84 (SF) bench 82 · 30.9 21.1 3.7 2.4 0.7 0.1 1.6 3.0 · 687/1180 58.2% 11/54 20.4% 346/460 75.2% · 0 0
+  BOI  Evan Mobley 2024-26 (PF) 82 · 29.0 13.6 7.8 2.7 0.5 0.8 1.1 2.2 · 420/751 55.9% 64/198 32.3% 212/332 63.9% · 19 0
+  BOI  Serge Ibaka 2013-15 (PF) bench 82 · 19.5 7.4 4.7 0.6 0.3 0.7 0.6 1.5 · 241/445 54.2% 40/127 31.5% 85/101 84.2% · 1 0
+  BOI  Hassan Whiteside 2014-16 (C) bench 82 · 14.4 6.7 5.8 0.3 0.2 0.8 0.9 1.5 · 234/358 65.4% 0/6 0.0% 81/153 52.9% · 6 0
+  BOI  Gilbert Arenas 2005-07 (PG) bench 82 · 10.8 8.0 0.9 1.9 0.4 0.0 0.8 1.4 · 179/416 43.0% 108/290 37.2% 190/217 87.6% · 0 0
+  BOI  Nate McMillan 1992-94 (PG) bench 44 · 8.3 2.2 1.1 1.4 0.4 0.1 0.6 0.6 · 36/99 36.4% 16/68 23.5% 10/13 76.9% · 0 0
+
+==== PLAYOFFS ==============================================================
+
+Quarterfinals:
+  (1) BOI vs (8) SXF · SXF wins 4-1 · expected margin -1.6 for BOI · G1 110-127, G2 133-142, G3 117-123, G4 126-123, G5 121-136
+  (4) TUL vs (5) MIA · MIA wins 4-2 · expected margin -2.8 for TUL · G1 145-128, G2 129-117, G3 117-119, G4 114-156, G5 127-143, G6 128-144
+  (2) DUL vs (7) TES · TES wins 4-2 · expected margin +4.0 for DUL · G1 134-120, G2 114-120, G3 120-133, G4 129-139, G5 142-128, G6 161-165
+  (3) MOB vs (6) SPO · SPO wins 4-3 · expected margin -4.1 for MOB · G1 131-133, G2 136-129, G3 124-107, G4 113-128, G5 144-149, G6 131-114, G7 127-143
+Semifinals:
+  (8) SXF vs (5) MIA · MIA wins 4-2 · expected margin -0.0 for SXF · G1 129-118, G2 124-128, G3 128-133, G4 137-131, G5 121-142, G6 126-132
+  (7) TES vs (6) SPO · SPO wins 4-3 · expected margin -2.2 for TES · G1 160-134, G2 124-129, G3 150-140, G4 113-141, G5 174-178, G6 139-119, G7 127-141
+Finals:
+  (5) MIA vs (6) SPO · MIA wins 4-0 · expected margin +2.3 for MIA · G1 133-99, G2 154-153, G3 135-123, G4 127-114
+
+Champion: Miami Comets (MIA)
+Finals MVP: Rick Barry (MIA, 26.3/6.8/6.0)
+
+Players, playoffs: team player (pos) G · MIN PTS REB AST STL BLK TOV PF per game · FG FG% 3P 3P% FT FT% totals · DD TD
+  MIA  LeBron James 2012-14 (PF) 16 · 38.9 26.9 7.4 6.4 0.9 0.3 2.3 2.7 · 134/255 52.5% 53/123 43.1% 110/142 77.5% · 6 0
+  MIA  Clyde Drexler 1990-92 (SG) 16 · 37.5 22.3 5.9 5.2 1.1 0.5 1.8 2.4 · 102/228 44.7% 53/153 34.6% 99/123 80.5% · 2 0
+  MIA  Rick Barry 1973-75 (SF) 16 · 36.6 26.4 5.4 3.9 1.3 0.3 2.2 3.4 · 156/297 52.5% 50/116 43.1% 60/67 89.6% · 1 0
+  MIA  Dwight Howard 2010-12 (C) 16 · 34.8 14.8 11.9 1.3 0.9 1.6 2.0 4.1 · 82/137 59.9% 1/3 33.3% 72/118 61.0% · 10 0
+  MIA  Chauncey Billups 2003-05 (PG) 16 · 34.4 19.1 3.5 5.3 0.9 0.1 1.5 3.1 · 95/172 55.2% 57/113 50.4% 58/65 89.2% · 1 0
+  MIA  Derrick White 2023-25 (SG) bench 16 · 30.3 11.9 3.8 3.3 0.8 0.6 1.3 2.3 · 68/135 50.4% 37/87 42.5% 17/18 94.4% · 0 0
+  MIA  Marc Gasol 2012-14 (C) bench 16 · 13.9 5.9 4.2 0.9 0.2 0.5 0.4 1.7 · 39/70 55.7% 0/2 0.0% 16/20 80.0% · 1 0
+  MIA  Jason Terry 2004-06 (PG) bench 16 · 13.1 5.3 0.6 1.4 0.3 0.1 0.3 0.6 · 27/49 55.1% 19/35 54.3% 11/15 73.3% · 0 0
+  MIA  Donyell Marshall 2004-06 (PF) bench 7 · 8.3 3.0 2.6 0.1 0.1 0.1 0.3 0.3 · 6/12 50.0% 1/4 25.0% 8/8 100.0% · 0 0
+  DUL  Michael Jordan 1988-90 (SG) 6 · 39.7 30.5 5.0 6.7 2.5 0.2 2.8 3.5 · 62/111 55.9% 18/37 48.6% 41/50 82.0% · 2 0
+  DUL  Chris Webber 2000-02 (PF) 6 · 39.7 22.2 7.3 4.0 0.8 1.0 2.3 2.8 · 56/88 63.6% 2/6 33.3% 19/25 76.0% · 1 0
+  DUL  Paul George 2018-20 (SF) 6 · 37.0 22.7 5.5 3.2 1.2 0.0 1.5 3.5 · 41/87 47.1% 25/56 44.6% 29/32 90.6% · 0 0
+  DUL  Rudy Gobert 2018-20 (C) 6 · 35.0 16.7 9.0 0.7 0.3 1.2 1.8 2.0 · 38/45 84.4% 0/0 — 24/35 68.6% · 3 0
+  DUL  Ray Williams 1980-82 (PG) 6 · 34.0 18.0 2.7 4.5 1.7 0.2 1.2 2.2 · 43/79 54.4% 4/10 40.0% 18/21 85.7% · 0 0
+  DUL  Tim Hardaway 1997-99 (PG) bench 6 · 25.7 12.3 1.2 6.2 0.3 0.2 1.5 2.5 · 24/56 42.9% 12/37 32.4% 14/17 82.4% · 1 0
+  DUL  Jerome Kersey 1990-92 (SF) bench 6 · 22.7 8.2 3.5 1.5 0.2 0.2 1.3 2.0 · 18/28 64.3% 0/1 0.0% 13/18 72.2% · 0 0
+  DUL  Ben Wallace 2002-04 (C) bench 6 · 14.7 2.8 4.0 0.5 0.5 0.5 0.5 1.7 · 6/13 46.2% 0/1 0.0% 5/9 55.6% · 0 0
+  SXF  Paul Pierce 2004-06 (SF) 11 · 37.5 21.3 5.5 3.9 0.7 0.1 3.1 2.4 · 64/146 43.8% 31/83 37.3% 75/96 78.1% · 0 0
+  SXF  Anthony Davis 2018-20 (PF) 11 · 37.5 20.5 9.8 3.4 1.3 1.5 1.5 2.1 · 77/134 57.5% 12/27 44.4% 60/70 85.7% · 6 0
+  SXF  David Robinson 1993-95 (C) 11 · 37.2 26.5 9.2 2.7 1.7 2.0 1.6 4.1 · 110/200 55.0% 3/14 21.4% 69/94 73.4% · 6 0
+  SXF  Reggie Miller 1993-95 (SG) 11 · 35.0 19.3 2.0 2.6 1.3 0.3 1.7 2.6 · 62/99 62.6% 38/63 60.3% 50/61 82.0% · 0 0
+  SXF  Walt Frazier 1970-72 (PG) 11 · 33.5 17.3 4.3 4.8 1.1 0.3 1.5 1.5 · 64/117 54.7% 14/34 41.2% 48/62 77.4% · 0 0
+  SXF  Anthony Edwards 2023-25 (SG) bench 11 · 24.5 13.1 2.8 2.9 0.5 0.3 1.4 2.0 · 45/96 46.9% 20/45 44.4% 34/37 91.9% · 0 0
+  SXF  Rajon Rondo 2007-09 (PG) bench 11 · 15.0 5.0 2.5 3.5 0.7 0.0 0.8 0.6 · 20/30 66.7% 2/6 33.3% 13/18 72.2% · 0 0
+  SXF  Alvan Adams 1980-82 (C) bench 11 · 11.3 4.5 2.6 1.5 0.2 0.5 0.6 0.7 · 22/40 55.0% 0/0 — 5/10 50.0% · 0 0
+  SXF  Bo Outlaw 2000-02 (PF) bench 11 · 11.0 1.3 3.2 0.7 0.2 0.3 0.7 1.0 · 6/11 54.5% 0/2 0.0% 2/7 28.6% · 0 0
+  SPO  Kobe Bryant 2008-10 (SG) 18 · 40.0 26.8 4.6 4.9 1.1 0.1 2.5 3.6 · 175/363 48.2% 41/143 28.7% 91/114 79.8% · 0 0
+  SPO  Bill Walton 1976-78 (C) 18 · 36.1 17.0 11.2 2.9 0.9 1.3 1.8 3.7 · 129/204 63.2% 7/18 38.9% 41/60 68.3% · 13 0
+  SPO  Jalen Williams 2023-25 (SF) 18 · 32.8 18.7 3.7 4.4 1.4 0.4 1.1 2.4 · 127/224 56.7% 35/74 47.3% 47/55 85.5% · 0 0
+  SPO  Chet Holmgren 2023-25 (PF) 18 · 32.8 13.8 7.6 2.0 0.7 0.9 1.1 2.9 · 83/144 57.6% 26/62 41.9% 56/74 75.7% · 3 0
+  SPO  Stephen Curry 2016-18 (PG) 18 · 32.5 24.0 3.2 5.3 1.2 0.1 2.4 2.6 · 136/255 53.3% 80/173 46.2% 80/90 88.9% · 0 0
+  SPO  Deron Williams 2007-09 (PG) bench 18 · 25.4 12.6 2.2 5.6 0.8 0.1 1.6 2.3 · 72/150 48.0% 25/81 30.9% 58/65 89.2% · 0 0
+  SPO  Joe Ingles 2019-21 (SF) bench 18 · 16.0 4.6 2.0 2.3 0.3 0.1 0.2 1.4 · 28/46 60.9% 19/33 57.6% 7/11 63.6% · 0 0
+  SPO  Phil Chenier 1973-75 (SG) bench 18 · 16.0 8.1 1.4 0.7 0.6 0.1 1.0 1.3 · 56/117 47.9% 17/41 41.5% 17/24 70.8% · 0 0
+  SPO  Robert Williams 2020-22 (C) bench 18 · 12.7 6.4 3.8 0.5 0.3 0.5 0.7 1.7 · 54/72 75.0% 0/2 0.0% 7/14 50.0% · 1 0
+  TUL  DeAndre Jordan 2014-16 (C) bench 6 · 37.0 13.3 13.8 0.5 0.8 1.5 1.2 2.8 · 31/47 66.0% 1/1 100.0% 17/40 42.5% · 4 0
+  TUL  Magic Johnson 1989-91 (PG) 6 · 35.2 19.8 4.5 8.5 1.2 0.2 3.7 2.0 · 30/70 42.9% 13/45 28.9% 46/52 88.5% · 2 0
+  TUL  Vince Carter 2000-02 (SG) 6 · 34.7 21.8 2.0 5.3 1.0 0.3 1.5 1.8 · 40/89 44.9% 18/53 34.0% 33/39 84.6% · 0 0
+  TUL  Tim Duncan 2001-03 (C) 6 · 34.5 26.2 8.7 3.2 0.8 1.0 1.7 3.7 · 65/97 67.0% 3/5 60.0% 24/33 72.7% · 1 0
+  TUL  Anfernee Hardaway 1998-00 (SG) bench 6 · 32.3 14.8 5.8 4.5 2.3 0.5 1.7 2.5 · 30/57 52.6% 10/31 32.3% 19/23 82.6% · 0 0
+  TUL  Jaren Jackson Jr. 2023-25 (PF) 6 · 19.8 8.3 2.8 0.2 0.2 0.3 0.5 1.8 · 18/41 43.9% 9/19 47.4% 5/7 71.4% · 0 0
+  TUL  Patty Mills 2015-17 (PG) bench 6 · 19.0 4.7 0.7 1.8 1.2 0.2 0.7 1.8 · 11/33 33.3% 4/22 18.2% 2/2 100.0% · 0 0
+  TUL  Carmelo Anthony 2012-14 (SF) 6 · 17.7 14.0 2.2 0.7 0.5 0.0 1.0 1.3 · 27/53 50.9% 13/28 46.4% 17/21 81.0% · 0 0
+  TUL  Derrick McKey 1992-94 (SF) bench 3 · 9.7 3.3 0.7 2.0 0.0 0.3 0.3 0.7 · 4/7 57.1% 0/1 0.0% 2/2 100.0% · 0 0
+  TUL  Ersan İlyasova 2018-20 (PF) bench 3 · 9.7 4.0 3.0 0.0 0.0 0.0 0.0 1.0 · 4/9 44.4% 2/3 66.7% 2/2 100.0% · 0 0
+  TES  Larry Bird 1983-85 (SF) 13 · 40.5 30.3 7.4 4.5 1.3 0.4 2.8 2.7 · 142/248 57.3% 21/51 41.2% 89/103 86.4% · 3 0
+  TES  Kevin Garnett 2002-04 (PF) 13 · 40.0 19.0 10.8 3.7 1.2 1.3 2.1 2.9 · 96/168 57.1% 7/14 50.0% 48/56 85.7% · 10 0
+  TES  Damian Lillard 2019-21 (PG) 13 · 37.8 27.5 2.5 5.6 1.2 0.3 2.0 4.2 · 105/200 52.5% 63/137 46.0% 84/96 87.5% · 3 0
+  TES  Sidney Moncrief 1982-84 (SG) 13 · 36.3 22.5 4.6 3.2 1.2 0.0 1.5 2.3 · 106/174 60.9% 5/14 35.7% 76/89 85.4% · 0 0
+  TES  Karl-Anthony Towns 2024-26 (C) 13 · 31.5 13.2 7.7 1.5 0.5 0.4 1.3 2.2 · 59/120 49.2% 14/45 31.1% 40/47 85.1% · 3 0
+  TES  Steve Nash 2006-08 (PG) bench 13 · 25.2 11.8 1.6 5.2 0.4 0.1 1.8 2.8 · 46/89 51.7% 24/59 40.7% 38/41 92.7% · 0 0
+  TES  Josh Howard 2004-06 (SF) bench 13 · 18.5 7.2 2.3 0.8 0.8 0.2 0.8 1.1 · 32/54 59.3% 7/14 50.0% 22/34 64.7% · 0 0
+  TES  Joakim Noah 2011-13 (C) bench 13 · 18.0 6.3 3.9 1.5 0.3 0.5 0.9 1.2 · 32/43 74.4% 0/1 0.0% 18/30 60.0% · 0 0
+  MOB  Wilt Chamberlain 1966-68 (C) 7 · 38.0 21.9 13.0 6.1 0.6 2.3 1.7 2.3 · 65/99 65.7% 1/6 16.7% 22/53 41.5% · 6 0
+  MOB  Tracy McGrady 2001-03 (SG) 7 · 37.0 27.4 6.1 4.7 0.7 0.4 1.7 1.7 · 57/116 49.1% 30/72 41.7% 48/61 78.7% · 0 0
+  MOB  Kevin Durant 2016-18 (PF) 7 · 37.0 24.4 7.9 2.0 1.0 1.4 2.3 2.3 · 56/118 47.5% 22/61 36.1% 37/46 80.4% · 1 0
+  MOB  Shawn Marion 2002-04 (SF) 7 · 35.0 16.6 7.3 1.0 1.6 0.1 2.3 2.3 · 37/81 45.7% 17/48 35.4% 25/29 86.2% · 0 0
+  MOB  Mike Conley 2015-17 (PG) 7 · 30.0 14.4 2.0 4.0 1.3 0.0 1.9 2.4 · 30/65 46.2% 13/37 35.1% 28/30 93.3% · 0 0
+  MOB  Kevin Johnson 1990-92 (PG) bench 7 · 29.0 11.9 1.4 5.4 0.6 0.1 2.7 2.3 · 27/60 45.0% 5/15 33.3% 24/30 80.0% · 0 0
+  MOB  Pau Gasol 2008-10 (C) bench 7 · 21.0 9.7 5.6 1.1 0.4 0.1 0.4 1.0 · 28/40 70.0% 0/0 — 12/16 75.0% · 0 0
+  MOB  Shane Battier 2005-07 (SF) bench 7 · 13.0 3.1 1.7 0.7 0.0 0.1 0.4 1.3 · 6/16 37.5% 4/11 36.4% 6/7 85.7% · 0 0
+  BOI  Kareem Abdul-Jabbar 1975-77 (C) 5 · 34.4 23.8 11.2 4.2 1.6 1.8 2.0 4.4 · 49/88 55.7% 4/9 44.4% 17/22 77.3% · 3 0
+  BOI  Chris Paul 2013-15 (PG) 5 · 33.0 20.8 3.6 9.6 1.4 0.0 2.0 2.0 · 36/76 47.4% 16/44 36.4% 16/17 94.1% · 3 0
+  BOI  Danny Green 2012-14 (SG) 5 · 33.0 7.8 2.4 3.2 1.8 1.4 0.6 2.8 · 15/36 41.7% 9/23 39.1% 0/4 0.0% · 0 0
+  BOI  Clifford Robinson 1998-00 (SF) 5 · 32.4 14.2 3.6 2.0 0.8 0.6 1.6 3.4 · 22/48 45.8% 12/28 42.9% 15/20 75.0% · 0 0
+  BOI  Bernard King 1982-84 (SF) bench 5 · 30.6 22.4 4.0 2.0 0.8 0.2 2.2 3.2 · 45/68 66.2% 1/5 20.0% 21/26 80.8% · 0 0
+  BOI  Evan Mobley 2024-26 (PF) 5 · 28.6 9.6 7.8 3.0 1.0 0.2 1.0 2.6 · 22/54 40.7% 1/18 5.6% 3/6 50.0% · 1 0
+  BOI  Serge Ibaka 2013-15 (PF) bench 5 · 19.4 8.4 3.6 0.6 0.6 0.6 0.8 1.8 · 18/34 52.9% 6/13 46.2% 0/0 — · 0 0
+  BOI  Hassan Whiteside 2014-16 (C) bench 5 · 13.6 5.8 5.4 0.4 0.4 0.6 0.6 1.2 · 11/19 57.9% 0/1 0.0% 7/9 77.8% · 1 0
+  BOI  Gilbert Arenas 2005-07 (PG) bench 5 · 11.0 5.8 0.6 1.6 0.4 0.0 1.6 2.0 · 10/26 38.5% 5/19 26.3% 4/5 80.0% · 0 0
+  BOI  Nate McMillan 1992-94 (PG) bench 3 · 6.7 4.7 0.0 1.7 0.7 0.3 0.3 1.3 · 5/7 71.4% 4/5 80.0% 0/0 — · 0 0
