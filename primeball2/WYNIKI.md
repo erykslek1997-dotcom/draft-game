@@ -306,3 +306,16 @@ Melo 5.1 / 1.2 / 0.7 · Marion 4.7 / 4.7 / 4.3 / 4.0 / 3.7 · KG 8.4 / 6.8 / 5.6
    **Wniosek: siła kary SCL (skala × 2.98 z rozrzutu) nie jest skalibrowana na tym, o co pytamy.** Następny krok: skalibrować ją na prawdziwych
    drużynach z dwiema–trzema gwiazdami (ile naprawdę tracą), nie na rozrzucie statystyk; dopiero potem draft.
 4. Dane: podający obok strzelca (Jokić/Oscar + Kobe) — brak spójnego sygnału w danych (wynik zależy od sposobu mierzenia), nie wprowadzone.
+
+## Dopasowanie z danych (`node primeball2/fit.mjs`): 6 cech z malejącym zwrotem na prawdziwych piątkach
+
+| Model piątki | r na teście (sezony nieparzyste) |
+|---|---|
+| sam TAL piątki | 0.547 |
+| TAL + 6 cech (liniowo + kwadrat), λ=10 / 100 / 1000 | 0.545 / 0.546 / 0.549 |
+
+**Dopasowanie z danych nic nie dodaje** (jak w teście z 1.0: tylko „dwóch kreatorów” było mierzalne).
+Znaki wag niespójne (kreowanie i rzut — rosnący zwrot; malejący tylko zbiórka i ochrona kosza).
+Przyczyna (hipoteza): prawdziwe piątki dobierają trenerzy — absurdalnych połączeń (bez wysokiego, pięciu kreatorów) prawie nie ma w danych,
+więc dane nie widzą tego, czego draft all-time potrzebuje. Wniosek: dopasowanie nie z regresji, tylko z mechanizmów:
+ograniczona piłka (już jest), pozycje (już są) + krótka lista reguł zdrowego rozsądku z testami (lista absurdów użytkownika).
