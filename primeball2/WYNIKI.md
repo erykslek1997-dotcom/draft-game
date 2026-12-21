@@ -143,3 +143,37 @@ Stan znanych problemów:
 Wnioski: zyski małe — model jest blisko tego, co da się wycisnąć z danych sezonowych. Krzywa kariery wyszła prawie płaska
 (box score sam łapie starzenie). All-Defense nie zmienia lat z wynikami drużyn; pomaga tylko 1969–73 (47 wyborów);
 Russell bez zmian (All-Defense od 1969). Większy skok wymaga danych meczowych (z nim / bez niego) i wyników drużyn sprzed 1974.
+
+## SCL i POR — wersja 1 (`node primeball2/scl.mjs`, `node primeball2/por.mjs`)
+
+**Krzywa epoki w jednostkach TAL** (`primeball2/chainTal.mjs`): 1965 = −1.8 / −5.6 / −10.0 (szczyt kariery 4–6 / 6–8 / 8–10 rok).
+Szczyty TAL to ok. +4, więc pełna kara wyrzuca całą epokę poza draft. Kotwica użytkownika (gwiazdy lat 60. w rundach 2–4)
+wychodzi dopiero przy suwaku ≈ 0–0.05 — starzy gracze i tak tracą w TAL przez brak wyników drużyn sprzed 1974 (podwójna kara).
+Wniosek: ostateczny suwak dopiero po dociągnięciu wyników drużyn sprzed 1974.
+
+**SCL↓ — pomiar bez skrzywienia.** Wprost (sezony gracza) wychodzi u wszystkich „więcej piłki = lepszy atak”, bo gracze dostają więcej piłki,
+gdy są lepsi. Poprawnie: zmiany roli wymuszone przez kolegów (2SLS: Δobciążenie kolegów → Δużycie gracza → Δatak):
+
+| Typ | atak na +1 użycia (wprost) | bez skrzywienia |
+|---|---|---|
+| strzelcy, mało kreowania | 1.03 | **−0.36** (nic nie tracą) |
+| strzelcy-kreatorzy | 1.48 | 1.32 |
+| kreatorzy bez rzutu | 1.19 | 1.39 |
+| wysocy / obrońcy | 0.76 | 0.68 |
+| duże użycie | 1.21 | **2.29** |
+
+Wersja płynna: nachylenie = 0.60 − 0.36·rzut + 0.39·asysty + 1.12·użycie (odch. std.).
+
+**POR v1** = szczyt 3 sezonów z [TAL − epoka + strata z utraty piłki do limitu użycia + 0.5 × słaba obrona]:
+
+| Limit użycia w drużynie all-time | kolejność użytkownika | Taylor w obrębie dekady |
+|---|---|---|
+| 1.15 | 0.51 | 67% |
+| 1.3 | 0.62 | 68% |
+| 1.5 | 0.74 | 74% |
+| (sam TAL, bez POR) | 0.81 | — |
+
+**Wniosek (zmierzony):** im mocniej działa kara za utratę piłki, tym gorsza zgodność z kolejnością użytkownika — największe spadki:
+Giannis 9→62, Luka 24→77, Wade 18→70, Kobe 16→59, Embiid 30→78. Albo założenie „gwiazdy w drużynie all-time tracą piłkę” jest za mocne,
+albo użytkownik ceni dźwiganie bardziej. Nie stroję pod kolejność użytkownika (przeuczenie) — do decyzji razem.
+Druga obserwacja: TAL wynosi wysoko skutecznych, oszczędnych rozgrywających (Stockton 2., Billups, Porter, Price, Blaylock).

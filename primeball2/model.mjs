@@ -142,7 +142,7 @@ const muO = seasonMean(MO.w, 'o'), muD = seasonMean(MD.w, 'd');
 const out = []; for (const r of P) { if (r.numMinutes < 200) continue; const k = key(r); const i = ps.get(k);
   const po = dot(MO.w, r.xo) - muO[r.seasonEnd], pd = dot(MD.w, r.xd) - muD[r.seasonEnd];
   const o = po + (i !== undefined ? MO.d[i] : 0), d = pd + (i !== undefined ? MD.d[i] : 0);
-  out.push({ n: r.name, id: r.personId, y: r.seasonEnd, min: r.numMinutes, o: +o.toFixed(2), d: +d.toFixed(2), t: +(o + d).toFixed(2), bo: +po.toFixed(2), bd: +pd.toFixed(2), src: i !== undefined ? 'drużyny' : 'box', est: r.est }); }
+  out.push({ n: r.name, id: r.personId, y: r.seasonEnd, min: r.numMinutes, o: +o.toFixed(2), d: +d.toFixed(2), t: +(o + d).toFixed(2), bo: +po.toFixed(2), bd: +pd.toFixed(2), src: i !== undefined ? 'drużyny' : 'box', est: r.est, ru: +((r.p36.fga + 0.44 * r.p36.fta + r.p36.tov) / (lgU[r.seasonEnd][0] / lgU[r.seasonEnd][1])).toFixed(3), tpa: +r.p36.tpa.toFixed(2), tpp: r.threePointersAttempted >= 50 ? +(r.threePointersMade / r.threePointersAttempted).toFixed(3) : null, ast: +r.p36.ast.toFixed(2), pos: r.h }); }
 writeFileSync('primeball2/tal.json', JSON.stringify(out));
 log(`zapisano primeball2/tal.json: ${out.length} sezonów`);
 // ---------- sprawdziany ----------
