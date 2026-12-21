@@ -513,3 +513,5 @@ Sąsiednia pozycja bywa naciągana: Jordan/Kobe/Pierce na PG, Wilt/Kareem/Jokić
 
 ## Pozycje z Primeball 1.0 (draftPool: główna + dodatkowe z wszystkich okresów kariery, bez sąsiednich): Jordan SF/SG, Barkley PF/SF, Wilt i Kareem tylko C, Jokić z positions.json.
 Ranking: 1 (Pritchard, LeBron, Tatum, Howard, DeAndre), 3 (Mitchell, Manu, Kirilenko, Kukoč, Robinson), 7 (Frazier, Wade, E. Jones, Chandler, Wilt)… 15 (DJ, Kobe, Bird, Duncan, B. Wallace) 14. miejsce.
+
+## Jedna pozycja na gracza (najczęstsza główna z Primeball 1.0): ranking 1 (Mills, Mitchell, LeBron, Grant, Howard), 2 (Cousy, Jordan, Ingles, Dirk, Gobert), 7 (Frazier, Wade, Posey, B. Jones, Wilt)… 15 (McMillan, Kobe, Bird, McHale, Duncan) 13., 8 (G. Williams, McGrady, G. Wallace, Giannis, M. Robinson; Malone na ławce) ostatnie.

@@ -30,8 +30,9 @@ const [, sdT2] = sdOf(pool.filter(n => P2[n]).map(n => P2[n].tal)); const toAT =
 // POZYCJE: każdy skład = 2 × (PG, SG, SF, PF, C); gracz gra na swoich pozycjach + sąsiedniej do głównej. Piątka = najlepsza wg TAL, która obsadza 5 różnych pozycji.
 const POSN = ['PG', 'SG', 'SF', 'PF', 'C']; const PJ = JSON.parse(readFileSync('primeball2/positions.json', 'utf8')); const POS_ON = arg.pozycje !== '0';
 // pozycje z Primeball 1.0 (draftPool: główna + dodatkowe, suma po okresach kariery); brak → positions.json; bez dokładania sąsiednich
-const nrm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const V1 = {}; for (const r of JSON.parse(readFileSync('src/data/draftPool.json', 'utf8'))) { const k = nrm(r.playerName); V1[k] ??= new Set(); V1[k].add(r.primaryPosition); for (const p of r.secondaryPositions || []) V1[k].add(p); }
-const ELC = {}; const elig = n => ELC[n] ??= [...(V1[nrm(n)] ?? new Set(PJ[n] || ['SF']))].map(p => POSN.indexOf(p)).filter(i => i >= 0);
+const nrm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const V1 = {}; for (const r of JSON.parse(readFileSync('src/data/draftPool.json', 'utf8'))) { const k = nrm(r.playerName); V1[k] ??= {}; V1[k][r.primaryPosition] = (V1[k][r.primaryPosition] || 0) + 1; }
+// JEDNA pozycja na gracza: najczęstsza główna pozycja z Primeball 1.0 (draftPool); brak → pierwsza z positions.json
+const ELC = {}; const elig = n => ELC[n] ??= (() => { const v = V1[nrm(n)]; const p = v ? Object.entries(v).sort((a, b) => b[1] - a[1])[0][0] : (PJ[n] || ['SF'])[0]; return [POSN.indexOf(p)].filter(i => i >= 0); })();
 const match = (ns, cap) => { const slot = Array(5).fill(0).map(() => []); const tryP = (n, seen) => { for (const p of elig(n)) { if (seen.has(p)) continue; seen.add(p); if (slot[p].length < cap) { slot[p].push(n); return true; } for (let j = 0; j < slot[p].length; j++) { const o = slot[p][j]; slot[p].splice(j, 1); if (tryP(o, seen)) { slot[p].push(n); return true; } slot[p].splice(j, 0, o); } } return false; };
   const ok = []; for (const n of ns) if (tryP(n, new Set())) ok.push(n); ok.slot = slot; return ok; };
 const startersOf = ns => POS_ON ? match([...ns].sort((x, y) => AT.get(y) - AT.get(x)), 1) : [...ns].sort((x, y) => AT.get(y) - AT.get(x)).slice(0, 5);
