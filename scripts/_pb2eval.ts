@@ -10,7 +10,7 @@ const seed = Number(process.argv[2] ?? 1);
 const s = autoFinishDraft(createDraft(false, activeDraftPool, 'Test', seed));
 const teams = s.teams.map((t) => { const roster = finalizeAiRoster(t, draftCapLimit(s)); return { ...t, roster, rotation: aiRotation(roster) }; });
 const out: { n: string; v2: number; v1: number; w: number }[] = [];
-const reps = 3; const wins = new Map<string, number>();
-for (let k = 0; k < reps; k++) { const season = simulateLiveSeason(teams); for (const r of season.standings as any[]) wins.set(r.teamId, (wins.get(r.teamId) ?? 0) + r.wins / reps); }
-for (const t of teams) out.push({ n: t.name, v2: pb2TeamValue(t.roster, t.rotation), v1: scoreTeam(t as never).overallExact, w: wins.get(t.id) ?? NaN });
+const reps = 1; const wins = new Map<string, number>(); const net = new Map<string, number>();
+for (let k = 0; k < reps; k++) { const season = simulateLiveSeason(teams); for (const r of season.standings as any[]) { wins.set(r.teamId, r.wins); net.set(r.teamId, (r.pointsFor - r.pointsAgainst) / (r.wins + r.losses)); } }
+for (const t of teams) out.push({ n: t.name, v2: pb2TeamValue(t.roster, t.rotation), v1: scoreTeam(t as never).overallExact, w: wins.get(t.id) ?? NaN, net: net.get(t.id) ?? NaN, ros: t.roster.map((p) => p.playerName).slice(0, 3).join("/") } as never);
 console.log(JSON.stringify({ seed, mode: process.env.PB2_SCORE ?? '0', teams: out }));

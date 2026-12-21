@@ -20,3 +20,4 @@ for (const [n, v] of AT) { if (pm[n] == null) continue;
 writeFileSync('src/data/pb2Team.json', JSON.stringify(out));
 writeFileSync('src/data/pb2Talent.json', JSON.stringify(Object.fromEntries([...AT]))); // odświeżenie talentu
 console.log('graczy', Object.keys(out).length, 'sdAT', sdAT.toFixed(3));
+writeFileSync('src/data/pb2Por.json', JSON.stringify(PO.map(p => ({ n: p.n, obrona: p.obrona, spacing: p.spacing }))));

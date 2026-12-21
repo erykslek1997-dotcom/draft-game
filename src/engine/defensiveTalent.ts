@@ -1,4 +1,5 @@
 import { tierCalibrationFor } from './tierCalibration';
+import { PB2_DEF, pb2Remap } from './pb2Inputs';
 import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
@@ -1497,7 +1498,15 @@ const ALLD_K = Number(envVar('ALLD_K') ?? '0.5');
 const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '1') === '1';
 const CERT_D_TIER = (envVar('CERT_D_TIER') ?? '1') === '1';
 const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.7');
+// 2026-12-22 (`PB2_DEF=1`): obrona z Primeball 2.0 (pb2Inputs.ts) zamiast obrony 1.0 — ten sam ranking co 2.0, skala 1.0.
+const pb2DefCache = new Map<string, number>();
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
+  const own = computeDefensiveTalentV1(rawSpan);
+  if (!PB2_DEF) return own;
+  const hit = pb2DefCache.get(rawSpan.id); if (hit !== undefined) return hit;
+  const v = Math.max(0, pb2Remap('obrona', rawSpan, own, computeDefensiveTalentV1)); pb2DefCache.set(rawSpan.id, v); return v;
+}
+function computeDefensiveTalentV1(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedDefensiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;

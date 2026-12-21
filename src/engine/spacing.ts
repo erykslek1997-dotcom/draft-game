@@ -1,4 +1,5 @@
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
+import { PB2_SPC, pb2Remap } from './pb2Inputs';
 import { envVar } from './env';
 import { pullUpLevel, selfCreatorLevel } from './skills';
 import { normalizePlayerName } from '../data/schema';
@@ -581,8 +582,16 @@ export function spacingBreakdown(span: PlayerSpan, selfCreationOverride?: number
 }
 
 /** SPACING on the 0-100 scale the other judge metrics use. */
-export function computeSpacing(span: PlayerSpan): number {
+function computeSpacingV1(span: PlayerSpan): number {
   return Math.round((spacingBreakdown(span).points / MAX_SPACING_POINTS) * 100);
+}
+// 2026-12-22 (`PB2_SPC=1`): spacing z Primeball 2.0 (pb2Inputs.ts) zamiast spacingu 1.0 — ranking 2.0, skala 1.0.
+const pb2SpcCache = new Map<string, number>();
+export function computeSpacing(span: PlayerSpan): number {
+  const own = computeSpacingV1(span);
+  if (!PB2_SPC) return own;
+  const hit = pb2SpcCache.get(span.id); if (hit !== undefined) return hit;
+  const v = Math.max(0, pb2Remap('spacing', span, own, computeSpacingV1)); pb2SpcCache.set(span.id, v); return v;
 }
 
 export function spacingTier(span: PlayerSpan): SpacingTier {
