@@ -11,13 +11,13 @@ const corr = (a, b) => { const n = a.length, ma = a.reduce((s, v) => s + v, 0) /
 const rank = a => { const s = a.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]); const r = Array(a.length); s.forEach(([, i], j) => r[i] = j); return r; };
 const T2 = JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')), T = JSON.parse(readFileSync('primeball2/tal.json', 'utf8')); const SM = JSON.parse(readFileSync('primeball2/scl.json', 'utf8')).smooth;
 const { kTAL, CAP } = JSON.parse(readFileSync('primeball2/sclScale.json', 'utf8')); const ERA = JSON.parse(readFileSync('primeball2/eraCurve2.json', 'utf8'))['6-7-8'];
-const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(k + '=')); return a ? +a.slice(k.length + 1) : d; }; const PEAK = arg('szczyt', 3), KPO = arg('playoffy', 0.1), MIX = arg('mix', 0); // MIX: udział oceny z wyników drużyn (WPŁYW, przeskalowany ×3) w TAL
+const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(k + '=')); return a ? +a.slice(k.length + 1) : d; }; const PEAK = arg('szczyt', 3), KPO = arg('playoffy', 0.1), MIX = arg('mix', 0), WD = arg('obrona', 1.5); // waga obrony w POR (w TAL 1.5 — pytanie o 1. opcję; w drużynie obrona liczy się w każdej roli) // MIX: udział oceny z wyników drużyn (WPŁYW, przeskalowany ×3) w TAL
 const eraOf = y => ERA[y] ?? ERA[Math.min(...Object.keys(ERA).map(Number))];
 const PO = {}; for (const e of JSON.parse(readFileSync('src/data/awards/bpm2Playoffs.json', 'utf8'))) if (e.bpmDeltaVsRs != null) PO[`${norm(e.name)}|${+e.season.slice(0, 4) + 1}`] = e.bpmDeltaVsRs * e.minutes / (e.minutes + 300);
 const tm = new Map(T.map(e => [`${e.id}|${e.y}`, e]));
 const slopeOf = m => Math.max(0, [1, (m.tpa * (m.tpp ?? 0.3) - SM.Z.shoot.m) / SM.Z.shoot.sd, (m.ast - SM.Z.ast.m) / SM.Z.ast.sd, (m.ru - SM.Z.ru.m) / SM.Z.ru.sd].reduce((s, v, i) => s + v * SM.b[i], 0));
 const byId = {}; for (const e of T2) { if (e.min < 1500) continue; const m = tm.get(`${e.id}|${e.y}`); if (!m) continue; (byId[e.id] ??= []).push({ e, m }); }
-function players(alpha) { return Object.values(byId).map(a => { const sc = a.map(x => ({ ...x, v: x.e.TAL + MIX * 3 * (x.m.t - x.e.TAL / 3) + alpha * eraOf(x.e.y) + KPO * (PO[`${norm(x.e.n)}|${x.e.y}`] ?? 0) })).sort((p, q) => q.v - p.v).slice(0, PEAK);
+function players(alpha) { return Object.values(byId).map(a => { const sc = a.map(x => ({ ...x, v: x.e.A + WD / 1.5 * x.e.D + MIX * 3 * (x.m.t - x.e.TAL / 3) + alpha * eraOf(x.e.y) + KPO * (PO[`${norm(x.e.n)}|${x.e.y}`] ?? 0) })).sort((p, q) => q.v - p.v).slice(0, PEAK);
   const avg = f => sc.reduce((s, x) => s + f(x), 0) / PEAK; return { n: sc[0].e.n, y: sc[0].e.y, tal: avg(x => x.v), u: sc.reduce((s, x) => s + x.m.ru, 0) / sc.length, s: kTAL * sc.reduce((s, x) => s + slopeOf(x.m), 0) / sc.length }; }); }
 function contribution(p, others) { const five = [p, ...others]; const star = five.reduce((b, q, i) => q.tal > five[b].tal ? i : b, 0); const room = Math.max(0, CAP - five[star].u); const need = five.reduce((s, q, i) => i === star ? s : s + q.u, 0); const c = need > room ? room / need : 1;
   return star === 0 ? p.tal : p.tal - p.s * Math.min(DU_MAX, p.u * (1 - c)); }

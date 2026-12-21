@@ -385,3 +385,6 @@ nie docenia gry w postu). Miejsca (szczyt 3 sezonów): Hakeem — BPM 51., wynik
 
 Konflikt: jedna krzywa epoki nie zrzuci Wilta do 2. rundy, nie wyrzucając Oscara i Westa z draftu. Decyzja należy do użytkownika.
 Parametry: `node primeball2/por2.mjs alfa=0.05 mix=0.5`.
+- Waga obrony w POR (użytkownik: Hakeem, KG, Duncan = obrona): ×1.5 → kolejność 0.786, uwagi 6/10; ×2 → 0.783, 5/10; ×2.5 → 0.768, 6/10; ×3 → 0.752, 6/10.
+  Więcej obrony podnosi Hakeema (50 → 26) i Duncana (29 → 19), ale spycha Birda (25 → 36) i Kobe (27 → 37) i wynosi Wilta i Russella (lata 60. mają wysoką obronę).
+  Z wynikami drużyn ×0.5 przy obronie ×1.5 Hakeem 42., Duncan 26. przy lepszych sprawdzianach — **ten wariant zostaje rekomendowany**.
