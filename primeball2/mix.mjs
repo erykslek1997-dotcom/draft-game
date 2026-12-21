@@ -39,3 +39,6 @@ if (arg.kontekst !== '0') { const teams = Array.from({ length: TEAMS }, () => []
   for (const t of [0, 7, 15]) console.log(`Drużyna ${t + 1}: ` + teams[t].join(', ')); }
 if (arg.debug) { const d = JSON.parse(readFileSync('primeball2/mixDraft.json', 'utf8')); const n = arg.debug; console.log(n, 'w puli:', pool.includes(n), 'AT', AT.get(n), 'POR z', ((pm[n] - mP) / sdP).toFixed(2), 'toAT', toAT.toFixed(3));
   const t = d.teams[0]; console.log('przyrost dla drużyny 1 po 5 graczach:', (teamVal([...t.slice(0, 5), n]) - teamVal(t.slice(0, 5))).toFixed(2), 'vs', t[5], (teamVal(t.slice(0, 6)) - teamVal(t.slice(0, 5))).toFixed(2)); }
+if (arg.druzyny_wynik !== '0' && arg.kontekst !== '0') { const d = JSON.parse(readFileSync('primeball2/mixDraft.json', 'utf8'));
+  const rk = d.teams.map((t, i) => ({ i: i + 1, v: teamVal(t), five: [...t].sort((x, y) => AT.get(y) - AT.get(x)).slice(0, 5), bench: [...t].sort((x, y) => AT.get(y) - AT.get(x)).slice(5) })).sort((a, b) => b.v - a.v);
+  console.log('\n=== RANKING SKŁADÓW ==='); for (const r of rk) console.log(`${String(r.i).padStart(2)}. ${r.v.toFixed(1)} | ${r.five.join(', ')} || ${r.bench.join(', ')}`); }
