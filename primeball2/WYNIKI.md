@@ -219,3 +219,17 @@ Zbieranie meczów z basketball-reference dla lat 1983–2000 prawdopodobnie też
 - Duża rola (TAL = „overall jak w 2K”) wymaga innej miary: WPŁYW (kalibrowany na RAPM) z niej nie wychodzi.
   Miary produkcji przy dużej roli (BPM, All-NBA) trafiają 14–16/21.
 - 21 par to mała próba — nie stroić pod nie; służą jako sprawdzian obok kolejności draftu i głosowań.
+
+## BPM jako TAL (`node primeball2/bpmTal.mjs`) + rzut przy Dirku / Weście
+
+- Rzut liczony też z wolnych (dla West, przed linią za 3) **nie zmienia** ocen w małej roli (19/21). Przewaga Dirka nad McHale’em i Westa nad Drexlerem
+  to wartość rzutu **dla kolegów** (miejsce dla gwiazd) — należy do warstwy dopasowania (cecha „rzut” z malejącym zwrotem), nie do oceny pojedynczego gracza.
+
+| TAL = | pary „1. opcja” | kolejność użytkownika | All-NBA (AUC, sezony 1955+) |
+|---|---|---|---|
+| BPM | 13/21 | 0.766 | 0.924 |
+| **BPM + 1×(użycie−1)** | 14/21 | **0.770** | 0.932 |
+| BPM + 2×(użycie−1) | 15/21 | 0.765 | 0.936 |
+
+Top 25 (BPM + użycie, szczyt 3 sezonów, bez epoki): Jokić, Jordan, LeBron, Giannis, SGA, Curry, Harden, Robinson, CP3, Wade, Durant, Luka,
+Westbrook, Wilt, Kareem, KG, Magic, Kawhi, Bird, Embiid, Shaq, AD, McGrady, Stockton, Barkley — wygląda jak lista „overall 2K”.

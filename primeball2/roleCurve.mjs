@@ -4,7 +4,9 @@
 import { readFileSync } from 'node:fs';
 const T = JSON.parse(readFileSync('primeball2/tal.json', 'utf8')); const SM = JSON.parse(readFileSync('primeball2/scl.json', 'utf8')).smooth;
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const slope = e => [1, (e.tpa * (e.tpp ?? 0.3) - SM.Z.shoot.m) / SM.Z.shoot.sd, (e.ast - SM.Z.ast.m) / SM.Z.ast.sd, (e.ru - SM.Z.ru.m) / SM.Z.ru.sd].reduce((s, v, i) => s + v * SM.b[i], 0);
+// rzut: trójki tam, gdzie są; dodatkowo skuteczność wolnych (cała historia) jako wskaźnik rzutu bez linii za 3 / z półdystansu
+const FTW = +(process.argv.find(a => a.startsWith('ft='))?.slice(3) ?? 0); const shootOf = e => e.tpa * (e.tpp ?? 0.3) + FTW * Math.max(0, (e.ftp ?? 0.72) - 0.72) * 10;
+const slope = e => [1, (shootOf(e) - SM.Z.shoot.m) / SM.Z.shoot.sd, (e.ast - SM.Z.ast.m) / SM.Z.ast.sd, (e.ru - SM.Z.ru.m) / SM.Z.ru.sd].reduce((s, v, i) => s + v * SM.b[i], 0);
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))); const BIG = +(args.duza ?? 1.35), SMALL = +(args.mala ?? 0.75), K = +(args.k ?? 1);
 const at = (e, ru) => e.t + K * slope(e) * (ru - e.ru);
 const peak = (n, ru) => { const v = T.filter(e => e.min >= 1500 && norm(e.n) === norm(n)).map(e => at(e, ru)).sort((a, b) => b - a).slice(0, 3); return v.length ? v.reduce((s, x) => s + x, 0) / 3 : null; };
