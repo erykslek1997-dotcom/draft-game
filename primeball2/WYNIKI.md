@@ -460,3 +460,8 @@ Top: Korver, Curry, D. Green, Battier, Wilt, Gobert, Russell, Mikan, I. Joe, Ker
 ## POR 3.0 + podawanie (5. część, waga 1: pół asysty/36, pół asysty na użyte posiadanie; pewność z piłką liczona na posiadania z asystami)
 Top: Stockton, Curry, Buse, Wilt, Russell, Korver, CP3, Cheeks, Porter, Kerr. Draymond 153→35, Magic 23, Kidd 21, Jokić 40, Nash 69, Billups 18.
 Problem: 3 z 5 części to umiejętności obwodowych (spacing, podawanie, pewność) → wysocy spadają: KG 86, Hakeem 98, Duncan 130.
+
+## POR 3.0: kozłowanie jako użycie piłki (asysty doliczone do użycia w 'bez piłki'), z obcięte do ±3, opcja pozycja=1 (z w obrębie G/S/B wg wzrostu)
+pozycja=0: Stockton, Curry, Wilt, Buse, Korver… Billups 21, Draymond 35, KG 73, Hakeem 105, Duncan 123, Westbrook 999.
+pozycja=1: nie pomaga wysokim (Duncan 104, Hakeem 136, KG 83) — wśród wysokich ich obrona to tylko z≈2.1–2.5; grupy wg wzrostu mylą (Magic/Bird jako skrzydłowi). Domyślnie wyłączone.
+Wniosek: przechył na obwodowych wynika z doboru części (3 z 5 obwodowe), nie ze skali → potrzebne wagi wg pozycji lub część 'wysokie'.
