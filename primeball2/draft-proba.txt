@@ -1,21 +1,53 @@
-# Próbny draft Primeball 2.0 (bez dopasowania i epoki)
+# Próbny draft Primeball 2.0 — 16 drużyn × 10 (po 2 na pozycję), bez dopasowania i epoki
 
-D 1 (32.7): LeBron James (SF, wybór 1, rola 1) · Chauncey Billups (PG, wybór 32, rola 3) · Gus Williams (PG, wybór 33, rola 2) · Bobby Jones (PF, wybór 64, rola 4) · Andrei Kirilenko (SF, wybór 65, rola 5)
-D 2 (28.4): Michael Jordan (SG, wybór 2, rola 1) · Hakeem Olajuwon (C, wybór 31, rola 2) · Gary Payton (PG, wybór 34, rola 3) · Damian Lillard (PG, wybór 63, rola 5) · Robert Parish (C, wybór 66, rola 4)
-D 3 (28.7): Stephen Curry (PG, wybór 3, rola 5) · Julius Erving (SF, wybór 30, rola 2) · Karl Malone (PF, wybór 35, rola 1) · Karl-Anthony Towns (C, wybór 62, rola 4) · Tim Hardaway (PG, wybór 67, rola 3)
-D 4 (29.6): Nikola Jokić (C, wybór 4, rola 1) · Oscar Robertson (PG, wybór 29, rola 2) · Clyde Drexler (SG, wybór 36, rola 5) · Toni Kukoč (SF, wybór 61, rola 4) · Terrell Brandon (PG, wybór 68, rola 3)
-D 5 (28.7): Shai Gilgeous-Alexander (PG, wybór 5, rola 1) · Dirk Nowitzki (PF, wybór 28, rola 5) · Paul Pierce (SF, wybór 37, rola 4) · Kyle Lowry (PG, wybór 60, rola 3) · Alonzo Mourning (C, wybór 69, rola 2)
-D 6 (27.2): Giannis Antetokounmpo (PF, wybór 6, rola 1) · Tim Duncan (C, wybór 27, rola 4) · Paul George (SF, wybór 38, rola 5) · Kevin Johnson (PG, wybór 59, rola 2) · Steve Nash (PG, wybór 70, rola 3)
-D 7 (27.2): David Robinson (C, wybór 7, rola 3) · Anthony Davis (PF, wybór 26, rola 4) · Kobe Bryant (SG, wybór 39, rola 1) · Kyrie Irving (PG, wybór 58, rola 5) · Bob Cousy (PG, wybór 71, rola 2)
-D 8 (27.3): Kawhi Leonard (SF, wybór 8, rola 4) · Scottie Pippen (SF, wybór 25, rola 2) · Tracy McGrady (SG, wybór 40, rola 1) · Yao Ming (C, wybór 57, rola 3) · Vince Carter (SG, wybór 72, rola 5)
-D 9 (28.4): Russell Westbrook (PG, wybór 9, rola 1) · Manu Ginóbili (SG, wybór 24, rola 4) · Jerry West (PG, wybór 41, rola 2) · Rudy Gobert (C, wybór 56, rola 5) · Bob Lanier (C, wybór 73, rola 3)
-D10 (29.2): Shaquille O'Neal (C, wybór 10, rola 1) · Larry Bird (SF, wybór 23, rola 2) · Mark Price (PG, wybór 42, rola 3) · Arvydas Sabonis (C, wybór 55, rola 5) · Mookie Blaylock (PG, wybór 74, rola 4)
-D11 (26.1): Kevin Durant (SF, wybór 11, rola 5) · Charles Barkley (PF, wybór 22, rola 2) · Tyrese Haliburton (PG, wybór 43, rola 3) · Dwight Howard (C, wybór 54, rola 4) · Allen Iverson (PG, wybór 75, rola 1)
-D12 (27.2): Luka Dončić (PG, wybór 12, rola 1) · Kevin Garnett (PF, wybór 21, rola 2) · Anfernee Hardaway (SG, wybór 44, rola 3) · Jayson Tatum (SF, wybór 53, rola 5) · Mike Conley (PG, wybór 76, rola 4)
-D13 (27.5): James Harden (SG, wybór 13, rola 1) · Kareem Abdul-Jabbar (C, wybór 20, rola 2) · Jason Kidd (PG, wybór 45, rola 4) · Donovan Mitchell (SG, wybór 52, rola 5) · Dolph Schayes (PF, wybór 77, rola 3)
-D14 (29.4): Joel Embiid (C, wybór 14, rola 1) · Wilt Chamberlain (C, wybór 19, rola 4) · Sidney Moncrief (SG, wybór 46, rola 2) · Walt Frazier (PG, wybór 51, rola 3) · Kemba Walker (PG, wybór 78, rola 5)
-D15 (29.9): Magic Johnson (PG, wybór 15, rola 2) · Chris Paul (PG, wybór 18, rola 3) · Victor Wembanyama (C, wybór 47, rola 1) · Reggie Miller (SG, wybór 50, rola 4) · Nikola Vučević (C, wybór 79, rola 5)
-D16 (28.1): Dwyane Wade (SG, wybór 16, rola 1) · John Stockton (PG, wybór 17, rola 3) · Kevin Love (PF, wybór 48, rola 5) · Patrick Ewing (C, wybór 49, rola 4) · Isiah Thomas (PG, wybór 80, rola 2)
+D 1 (35.6)
+   piątka: 1. LeBron James (SF, #1) · 2. Clyde Drexler (SG, #33) · 3. Chauncey Billups (PG, #32) · 4. Al Horford (PF, #129) · 5. Rudy Gobert (C, #65)
+   ławka:  Kyle Lowry (PG, #64) · Ray Allen (SG, #97) · Josh Howard (SF, #160) · Shawn Kemp (PF, #96) · Hassan Whiteside (C, #128)
+D 2 (31.1)
+   piątka: 1. Michael Jordan (SG, #2) · 2. Gary Payton (PG, #34) · 3. Maurice Stokes (PF, #98) · 4. Shawn Marion (SF, #95) · 5. Hakeem Olajuwon (C, #31)
+   ławka:  Kyrie Irving (PG, #66) · Jeff Hornacek (SG, #130) · Bernard King (SF, #63) · Lauri Markkanen (PF, #159) · Alvan Adams (C, #127)
+D 3 (30.5)
+   piątka: 1. Stephen Curry (PG, #3) · 2. Julius Erving (SF, #30) · 3. Evan Mobley (PF, #126) · 4. Dennis Johnson (SG, #131) · 5. Victor Wembanyama (C, #35)
+   ławka:  Kevin Johnson (PG, #99) · Anthony Edwards (SG, #67) · Toni Kukoč (SF, #62) · David West (PF, #158) · Moses Malone (C, #94)
+D 4 (32.0)
+   piątka: 1. Nikola Jokić (C, #4) · 2. Oscar Robertson (PG, #29) · 3. Brandon Roy (SG, #100) · 4. Larry Nance (PF, #93) · 5. Paul George (SF, #36)
+   ławka:  Damian Lillard (PG, #68) · Kobe Bryant (SG, #61) · Gordon Hayward (SF, #132) · Serge Ibaka (PF, #157) · Clint Capela (C, #125)
+D 5 (30.2)
+   piątka: 1. Shai Gilgeous-Alexander (PG, #5) · 2. Fred Brown (SG, #124) · 3. Robert Parish (C, #69) · 4. Paul Pierce (SF, #37) · 5. Dirk Nowitzki (PF, #28)
+   ławka:  Bob Cousy (PG, #101) · George Gervin (SG, #92) · Danilo Gallinari (SF, #156) · Draymond Green (PF, #133) · Yao Ming (C, #60)
+D 6 (27.7)
+   piątka: 1. Giannis Antetokounmpo (PF, #6) · 2. Tim Duncan (C, #27) · 3. Gus Williams (PG, #38) · 4. Gerald Wallace (SF, #155) · 5. Vince Carter (SG, #59)
+   ławka:  Jalen Brunson (PG, #91) · Richie Guerin (SG, #123) · Elgin Baylor (SF, #70) · Chris Bosh (PF, #134) · Kristaps Porziņģis (C, #102)
+D 7 (33.9)
+   piątka: 1. David Robinson (C, #7) · 2. Scottie Pippen (SF, #26) · 3. Walt Frazier (PG, #58) · 4. Eddie Jones (SG, #90) · 5. Kevin Love (PF, #39)
+   ławka:  Mookie Blaylock (PG, #71) · Klay Thompson (SG, #122) · Rashard Lewis (SF, #135) · Paul Millsap (PF, #154) · Marc Gasol (C, #103)
+D 8 (30.6)
+   piątka: 1. Kawhi Leonard (SF, #8) · 2. Jerry West (PG, #40) · 3. Bob Lanier (C, #89) · 4. Reggie Miller (SG, #57) · 5. Anthony Davis (PF, #25)
+   ławka:  Baron Davis (PG, #104) · Jason Terry (SG, #136) · Donyell Marshall (SF, #153) · Clifford Robinson (PF, #121) · Alonzo Mourning (C, #72)
+D 9 (30.0)
+   piątka: 1. Russell Westbrook (PG, #9) · 2. Adrian Dantley (SF, #105) · 3. Manu Ginóbili (SG, #24) · 4. Bobby Jones (PF, #73) · 5. Jarrett Allen (C, #137)
+   ławka:  Calvin Murphy (PG, #120) · Tom Gola (SG, #152) · Carmelo Anthony (SF, #88) · Karl Malone (PF, #41) · Karl-Anthony Towns (C, #56)
+D10 (32.3)
+   piątka: 1. Shaquille O'Neal (C, #10) · 2. Larry Bird (SF, #23) · 3. Mark Price (PG, #42) · 4. Kevin McHale (PF, #87) · 5. Derrick White (SG, #119)
+   ławka:  Mike Conley (PG, #74) · Tracy McGrady (SG, #55) · Calvin Natt (SF, #151) · Pau Gasol (PF, #106) · DeAndre Jordan (C, #138)
+D11 (31.1)
+   piątka: 1. Kevin Durant (SF, #11) · 2. Charles Barkley (PF, #22) · 3. Tyrese Haliburton (PG, #43) · 4. Paul Pressey (SG, #107) · 5. Arvydas Sabonis (C, #54)
+   ławka:  Tim Hardaway (PG, #75) · Paul Westphal (SG, #86) · Detlef Schrempf (SF, #139) · Derrick Favors (PF, #150) · Jack Sikma (C, #118)
+D12 (29.3)
+   piątka: 1. Luka Dončić (PG, #12) · 2. Kevin Garnett (PF, #21) · 3. Anfernee Hardaway (SG, #44) · 4. Tom Boerwinkle (C, #117) · 5. Danny Granger (SF, #108)
+   ławka:  Terrell Brandon (PG, #76) · Danny Green (SG, #149) · Jaylen Brown (SF, #85) · Terry Cummings (PF, #140) · Dwight Howard (C, #53)
+D13 (32.5)
+   piątka: 1. James Harden (SG, #13) · 2. Kareem Abdul-Jabbar (C, #20) · 3. Jason Kidd (PG, #45) · 4. Andrei Kirilenko (SF, #77) · 5. Horace Grant (PF, #116)
+   ławka:  Doc Rivers (PG, #109) · Michael Redd (SG, #141) · Dominique Wilkins (SF, #52) · Sam Perkins (PF, #148) · Nikola Vučević (C, #84)
+D14 (29.6)
+   piątka: 1. Joel Embiid (C, #14) · 2. Chris Paul (PG, #19) · 3. Sidney Moncrief (SG, #46) · 4. Elton Brand (PF, #110) · 5. Andre Iguodala (SF, #147)
+   ławka:  Kemba Walker (PG, #78) · Mitch Richmond (SG, #142) · John Havlicek (SF, #83) · Chris Webber (PF, #51) · Bill Russell (C, #115)
+D15 (30.6)
+   piątka: 1. Magic Johnson (PG, #15) · 2. Jayson Tatum (SF, #47) · 3. Wilt Chamberlain (C, #18) · 4. Rasheed Wallace (PF, #114) · 5. Donovan Mitchell (SG, #50)
+   ławka:  Terry Porter (PG, #79) · Lou Williams (SG, #143) · Michael Porter Jr. (SF, #146) · LaMarcus Aldridge (PF, #82) · Bill Walton (C, #111)
+D16 (31.1)
+   piątka: 1. Dwyane Wade (SG, #16) · 2. Patrick Ewing (C, #48) · 3. John Stockton (PG, #17) · 4. Peja Stojaković (SF, #113) · 5. Chet Holmgren (PF, #145)
+   ławka:  Steve Nash (PG, #80) · Ron Harper (SG, #144) · Grant Hill (SF, #49) · Dolph Schayes (PF, #81) · Neil Johnston (C, #112)
 
 Kolejność wyborów:
 1. D1: LeBron James
@@ -35,66 +67,146 @@ Kolejność wyborów:
 15. D15: Magic Johnson
 16. D16: Dwyane Wade
 17. D16: John Stockton
-18. D15: Chris Paul
-19. D14: Wilt Chamberlain
+18. D15: Wilt Chamberlain
+19. D14: Chris Paul
 20. D13: Kareem Abdul-Jabbar
 21. D12: Kevin Garnett
 22. D11: Charles Barkley
 23. D10: Larry Bird
 24. D9: Manu Ginóbili
-25. D8: Scottie Pippen
-26. D7: Anthony Davis
+25. D8: Anthony Davis
+26. D7: Scottie Pippen
 27. D6: Tim Duncan
 28. D5: Dirk Nowitzki
 29. D4: Oscar Robertson
 30. D3: Julius Erving
 31. D2: Hakeem Olajuwon
 32. D1: Chauncey Billups
-33. D1: Gus Williams
+33. D1: Clyde Drexler
 34. D2: Gary Payton
-35. D3: Karl Malone
-36. D4: Clyde Drexler
+35. D3: Victor Wembanyama
+36. D4: Paul George
 37. D5: Paul Pierce
-38. D6: Paul George
-39. D7: Kobe Bryant
-40. D8: Tracy McGrady
-41. D9: Jerry West
+38. D6: Gus Williams
+39. D7: Kevin Love
+40. D8: Jerry West
+41. D9: Karl Malone
 42. D10: Mark Price
 43. D11: Tyrese Haliburton
 44. D12: Anfernee Hardaway
 45. D13: Jason Kidd
 46. D14: Sidney Moncrief
-47. D15: Victor Wembanyama
-48. D16: Kevin Love
-49. D16: Patrick Ewing
-50. D15: Reggie Miller
-51. D14: Walt Frazier
-52. D13: Donovan Mitchell
-53. D12: Jayson Tatum
-54. D11: Dwight Howard
-55. D10: Arvydas Sabonis
-56. D9: Rudy Gobert
-57. D8: Yao Ming
-58. D7: Kyrie Irving
-59. D6: Kevin Johnson
-60. D5: Kyle Lowry
-61. D4: Toni Kukoč
-62. D3: Karl-Anthony Towns
-63. D2: Damian Lillard
-64. D1: Bobby Jones
-65. D1: Andrei Kirilenko
-66. D2: Robert Parish
-67. D3: Tim Hardaway
-68. D4: Terrell Brandon
-69. D5: Alonzo Mourning
-70. D6: Steve Nash
-71. D7: Bob Cousy
-72. D8: Vince Carter
-73. D9: Bob Lanier
-74. D10: Mookie Blaylock
-75. D11: Allen Iverson
-76. D12: Mike Conley
-77. D13: Dolph Schayes
+47. D15: Jayson Tatum
+48. D16: Patrick Ewing
+49. D16: Grant Hill
+50. D15: Donovan Mitchell
+51. D14: Chris Webber
+52. D13: Dominique Wilkins
+53. D12: Dwight Howard
+54. D11: Arvydas Sabonis
+55. D10: Tracy McGrady
+56. D9: Karl-Anthony Towns
+57. D8: Reggie Miller
+58. D7: Walt Frazier
+59. D6: Vince Carter
+60. D5: Yao Ming
+61. D4: Kobe Bryant
+62. D3: Toni Kukoč
+63. D2: Bernard King
+64. D1: Kyle Lowry
+65. D1: Rudy Gobert
+66. D2: Kyrie Irving
+67. D3: Anthony Edwards
+68. D4: Damian Lillard
+69. D5: Robert Parish
+70. D6: Elgin Baylor
+71. D7: Mookie Blaylock
+72. D8: Alonzo Mourning
+73. D9: Bobby Jones
+74. D10: Mike Conley
+75. D11: Tim Hardaway
+76. D12: Terrell Brandon
+77. D13: Andrei Kirilenko
 78. D14: Kemba Walker
-79. D15: Nikola Vučević
-80. D16: Isiah Thomas
+79. D15: Terry Porter
+80. D16: Steve Nash
+81. D16: Dolph Schayes
+82. D15: LaMarcus Aldridge
+83. D14: John Havlicek
+84. D13: Nikola Vučević
+85. D12: Jaylen Brown
+86. D11: Paul Westphal
+87. D10: Kevin McHale
+88. D9: Carmelo Anthony
+89. D8: Bob Lanier
+90. D7: Eddie Jones
+91. D6: Jalen Brunson
+92. D5: George Gervin
+93. D4: Larry Nance
+94. D3: Moses Malone
+95. D2: Shawn Marion
+96. D1: Shawn Kemp
+97. D1: Ray Allen
+98. D2: Maurice Stokes
+99. D3: Kevin Johnson
+100. D4: Brandon Roy
+101. D5: Bob Cousy
+102. D6: Kristaps Porziņģis
+103. D7: Marc Gasol
+104. D8: Baron Davis
+105. D9: Adrian Dantley
+106. D10: Pau Gasol
+107. D11: Paul Pressey
+108. D12: Danny Granger
+109. D13: Doc Rivers
+110. D14: Elton Brand
+111. D15: Bill Walton
+112. D16: Neil Johnston
+113. D16: Peja Stojaković
+114. D15: Rasheed Wallace
+115. D14: Bill Russell
+116. D13: Horace Grant
+117. D12: Tom Boerwinkle
+118. D11: Jack Sikma
+119. D10: Derrick White
+120. D9: Calvin Murphy
+121. D8: Clifford Robinson
+122. D7: Klay Thompson
+123. D6: Richie Guerin
+124. D5: Fred Brown
+125. D4: Clint Capela
+126. D3: Evan Mobley
+127. D2: Alvan Adams
+128. D1: Hassan Whiteside
+129. D1: Al Horford
+130. D2: Jeff Hornacek
+131. D3: Dennis Johnson
+132. D4: Gordon Hayward
+133. D5: Draymond Green
+134. D6: Chris Bosh
+135. D7: Rashard Lewis
+136. D8: Jason Terry
+137. D9: Jarrett Allen
+138. D10: DeAndre Jordan
+139. D11: Detlef Schrempf
+140. D12: Terry Cummings
+141. D13: Michael Redd
+142. D14: Mitch Richmond
+143. D15: Lou Williams
+144. D16: Ron Harper
+145. D16: Chet Holmgren
+146. D15: Michael Porter Jr.
+147. D14: Andre Iguodala
+148. D13: Sam Perkins
+149. D12: Danny Green
+150. D11: Derrick Favors
+151. D10: Calvin Natt
+152. D9: Tom Gola
+153. D8: Donyell Marshall
+154. D7: Paul Millsap
+155. D6: Gerald Wallace
+156. D5: Danilo Gallinari
+157. D4: Serge Ibaka
+158. D3: David West
+159. D2: Lauri Markkanen
+160. D1: Josh Howard
