@@ -42,3 +42,20 @@ Dopasowanie, AI draftu, draft.
 - **Wartość w drafcie** = mieszanka: waga TAL maleje z rundami, rosną POR i SCL, w kontekście składu
   (przy Jordanie Billups > Westbrook). Nie ma jednego top-64 — `por2.mjs`/`allTime.mjs` to stare podejście (TAL przez SCL).
 - Następny krok: zaprojektować POR z 4 części.
+
+## Stan (POR 3.0) — po sesji
+**TAL** (gotowe): model wpływu, obrona po nowemu (DEF_REL: zbiórki/przechwyty/bloki = √ krotności średniej ligi). Pary 17/20, kolejność 0.778, All-NBA 0.944.
+**SCL** (gotowe): kTAL 4.76.
+**Własny RAPM** 2001–2026 z piątek pbp (`myRapm.mjs`, λ 8000): obrona r=0.68 vs prawdziwy RAPM (box 0.53). KG/Duncan/Draymond na szczycie.
+**POR 3.0** (`por3.mjs`, wynik `por3.json`) — co daje drużynie bez piłki, 6 części, każda z w obrębie sezonu (obcięte ±3), szczyt 3 sezonów:
+1. spacing (3PM/36 + 3P%; przed 1980 FT% ×0.6), 2. bez piłki (nadwyżka TS − kara za użycie piłki, asysty = kozłowanie liczone do użycia),
+3. obrona ×1.5 (2001+: 0.4 model + 0.6 własny RAPM; ujemna ×2), 4. pewność z piłką ×0.5 (straty / posiadania z asystami),
+5. podawanie (asysty/36 + asysty na posiadanie), 6. wysokie (zbiórki/36).
+Wagi wg roli (wzrost 76→83"): spacing, podawanie 1→0.5; wysokie 0.3→1.2. Epoka: krzywa łańcucha 4-5-6, α 0.3 (jak TAL).
+Top: Gobert, Wilt (1967/72/73), Curry, Stockton, Robinson, Russell, Mutombo, CP3, KG 9, B. Wallace; Duncan 17, Hakeem 20, Kareem 22, Billups 39, Draymond 38, Westbrook ~1000.
+**Szkic mieszanki** (`draftMix.mjs`): TAL/POR wg rundy (0.9→0.3). Kierunek OK (Korver rośnie późno, Westbrook spada), ale bez SCL, epoki i kontekstu, i zabiera gwiazdom.
+
+### Dalej (w tej kolejności)
+1. POR: decyzja użytkownika — Gobert 1.? zaufanie do imputowanej obrony sprzed 1974 (Wilt)?
+2. Mieszanka TAL+POR+SCL: z epoką; gwiazdy nie tracą (waga TAL spada tylko dla średniego TAL); kontekst składu (czego brakuje drużynie).
+3. Dopiero potem draft i AI.
