@@ -19,3 +19,16 @@ writeFileSync('primeball2/mix.json', JSON.stringify(order));
 for (let rd = 1; rd <= 10; rd++) console.log(`R${rd}: ` + order.filter(o => o.rd === rd).map(o => o.n).join(', '));
 const pk = Object.fromEntries(order.map(o => [o.n, o.pick]));
 console.log('\n' + ['Michael Jordan', 'Tim Duncan', 'Kevin Garnett', 'Hakeem Olajuwon', 'Kobe Bryant', 'Larry Bird', 'Wilt Chamberlain', 'Bill Russell', 'Oscar Robertson', 'Jerry West', 'Klay Thompson', 'Danny Green', 'Kyle Korver', 'Rudy Gobert', 'Draymond Green', 'Chauncey Billups', 'Russell Westbrook', 'Damian Lillard', 'Steve Nash'].map(n => `${n.split(' ').pop()} ${pk[n] ?? '-'}`).join(', '));
+
+// --- draft z kontekstem: drużyna wybiera gracza, który najbardziej podnosi wartość jej składu ---
+// skład: role wg TAL (najlepszy = 1. opcja); wartość gracza w roli k = TAL − SCL·strata(k) + wR[k]·POR; ławka (6.+) liczy się ×0.3
+const wR = [0.1, 0.25, 0.4, 0.5, 0.6]; const BENCH = 0.3;
+const teamVal = ns => { const a = [...ns].sort((x, y) => AT.get(y) - AT.get(x)); let v = 0; a.forEach((n, i) => { const k = Math.min(i, 4); const x = AT.get(n) - SC * Math.max(0, RVn[n][0] - RVn[n][k]) + wR[k] * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += i < 5 ? x : BENCH * x; }); return v; };
+if (arg.kontekst !== '0') { const teams = Array.from({ length: TEAMS }, () => []); const tk = new Set(), ord = [];
+  for (let rd = 0; rd < 10; rd++) { const seq = rd % 2 ? [...Array(TEAMS).keys()].reverse() : [...Array(TEAMS).keys()];
+    for (const t of seq) { const base = teamVal(teams[t]); let best = null, bg = -1e9; for (const n of pool) if (!tk.has(n)) { const g = teamVal([...teams[t], n]) - base; if (g > bg) { bg = g; best = n; } } tk.add(best); teams[t].push(best); ord.push({ pick: ord.length + 1, rd: rd + 1, team: t + 1, n: best }); } }
+  writeFileSync('primeball2/mixDraft.json', JSON.stringify({ ord, teams }));
+  console.log('\n=== DRAFT Z KONTEKSTEM (wąż, 16 drużyn) ===');
+  for (let rd = 1; rd <= 4; rd++) console.log(`R${rd}: ` + ord.filter(o => o.rd === rd).map(o => o.n).join(', '));
+  const pk2 = Object.fromEntries(ord.map(o => [o.n, o.pick])); console.log(['Michael Jordan', 'Kobe Bryant', 'Tim Duncan', 'Kevin Garnett', 'Hakeem Olajuwon', 'Larry Bird', 'Oscar Robertson', 'Jerry West', 'Klay Thompson', 'Danny Green', 'Draymond Green', 'Chauncey Billups', 'Russell Westbrook', 'Rudy Gobert'].map(n => `${n.split(' ').pop()} ${pk2[n] ?? '-'}`).join(', '));
+  for (const t of [0, 7, 15]) console.log(`Drużyna ${t + 1}: ` + teams[t].join(', ')); }

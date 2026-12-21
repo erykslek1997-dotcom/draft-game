@@ -494,3 +494,6 @@ Top: Gobert, Robinson, D. Green, Curry, KG, Korver, Wilt, Hakeem 8, Kawhi, Redic
 ## Mieszanka v1 (`mix.mjs`): TAL all-time (allTime.json) − SCL × strata w roli rundy (roleValue, ×0.25) + w(runda) × POR (z, podłoga −1); w = 0.1…0.6; prosty draft 16 drużyn bez kontekstu
 R1: LeBron, Curry, Jordan, Robinson, SGA, Jokić, Giannis, Wilt, Kawhi, Shaq, CP3, KG, Wade, Stockton, Durant, AD. R2: Kareem, Duncan, Hakeem, Russell, Erving, Magic, Manu, Bird…
 Problem: roleValue to stary model sztywnych udziałów — wysokie straty gwiazd z dużym użyciem (Kobe 7.9→1.9 jako 2. opcja) → Kobe 97, Westbrook 103, West 80, Oscar 76. Trzeba przeliczyć stratę SCL modelem proporcjonalnej pojemności (kalibracja kTAL 4.76, realne spadki użycia ≤0.22).
+
+## Draft z kontekstem v1 (`mix.mjs`, wąż 16×10): drużyna bierze gracza o największym przyroście wartości składu (role wg TAL, w POR rośnie z rolą 0.1→0.6, ławka ×0.3)
+Westbrook 103→21 (jako 2. opcja przy gwieździe nadal wartościowy), Billups 30, Draymond 33. Brak pozycji: drużyna 16 = AD, Kareem, Embiid, Mutombo; drużyna 8 = Wilt + Gobert. Kobe nadal poza draftem (stary roleValue).
