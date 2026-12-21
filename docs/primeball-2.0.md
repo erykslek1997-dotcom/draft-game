@@ -221,3 +221,6 @@ Współczynnik siły ligi na każdy sezon, z trzech niezależnych źródeł:
 - Rozkład ról w piątce **z danych** (`node primeball2/roles.mjs`, 135 najlepszych drużyn 1980+, top-5 minut):
   **27 / 23 / 20 / 17 / 13 %** piłki (średnia i mediana prawie identyczne).
 - Wartość kandydata w drafcie = o ile podniesie drużynę w roli, którą w niej dostanie (role rozdane wg TAL); bez przełącznika rdzeń/zadaniowcy.
+- **Przydział ról w drużynie (2026-12-21):** role 1.–5. rozdawane tak, by suma wartości drużyny była największa (120 ustawień piątki — liczy się wprost),
+  nie mechanicznie wg TAL. Skutek: gwiazda klasy Jordana zawsze jest 1. opcją (użytkownik: „Jordan nigdy nie będzie drugą opcją”);
+  przy dwóch kreatorach rolę 2. dostaje ten, kto traci na niej mniej. Wartość Jordana jako 2. opcji praktycznie nigdy nie jest używana.
