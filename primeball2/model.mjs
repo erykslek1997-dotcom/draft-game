@@ -26,6 +26,9 @@ const TS = JSON.parse(readFileSync('src/data/awards/teamSeasons.json', 'utf8')),
 const HGT = JSON.parse(readFileSync('src/data/awards/height.json', 'utf8'));
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const hgtN = {}; for (const k in HGT) hgtN[norm(k)] = HGT[k];
+// minuty w składach (playerSeasonTeams) są niekompletne dla starych sezonów (Cousy 1962: 894 zamiast 2114) — skalujemy do prawdziwych minut gracza w sezonie
+{ const statMin = new Map(stats.map(r => [`${r.personId}|${r.seasonEnd}`, r.numMinutes])); const rowSum = {}; for (const t of teams) { const k = `${t.personId}|${t.seasonEnd}`; rowSum[k] = (rowSum[k] || 0) + t.minutes; }
+  let fixed = 0; for (const t of teams) { const k = `${t.personId}|${t.seasonEnd}`; const sm = statMin.get(k); if (sm && rowSum[k] > 0 && Math.abs(sm - rowSum[k]) > 50) { t.minutes = t.minutes * sm / rowSum[k]; fixed++; } } console.log(`[minuty w składach] poprawiono ${fixed} wierszy`); }
 const P = stats.filter(r => r.numMinutes > 0); const key = r => `${r.personId}|${r.seasonEnd}`; const byKey = new Map(P.map(r => [key(r), r]));
 // per 36
 for (const r of P) { const m = r.numMinutes / 36; r.h = hgtN[norm(r.name)] ?? null; r.p36 = { pts: r.points / m, fga: r.fieldGoalsAttempted / m, fta: r.freeThrowsAttempted / m, tpa: r.threePointersAttempted / m, ast: r.assists / m, tov: r.turnovers / m, orb: r.reboundsOffensive / m, drb: r.reboundsDefensive / m, trb: r.reboundsTotal / m, stl: r.steals / m, blk: r.blocks / m, pf: r.foulsPersonal / m }; r.mpg = r.numMinutes / Math.max(1, r.games); }
@@ -64,6 +67,10 @@ log('wagi startowe atak:', FO.map((f, i) => `${f} ${w0O[i].toFixed(3)}`).join(' 
 log('wagi startowe obrona:', FD.map((f, i) => `${f} ${w0D[i].toFixed(3)}`).join(' · '));
 // ---------- drużyny-sezony ----------
 const tsBy = {}; for (const t of TS) { const y = +t.season.slice(0, 4) + 1; (tsBy[y] ??= []).push(t); }
+// wyniki drużyn sprzed 1974 (basketball-reference, już w repo): rating ataku i obrony 1951–1973 — ta sama metoda co dla reszty historii
+const PRE74 = process.env.PRE74 !== '0'; if (PRE74) { const pre = JSON.parse(readFileSync('src/data/raw/bbref/team_ratings_pre1974.json', 'utf8')); let n = 0;
+  for (const y in pre) { if (+y >= 1974 || tsBy[+y]) continue; for (const [team, t] of Object.entries(pre[y])) if (t.off_rtg != null && t.def_rtg != null) { (tsBy[+y] ??= []).push({ team, ortg: t.off_rtg, drtg: t.def_rtg }); n++; } }
+  console.log(`[pre-1974] dołożono ${n} drużyn-sezonów (1951–1973)`); }
 const tgt = {}; for (const y in tsBy) { const a = tsBy[y]; const lo = a.reduce((s, t) => s + t.ortg, 0) / a.length, ld = a.reduce((s, t) => s + t.drtg, 0) / a.length; for (const t of a) tgt[`${t.team.replace('*', '')}|${y}`] = { o: t.ortg - lo, d: ld - t.drtg }; }
 const TT = {}; for (const t of teams) { const k = `${t.team}|${t.seasonEnd}`; if (!tgt[k]) continue; (TT[k] ??= []).push(t); }
 // indeks parametrów: sezon gracza

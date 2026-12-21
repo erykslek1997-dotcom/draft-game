@@ -32,7 +32,7 @@ duety gwiazd (Kobe/Shaq, Wade/LeBron, KD/Curry, Pippen/Jordan) w granicach ±1 o
 
 ---
 
-## 2. TAL — domknąć (równolegle z danymi)
+## 2. TAL — ✅ prawie: stara epoka liczona tą samą metodą (dane bbref były w repo); otwarte: Russell vs Moses (pytanie do użytkownika)
 
 Stan: `tal2.json`, pary 18/21, kolejność 0.79, All-NBA 0.94. Spory: Nash/Stockton, Durant/Kawhi (bez wyjątków).
 

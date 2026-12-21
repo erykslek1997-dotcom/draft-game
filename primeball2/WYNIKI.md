@@ -336,3 +336,14 @@ ograniczona piłka (już jest), pozycje (już są) + krótka lista reguł zdrowe
 - Kryterium z planu „duety gwiazd ±1 od prawdziwego spadku” było źle postawione: porównywało spadek **statystyk** gwiazdy (Kobe −0.8),
   a SCL to koszt dla **drużyny** (rzuty przechodzą do kolegów, część kosztu ponoszą inni). Zastąpione sprawdzianem na wynikach drużyn (wyżej).
 - Pliki: `team.mjs` i `roleValue.mjs` czytają skalę z `sclScale.json` (koniec dwóch skal ×1 / ×2.98).
+
+## TAL — domknięcie: stara epoka tą samą metodą
+
+- W repo były już wyniki drużyn sprzed 1974 (`src/data/raw/bbref/team_ratings_pre1974.json`: rating ataku/obrony 1951–1973, bilans 1947–50).
+  Dołożone do modelu (242 drużyny-sezony). Do tego naprawione minuty w składach: dla starych sezonów były niekompletne (Cousy 1962: 894 zamiast 2114) —
+  przeskalowane do prawdziwych minut gracza (3657 wierszy). Model używa teraz 1609 drużyn-sezonów (wcześniej 1387).
+- Nowsze lata bez zmian (atak vs RAPM 0.729, obrona 0.529, piątki 0.529). Russell ’65: obrona +0.8 → **+2.6**, TAL 1.8 → 3.2 (model); w TAL (2K) 7.3.
+- TAL: pary 17/21, kolejność 0.791, **All-NBA 0.945** (z 0.939), Taylor 97/134. SCL po przeliczeniu: kTAL 4.76 (bez zmian).
+- Pary: West/Drexler zbliżone (7.2 vs 7.6, dalej Drexler). **Nowy rozjazd: Russell 7.3 vs Moses 5.1** (użytkownik: Moses jako 1. opcja) —
+  Russell: atak 2.2, obrona 5.1; Moses: atak 5.5, obrona −0.4. Pytanie: czy to sprawa epoki (POR), czy wagi ataku przy 1. opcji.
+- WOWYR po 2019 niedostępny w repo — zostaje odrzucony (opisane wcześniej).
