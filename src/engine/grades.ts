@@ -1870,11 +1870,31 @@ const effectiveTalentCache = new Map<string, number>();
 // 2026-12-11 (`TAL_NUDGE`, measurement; the user: Nash's teams beat Overall by +1.2 SRS over 12 seasons): "Name_With_Underscores:points,…"
 // added to every window's TAL.
 const TAL_NUDGE_ENV = new Map((envVar('TAL_NUDGE') ?? '').split(',').filter(Boolean).map((e) => { const [n, v] = e.split(':'); return [normalizePlayerName(n.replace(/_/g, ' ')), Number(v)] as [string, number]; }));
+
+// 2026-12-22 (`PB2=1`, Primeball 2.0 → silnik 1.0; domyślnie wyłączone): talent gracza z modelu 2.0 (TAL all-time, primeball2/allTime.mjs).
+// Wartość 2.0 przeliczona przez kwantyle na rozkład talentu 1.0 (ten sam ranking co 2.0, ta sama skala co 1.0); każde okno kariery
+// gracza zachowuje swoją różnicę względem jego najlepszego okna w 1.0.
+import pb2Raw from '../data/pb2Talent.json';
+const PB2 = envVar('PB2') === '1';
+let pb2Map: Map<string, number> | null = null; const pb2Best = new Map<string, number>();
+function pb2Talent(span: PlayerSpan, own: number): number | null {
+  if (!pb2Map) {
+    const best = new Map<string, number>();
+    for (const sp of draftPool) { const k = normalizePlayerName(sp.playerName); const v = precomputedEffectiveTalent(sp.id) ?? displayTalentForSpan(tierContextFor(sp)); if (v > (best.get(k) ?? -1e9)) best.set(k, v); }
+    const raw = Object.entries(pb2Raw as Record<string, number>).map(([n, v]) => [normalizePlayerName(n), v] as const).filter(([k]) => best.has(k));
+    const v1 = raw.map(([k]) => best.get(k)!).sort((a, b) => b - a);
+    pb2Map = new Map([...raw].sort((a, b) => b[1] - a[1]).map(([k], i) => [k, v1[i]]));
+    for (const [k, v] of best) pb2Best.set(k, v);
+  }
+  const k = normalizePlayerName(span.playerName); const m = pb2Map.get(k); if (m === undefined) return null;
+  return m + (own - (pb2Best.get(k) ?? own));
+}
 export function effectiveTalent(span: PlayerSpan): number {
   const cached = effectiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
   // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
-  const result = (precomputedEffectiveTalent(span.id) ?? displayTalentForSpan(tierContextFor(span))) + (TAL_NUDGE_ENV.get(normalizePlayerName(span.playerName)) ?? 0);
+  let result = (precomputedEffectiveTalent(span.id) ?? displayTalentForSpan(tierContextFor(span))) + (TAL_NUDGE_ENV.get(normalizePlayerName(span.playerName)) ?? 0);
+  if (PB2) { const m = pb2Talent(span, result); if (m !== null) result = m; }
   effectiveTalentCache.set(span.id, result);
   return result;
 }
