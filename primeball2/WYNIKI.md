@@ -490,3 +490,7 @@ Top: Curry, Gobert, Robinson, Hakeem, Wemby, Ewing, KG, Kareem, Duncan, Wilt, Jo
 
 ## POR 3.0 + kara za potrzebę piłki (−0.75 × z użycia powyżej średniej, wszyscy) i słabsza premia 'wysokie' (0.3→0.9)
 Top: Gobert, Robinson, D. Green, Curry, KG, Korver, Wilt, Hakeem 8, Kawhi, Redick, Battier, Draymond 12, Ewing 13, Wemby… Duncan 17, Klay 21, Russell 23, Billups 50.
+
+## Mieszanka v1 (`mix.mjs`): TAL all-time (allTime.json) − SCL × strata w roli rundy (roleValue, ×0.25) + w(runda) × POR (z, podłoga −1); w = 0.1…0.6; prosty draft 16 drużyn bez kontekstu
+R1: LeBron, Curry, Jordan, Robinson, SGA, Jokić, Giannis, Wilt, Kawhi, Shaq, CP3, KG, Wade, Stockton, Durant, AD. R2: Kareem, Duncan, Hakeem, Russell, Erving, Magic, Manu, Bird…
+Problem: roleValue to stary model sztywnych udziałów — wysokie straty gwiazd z dużym użyciem (Kobe 7.9→1.9 jako 2. opcja) → Kobe 97, Westbrook 103, West 80, Oscar 76. Trzeba przeliczyć stratę SCL modelem proporcjonalnej pojemności (kalibracja kTAL 4.76, realne spadki użycia ≤0.22).
