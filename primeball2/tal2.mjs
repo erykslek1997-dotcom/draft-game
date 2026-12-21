@@ -51,4 +51,4 @@ for (const n of ['Kevin Durant', 'Kawhi Leonard', 'Steve Nash', 'John Stockton']
 // obrona Duranta: model vs prawdziwy RAPM obrony
 { const r3d = (n, y) => { const R = rapm[n]; if (!R) return null; let s = 0, w = 0; for (const yy of [y - 1, y, y + 1]) { const v = R[String(yy)]; if (v && v[0] > 1000) { s += v[2] * v[0]; w += v[0]; } } return w ? s / w : null; };
   console.log('  obrona KD — model vs prawdziwy RAPM obrony (3-letni):', [2012, 2013, 2014, 2016, 2018, 2019].map(y => { const o = out.find(x => x.n === 'Kevin Durant' && x.y === y); const t = r3d('Kevin Durant', y); return `${y} ${o?.D ?? '—'} / ${t?.toFixed(2) ?? '—'}`; }).join(', ')); }
-if (process.env.WAGI) { console.log('--- waga obrony w TAL (1. opcja = kto dźwiga atak) ---'); for (const w of [2.0, 1.75, 1.5, 1.25, 1.0]) evaluate(`TAL = atak + ${w} × obrona modelu`, r => A(r) + w * r.Dm); }
+if (process.env.WAGI) { console.log('--- waga obrony w TAL (1. opcja = kto dźwiga atak) ---'); for (const w of [1.5, 2.5, 3.0, 3.5, 3.93]) evaluate(`TAL = atak + ${w} × obrona modelu`, r => A(r) + w * r.Dm); }

@@ -398,3 +398,18 @@ Parametry: `node primeball2/por2.mjs alfa=0.05 mix=0.5`.
 - Wniosek: piątek nie można dokładać wprost tylko dla części historii. Droga zgodna z zasadą jednej metody: **most kalibracyjny** —
   na 2001–2026 nauczyć się, jak sygnały dostępne dla całej historii (box, wyniki drużyn, mecze opuszczone) przewidują wpływ z piątek,
   i stosować ten sam przelicznik wszędzie (także po 2001). Nie zrobione.
+
+## Skala ataku i obrony (`node primeball2/scaleCheck.mjs`)
+
+Rozrzut obrony względem ataku (sezony 2001–2019, 1500+ min): prawdziwy RAPM 0.86 · BPM 0.49 · **nasz TAL 0.33** (obrona ×1.5) —
+obrona ważyła ok. 2.6× za mało. Waga obrony dająca proporcje jak w RAPM: **3.93**.
+
+| POR, obrona = | Duncan | KG | Hakeem | Bird | Kobe | Magic | Wilt / Russell | kolejność |
+|---|---|---|---|---|---|---|---|---|
+| 1.5 (dotychczas) | 29 | 18 | 50 | 25 | 27 | ~14 | 20 / 36 | 0.786 |
+| 3.93 (skala RAPM), α 0.1 | **13** | **16** | **17** | 44 | 51 | 29 | 10 / 9 | 0.700 |
+
+Prawidłowa skala obrony naprawia Duncana, KG i Hakeema, ale spycha ofensywne gwiazdy obwodu (Bird, Kobe, Magic) i wynosi Wilta/Russella
+(kara za epokę ich nie zrzuca — ich wartość to obrona). To ten sam obraz co w prawdziwym RAPM (Kobe 22. w RAPM).
+Dwie kotwice użytkownika („Duncan/KG/Hakeem top 15” i „Bird/Kobe wyżej”) przy jednej spójnej skali się wykluczają;
+stara wersja godziła je nagrodami (All-NBA, MVP, All-Defense) i ręcznymi korektami.
