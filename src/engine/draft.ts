@@ -9,6 +9,7 @@ import { leanDraftPool } from './leanDraftPool';
 // the AI read a different D-TAL whenever the draft engine loaded before any Fit consumer (scripts,
 // tests), so the same seed could draft differently there than in the game.
 import './fit';
+import { PB2_SCORE, pb2TeamValue, setPb2Fallback } from './pb2Team';
 import { createInitialTeams } from './draftSetup';
 import {
   ROSTER_SIZE,
@@ -119,7 +120,11 @@ setAiTeamScorer((roster) => {
   const key = roster.map((p) => p.id).sort().join(',');
   const hit = teamScoreMemo.get(key);
   if (hit !== undefined) return hit;
-  const value = STRUCTURED_TEST
+  // 2026-12-22 (`PB2_SCORE=1`): ocena 2.0 (jedna liczba, pb2Team.ts) na skali 1.0 — ten sam rozrzut co overallExact na
+  // losowych dziewiątkach (scripts/_pb2scale.ts: sd 3.43×, średnie 10.52 → 85.3).
+  const value = PB2_SCORE
+    ? 85.3 + 3.43 * (pb2TeamValue(roster, autoAssignRotation(roster)) - 10.52)
+    : STRUCTURED_TEST
     ? structuredTeamValue(roster)
     : scoreTeam({ id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: autoAssignRotation(roster) }).overallExact;
   if (teamScoreMemo.size >= TEAM_SCORE_MEMO_MAX) teamScoreMemo.clear();
@@ -164,6 +169,7 @@ const spanModePool =
 // 2026-12-02: old-era windows out of the draft but for the all-time greats (oldEra.ts).
 export const activeDraftPool: PlayerSpan[] = spanModePool.filter((p) => !isBannedOldWindow(p));
 const players = activeDraftPool;
+if (PB2_SCORE) setPb2Fallback(activeDraftPool);
 
 export interface DraftState {
   teams: Team[];
