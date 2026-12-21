@@ -166,3 +166,18 @@ Zasada: **nowa logika od zera, stare dane i sprawdziany zostają.** Kod 2.0 w os
 - przełączników env (`AI_V2_*`, `V2_*`, `OTAL_*`…).
 
 **Wyjątek do sprawdzenia:** pozycje z eksportu Pantheonu (naturalne pozycje) — dane, nie logika; bierzemy po weryfikacji.
+
+## Decyzje 2026-12-21: epoka i źródła zewnętrzne
+
+- **Skala POR = „wszyscy w jednym garze”**: gracz oceniany tak, jakby grał w jednej, wspólnej lidze — nie względem swojej epoki.
+- **Ben Taylor (top 10, Backpicks GOAT 40) ocenia względem epoki** → używamy go tylko jako sprawdzianu kolejności
+  **w obrębie epoki** (kto był lepszy od kogo w tym samym czasie), nigdy jako miejsc bezwzględnych i nigdy jako wejścia.
+- **Punkt odniesienia użytkownika:** największe gwiazdy sprzed ~1977 (Russell, Wilt, Oscar, West) → rundy 2–4 draftu,
+  większość graczy z tamtej epoki → poza draftem.
+- **„Dźwiganie”:** WOWYR Taylora (`src/data/awards/wowyrPrimeByName.json`, 648 graczy, cała historia) jako jawne wejście do SCL/POR.
+
+### Przeliczenie epoki (warstwa D w POR) — plan
+Współczynnik siły ligi na każdy sezon, z trzech niezależnych źródeł:
+1. **Łańcuch graczy** — ci sami gracze w kolejnych sezonach: gdy liga się wzmacnia, ich produkcja spada przy tym samym wieku i roli.
+2. **Pula talentu** — liczba drużyn, liczba graczy zagranicznych, rozkład wzrostu i atletyzmu (`athleticism.json`, `height.json`).
+3. **Kotwice użytkownika** — gwiazdy lat 60. w rundach 2–4 (sprawdzian, nie wejście).
