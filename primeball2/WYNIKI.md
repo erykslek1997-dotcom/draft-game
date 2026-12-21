@@ -62,3 +62,14 @@ historicalApm, darko, allDefense, dpoy, teamSeasons) — internet na razie niepo
 
 Wpływ na posiadanie nie widzi, ile gracz dźwiga: bez obciążenia Danny Green 59→11, Bird 11→57, Magic 12→53, Hakeem 8→45.
 Z obciążeniem rozjazdy to głównie: Nash 20→58, Russell 50→77 (brak bloków przed 1974), Lillard 58→17, Tatum 52→22, Edwards 72→33.
+
+## Łańcuch graczy — siła ligi (`node primeball2/chain.mjs`, wykres `primeball2/krzywa-epoki.png`)
+
+Miara tylko ze statystyk dostępnych od 1947 (punkty, skuteczność względem ligi, asysty, zbiórki), względna w sezonie.
+Zmiana oceny tych samych graczy rok do roku = efekt lat w lidze + efekt sezonu; siła ligi = suma efektów sezonu.
+
+- **Kształt stały we wszystkich wariantach:** liga silniejsza z roku na rok; skok przy połączeniu z ABA (~1977); płasko w latach 1965–76 (ekspansje).
+- **Skala zależy od założenia, w którym roku kariery gracz „stoi w miejscu”** — 1965: −1.4 / −4.5 / −7.4 (szczyt w 4–6 / 6–8 / 8–10 roku). Dane same tego nie rozstrzygną.
+- **Kotwica użytkownika (gwiazdy lat 60. w rundach 2–4)** pasuje tylko do najłagodniejszego wariantu (zielony): Wilt 50., Oscar 38., West 180.
+  W pozostałych wypadają poza draft. Ale ta sama prosta miara daje Curry 2., Nash 6., Jordan 19., Russell 1062. — miara bez obrony jest za słaba na ranking,
+  więc to sprawdzenie skali jest tylko orientacyjne.
