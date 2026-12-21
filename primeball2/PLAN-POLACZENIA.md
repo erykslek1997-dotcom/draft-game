@@ -39,3 +39,6 @@
 - Składniki: MVP, All-NBA; tytuły jako 1./2. opcja; Finals MVP i występy w play-offach; All-Star, All-Defense, DPOY. Względem epoki (liczba drużyn, liczba piątek All-NBA).
 - Waga w drafcie: ustalona na przykładach wskazanych przez użytkownika.
 - Do ustalenia: definicja szczytu (te same 3 sezony co TAL czy najlepsze 3 lata w LEGACY), miara play-offów, przykłady do kalibracji wagi.
+- Szczyt w LEGACY: najlepsze 3 kolejne lata wg osiągnięć (nie te same co TAL).
+- Play-offy: wyniki drużyny (wygrane serie, finały) ważone rolą gracza.
+- Kalibracja wagi: Kobe wchodzi do 1. rundy; Stockton spada z 1. rundy (mało rzucał, nie pociągnie ataku).
