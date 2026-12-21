@@ -473,3 +473,6 @@ Problemy: wysocy z epoki przed 1980 zawyżeni (Boerwinkle 8, Wilt 1) — zbiórk
 ## POR 3.0 + epoka (ta sama krzywa łańcucha 4-5-6 co allTime, α 0.3 × rozrzut POR, dodane do każdego sezonu)
 α 0.3: Gobert, Wilt, Curry, Stockton, Robinson, Russell, Mutombo, CP3, KG 9, B. Wallace… Duncan 17, Hakeem 20, Kareem 22, Boerwinkle 36, Mikan 129, Billups 39, Draymond 38.
 α 0.5: Wilt 2, Russell 32, Hakeem 30, Boerwinkle 70, Kareem 54 (za mocno dla starszych).
+
+## POR 3.0: kara za brak spacingu ×1.5 (bez zmniejszania dla wysokich), podawanie i 'wysokie' tylko jako premia (bez kary), 'bez piłki' w połowie z przybliżenia punktów catch&shoot (wagi z danych śledzenia 2016+, R²=0.75; cs=0 wyłącza)
+Top: Curry, I. Joe, D. Green, Wemby, Battier, Buse, CP3, Porter, Kawhi, Stockton… Klay 221→34, Gobert 1→12, Hakeem 15, Billups 23, KG 42, Duncan 52, Wilt 82, Russell 54.
