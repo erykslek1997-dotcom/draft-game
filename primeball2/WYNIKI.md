@@ -456,3 +456,7 @@ KG 126 → 63, Draymond 153 → 92, Caruso 167 → 86, Gobert 10 → 6, Wemby 18
 Top: Korver, Curry, D. Green, Battier, Wilt, Gobert, Russell, Mikan, I. Joe, Kerr. Specjaliści od rzutu nadal dominują (suma 4 części bez sufitu).
 
 ## POR 3.0 + kara za słabą obronę (kara=2: ujemna obrona ×2). Nash 644, Trae 1591, Westbrook dalej daleko. Top bez zmian: Korver (obrona +0.77), Kerr (0), I. Joe (+1.15), D. Green (+1.59) — dane nie widzą ich jako słabych obrońców.
+
+## POR 3.0 + podawanie (5. część, waga 1: pół asysty/36, pół asysty na użyte posiadanie; pewność z piłką liczona na posiadania z asystami)
+Top: Stockton, Curry, Buse, Wilt, Russell, Korver, CP3, Cheeks, Porter, Kerr. Draymond 153→35, Magic 23, Kidd 21, Jokić 40, Nash 69, Billups 18.
+Problem: 3 z 5 części to umiejętności obwodowych (spacing, podawanie, pewność) → wysocy spadają: KG 86, Hakeem 98, Duncan 130.
