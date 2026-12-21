@@ -49,3 +49,11 @@
 - **Role w obronie: tak** — piątka potrzebuje obrońcy obręczy i obrońcy na obwodzie (kryjącego najlepszego rywala).
 - **Bez innych interakcji** w piątce (spacing, podający — nie, na razie).
 - **Symulacja sezonu/meczu/play-offów i jej zasady — z 1.0 bez zmian.** Błędne koło w 1.0 było w ocenie graczy i AI; to przebudowujemy.
+- Role obronne i koszt braku roli w piątce: **z 1.0** (`src/data/defensiveRoleProfiles.ts`, `defensiveRoleCoverage` w `src/engine/fit.ts`) — przeliczone na skalę 2.0.
+
+## Kolejność pracy
+1. SCL w górę (CIĘŻAR) — ta sama krzywa co SCL.
+2. Role w obronie (z 1.0) w ocenie piątki.
+3. LEGACY (szczyt = najlepsze 3 kolejne lata wg osiągnięć; play-offy z wyników drużyny × rola).
+4. Waga LEGACY: Kobe w 1. rundzie, Stockton poza nią.
+5. Podpięcie do silnika 1.0 (PB2), symulacja z 1.0 bez zmian.
