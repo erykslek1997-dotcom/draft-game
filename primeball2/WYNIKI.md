@@ -510,3 +510,6 @@ Draft z kontekstem: Bird pick 15 (R1), Magic 14, Kareem 11, Erving 10; KG 17, Du
 ## Pozycje (`positions.mjs` → positions.json: bbref 1974+ pozycje z ≥20% minut, wcześniej bio + wzrost; mix.mjs: skład 2×PG/SG/SF/PF/C, gracz na swoich + sąsiedniej do głównej; piątka = najlepsza obsadzająca 5 pozycji)
 Ranking modelu: 2 (Jordan, White, Barkley, Dirk, Gobert), 3 (Mitchell, Manu, B. Jones, Rasheed, Robinson), 1 (McMillan, Tatum, LeBron, Grant, Howard)… 15 (Kobe, Marion, Bird, Duncan, B. Wallace) 13. miejsce.
 Sąsiednia pozycja bywa naciągana: Jordan/Kobe/Pierce na PG, Wilt/Kareem/Jokić na PF, Kemp/AD na SF.
+
+## Pozycje z Primeball 1.0 (draftPool: główna + dodatkowe z wszystkich okresów kariery, bez sąsiednich): Jordan SF/SG, Barkley PF/SF, Wilt i Kareem tylko C, Jokić z positions.json.
+Ranking: 1 (Pritchard, LeBron, Tatum, Howard, DeAndre), 3 (Mitchell, Manu, Kirilenko, Kukoč, Robinson), 7 (Frazier, Wade, E. Jones, Chandler, Wilt)… 15 (DJ, Kobe, Bird, Duncan, B. Wallace) 14. miejsce.
