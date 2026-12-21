@@ -23,3 +23,12 @@
 3. Symulacja meczu sterowana tą samą skalą (rating ataku/obrony drużyny z sumy wkładów).
 4. Usuwanie zbędnych zasad 1.0, które 2.0 zastąpiło.
 5. Poprawki 2.0 w toku: krótkie kariery (Wemby), malejąca strata SCL.
+
+## Ustalenia (zasady gry na teraz)
+- POR i SCL **zastępują** odpowiedniki z 1.0; ocena 1.0 tylko jako „cień” do porównań. Interakcje w piątce przenosimy do 2.0 w tej samej skali.
+- **Jedna pozycja na gracza**: najczęstsza główna pozycja z okien kariery w 1.0.
+- **Roster 10 graczy, po 2 na pozycję** (PG, SG, SF, PF, C). Bez cap space.
+- **Minuty stałe: starter 34, ławkowicz 14** (wkład w ocenie drużyny ważony minutami: 34/48 i 14/48).
+- **Jeden szczyt na gracza** (średnia z 3 najlepszych sezonów, jak w 2.0). Wybór okien kariery wróci później.
+- **Bez limitu graczy sprzed 1976** — skala z korektą epoki ma to załatwić sama (limit pokazałby jej wady).
+- Draft testowy: **16 drużyn**.
