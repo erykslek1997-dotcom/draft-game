@@ -1,47 +1,34 @@
-# Primeball 2.0 — stan (aktualizacja 2026-12-21, wieczór)
+# Primeball 2.0 — stan (2026-12-21, koniec dnia)
 
-Plan i decyzje: `docs/primeball-2.0.md` · pomiary: `primeball2/WYNIKI.md` · pary użytkownika: `docs/primeball-pary.md` · kod: `primeball2/*.mjs`.
+Plan: `primeball2/PLAN-METRYK.md` · pomiary: `primeball2/WYNIKI.md` · decyzje: `docs/primeball-2.0.md` · pary: `docs/primeball-pary.md`.
 
-## Dwie osie gracza (najważniejsza korekta dnia)
+## Metryki
 
-| | Co mierzy | Z czego | Zgodność z ocenami użytkownika |
+| | Status | Co to jest | Wynik |
 |---|---|---|---|
-| **TAL** — „overall jak w 2K”, wartość przy **dużej roli** (1. opcja) | talent, zdolność dźwigania | OBPM + mała premia za użycie + on/off ataku (mała waga) + obrona z modelu WPŁYW | pary 16/21, kolejność 0.794, All-NBA 0.939 |
-| **WPŁYW** — wartość przy **małej roli** (3.–5. opcja) | ile pomaga na posiadanie, bez piłki | `model.mjs` (box kalibrowany na RAPM + poprawka z wyników drużyn, atak/obrona osobno) + krzywa SCL | pary **19/21** |
-| **SCL** — most między nimi | ile gracz traci / zyskuje, gdy rola maleje / rośnie | `scl.mjs`: zmiany roli wymuszone przez kolegów (bez skrzywienia) | strzelcy nic nie tracą, kreatorzy i duże użycie dużo |
+| **TAL** | ✅ zamknięty | overall jako 1. opcja („jak w 2K”): atak (OBPM + użycie + on/off ataku) + obrona z modelu ×1.5 | pary 17/20, kolejność 0.781, All-NBA 0.944 |
+| **WPŁYW** | ✅ | wpływ na posiadanie (`model.mjs`): box kalibrowany na RAPM + poprawka z wyników drużyn, atak/obrona osobno, cała historia od 1951 | atak vs RAPM 0.73, obrona 0.53 |
+| **SCL** | ✅ zamknięty | koszt dla drużyny przy mniejszym udziale w piłce; jedna skala kTAL 4.76 (z wyników 1350 drużyn) | pary w małej roli 19–20/21 |
+| **POR** | 🟡 zablokowany decyzją | wartość w drafcie all-time: średni wkład w losowych piątkach all-time (ograniczona piłka, SCL, epoka, play-offy) | najlepszy wariant: kolejność 0.815, Taylor 78% |
 
-Wcześniejszy „TAL” = w rzeczywistości WPŁYW (przenośność). Nakładanie na niego kary SCL liczyło przenośność dwa razy (Porter przed Kobe).
+## Co ustaliliśmy dziś (zmierzone)
+- Dane sprzed 1974 były w repo (bbref, ratingi drużyn 1951–73) — stara epoka liczona tą samą metodą; naprawione minuty w starych składach.
+- Kara za dzielenie piłki: liczona na wpływie, nie na statystykach (rzuty przechodzą do kolegi); bez ekstrapolacji poza dane (maks. 0.22 użycia).
+- Dopasowanie z prawdziwych piątek nic nie dodaje (trenerzy nie wystawiają absurdalnych piątek) — musi powstać z mechanizmów/reguł.
+- Piątki pbp (2001+) wprost: widzą KG/Duncana jak RAPM, ale rozjeżdżają epoki → wyłączone.
+- **Skala obrony:** w TAL obrona ważyła ~2.6× za mało (obrona/atak 0.33 vs 0.86 w RAPM; po pozycjach podobnie, C najwyżej).
 
-## Draft (uzgodnione)
+## Otwarty problem (blokuje POR)
+Dwie kotwice użytkownika wykluczają się przy jednej spójnej skali:
+- „Duncan, KG, Hakeem w top 10–15” → wymaga obrony ważonej jak w RAPM (~4);
+- „Bird, Kobe wyżej” → wymaga ataku gwiazd obwodu ważonego wyżej niż w danych o wpływie.
+Przyczyny: (1) jedna liczba skleja atak (szeroka skala BPM) i obronę (wąska skala modelu); (2) obrona przed 1997 mierzona słabo;
+(3) BPM nagradza wolumen, nie widzi gry w postu; (4) koszt piłki dla gwiazd z dużą rolą.
 
-- Drużyna buduje **mocny rdzeń** i obudowuje go **wartościowymi zadaniowcami** — płynnie, bez przełącznika.
-- Wartość kandydata = o ile podniesie drużynę **w roli, jaką w niej dostanie**; role rozdawane wg TAL.
-- Rozkład ról z danych (135 najlepszych drużyn 1980+): **27 / 23 / 20 / 17 / 13 %** piłki.
-- Rola wynika z typu gracza, nie z numeru wyboru (Garnett, Robinson = idealne drugie opcje). 16 drużyn w drafcie.
-- Dopasowanie: cechy z malejącym zwrotem — tu trafia **rzut dla kolegów** (Dirk vs McHale, West vs Drexler).
-- AI wybiera tylko spośród najlepszych dostępnych (okno), nie szuka „najlepszej piątki wg formuły”.
+**Opcje do decyzji:** (1) skala z danych ~4 · (2) kompromis 2.5–3 · (3) nagrody (MVP, All-NBA, All-Defense) jako dodatkowe wejście.
 
-## POR
+## Spory (bez wyjątków w kodzie)
+Nash vs Stockton (1. opcja), Russell vs Moses, West vs Drexler.
 
-- POR = wartość w drafcie all-time; liczona z TAL/WPŁYWU w roli + przeliczenie epoki + play-offy „trochę” (szczyt 3 sezonów).
-- Kara za epokę: krzywa z łańcucha graczy (kształt pewny), siła = suwak; kotwica: gwiazdy lat 60. w rundach 2–4.
-  Na TAL z modelu kotwica wychodziła przy suwaku ≈ 0 (podwójna kara przez brak danych) — **do ustawienia po danych sprzed 1974**.
-
-## Zmierzone fakty
-
-- Wyniki drużyn sezonowe = tyle samo co dane z piątek (test „do przodu”: obrona 0.60 vs 0.59). **Zbieranie meczów niepotrzebne.**
-- Dopasowanie wag box score do wyników drużyn uczy „księgowości” — nie robić.
-- Mniejsza waga obrony i „silnik ataku” nie pomagają — odrzucone.
-
-## Spory (statystyka nie rozstrzyga — nie dopisujemy wyjątków)
-
-- Nash vs Stockton jako 1. opcja (Stockton całą karierę z Malone’em i Sloanem).
-- Pozostałe rozjazdy TAL z parami: Embiid/Robinson, Durant/Kawhi, Giannis/Hakeem, West/Drexler (stara epoka).
-
-## Następne kroki
-
-1. **Z użytkownikiem:** wyniki drużyn sprzed 1974 z basketball-reference (punkty zdobyte/stracone, tempo) — tylko to.
-2. Złożyć TAL porządnie (skala obrony zamiast „×2” na oko) i zapisać jak `tal.json`.
-3. Krzywa wartości od roli dla każdego gracza (TAL ↔ WPŁYW przez SCL).
-4. Dopasowanie (6 cech z malejącym zwrotem, w tym rzut).
-5. POR + suwak epoki po danych sprzed 1974; potem AI draftu i przegląd.
+## Nie ruszamy, dopóki POR nie jest zamknięty
+Dopasowanie, AI draftu, draft.
