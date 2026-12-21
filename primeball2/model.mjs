@@ -67,6 +67,7 @@ const TT = {}; for (const t of teams) { const k = `${t.team}|${t.seasonEnd}`; if
 const ps = new Map(); const psList = []; const idx = k => { if (!ps.has(k)) { ps.set(k, psList.length); psList.push(k); } return ps.get(k); };
 const obs = []; for (const k in TT) { const tot = TT[k].reduce((s, t) => s + t.minutes, 0); if (tot < 15000) continue; const y = +k.split('|')[1]; const xs = [];
   for (const t of TT[k]) { const pk = `${t.personId}|${y}`; if (!byKey.has(pk)) continue; xs.push([idx(pk), 5 * t.minutes / tot]); } obs.push({ k, y, o: tgt[k].o, d: tgt[k].d, xs, hold: false }); }
+for (const r of P) if (r.numMinutes >= 1000) idx(key(r));
 // sąsiedztwo czasowe (ten sam gracz, kolejne sezony w puli parametrów; luka do 2 lat)
 const byPid = {}; for (const k of psList) { const [id, y] = k.split('|'); (byPid[id] ??= []).push([+y, ps.get(k)]); }
 const edges = []; for (const id in byPid) { const a = byPid[id].sort((x, y) => x[0] - y[0]); for (let i = 1; i < a.length; i++) if (a[i][0] - a[i - 1][0] <= 2) edges.push([a[i - 1][1], a[i][1]]); }
@@ -76,13 +77,13 @@ obs.forEach((o, i) => o.hold = i % 5 === 2);
 // ---------- dopasowanie ----------
 const xOf = (i, side) => side === 'o' ? byKey.get(psList[i]).xo : byKey.get(psList[i]).xd;
 const seasonMean = (w, side) => { const m = {}; for (const r of P) { if (r.numMinutes < 1) continue; const v = dot(w, side === 'o' ? r.xo : r.xd); m[r.seasonEnd] ??= [0, 0]; m[r.seasonEnd][0] += v * r.numMinutes; m[r.seasonEnd][1] += r.numMinutes; } for (const y in m) m[y] = m[y][0] / m[y][1]; return m; };
-function fit(side, lam, kap, useHold) {
-  const use = obs.filter(o => useHold || !o.hold); let w = (side === 'o' ? w0O : w0D).slice(); let d = new Float64Array(NP);
+function fit(side, lam, kap, useHold, extra = []) {
+  const use = [...obs.filter(o => useHold || !o.hold), ...extra]; let w = (side === 'o' ? w0O : w0D).slice(); let d = new Float64Array(NP);
   for (let outer = 0; outer < (FIT_W ? 4 : 1); outer++) {
     const mu = seasonMean(w, side); const prior = new Float64Array(NP); for (let i = 0; i < NP; i++) prior[i] = dot(w, xOf(i, side)) - mu[+psList[i].split('|')[1]];
     // δ: gradient sprzężony na (Σ obs (r - Σ sh δ)^2 + λ Σ δ^2 + κ Σ (δa-δb)^2)
-    const Av = v => { const out = new Float64Array(NP); for (const o of use) { let s = 0; for (const [i, sh] of o.xs) s += sh * v[i]; for (const [i, sh] of o.xs) out[i] += sh * s; } for (let i = 0; i < NP; i++) out[i] += lam * v[i]; for (const [a, b] of edges) { const df = v[a] - v[b]; out[a] += kap * df; out[b] -= kap * df; } return out; };
-    const b = new Float64Array(NP); for (const o of use) { let pr = 0; for (const [i, sh] of o.xs) pr += sh * prior[i]; const res = o[side] - pr; for (const [i, sh] of o.xs) b[i] += sh * res; }
+    const Av = v => { const out = new Float64Array(NP); for (const o of use) { const wt = o.wt ?? 1; let s = 0; for (const [i, sh] of o.xs) s += sh * v[i]; for (const [i, sh] of o.xs) out[i] += wt * sh * s; } for (let i = 0; i < NP; i++) out[i] += lam * v[i]; for (const [a, b] of edges) { const df = v[a] - v[b]; out[a] += kap * df; out[b] -= kap * df; } return out; };
+    const b = new Float64Array(NP); for (const o of use) { const wt = o.wt ?? 1; let pr = 0; for (const [i, sh] of o.xs) pr += sh * prior[i]; const res = o[side] - pr; for (const [i, sh] of o.xs) b[i] += wt * sh * res; }
     d = new Float64Array(NP); let r = b.slice(), p = r.slice(), rs = r.reduce((s, v) => s + v * v, 0); for (let it = 0; it < 400; it++) { const Ap = Av(p); const a = rs / p.reduce((s, v, i) => s + v * Ap[i], 0); for (let i = 0; i < NP; i++) { d[i] += a * p[i]; r[i] -= a * Ap[i]; } const rn = r.reduce((s, v) => s + v * v, 0); if (rn < 1e-12) break; for (let i = 0; i < NP; i++) p[i] = r[i] + rn / rs * p[i]; rs = rn; }
     // wagi: regresja na poziomie drużyn (cechy uśrednione minutami, względem ligi) ściągana do wag startowych
     const X = [], Y = []; for (const o of use) { const agg = Array(w.length).fill(0); let dd = 0; for (const [i, sh] of o.xs) { const x = xOf(i, side); for (let j = 1; j < w.length; j++) agg[j] += sh * x[j]; dd += sh * d[i]; } X.push(agg); Y.push(o[side] - dd); }
@@ -104,7 +105,20 @@ for (const side of ['o', 'd']) { let b = null; for (const lam of [1, 3, 10]) for
   best[side] = b; }
 log('najlepsze:', JSON.stringify(best));
 // końcowe dopasowanie na wszystkich drużynach
-const MO = fit('o', best.o.lam, best.o.kap, true), MD = fit('d', best.d.lam, best.d.kap, true);
+const MO = fit('o', best.o.lam, best.o.kap, true); let MD = fit('d', best.d.lam, best.d.kap, true);
+// ---------- WOWYR (z nim / bez niego, cała historia, jedna liczba na szczyt kariery) jako obserwacja obrony: obrona = cały wpływ − atak ----------
+const WOW = JSON.parse(readFileSync('src/data/awards/wowyrPrimeByName.json', 'utf8')); const wowN = {}; for (const k in WOW) wowN[norm(k)] = WOW[k];
+const primeOf = id => { const a = (byPid[id] || []).map(([y, i]) => ({ y, i, r: byKey.get(psList[i]) })).filter(e => e.r.numMinutes >= 1500); a.sort((x, z) => (dot(w0O, z.r.xo) + dot(w0D, z.r.xd)) - (dot(w0O, x.r.xo) + dot(w0D, x.r.xd))); return a.slice(0, 6); };
+const tal = (M, i) => M.prior[i] + M.d[i];
+const cand = []; for (const id in byPid) { const r0 = byKey.get(psList[byPid[id][0][1]]); const wv = wowN[norm(r0.name)]; if (wv === undefined) continue; const pr = primeOf(id); if (pr.length < 3) continue; cand.push({ id, name: r0.name, wv, pr, early: pr.every(e => e.y < 1974) }); }
+// kalibracja skali WOWYR -> TAL na graczach z wynikami drużyn (1974+)
+const calW = cand.filter(c => c.pr.every(e => e.y >= 1974)); const tp = calW.map(c => c.pr.reduce((s, e) => s + tal(MO, e.i) + tal(MD, e.i), 0) / c.pr.length);
+const ab = lsq(calW.map(c => [1, c.wv]), tp, null, 0.001); log(`WOWYR: graczy ${cand.length} (w tym sprzed 1974: ${cand.filter(c => c.early).length}); skala: TAL ≈ ${ab[0].toFixed(2)} + ${ab[1].toFixed(3)} × WOWYR, r=${corr(calW.map(c => c.wv), tp).toFixed(3)}`);
+const mkExtra = om => cand.map(c => { const n = c.pr.length; const oAvg = c.pr.reduce((s, e) => s + tal(MO, e.i), 0) / n; return { xs: c.pr.map(e => [e.i, 1 / n]), d: ab[0] + ab[1] * c.wv - oAvg, wt: om }; });
+for (const om of [0, 1, 3, 10]) { const M = fit('d', best.d.lam, best.d.kap, false, mkExtra(om)); const H = obs.filter(o => o.hold);
+  const a = [], b = []; for (let i = 0; i < NP; i++) { const [id, y] = psList[i].split('|'); const r = byKey.get(psList[i]); if (+y < 2013 || +y > 2019 || r.numMinutes < 1000) continue; const t = r3(r.name, +y, 2); if (t === null) continue; a.push(tal(M, i)); b.push(t); }
+  log(`WOWYR waga ${om}: odłożone drużyny obrona r=${corr(H.map(o => predTeam(M, o)), H.map(o => o.d)).toFixed(3)}, vs RAPM obrona 2013-19 r=${corr(a, b).toFixed(3)}`); }
+const OM = +(process.env.WOWYR_W ?? 3); MD = fit('d', best.d.lam, best.d.kap, true, mkExtra(OM)); log(`WOWYR użyty z wagą ${OM}`);
 log('wagi końcowe atak:', FO.map((f, i) => `${f} ${MO.w[i].toFixed(3)}`).join(' · '));
 log('wagi końcowe obrona:', FD.map((f, i) => `${f} ${MD.w[i].toFixed(3)}`).join(' · '));
 // ---------- TAL dla każdego sezonu gracza (także przed 1974: sam box score, δ z sąsiednich sezonów, jeśli są) ----------

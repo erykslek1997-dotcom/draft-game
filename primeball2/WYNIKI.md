@@ -101,3 +101,31 @@ Sprawdzian: prawdziwy RAPM obrona (3-letni), sezony 2013–19, gracze 1000+ min;
 | 0.3 × (wpływ − atak) + 0.7 × box obrona | **0.67** |
 
 Uwaga: cały wpływ 1 sezonu i cel (obrona 3-letnia) dzielą ten sam sezon — część zysku może być z tego. Uczciwy test: wpływ z wyników drużyn („RAPM z sezonów”) zamiast prawdziwego RAPM.
+
+## Model TAL atak + obrona (`node primeball2/model.mjs`, sprawdziany `node primeball2/check.mjs`)
+
+- Wagi box score: kalibracja na RAPM 3-letnim 1997–2012 (atak i obrona osobno). **Nie** dopasowujemy wag do wyników drużyn — tam uczą się „księgowości” (rating drużyny = suma jej rzutów/strat), zgodność z RAPM spadła do 0.31.
+- Poprawka gracza z wyników drużyn (rating ataku i obrony 1974–2026), zmienna w czasie (λ, κ wybrane na odłożonych drużynach).
+- Brakujące statystyki szacowane: straty przed 1978, przechwyty/bloki/zbiórki A-O przed 1974 (3819 sezonów).
+- WOWYR jako obserwacja obrony (cały wpływ − atak), 647 graczy, 61 sprzed 1974. W latach z wynikami drużyn nic nie zmienia (neutralny), działa tam, gdzie brak innych danych.
+
+| Sprawdzian | Wynik | Wcześniej |
+|---|---|---|
+| atak vs RAPM 3-letni 2013–19 | **0.72** | 0.66 (stary 0.67) |
+| obrona vs RAPM 3-letni | **0.53** | 0.44 (sam box) |
+| razem vs RAPM 3-letni | 0.65 | — |
+| odłożone drużyny: atak / obrona | 0.93 / 0.69 | sam box 0.91 / 0.33 |
+| prawdziwe piątki 2008+ | 0.53 | stare TAL 0.49 |
+| stabilność rok do roku | 0.84 | — |
+| kolejność użytkownika (szczyt 3 sezonów, bez epoki) | **0.78** | szybki test 0.57–0.72; stare TAL 0.905 (strojone pod użytkownika) |
+| skala: RAPM ≈ 1.03 × TAL | skalibrowana | — |
+
+Top szczytów (bez epoki): Curry, SGA, Jordan, LeBron, Jokić, Robinson, Wilt, Giannis, Kareem, Magic, Kawhi, Stockton, CP3, Shaq, Durant.
+Rozjazdy z kolejnością użytkownika: Gobert 64→29, Chet 71→31, Butler 66→33, Tatum 52→25, Stockton 36→12, Wilt 31→7 (epoka jeszcze nie odjęta) | Jrue 41→72, Anunoby 46→77, J. Williams 39→66, West 28→54.
+
+Stan znanych problemów:
+- faule na plus / zbiórki A na minus — **rozwiązane** (cel 3-letni + podział atak/obrona).
+- poprawka stała na całą karierę — **rozwiązane** (zmienna w czasie); Lopez Nets 2013 +0.8 → Bucks 2019 +1.3 / 2023 +1.5 (kierunek dobry, różnica mniejsza niż w RAPM).
+- brak statystyk przed 1974/1978 — **szacowane**; brak wyników drużyn przed 1974 — częściowo zastąpione WOWYR, pełne wymaga basketball-reference (środowisko „draft-game”).
+- „ściśnięta skala” — rozrzut TAL 0.98 vs RAPM 1.45, ale nachylenie 1.03: to normalne ściąganie niepewnych ocen do średniej, nie błąd skali. Ranking nie jest tym dotknięty.
+- obrona wciąż najsłabsza (0.53) — Russell ’65 tylko +1.8 (obrona +0.8): bez wyników drużyn przed 1974 dane go nie widzą.
