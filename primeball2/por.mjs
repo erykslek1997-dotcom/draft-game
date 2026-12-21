@@ -35,20 +35,27 @@ if (!QUIET) { console.log(`SCL↓: graczy z własnym nachyleniem ${pl.length}; t
 const SM = JSON.parse(readFileSync('primeball2/scl.json', 'utf8')).smooth; const slopeSm = e => { const f = [1, (e.tpa * (e.tpp ?? 0.3) - SM.Z.shoot.m) / SM.Z.shoot.sd, (e.ast - SM.Z.ast.m) / SM.Z.ast.sd, (e.ru - SM.Z.ru.m) / SM.Z.ru.sd]; return f.reduce((s, v, i) => s + v * SM.b[i], 0); };
 // ---------- POR ----------
 const curve = ERA['6-7-8']; const eraOf = y => curve[y] ?? curve[Math.min(...Object.keys(curve).map(Number))];
-function por(alpha) { const res = {}; for (const id in byP) { const a = byP[id].filter(e => e.min >= 1500); if (!a.length) continue;
-    const v = a.map(e => { const loss = Math.max(0, slopeSm(e)) * (Math.min(e.ru, CAP) - e.ru); const res0 = GAMMA * Math.min(0, e.d); return { e, v: e.t + alpha * eraOf(e.y) + loss + res0, loss, res0 }; }).sort((x, y) => y.v - x.v);
-    const top = v.slice(0, 3); res[id] = { n: a[0].n, por: top.reduce((s, x) => s + x.v, 0) / 3, best: top[0] }; } return res; }
+// play-offy ("trochę"): premia/kara z różnicy BPM play-offy − sezon, ściągana do zera przy małej liczbie minut
+const PO = {}; for (const e of JSON.parse(readFileSync('src/data/awards/bpm2Playoffs.json', 'utf8'))) if (e.bpmDeltaVsRs != null) PO[`${norm(e.name)}|${+e.season.slice(0, 4) + 1}`] = e.bpmDeltaVsRs * e.minutes / (e.minutes + 300);
+const KPO = +(args.playoffy ?? 0.1), TEAMS = +(args.druzyny ?? 16);
+// limit użycia zależny od miejsca w rankingu: pierwsze opcje (tyle, ile drużyn) zachowują piłkę, dalej płynnie do CAP
+const capFor = rank => CAP + 1.0 / (1 + Math.exp((rank - TEAMS) / (TEAMS / 4)));
+function por(alpha, prevRank = {}) { const res = {}; for (const id in byP) { const a = byP[id].filter(e => e.min >= 1500); if (!a.length) continue; const cap = capFor(prevRank[a[0].n] ?? 999);
+    const v = a.map(e => { const loss = Math.max(0, slopeSm(e)) * (Math.min(e.ru, cap) - e.ru); const res0 = GAMMA * Math.min(0, e.d); const po = KPO * (PO[`${norm(e.n)}|${e.y}`] ?? 0); return { e, v: e.t + alpha * eraOf(e.y) + loss + res0 + po, loss, res0, po }; }).sort((x, y) => y.v - x.v);
+    const top = v.slice(0, 3); res[id] = { n: a[0].n, por: top.reduce((s, x) => s + x.v, 0) / 3, best: top[0] }; }
+  return res; }
+const porIter = alpha => { let R = por(alpha, Object.fromEntries(Object.values(por(alpha, {})).map(x => [x.n, 1]))); for (let it = 0; it < 4; it++) { const rk = {}; Object.values(R).sort((a, b) => b.por - a.por).forEach((x, i) => rk[x.n] = i + 1); R = por(alpha, rk); } return R; };
 const sixties = ['Wilt Chamberlain', 'Bill Russell', 'Oscar Robertson', 'Jerry West'];
 const rankOf = R => { const L = Object.values(R).sort((a, b) => b.por - a.por); const m = {}; L.forEach((x, i) => m[x.n] = i + 1); return [m, L]; };
 let alpha = ALPHA;
 if (isNaN(alpha)) { // suwak epoki: najmniejsza kara, przy której mediana gwiazd lat 60. ląduje w wyborach 9–32 (rundy 2–4 przy 8 drużynach)
-  for (const a of [0, 0.025, 0.05, 0.1, 0.2, 0.3]) { const [m] = rankOf(por(a)); const r = sixties.map(n => m[n]).sort((x, y) => x - y); const med = (r[1] + r[2]) / 2; if (!QUIET) console.log(`  suwak epoki ${a}: gwiazdy lat 60. → ${sixties.map(n => `${n.split(' ')[1]} ${m[n]}`).join(', ')} (mediana ${med})`); if (isNaN(alpha) && med >= 9 && med <= 32) alpha = a; }
+  for (const a of [0, 0.025, 0.05, 0.1, 0.2, 0.3]) { const [m] = rankOf(porIter(a)); const r = sixties.map(n => m[n]).sort((x, y) => x - y); const med = (r[1] + r[2]) / 2; if (!QUIET) console.log(`  suwak epoki ${a}: gwiazdy lat 60. → ${sixties.map(n => `${n.split(' ')[1]} ${m[n]}`).join(', ')} (mediana ${med})`); if (isNaN(alpha) && med >= 9 && med <= 32) alpha = a; }
   if (isNaN(alpha)) alpha = 0.5; }
-const R = por(alpha); const [m, L] = rankOf(R);
+const R = porIter(alpha); const [m, L] = rankOf(R);
 const order = JSON.parse(readFileSync('scripts/experimental/idealOrder.json', 'utf8')); const pk = Object.fromEntries(L.map(x => [norm(x.n), x.por]));
 const res = order.map((n, i) => [n, i, pk[norm(n)]]).filter(x => x[2] !== undefined); const sp = corr(rank(res.map(x => x[2])), rank(res.map(x => -x[1])));
-console.log(`\nPOR (suwak epoki ${alpha}, limit użycia ${CAP}, kara za obronę ${GAMMA}): Spearman z kolejnością użytkownika ${sp.toFixed(3)} (n=${res.length}; TAL bez POR 0.808)`);
-console.log('TOP 40:', L.slice(0, 40).map((x, i) => `${i + 1}. ${x.n} ${x.por.toFixed(1)}`).join(', '));
+console.log(`\nPOR (suwak epoki ${alpha}, drużyn ${TEAMS}, limit użycia poza pierwszymi opcjami ${CAP}, kara za obronę ${GAMMA}, play-offy ${KPO}): Spearman z kolejnością użytkownika ${sp.toFixed(3)} (n=${res.length}; TAL bez POR 0.808)`);
+console.log('TOP 48 (3 rundy po 16):', L.slice(0, 48).map((x, i) => `${i + 1}. ${x.n} ${x.por.toFixed(1)}`).join(', '));
 const Rr = rank(res.map(x => x[2])); console.log('rozjazdy (Twoje → POR):', res.map((x, i) => [x[0], x[1] + 1, Rr[i] + 1]).sort((a, b) => Math.abs(b[1] - b[2]) - Math.abs(a[1] - a[2])).slice(0, 12).map(([n, a, b]) => `${n} ${a}→${b}`).join(', '));
 for (const n of ['Damian Lillard', 'Brook Lopez', 'Moses Malone', 'Steve Nash', 'Bill Russell', 'Wilt Chamberlain', 'Jerry West', 'Rudy Gobert', 'Jrue Holiday', 'OG Anunoby']) { const x = L.find(q => q.n === n); if (!x) continue; const b = x.best;
   console.log(`  ${n}: POR ${x.por.toFixed(2)} (miejsce ${m[n]}); najlepszy sezon ${b.e.y}: TAL ${b.e.t} (A ${b.e.o}, O ${b.e.d}), epoka ${(alpha * eraOf(b.e.y)).toFixed(2)}, utrata piłki ${b.loss.toFixed(2)}, kara obrona ${b.res0.toFixed(2)}`); }

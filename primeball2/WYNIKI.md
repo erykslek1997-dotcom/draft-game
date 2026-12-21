@@ -192,3 +192,14 @@ czyli dane dokładniejsze niż mecze. Uczciwy test „do przodu”: poprawki z s
 **Wniosek (zmierzony): dane z piątek nie dają nic ponad wyniki sezonów.** Cały zysk (obrona 0.32 → 0.60) jest już w wersji sezonowej.
 Zbieranie meczów z basketball-reference dla lat 1983–2000 prawdopodobnie też niewiele da. Z basketball-reference naprawdę potrzebne są
 **wyniki drużyn sprzed 1974** — żeby stara epoka była liczona tą samą metodą.
+
+## POR v2 — decyzje użytkownika (16 drużyn, szczyt 3 sezonów, play-offy „trochę”, „czy X powinien być X-tym graczem?”)
+
+- Pierwsze opcje (16 = liczba drużyn) zachowują piłkę; dalej limit użycia schodzi płynnie do 1.15 (miejsce w rankingu liczone iteracyjnie).
+- Play-offy: + 0.1 × (BPM play-offy − sezon), ściągane do zera przy małej liczbie minut.
+- Spearman z kolejnością użytkownika 0.59; Taylor w obrębie dekady 73%.
+- Top 16 sensowne: Curry, Jordan, SGA, LeBron, Jokić, Kareem, Wilt, Magic, CP3, Giannis, Kawhi, Robinson, Stockton, Shaq, Durant, Bird.
+- **Test „czy X powinien być X-tym graczem” — oblany:** Terry Porter 31., Mark Price 33., Maurice Cheeks 37., Mookie Blaylock 38., Bobby Jones 29.
+  (za wysoko) vs Kobe 59., Harden 60., Wade 71., Luka 77., Embiid 78. (za nisko).
+  Przyczyna: wagi z RAPM nagradzają skutecznych, oszczędnych rozgrywających (asysty, przechwyty), a nie widzą wartości dźwigania dużej roli.
+  Brakuje SCL↑ (premia za zdolność bycia pierwszą opcją, której w drafcie 16 drużyn jest deficyt).
