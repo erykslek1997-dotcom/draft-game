@@ -201,3 +201,15 @@ Współczynnik siły ligi na każdy sezon, z trzech niezależnych źródeł:
 - **SCL** — ta sama jednostka dla wszystkich; ile wpływu gracz traci/zyskuje przy mniejszej/większej roli.
 - **POR** — ta sama jednostka dla wszystkich, **jeden gar**: TAL po przeliczeniu epoki, skorygowany o SCL i odporność. To kolejność draftu.
 - Skala kart (np. 0–100) tylko do wyświetlania, liczona na końcu z tych wartości.
+
+## Korekta kierunku (2026-12-21): talent vs wpływ, rdzeń + zadaniowcy
+
+- Obecny model z `primeball2/model.mjs` mierzy **WPŁYW na posiadanie** (kalibrowany na RAPM) — to w dużej mierze przenośność, nie talent:
+  wysoko oszczędni, skuteczni gracze roli (Porter, Price, Blaylock), niżej gwiazdy dźwigające dużą rolę (Kobe, Wade, Luka).
+  Nakładanie na to kary SCL liczyło przenośność dwa razy. Zmiana nazwy: ten model = **WPŁYW**.
+- **TAL = talent**: ile gracz potrafi, jaką rolę udźwignie (produkcja i skuteczność przy roli, którą dźwigał). Do zbudowania.
+- **Zasada draftu (użytkownik):** drużyna wybiera **mocny rdzeń** i obudowuje go **wartościowymi zadaniowcami**.
+  - rdzeń (pierwsza / druga opcja) — oceniany głównie po TAL (talent, zdolność dźwigania);
+  - zadaniowcy — oceniani po WPŁYWIE w małej roli (SCL↓) i dopasowaniu do rdzenia.
+  - rola wynika z typu gracza, nie z numeru wyboru (Garnett, Robinson = idealne drugie opcje).
+- SCL = most między TAL a WPŁYWEM: jak gracz wypada, gdy jego rola rośnie / maleje.
