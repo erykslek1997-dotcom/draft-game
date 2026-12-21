@@ -248,3 +248,6 @@ Westbrook, Wilt, Kareem, KG, Magic, Kawhi, Bird, Embiid, Shaq, AD, McGrady, Stoc
 - On/off ataku: przy wadze 1 mały plus, przy większej psuje pary. On/off liczony od 1974 (wcześniej brak wyników drużyn).
 - Waga obrony „×2” to wyrównanie skali (obrona modelu ściśnięta względem BPM) — do ustawienia porządnie, nie na oko.
 - Nadal niezgodne: Embiid/Robinson, Durant/Kawhi, Nash/Stockton, Giannis/Hakeem, West/Drexler.
+- „Silnik ataku” (atak drużyny ponad średnią × udział w piłce): kolejność 0.799 / All-NBA 0.940 (minimalnie lepiej), ale pary 14→13/21
+  i **nie naprawia Nash/Stockton**, za to psuje Iverson/Payton, Malone/KG, Trae/Conley. **Odrzucony.** Nash vs Stockton jako 1. opcja = spór,
+  którego statystyka nie rozstrzyga (Stockton całą karierę z Malone’em i Sloanem w jednej drużynie — danych nie da się rozdzielić).
