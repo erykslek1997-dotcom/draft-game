@@ -48,10 +48,13 @@ log(`sezonów graczy: ${P.length}, z szacowanymi statystykami: ${nImp}`);
 // liga: skuteczność
 const lg = {}; for (const r of P) { lg[r.seasonEnd] ??= { p: 0, a: 0 }; lg[r.seasonEnd].p += r.points; lg[r.seasonEnd].a += 2 * (r.fieldGoalsAttempted + 0.44 * r.freeThrowsAttempted); }
 // cechy
-const FO = ['stała', 'punkty', 'nadwyżka skuteczności', '3PA', 'asysty', 'straty', 'zb. w ataku', 'min/mecz'];
+const OFF_PLUS = process.env.OFF_PLUS !== '0', ALLDEF = +(process.env.ALLDEF ?? 1), AGING = process.env.AGING !== '0'; // domyślnie włączone (2026-12-21)
+const FO = ['stała', 'punkty', 'nadwyżka skuteczności', '3PA', 'asysty', 'straty', 'zb. w ataku', 'min/mecz', ...(OFF_PLUS ? ['wolne', 'użycie piłki', 'asysty×użycie'] : [])];
+// użycie piłki względem ligi (rzuty + wolne + straty na 36 min / średnia ligi) — dostępne dla całej historii
+const lgU = {}; for (const r of P) { const u = (r.p36.fga + 0.44 * r.p36.fta + r.p36.tov) * r.numMinutes; lgU[r.seasonEnd] ??= [0, 0]; lgU[r.seasonEnd][0] += u; lgU[r.seasonEnd][1] += r.numMinutes; }
 const FD = ['stała', 'zb. w obronie', 'przechwyty', 'bloki', 'faule', 'wzrost', 'wzrost×bloki'];
 for (const r of P) { const p = r.p36; const tsa = p.fga + 0.44 * p.fta; const ts = p.pts / Math.max(0.1, 2 * tsa); const lts = lg[r.seasonEnd].p / lg[r.seasonEnd].a;
-  r.xo = [1, p.pts, (ts - lts) * tsa, p.tpa, p.ast, p.tov, p.orb, r.mpg]; r.xd = [1, p.drb, p.stl, p.blk, p.pf, r.h - 79, (r.h - 79) * p.blk]; }
+  const ru = (p.fga + 0.44 * p.fta + p.tov) / (lgU[r.seasonEnd][0] / lgU[r.seasonEnd][1]); r.xo = [1, p.pts, (ts - lts) * tsa, p.tpa, p.ast, p.tov, p.orb, r.mpg, ...(OFF_PLUS ? [p.fta, ru, p.ast * ru] : [])]; r.xd = [1, p.drb, p.stl, p.blk, p.pf, r.h - 79, (r.h - 79) * p.blk]; }
 // ---------- kalibracja startowa na RAPM 3-letnim (1997-2012) ----------
 const r3 = (n, y, j) => { const R = rapm[n]; if (!R) return null; let s = 0, w = 0; for (const yy of [y - 1, y, y + 1]) { const v = R[String(yy)]; if (v && v[0] > 1000) { s += v[j] * v[0]; w += v[0]; } } return w ? s / w : null; };
 const cal = P.filter(r => r.seasonEnd >= 1997 && r.seasonEnd <= 2012 && r.numMinutes >= 500 && r3(r.name, r.seasonEnd, 1) !== null);
@@ -77,10 +80,11 @@ obs.forEach((o, i) => o.hold = i % 5 === 2);
 // ---------- dopasowanie ----------
 const xOf = (i, side) => side === 'o' ? byKey.get(psList[i]).xo : byKey.get(psList[i]).xd;
 const seasonMean = (w, side) => { const m = {}; for (const r of P) { if (r.numMinutes < 1) continue; const v = dot(w, side === 'o' ? r.xo : r.xd); m[r.seasonEnd] ??= [0, 0]; m[r.seasonEnd][0] += v * r.numMinutes; m[r.seasonEnd][1] += r.numMinutes; } for (const y in m) m[y] = m[y][0] / m[y][1]; return m; };
+const SHIFT = { o: null, d: null };
 function fit(side, lam, kap, useHold, extra = []) {
   const use = [...obs.filter(o => useHold || !o.hold), ...extra]; let w = (side === 'o' ? w0O : w0D).slice(); let d = new Float64Array(NP);
   for (let outer = 0; outer < (FIT_W ? 4 : 1); outer++) {
-    const mu = seasonMean(w, side); const prior = new Float64Array(NP); for (let i = 0; i < NP; i++) prior[i] = dot(w, xOf(i, side)) - mu[+psList[i].split('|')[1]];
+    const mu = seasonMean(w, side); const prior = new Float64Array(NP); for (let i = 0; i < NP; i++) prior[i] = dot(w, xOf(i, side)) - mu[+psList[i].split('|')[1]] + (SHIFT[side] ? SHIFT[side][i] : 0);
     // δ: gradient sprzężony na (Σ obs (r - Σ sh δ)^2 + λ Σ δ^2 + κ Σ (δa-δb)^2)
     const Av = v => { const out = new Float64Array(NP); for (const o of use) { const wt = o.wt ?? 1; let s = 0; for (const [i, sh] of o.xs) s += sh * v[i]; for (const [i, sh] of o.xs) out[i] += wt * sh * s; } for (let i = 0; i < NP; i++) out[i] += lam * v[i]; for (const [a, b] of edges) { const df = v[a] - v[b]; out[a] += kap * df; out[b] -= kap * df; } return out; };
     const b = new Float64Array(NP); for (const o of use) { const wt = o.wt ?? 1; let pr = 0; for (const [i, sh] of o.xs) pr += sh * prior[i]; const res = o[side] - pr; for (const [i, sh] of o.xs) b[i] += wt * sh * res; }
@@ -92,12 +96,17 @@ function fit(side, lam, kap, useHold, extra = []) {
     const Xc = X.map((x, n) => { const s = sm[use[n].y]; const xc = x.map((v, j) => j === 0 ? 1 : v - s.s[j] / s.c); return xc; });
     if (FIT_W) w = lsq(Xc, Y, null, 200, side === 'o' ? w0O : w0D);
   }
-  const mu = seasonMean(w, side); const prior = new Float64Array(NP); for (let i = 0; i < NP; i++) prior[i] = dot(w, xOf(i, side)) - mu[+psList[i].split('|')[1]];
+  const mu = seasonMean(w, side); const prior = new Float64Array(NP); for (let i = 0; i < NP; i++) prior[i] = dot(w, xOf(i, side)) - mu[+psList[i].split('|')[1]] + (SHIFT[side] ? SHIFT[side][i] : 0);
   return { w, d, prior, mu };
 }
 const predTeam = (m, o) => o.xs.reduce((s, [i, sh]) => s + sh * (m.prior[i] + m.d[i]), 0);
 const predPrior = (m, o) => o.xs.reduce((s, [i, sh]) => s + sh * m.prior[i], 0);
 // wybór λ, κ na odłożonych drużynach
+const firstY = {}; for (const r of P) firstY[r.personId] = Math.min(firstY[r.personId] ?? 9999, r.seasonEnd);
+const expOf = i => { const [id, y] = psList[i].split('|'); return Math.min(16, +y - firstY[id] + 1); };
+if (AGING) { for (const side of ['o', 'd']) { const m = fit(side, 3, 15, false); const acc = {}; for (let i = 0; i < NP; i++) { const e = expOf(i), r = byKey.get(psList[i]); if (r.seasonEnd < 1974) continue; acc[e] ??= [0, 0]; acc[e][0] += m.d[i] * r.numMinutes; acc[e][1] += r.numMinutes; }
+    const curve = {}; for (const e in acc) curve[e] = acc[e][0] / acc[e][1]; SHIFT[side] = new Float64Array(NP); for (let i = 0; i < NP; i++) SHIFT[side][i] = curve[expOf(i)] ?? 0;
+    log(`krzywa kariery ${side === 'o' ? 'atak' : 'obrona'} (rok kariery: poprawka):`, Object.entries(curve).map(([e, v]) => `${e}:${v >= 0 ? '+' : ''}${v.toFixed(2)}`).join(' ')); } }
 const best = {};
 for (const side of ['o', 'd']) { let b = null; for (const lam of [1, 3, 10]) for (const kap of [5, 15, 40]) { const m = fit(side, lam, kap, false); const H = obs.filter(o => o.hold);
     const rr = corr(H.map(o => predTeam(m, o)), H.map(o => o[side])), r0 = corr(H.map(o => predPrior(m, o)), H.map(o => o[side]));
@@ -119,6 +128,13 @@ for (const om of [0, 1, 3, 10]) { const M = fit('d', best.d.lam, best.d.kap, fal
   const a = [], b = []; for (let i = 0; i < NP; i++) { const [id, y] = psList[i].split('|'); const r = byKey.get(psList[i]); if (+y < 2013 || +y > 2019 || r.numMinutes < 1000) continue; const t = r3(r.name, +y, 2); if (t === null) continue; a.push(tal(M, i)); b.push(t); }
   log(`WOWYR waga ${om}: odłożone drużyny obrona r=${corr(H.map(o => predTeam(M, o)), H.map(o => o.d)).toFixed(3)}, vs RAPM obrona 2013-19 r=${corr(a, b).toFixed(3)}`); }
 const OM = +(process.env.WOWYR_W ?? 3); MD = fit('d', best.d.lam, best.d.kap, true, mkExtra(OM)); log(`WOWYR użyty z wagą ${OM}`);
+if (ALLDEF > 0) { const AD = JSON.parse(readFileSync('src/data/awards/allDefense.json', 'utf8')); const nameY = new Map(); for (let i = 0; i < NP; i++) { const r = byKey.get(psList[i]); nameY.set(`${norm(r.name)}|${r.seasonEnd}`, i); }
+  const sel = []; for (const s0 of AD) { const y = +s0.season.slice(0, 4) + 1; s0.tiers.forEach((t, k) => t.forEach(n => { const i = nameY.get(`${norm(n)}|${y}`); if (i !== undefined) sel.push({ i, k, y }); })); }
+  const lvl = [0, 1].map(k => { const a = sel.filter(x => x.k === k && x.y >= 1974); return a.reduce((s1, x) => s1 + tal(MD, x.i), 0) / a.length; }); log(`All-Defense: wyborów ${sel.length} (sprzed 1974: ${sel.filter(x => x.y < 1974).length}); średnia obrona 1. piątki ${lvl[0].toFixed(2)}, 2. piątki ${lvl[1].toFixed(2)}`);
+  const extraAD = sel.map(x => ({ xs: [[x.i, 1]], d: lvl[x.k], wt: ALLDEF }));
+  { const M = fit('d', best.d.lam, best.d.kap, false, [...mkExtra(OM), ...extraAD]); const H = obs.filter(o => o.hold); const a = [], b = []; for (let i = 0; i < NP; i++) { const r = byKey.get(psList[i]); if (r.seasonEnd < 2013 || r.seasonEnd > 2019 || r.numMinutes < 1000) continue; const t = r3(r.name, r.seasonEnd, 2); if (t === null) continue; a.push(tal(M, i)); b.push(t); }
+    log(`All-Defense waga ${ALLDEF}: odłożone drużyny obrona r=${corr(H.map(o => predTeam(M, o)), H.map(o => o.d)).toFixed(3)}, vs RAPM obrona r=${corr(a, b).toFixed(3)}`); }
+  MD = fit('d', best.d.lam, best.d.kap, true, [...mkExtra(OM), ...extraAD]); }
 log('wagi końcowe atak:', FO.map((f, i) => `${f} ${MO.w[i].toFixed(3)}`).join(' · '));
 log('wagi końcowe obrona:', FD.map((f, i) => `${f} ${MD.w[i].toFixed(3)}`).join(' · '));
 // ---------- TAL dla każdego sezonu gracza (także przed 1974: sam box score, δ z sąsiednich sezonów, jeśli są) ----------

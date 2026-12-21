@@ -129,3 +129,17 @@ Stan znanych problemów:
 - brak statystyk przed 1974/1978 — **szacowane**; brak wyników drużyn przed 1974 — częściowo zastąpione WOWYR, pełne wymaga basketball-reference (środowisko „draft-game”).
 - „ściśnięta skala” — rozrzut TAL 0.98 vs RAPM 1.45, ale nachylenie 1.03: to normalne ściąganie niepewnych ocen do średniej, nie błąd skali. Ranking nie jest tym dotknięty.
 - obrona wciąż najsłabsza (0.53) — Russell ’65 tylko +1.8 (obrona +0.8): bez wyników drużyn przed 1974 dane go nie widzą.
+
+## Trzy ulepszenia (każde mierzone osobno, potem razem)
+
+| Wariant | atak vs RAPM | obrona vs RAPM | odłożone drużyny obrona | piątki | kolejność użytkownika |
+|---|---|---|---|---|---|
+| bazowy | 0.724 | 0.529 | 0.689 | 0.531 | 0.778 |
+| lepszy atak (wolne, użycie piłki względem ligi, asysty×użycie) | 0.729 | 0.528 | 0.689 | 0.530 | 0.799 |
+| All-Defense jako obserwacja obrony (waga 1) | 0.724 | 0.530 | 0.688 | 0.530 | 0.785 |
+| krzywa kariery (poprawka ściągana do typowej kariery) | 0.724 | 0.528 | 0.698 | 0.531 | 0.778 |
+| **wszystkie trzy (domyślnie włączone)** | 0.728 | 0.530 | — | 0.529 | **0.808** |
+
+Wnioski: zyski małe — model jest blisko tego, co da się wycisnąć z danych sezonowych. Krzywa kariery wyszła prawie płaska
+(box score sam łapie starzenie). All-Defense nie zmienia lat z wynikami drużyn; pomaga tylko 1969–73 (47 wyborów);
+Russell bez zmian (All-Defense od 1969). Większy skok wymaga danych meczowych (z nim / bez niego) i wyników drużyn sprzed 1974.
