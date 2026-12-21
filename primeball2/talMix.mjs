@@ -9,7 +9,7 @@ const tm = {}; for (const e of T) tm[`${norm(e.n)}|${e.y}`] = e;
 const TS = JSON.parse(readFileSync('src/data/awards/teamSeasons.json', 'utf8')); const lgO = {}; for (const t of TS) { const y = +t.season.slice(0, 4) + 1; (lgO[y] ??= []).push(t.ortg); } const relO = {}; for (const t of TS) { const y = +t.season.slice(0, 4) + 1; relO[`${t.team.replace('*', '')}|${y}`] = t.ortg - lgO[y].reduce((a, b) => a + b, 0) / lgO[y].length; }
 const PT = readFileSync('src/data/raw/playerSeasonTeams.csv', 'utf8').replace(/\r/g, '').trim().split('\n').slice(1).map(l => { const c = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { c.push(cur); cur = ''; } else cur += ch; } c.push(cur); return c; });
 const teamO = {}; for (const c of PT) { const k = `${c[0]}|${c[2]}`; const r = relO[`${c[3]}|${c[2]}`]; if (r === undefined) continue; teamO[k] ??= [0, 0]; teamO[k][0] += r * +c[5]; teamO[k][1] += +c[5]; }
-const S = {}; for (const e of B) { const y = +e.season.slice(0, 4) + 1; const t = tm[`${norm(e.name)}|${y}`]; if (!t || t.min < 1500 || e.bpm == null) continue; const to = teamO[`${t.id}|${y}`]; (S[norm(e.name)] ??= []).push({ y, obpm: e.bpm - e.dbpm, dbpm: e.dbpm, ru: t.ru, dO: t.o - t.bo, D: t.d, eng: to ? (to[0] / to[1]) * Math.max(0, t.ru - 0.8) : 0 }); }
+const S = {}; for (const e of B) { const y = +e.season.slice(0, 4) + 1; const t = tm[`${norm(e.name)}|${y}`]; if (!t || t.min < 1500 || e.bpm == null) continue; const to = teamO[`${t.id}|${y}`]; (S[norm(e.name)] ??= []).push({ y, obpm: e.bpm - e.dbpm, dbpm: e.dbpm, ru: t.ru, dO: t.o - t.bo, D: t.d, eng: to ? (to[0] / to[1]) * Math.max(0, t.ru - 0.8) : 0, ast: t.ast, load: t.ru + 0.25 * (t.ast - 3) }); }
 const rows = readFileSync('docs/primeball-pary.md', 'utf8').split('\n').map(l => l.match(/^\| (\d+) \| ([^|]+)\| ([^|]+)\| (\S+) \| (\S+) \|$/)).filter(Boolean);
 const order = JSON.parse(readFileSync('scripts/experimental/idealOrder.json', 'utf8'));
 const AN = JSON.parse(readFileSync('src/data/awards/allNba.json', 'utf8')); const an = {}; for (const s of AN) { const y = +s.season.slice(0, 4) + 1; (s.tiers || []).forEach((t, k) => t.forEach(n => an[`${norm(n)}|${y}`] = 1)); }
@@ -26,3 +26,8 @@ console.log('--- atak ważniejszy dla 1. opcji ---');
 for (const W of [0.5, 1, 1.5]) run(`OBPM + użycie + 1×on/off ataku + ${W}×obrona z modelu`, s => s.obpm + (s.ru - 1) + s.dO + W * s.D);
 console.log('--- silnik ataku: atak drużyny ponad średnią × (użycie − 0.8) ---');
 for (const E of [0.25, 0.5, 1]) run(`OBPM + użycie + on/off + 2×obrona + ${E}×silnik`, s => s.obpm + (s.ru - 1) + s.dO + 2 * s.D + E * s.eng);
+console.log('--- obciążenie ofensywne (rzuty + kreowanie) i waga ataku ---');
+run('baza: OBPM + użycie + on/off + 2×obrona', s => s.obpm + (s.ru - 1) + s.dO + 2 * s.D);
+for (const L of [1, 2, 3]) run(`baza − użycie + ${L}×obciążenie (użycie + asysty)`, s => s.obpm + L * (s.load - 1) + s.dO + 2 * s.D);
+for (const W of [1.2, 1.5]) run(`${W}×atak + 2×obrona`, s => W * (s.obpm + (s.ru - 1) + s.dO) + 2 * s.D);
+run('1.3×atak + 2×obciążenie + 2×obrona', s => 1.3 * (s.obpm + s.dO) + 2 * (s.load - 1) + 2 * s.D);

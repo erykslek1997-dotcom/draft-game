@@ -19,12 +19,12 @@ Wpisz `A`, `B` albo `=`. Opcjonalnie o ile (np. `A +5`) albo krótki komentarz. 
 | 7 | Tracy McGrady | Scottie Pippen | A | B |
 | 8 | Damian Lillard | Chauncey Billups | A | B |
 | 9 | Russell Westbrook | Manu Ginóbili | A | B |
-| 10 | Joel Embiid | David Robinson | A | B |
+| 10 | Joel Embiid | David Robinson | B | B |
 | 11 | Kevin Durant | Kawhi Leonard | A | B |
 | 12 | Dirk Nowitzki | Kevin McHale | A | A |
 | 13 | Karl Malone | Kevin Garnett | B | B |
 | 14 | Steve Nash | John Stockton | A | B |
-| 15 | Giannis Antetokounmpo | Hakeem Olajuwon | B | B |
+| 15 | Giannis Antetokounmpo | Hakeem Olajuwon | A | B |
 | 16 | Anthony Edwards | Klay Thompson | A | B |
 | 17 | Trae Young | Mike Conley | B | B |
 | 18 | Rudy Gobert | Patrick Ewing | B | A |
@@ -32,3 +32,11 @@ Wpisz `A`, `B` albo `=`. Opcjonalnie o ile (np. `A +5`) albo krótki komentarz. 
 | 20 | Bill Russell | Moses Malone | B | A |
 | 21 | Jerry West | Clyde Drexler | A | A |
 | 22 | Draymond Green | Chris Webber | B | A |
+
+
+## Uwagi użytkownika po pierwszym teście TAL
+- 10 Embiid vs Robinson — wynik TAL (Robinson) OK, zmieniono na B.
+- 15 Giannis vs Hakeem — wynik TAL (Giannis) OK, zmieniono na A.
+- 11 Durant vs Kawhi — TAL nie docenia obrony KD i tego, jak uniwersalnym strzelcem jest KD.
+- 14 Nash vs Stockton — TAL nie docenia „one-man army” w ataku (Nash).
+- 21 West vs Drexler — naprawią dane sprzed 1974 / 1980.

@@ -251,3 +251,15 @@ Westbrook, Wilt, Kareem, KG, Magic, Kawhi, Bird, Embiid, Shaq, AD, McGrady, Stoc
 - „Silnik ataku” (atak drużyny ponad średnią × udział w piłce): kolejność 0.799 / All-NBA 0.940 (minimalnie lepiej), ale pary 14→13/21
   i **nie naprawia Nash/Stockton**, za to psuje Iverson/Payton, Malone/KG, Trae/Conley. **Odrzucony.** Nash vs Stockton jako 1. opcja = spór,
   którego statystyka nie rozstrzyga (Stockton całą karierę z Malone’em i Sloanem w jednej drużynie — danych nie da się rozdzielić).
+
+## Po uwagach użytkownika do par (Embiid/Robinson i Giannis/Hakeem — wynik TAL OK)
+
+| TAL = | pary „1. opcja” | kolejność | All-NBA |
+|---|---|---|---|
+| **OBPM + użycie + on/off + 2×obrona (baza)** | **18/21** (źle: Durant/Kawhi, Nash/Stockton, West/Drexler) | **0.794** | **0.939** |
+| obciążenie ofensywne (użycie + asysty) zamiast użycia, ×1–3 | 16–17/21 | 0.735–0.793 | 0.907–0.928 |
+| 1.2–1.5 × atak | 17/21 | 0.777–0.782 | 0.938–0.939 |
+| 1.3 × atak + 2 × obciążenie | 18/21 (naprawia Duranta, psuje Iverson/Payton, Trae/Conley) | 0.764 | 0.921 |
+
+**Wniosek:** żadna zmiana nie naprawia Nasha, a każda psuje inne pary albo kolejność/All-NBA. Zostaje baza.
+Durant (obrona + uniwersalność rzutu) i Nash („one-man army”) = spory, których box score + wyniki drużyn nie rozstrzygają.
