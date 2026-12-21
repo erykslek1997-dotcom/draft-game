@@ -480,3 +480,7 @@ Top: Curry, I. Joe, D. Green, Wemby, Battier, Buse, CP3, Porter, Kawhi, Stockton
 ## POR 3.0 uproszczony (cs=0; kara za brak spacingu ×1.5 tylko gdy obrona z < 1.5)
 Top: Gobert, Wilt, Curry, Stockton, Robinson, Mutombo, I. Joe, D. Green 8, Bradley, Russell 10, Korver 11… KG 18, Kawhi 19, Hakeem 21, Duncan 25, Billups 35, Klay 133.
 Bez zwolnienia (obronaOk=99): Gobert dalej 1 — trzyma go 'bez piłki' (TS z wsadów przy małym użyciu). Klay 121: obrona w danych +0.2, 'bez piłki' nisko (duże użycie).
+
+## POR 3.0 + punkty po asyście w 'bez piłki' (`assisted.mjs`: 2001+ z pbpstats, wcześniej przewidziane ze statystyk, R²=0.71; asysta=0.5)
+Klay 2016: 17.7 pkt po asyście/36 vs Redd 2007: 11.3 → Klay 133→33, Redd 1077.
+Top: Gobert, Curry, Wemby, Robinson, Hakeem 5, KG 6, I. Joe, Kareem, D. Green 9, Duncan 10, Ewing, Giannis, Jokić, Wilt 14, Kawhi 15… Korver 20, Draymond 30, Billups 51.
