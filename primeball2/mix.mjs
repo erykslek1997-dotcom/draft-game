@@ -26,12 +26,20 @@ const wR = [0.1, 0.25, 0.4, 0.5, 0.6]; const BENCH = 0.3;
 const P2 = Object.fromEntries(JSON.parse(readFileSync('primeball2/por2.json', 'utf8')).map(p => [p.n, p])); const SS = JSON.parse(readFileSync('primeball2/sclScale.json', 'utf8')); const CAP = SS.CAP ?? 5.3, DU = 0.22;
 const [, sdT2] = sdOf(pool.filter(n => P2[n]).map(n => P2[n].tal)); const toAT = sdAT / sdT2;
 // SCL z modelu pojemności piłki (skalibrowany): 1. opcja trzyma piłkę, reszta dzieli resztę proporcjonalnie; strata = nachylenie × utracone użycie (≤0.22)
-const teamVal = ns => { const a = [...ns].sort((x, y) => AT.get(y) - AT.get(x)); const five = a.slice(0, 5); const u = n => P2[n]?.u ?? 1, sl = n => P2[n]?.s ?? 0;
+
+// POZYCJE: każdy skład = 2 × (PG, SG, SF, PF, C); gracz gra na swoich pozycjach + sąsiedniej do głównej. Piątka = najlepsza wg TAL, która obsadza 5 różnych pozycji.
+const POSN = ['PG', 'SG', 'SF', 'PF', 'C']; const PJ = JSON.parse(readFileSync('primeball2/positions.json', 'utf8')); const POS_ON = arg.pozycje !== '0';
+const elig = n => { const ps = (PJ[n] || ['SF']).map(p => POSN.indexOf(p)); const s = new Set(ps); const m = ps[0]; if (m > 0) s.add(m - 1); if (m < 4) s.add(m + 1); return [...s]; };
+const match = (ns, cap) => { const slot = Array(5).fill(0).map(() => []); const tryP = (n, seen) => { for (const p of elig(n)) { if (seen.has(p)) continue; seen.add(p); if (slot[p].length < cap) { slot[p].push(n); return true; } for (let j = 0; j < slot[p].length; j++) { const o = slot[p][j]; slot[p].splice(j, 1); if (tryP(o, seen)) { slot[p].push(n); return true; } slot[p].splice(j, 0, o); } } return false; };
+  const ok = []; for (const n of ns) if (tryP(n, new Set())) ok.push(n); ok.slot = slot; return ok; };
+const startersOf = ns => POS_ON ? match([...ns].sort((x, y) => AT.get(y) - AT.get(x)), 1) : [...ns].sort((x, y) => AT.get(y) - AT.get(x)).slice(0, 5);
+const fits = (ns, n) => !POS_ON || match([...ns, n], 2).length === ns.length + 1;
+const teamVal = ns => { const five = startersOf(ns).sort((x, y) => AT.get(y) - AT.get(x)); const a = [...five, ...ns.filter(n => !five.includes(n)).sort((x, y) => AT.get(y) - AT.get(x))]; const u = n => P2[n]?.u ?? 1, sl = n => P2[n]?.s ?? 0;
   const room = Math.max(0, CAP - u(five[0] ?? '')); const need = five.slice(1).reduce((t, n) => t + u(n), 0); const c = need > room ? room / need : 1; let v = 0;
   a.forEach((n, i) => { const k = Math.min(i, 4); const loss = i === 0 || i >= 5 ? 0 : sl(n) * Math.min(DU, u(n) * (1 - c)) * toAT; const x = AT.get(n) - loss + wR[k] * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += i < 5 ? x : BENCH * x; }); return v; };
 if (arg.kontekst !== '0') { const teams = Array.from({ length: TEAMS }, () => []); const tk = new Set(), ord = [];
   for (let rd = 0; rd < 10; rd++) { const seq = rd % 2 ? [...Array(TEAMS).keys()].reverse() : [...Array(TEAMS).keys()];
-    for (const t of seq) { const base = teamVal(teams[t]); let best = null, bg = -1e9; for (const n of pool) if (!tk.has(n)) { const g = teamVal([...teams[t], n]) - base; if (g > bg) { bg = g; best = n; } } tk.add(best); teams[t].push(best); ord.push({ pick: ord.length + 1, rd: rd + 1, team: t + 1, n: best }); } }
+    for (const t of seq) { const base = teamVal(teams[t]); let best = null, bg = -1e9; for (const n of pool) if (!tk.has(n) && fits(teams[t], n)) { const g = teamVal([...teams[t], n]) - base; if (g > bg) { bg = g; best = n; } } tk.add(best); teams[t].push(best); ord.push({ pick: ord.length + 1, rd: rd + 1, team: t + 1, n: best }); } }
   writeFileSync('primeball2/mixDraft.json', JSON.stringify({ ord, teams }));
   console.log('\n=== DRAFT Z KONTEKSTEM (wąż, 16 drużyn) ===');
   for (let rd = 1; rd <= 4; rd++) console.log(`R${rd}: ` + ord.filter(o => o.rd === rd).map(o => o.n).join(', '));
@@ -40,5 +48,5 @@ if (arg.kontekst !== '0') { const teams = Array.from({ length: TEAMS }, () => []
 if (arg.debug) { const d = JSON.parse(readFileSync('primeball2/mixDraft.json', 'utf8')); const n = arg.debug; console.log(n, 'w puli:', pool.includes(n), 'AT', AT.get(n), 'POR z', ((pm[n] - mP) / sdP).toFixed(2), 'toAT', toAT.toFixed(3));
   const t = d.teams[0]; console.log('przyrost dla drużyny 1 po 5 graczach:', (teamVal([...t.slice(0, 5), n]) - teamVal(t.slice(0, 5))).toFixed(2), 'vs', t[5], (teamVal(t.slice(0, 6)) - teamVal(t.slice(0, 5))).toFixed(2)); }
 if (arg.druzyny_wynik !== '0' && arg.kontekst !== '0') { const d = JSON.parse(readFileSync('primeball2/mixDraft.json', 'utf8'));
-  const rk = d.teams.map((t, i) => ({ i: i + 1, v: teamVal(t), five: [...t].sort((x, y) => AT.get(y) - AT.get(x)).slice(0, 5), bench: [...t].sort((x, y) => AT.get(y) - AT.get(x)).slice(5) })).sort((a, b) => b.v - a.v);
+  const rk = d.teams.map((t, i) => ({ i: i + 1, v: teamVal(t), five: (() => { const m = match([...t].sort((x, y) => AT.get(y) - AT.get(x)), 1); return POSN.map((p, i) => `${p} ${m.slot[i][0] ?? '—'}`); })(), bench: t.filter(n => !startersOf(t).includes(n)) })).sort((a, b) => b.v - a.v);
   console.log('\n=== RANKING SKŁADÓW ==='); for (const r of rk) console.log(`${String(r.i).padStart(2)}. ${r.v.toFixed(1)} | ${r.five.join(', ')} || ${r.bench.join(', ')}`); }

@@ -506,3 +506,7 @@ W drafcie all-time prawie każdy skład przekracza pojemność → strata trafia
 2) Atak: λ ridge × 0.1 (OFF_LAM, domyślnie teraz) — mocniej wyniki drużyny. RAPM atak r 0.729→0.744, pary 17/20, kolejność 0.782. Bird ruszył tylko 25→24.
 3) Nagrody przed 1997 w allTime (nagrody=0.3: All-NBA 1/0.6/0.3, MVP +0.5, × β w z): kolejność 0.789, Taylor 75%. Bird 24→15, Magic 13, Kareem 11, Wilt 7, West 29, Russell 28, Oscar 50, Kobe 32.
 Draft z kontekstem: Bird pick 15 (R1), Magic 14, Kareem 11, Erving 10; KG 17, Duncan 18, Hakeem 19; Kobe 47, West 37, Oscar 56.
+
+## Pozycje (`positions.mjs` → positions.json: bbref 1974+ pozycje z ≥20% minut, wcześniej bio + wzrost; mix.mjs: skład 2×PG/SG/SF/PF/C, gracz na swoich + sąsiedniej do głównej; piątka = najlepsza obsadzająca 5 pozycji)
+Ranking modelu: 2 (Jordan, White, Barkley, Dirk, Gobert), 3 (Mitchell, Manu, B. Jones, Rasheed, Robinson), 1 (McMillan, Tatum, LeBron, Grant, Howard)… 15 (Kobe, Marion, Bird, Duncan, B. Wallace) 13. miejsce.
+Sąsiednia pozycja bywa naciągana: Jordan/Kobe/Pierce na PG, Wilt/Kareem/Jokić na PF, Kemp/AD na SF.
