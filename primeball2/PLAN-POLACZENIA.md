@@ -32,3 +32,10 @@
 - **Jeden szczyt na gracza** (średnia z 3 najlepszych sezonów, jak w 2.0). Wybór okien kariery wróci później.
 - **Bez limitu graczy sprzed 1976** — skala z korektą epoki ma to załatwić sama (limit pokazałby jej wady).
 - Draft testowy: **16 drużyn**.
+
+## LEGACY — czwarta statystyka (ustalenia, jeszcze nie budowana)
+- Osobna, jawna statystyka (widoczna na karcie obok TAL, POR, SCL). Nagrody znikają z TAL (TAL = tylko dane).
+- Liczona ze **szczytu** gracza (nie całej kariery).
+- Składniki: MVP, All-NBA; tytuły jako 1./2. opcja; Finals MVP i występy w play-offach; All-Star, All-Defense, DPOY. Względem epoki (liczba drużyn, liczba piątek All-NBA).
+- Waga w drafcie: ustalona na przykładach wskazanych przez użytkownika.
+- Do ustalenia: definicja szczytu (te same 3 sezony co TAL czy najlepsze 3 lata w LEGACY), miara play-offów, przykłady do kalibracji wagi.
