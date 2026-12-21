@@ -18,7 +18,7 @@ for (const r of S) { if (r.numMinutes < 1500) continue; const t = T.get(r.person
   const l3 = g.a3 ? g.m3 / g.a3 : 0, p3 = (r.threePointersMade + 30 * l3) / (r.threePointersAttempted + 30);
   const sp = y >= 1980 ? [r.threePointersMade / m, (p3 - l3) * Math.sqrt(r.threePointersAttempted / m)] : null;
   const ft = (r.freeThrowsMade + 20 * 0.75) / (r.freeThrowsAttempted + 20);
-  rows.push({ n: r.name, id: r.personId, y, sp, ft, ob: (r.points / Math.max(1, 2 * tsa) - g.p / g.a) * Math.sqrt(tsa / m) * 10 - 0.25 * use, d: t.d, rd: MR[r.personId + '|' + y]?.[0] > 2000 ? MR[r.personId + '|' + y][2] : null, reb: r.reboundsTotal / m, ap: AS[r.personId + '|' + y] ?? null, cs: (0.13 * r.points + 0.58 * r.threePointersAttempted - 0.42 * r.freeThrowsAttempted - 0.33 * r.assists - 0.23 * r.turnovers - 0.11 * r.reboundsOffensive) / m, blk: r.blocks / m, b: t.pos == null ? 0.5 : Math.max(0, Math.min(1, (t.pos - 76) / 7)), a36: r.assists / m, ar: r.assists / Math.max(1, tsa + r.turnovers + r.assists), bs: y >= 1978 ? -r.turnovers / Math.max(1, tsa + r.turnovers + r.assists) : null, tal: t.t, g: t.pos == null ? 'S' : t.pos < 77 ? 'G' : t.pos < 81 ? 'S' : 'B' });
+  rows.push({ n: r.name, id: r.personId, y, min: r.numMinutes, sp, ft, ob: (r.points / Math.max(1, 2 * tsa) - g.p / g.a) * Math.sqrt(tsa / m) * 10 - 0.25 * use, d: t.d, rd: MR[r.personId + '|' + y]?.[0] > 2000 ? MR[r.personId + '|' + y][2] : null, reb: r.reboundsTotal / m, ap: AS[r.personId + '|' + y] ?? null, cs: (0.13 * r.points + 0.58 * r.threePointersAttempted - 0.42 * r.freeThrowsAttempted - 0.33 * r.assists - 0.23 * r.turnovers - 0.11 * r.reboundsOffensive) / m, blk: r.blocks / m, b: t.pos == null ? 0.5 : Math.max(0, Math.min(1, (t.pos - 76) / 7)), a36: r.assists / m, ar: r.assists / Math.max(1, tsa + r.turnovers + r.assists), bs: y >= 1978 ? -r.turnovers / Math.max(1, tsa + r.turnovers + r.assists) : null, tal: t.t, g: t.pos == null ? 'S' : t.pos < 77 ? 'G' : t.pos < 81 ? 'S' : 'B' });
 }
 const byY = {}; for (const r of rows) (byY[r.y] ??= []).push(r);
 const z = (arr, f, k) => { const v = arr.map(f).filter(x => x != null); const mu = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / v.length) || 1; for (const r of (TGT || arr)) { const x = f(r); r[k] = x == null ? 0 : Math.max(-3, Math.min(3, (x - mu) / sd)); } };
@@ -30,9 +30,10 @@ for (const [y, pool, only] of groups) { const a = pool; TGT = only || null; cons
 { const ALFA = +(arg.alfa ?? 0.3); const ERA = JSON.parse(readFileSync('primeball2/eraCurve2.json', 'utf8'))['4-5-6']; const T2 = JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')).filter(e => e.min >= 1500 && e.y >= 2016).map(e => e.TAL);
   const mm = T2.reduce((a, b) => a + b, 0) / T2.length, sdM = Math.sqrt(T2.reduce((a, b) => a + (b - mm) ** 2, 0) / T2.length); const y0 = Math.min(...Object.keys(ERA).map(Number));
   const ps = rows.map(r => r.por), mu = ps.reduce((a, b) => a + b, 0) / ps.length, sdP = Math.sqrt(ps.reduce((a, b) => a + (b - mu) ** 2, 0) / ps.length);
+  const KMIN = +(arg.kmin ?? 1000); for (const r of rows) r.por *= r.min / (r.min + KMIN);
   for (const r of rows) { r.era = ALFA * (ERA[r.y] ?? ERA[y0]) / sdM * sdP; r.por += r.era; } }
 const byP = {}; for (const r of rows) (byP[r.id] ??= []).push(r);
-const out = Object.values(byP).map(s => { const b = [...s].sort((a, c) => c.por - a.por).slice(0, PEAK); const av = k => +(b.reduce((x, r) => x + r[k], 0) / b.length).toFixed(2);
+const out = Object.values(byP).map(s => { const b = [...s].sort((a, c) => c.por - a.por).slice(0, PEAK); const av = k => +(b.reduce((x, r) => x + r[k], 0) / (k === 'por' ? PEAK : b.length)).toFixed(2);
   return { n: s[0].n, por: av('por'), spacing: av('zsp'), bezPilki: av('zob'), obrona: av('zd'), pewnosc: av('zbs'), podawanie: av('zpa'), wysokie: av('zw'), lata: b.map(r => r.y).sort().join(',') }; }).filter(r => r.lata.split(',').length >= Math.min(PEAK, 2)).sort((a, b) => b.por - a.por);
 writeFileSync('primeball2/por3.json', JSON.stringify(out));
 const rk = Object.fromEntries(out.map((r, i) => [r.n, i + 1]));

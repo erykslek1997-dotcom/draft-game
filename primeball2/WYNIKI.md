@@ -484,3 +484,6 @@ Bez zwolnienia (obronaOk=99): Gobert dalej 1 — trzyma go 'bez piłki' (TS z ws
 ## POR 3.0 + punkty po asyście w 'bez piłki' (`assisted.mjs`: 2001+ z pbpstats, wcześniej przewidziane ze statystyk, R²=0.71; asysta=0.5)
 Klay 2016: 17.7 pkt po asyście/36 vs Redd 2007: 11.3 → Klay 133→33, Redd 1077.
 Top: Gobert, Curry, Wemby, Robinson, Hakeem 5, KG 6, I. Joe, Kareem, D. Green 9, Duncan 10, Ewing, Giannis, Jokić, Wilt 14, Kawhi 15… Korver 20, Draymond 30, Billups 51.
+
+## POR 3.0 + ściąganie do średniej wg minut (sezon × min/(min+1000); szczyt zawsze dzielony przez 3 — brak sezonów = średnia)
+Top: Curry, Gobert, Robinson, Hakeem, Wemby, Ewing, KG, Kareem, Duncan, Wilt, Jokić, D. Green, Giannis… Korver 16, Draymond 19, Russell 21, Klay 22, Billups 41, Hauser 60, I. Joe 89.
