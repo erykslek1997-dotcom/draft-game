@@ -183,3 +183,14 @@ Współczynnik siły ligi na każdy sezon, z trzech niezależnych źródeł:
 3. **Kotwice użytkownika** — gwiazdy lat 60. w rundach 2–4 (sprawdzian, nie wejście).
 - **Kara za epokę (2026-12-21):** suwak, domyślnie wariant środkowy łańcucha (szczyt kariery 6–8 rok; 1965 ≈ −4.5 względem 2026).
   Ostateczna wartość po pełnym TAL z obroną — sprawdzian: gwiazdy lat 60. w rundach 2–4. Bez wyjątków dla pojedynczych graczy.
+
+## Przypadki testowe (zachowanie, które system ma spełniać)
+
+| Przypadek | Oczekiwane zachowanie |
+|---|---|
+| Brook Lopez (Bucks) vs Moses Malone (szczyt) | POR mniej więcej równy; **dopasowanie decyduje**: Lopez wygrywa obok Shaqa/Giannisa/slashera (rzut, wolne pomalowane), Moses w drużynie strzelców bez zbiórki |
+| Lopez: POR vs TAL | POR wyżej niż TAL (wysokie SCL↓, odporność) |
+| Moses: POR vs TAL | POR niżej niż TAL (epoka, brak rzutu, słaba ochrona kosza) |
+| Lillard | POR wyraźnie poniżej TAL (niskie SCL↓, obrona) — okolice 58. miejsca, nie 17. |
+| Arenas + Brunson | AI nie bierze drugiego kreatora, jeśli jest ktoś o podobnym POR, kto pasuje lepiej; weźmie go, jeśli reszta jest dużo słabsza |
+| Gwiazdy lat 60. (Russell, Wilt, Oscar, West) | rundy 2–4 draftu (8 drużyn × 5) |
