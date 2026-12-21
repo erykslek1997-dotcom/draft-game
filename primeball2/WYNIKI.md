@@ -450,3 +450,7 @@ Problemy: brak części „podawanie/playmaking” (Draymond nisko), obrońcy be
 Zgodność z prawdziwym RAPM (APBR, n=4971 sezonów): atak r=0.728, **obrona r=0.677**, razem r=0.710 (λ 500: 0.67/0.62; λ 15000: 0.72/0.67).
 Top obrona: 2004 Duncan 3.33, Wallace; 2008 KG 3.31, Hayes, Bowen; 2016 Draymond, Bogut, Gobert; 2024 Draymond, Caruso, Gobert, Wemby.
 KG 2008–12: +3.1…+3.5 (box: ~+2.2 w skali z). Do zrobienia: jak włączyć do obrony dla 2001+.
+
+## POR 3.0 + własny RAPM w obronie 2001+ (`por3.mjs rapm=0.6`: obrona = 0.4 z modelu + 0.6 z RAPM, w skali sezonu)
+KG 126 → 63, Draymond 153 → 92, Caruso 167 → 86, Gobert 10 → 6, Wemby 185 → 145, Duncan 86 → 88, Billups 71 → 103.
+Top: Korver, Curry, D. Green, Battier, Wilt, Gobert, Russell, Mikan, I. Joe, Kerr. Specjaliści od rzutu nadal dominują (suma 4 części bez sufitu).
