@@ -476,3 +476,7 @@ Problemy: wysocy z epoki przed 1980 zawyżeni (Boerwinkle 8, Wilt 1) — zbiórk
 
 ## POR 3.0: kara za brak spacingu ×1.5 (bez zmniejszania dla wysokich), podawanie i 'wysokie' tylko jako premia (bez kary), 'bez piłki' w połowie z przybliżenia punktów catch&shoot (wagi z danych śledzenia 2016+, R²=0.75; cs=0 wyłącza)
 Top: Curry, I. Joe, D. Green, Wemby, Battier, Buse, CP3, Porter, Kawhi, Stockton… Klay 221→34, Gobert 1→12, Hakeem 15, Billups 23, KG 42, Duncan 52, Wilt 82, Russell 54.
+
+## POR 3.0 uproszczony (cs=0; kara za brak spacingu ×1.5 tylko gdy obrona z < 1.5)
+Top: Gobert, Wilt, Curry, Stockton, Robinson, Mutombo, I. Joe, D. Green 8, Bradley, Russell 10, Korver 11… KG 18, Kawhi 19, Hakeem 21, Duncan 25, Billups 35, Klay 133.
+Bez zwolnienia (obronaOk=99): Gobert dalej 1 — trzyma go 'bez piłki' (TS z wsadów przy małym użyciu). Klay 121: obrona w danych +0.2, 'bez piłki' nisko (duże użycie).
