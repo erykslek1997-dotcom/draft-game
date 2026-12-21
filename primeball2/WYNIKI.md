@@ -233,3 +233,18 @@ Zbieranie meczów z basketball-reference dla lat 1983–2000 prawdopodobnie też
 
 Top 25 (BPM + użycie, szczyt 3 sezonów, bez epoki): Jokić, Jordan, LeBron, Giannis, SGA, Curry, Harden, Robinson, CP3, Wade, Durant, Luka,
 Westbrook, Wilt, Kareem, KG, Magic, Kawhi, Bird, Embiid, Shaq, AD, McGrady, Stockton, Barkley — wygląda jak lista „overall 2K”.
+
+## TAL: OBPM + on/off ataku + obrona z modelu (`node primeball2/talMix.mjs`)
+
+| TAL = | pary „1. opcja” | kolejność użytkownika | All-NBA |
+|---|---|---|---|
+| BPM + użycie | 14/21 | 0.770 | 0.932 |
+| **OBPM + użycie + obrona z modelu (×2)** | **16/21** | 0.791 | 0.938 |
+| + 1 × on/off ataku (poprawka z wyników drużyn) | 16/21 | **0.794** | **0.939** |
+| + 2 × on/off ataku | 13/21 | 0.796 | 0.939 |
+| OBPM + użycie + 2 × on/off ataku + DBPM | 13/21 | 0.779 | 0.933 |
+
+- Zamiana obrony z box score (DBPM) na obronę z modelu (wyniki drużyn) poprawia wszystkie trzy sprawdziany.
+- On/off ataku: przy wadze 1 mały plus, przy większej psuje pary. On/off liczony od 1974 (wcześniej brak wyników drużyn).
+- Waga obrony „×2” to wyrównanie skali (obrona modelu ściśnięta względem BPM) — do ustawienia porządnie, nie na oko.
+- Nadal niezgodne: Embiid/Robinson, Durant/Kawhi, Nash/Stockton, Giannis/Hakeem, West/Drexler.
