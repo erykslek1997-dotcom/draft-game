@@ -369,3 +369,19 @@ ograniczona piłka (już jest), pozycje (już są) + krótka lista reguł zdrowe
 | Taylor w obrębie dekady | ≥ 75% | 72% |
 | gwiazdy lat 60. w rundach 2–4 | tak | Wilt 15 (koniec 1. rundy), reszta 31–46 ✓ |
 | top 64 „czy X powinien być X-tym” | przegląd użytkownika | `POR-top64.md` |
+
+## POR — po przeglądzie top 64 przez użytkownika
+
+Uwagi: Westbrook ↓, Wilt ↓, KG ↑, Bird ↑, Lillard ↓, Duncan ↑, Kobe ↑, Hakeem ↑, Boerwinkle/Costello „wtf”.
+Parametry POR (szczyt 5 sezonów, play-offy 0.3) przesuwają tych graczy o kilka miejsc — przyczyna jest w TAL (BPM: przecenia „zapychaczy statystyk”,
+nie docenia gry w postu). Miejsca (szczyt 3 sezonów): Hakeem — BPM 51., wyniki drużyn 30.; Lillard 29. / 52.; Westbrook 10. / 16.; Bird 24. / 17.
+
+| Ustawienie | kolejność | Taylor | uwagi | Wilt | Oscar / West |
+|---|---|---|---|---|---|
+| sam BPM, α 0.05 | 0.785 | 72% | 7/10 | 20 | 57 / 58 |
+| **+ wyniki drużyn ×0.5, α 0.05** | **0.815** | **78%** | **8/10** | 8 ✗ | 71 / 66 |
+| + wyniki drużyn ×0.5, α 0.1 | 0.800 | 78% | 6/10 | 12 | 105 / 96 |
+| + wyniki drużyn ×0.5, α 0.2 | 0.750 | 78% | 5/10 | 19 | 280 / 239 |
+
+Konflikt: jedna krzywa epoki nie zrzuci Wilta do 2. rundy, nie wyrzucając Oscara i Westa z draftu. Decyzja należy do użytkownika.
+Parametry: `node primeball2/por2.mjs alfa=0.05 mix=0.5`.
