@@ -537,3 +537,9 @@ Ranking 8.3–8.9 (bardzo wyrównany).
 Przyczyna 1 (główna): SCL — w składach all-time suma użycia piłki ≫ pojemność (CAP 5.3), więc każdy poza 1. opcją trafia w limit utraty piłki 0.22; strata = nachylenie × 0.22, a nachylenie Kobego 18.9 (Gus 14, Moncrief 8) → Kobe jako 2. opcja traci ~1.7 (prawie całą przewagę). Limit 0.22 był poza danymi (99% realnych spadków < 0.07).
 Zmiana: limit = 0.07 (z danych). Kobe 98→37, Wade 42→16, Harden 87→41, Luka 80→44, Westbrook 86→40.
 Przyczyna 2: TAL all-time zawyża Gusa Williamsa (32., blisko Kobego 25.) — nadal R2/R3. Do zbadania osobno.
+
+## SCL w górę (CIĘŻAR) — pierwszy pomiar (`sclUp.mjs up|down`: te same pary sezonów i 2SLS co SCL, osobno dla wzrostu i spadku roli)
+W górę (więcej piłki, n=5234): średnio +0.61 ataku na +1 użycia; duże użycie +2.41, kreatorzy bez rzutu +2.14, strzelcy-kreatorzy +1.03, strzelcy +0.18, wysocy/obrońcy −0.43.
+Płynnie (bez cechy 'samodzielne pkt' — niestabilna): 1.97 − 1.06·rzut − 0.14·asysty + 2.43·użycie (z).
+Na graczach (↑ / ↓ nachylenie): Kobe 7.7/3.6, Jordan 8.4/3.7, Iverson 9.6/4.5, Westbrook 9.9/5.7, Gus Williams 5.6/2.8, Curry 3.1/2.3, CP3 2.5/2.5, Nash 1.8/2.3, Stockton 0.3/1.8, Korver i Rodman 0.
+Uwaga: górne nachylenie wynika głównie z obecnego użycia (kto dużo brał piłkę, zyskuje na większej ilości) — skuteczność przy tym użyciu siedzi już w TAL.
