@@ -430,3 +430,13 @@ Atak i obrona jako odchylenia od ligi w sezonie (z-score, gracze 1500+ min), ł�
 Skala sezonu łagodzi konflikt (przy w 0.7: Duncan/KG/Hakeem 18–24 i Bird 26 naraz), ale nie usuwa go; Kobe nadal spada.
 Wilt i Russell bardzo wysoko — dominacja w małej lidze; to rola drugiego kroku (przeliczenie na wspólną skalę: krzywa epoki).
 Pary („1. opcja”) z natury wolą atak — spadek par przy większej wadze obrony jest oczekiwany.
+
+## Krok 2: skala sezonu → wspólna skala all-time (`node primeball2/allTime.mjs ksztalt=4-5-6 alfa=0.3` → `allTime.json`)
+
+wartość = zAtak + 0.7 × zObrona + α × epoka (krzywa łańcucha przeliczona na odchylenia; rozrzut TAL ostatniej dekady), szczyt 3 sezonów.
+- Kształt 6–7–8 karze mocno także lata 70.–80. (Bird 37., Magic 29., Kareem 31.) — przyjęty łagodniejszy **4–5–6** (karze głównie najstarszą epokę).
+- **Wynik (α 0.3):** kolejność użytkownika **0.786**, Taylor **75%**.
+  Duncan 20, KG 17, Hakeem 24, Bird 26, Kobe 29, Magic 22, Kareem 21, Wilt 8, Russell 32, Oscar 60, West 43, Westbrook 13, Lillard 72.
+- Top 16: LeBron, Jordan, Curry, Robinson, SGA, Jokić, Giannis, Wilt, Kawhi, Wade, Shaq, CP3, Westbrook, Durant, Erving, Stockton.
+- **Wilt:** żadna jedna krzywa epoki nie zrzuca go do 2. rundy bez wyrzucania Oscara z draftu (α 0.6: Wilt 18, Oscar 104) — jego dominacja nad ligą
+  jest w danych wyraźnie większa niż Oscara/Westa. Spór lub wyjątek do decyzji użytkownika.

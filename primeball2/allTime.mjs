@@ -1,0 +1,29 @@
+// Krok 2: skala sezonu → wspólna skala all-time.
+// wartość = zAtak + W × zObrona (odchylenia od ligi w sezonie) + α × epoka(rok) [krzywa łańcucha graczy przeliczona na jednostki odchyleń].
+// α — kotwica użytkownika: gwiazdy lat 60. (Wilt, Russell, Oscar, West) w wyborach 17–64 (rundy 2–4, 16 drużyn), z graczy do 1970 w top 160 < 30%.
+import { readFileSync, writeFileSync } from 'node:fs';
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const corr = (a, b) => { const n = a.length, ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n; let cv = 0, va = 0, vb = 0; for (let i = 0; i < n; i++) { cv += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; } return cv / Math.sqrt(va * vb); };
+const rank = a => { const s = a.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]); const r = Array(a.length); s.forEach(([, i], j) => r[i] = j); return r; };
+const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(k + '=')); return a ? +a.slice(k.length + 1) : d; }; const W = arg('obrona', 0.7);
+const T2 = JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')), T = new Map(JSON.parse(readFileSync('primeball2/tal.json', 'utf8')).map(e => [`${e.id}|${e.y}`, e])); const SHAPE = (process.argv.find(x => x.startsWith('ksztalt=')) ?? 'ksztalt=6-7-8').slice(8); const ERA = JSON.parse(readFileSync('primeball2/eraCurve2.json', 'utf8'))[SHAPE];
+const rows = T2.filter(e => e.min >= 1500 && T.get(`${e.id}|${e.y}`)).map(e => ({ n: e.n, y: e.y, A: e.A, D: T.get(`${e.id}|${e.y}`).d, TAL: e.TAL }));
+const by = {}; for (const r of rows) (by[r.y] ??= []).push(r);
+for (const y in by) { const a = by[y]; for (const k of ['A', 'D']) { const m = a.reduce((s, r) => s + r[k], 0) / a.length, sd = Math.sqrt(a.reduce((s, r) => s + (r[k] - m) ** 2, 0) / a.length) || 1; a.forEach(r => r['z' + k] = (r[k] - m) / sd); } }
+// krzywa epoki (jednostki TAL) → jednostki odchyleń: dzielimy przez rozrzut TAL w ostatniej dekadzie
+const modern = rows.filter(r => r.y >= 2016).map(r => r.TAL); const mm = modern.reduce((s, v) => s + v, 0) / modern.length; const sdM = Math.sqrt(modern.reduce((s, v) => s + (v - mm) ** 2, 0) / modern.length);
+const eraZ = y => (ERA[y] ?? ERA[Math.min(...Object.keys(ERA).map(Number))]) / sdM;
+const peaks = alpha => { const pk = {}; for (const r of rows) (pk[r.n] ??= []).push({ v: r.zA + W * r.zD + alpha * eraZ(r.y), y: r.y }); return Object.entries(pk).map(([n, a]) => { a.sort((x, y) => y.v - x.v); const t = a.slice(0, 3); return { n, v: t.reduce((s, x) => s + x.v, 0) / 3, y: t[0].y }; }).sort((a, b) => b.v - a.v); };
+const sixties = ['Wilt Chamberlain', 'Bill Russell', 'Oscar Robertson', 'Jerry West'];
+let alpha = arg('alfa', NaN);
+if (isNaN(alpha)) for (const a of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1]) { const L = peaks(a); const rk = Object.fromEntries(L.map((p, i) => [p.n, i + 1])); const r = sixties.map(n => rk[n]).sort((x, y) => x - y); const old = L.filter(p => p.y <= 1970), oldIn = L.slice(0, 160).filter(p => p.y <= 1970).length;
+  console.log(`  α=${a}: ${sixties.map(n => `${n.split(' ')[1]} ${rk[n]}`).join(', ')}; graczy do 1970 w top 160: ${(oldIn / old.length * 100).toFixed(0)}%`); if (isNaN(alpha) && r[0] >= 17 && r[3] <= 64 && oldIn / old.length < 0.3) alpha = a; }
+if (isNaN(alpha)) alpha = 0.3;
+const L = peaks(alpha); const rk = Object.fromEntries(L.map((p, i) => [norm(p.n), i + 1]));
+const order = JSON.parse(readFileSync('scripts/experimental/idealOrder.json', 'utf8')); const res = order.map((n, i) => [i, L.find(p => norm(p.n) === norm(n))?.v]).filter(x => x[1] != null);
+const src = readFileSync('src/engine/taylorValidatedNames.ts', 'utf8'); const taylor = [...src.split('BACKPICKS_GOAT_2022: string[] = [')[1].split('];')[0].matchAll(/'([^']+)'|"([^"]+)"/g)].map(m => m[1] ?? m[2]);
+let tk = 0, tt = 0; for (let i = 0; i < taylor.length; i++) for (let j = i + 1; j < taylor.length; j++) { const a = L.find(p => norm(p.n) === norm(taylor[i])), b = L.find(p => norm(p.n) === norm(taylor[j])); if (!a || !b || Math.floor((a.y - 1) / 10) !== Math.floor((b.y - 1) / 10)) continue; tt++; if (a.v > b.v) tk++; }
+console.log(`\nALL-TIME (obrona ${W}, α ${alpha}): kolejność użytkownika ${corr(rank(res.map(x => x[1])), rank(res.map(x => -x[0]))).toFixed(3)}, Taylor w obrębie dekady ${tk}/${tt} (${(tk / tt * 100).toFixed(0)}%)`);
+console.log('  ' + ['Tim Duncan', 'Kevin Garnett', 'Hakeem Olajuwon', 'Larry Bird', 'Kobe Bryant', 'Magic Johnson', 'Wilt Chamberlain', 'Bill Russell', 'Oscar Robertson', 'Jerry West', 'Russell Westbrook', 'Damian Lillard'].map(n => `${n.split(' ').pop()} ${rk[norm(n)]}`).join(', '));
+console.log('  top 32: ' + L.slice(0, 32).map((p, i) => `${i + 1}. ${p.n}`).join(', '));
+writeFileSync('primeball2/allTime.json', JSON.stringify(L.map(p => ({ n: p.n, v: +p.v.toFixed(3), y: p.y }))));
