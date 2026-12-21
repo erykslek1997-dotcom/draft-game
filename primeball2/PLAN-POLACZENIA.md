@@ -1,0 +1,25 @@
+# Plan połączenia: silnik 1.0 + metryki 2.0
+
+**Zasady:** jedna skala dla wszystkiego (pts/100 posiadań, te same jednostki w ocenie gracza, drużyny i symulacji); im mniej zasad, tym lepiej (żadnych łatek pod konkretnych graczy, żadnych progów „jeśli X to Y” tam, gdzie wystarczy wzór).
+
+## Bierzemy z 1.0 (działa, to „rama” gry)
+- UI draftu i gry, eksport, multiplayer, daily.
+- Pula graczy z oknami kariery (3-letnie okna) i pozycje z kompetencją na pozycji (positionCompetence).
+- AI draftu v2 (aiV2.ts): skład uzupełniany do 9 neutralnymi zadaniowcami, pierwsze 5 = piątka, patrzenie w przód. (Zasady piątki: wyłączone.)
+- Symulacja meczu/sezonu/play-offów (liveGame, liveSeason) — do sprawdzenia (bilans 5–77 w seed 7).
+
+## Bierzemy z 2.0 (jedna skala)
+- **TAL** (model wpływu + epoka + nagrody przed 1997) → talent gracza.
+- **POR** (spacing, bez piłki, obrona z RAPM, pewność, podawanie, zbiórki) → zamiast spacingu/obrony/dopasowania 1.0.
+- **SCL** (pojemność piłki, kalibracja na drużynach) → zamiast kar 1.0 za nadmiar gwiazd i „on-ball demand”.
+
+## Do usunięcia z 1.0 (gdy 2.0 przejmie)
+- Ręczne poprawki talentu (nudges, listy wyjątków, historyczne korekty per gracz).
+- Wielowarstwowa ocena drużyny (Starpower/Offense/Defense/Chemistry + dziesiątki składników) → jedna liczba: suma wkładów graczy w punktach na 100 posiadań (TAL − SCL + POR wg roli).
+
+## Kolejność (jedna rzecz naraz, każda pod przełącznikiem PB2, domyślnie wył.)
+1. Talent 2.0 w silniku ✅ (PB2=1, seed 7: draft sensowny).
+2. Ocena drużyny = jedna liczba w skali 2.0 (zamiast scoring.ts) — tego używa AI i ranking.
+3. Symulacja meczu sterowana tą samą skalą (rating ataku/obrony drużyny z sumy wkładów).
+4. Usuwanie zbędnych zasad 1.0, które 2.0 zastąpiło.
+5. Poprawki 2.0 w toku: krótkie kariery (Wemby), malejąca strata SCL.
