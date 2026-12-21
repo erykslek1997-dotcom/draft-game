@@ -3,6 +3,7 @@
 // Δatak ~ Δużycie przewidziane z kolegów (drugi krok) — osobno dla typów graczy (rzut, kreowanie). Wynik: ile ataku zmienia się przy zmianie roli.
 import { readFileSync, writeFileSync } from 'node:fs';
 const T = JSON.parse(readFileSync('primeball2/tal.json', 'utf8'));
+const UNIT = process.env.SCL_UNIT ?? 'tal'; const T2m = new Map(JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')).map(e => [`${e.id}|${e.y}`, e.A])); if (UNIT === 'tal') for (const e of T) { const a = T2m.get(`${e.id}|${e.y}`); e.o = a ?? NaN; }
 const L = readFileSync('src/data/raw/playerSeasonTeams.csv', 'utf8').replace(/\r/g, '').trim().split('\n').slice(1).map(l => { const c = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { c.push(cur); cur = ''; } else cur += ch; } c.push(cur); return { id: c[0], y: +c[2], team: c[3], min: +c[5] }; });
 const tal = new Map(T.map(e => [`${e.id}|${e.y}`, e]));
 const team = {}; for (const r of L) { const k = `${r.team}|${r.y}`; (team[k] ??= []).push(r); }
@@ -12,12 +13,12 @@ const pairs = []; for (const e of T) { if (e.min < 1000) continue; const n = tal
   const p = { e, dru: n.ru - e.ru, dO: n.o - e.o, dL: b - a, shoot: e.tpa * (e.tpp ?? 0.3), ast: e.ast, ru: e.ru }; if ([p.dru, p.dO, p.dL, p.shoot, p.ast].every(Number.isFinite)) pairs.push(p); }
 const ols = (x, y) => { const mx = x.reduce((s, v) => s + v, 0) / x.length, my = y.reduce((s, v) => s + v, 0) / y.length; let c = 0, v = 0; x.forEach((xi, i) => { c += (xi - mx) * (y[i] - my); v += (xi - mx) ** 2; }); return c / v; };
 const iv = P => { const f = ols(P.map(p => p.dL), P.map(p => p.dru)); const ruHat = P.map(p => f * p.dL); return { first: f, slope: ols(ruHat, P.map(p => p.dO)), naive: ols(P.map(p => p.dru), P.map(p => p.dO)), n: P.length }; };
-console.log(`par sezonów: ${pairs.length}`); const all = iv(pairs); console.log(`wszyscy: pierwszy krok ${all.first.toFixed(2)} (więcej piłki u kolegów → mniej u gracza), atak na +1 użycia: wprost ${all.naive.toFixed(2)}, bez skrzywienia ${all.slope.toFixed(2)}`);
+console.log(`jednostka ataku: ${UNIT === 'tal' ? 'TAL (OBPM + użycie + on/off)' : 'model WPŁYW'}; par sezonów: ${pairs.length}`); const all = iv(pairs); console.log(`wszyscy: pierwszy krok ${all.first.toFixed(2)} (więcej piłki u kolegów → mniej u gracza), atak na +1 użycia: wprost ${all.naive.toFixed(2)}, bez skrzywienia ${all.slope.toFixed(2)}`);
 const q = (arr, p) => { const s = [...arr].sort((a, b) => a - b); return s[Math.floor(p * (s.length - 1))]; };
 const sh = q(pairs.map(p => p.shoot), 0.5), as = q(pairs.map(p => p.ast), 0.5), ru = q(pairs.map(p => p.ru), 0.67);
 const groups = { 'strzelcy, mało kreowania': p => p.shoot >= sh && p.ast < as, 'strzelcy-kreatorzy': p => p.shoot >= sh && p.ast >= as, 'kreatorzy bez rzutu': p => p.shoot < sh && p.ast >= as, 'bez rzutu i kreowania (wysocy, obrońcy)': p => p.shoot < sh && p.ast < as, 'duże użycie (górna 1/3)': p => p.ru >= ru };
 const out = {}; for (const g in groups) { const r = iv(pairs.filter(groups[g])); out[g] = r; console.log(`  ${g}: n=${r.n}, pierwszy krok ${r.first.toFixed(2)}, atak na +1 użycia: wprost ${r.naive.toFixed(2)}, bez skrzywienia ${r.slope.toFixed(2)}`); }
-writeFileSync('primeball2/scl.json', JSON.stringify({ all, groups: out, cut: { sh, as, ru } }));
+writeFileSync('primeball2/scl.json', JSON.stringify({ unit: UNIT, all, groups: out, cut: { sh, as, ru } }));
 // wersja płynna (bez progów): nachylenie = b0 + b1·rzut + b2·asysty + b3·użycie (z-score), 2SLS z instrumentami Δobciążenie_kolegów × cechy
 { const z = f => { const v = pairs.map(f); const m = v.reduce((s, x) => s + x, 0) / v.length, sd = Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / v.length); return { m, sd }; };
   const Z = { shoot: z(p => p.shoot), ast: z(p => p.ast), ru: z(p => p.ru) }; const feat = p => [1, (p.shoot - Z.shoot.m) / Z.shoot.sd, (p.ast - Z.ast.m) / Z.ast.sd, (p.ru - Z.ru.m) / Z.ru.sd];
