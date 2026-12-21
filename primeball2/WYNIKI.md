@@ -518,3 +518,7 @@ Ranking: 1 (Pritchard, LeBron, Tatum, Howard, DeAndre), 3 (Mitchell, Manu, Kiril
 
 ## POR ważony TAL (×min(1, max(0.25, TAL/2.5))) + planowanie pozycji (puste miejsce w piątce = m-ty najlepszy dostępny na tej pozycji, m = drużyny/2)
 Plan nie rozwiązuje problemu: zachłanny wybór dalej zostawia dziury (Mills PG w drużynie 15), a gwiazdy lądują na ławce za inną gwiazdą tej samej pozycji (Duncan za Robinsonem, Kareem za Wiltem, Shaq za Jokiciem). Bez planu (plan=0) Mills PG w drużynie 2. Potrzebne prawdziwe planowanie składu (patrzenie na kolejne rundy) albo elastyczne pozycje.
+
+## AI draftu wg Primeball 1.0 (aiV2) przeniesione do mix.mjs: skład uzupełniany do 9 neutralnymi zadaniowcami, pierwsze 5 = piątka (każdy nowa pozycja), zasady piątki (kreatorzy, nie-strzelcy, obrona obwodu, kotwica), patrzenie w przód (para: teraz + kto zostanie), max 1 gracz sprzed 1976
+Ranking wyrównany (15.5–17.3), piątki sensowne: Conley-Mitchell-LeBron-B.Jones-Howard; Blaylock-Manu-George-Kemp-Jokić; Cheeks-Hornacek-Durant-Malone-Russell; Lowry-Jordan-R.Lewis-Rasheed-Duncan; Kidd-B.Barry-Pippen-KG-B.Wallace.
+Problemy: Kobe poza draftem (zasada 'max 1 obwodowy kreator' w piątce + SCL na ławce), gwiazdy na ławce (Embiid za Jokiciem, Luka, West, Drexler, Wade, Harden).

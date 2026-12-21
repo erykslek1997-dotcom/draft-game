@@ -41,12 +41,36 @@ const PORTAL = +(arg.porTal ?? 2.5);
 const teamVal = ns => { const five = startersOf(ns).sort((x, y) => AT.get(y) - AT.get(x)); const a = [...five, ...ns.filter(n => !five.includes(n)).sort((x, y) => AT.get(y) - AT.get(x))]; const u = n => P2[n]?.u ?? 1, sl = n => P2[n]?.s ?? 0;
   const room = Math.max(0, CAP - u(five[0] ?? '')); const need = five.slice(1).reduce((t, n) => t + u(n), 0); const c = need > room ? room / need : 1; let v = 0;
   a.forEach((n, i) => { const k = Math.min(i, 4); const loss = i === 0 || i >= 5 ? 0 : sl(n) * Math.min(DU, u(n) * (1 - c)) * toAT; const x = AT.get(n) - loss + wR[k] * Math.min(1, Math.max(0.25, AT.get(n) / PORTAL)) * Math.max(FLOOR, (pm[n] - mP) / sdP) * sdAT; v += i < 5 ? x : BENCH * x; }); return v; };
+
+// ===== AI draftu wg Primeball 1.0 (aiV2): =====
+// 1) wartość = skład uzupełniony do 9 NEUTRALNYMI zadaniowcami (ten sam poziom na każdej pozycji, tam gdzie najcieniej) — nigdy pół-pusty skład
+// 2) pierwsze 5 wyborów = piątka: każdy musi obsadzać nową pozycję
+// 3) zasady piątki (z 16 idealnych piątek użytkownika): max 1 obwodowy kreator z dużym użyciem, nie 3 gracze z dużym użyciem,
+//    nie 3 nie-strzelców, nie 2 obwodowych nie-strzelców, nie 2 słabo broniących obwodowych, piąty musi dać kotwicę (wysoki z mocną obroną)
+// 4) patrzenie w przód: prognoza wyborów drużyn przed moją następną turą; wybór = najlepsza PARA (teraz + najlepszy, który zostanie)
+// 5) max 1 gracz sprzed 1976 w drużynie
+const PO3 = Object.fromEntries(PO.map(p => [p.n, p])); const YR = Object.fromEntries(JSON.parse(readFileSync('primeball2/allTime.json', 'utf8')).map(r => [r.n, r.y]));
+const FILL_AT = +(arg.filler ?? (() => { const a = pool.map(n => AT.get(n)).sort((x, y) => y - x); return a[150] ?? 1; })());
+const FILL = POSN.map((p, i) => '_' + p); FILL.forEach((f, i) => { AT.set(f, FILL_AT); pm[f] = mP; ELC[f] = [i]; });
+const TARGET = [2, 2, 2, 1.5, 1.5];
+const fill9 = ns => { const out = [...ns]; let k = 0; while (out.length < 9) { const cnt = p => out.filter(n => elig(n)[0] === p).length / TARGET[p]; const p = [0, 1, 2, 3, 4].sort((a, b) => cnt(a) - cnt(b))[0]; out.push(FILL[p] + (k++ ? '' : '')); } return out; };
+const val9 = ns => teamVal(fill9(ns));
+const u = n => P2[n]?.u ?? 1, spc = n => PO3[n]?.spacing ?? 0, dfn = n => PO3[n]?.obrona ?? 0, big = n => elig(n)[0] >= 3, guard = n => elig(n)[0] <= 1;
+const ROLES = arg.zasady !== '0', USG = +(arg.usg ?? 1.3);
+const broken = five => { if (five.filter(n => guard(n) && u(n) >= USG).length >= 2) return true; if ([...five].map(u).sort((a, b) => b - a)[2] >= USG) return true;
+  const ns = five.filter(n => spc(n) < -0.3); if (ns.length >= 3 || ns.filter(n => !big(n)).length >= 2) return true; if (five.filter(n => !big(n) && dfn(n) < -0.3).length >= 2) return true;
+  if (five.length === 5 && Math.max(-9, ...five.filter(big).map(dfn)) < 1) return true; return false; };
+const old = n => (YR[n] ?? 2000) < 1976;
+function aiPick(teams, t, tk, rd, seq, T) { const r = teams[t]; const legal = n => !tk.has(n) && fits(r, n) && !(old(n) && r.some(old));
+  let c = pool.filter(legal); if (r.length < 5) { const f5 = c.filter(n => match([...r, n], 1).length === r.length + 1); if (f5.length) c = f5; if (ROLES) { const ok = c.filter(n => !broken([...r, n])); if (ok.length) c = ok; } }
+  const sc = c.map(n => ({ n, v: val9([...r, n]) })).sort((a, b) => b.v - a.v); if (!sc.length) return null; let top = sc[0].n;
+  if (arg.przod !== '0' && r.length < 8) { const pos = seq.indexOf(t); const between = [...seq.slice(pos + 1), ...(rd + 1 < 10 ? [...seq].reverse().slice(0, (rd % 2 ? T - 1 - (T - 1 - pos) : T - 1 - pos)) : [])].filter(x => x !== t);
+    const gone = new Set(); for (const o of between) { const ro = teams[o]; let b = null, bv = -1e9; for (const n of pool.slice(0, 200)) { if (tk.has(n) || gone.has(n) || !fits(ro, n)) continue; const v = val9([...ro, n]); if (v > bv) { bv = v; b = n; } } if (b) gone.add(b); }
+    let bp = -1e9; for (const { n } of sc.filter(x => x.v >= sc[0].v - 0.4).slice(0, 6)) { const r1 = [...r, n]; let b2 = -1e9; for (const q of c.slice(0, 60)) { if (q === n || gone.has(q) || !fits(r1, q)) continue; b2 = Math.max(b2, val9([...r1, q])); } if (b2 > bp) { bp = b2; top = n; } } }
+  return top; }
 if (arg.kontekst !== '0') { const teams = Array.from({ length: TEAMS }, () => []); const tk = new Set(), ord = [];
   for (let rd = 0; rd < 10; rd++) { const seq = rd % 2 ? [...Array(TEAMS).keys()].reverse() : [...Array(TEAMS).keys()];
-    const REPM = Math.max(1, Math.round(+(arg.rep ?? TEAMS / 2)));
-    const repAt = p => { const c = pool.filter(n => !tk.has(n) && elig(n)[0] === p).map(n => AT.get(n)).sort((a, b) => b - a); return c[Math.min(c.length - 1, REPM - 1)] ?? 0; };
-    const REP = POSN.map((_, p) => repAt(p)); const plan = ns => { const st = match([...ns].sort((x, y) => AT.get(y) - AT.get(x)), 1); return teamVal(ns) + (arg.plan === '0' ? 0 : POSN.reduce((a, _, p) => a + (st.slot[p].length ? 0 : REP[p]), 0)); };
-    for (const t of seq) { const base = plan(teams[t]); let best = null, bg = -1e9; for (const n of pool) if (!tk.has(n) && fits(teams[t], n)) { const g = plan([...teams[t], n]) - base; if (g > bg) { bg = g; best = n; } } tk.add(best); teams[t].push(best); ord.push({ pick: ord.length + 1, rd: rd + 1, team: t + 1, n: best }); } }
+    for (const t of seq) { const pick = aiPick(teams, t, tk, rd, seq, TEAMS); tk.add(pick); teams[t].push(pick); ord.push({ pick: ord.length + 1, rd: rd + 1, team: t + 1, n: pick }); } }
   writeFileSync('primeball2/mixDraft.json', JSON.stringify({ ord, teams }));
   console.log('\n=== DRAFT Z KONTEKSTEM (wąż, 16 drużyn) ===');
   for (let rd = 1; rd <= 4; rd++) console.log(`R${rd}: ` + ord.filter(o => o.rd === rd).map(o => o.n).join(', '));
