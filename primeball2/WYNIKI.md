@@ -347,3 +347,6 @@ ograniczona piłka (już jest), pozycje (już są) + krótka lista reguł zdrowe
 - Pary: West/Drexler zbliżone (7.2 vs 7.6, dalej Drexler). **Nowy rozjazd: Russell 7.3 vs Moses 5.1** (użytkownik: Moses jako 1. opcja) —
   Russell: atak 2.2, obrona 5.1; Moses: atak 5.5, obrona −0.4. Pytanie: czy to sprawa epoki (POR), czy wagi ataku przy 1. opcji.
 - WOWYR po 2019 niedostępny w repo — zostaje odrzucony (opisane wcześniej).
+- Waga obrony w TAL (użytkownik: przy 1. opcji liczy się atak): ×2.0 → pary 17/21, kolejność 0.791; ×1.5 → 17/21, 0.781; ×1.0 → 17/21, 0.761.
+  Mniejsza waga naprawia Russell/Moses (dopiero przy ×1.0) i Duranta (×1.5), ale psuje Trae/Conley i Malone/KG, a kolejność spada.
+  **Zostaje ×2.0**; Russell vs Moses dopisany do sporów. TAL zamknięty.
