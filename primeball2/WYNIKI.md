@@ -73,3 +73,19 @@ Zmiana oceny tych samych graczy rok do roku = efekt lat w lidze + efekt sezonu; 
 - **Kotwica użytkownika (gwiazdy lat 60. w rundach 2–4)** pasuje tylko do najłagodniejszego wariantu (zielony): Wilt 50., Oscar 38., West 180.
   W pozostałych wypadają poza draft. Ale ta sama prosta miara daje Curry 2., Nash 6., Jordan 19., Russell 1062. — miara bez obrony jest za słaba na ranking,
   więc to sprawdzenie skali jest tylko orientacyjne.
+
+## „RAPM z sezonów” — jedna metoda wpływu dla wszystkich (`node primeball2/seasonRapm.mjs`)
+
+Wynik drużyny w sezonie (SRS) wyjaśniany minutami jej graczy; wartość gracza = box score (względem ligi) + stała poprawka gracza δ
+(regresja grzbietowa, jak w RAPM, tylko na sezonach drużyn zamiast posiadań). Dane: składy z minutami (`playerSeasonTeams.csv`)
++ SRS drużyn (`teamSeasons.json`, od 1973-74). **Przed 1974 brak wyników drużyn w repo — do dociągnięcia (basketball-reference).**
+
+| Wariant | zgodność z prawdziwym RAPM (1997–2019, n=3901) |
+|---|---|
+| sam box score | 0.609 |
+| box + RAPM z sezonów (λ=10) | **0.666** |
+
+Sam box wyjaśnia wyniki drużyn w r = 0.76. Poprawki δ (λ=5) mają sens koszykarski:
+plus — Duncan, Rodman, Parker, Pippen, Bird, LeBron, Moncrief, Robinson, Ginóbili, Steven Adams;
+minus — Ricky Davis, Abdur-Rahim, Bryant Reeves, Nick Young (puste punkty).
+Lopez −0.2 (cała kariera: Nets + Bucks razem), Moses +1.0, Draymond +1.0, Ben Wallace +0.7.
