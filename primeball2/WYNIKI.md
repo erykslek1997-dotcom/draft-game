@@ -543,3 +543,8 @@ W górę (więcej piłki, n=5234): średnio +0.61 ataku na +1 użycia; duże uż
 Płynnie (bez cechy 'samodzielne pkt' — niestabilna): 1.97 − 1.06·rzut − 0.14·asysty + 2.43·użycie (z).
 Na graczach (↑ / ↓ nachylenie): Kobe 7.7/3.6, Jordan 8.4/3.7, Iverson 9.6/4.5, Westbrook 9.9/5.7, Gus Williams 5.6/2.8, Curry 3.1/2.3, CP3 2.5/2.5, Nash 1.8/2.3, Stockton 0.3/1.8, Korver i Rodman 0.
 Uwaga: górne nachylenie wynika głównie z obecnego użycia (kto dużo brał piłkę, zyskuje na większej ilości) — skuteczność przy tym użyciu siedzi już w TAL.
+
+## Test niedoboru piłki na prawdziwych drużynach (`sclDef.mjs`, 1350 drużyn 1974+)
+ORtg ≈ … + 1.12·D − 0.17·D×średnie↑ (D = CAP − Σużycie; 1135/1350 drużyn poniżej CAP, średnio 0.32).
+Bootstrap: D 0.10…1.93 (dodatni!), D×↑ −0.63…0.36 (zero). Dane NIE pokazują kary za brak 'dźwigającego' ani premii za nachylenie w górę — drużyny ze skutecznymi graczami o małym użyciu radzą sobie dobrze.
+Wniosek: CIĘŻAR z danych nie obniży Stocktona; podpinanie do oceny drużyny wstrzymane (decyzja użytkownika).
