@@ -194,3 +194,10 @@ Współczynnik siły ligi na każdy sezon, z trzech niezależnych źródeł:
 | Lillard | POR wyraźnie poniżej TAL (niskie SCL↓, obrona) — okolice 58. miejsca, nie 17. |
 | Arenas + Brunson | AI nie bierze drugiego kreatora, jeśli jest ktoś o podobnym POR, kto pasuje lepiej; weźmie go, jeśli reszta jest dużo słabsza |
 | Gwiazdy lat 60. (Russell, Wilt, Oscar, West) | rundy 2–4 draftu (8 drużyn × 5) |
+
+## Podsumowanie (uzgodnione 2026-12-21)
+
+- **TAL** — ten sam wzór i ta sama jednostka (pkt/100 posiadań) dla wszystkich; wartość względem własnej ligi i sezonu.
+- **SCL** — ta sama jednostka dla wszystkich; ile wpływu gracz traci/zyskuje przy mniejszej/większej roli.
+- **POR** — ta sama jednostka dla wszystkich, **jeden gar**: TAL po przeliczeniu epoki, skorygowany o SCL i odporność. To kolejność draftu.
+- Skala kart (np. 0–100) tylko do wyświetlania, liczona na końcu z tych wartości.
