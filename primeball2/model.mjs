@@ -55,9 +55,12 @@ const OFF_PLUS = process.env.OFF_PLUS !== '0', ALLDEF = +(process.env.ALLDEF ?? 
 const FO = ['stała', 'punkty', 'nadwyżka skuteczności', '3PA', 'asysty', 'straty', 'zb. w ataku', 'min/mecz', ...(OFF_PLUS ? ['wolne', 'użycie piłki', 'asysty×użycie'] : [])];
 // użycie piłki względem ligi (rzuty + wolne + straty na 36 min / średnia ligi) — dostępne dla całej historii
 const lgU = {}; for (const r of P) { const u = (r.p36.fga + 0.44 * r.p36.fta + r.p36.tov) * r.numMinutes; lgU[r.seasonEnd] ??= [0, 0]; lgU[r.seasonEnd][0] += u; lgU[r.seasonEnd][1] += r.numMinutes; }
+/* DEF_REL: zb. w obronie, przechwyty, bloki jako pierwiastek z krotności średniej ligi (malejący zwrot) */
+const DEF_REL = process.env.DEF_REL !== '0'; const lgD = {}; for (const r of P) { const g = lgD[r.seasonEnd] ??= [0, 0, 0, 0]; g[0] += r.p36.drb * r.numMinutes; g[1] += r.p36.stl * r.numMinutes; g[2] += r.p36.blk * r.numMinutes; g[3] += r.numMinutes; }
+const rel = (v, y, k) => DEF_REL ? Math.sqrt(Math.max(0, v) / Math.max(0.01, lgD[y][k] / lgD[y][3])) : v;
 const FD = ['stała', 'zb. w obronie', 'przechwyty', 'bloki', 'faule', 'wzrost', 'wzrost×bloki'];
 for (const r of P) { const p = r.p36; const tsa = p.fga + 0.44 * p.fta; const ts = p.pts / Math.max(0.1, 2 * tsa); const lts = lg[r.seasonEnd].p / lg[r.seasonEnd].a;
-  const ru = (p.fga + 0.44 * p.fta + p.tov) / (lgU[r.seasonEnd][0] / lgU[r.seasonEnd][1]); r.xo = [1, p.pts, (ts - lts) * tsa, p.tpa, p.ast, p.tov, p.orb, r.mpg, ...(OFF_PLUS ? [p.fta, ru, p.ast * ru] : [])]; r.xd = [1, p.drb, p.stl, p.blk, p.pf, r.h - 79, (r.h - 79) * p.blk]; }
+  const ru = (p.fga + 0.44 * p.fta + p.tov) / (lgU[r.seasonEnd][0] / lgU[r.seasonEnd][1]); r.xo = [1, p.pts, (ts - lts) * tsa, p.tpa, p.ast, p.tov, p.orb, r.mpg, ...(OFF_PLUS ? [p.fta, ru, p.ast * ru] : [])]; const dR = rel(p.drb, r.seasonEnd, 0), sR = rel(p.stl, r.seasonEnd, 1), bR = rel(p.blk, r.seasonEnd, 2); r.xd = [1, dR, sR, bR, p.pf, r.h - 79, (r.h - 79) * bR]; }
 // ---------- kalibracja startowa na RAPM 3-letnim (1997-2012) ----------
 const r3 = (n, y, j) => { const R = rapm[n]; if (!R) return null; let s = 0, w = 0; for (const yy of [y - 1, y, y + 1]) { const v = R[String(yy)]; if (v && v[0] > 1000) { s += v[j] * v[0]; w += v[0]; } } return w ? s / w : null; };
 const cal = P.filter(r => r.seasonEnd >= 1997 && r.seasonEnd <= 2012 && r.numMinutes >= 500 && r3(r.name, r.seasonEnd, 1) !== null);
