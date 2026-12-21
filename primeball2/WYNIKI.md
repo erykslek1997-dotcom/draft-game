@@ -501,3 +501,8 @@ Westbrook 103→21 (jako 2. opcja przy gwieździe nadal wartościowy), Billups 3
 ## Draft z kontekstem v2: SCL z modelu pojemności piłki (por2: u, nachylenie s×kTAL; CAP 5.3; utrata użycia ≤0.22; 1. opcja trzyma piłkę)
 Kobe -→41, West 57→48, Westbrook 21, Duncan 17, KG 12, Hakeem 23, Bird 26. Oscar poza draftem: dodanie go do składu z gwiazdą daje przyrost ~0 (sam traci ~0.6 i zabiera piłkę reszcie), a niskoużyciowy zadaniowiec (Majerle) +0.6.
 W drafcie all-time prawie każdy skład przekracza pojemność → strata trafia w limit 0.22 (poza zakresem danych, gdzie 99% spadków < 0.07).
+
+## Bird: poprawki 2 i 3
+2) Atak: λ ridge × 0.1 (OFF_LAM, domyślnie teraz) — mocniej wyniki drużyny. RAPM atak r 0.729→0.744, pary 17/20, kolejność 0.782. Bird ruszył tylko 25→24.
+3) Nagrody przed 1997 w allTime (nagrody=0.3: All-NBA 1/0.6/0.3, MVP +0.5, × β w z): kolejność 0.789, Taylor 75%. Bird 24→15, Magic 13, Kareem 11, Wilt 7, West 29, Russell 28, Oscar 50, Kobe 32.
+Draft z kontekstem: Bird pick 15 (R1), Magic 14, Kareem 11, Erving 10; KG 17, Duncan 18, Hakeem 19; Kobe 47, West 37, Oscar 56.

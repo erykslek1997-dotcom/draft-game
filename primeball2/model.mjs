@@ -121,7 +121,7 @@ const best = {};
 for (const side of ['o', 'd']) { let b = null; for (const lam of [1, 3, 10]) for (const kap of [5, 15, 40]) { const m = fit(side, lam, kap, false); const H = obs.filter(o => o.hold);
     const rr = corr(H.map(o => predTeam(m, o)), H.map(o => o[side])), r0 = corr(H.map(o => predPrior(m, o)), H.map(o => o[side]));
     log(`${side === 'o' ? 'ATAK ' : 'OBRONA'} λ=${lam} κ=${kap}: odłożone drużyny r = ${rr.toFixed(3)} (sam box ${r0.toFixed(3)})`); if (!b || rr > b.rr) b = { lam, kap, rr, r0 }; }
-  best[side] = b; }
+  best[side] = b; } { const OL = +(process.env.OFF_LAM ?? 0.1); if (OL !== 1) { best.o.lam *= OL; log('ATAK: λ × ' + OL + ' (mocniej wyniki drużyny)'); } }
 log('najlepsze:', JSON.stringify(best));
 // końcowe dopasowanie na wszystkich drużynach
 // ---------- piątki z pbp (2001–2026): kto był na boisku — nasz własny RAPM tą samą metodą; most do wcześniejszych lat przez łączenie sezonów gracza w czasie ----------

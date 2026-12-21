@@ -8,12 +8,18 @@ const rank = a => { const s = a.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(k + '=')); return a ? +a.slice(k.length + 1) : d; }; const W = arg('obrona', 0.7);
 const T2 = JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')), T = new Map(JSON.parse(readFileSync('primeball2/tal.json', 'utf8')).map(e => [`${e.id}|${e.y}`, e])); const SHAPE = (process.argv.find(x => x.startsWith('ksztalt=')) ?? 'ksztalt=6-7-8').slice(8); const ERA = JSON.parse(readFileSync('primeball2/eraCurve2.json', 'utf8'))[SHAPE];
 const rows = T2.filter(e => e.min >= 1500 && T.get(`${e.id}|${e.y}`)).map(e => ({ n: e.n, y: e.y, A: e.A, D: T.get(`${e.id}|${e.y}`).d, TAL: e.TAL }));
+
+// NAGRODY (tylko przed 1997, gdy brak danych z boiska): All-NBA 1./2./3. piątka = 1/0.6/0.3, MVP +0.5; β × wynik dodane do sezonu (z)
+const BETA = arg('nagrody', 0.3); const AW = {}; const nm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+for (const e of JSON.parse(readFileSync('src/data/awards/allNba.json', 'utf8'))) { const y = +e.season.slice(0, 4) + 1; e.tiers.forEach((t, i) => t.forEach(n => AW[nm(n) + '|' + y] = (AW[nm(n) + '|' + y] ?? 0) + [1, 0.6, 0.3][i])); }
+for (const e of JSON.parse(readFileSync('src/data/awards/mvp.json', 'utf8'))) { const y = +e.season.slice(0, 4) + 1; AW[nm(e.name) + '|' + y] = (AW[nm(e.name) + '|' + y] ?? 0) + 0.5; }
+for (const r of rows) r.aw = r.y < 1997 ? BETA * (AW[nm(r.n) + '|' + r.y] ?? 0) : 0;
 const by = {}; for (const r of rows) (by[r.y] ??= []).push(r);
 for (const y in by) { const a = by[y]; for (const k of ['A', 'D']) { const m = a.reduce((s, r) => s + r[k], 0) / a.length, sd = Math.sqrt(a.reduce((s, r) => s + (r[k] - m) ** 2, 0) / a.length) || 1; a.forEach(r => r['z' + k] = (r[k] - m) / sd); } }
 // krzywa epoki (jednostki TAL) → jednostki odchyleń: dzielimy przez rozrzut TAL w ostatniej dekadzie
 const modern = rows.filter(r => r.y >= 2016).map(r => r.TAL); const mm = modern.reduce((s, v) => s + v, 0) / modern.length; const sdM = Math.sqrt(modern.reduce((s, v) => s + (v - mm) ** 2, 0) / modern.length);
 const eraZ = y => (ERA[y] ?? ERA[Math.min(...Object.keys(ERA).map(Number))]) / sdM;
-const peaks = alpha => { const pk = {}; for (const r of rows) (pk[r.n] ??= []).push({ v: r.zA + W * r.zD + alpha * eraZ(r.y), y: r.y }); return Object.entries(pk).map(([n, a]) => { a.sort((x, y) => y.v - x.v); const t = a.slice(0, 3); return { n, v: t.reduce((s, x) => s + x.v, 0) / 3, y: t[0].y }; }).sort((a, b) => b.v - a.v); };
+const peaks = alpha => { const pk = {}; for (const r of rows) (pk[r.n] ??= []).push({ v: r.zA + W * r.zD + alpha * eraZ(r.y) + r.aw, y: r.y }); return Object.entries(pk).map(([n, a]) => { a.sort((x, y) => y.v - x.v); const t = a.slice(0, 3); return { n, v: t.reduce((s, x) => s + x.v, 0) / 3, y: t[0].y }; }).sort((a, b) => b.v - a.v); };
 const sixties = ['Wilt Chamberlain', 'Bill Russell', 'Oscar Robertson', 'Jerry West'];
 let alpha = arg('alfa', NaN);
 if (isNaN(alpha)) for (const a of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1]) { const L = peaks(a); const rk = Object.fromEntries(L.map((p, i) => [p.n, i + 1])); const r = sixties.map(n => rk[n]).sort((x, y) => x - y); const old = L.filter(p => p.y <= 1970), oldIn = L.slice(0, 160).filter(p => p.y <= 1970).length;
