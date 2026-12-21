@@ -14,27 +14,27 @@ Jordan 2, Duncan 20, Garnett 17, Olajuwon 19, Bryant 114, Bird 15, Chamberlain 7
 === DRAFT Z KONTEKSTEM (wąż, 16 drużyn) ===
 R1: LeBron James, Michael Jordan, Stephen Curry, David Robinson, Shai Gilgeous-Alexander, Giannis Antetokounmpo, Kawhi Leonard, John Stockton, Julius Erving, Wilt Chamberlain, Magic Johnson, Chris Paul, Nikola Jokić, Kevin Garnett, Larry Bird, Kevin Durant
 R2: Bill Russell, Walt Frazier, Scottie Pippen, Manu Ginóbili, Kareem Abdul-Jabbar, Hakeem Olajuwon, Sidney Moncrief, Rudy Gobert, Shaquille O'Neal, Chauncey Billups, Danny Green, Anthony Davis, Draymond Green, Dirk Nowitzki, Tim Duncan, Dwight Howard
-R3: Bobby Jones, Rasheed Wallace, Derrick White, Oscar Robertson, Eddie Jones, Mark Price, Dolph Schayes, Horace Grant, Gus Williams, Paul Pierce, Jayson Tatum, Paul Pressey, Paul George, Jason Kidd, Patrick Ewing, Karl Malone
-R4: Maurice Cheeks, Larry Nance, Ben Wallace, Mookie Blaylock, Andrei Kirilenko, Reggie Miller, Doc Rivers, Ray Allen, Toni Kukoč, DeAndre Jordan, Shawn Marion, Arvydas Sabonis, Klay Thompson, Tom Boerwinkle, Rashard Lewis, Donovan Mitchell
-Jordan 2, Bryant -, Duncan 31, Garnett 14, Olajuwon 22, Bird 15, Robertson 36, West 86, Thompson 61, Green 27, Green 29, Billups 26, Westbrook 85, Gobert 24
-Drużyna 1: LeBron James, Dwight Howard, Bobby Jones, Donovan Mitchell, Mike Conley, Clyde Drexler, Bill Walton, Bernard King, Maurice Stokes, Baron Davis
-Drużyna 8: John Stockton, Shaquille O'Neal, Horace Grant, Toni Kukoč, Hersey Hawkins, George Mikan, Jaylen Brown, Jaren Jackson Jr., Damian Lillard, Nick Anderson
-Drużyna 16: Kevin Durant, Bill Russell, Karl Malone, Maurice Cheeks, Donte DiVincenzo, Yao Ming, Fred VanVleet, Dominique Wilkins, Jeff Hornacek, George McGinnis
+R3: Bobby Jones, Jayson Tatum, Donovan Mitchell, Oscar Robertson, Paul George, Mark Price, Eddie Jones, Derrick White, Gus Williams, Paul Pierce, Paul Pressey, Horace Grant, Maurice Cheeks, Dwyane Wade, Patrick Ewing, Jason Kidd
+R4: Rasheed Wallace, Karl Malone, Victor Wembanyama, Andrei Kirilenko, Shawn Marion, Toni Kukoč, Doc Rivers, Ray Allen, Larry Nance, Ben Wallace, DeAndre Jordan, Joel Embiid, Reggie Miller, Arvydas Sabonis, Mookie Blaylock, Clyde Drexler
+Jordan 2, Bryant 94, Duncan 31, Garnett 14, Olajuwon 22, Bird 15, Robertson 36, West 65, Thompson 79, Green 27, Green 29, Billups 26, Westbrook 85, Gobert 24
+Drużyna 1: LeBron James, Dwight Howard, Bobby Jones, Clyde Drexler, Jerry West, Bill Walton, Kyrie Irving, Jaren Jackson Jr., Anfernee Hardaway, Adrian Dantley
+Drużyna 8: John Stockton, Shaquille O'Neal, Derrick White, Larry Nance, Luol Deng, Luka Dončić, Karl-Anthony Towns, Ron Harper, Lamar Odom, Greg Ballard
+Drużyna 16: Kevin Durant, Bill Russell, Jason Kidd, Rasheed Wallace, Brent Barry, Yao Ming, Pau Gasol, Dominique Wilkins, Terrell Brandon, Donte DiVincenzo
 
 === RANKING SKŁADÓW ===
- 1. 17.3 | PG Mike Conley, SG Donovan Mitchell, SF LeBron James, PF Bobby Jones, C Dwight Howard || Clyde Drexler, Bill Walton, Bernard King, Maurice Stokes, Baron Davis
-13. 16.5 | PG Mookie Blaylock, SG Manu Ginóbili, SF Paul George, PF Shawn Kemp, C Nikola Jokić || Joel Embiid, Kevin McHale, Terrell Brandon, James Harden, Peja Stojaković
-16. 16.4 | PG Maurice Cheeks, SG Jeff Hornacek, SF Kevin Durant, PF Karl Malone, C Bill Russell || Donte DiVincenzo, Yao Ming, Fred VanVleet, Dominique Wilkins, George McGinnis
- 2. 16.3 | PG Kyle Lowry, SG Michael Jordan, SF Rashard Lewis, PF Rasheed Wallace, C Tim Duncan || Dwyane Wade, Terry Porter, Bob Lanier, Lamar Odom, Gordon Hayward
-10. 16.3 | PG Rajon Rondo, SG Sidney Moncrief, SF Paul Pierce, PF Serge Ibaka, C Wilt Chamberlain || Doc Rivers, Robert Parish, Vince Carter, Metta World Peace, Dennis Rodman
- 3. 16.3 | PG Stephen Curry, SG Derrick White, SF Shane Battier, PF Dirk Nowitzki, C Tom Boerwinkle || Kevin Love, Dikembe Mutombo, Ron Harper, Allen Iverson, Khris Middleton
-14. 16.2 | PG Jason Kidd, SG Brent Barry, SF Scottie Pippen, PF Kevin Garnett, C Ben Wallace || Chris Webber, Clint Capela, Rick Barry, Jalen Brunson, Reggie Lewis
- 9. 16.1 | PG Gus Williams, SG Ray Allen, SF Julius Erving, PF Al Horford, C Rudy Gobert || Kristaps Porziņģis, John Havlicek, Isiah Thomas, Chris Bosh, John Starks
- 8. 16.1 | PG John Stockton, SG Hersey Hawkins, SF Toni Kukoč, PF Horace Grant, C Shaquille O'Neal || George Mikan, Jaylen Brown, Jaren Jackson Jr., Damian Lillard, Nick Anderson
-12. 16.1 | PG Chris Paul, SG Paul Pressey, SF Andrei Kirilenko, PF Chet Holmgren, C Kareem Abdul-Jabbar || Russell Westbrook, Alvan Adams, Dennis Johnson, Danny Granger, Paul Millsap
- 6. 15.9 | PG Mark Price, SG Danny Green, SF Shawn Marion, PF Giannis Antetokounmpo, C Victor Wembanyama || Alonzo Mourning, LaMarcus Aldridge, Tim Hardaway, Fred Brown, Elgin Baylor
- 4. 15.8 | PG Oscar Robertson, SG Anfernee Hardaway, SF Andre Iguodala, PF Draymond Green, C David Robinson || Klay Thompson, Marc Gasol, Kyrie Irving, David West, Gerald Wallace
- 7. 15.7 | PG Chauncey Billups, SG Dan Majerle, SF Kawhi Leonard, PF Dolph Schayes, C DeAndre Jordan || Desmond Bane, Clifford Robinson, Tony Parker, Jermaine O'Neal, Carmelo Anthony
- 5. 15.6 | PG Shai Gilgeous-Alexander, SG Eddie Jones, SF Luol Deng, PF Anthony Davis, C Arvydas Sabonis || Luka Dončić, Charles Barkley, Sam Jones, Jack Sikma, Greg Ballard
-11. 15.6 | PG Magic Johnson, SG Reggie Miller, SF Jayson Tatum, PF Evan Mobley, C Hakeem Olajuwon || Jerry West, Karl-Anthony Towns, Terry Cummings, Grant Hill, Paul Westphal
-15. 15.5 | PG Walt Frazier, SG Ronnie Brewer, SF Larry Bird, PF Larry Nance, C Patrick Ewing || Kerry Kittles, Gary Payton, Pau Gasol, Moses Malone, Jalen Williams
+ 2. 16.8 | PG Mookie Blaylock, SG Michael Jordan, SF Jayson Tatum, PF Dolph Schayes, C Tim Duncan || Tracy McGrady, LaMarcus Aldridge, Fred VanVleet, Jack Sikma, Carmelo Anthony
+16. 16.7 | PG Jason Kidd, SG Brent Barry, SF Kevin Durant, PF Rasheed Wallace, C Bill Russell || Yao Ming, Pau Gasol, Dominique Wilkins, Terrell Brandon, Donte DiVincenzo
+ 1. 16.7 | PG Jerry West, SG Clyde Drexler, SF LeBron James, PF Bobby Jones, C Dwight Howard || Bill Walton, Kyrie Irving, Jaren Jackson Jr., Anfernee Hardaway, Adrian Dantley
+14. 16.6 | PG Mike Conley, SG Dwyane Wade, SF Scottie Pippen, PF Kevin Garnett, C Victor Wembanyama || James Harden, Rajon Rondo, Alvan Adams, Maurice Stokes, Jalen Williams
+ 4. 16.5 | PG Oscar Robertson, SG Reggie Miller, SF Shane Battier, PF Draymond Green, C David Robinson || Marc Gasol, Clifford Robinson, Allen Iverson, Fred Brown, Khris Middleton
+ 7. 16.4 | PG Chauncey Billups, SG Eddie Jones, SF Kawhi Leonard, PF Charles Barkley, C Ben Wallace || Chris Webber, Terry Porter, Rick Barry, Joakim Noah, John Starks
+ 5. 16.3 | PG Shai Gilgeous-Alexander, SG Dan Majerle, SF Paul George, PF Anthony Davis, C Joel Embiid || Alonzo Mourning, John Havlicek, David West, Tim Hardaway, Jason Terry
+ 9. 16.2 | PG Gus Williams, SG Ray Allen, SF Julius Erving, PF Al Horford, C Rudy Gobert || Gary Payton, Tom Boerwinkle, Bernard King, Desmond Bane, Paul Millsap
+ 3. 16.1 | PG Stephen Curry, SG Donovan Mitchell, SF Rashard Lewis, PF Dirk Nowitzki, C Arvydas Sabonis || Kobe Bryant, Bob Cousy, Bob Lanier, George McGinnis, Gordon Hayward
+10. 16.0 | PG Doc Rivers, SG Sidney Moncrief, SF Paul Pierce, PF Serge Ibaka, C Wilt Chamberlain || Kristaps Porziņģis, Jaylen Brown, Dennis Johnson, Baron Davis, Dennis Rodman
+12. 16.0 | PG Chris Paul, SG Hersey Hawkins, SF Shawn Marion, PF Horace Grant, C Kareem Abdul-Jabbar || Russell Westbrook, Kerry Kittles, Moses Malone, Danny Granger, Chris Bosh
+ 8. 15.9 | PG John Stockton, SG Derrick White, SF Luol Deng, PF Larry Nance, C Shaquille O'Neal || Luka Dončić, Karl-Anthony Towns, Ron Harper, Lamar Odom, Greg Ballard
+13. 15.8 | PG Maurice Cheeks, SG Manu Ginóbili, SF Andrei Kirilenko, PF Shawn Kemp, C Nikola Jokić || Vince Carter, Kevin McHale, Dikembe Mutombo, Patty Mills, Peja Stojaković
+ 6. 15.6 | PG Mark Price, SG Danny Green, SF Andre Iguodala, PF Giannis Antetokounmpo, C DeAndre Jordan || Kevin Love, Kyle Lowry, Clint Capela, Sam Jones, Gerald Wallace
+15. 15.6 | PG Walt Frazier, SG Klay Thompson, SF Larry Bird, PF Karl Malone, C Patrick Ewing || Robert Parish, Tony Parker, Chet Holmgren, Grant Hill, Jeff Hornacek
+11. 15.5 | PG Magic Johnson, SG Paul Pressey, SF Toni Kukoč, PF Evan Mobley, C Hakeem Olajuwon || George Mikan, Isiah Thomas, Terry Cummings, Metta World Peace, Paul Westphal

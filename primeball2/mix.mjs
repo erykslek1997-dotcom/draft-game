@@ -56,7 +56,7 @@ const TARGET = [2, 2, 2, 1.5, 1.5];
 const fill9 = ns => { const out = [...ns]; let k = 0; while (out.length < 9) { const cnt = p => out.filter(n => elig(n)[0] === p).length / TARGET[p]; const p = [0, 1, 2, 3, 4].sort((a, b) => cnt(a) - cnt(b))[0]; out.push(FILL[p] + (k++ ? '' : '')); } return out; };
 const val9 = ns => teamVal(fill9(ns));
 const u = n => P2[n]?.u ?? 1, spc = n => PO3[n]?.spacing ?? 0, dfn = n => PO3[n]?.obrona ?? 0, big = n => elig(n)[0] >= 3, guard = n => elig(n)[0] <= 1;
-const ROLES = arg.zasady !== '0', USG = +(arg.usg ?? 1.3);
+const ROLES = arg.zasady === '1', USG = +(arg.usg ?? 1.3);
 const broken = five => { if (five.filter(n => guard(n) && u(n) >= USG).length >= 2) return true; if ([...five].map(u).sort((a, b) => b - a)[2] >= USG) return true;
   const ns = five.filter(n => spc(n) < -0.3); if (ns.length >= 3 || ns.filter(n => !big(n)).length >= 2) return true; if (five.filter(n => !big(n) && dfn(n) < -0.3).length >= 2) return true;
   if (five.length === 5 && Math.max(-9, ...five.filter(big).map(dfn)) < 1) return true; return false; };
