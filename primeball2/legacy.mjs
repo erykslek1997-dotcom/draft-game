@@ -1,14 +1,14 @@
 // LEGACY — czwarta statystyka: osiągnięcia ze szczytu (najlepsze 3 kolejne sezony wg osiągnięć), sezony 1974+.
 // Punkty za sezon (jedna tabela, bez wyjątków dla graczy):
-//   MVP 5 · Finals MVP 3 · All-NBA I/II/III 3/2/1 · All-Star 1 · DPOY 2 · All-Defense I/II 1/0.5
+//   MVP 3 · Finals MVP 3 · All-NBA I/II/III 3/2/1 · All-Star 1 · DPOY 2 · All-Defense I/II 1/0.5
 //   tytuł × rola 3 (rola: 1. strzelec drużyny 1, 2. 0.6, reszta 0.25) · play-offy: mecze/4 × rola (głębokość serii)
 // Wynik: średnia z najlepszych 3 kolejnych sezonów (brakujący sezon = 0).
 import { readFileSync, writeFileSync } from 'node:fs';
 const J = f => JSON.parse(readFileSync(f, 'utf8'));
 const nrm = x => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const OD = 1974; const KPO = +(process.argv.find(a => a.startsWith('po='))?.slice(3) ?? 1); const end = s => typeof s === 'number' ? s : parseInt(s.slice(0, 4)) + 1;
+const OD = 1974; const KPO = +(process.argv.find(a => a.startsWith('po='))?.slice(3) ?? 2); const KMVP = +(process.argv.find(a => a.startsWith('mvp='))?.slice(4) ?? 3); /* 2026-12-22 użytkownik: mniejsza waga MVP (5 → 3), większa PO (1 → 2) */ const end = s => typeof s === 'number' ? s : parseInt(s.slice(0, 4)) + 1;
 const P = {}; const add = (n, y, k, v) => { if (y < OD) return; ((P[nrm(n)] ??= { n, y: {} }).y[y] ??= {})[k] = ((P[nrm(n)].y[y][k]) ?? 0) + v; };
-for (const r of J('src/data/awards/mvp.json')) add(r.name, end(r.season), 'MVP', 5);
+for (const r of J('src/data/awards/mvp.json')) add(r.name, end(r.season), 'MVP', KMVP);
 for (const r of J('src/data/awards/finalsMvp.json').winners) add(r.name, r.season, 'FMVP', 3);
 for (const r of J('src/data/awards/allNba.json')) r.tiers.forEach((t, i) => t.forEach(n => add(n, end(r.season), 'ALLNBA', [3, 2, 1][i] ?? 0)));
 for (const r of J('src/data/awards/allStars.json')) for (const y of r.years) add(r.name, y, 'AS', 1);
@@ -21,7 +21,13 @@ const byTeam = {}; for (const k in team) { const y = +k.split('|')[1]; if (y < O
 const role = {}; for (const k in byTeam) { const y = +k.split('|')[1]; byTeam[k].sort((a, b) => b[1] - a[1]).forEach(([n], i) => role[nrm(n) + '|' + y] = [1, 0.6][i] ?? 0.25); }
 const champ = {}; for (const r of J('src/data/awards/finalsMvp.json').winners) { if (r.season < OD) continue; const k = Object.keys(team).find(k => k.endsWith('|' + r.season) && nrm(team[k].n) === nrm(r.name)); if (k) champ[team[k].t + '|' + r.season] = true; }
 for (const k in byTeam) if (champ[k]) { const y = +k.split('|')[1]; for (const [n] of byTeam[k]) add(n, y, 'TYTUL', 3 * role[nrm(n) + '|' + y]); }
-for (const r of J('src/data/awards/bpm2Playoffs.json')) { const y = end(r.season); const ro = role[nrm(r.name) + '|' + y]; if (ro && r.games) add(r.name, y, 'PO', r.games / 4 * ro);
+// 2026-12-22: w bpm2Playoffs play-offy 2020 (bańka) i 2021 są sklejone pod „2020-21” (LeBron 27 meczów, AD 913 min). Rozdzielamy
+// je według minut z pbpstats (primeball2/po2020split.json: [min 2020, mecze 2020, min 2021, mecze 2021]); różnica BPM ta sama.
+const SPLIT = J('primeball2/po2020split.json'); const POROWS = [];
+for (const r of J('src/data/awards/bpm2Playoffs.json')) { const sp = r.season === '2020-21' ? SPLIT[r.name] : null;
+  if (!sp || !(sp[0] + sp[2])) { POROWS.push(r); continue; }
+  for (const [y, m, g] of [[2020, sp[0], sp[1]], [2021, sp[2], sp[3]]]) if (m > 0) POROWS.push({ ...r, season: y, minutes: r.minutes * m / (sp[0] + sp[2]), games: g }); }
+for (const r of POROWS) { const y = end(r.season); const ro = role[nrm(r.name) + '|' + y]; if (ro && r.games) add(r.name, y, 'PO', r.games / 4 * ro);
   // 2026-12-22 (użytkownik: „Malone w playoffs znikał, AD przeciwnie”): poziom gry w play-offach — różnica BPM względem sezonu,
   // ściągnięta przy małej liczbie minut: KPO × Δ × min/(min+300).
   if (r.bpmDeltaVsRs != null && r.minutes) add(r.name, y, 'POGRA', KPO * r.bpmDeltaVsRs * r.minutes / (r.minutes + 300)); }
