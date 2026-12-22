@@ -1,3 +1,4 @@
+import { powerRanking } from '../src/engine/powerRanking';
 import { dailyDraftDay } from '../src/dailyDraftDay';
 import { availablePlayers, createDraft, currentTeamIndex, isBombTurn, isPickLegal, makeBombPick, makePick, resolveAiPickIfNeeded, draftCapLimit, type DraftState } from '../src/engine/draft';
 import { aiRotation, finalizeAiRoster } from '../src/engine/finalizeAiRoster';
@@ -33,7 +34,9 @@ function play(mode: 'alltime' | 'bomb', day: string) {
   const rotation = autoAssignRotation(human.roster);
   const cap = draftCapLimit(s);
   const teams = s.teams.map((t) => (t.isHuman ? { ...t, rotation } : { ...t, roster: finalizeAiRoster(t, cap), rotation: aiRotation(finalizeAiRoster(t, cap)) }));
-  const ranked = rankTeams(teams);
+  // 2026-12-22: the posted place is the Power Ranking place, as the results screen shows it.
+  const placeOf = new Map(powerRanking(teams).map((r) => [r.team.id, r.place]));
+  const ranked = rankTeams(teams).map((r) => ({ ...r, rank: placeOf.get(r.team.id) ?? r.rank }));
   const me = ranked.find((r) => r.team.isHuman)!;
   const proof: DailyProof = { teamName: 'Test Team', picks: s.history.map((h) => [h.teamId, h.playerId]), roster: human.roster.map((p) => p.id), rotation };
   return { proof, claim: { overall: me.breakdown.overall, place: me.rank, field: ranked.length } };

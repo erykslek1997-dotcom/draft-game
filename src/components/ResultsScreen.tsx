@@ -1,6 +1,5 @@
 import { BRAND, BRAND_SLUG } from '../brand';
-import { buildMatchupCache } from '../engine/seasonSimulation';
-import { projectMatchup } from '../engine/matchup';
+import { powerRanking } from '../engine/powerRanking';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DC, rankMinutes } from '../engine/rotation';
 import { recordDraft } from '../online/career';
@@ -720,13 +719,16 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // sim below so a feedback keystroke or accordion toggle doesn't re-score the whole field.
   // (During local calibration a scoring.ts HMR edit won't refresh this without a hard reload —
   // acceptable; the sim below already had the same property.)
-  const ranked = useMemo(() => rankTeams(scoredTeams), [scoredTeams]);
+  // 2026-12-22 (the user: a pre-season Power Ranking, the result after the season): the place is the Power Ranking — game
+  // strength, what the season is played on; Overall stays as each team's breakdown.
+  const power = useMemo(() => powerRanking(scoredTeams), [scoredTeams]);
+  const ranked = useMemo(() => {
+    const placeOf = new Map(power.map((r) => [r.team.id, r.place]));
+    return rankTeams(scoredTeams).map((r) => ({ ...r, rank: placeOf.get(r.team.id) ?? r.rank })).sort((a, b) => a.rank - b.rank);
+  }, [scoredTeams, power]);
   // 2026-12-22 (the user: Sacramento 84 overall, 20-62): the season is played on the game margin — overall plus the matchup layer
   // (style, mismatches, net rating). Each team's average expected margin against the field, so the two can be read side by side.
-  const gameStrength = useMemo(() => {
-    const cache = buildMatchupCache(scoredTeams);
-    return new Map(scoredTeams.map((t) => [t.id, scoredTeams.filter((o) => o.id !== t.id).reduce((a, o) => a + projectMatchup(t, o, cache.get(t.id), cache.get(o.id), 'season').marginA, 0) / Math.max(1, scoredTeams.length - 1)]));
-  }, [scoredTeams]);
+  const gameStrength = useMemo(() => new Map(power.map((r) => [r.team.id, r.strength])), [power]);
   // Projected record and zone beside the place (playtest list 15; `seasonOutlook`).
   const outlook = useMemo(() => seasonOutlook(engineTeamViews(scoredTeams)), [scoredTeams]);
 
@@ -1013,6 +1015,18 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
 
   // 2026-10-16, the daily drafts: the day keeps its first result — the place and Overall now, the
   // season once it has been played (the user: points for both, to a leaderboard later).
+  // 2026-12-22: the result after the season — every draft, not only the daily.
+  const dailySeasonView = useMemo(() => {
+    if (!humanRanked || seasonState.status !== 'done' || !seasonDone) return null;
+    const id = humanRanked.team.id;
+    const place = seasonState.season.standings.findIndex((r) => r.teamId === id) + 1;
+    const row = seasonState.season.standings[place - 1];
+    if (!row) return null;
+    const series = (seasonState.playoffs?.rounds ?? []).flat().filter((s) => s.teamAId === id || s.teamBId === id);
+    const last = series[series.length - 1];
+    const playoffs = seasonState.playoffs?.championId === id ? 'Champions' : last ? `Out in the ${last.roundLabel}` : 'Missed the playoffs';
+    return { wins: row.wins, losses: row.losses, place, playoffs };
+  }, [humanRanked, seasonState, seasonDone]);
   const dailySeason = useMemo(() => {
     if (!daily || !humanRanked || seasonState.status !== 'done' || !seasonDone) return null;
     const id = humanRanked.team.id;
@@ -1046,7 +1060,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     const lines = [
       `${BRAND} Daily · ${daily.mode === 'bomb' ? 'The Bomb' : 'All-Time'} · ${daily.day}`,
       daily.bomb ? `${daily.cap} caps · 💣 round ${daily.bomb.round}${bomb?.named ? (daily.bomb.gem ? ' · a gem' : ' · a role player') : ''}` : `${daily.cap} caps · ${daily.title}`,
-      `Draft: ${ordinal(humanRanked.rank)} / ${ranked.length} · ${humanRanked.breakdown.overall}`,
+      `Power ranking: ${ordinal(humanRanked.rank)} / ${ranked.length} · rating ${humanRanked.breakdown.overall}`,
     ];
     if (dailySeason) lines.push(`Season: ${dailySeason.wins}-${dailySeason.losses} · ${dailySeason.playoffs}`);
     if (await copyLink(lines.join('\n'))) {
@@ -1154,8 +1168,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const aside = (
     <>
       <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title} · final` : `Final · ${fieldSize} teams · 10 rounds`} />
-      <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Place" midK="Rating" aiK="Title" plain />
-      {(() => { const g = gameStrength.get(hero.team.id) ?? 0; const r = [...gameStrength.values()].filter((v) => v > g).length + 1; return <Kv k="Game strength" v={`${g >= 0 ? '+' : ''}${g.toFixed(1)} pts · ${ordinal(r)}`} />; })()}
+      <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Power rank" midK="Rating" aiK="Title" plain />
+      {(() => { const g = gameStrength.get(hero.team.id) ?? 0; return <Kv k="Game strength" v={`${g >= 0 ? '+' : ''}${g.toFixed(1)} pts a game`} />; })()}
+      {dailySeasonView && <Kv k="Final" v={`${ordinal(dailySeasonView.place)} · ${dailySeasonView.wins}-${dailySeasonView.losses} · ${dailySeasonView.playoffs}`} gold />}
       <section>
         {/* Caps, not a pick count (mockup MC2): the nine are on the list below. */}
         <H3 note={`${fmtCaps(capsUsed)} / ${fmtCaps(capLimit)} caps`}>Your draft</H3>

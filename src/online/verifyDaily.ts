@@ -1,4 +1,5 @@
 import type { PlayerSpan } from '../data/schema';
+import { powerRanking } from '../engine/powerRanking';
 import { normalizePlayerName } from '../data/schema';
 import { dailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
 import { createDraft, currentTeamIndex, draftCapLimit, isBombTurn, makeBombPick, makePick, resolveAiPickIfNeeded, type DraftState } from '../engine/draft';
@@ -101,7 +102,9 @@ function verifyDailyUnplanned(mode: DailyDraftMode, day: string, proof: DailyPro
     const roster = finalizeAiRoster(t, cap);
     return { ...t, roster, rotation: aiRotation(roster) };
   });
-  const ranked = rankTeams(teams);
+  // 2026-12-22: the place is the Power Ranking (game strength), as the results screen now shows it.
+  const placeOf = new Map(powerRanking(teams).map((r) => [r.team.id, r.place]));
+  const ranked = rankTeams(teams).map((r) => ({ ...r, rank: placeOf.get(r.team.id) ?? r.rank }));
   const me = ranked.find((r) => r.team.isHuman)!;
   if (Math.abs(me.breakdown.overall - claim.overall) > 0.051 || me.rank !== claim.place || ranked.length !== claim.field) {
     return { status: 'rejected', reason: `engine says ${me.breakdown.overall} (${me.rank}/${ranked.length}), posted ${claim.overall} (${claim.place}/${claim.field})` };
