@@ -1808,7 +1808,15 @@ const DISPLAY_TIER_FLOORS: ReadonlyArray<readonly [number, OverallTier]> = [
   [90, 'MVP'],
   [96, 'Legend'],
 ];
+// 2026-12-22 (PB2; the user: Magic reads MVP, not Legend): the badge reads the game's own talent (2.0 with LEGACY) on the
+// same floors, with no position gates or hand calibration — one scale. 100+ is GOAT.
+let pb2SpanByKey: Map<string, PlayerSpan> | null = null;
 export function displayTierForSpan(ctx: TierGateContext): OverallTier {
+  if (PB2 && ctx.playerName && ctx.spanLabel) {
+    pb2SpanByKey ??= new Map(draftPool.map((sp) => [`${normalizePlayerName(sp.playerName)}|${sp.spanLabel}`, sp]));
+    const sp = pb2SpanByKey.get(`${normalizePlayerName(ctx.playerName)}|${ctx.spanLabel}`);
+    if (sp) { const t = effectiveTalent(sp); if (t >= 100) return 'GOAT'; let shown: OverallTier = 'Cigarette Butt'; for (const [floor, named] of DISPLAY_TIER_FLOORS) if (t >= floor) shown = named; return shown; }
+  }
   const tier = overallTierForSpan(ctx);
   if (tier === 'GOAT' || tier === 'Sixth Man') return tier;
   const number = displayTalentForSpan(ctx);
