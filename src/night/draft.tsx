@@ -26,9 +26,12 @@ export function PosTabs({
   search,
   onSearch,
   extra,
+  filled,
 }: {
   counts: Record<Position, number>;
   have: Set<Position>;
+  /** 2026-12-22 (two per position): how many of the two each position holds — shown instead of "set". */
+  filled?: Record<Position, number>;
   on: Position | 'ALL';
   onPick: (p: Position | 'ALL') => void;
   search: string;
@@ -52,7 +55,7 @@ export function PosTabs({
           onClick={() => onPick(p)}
         >
           <b>{p}</b>
-          <span>{have.has(p) && on !== p ? 'set' : counts[p].toLocaleString('en-US')}</span>
+          <span>{filled && on !== p ? `${filled[p]}/2` : have.has(p) && on !== p ? 'set' : counts[p].toLocaleString('en-US')}</span>
         </button>
       ))}
       {extra}

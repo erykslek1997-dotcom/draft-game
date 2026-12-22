@@ -1697,7 +1697,8 @@ export default function DraftBoard({
             )}
             <PosTabs
               counts={counts}
-              have={have}
+              have={pairMode ? new Set(STARTER_SLOTS.filter((pos) => byPos(pos).length >= 2)) : have}
+              filled={pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, byPos(pos).length])) as Record<Position, number>) : undefined}
               on={on}
               onPick={setTab}
               search={search}
