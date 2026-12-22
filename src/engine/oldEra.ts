@@ -21,7 +21,10 @@ const ERA_FROM = Number(envVar('ERA_FROM') ?? '1985');
 const ERA_TOP = Number(envVar('ERA_TOP') ?? '30');
 const ERA_EXCEPTIONS = new Set(Object.entries(pb2Talent as Record<string, number>).sort((a, b) => b[1] - a[1]).slice(0, ERA_TOP).map(([n]) => normalizePlayerName(n)));
 export function isBannedOldWindow(span: Pick<PlayerSpan, 'playerName' | 'spanLabel'>): boolean {
+  return Math.max(...spanEndYears(span.spanLabel)) <= OLD_ERA_LAST_YEAR && !OLD_ERA_GREATS.has(normalizePlayerName(span.playerName));
+}
+/** The All-Time Draft's own era line (Mini and the dailies keep the old rule: their fives need the full pool, testDailyDraft). */
+export function isBannedEraWindow(span: Pick<PlayerSpan, 'playerName' | 'spanLabel'>): boolean {
   const end = Math.max(...spanEndYears(span.spanLabel));
-  if (end <= OLD_ERA_LAST_YEAR) return !OLD_ERA_GREATS.has(normalizePlayerName(span.playerName));
   return ERA_FROM > 0 && end < ERA_FROM && !ERA_EXCEPTIONS.has(normalizePlayerName(span.playerName));
 }

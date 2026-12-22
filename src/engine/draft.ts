@@ -3,7 +3,7 @@ import { normalizePlayerName } from '../data/schema';
 import { franchiseByName } from '../data/franchises';
 import { draftPool } from '../data/draftPool';
 import { DRAFT_EXPERIMENT } from './draftExperiment';
-import { peakDraftPool } from './peakDraftPool';
+import { allTimePeakPool } from './peakDraftPool';
 import { leanDraftPool } from './leanDraftPool';
 // Side effect: fit.ts registers the neighbour-window D-TAL blend (neighbourWindows.ts). Without it
 // the AI read a different D-TAL whenever the draft engine loaded before any Fit consumer (scripts,
@@ -165,7 +165,7 @@ export const ROUNDS = ROSTER_SIZE; // 9 rounds x TEAM_COUNT teams
  * database (modulo the separate `DRAFT_EXPERIMENT.spanPoolMode` span choice, which is unrelated). */
 const spanModePool =
   DRAFT_EXPERIMENT.spanPoolMode === 'peak'
-    ? peakDraftPool
+    ? allTimePeakPool
     : DRAFT_EXPERIMENT.spanPoolMode === 'lean'
       ? leanDraftPool
       : draftPool;

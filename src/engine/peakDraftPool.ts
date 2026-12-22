@@ -1,4 +1,4 @@
-import { isBannedOldWindow } from './oldEra';
+import { isBannedEraWindow, isBannedOldWindow } from './oldEra';
 import type { PlayerSpan } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
 import { draftPool } from '../data/draftPool';
@@ -44,7 +44,7 @@ function twoWayBalance(span: PlayerSpan): number {
  * Exported so `leanDraftPool.ts` can build on the exact same peak-selection + tiebreak logic
  * rather than a second copy that could drift.
  */
-export function buildPeakSpanByName(keep: (span: PlayerSpan) => boolean = () => true): Map<string, PlayerSpan> {
+export function buildPeakSpanByName(keep: (span: PlayerSpan) => boolean = () => true, pb2Peaks = false): Map<string, PlayerSpan> {
   // Keyed by NORMALIZED name, not the raw string — the same reason every other name-matching
   // lookup in this project does (normalizePlayerName), so e.g. "Nikola Jokić" and "Nikola Jokic"
   // spellings from different data sources collapse into one Phase 1 pool entry instead of
@@ -74,7 +74,7 @@ export function buildPeakSpanByName(keep: (span: PlayerSpan) => boolean = () => 
     // drafts as a player's representative should be their real, tier-capped best, matching every
     // other real gameplay decision now (see that function's own docstring).
     // 2026-12-22 (PB2): szczyt wg 2.0 (pb2Peak.ts), gdy gracz jest w 2.0; inaczej wg talentu 1.0.
-    const p2 = PB2_ON ? pb2PeakSpan(span.playerName) : null;
+    const p2 = pb2Peaks && PB2_ON ? pb2PeakSpan(span.playerName) : null;
     if (p2 && keep(p2)) { bestByPlayer.set(key, p2); continue; }
     const currentTal = effectiveTalent(current);
     const spanTal = effectiveTalent(span);
@@ -91,3 +91,7 @@ export const peakDraftPoolAll: PlayerSpan[] = [...allPeaks.values()];
 /** 2026-12-02 (the user, oldEra.ts): Quick Five and the quick drafts draw no pre-1974 window but the all-time greats' —
  * a player whose peak is such a window drafts his best later window instead, or not at all. */
 export const peakDraftPool: PlayerSpan[] = [...buildPeakSpanByName((s) => !isBannedOldWindow(s)).values()];
+
+/** 2026-12-22: the All-Time Draft's pool — each player's Primeball 2.0 peak, and the era line (`isBannedEraWindow`). Mini,
+ * Draw Five and the dailies keep `peakDraftPool` (their fives were tuned on it; testDailyDraft). */
+export const allTimePeakPool: PlayerSpan[] = [...buildPeakSpanByName((s) => !isBannedOldWindow(s) && !isBannedEraWindow(s), true).values()];

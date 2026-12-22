@@ -439,7 +439,11 @@ function resolveAutomatedPick(state: QuickDraftState): QuickDraftState | null {
 
   const gaps = openSlots(team.roster);
   if (gaps.length > 0) {
-    const locked = preferredPool.filter((p) => gaps.some((slot) => isRealPositionFit(p, slot)));
+    // 2026-12-22 (testDailyDraft: 50 of 224 fives with a hole once 2.0 talent reordered the board): a five is judged by its
+    // players' PRIMARY positions (`bestPrimaryAssignment`), so the lock reads the primary first; a real secondary fit only
+    // when no primary one is left.
+    const primary = preferredPool.filter((p) => gaps.includes(p.primaryPosition));
+    const locked = primary.length > 0 ? primary : preferredPool.filter((p) => gaps.some((slot) => isRealPositionFit(p, slot)));
     if (locked.length > 0) preferredPool = locked;
   }
 

@@ -544,7 +544,8 @@ export default function DraftBoard({
         key: normalizePlayerName(p.playerName),
         playerName: p.playerName,
         draftedSpan: p,
-        options: [...spanOptionsFor(p.playerName)].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)),
+        // 2026-12-22 (PEAK_ONLY, the All-Time Draft): the drafted peak is his only window.
+        options: DRAFT_EXPERIMENT.spanPoolMode === 'peak' && !state.dailyDay ? [p] : [...spanOptionsFor(p.playerName)].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)),
       })),
     [humanTeam.roster],
   );
