@@ -26,7 +26,8 @@ import { computeOffensiveTalent, computeDefensiveTalent } from './talent';
 // 2026-08-19: every real-talent read below uses `effectiveTalent` (tier-capped, the same number
 // the displayed badge shows), not raw `computeTalent` — see that function's own docstring
 // (grades.ts) for why.
-import { effectiveTalent } from './grades';
+// 2026-12-22 (LEGACY): AI widzi talent + LEGACY_T × LEGACY (tylko decyzje draftu; symulacja liczy zwykły talent).
+import { aiTalent as effectiveTalent } from './legacy';
 import { autoAssignRotation, projectedStarterValue, totalMinutesForPlayer, MAX_MINUTES_PER_PLAYER, GAME_MINUTES } from './rotation';
 import { maxSustainableMinutes } from './durability';
 import { computeOffensivePortability, computeDefensivePortability } from './portability';

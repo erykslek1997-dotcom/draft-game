@@ -6,7 +6,8 @@ import { envVar } from './env';
 import type { PlayerSpan, Position } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import { normalizePlayerName } from '../data/schema';
-import { effectiveTalent } from './grades';
+// 2026-12-22 (LEGACY): AI widzi talent + LEGACY_T × LEGACY (tylko decyzje draftu; symulacja liczy zwykły talent).
+import { aiTalent as effectiveTalent } from './legacy';
 import { spanEndYears } from './era';
 import { scoreV2Ai } from './scoringV2';
 import { positionCompetenceScore } from './positionCompetence';

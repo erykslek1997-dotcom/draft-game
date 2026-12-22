@@ -9,6 +9,7 @@ import { leanDraftPool } from './leanDraftPool';
 // the AI read a different D-TAL whenever the draft engine loaded before any Fit consumer (scripts,
 // tests), so the same seed could draft differently there than in the game.
 import './fit';
+import { legacyTeamValue } from './legacy';
 import { PB2_SCORE, pb2TeamValue, setPb2Fallback } from './pb2Team';
 import { createInitialTeams } from './draftSetup';
 import {
@@ -127,8 +128,10 @@ setAiTeamScorer((roster) => {
     : STRUCTURED_TEST
     ? structuredTeamValue(roster)
     : scoreTeam({ id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: autoAssignRotation(roster) }).overallExact;
+  const valueL = value + legacyTeamValue(roster);
   if (teamScoreMemo.size >= TEAM_SCORE_MEMO_MAX) teamScoreMemo.clear();
-  teamScoreMemo.set(key, value);
+  teamScoreMemo.set(key, valueL);
+  return valueL;
   return value;
 });
 // Drafts that are not the nine-man shape (Mini Draft's five) score with the classic rotation.
