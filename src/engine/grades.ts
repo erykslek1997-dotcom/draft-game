@@ -1904,8 +1904,12 @@ export function effectiveTalent(span: PlayerSpan): number {
   const cached = effectiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
   // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
-  let result = (precomputedEffectiveTalent(span.id) ?? displayTalentForSpan(tierContextFor(span))) + (TAL_NUDGE_ENV.get(normalizePlayerName(span.playerName)) ?? 0);
-  if (PB2) { const m = pb2Talent(span, result); if (m !== null) result = m; }
+  // 2026-12-22: the precomputed value (production builds) is already the FINAL talent — `buildPrecomputedTiers` stores
+  // `effectiveTalent` itself, Primeball 2.0 included. Re-applying PB2 on top of it inflated the peaks (Bird, Hakeem read GOAT
+  // on the site only), so PB2 runs only on the live value.
+  const pre = precomputedEffectiveTalent(span.id);
+  let result = (pre ?? displayTalentForSpan(tierContextFor(span))) + (TAL_NUDGE_ENV.get(normalizePlayerName(span.playerName)) ?? 0);
+  if (PB2 && pre === undefined) { const m = pb2Talent(span, result); if (m !== null) result = m; }
   effectiveTalentCache.set(span.id, result);
   return result;
 }
