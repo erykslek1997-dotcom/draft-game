@@ -2659,6 +2659,10 @@ function organiserEfficiencyCost(team: Team): number {
   return all + ORG_EFF * Math.max(0, ORG_BAR - rel * 100);
 }
 const HUNT_REF = 90;
+/** The weak-link hunt term of Overall (exported so testScoringLogic rebuilds Overall from the same parts). */
+export function huntAdjustment(team: Team, fit0 = fitScore(team)): number {
+  return HUNT_W * (fit0.components.huntResistance + RIM_HUNT * Math.min(1, rimLiftK(team)) * (100 - fit0.components.huntResistance) - HUNT_REF);
+}
 /**
  * 2026-12-02 (`USE_SHARE`, measurement; the user: Harden with Kareem — "jeden albo drugi zabiera sobie posiadania"; real
  * 1998-2026 teams with two starters at usage demand 0.5+ played 0.7 net under the engine's read, 36 teams): every
@@ -2735,7 +2739,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     ['orgDup', d('orgDup', () => orgDupAdjustment(team))],
     // 2026-12-09 (`RIM_HUNT`, measurement; the user: "żeby RIM_LIFT zmniejszał karę za polowanie"): elite bigs close up to
     // `RIM_HUNT` of the gap between the hunt resistance and 100.
-    ['hunt', d('hunt', () => HUNT_W * (fit0.components.huntResistance + RIM_HUNT * Math.min(1, rimLiftK(team)) * (100 - fit0.components.huntResistance) - HUNT_REF))],
+    ['hunt', d('hunt', () => huntAdjustment(team, fit0))],
     // 2026-12-02 (`ORG_EFF`, measurement): the five's organiser shooting under his era's line.
     ['orgEff', -d('orgEff', () => organiserEfficiencyCost(team))],
     // 2026-12-02 (`USE_SHARE`, measurement): two high-usage stars share one ball.

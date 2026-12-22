@@ -1,3 +1,4 @@
+import { huntAdjustment } from '../src/engine/scoring';
 import { players } from '../src/data/players';
 import { autoAssignRotation, primaryStarters } from '../src/engine/rotation';
 import { reviewAdjustment } from '../src/engine/reviewRules';
@@ -116,7 +117,9 @@ const recomputedOverall = Math.round(
     // 2026-11-19: the user's review rules (reviewRules.ts).
     reviewAdjustment(primaryStarters(fullRoster).map((a) => a.player)) +
     benchOffenseAdjustment(fullRoster) +
-    benchRoleAdjustment(fullRoster),
+    benchRoleAdjustment(fullRoster) +
+    // 2026-12-22: the weak-link hunt term (it was left out; this fixture's roster now reads one).
+    huntAdjustment(fullRoster),
 );
 // 2026-11-11: within one point — the parts are read rounded, Overall from their exact values, so a
 // team sitting near a .5 (this one moved there when the lineup search changed) can round apart.
