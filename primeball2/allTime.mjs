@@ -12,7 +12,12 @@ const OD = arg('od', 1974); /* na teraz: tylko sezony od 1974 (pełne dane: prze
 // wielkości (RAPM 1997–2014, n 3119) → × `atakDruz` (0.55), wszystkie epoki. Część OBRONY z wyników drużyny (d − bd) przed 1994
 // nie ma żadnej niezależnej miary (APM od 1994, RAPM od 1997) → × `obronaPre94` (0.5): brak danych = ostrożność.
 const KO = arg('atakDruz', 0.55), KD94 = arg('obronaPre94', 0.5);
-const rows = T2.filter(e => e.min >= 1500 && e.y >= OD && T.get(`${e.id}|${e.y}`)).map(e => { const t = T.get(`${e.id}|${e.y}`); return { n: e.n, y: e.y, A: e.A - (1 - KO) * (t.o - t.bo), D: e.y < 1994 ? t.bd + KD94 * (t.d - t.bd) : t.d, TAL: e.TAL, min: e.min }; });
+// 2026-12-22: od 2001 (piątki z play-by-play) własny RAPM (myRapm.mjs, ridge λ 8000) w połowie zamiast modelu — atak i obrona.
+const KR = arg('rapm', 0.5); const MR = new Map(Object.entries(JSON.parse(readFileSync('primeball2/myRapm.json', 'utf8'))));
+const rows = T2.filter(e => e.min >= 1500 && e.y >= OD && T.get(`${e.id}|${e.y}`)).map(e => { const t = T.get(`${e.id}|${e.y}`);
+  let A = e.A - (1 - KO) * (t.o - t.bo), D = e.y < 1994 ? t.bd + KD94 * (t.d - t.bd) : t.d;
+  const r = MR.get(`${e.id}|${e.y}`); if (r && r[0] >= 3000) { const mo = t.bo + KO * (t.o - t.bo); A += KR * (r[1] - mo); D += KR * (r[2] - D); }
+  return { n: e.n, y: e.y, A, D, TAL: e.TAL, min: e.min }; });
 
 // NAGRODY (tylko przed 1997, gdy brak danych z boiska): All-NBA 1./2./3. piątka = 1/0.6/0.3, MVP +0.5; β × wynik dodane do sezonu (z)
 const BETA = arg('nagrody', 0.3); const AW = {}; const nm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
