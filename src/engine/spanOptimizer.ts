@@ -3,6 +3,8 @@ import { autoAssignRotation, totalMinutesForPlayer } from './rotation';
 import type { PlayerSpan } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
 import { draftPool } from '../data/draftPool';
+import { DRAFT_EXPERIMENT } from './draftExperiment';
+import { peakDraftPool } from './peakDraftPool';
 import { meetsStarterStandard } from './starterStandard';
 import { effectiveTalent } from './grades';
 import { CAP_LIMIT, positionDistance } from './positions';
@@ -19,6 +21,8 @@ import { CAP_LIMIT, positionDistance } from './positions';
 /** Every real span option for a given player, across the full (non-peak-only) draft pool. */
 export function spanOptionsFor(playerName: string): PlayerSpan[] {
   const key = normalizePlayerName(playerName);
+  // 2026-12-22 (PEAK_ONLY; the user: only the peak): a player's only window is the one in the pool.
+  if (DRAFT_EXPERIMENT.spanPoolMode === 'peak') { const pk = peakDraftPool.find((p) => normalizePlayerName(p.playerName) === key); if (pk) return [pk]; }
   return draftPool.filter((p) => normalizePlayerName(p.playerName) === key && !isBannedOldWindow(p));
 }
 

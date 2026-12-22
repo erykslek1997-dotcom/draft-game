@@ -343,7 +343,9 @@ export function makeBombPick(state: DraftState): DraftState {
 // 2026-12-22 (`POS_PAIRS`, użytkownik: rotacja w parach PG/PG … C/C): w 10-osobowym drafcie dokładnie dwóch graczy na
 // każdą pozycję (główną) — trzeci na tej samej pozycji jest zablokowany, dla każdej drużyny. POS_PAIRS=0 wyłącza.
 const POS_PAIRS = (envVar('POS_PAIRS') ?? '1') === '1' && ROSTER_SIZE === 10;
-function positionFull(roster: PlayerSpan[], player: PlayerSpan): boolean {
+/** 2026-12-22: ile miejsc na pozycji (POS_PAIRS) — dla licznika w UI; null, gdy reguła wyłączona. */
+export const POSITION_SLOTS: number | null = POS_PAIRS ? 2 : null;
+export function positionFull(roster: PlayerSpan[], player: PlayerSpan): boolean {
   return POS_PAIRS && roster.filter((p) => p.primaryPosition === player.primaryPosition).length >= 2;
 }
 function ruleBlocks(state: DraftState, player: PlayerSpan): boolean {
@@ -545,10 +547,13 @@ export function pickBudget(state: DraftState, team: Team = state.teams[currentTe
 }
 
 /** Why `playerId` can't be drafted right now, for button tooltips — `null` when it can. */
-export function pickBlockReason(state: DraftState, playerId: string): 'cap' | 'reserve' | 'rule' | null {
+/** The primary position of a pool player (UI wording). */
+export function playerPositionOf(playerId: string): Position | undefined { return playersById.get(playerId)?.primaryPosition; }
+export function pickBlockReason(state: DraftState, playerId: string): 'cap' | 'reserve' | 'rule' | 'position' | null {
   if (isPickLegal(state, playerId)) return null;
   const player = playersById.get(playerId);
   if (!player) return 'cap';
+  if (positionFull(state.teams[currentTeamIndex(state)].roster, player)) return 'position';
   if (ruleBlocks(state, player)) return 'rule';
   const team = state.teams[currentTeamIndex(state)];
   return isPickCapLegal(committedFgas(state, team), player.fga, draftCapLimit(state)) ? 'reserve' : 'cap';

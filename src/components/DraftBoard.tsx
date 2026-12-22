@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ROLE_FILTERS, ROLE_POSITIONS, matchesRoleFilter } from './cardRoles';
 import type { PlayerSpan, Position } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
-import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, type DraftState } from '../engine/draft';
+import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, playerPositionOf, POSITION_SLOTS, positionFull, type DraftState } from '../engine/draft';
 import { dailyRuleWords } from '../dailyDraftDay';
 import { dailyRuleBlocks } from '../engine/dailyDraft';
 import { ROSTER_SIZE, totalFga, STARTER_SLOTS } from '../engine/positions';
@@ -15,7 +15,9 @@ import { spanOptionsFor } from '../engine/spanOptimizer';
 import RotationBuilder from './RotationBuilder';
 import DepthChartBuilder from './DepthChartBuilder';
 import MinutesTable from './MinutesTable';
-import { DC, MIN_TABLE } from '../engine/rotation';
+import { DC, MIN_TABLE, ROT_PAIRS } from '../engine/rotation';
+import { PairRotation } from './PairRotation';
+import { DRAFT_EXPERIMENT } from '../engine/draftExperiment';
 import type { Rotation, Team } from '../engine/types';
 import {
   displayTierForSpan,
@@ -171,6 +173,7 @@ export { tierContextFor };
 export function draftButtonTitle(state: DraftState, spanId: string, canPick: boolean, currentTeam: Team, label?: string): string | undefined {
   if (!canPick) return `${teamLabel(currentTeam)} is picking…`;
   const reason = pickBlockReason(state, spanId);
+  if (reason === 'position') return `You already have two ${playerPositionOf(spanId) ?? 'players at this position'}s — every position takes exactly two.`;
   if (reason === 'rule' && state.dailyRule) return `Not today — ${dailyRuleWords(state.dailyRule).ruleLine.toLowerCase()}.`;
   if (reason === 'cap') return 'Over the cap — pick a cheaper player, or cheaper years for this one.';
   if (reason === 'reserve') {
@@ -1146,7 +1149,25 @@ export default function DraftBoard({
       {humanTeam.roster.length === 0 ? (
         <EmptyNote>The rotation opens with your first pick. Set minutes as you go.</EmptyNote>
       ) : (
-        MIN_TABLE ? (
+        ROT_PAIRS && ROSTER_SIZE === 10 ? (
+        <PairRotation
+          roster={chosenHumanRoster}
+          rosterComplete={draftComplete}
+          persistKey={state.commissionerMode ? undefined : draftSaveKeys(saveSlotFor(state)).rotation}
+          onConfirm={handleRotationConfirm}
+          confirmDisabled={!state.complete || chosenRosterOverCap}
+          confirmDisabledHint={
+            !state.complete
+              ? `Finish drafting all ${ROSTER_SIZE} picks first.`
+              : chosenRosterOverCap
+                ? `Your roster costs ${fmtCaps(chosenRosterFga)} caps, over the ${fmtCaps(capLimit)} cap.`
+                : undefined
+          }
+          submitRef={submitRef}
+          onStatus={setRotStatus}
+          onStarters={setRotationStarters}
+        />
+        ) : MIN_TABLE ? (
         <MinutesTable
           roster={chosenHumanRoster}
           rosterComplete={draftComplete}
@@ -1230,7 +1251,7 @@ export default function DraftBoard({
           {online && state.complete && <Kv k="Season in" v={fmtClock(online.clock)} gold />}
           <Kv k="Rotation" v={rotStatus.valid ? 'Set' : 'Not set'} />
           <Kv k="Starters" v={startersSet === STARTER_SLOTS.length ? 'Set' : `${startersSet} of 5`} />
-          <Kv k="Years" v="Click to change" />
+          {DRAFT_EXPERIMENT.spanPoolMode !== 'peak' && <Kv k="Years" v="Click to change" />}
         </section>
         {/* 2026-10-29 (playtest 2: the ‹ on Your team threw you to the main menu): from your team the
             back arrow goes one step back — out of a player's years, then to the draft board; the
@@ -1603,7 +1624,7 @@ export default function DraftBoard({
         tier: displayedOverallTier(target),
         legal,
         title: draftButtonTitle(state, target.id, canPick, currentTeam, `Draft ${maskName(group.playerName)}`),
-        ruleNote: ruled && state.dailyRule ? dailyRuleWords(state.dailyRule).ruleTag : undefined,
+        ruleNote: !ghost && !state.complete && positionFull(humanTeam.roster, target) ? `2 ${target.primaryPosition}s already` : ruled && state.dailyRule ? dailyRuleWords(state.dailyRule).ruleTag : undefined,
         taken: ghost ? `taken #${ghost.pickNumber} · ${ghost.teamCode}` : undefined,
         starred: bigBoard.includes(group.playerName),
         grades: g ? { off: g.off, def: g.def, sht: g.sht, ply: g.ply, reb: g.reb } : undefined,
@@ -1636,6 +1657,15 @@ export default function DraftBoard({
                 the list marks in red whoever this pick can't afford */}
             {/* 2026-11-25 (UX review): the short form; the over-budget caps still show in red in the list */}
             <b>{fmtCaps(humanBudget.capLeft)} caps left</b> · max {fmtCaps(humanBudget.maxThisPick)} this pick.{!open.length && ' Your five is set; this one is for the bench.'}
+            {/* 2026-12-22: two per position — what's still open. */}
+            {POSITION_SLOTS && (
+              <span style={{ display: 'block', marginTop: 4 }}>
+                {ALL_POSITIONS.map((pos) => {
+                  const n = humanTeam.roster.filter((p) => p.primaryPosition === pos).length;
+                  return <span key={pos} style={{ marginRight: 10, opacity: n >= (POSITION_SLOTS ?? 2) ? 0.45 : 1, fontWeight: n >= (POSITION_SLOTS ?? 2) ? 400 : 700 }}>{pos} {n}/{POSITION_SLOTS}</span>;
+                })}
+              </span>
+            )}
           </Prompt>
         ) : studying ? (
           <div className="study">
