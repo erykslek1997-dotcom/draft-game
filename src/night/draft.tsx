@@ -179,6 +179,7 @@ export function PlayerTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keySig]);
   const shown: (NightRow & { leaving?: boolean })[] = [...rows];
+  const anyScouted = rows.some((r) => !!r.grades);
   for (const g of ghosts) if (!rows.some((r) => r.key === g.row.key)) shown.splice(Math.min(g.at, shown.length), 0, { ...g.row, leaving: true, legal: false });
   return (
     <table className="plist">
@@ -194,10 +195,11 @@ export function PlayerTable({
         <col className="c-hide c-mid" style={{ width: 48 }} />
         {!at && <col className="c-hide" style={{ width: 52 }} />}
         <col style={{ width: 78 }} />
-        {at && <col className="c-hide c-mid" style={{ width: 166 }} />}
+        {at && anyScouted && <col className="c-hide c-mid" style={{ width: 166 }} />}
         {(at || onStar) && <col className="c-hide" style={{ width: 30 }} />}
         <col style={{ width: 84 }} />
       </colgroup>
+      {/* 2026-12-22 (UX review): the five grade columns show only once someone is scouted */}
       <thead>
         <tr>
           <th />
@@ -209,7 +211,7 @@ export function PlayerTable({
           <th className="num c-hide c-mid">Ast</th>
           {!at && <th className="num c-hide">3PA</th>}
           <th className="num">Caps</th>
-          {at && (
+          {at && anyScouted && (
             <th className="c-hide c-mid g">
               {/* the scouting letters, one column each (2026-11-12: "A · B- · B" didn't hold its columns) */}
               <span className="cols g5">
@@ -302,7 +304,7 @@ export function PlayerTable({
               <td className="num c-hide c-mid">{s.box.apg.toFixed(1)}</td>
               {!at && <td className="num c-hide">{hadThreePointLine(s) ? s.box.threePA.toFixed(1) : NOT_YET}</td>}
               <td className={`cap num${r.over ? ' over' : ''}`} title={r.over ? 'More than your next pick can spend' : undefined}>{fmtCaps(s.fga)}</td>
-              {at && (
+              {at && anyScouted && (
                 <td className="g c-hide c-mid">
                   {/* a dash in each column until a scout opens the cards (the user, 2026-11-12: "„–” zanim
                       wciśniemy scouta"); the row opens his window, where the scout is */}

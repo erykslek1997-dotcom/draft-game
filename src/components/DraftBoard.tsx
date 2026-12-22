@@ -1518,9 +1518,8 @@ export default function DraftBoard({
       <SubNote>
         {humanBudget.slotsLeft > 0 ? (
           <>
-            <b>{fmtCaps(humanBudget.capLeft)} caps</b> for {spotWord(humanBudget.slotsLeft)}{' '}
-            {/* one unit, so it wraps whole instead of leaving "pick" alone on a line */}
-            <span style={{ whiteSpace: 'nowrap' }}>· about {fmtCaps(humanBudget.capLeft / humanBudget.slotsLeft)} a pick</span>
+            {/* 2026-12-22 (UX review): the caps left already lead the panel — this line only adds the per-pick average */}
+            <span style={{ whiteSpace: 'nowrap' }}>About <b>{fmtCaps(humanBudget.capLeft / humanBudget.slotsLeft)} caps</b> a pick</span> for {spotWord(humanBudget.slotsLeft)}
           </>
         ) : (
           <>
@@ -1551,13 +1550,14 @@ export default function DraftBoard({
           <Btn onClick={() => setActiveTab('team')}>Go to your team</Btn>
         ) : (
           <>
+            {/* 2026-12-22 (UX review): the team — where the rotation is set — leads, filled */}
+            <Btn onClick={() => setActiveTab('team')}>
+              Team · {humanTeam.roster.length}/{ROSTER_SIZE}
+            </Btn>
             <Btn kind="line" onClick={() => setBoardShown((v) => !v)}>
               {boardShown ? 'Hide draft board' : 'Show draft board'}
             </Btn>
             {!online && <PhoneChip left={callsLeft} live={youOnClock && callsLeft >= 0} onOpen={() => setCallSheetOpen(true)} />}
-            <Btn kind="line" onClick={() => setActiveTab('team')}>
-              Team · {humanTeam.roster.length}/{ROSTER_SIZE}
-            </Btn>
           </>
         )}
       </Actions>
