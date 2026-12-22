@@ -1031,7 +1031,7 @@ export default function DraftBoard({
   const spotWord = (n: number) => (n === 1 ? 'one spot' : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} spots`);
   // 2026-12-22 (two per position): the slots read as pairs — the better of each position's two starts, the other sits under
   // him on the bench row.
-  const pairMode = !!POSITION_SLOTS && ROSTER_SIZE === 10;
+  const pairMode = !!POSITION_SLOTS && ROSTER_SIZE === 10 && !state.dailyDay;
   const byPos = (pos: Position) => humanTeam.roster.filter((p) => p.primaryPosition === pos).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
   const lineup = pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, byPos(pos)[0]]).filter(([, p]) => p)) as Partial<Record<Position, PlayerSpan>>) : (humanAssignment as Partial<Record<Position, PlayerSpan>>);
   const pairBench = pairMode ? STARTER_SLOTS.map((pos) => byPos(pos)[1]) : undefined;
@@ -1629,7 +1629,7 @@ export default function DraftBoard({
         tier: displayedOverallTier(target),
         legal,
         title: draftButtonTitle(state, target.id, canPick, currentTeam, `Draft ${maskName(group.playerName)}`),
-        ruleNote: !ghost && !state.complete && positionFull(humanTeam.roster, target) ? `2 ${target.primaryPosition}s already` : ruled && state.dailyRule ? dailyRuleWords(state.dailyRule).ruleTag : undefined,
+        ruleNote: !ghost && !state.complete && positionFull(humanTeam.roster, target, state) ? `2 ${target.primaryPosition}s already` : ruled && state.dailyRule ? dailyRuleWords(state.dailyRule).ruleTag : undefined,
         taken: ghost ? `taken #${ghost.pickNumber} · ${ghost.teamCode}` : undefined,
         starred: bigBoard.includes(group.playerName),
         grades: g ? { off: g.off, def: g.def, sht: g.sht, ply: g.ply, reb: g.reb } : undefined,

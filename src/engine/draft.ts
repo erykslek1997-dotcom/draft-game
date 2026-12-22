@@ -345,12 +345,14 @@ export function makeBombPick(state: DraftState): DraftState {
 const POS_PAIRS = (envVar('POS_PAIRS') ?? '1') === '1' && ROSTER_SIZE === 10;
 /** 2026-12-22: ile miejsc na pozycji (POS_PAIRS) — dla licznika w UI; null, gdy reguła wyłączona. */
 export const POSITION_SLOTS: number | null = POS_PAIRS ? 2 : null;
-export function positionFull(roster: PlayerSpan[], player: PlayerSpan): boolean {
+export function positionFull(roster: PlayerSpan[], player: PlayerSpan, state?: DraftState): boolean {
+  // Dailies keep their own rules (their caps and fives were tuned without the pairs; testDailyDraft).
+  if (state?.dailyDay) return false;
   return POS_PAIRS && roster.filter((p) => p.primaryPosition === player.primaryPosition).length >= 2;
 }
 function ruleBlocks(state: DraftState, player: PlayerSpan): boolean {
   const team = state.teams[currentTeamIndex(state)];
-  if (positionFull(team.roster, player)) return true;
+  if (positionFull(team.roster, player, state)) return true;
   if (!state.dailyRule) return false;
   return team.isHuman && dailyRuleBlocks(state.dailyRule, player, team.roster);
 }
@@ -553,7 +555,7 @@ export function pickBlockReason(state: DraftState, playerId: string): 'cap' | 'r
   if (isPickLegal(state, playerId)) return null;
   const player = playersById.get(playerId);
   if (!player) return 'cap';
-  if (positionFull(state.teams[currentTeamIndex(state)].roster, player)) return 'position';
+  if (positionFull(state.teams[currentTeamIndex(state)].roster, player, state)) return 'position';
   if (ruleBlocks(state, player)) return 'rule';
   const team = state.teams[currentTeamIndex(state)];
   return isPickCapLegal(committedFgas(state, team), player.fga, draftCapLimit(state)) ? 'reserve' : 'cap';
@@ -777,7 +779,7 @@ function resolveAutomatedPick(state: DraftState): DraftState | null {
   const teamIdx = currentTeamIndex(state);
   const team = state.teams[teamIdx];
   // Auto-finish (testing) drafts the human team too: it keeps to today's rule like the player must.
-  const available = (team.isHuman && state.dailyRule ? availablePlayers(state).filter((p) => !ruleBlocks(state, p)) : availablePlayers(state)).filter((p) => !positionFull(team.roster, p));
+  const available = (team.isHuman && state.dailyRule ? availablePlayers(state).filter((p) => !ruleBlocks(state, p)) : availablePlayers(state)).filter((p) => !positionFull(team.roster, p, state));
   if (available.length === 0) return null;
 
   const currentFgas = team.roster.map((p) => p.fga);
