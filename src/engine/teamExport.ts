@@ -15,6 +15,8 @@ import { displayTalentForSpan, formatTal } from './grades';
 import { tierContextWithSixthMan as tierContextFor } from './sixthMan';
 import { archetypeDisplayName, defenseFirstBacked, teamStyleFor } from './championshipArchetype';
 import { STARTER_SLOTS } from './positions';
+import { buildMatchupCache } from './seasonSimulation';
+import { projectMatchup } from './matchup';
 
 /**
  * 2026-09-30, the user ("może po prostu export po drafcie wszystkich składów?"): every team of a
@@ -27,13 +29,17 @@ export function exportLeagueText(
   opts: { seed?: number; titleOdds?: Map<string, number> } = {},
 ): string {
   const ranked = rankTeams(teams);
+  // 2026-12-22 (the user: Sacramento 84 overall, 20-62): the season is played on the game margin, which adds the matchup layer
+  // (style, mismatches, net rating) to overall — so each team also shows its average expected margin against the league.
+  const cache = buildMatchupCache(teams);
+  const simMargin = new Map(teams.map((t) => [t.id, teams.filter((o) => o.id !== t.id).reduce((a, o) => a + projectMatchup(t, o, cache.get(t.id), cache.get(o.id), 'season').marginA, 0) / Math.max(1, teams.length - 1)]));
   const lines: string[] = [];
   lines.push(`DRAFT EXPORT${opts.seed !== undefined ? ` · seed ${opts.seed}` : ''} · ${teams.length} teams`);
   lines.push('');
   for (const { team, breakdown: b, rank } of ranked) {
     const odds = opts.titleOdds?.get(team.id);
     const oddsText = odds === undefined ? '' : ` · title ${odds > 0 && odds < 0.01 ? '<1' : Math.round(odds * 100)}%`;
-    lines.push(`#${rank} ${team.name}${team.isHuman ? ' (YOU)' : ''} — overall ${b.overall} (${b.overallExact.toFixed(2)})${oddsText}`);
+    lines.push(`#${rank} ${team.name}${team.isHuman ? ' (YOU)' : ''} — overall ${b.overall} (${b.overallExact.toFixed(2)}) · game strength ${(simMargin.get(team.id) ?? 0) >= 0 ? '+' : ''}${(simMargin.get(team.id) ?? 0).toFixed(1)}${oddsText}`);
     // 2026-12-10: the four score groups that add up to Overall (their share, then the 0-100 score).
     if (b.groups) lines.push(`Groups: ${(['starpower', 'offense', 'defense', 'chemistry'] as const).map((k) => `${k[0].toUpperCase()}${k.slice(1)} ${r(b.groups![k].score)} (${Math.round(b.groups![k].weight * 100)}%)`).join(' · ')}`);
     lines.push(
