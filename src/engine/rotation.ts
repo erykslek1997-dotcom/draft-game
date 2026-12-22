@@ -836,6 +836,7 @@ const BASIC_MIN_STINT = 4;
 const BASIC_FOLD_MAX = 44;
 
 export function autoAssignRotation(roster: PlayerSpan[]): Rotation {
+  const pairs = pairRotation(roster); if (pairs) return pairs;
   const cacheKey = roster.map((p) => p.id).join('|');
   const cached = autoAssignRotationCache.get(cacheKey);
   if (cached) return cloneRotation(cached);
@@ -1820,4 +1821,28 @@ export function capRotation(roster: PlayerSpan[], rotation: Rotation, cap = MAX_
     slots[sl] = l.filter((x) => x.minutes > 0).sort((a, b) => b.minutes - a.minutes);
   }
   return { ...rotation, slots };
+}
+
+/**
+ * 2026-12-22 (`ROT_PAIRS`, domyślnie włączone — pomysł użytkownika): rotacja w parach PG/PG, SG/SG, SF/SF, PF/PF, C/C.
+ * Każda pozycja: lepszy z dwóch gra 34 minuty, drugi 14. Gracz trafia na swoją główną pozycję; gdy jest tam już dwóch,
+ * na pozycję, którą umie zagrać (kompetencja 0.6+), a w ostateczności na najbliższą wolną. Tylko dla 10-osobowych składów.
+ */
+export const ROT_PAIRS = (envVar('ROT_PAIRS') ?? '1') === '1';
+export const PAIR_MINUTES = { starter: Number(envVar('ROT_PAIR_START') ?? '34'), backup: Number(envVar('ROT_PAIR_BENCH') ?? '14') };
+export function pairRotation(roster: PlayerSpan[]): Rotation | null {
+  if (!ROT_PAIRS || roster.length !== 10) return null;
+  const at = Object.fromEntries(STARTER_SLOTS.map((s) => [s, [] as PlayerSpan[]])) as Record<Position, PlayerSpan[]>;
+  const sorted = [...roster].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const rest: PlayerSpan[] = [];
+  for (const p of sorted) { if (at[p.primaryPosition] && at[p.primaryPosition].length < 2) at[p.primaryPosition].push(p); else rest.push(p); }
+  for (const p of rest) {
+    const open = STARTER_SLOTS.filter((s) => at[s].length < 2).sort((a, b) => positionCompetenceScore(p, b) - positionCompetenceScore(p, a));
+    at[open[0]].push(p);
+  }
+  const slots = Object.fromEntries(STARTER_SLOTS.map((s) => {
+    const [a, b] = [...at[s]].sort((x, y) => effectiveTalent(y) * positionCompetenceScore(y, s) - effectiveTalent(x) * positionCompetenceScore(x, s));
+    return [s, [{ playerId: a.id, minutes: PAIR_MINUTES.starter }, { playerId: b.id, minutes: PAIR_MINUTES.backup }]];
+  })) as Rotation['slots'];
+  return { slots };
 }

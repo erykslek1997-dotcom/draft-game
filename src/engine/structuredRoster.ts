@@ -1,4 +1,5 @@
 import { computeDefensiveTalent } from './defensiveTalent';
+import { pairRotation } from './rotation';
 import { computeOffensiveTalent } from './talent';
 import { envVar } from './env';
 import { STRUCT_BACKUPS, GLUE_SLOTS } from './rosterConstants';
@@ -387,6 +388,7 @@ const QUALITY_SLIDE = { starMinutesEach: 18, bigGap: 12, bigHomeMinutes: 12 };
 
 /** The 8-man rotation of a structured roster: starters at home, backups only in their pair. */
 export function structuredRotation(roster: PlayerSpan[]): Rotation {
+  const pairs = pairRotation(roster); if (pairs) return pairs;
   const s = readStructure(roster);
   const slots = Object.fromEntries(STARTER_SLOTS.map((slot) => [slot, [] as { playerId: string; minutes: number }[]])) as Rotation['slots'];
   const left = new Map<Position, number>(STARTER_SLOTS.map((slot) => [slot, 48]));
