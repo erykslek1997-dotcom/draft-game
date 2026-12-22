@@ -4,6 +4,9 @@ import { normalizePlayerName } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import { tierContextWithSixthMan } from './sixthMan';
 import { effectiveTalent } from './grades';
+import { pb2PeakSpan } from './pb2Peak';
+import { envVar } from './env';
+const PB2_ON = (envVar('PB2') ?? '1') === '1';
 
 /**
  * 2026-08-03, user's own ask (in Polish): draft the PLAYER first, choose which specific span
@@ -70,6 +73,9 @@ export function buildPeakSpanByName(keep: (span: PlayerSpan) => boolean = () => 
     // 2026-08-19: switched to `effectiveTalent` (grades.ts) — the "peak" span this game actually
     // drafts as a player's representative should be their real, tier-capped best, matching every
     // other real gameplay decision now (see that function's own docstring).
+    // 2026-12-22 (PB2): szczyt wg 2.0 (pb2Peak.ts), gdy gracz jest w 2.0; inaczej wg talentu 1.0.
+    const p2 = PB2_ON ? pb2PeakSpan(span.playerName) : null;
+    if (p2 && keep(p2)) { bestByPlayer.set(key, p2); continue; }
     const currentTal = effectiveTalent(current);
     const spanTal = effectiveTalent(span);
     if (spanTal > currentTal || (spanTal === currentTal && twoWayBalance(span) > twoWayBalance(current))) {

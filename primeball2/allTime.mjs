@@ -44,3 +44,5 @@ console.log(`\nALL-TIME (obrona ${W}, α ${alpha}): kolejność użytkownika ${c
 console.log('  ' + ['Tim Duncan', 'Kevin Garnett', 'Hakeem Olajuwon', 'Larry Bird', 'Kobe Bryant', 'Magic Johnson', 'Wilt Chamberlain', 'Bill Russell', 'Oscar Robertson', 'Jerry West', 'Russell Westbrook', 'Damian Lillard'].map(n => `${n.split(' ').pop()} ${rk[norm(n)]}`).join(', '));
 console.log('  top 32: ' + L.slice(0, 32).map((p, i) => `${i + 1}. ${p.n}`).join(', '));
 writeFileSync('primeball2/allTime.json', JSON.stringify(L.map(p => ({ n: p.n, v: +p.v.toFixed(3), y: p.y }))));
+// 2026-12-22 (szczyt w grze = okno 3 sezonów wg 2.0): wartość każdego sezonu → src/data/pb2Seasons.json { nazwa: { rok: v } }.
+{ const S = {}; for (const r of rows) (S[norm(r.n)] ??= {})[r.y] = +((r.zA + W * r.zD + alpha * eraZ(r.y) + r.aw) * r.min / (r.min + KMIN)).toFixed(3); writeFileSync('src/data/pb2Seasons.json', JSON.stringify(S)); }

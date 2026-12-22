@@ -1875,6 +1875,7 @@ const TAL_NUDGE_ENV = new Map((envVar('TAL_NUDGE') ?? '').split(',').filter(Bool
 // Wartość 2.0 przeliczona przez kwantyle na rozkład talentu 1.0 (ten sam ranking co 2.0, ta sama skala co 1.0); każde okno kariery
 // gracza zachowuje swoją różnicę względem jego najlepszego okna w 1.0.
 import pb2Raw from '../data/pb2Talent.json';
+import { pb2PeakSpan } from './pb2Peak';
 const PB2 = (envVar('PB2') ?? '1') === '1'; // 2026-12-22: domyślnie włączone (zgoda użytkownika); PB2=0 przywraca talent 1.0
 let pb2Map: Map<string, number> | null = null; const pb2Best = new Map<string, number>();
 function pb2Talent(span: PlayerSpan, own: number): number | null {
@@ -1884,7 +1885,9 @@ function pb2Talent(span: PlayerSpan, own: number): number | null {
     const raw = Object.entries(pb2Raw as Record<string, number>).map(([n, v]) => [normalizePlayerName(n), v] as const).filter(([k]) => best.has(k));
     const v1 = raw.map(([k]) => best.get(k)!).sort((a, b) => b - a);
     pb2Map = new Map([...raw].sort((a, b) => b[1] - a[1]).map(([k], i) => [k, v1[i]]));
+    // Szczyt wg 2.0 dostaje dokładnie wartość 2.0; inne okna — swoją różnicę w 1.0 względem tego szczytu (pb2Peak.ts).
     for (const [k, v] of best) pb2Best.set(k, v);
+    for (const sp of draftPool) { const p2 = pb2PeakSpan(sp.playerName); if (p2 && p2.id === sp.id) pb2Best.set(normalizePlayerName(sp.playerName), precomputedEffectiveTalent(sp.id) ?? displayTalentForSpan(tierContextFor(sp))); }
   }
   const k = normalizePlayerName(span.playerName); const m = pb2Map.get(k); if (m === undefined) return null;
   return m + (own - (pb2Best.get(k) ?? own));
