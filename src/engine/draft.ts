@@ -337,9 +337,16 @@ export function makeBombPick(state: DraftState): DraftState {
 }
 
 /** Whether today's rule keeps `player` from the team on the clock (the human team only). */
+// 2026-12-22 (`POS_PAIRS`, użytkownik: rotacja w parach PG/PG … C/C): w 10-osobowym drafcie dokładnie dwóch graczy na
+// każdą pozycję (główną) — trzeci na tej samej pozycji jest zablokowany, dla każdej drużyny. POS_PAIRS=0 wyłącza.
+const POS_PAIRS = (envVar('POS_PAIRS') ?? '1') === '1' && ROSTER_SIZE === 10;
+function positionFull(roster: PlayerSpan[], player: PlayerSpan): boolean {
+  return POS_PAIRS && roster.filter((p) => p.primaryPosition === player.primaryPosition).length >= 2;
+}
 function ruleBlocks(state: DraftState, player: PlayerSpan): boolean {
-  if (!state.dailyRule) return false;
   const team = state.teams[currentTeamIndex(state)];
+  if (positionFull(team.roster, player)) return true;
+  if (!state.dailyRule) return false;
   return team.isHuman && dailyRuleBlocks(state.dailyRule, player, team.roster);
 }
 
@@ -762,7 +769,7 @@ function resolveAutomatedPick(state: DraftState): DraftState | null {
   const teamIdx = currentTeamIndex(state);
   const team = state.teams[teamIdx];
   // Auto-finish (testing) drafts the human team too: it keeps to today's rule like the player must.
-  const available = team.isHuman && state.dailyRule ? availablePlayers(state).filter((p) => !ruleBlocks(state, p)) : availablePlayers(state);
+  const available = (team.isHuman && state.dailyRule ? availablePlayers(state).filter((p) => !ruleBlocks(state, p)) : availablePlayers(state)).filter((p) => !positionFull(team.roster, p));
   if (available.length === 0) return null;
 
   const currentFgas = team.roster.map((p) => p.fga);
