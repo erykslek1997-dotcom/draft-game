@@ -1159,6 +1159,7 @@ export default function DraftBoard({
       ) : (
         ROT_PAIRS && ROSTER_SIZE === 10 ? (
         <PairRotation
+          info={(p) => ({ grades: gradesOf(p), tier: displayedOverallTier(p), caps: fmtCaps(p.fga) })}
           roster={chosenHumanRoster}
           rosterComplete={draftComplete}
           persistKey={state.commissionerMode ? undefined : draftSaveKeys(saveSlotFor(state)).rotation}
@@ -1334,7 +1335,7 @@ export default function DraftBoard({
         <>
           <Prompt eb="Your team" title={teamLabel(humanTeam)}>
             {state.complete
-              ? `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
+              ? pairMode ? 'Five pairs: each starter plays 34 minutes, his partner 14. Tap ⇄ to swap who starts.' : `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
               : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. Set minutes as you go; the season opens when all ten are in.`}
           </Prompt>
           {chosenRosterOverCap && (
@@ -1342,7 +1343,8 @@ export default function DraftBoard({
               <b>Over the cap.</b> Your years cost {fmtCaps(chosenRosterFga)} caps, the cap is {fmtCaps(capLimit)}. Pick cheaper years for someone.
             </Notice>
           )}
-          <section>
+          {/* 2026-12-22 (the user's team-screen mock-up): with the pairs the ten sit in the rotation below — no second table */}
+          {!pairMode && (<section>
             <H3 note="off · def · shooting · playmaking · rebounding">Roster</H3>
             {/* 2026-11-25 (UX review): the phone hides the heading note, so the grade letters get their key here */}
             <p className="rs-key">OFF offense · DEF defense · SHT shooting · PLY playmaking · REB rebounding</p>
@@ -1482,7 +1484,7 @@ export default function DraftBoard({
                   .join(' · ')}
               </p>
             )}
-          </section>
+          </section>)}
         </>
       );
     }

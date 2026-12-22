@@ -4,15 +4,18 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS } from '../engine/positions';
 import { PAIR_MINUTES, pairRotation } from '../engine/rotation';
 import type { Rotation } from '../engine/types';
-import { NFace, spanBand } from '../night/ui';
+import { NFace, gradeTone } from '../night/ui';
 
 /**
  * 2026-12-22 (the user: "trzeba dopasować UX/UI pod dwie wymagane pozycje na draft i podział 34 / 14"): the rotation is
  * five pairs — PG/PG, SG/SG, SF/SF, PF/PF, C/C. In each pair one starts (34 minutes) and one comes off the bench (14).
  * The engine's choice (the better of the two) is the default; a tap on a pair swaps who starts.
  */
+export interface PairCardInfo { grades: { off: string; def: string; sht: string; ply: string; reb: string }; tier: string; caps: string }
 interface Props {
   roster: PlayerSpan[];
+  /** 2026-12-22 (the user's team-screen mock-up): what each card shows besides the name — grades, tier, caps. */
+  info?: (p: PlayerSpan) => PairCardInfo;
   onConfirm: (rotation: Rotation) => void;
   rosterComplete?: boolean;
   confirmDisabled?: boolean;
@@ -28,7 +31,7 @@ const read = (key?: string): Record<string, boolean> => {
   try { return JSON.parse(localStorage.getItem(key + ':pairs') ?? '{}'); } catch { return {}; }
 };
 
-export function PairRotation({ roster, onConfirm, rosterComplete, confirmDisabled, confirmDisabledHint, persistKey, submitRef, onStatus, onStarters }: Props) {
+export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmDisabled, confirmDisabledHint, persistKey, submitRef, onStatus, onStarters }: Props) {
   const [swapped, setSwapped] = useState<Record<string, boolean>>(() => read(persistKey));
   useEffect(() => { if (persistKey) try { localStorage.setItem(persistKey + ':pairs', JSON.stringify(swapped)); } catch { /* private mode */ } }, [swapped, persistKey]);
   const base = useMemo(() => (roster.length === 10 ? pairRotation(roster) : null), [roster]);
@@ -73,30 +76,52 @@ export function PairRotation({ roster, onConfirm, rosterComplete, confirmDisable
       </div>
     );
   }
+  const card = (p: PlayerSpan, bench: boolean, s: Position) => {
+    const x = info?.(p);
+    return (
+      <div className={`pr-card${bench ? ' bench' : ''}`}>
+        <NFace name={p.playerName} className="pr-face" />
+        <span className="pr-nm">
+          <b>{maskName(p.playerName)}</b>
+          <small>
+            {p.spanLabel}
+            {x ? ` · ${x.tier}` : ''}
+            {p.primaryPosition !== s ? ` · plays ${s}` : ''}
+          </small>
+        </span>
+        {x && (
+          <span className="pr-gr" aria-label={`Grades: offense ${x.grades.off}, defense ${x.grades.def}, shooting ${x.grades.sht}, playmaking ${x.grades.ply}, rebounding ${x.grades.reb}`}>
+            {[x.grades.off, x.grades.def, x.grades.sht, x.grades.ply, x.grades.reb].map((g, k) => (
+              <i key={k} className={gradeTone(g as never)}>{g}</i>
+            ))}
+          </span>
+        )}
+        {x && <span className="pr-cap">{x.caps}</span>}
+      </div>
+    );
+  };
   return (
-    <div className="rotation-builder nt-rot mt">
-      <section>
-        <h3>Rotation <span>starter {PAIR_MINUTES.starter} min · bench {PAIR_MINUTES.backup} min · tap a pair to swap</span></h3>
-        <div className="mt-rows">
-          {STARTER_SLOTS.map((s) => {
-            const [st, bn] = rotation.slots[s].map((x) => byId(x.playerId)!);
-            return (
-              <button key={s} type="button" className="mt-row" style={{ width: '100%', textAlign: 'left', cursor: 'pointer', background: 'none', border: 0, font: 'inherit', color: 'inherit' }}
-                aria-label={`${s}: ${st.playerName} starts, ${bn.playerName} off the bench — tap to swap`}
-                onClick={() => setSwapped((c) => ({ ...c, [s]: !c[s] }))}>
-                <span className="mt-slot" style={{ width: '2.5em', fontWeight: 700 }}>{s}</span>
-                {[st, bn].map((p, i) => (
-                  <span key={p.id} className="mt-name" style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, opacity: i ? 0.75 : 1 }}>
-                    <i className="dc-band" style={{ background: spanBand(p).color }} aria-hidden />
-                    <NFace name={p.playerName} className="dc-face" />
-                    <span><b>{maskName(p.playerName)}</b><small> {i ? 'bench' : 'starter'} · {i ? PAIR_MINUTES.backup : PAIR_MINUTES.starter} min{p.primaryPosition !== s ? ` · plays ${s} (a ${p.primaryPosition})` : ''}</small></span>
-                  </span>
-                ))}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+    <div className="pairs">
+      <div className="pr-head">
+        <span />
+        <span>Starter · {PAIR_MINUTES.starter} min</span>
+        <span />
+        <span>Bench · {PAIR_MINUTES.backup} min</span>
+      </div>
+      {STARTER_SLOTS.map((s) => {
+        const [st, bn] = rotation.slots[s].map((x) => byId(x.playerId)!);
+        return (
+          <div key={s} className="pr-row">
+            <span className="pr-pos">{s}</span>
+            {card(st, false, s)}
+            <button type="button" className="pr-swap" aria-label={`${s}: swap ${st.playerName} and ${bn.playerName}`} onClick={() => setSwapped((c) => ({ ...c, [s]: !c[s] }))}>
+              ⇄
+            </button>
+            {card(bn, true, s)}
+          </div>
+        );
+      })}
+      <p className="pr-key">Grades: OFF · DEF · SHT · PLY · REB</p>
     </div>
   );
 }
