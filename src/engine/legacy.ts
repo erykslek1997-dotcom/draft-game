@@ -1,7 +1,7 @@
 // 2026-12-22 (LEGACY, czwarta statystyka; primeball2/legacy.mjs → src/data/pb2Legacy.json): osiągnięcia ze szczytu gracza.
 // Wchodzi tylko do decyzji AI w drafcie (symulacja bez zmian): talent widziany przez AI = talent + LEGACY_T × legacy.
-// LEGACY_T domyślnie 3: najmniejsza z badanych wag, przy której w drafcie seed 7 Kobe wchodzi do 1. rundy (#13), a Stockton
-// z niej wypada (#23); seed 11 przy 2: Kobe #15, Stockton #19. LEGACY_W (domyślnie 0): opcjonalnie także w ocenie drużyny
+// LEGACY_T domyślnie 1 (po naprawie tytułów i play-offów): najmniejsza z badanych wag, przy której w drafcie seed 7 Kobe wchodzi
+// do 1. rundy (#13), a Stockton z niej wypada (#28); Curry #4. LEGACY_W (domyślnie 0): opcjonalnie także w ocenie drużyny
 // (Σ legacy, 5 najwyższych × 34/48, reszta × 14/48) — sama prawie nie rusza 1. rundy.
 import type { PlayerSpan } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
