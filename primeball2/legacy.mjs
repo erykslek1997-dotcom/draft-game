@@ -1,0 +1,32 @@
+// LEGACY — czwarta statystyka: osiągnięcia ze szczytu (najlepsze 3 kolejne sezony wg osiągnięć), sezony 1974+.
+// Punkty za sezon (jedna tabela, bez wyjątków dla graczy):
+//   MVP 5 · Finals MVP 3 · All-NBA I/II/III 3/2/1 · All-Star 1 · DPOY 2 · All-Defense I/II 1/0.5
+//   tytuł × rola 3 (rola: 1. strzelec drużyny 1, 2. 0.6, reszta 0.25) · play-offy: mecze/4 × rola (głębokość serii)
+// Wynik: średnia z najlepszych 3 kolejnych sezonów (brakujący sezon = 0).
+import { readFileSync, writeFileSync } from 'node:fs';
+const J = f => JSON.parse(readFileSync(f, 'utf8'));
+const nrm = x => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const OD = 1974; const end = s => typeof s === 'number' ? s : parseInt(s.slice(0, 4)) + 1;
+const P = {}; const add = (n, y, k, v) => { if (y < OD) return; ((P[nrm(n)] ??= { n, y: {} }).y[y] ??= {})[k] = ((P[nrm(n)].y[y][k]) ?? 0) + v; };
+for (const r of J('src/data/awards/mvp.json')) add(r.name, end(r.season), 'MVP', 5);
+for (const r of J('src/data/awards/finalsMvp.json').winners) add(r.name, r.season, 'FMVP', 3);
+for (const r of J('src/data/awards/allNba.json')) r.tiers.forEach((t, i) => t.forEach(n => add(n, end(r.season), 'ALLNBA', [3, 2, 1][i] ?? 0)));
+for (const r of J('src/data/awards/allStars.json')) for (const y of r.years) add(r.name, y, 'AS', 1);
+for (const r of J('src/data/awards/dpoy.json')) add(r.name, end(r.season), 'DPOY', 2);
+for (const r of J('src/data/awards/allDefense.json')) r.tiers.forEach((t, i) => t.forEach(n => add(n, end(r.season), 'ALLDEF', [1, 0.5][i] ?? 0)));
+// rola: miejsce w drużynie wg punktów na mecz (gracze 40+ meczów)
+const team = {}; for (const l of readFileSync('src/data/raw/playerSeasonTeams.csv', 'utf8').trim().split('\n').slice(1)) { const m = l.match(/^(\d+),(.*),(\d{4}),(.*),(\d+),(\d+)$/); if (!m) continue; const k = m[1] + '|' + m[3]; if (!team[k] || +m[6] > team[k].min) team[k] = { t: m[4].replace(/"/g, ''), min: +m[6], n: m[2].replace(/"/g, '') }; }
+const ppg = {}; for (const l of readFileSync('src/data/raw/playerSeasonStats.csv', 'utf8').trim().split('\n').slice(1)) { const c = l.split(','); if (+c[3] >= 40) ppg[c[0] + '|' + c[2]] = +c[5] / +c[3]; }
+const byTeam = {}; for (const k in team) { const y = +k.split('|')[1]; if (y < OD || ppg[k] == null) continue; (byTeam[team[k].t + '|' + y] ??= []).push([team[k].n, ppg[k]]); }
+const role = {}; for (const k in byTeam) { const y = +k.split('|')[1]; byTeam[k].sort((a, b) => b[1] - a[1]).forEach(([n], i) => role[nrm(n) + '|' + y] = [1, 0.6][i] ?? 0.25); }
+const champ = {}; for (const r of J('src/data/awards/finalsMvp.json').winners) { if (r.season < OD) continue; const k = Object.keys(team).find(k => k.endsWith('|' + r.season) && nrm(team[k].n) === nrm(r.name)); if (k) champ[team[k].t + '|' + r.season] = true; }
+for (const k in byTeam) if (champ[k]) { const y = +k.split('|')[1]; for (const [n] of byTeam[k]) add(n, y, 'TYTUL', 3 * role[nrm(n) + '|' + y]); }
+for (const r of J('src/data/awards/bpm2Playoffs.json')) { const y = end(r.season); const ro = role[nrm(r.name) + '|' + y]; if (ro && r.games) add(r.name, y, 'PO', r.games / 4 * ro); }
+const out = {}; const rows = [];
+for (const k in P) { const ys = P[k].y; const tot = y => Object.values(ys[y] ?? {}).reduce((a, b) => a + b, 0); let best = 0, by = 0;
+  for (const y of Object.keys(ys).map(Number)) { const v = (tot(y) + tot(y + 1) + tot(y + 2)) / 3; if (v > best) { best = v; by = y; } }
+  out[k] = +best.toFixed(2); rows.push([P[k].n, best, by]); }
+writeFileSync('src/data/pb2Legacy.json', JSON.stringify(out));
+rows.sort((a, b) => b[1] - a[1]);
+console.log(rows.slice(0, 40).map((r, i) => `${i + 1}. ${r[0]} ${r[1].toFixed(1)} (${r[2]}-${r[2] + 2})`).join('\n'));
+for (const n of ['Kobe Bryant', 'Dwyane Wade', 'John Stockton', 'Steve Nash', 'Gus Williams', 'Klay Thompson', 'Rudy Gobert', 'David Robinson']) { const i = rows.findIndex(r => r[0] === n); console.log('*', n, i + 1, rows[i]?.[1].toFixed(1)); }
