@@ -37,6 +37,8 @@ for (const k in P) { const ys = P[k].y; const tot = y => Object.values(ys[y] ?? 
   for (const y of Object.keys(ys).map(Number)) { const v = (tot(y) + tot(y + 1) + tot(y + 2)) / 3; if (v > best) { best = v; by = y; } }
   out[k] = +best.toFixed(2); rows.push([P[k].n, best, by]); }
 writeFileSync('src/data/pb2Legacy.json', JSON.stringify(out));
+// 2026-12-22: points per season too — the game picks a player's peak window by stats + LEGACY (pb2Peak.ts).
+writeFileSync('src/data/pb2LegacySeasons.json', JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, v]) => [k, Object.fromEntries(Object.entries(v.y).map(([y, o]) => [y, +Object.values(o).reduce((a, b) => a + b, 0).toFixed(2)]))]))));
 rows.sort((a, b) => b[1] - a[1]);
 console.log(rows.slice(0, 40).map((r, i) => `${i + 1}. ${r[0]} ${r[1].toFixed(1)} (${r[2]}-${r[2] + 2})`).join('\n'));
 for (const n of ['Anthony Davis', 'Karl Malone', 'Charles Barkley', 'James Harden', 'Kobe Bryant', 'Dwyane Wade', 'John Stockton', 'Steve Nash', 'Gus Williams', 'Klay Thompson', 'Rudy Gobert', 'David Robinson']) { const i = rows.findIndex(r => r[0] === n); console.log('*', n, i + 1, rows[i]?.[1].toFixed(1)); }

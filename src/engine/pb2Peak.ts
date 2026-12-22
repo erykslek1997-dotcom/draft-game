@@ -5,10 +5,15 @@ import { normalizePlayerName } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import { spanEndYears } from './era';
 import raw from '../data/pb2Seasons.json';
+import legacyRaw from '../data/pb2LegacySeasons.json';
+const LS = legacyRaw as Record<string, Record<string, number>>;
 const S = raw as Record<string, Record<string, number>>;
 export function pb2SpanScore(span: PlayerSpan): number | null {
   const s = S[normalizePlayerName(span.playerName)]; if (!s) return null;
-  let v = 0, any = false; for (const y of spanEndYears(span.spanLabel)) if (s[y] !== undefined) { v += s[y]; any = true; }
+  // 2026-12-22 (the user: LeBron's Cleveland years win on stats alone): the window is scored by stats + LEGACY on the game's
+  // own talent weight (TAL + 0.1 × LEGACY, exportPb2.mjs), per season.
+  const lg = LS[normalizePlayerName(span.playerName)] ?? {};
+  let v = 0, any = false; for (const y of spanEndYears(span.spanLabel)) if (s[y] !== undefined) { v += s[y] + 0.1 * (lg[y] ?? 0); any = true; }
   return any ? v : null;
 }
 let peaks: Map<string, PlayerSpan> | null = null;
