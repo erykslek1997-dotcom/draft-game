@@ -1029,7 +1029,12 @@ export default function DraftBoard({
   };
   const used = capLimit - humanBudget.capLeft;
   const spotWord = (n: number) => (n === 1 ? 'one spot' : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} spots`);
-  const lineup = humanAssignment as Partial<Record<Position, PlayerSpan>>;
+  // 2026-12-22 (two per position): the slots read as pairs — the better of each position's two starts, the other sits under
+  // him on the bench row.
+  const pairMode = !!POSITION_SLOTS && ROSTER_SIZE === 10;
+  const byPos = (pos: Position) => humanTeam.roster.filter((p) => p.primaryPosition === pos).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const lineup = pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, byPos(pos)[0]]).filter(([, p]) => p)) as Partial<Record<Position, PlayerSpan>>) : (humanAssignment as Partial<Record<Position, PlayerSpan>>);
+  const pairBench = pairMode ? STARTER_SLOTS.map((pos) => byPos(pos)[1]) : undefined;
   const scoutsLeft = SCOUT_REPORTS_PER_DRAFT - scoutRounds.length;
   // Online: no Desk calls (the room plays on equal terms, 2026-11-13).
   const callsLeft = online ? 0 : CALLS_PER_DRAFT - callLog.used.length;
@@ -1638,8 +1643,9 @@ export default function DraftBoard({
         {boardShown && board}
         <NineSlots
           lineup={lineup}
-          bench={humanBench}
+          bench={pairBench ?? humanBench}
           benchSlots={ROSTER_SIZE - STARTER_SLOTS.length}
+          benchLabel={pairMode ? (i) => `${STARTER_SLOTS[i]} · 2nd` : undefined}
           note={`${humanTeam.roster.length} of ${ROSTER_SIZE} · ${teamLabel(humanTeam)}`}
           sel={on === 'ALL' ? null : on}
           onSlot={(pos) => setTab(pos)}
@@ -1657,15 +1663,7 @@ export default function DraftBoard({
                 the list marks in red whoever this pick can't afford */}
             {/* 2026-11-25 (UX review): the short form; the over-budget caps still show in red in the list */}
             <b>{fmtCaps(humanBudget.capLeft)} caps left</b> · max {fmtCaps(humanBudget.maxThisPick)} this pick.{!open.length && ' Your five is set; this one is for the bench.'}
-            {/* 2026-12-22: two per position — what's still open. */}
-            {POSITION_SLOTS && (
-              <span style={{ display: 'block', marginTop: 4 }}>
-                {ALL_POSITIONS.map((pos) => {
-                  const n = humanTeam.roster.filter((p) => p.primaryPosition === pos).length;
-                  return <span key={pos} style={{ marginRight: 10, opacity: n >= (POSITION_SLOTS ?? 2) ? 0.45 : 1, fontWeight: n >= (POSITION_SLOTS ?? 2) ? 400 : 700 }}>{pos} {n}/{POSITION_SLOTS}</span>;
-                })}
-              </span>
-            )}
+            {/* 2026-12-22: the five pair slots above show what's open at each position. */}
           </Prompt>
         ) : studying ? (
           <div className="study">

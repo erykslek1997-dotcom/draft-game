@@ -267,7 +267,7 @@ export function PlayerTable({
                 )}
                 <div className="mt">
                   <b>
-                    {naturalPosition(s.playerName)}
+                    {/* 2026-12-22 (one position a player): All-Time shows the one he drafts at */}{at ? s.primaryPosition : naturalPosition(s.playerName)}
                     {!at && <span className="mt-y"> · {maskYears(s.playerName, s.spanLabel)}</span>}
                   </b>{' '}
                   {r.ruleNote ? <i className="rule-tag">· {r.ruleNote}</i> : r.taken ? <i className="rule-tag">· {r.taken}</i> : roles.length > 0 && <i title={roles.join(' · ')}>· {roles[0]}</i>}

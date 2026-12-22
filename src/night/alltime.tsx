@@ -144,9 +144,11 @@ export function NineSlots({
   sel,
   onSlot,
   emptyLabel,
+  benchLabel,
 }: {
   lineup: Partial<Record<Position, PlayerSpan>>;
-  bench: PlayerSpan[];
+  bench: (PlayerSpan | undefined)[];
+  benchLabel?: (i: number) => string;
   benchSlots: number;
   note: ReactNode;
   sel?: Position | null;
@@ -174,7 +176,7 @@ export function NineSlots({
           if (!s)
             return (
               <div key={i} className="b empty">
-                Bench {i + 1}
+                {benchLabel ? benchLabel(i) : `Bench ${i + 1}`}
               </div>
             );
           const band = spanBand(s);

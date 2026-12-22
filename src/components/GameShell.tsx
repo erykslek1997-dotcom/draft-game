@@ -722,7 +722,8 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           howItWorks={[
             ['Each round', '1 player'],
             ['Order', 'Snake'],
-            ['Roster', `5 + ${BENCH_SLOT_COUNT} bench`],
+            ['Roster', BENCH_SLOT_COUNT === 5 ? '2 per position' : `5 + ${BENCH_SLOT_COUNT} bench`],
+            ...(BENCH_SLOT_COUNT === 5 ? [['Minutes', 'starter 34 · bench 14'] as [string, string], ['Players', 'one peak each'] as [string, string]] : []),
             ['Rivals', `${draftState.teams.length - 1} CPU GMs`],
             ['Then', 'Season + playoffs'],
           ]}

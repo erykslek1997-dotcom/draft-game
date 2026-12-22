@@ -1,3 +1,4 @@
+import { envVar } from '../engine/env';
 import { useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
@@ -307,7 +308,8 @@ export function NightMenu({
                 ))}
               </p>
             )}
-            {DAILY_REPLAY_FOR_TESTING && (
+            {/* 2026-12-22 (UX review): the testing reroll only behind `?knob=TESTER:1`, not for every player. */}
+            {DAILY_REPLAY_FOR_TESTING && envVar('TESTER') === '1' && (
               <p className="m2-note">
                 Testing · reroll the day:{' '}
                 {(['mini', 'alltime'] as const).map((m, i) => (
