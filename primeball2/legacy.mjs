@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const J = f => JSON.parse(readFileSync(f, 'utf8'));
 const nrm = x => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const OD = 1974; const end = s => typeof s === 'number' ? s : parseInt(s.slice(0, 4)) + 1;
+const OD = 1974; const KPO = +(process.argv.find(a => a.startsWith('po='))?.slice(3) ?? 1); const end = s => typeof s === 'number' ? s : parseInt(s.slice(0, 4)) + 1;
 const P = {}; const add = (n, y, k, v) => { if (y < OD) return; ((P[nrm(n)] ??= { n, y: {} }).y[y] ??= {})[k] = ((P[nrm(n)].y[y][k]) ?? 0) + v; };
 for (const r of J('src/data/awards/mvp.json')) add(r.name, end(r.season), 'MVP', 5);
 for (const r of J('src/data/awards/finalsMvp.json').winners) add(r.name, r.season, 'FMVP', 3);
@@ -21,7 +21,10 @@ const byTeam = {}; for (const k in team) { const y = +k.split('|')[1]; if (y < O
 const role = {}; for (const k in byTeam) { const y = +k.split('|')[1]; byTeam[k].sort((a, b) => b[1] - a[1]).forEach(([n], i) => role[nrm(n) + '|' + y] = [1, 0.6][i] ?? 0.25); }
 const champ = {}; for (const r of J('src/data/awards/finalsMvp.json').winners) { if (r.season < OD) continue; const k = Object.keys(team).find(k => k.endsWith('|' + r.season) && nrm(team[k].n) === nrm(r.name)); if (k) champ[team[k].t + '|' + r.season] = true; }
 for (const k in byTeam) if (champ[k]) { const y = +k.split('|')[1]; for (const [n] of byTeam[k]) add(n, y, 'TYTUL', 3 * role[nrm(n) + '|' + y]); }
-for (const r of J('src/data/awards/bpm2Playoffs.json')) { const y = end(r.season); const ro = role[nrm(r.name) + '|' + y]; if (ro && r.games) add(r.name, y, 'PO', r.games / 4 * ro); }
+for (const r of J('src/data/awards/bpm2Playoffs.json')) { const y = end(r.season); const ro = role[nrm(r.name) + '|' + y]; if (ro && r.games) add(r.name, y, 'PO', r.games / 4 * ro);
+  // 2026-12-22 (użytkownik: „Malone w playoffs znikał, AD przeciwnie”): poziom gry w play-offach — różnica BPM względem sezonu,
+  // ściągnięta przy małej liczbie minut: KPO × Δ × min/(min+300).
+  if (r.bpmDeltaVsRs != null && r.minutes) add(r.name, y, 'POGRA', KPO * r.bpmDeltaVsRs * r.minutes / (r.minutes + 300)); }
 if (process.env.DBG) { const k = nrm(process.env.DBG); console.log(JSON.stringify(P[k]?.y)); }
 const out = {}; const rows = [];
 for (const k in P) { const ys = P[k].y; const tot = y => Object.values(ys[y] ?? {}).reduce((a, b) => a + b, 0); let best = 0, by = 0;
@@ -30,4 +33,4 @@ for (const k in P) { const ys = P[k].y; const tot = y => Object.values(ys[y] ?? 
 writeFileSync('src/data/pb2Legacy.json', JSON.stringify(out));
 rows.sort((a, b) => b[1] - a[1]);
 console.log(rows.slice(0, 40).map((r, i) => `${i + 1}. ${r[0]} ${r[1].toFixed(1)} (${r[2]}-${r[2] + 2})`).join('\n'));
-for (const n of ['Kobe Bryant', 'Dwyane Wade', 'John Stockton', 'Steve Nash', 'Gus Williams', 'Klay Thompson', 'Rudy Gobert', 'David Robinson']) { const i = rows.findIndex(r => r[0] === n); console.log('*', n, i + 1, rows[i]?.[1].toFixed(1)); }
+for (const n of ['Anthony Davis', 'Karl Malone', 'Charles Barkley', 'James Harden', 'Kobe Bryant', 'Dwyane Wade', 'John Stockton', 'Steve Nash', 'Gus Williams', 'Klay Thompson', 'Rudy Gobert', 'David Robinson']) { const i = rows.findIndex(r => r[0] === n); console.log('*', n, i + 1, rows[i]?.[1].toFixed(1)); }
