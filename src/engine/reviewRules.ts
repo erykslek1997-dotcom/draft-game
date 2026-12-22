@@ -36,7 +36,9 @@ const PAINT_W = Number(envVar('PAINT_W') ?? '1');
 /** 2026-12-10 (`REV_PM_MAX`, measurement; the user: LeBron 2011-13 under Bird in the top check — Draymond and Conley both
  * counted beside him, -2): the extra-playmaker rule counts at most this many (0 = no limit). */
 const REV_PM_MAX = Number(envVar('REV_PM_MAX') ?? '1');
-const PAINT_BIG = Number(envVar('PAINT_BIG') ?? '1');
+// 2026-12-22 (the user: Wade fits Kawhi + KG better than Danny Green does): off by default — on 600 real team-seasons the
+// overall reads the same without it (r 0.885 both); it was what tied Wade with a role player. PAINT_BIG=1 restores it.
+const PAINT_BIG = Number(envVar('PAINT_BIG') ?? '0');
 const REV_DROP = (envVar('REV_DROP') ?? '').split(',').filter(Boolean);
 // 2026-11-19 (the user, Curry + Wade + Draymond: "zbyt mocny duet żeby to nie działało"): an elite
 // spot-up shooter (Curry) plays off the ball, so he is not a third ball-holder, and beside him a
