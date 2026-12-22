@@ -1875,7 +1875,7 @@ const TAL_NUDGE_ENV = new Map((envVar('TAL_NUDGE') ?? '').split(',').filter(Bool
 // Wartość 2.0 przeliczona przez kwantyle na rozkład talentu 1.0 (ten sam ranking co 2.0, ta sama skala co 1.0); każde okno kariery
 // gracza zachowuje swoją różnicę względem jego najlepszego okna w 1.0.
 import pb2Raw from '../data/pb2Talent.json';
-const PB2 = envVar('PB2') === '1';
+const PB2 = (envVar('PB2') ?? '1') === '1'; // 2026-12-22: domyślnie włączone (zgoda użytkownika); PB2=0 przywraca talent 1.0
 let pb2Map: Map<string, number> | null = null; const pb2Best = new Map<string, number>();
 function pb2Talent(span: PlayerSpan, own: number): number | null {
   if (!pb2Map) {
