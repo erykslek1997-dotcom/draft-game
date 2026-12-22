@@ -6,4 +6,4 @@ const s = autoFinishDraft(createDraft(false, activeDraftPool, 'Test', seed), n);
 const by = new Map(draftPool.map((p) => [p.id, p]));
 const h = s.history.map((x) => by.get(x.playerId)!.playerName);
 console.log(h.slice(0, 16).join(', '));
-for (const k of ['Stephen Curry', 'Kobe Bryant', 'John Stockton', 'Dwyane Wade', 'Steve Nash', 'Gus Williams']) console.log(k, h.indexOf(k) + 1 || '>' + n);
+for (const k of ['Stephen Curry', 'Patty Mills', 'Kobe Bryant', 'John Stockton', 'Dwyane Wade', 'Steve Nash', 'Gus Williams']) console.log(k, h.indexOf(k) + 1 || '>' + n);

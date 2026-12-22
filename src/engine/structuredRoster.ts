@@ -1,4 +1,5 @@
 import { computeDefensiveTalent } from './defensiveTalent';
+import { pb2PeakSpan } from './pb2Peak';
 import { pairRotation } from './rotation';
 import { computeOffensiveTalent } from './talent';
 import { envVar } from './env';
@@ -254,6 +255,8 @@ export function isNoStartWindow(span: PlayerSpan): boolean {
 }
 export function isOffPrimeWindow(span: PlayerSpan): boolean {
   if (!AI_PRIME) return false;
+  // 2026-12-22 (Stockton i Gus Williams nigdy niewybierani w trybie „tylko szczyt”): szczyt wg 2.0 jest szczytem z definicji.
+  if (pb2PeakSpan(span.playerName)?.id === span.id) return false;
   let peak = peakCache.get(span.playerName);
   if (peak === undefined) { peak = Math.max(effectiveTalent(span), ...spanOptionsFor(span.playerName).map(effectiveTalent)); peakCache.set(span.playerName, peak); }
   return effectiveTalent(span) < peak - AI_PRIME;
