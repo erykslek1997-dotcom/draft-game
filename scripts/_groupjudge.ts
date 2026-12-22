@@ -43,3 +43,10 @@ const wt = [0.27, 0.23, 0.25, 0.24]; const sds = [0, 1, 2, 3].map(sd);
 const gameShare = sds.map((s, i) => wt[i] * s); const dataShare = [0, 1, 2, 3].map((i) => w[i] * sds[i]);
 const norm = (a: number[]) => { const t = a.reduce((x, y) => x + Math.max(0, y), 0); return a.map((x) => (100 * x / t).toFixed(0) + '%'); };
 console.log('sd grup', sds.map((x) => x.toFixed(1)).join(' '), '| udział w ocenie gry', norm(gameShare).join(' '), '| udział wg danych', norm(dataShare).join(' '), '(starpower, offense, defense, chemistry)');
+// 2026-12-22 (the user: AI teams too weak in spacing): is spacing under-counted? Residual of real net after Overall, against team spacing.
+{ const ov = rows.map((r) => r.g[0]), y = rows.map((r) => r.real); const mo = mean(ov), my = mean(y); let a = 0, b = 0; ov.forEach((v, i) => { a += (v - mo) * (y[i] - my); b += (v - mo) ** 2; }); const k = a / b;
+  const res = rows.map((r, i) => y[i] - my - k * (ov[i] - mo)); const sp = rows.map((r) => r.g[6]);
+  const ms = mean(sp); let c = 0, d = 0; sp.forEach((v, i) => { c += (v - ms) * res[i]; d += (v - ms) ** 2; });
+  console.log('reszta po ocenie vs spacing: r', corr(sp, res).toFixed(3), 'pkt net na +10 spacingu', (10 * c / d).toFixed(2), '| sd spacingu', Math.sqrt(d / sp.length).toFixed(1));
+  const low = rows.map((r, i) => ({ s: sp[i], e: res[i] })).sort((p, q) => p.s - q.s); const q = Math.floor(low.length / 5);
+  console.log('najsłabszy spacing (dolne 20%): średnia reszta', mean(low.slice(0, q).map((x) => x.e)).toFixed(2), '| górne 20%:', mean(low.slice(-q).map((x) => x.e)).toFixed(2)); }
