@@ -139,7 +139,8 @@ type DisplayOverallTier = OverallTier | 'Salary Glue';
  * underlying tier stays unchanged for talent/minutes rules; this is the explicit roster-role
  * label the AI and UI can share without pretending cheapness is basketball quality. */
 function displayedOverallTier(span: PlayerSpan): DisplayOverallTier {
-  return span.fga < 2 ? 'Salary Glue' : displayTierForSpan(tierContextFor(span));
+  // 2026-12-22 (the user: no Glue labels): the tier alone, cheap players included.
+  return displayTierForSpan(tierContextFor(span));
 }
 
 /** 2026-09-12, user's explicit choice ("wariant A") from a 3-option mockup: the Draft tab's

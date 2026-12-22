@@ -24,12 +24,16 @@ export const GLUE = { make: 0.004 };
 // 2026-12-04 (`TRAIT_FIT_MICRO` / `_GLUE` / `_VET`, measurement): each trait's FIT, env-able.
 export const TRAIT_FIT = { veteran: Number(envVar('TRAIT_FIT_VET') ?? '2'), microwave: Number(envVar('TRAIT_FIT_MICRO') ?? '2'), glue: Number(envVar('TRAIT_FIT_GLUE') ?? '2'), glueSecond: Number(envVar('TRAIT_FIT_GLUE') ?? '2') / 2 };
 
+// 2026-12-22 (the user: "Usuń wszystkie Glue, Hustle, Veteran … na ten moment im mniej tym lepiej"): these traits are off —
+// no chip, no FIT, no game effect. `TRAITS_OFF` lists them (comma list; empty = all traits back).
+const TRAITS_OFF = new Set((envVar('TRAITS_OFF') ?? 'Glue,Hustle,Veteran').split(',').filter(Boolean));
 export function traitsFor(span: PlayerSpan): Trait[] {
   const t = [...(DATA[span.id] ?? [])];
   if (isVeteranWindow(span)) t.push('Veteran');
-  return t;
+  return t.filter((x) => !TRAITS_OFF.has(x));
 }
 export function hasTrait(span: PlayerSpan, trait: Trait): boolean {
+  if (TRAITS_OFF.has(trait)) return false;
   return trait === 'Veteran' ? isVeteranWindow(span) : (DATA[span.id]?.includes(trait) ?? false);
 }
 
