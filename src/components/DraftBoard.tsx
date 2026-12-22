@@ -8,7 +8,7 @@ import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, 
 import { dailyRuleWords } from '../dailyDraftDay';
 import { dailyRuleBlocks } from '../engine/dailyDraft';
 import { ROSTER_SIZE, totalFga, STARTER_SLOTS } from '../engine/positions';
-import { effectiveTalent, displayTalentForSpan } from '../engine/grades';
+import { effectiveTalent } from '../engine/grades';
 import { spanEndYears } from '../engine/era';
 import { allStarCount } from '../engine/allStarLookup';
 import { spanOptionsFor } from '../engine/spanOptimizer';
@@ -778,7 +778,8 @@ export default function DraftBoard({
         // The TAL number the card itself shows for this player's best span — the list is ordered
         // by it so the visible numbers read top to bottom (user's ask: "kolejność od TAL dla
         // spójności").
-        bestDisplayTal: displayTalentForSpan(tierContextFor(bestTalentSpan)),
+        // 2026-12-22 (the user: "na ekranie jest inny TAL niż w grze"): the board sorts by the game's own talent.
+        bestDisplayTal: effectiveTalent(bestTalentSpan),
         // 2026-08-08, user's v0.2 rating batch: GOAT has no ceiling of its own
         // (`tierCeiling('GOAT')` is `Infinity`), so a GOAT-tier span's `bestTalent` number can
         // land on the exact same value as a merely-Greatest-Peak span (both 98, say) — found

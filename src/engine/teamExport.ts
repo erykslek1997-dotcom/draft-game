@@ -11,7 +11,7 @@ import { fitScore, FIT_WEIGHTS } from './fit';
 import { allAssignments, rankMinutes } from './rotation';
 import { computeDefensiveTalent, computeOffensiveTalent } from './talent';
 import { computeSpacing } from './spacing';
-import { displayTalentForSpan, formatTal } from './grades';
+import { effectiveTalent, formatTal } from './grades';
 import { tierContextWithSixthMan as tierContextFor } from './sixthMan';
 import { archetypeDisplayName, defenseFirstBacked, teamStyleFor } from './championshipArchetype';
 import { STARTER_SLOTS } from './positions';
@@ -86,7 +86,7 @@ export function exportLeagueText(
       for (const e of bySlot.filter((a) => a.slot === slot && a.minutes > 0)) {
         const p = e.player;
         lines.push(
-          `  ${slot.padEnd(2)} ${p.playerName} ${p.spanLabel} (${p.primaryPosition}) · ${Math.round(e.minutes)}m · TAL ${formatTal(displayTalentForSpan(tierContextFor(p)))} ${displayTierForSpan(tierContextFor(p))} · O ${offenseRating(p)} / D ${defenseRating(p)} (engine ${r(computeOffensiveTalent(p))} / ${r(computeDefensiveTalent(p))}) · SPC ${r(computeSpacing(p))}(${r(teamSpacingValue(p))}) · rim ${r(rimPressureForFit(p))} · PM ${playmakingScoreForPlayer(p) === null ? '—' : r(playmakingScoreForPlayer(p)!)} · FGA ${p.fga.toFixed(1)} · ${p.offensiveArchetype} / ${p.defensiveRole} · max ${r(playableMinutesCap(p, MAX_MINUTES_PER_PLAYER))}m`,
+          `  ${slot.padEnd(2)} ${p.playerName} ${p.spanLabel} (${p.primaryPosition}) · ${Math.round(e.minutes)}m · TAL ${formatTal(effectiveTalent(p))} ${displayTierForSpan(tierContextFor(p))} · O ${offenseRating(p)} / D ${defenseRating(p)} (engine ${r(computeOffensiveTalent(p))} / ${r(computeDefensiveTalent(p))}) · SPC ${r(computeSpacing(p))}(${r(teamSpacingValue(p))}) · rim ${r(rimPressureForFit(p))} · PM ${playmakingScoreForPlayer(p) === null ? '—' : r(playmakingScoreForPlayer(p)!)} · FGA ${p.fga.toFixed(1)} · ${p.offensiveArchetype} / ${p.defensiveRole} · max ${r(playableMinutesCap(p, MAX_MINUTES_PER_PLAYER))}m`,
         );
       }
     }

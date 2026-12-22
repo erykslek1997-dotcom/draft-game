@@ -28,7 +28,7 @@ import { bestPrimaryAssignment } from '../engine/rotation';
 import { scoreLineup, WEIGHTED_AXES, WEAK_AXIS_REASON, type Lineup, type LineupScore } from '../engine/bestFive';
 import { deskLedger } from './deskLedger';
 import { allStarCount } from '../engine/allStarLookup';
-import { displayTierForSpan, displayTalentForSpan } from '../engine/grades';
+import { displayTierForSpan, effectiveTalent } from '../engine/grades';
 import { tierContextWithSixthMan as tierContextFor } from '../engine/sixthMan';
 import { teamCodes, teamLabel, teamNickname } from '../engine/teamNames';
 import { markStepDone } from './pathProgress';
@@ -467,7 +467,7 @@ function MiniDay({ day, team, title, onStart, links }: { day: DailyDraftDay; tea
 const allEnrichedOnce = peakDraftPool.map((span) => ({
   span,
   tier: displayTierForSpan(tierContextFor(span)),
-  tal: displayTalentForSpan(tierContextFor(span)),
+  tal: effectiveTalent(span),
 }));
 
 function QuickDraftBoard({
@@ -964,7 +964,7 @@ function QuickResults({
 
   const whoOf = (team: Team) =>
     [...team.roster]
-      .sort((a, b) => displayTalentForSpan(tierContextFor(b)) - displayTalentForSpan(tierContextFor(a)))
+      .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))
       .slice(0, 3)
       .map((p) => maskName(p.playerName).split(' ').slice(-1)[0])
       .join(' · ');
