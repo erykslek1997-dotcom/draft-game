@@ -1,0 +1,10 @@
+import { activeDraftPool } from '../src/engine/draft';
+import { effectiveTalent } from '../src/engine/grades';
+import { isNoStartWindow, isOffPrimeWindow } from '../src/engine/structuredRoster';
+import { computeOffensiveTalent } from '../src/engine/talent';
+import { computeDefensiveTalent } from '../src/engine/defensiveTalent';
+import { spanOptionsFor } from '../src/engine/spanOptimizer';
+const w = activeDraftPool.find((p) => p.playerName === 'Dwyane Wade')!;
+console.log(w.id, w.spanLabel, 'TAL', effectiveTalent(w), 'O', computeOffensiveTalent(w), 'D', computeDefensiveTalent(w), 'fga', w.fga, 'noStart', isNoStartWindow(w), 'offPrime', isOffPrimeWindow(w));
+console.log(spanOptionsFor('Dwyane Wade').map((s) => s.spanLabel + ':' + effectiveTalent(s)).join(' '));
+const rank = [...activeDraftPool].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).findIndex((p) => p.id === w.id) + 1; console.log('rank w puli', rank);
