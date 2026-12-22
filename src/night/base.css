@@ -593,3 +593,33 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .prompt.yours h2 { grid-column: 1; grid-row: 2; margin-bottom: 0; }
   .prompt.yours p { grid-column: 2; grid-row: 1 / span 2; text-align: right; align-self: end; padding-bottom: 4px; }
 }
+/* 2026-12-22: the on-the-clock scoreboard (PickBar.tsx, mock-up A2) */
+.pickbar { border: 1.5px solid var(--red); border-radius: 6px; overflow: hidden; background: #141418; }
+.pickbar .pb-top { display: flex; align-items: stretch; flex-wrap: wrap; }
+.pickbar .pb-clock { background: var(--red); color: #fff; padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; }
+.pickbar .pb-eb { font: 700 12px var(--cond); letter-spacing: 0.12em; text-transform: uppercase; }
+.pickbar .pb-title { font: 800 30px/1 var(--cond); text-transform: uppercase; }
+.pickbar .pb-caps { padding: 8px 18px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--rule); }
+.pickbar .pb-k { font: 600 11px var(--sans); color: var(--ink3); text-transform: uppercase; letter-spacing: 0.08em; }
+.pickbar .pb-v { font: 700 22px var(--num); color: var(--gold); white-space: nowrap; }
+.pickbar .pb-v i { font-style: normal; color: var(--ink); }
+.pickbar .pb-pos { flex: 1 1 320px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 8px 10px; }
+.pickbar .pb-p { min-height: 48px; border-radius: 4px; border: 1.5px solid var(--gold); background: transparent; color: var(--ink); font: 700 18px/1.05 var(--cond); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+.pickbar .pb-p small { font: 600 12px var(--sans); color: var(--gold); }
+.pickbar .pb-p.full { border-color: #3a3a40; background: #1d1d22; color: var(--ink3); }
+.pickbar .pb-p.full small { color: var(--ink3); }
+.pickbar .pb-p.sel { background: var(--gold); color: var(--cink); }
+.pickbar .pb-p.sel small { color: var(--cink); }
+.pickbar .pb-p:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pickbar .pb-foot { display: flex; align-items: center; gap: 16px; padding: 7px 14px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink2); flex-wrap: wrap; }
+.pickbar .pb-r b, .pickbar .pb-next b { color: var(--ink); }
+.pickbar .pb-next { margin-left: auto; }
+.pickbar .pb-next b { color: var(--gold); }
+@media (max-width: 600px) {
+  .pickbar .pb-clock { flex: 1 1 auto; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .pickbar .pb-title { font-size: 22px; }
+  .pickbar .pb-caps { border-right: 0; }
+  .pickbar .pb-pos { flex-basis: 100%; gap: 6px; padding: 6px 8px; }
+  .pickbar .pb-r:nth-of-type(n+3) { display: none; }
+  .pickbar .pb-next { margin-left: 0; }
+}

@@ -17,6 +17,7 @@ import DepthChartBuilder from './DepthChartBuilder';
 import MinutesTable from './MinutesTable';
 import { DC, MIN_TABLE, ROT_PAIRS } from '../engine/rotation';
 import { PairRotation } from './PairRotation';
+import { PickBar } from './PickBar';
 import { DRAFT_EXPERIMENT } from '../engine/draftExperiment';
 import type { Rotation, Team } from '../engine/types';
 import {
@@ -1656,6 +1657,20 @@ export default function DraftBoard({
           <Prompt eb={online ? `Draft done · season in ${fmtClock(online.clock)}` : 'Draft done'} title="Your ten are in">
             Set the years and the rotation, then play the season.
           </Prompt>
+        ) : youOnClock && pairMode ? (
+          <PickBar
+            round={round}
+            pick={overall}
+            clock={online ? fmtClock(online.clock) : undefined}
+            capsLeft={fmtCaps(humanBudget.capLeft)}
+            maxThisPick={fmtCaps(humanBudget.maxThisPick)}
+            positions={STARTER_SLOTS.map((pos) => ({ pos, n: byPos(pos).length }))}
+            slots={POSITION_SLOTS ?? 2}
+            selected={on === 'ALL' ? null : on}
+            onPosition={(pos) => setTab((t) => (t === pos ? 'ALL' : pos))}
+            recent={logRows.slice(-3).reverse().map((r) => ({ n: r.n, code: r.code, name: maskName(r.span.playerName) }))}
+            next={humanUpcoming[1] ? { pick: humanUpcoming[1].pick, away: humanUpcoming[1].pick - overall } : null}
+          />
         ) : youOnClock ? (
           <Prompt eb={`On the clock · Round ${round} · Pick ${overall}${online ? ` · ${fmtClock(online.clock)}` : ''}`} title="Your pick" now className="ph-keep yours">
             {/* 2026-10-22, the playtest ("może jednak bez tej podpowiedzi"): no advice on who to take,
