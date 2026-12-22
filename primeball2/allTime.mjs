@@ -8,7 +8,11 @@ const rank = a => { const s = a.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(k + '=')); return a ? +a.slice(k.length + 1) : d; }; const W = arg('obrona', 0.7);
 const T2 = JSON.parse(readFileSync('primeball2/tal2.json', 'utf8')), T = new Map(JSON.parse(readFileSync('primeball2/tal.json', 'utf8')).map(e => [`${e.id}|${e.y}`, e])); const SHAPE = (process.argv.find(x => x.startsWith('ksztalt=')) ?? 'ksztalt=6-7-8').slice(8); const ERA = JSON.parse(readFileSync('primeball2/eraCurve2.json', 'utf8'))[SHAPE];
 const OD = arg('od', 1974); /* na teraz: tylko sezony od 1974 (pełne dane: przechwyty, bloki) */
-const rows = T2.filter(e => e.min >= 1500 && e.y >= OD && T.get(`${e.id}|${e.y}`)).map(e => ({ n: e.n, y: e.y, A: e.A, D: T.get(`${e.id}|${e.y}`).d, TAL: e.TAL, min: e.min }));
+// 2026-12-22 (zmierzone na niezależnym wpływie gracza): część ATAKU przypisana z wyników drużyny (o − bo) jest warta 0.55 swojej
+// wielkości (RAPM 1997–2014, n 3119) → × `atakDruz` (0.55), wszystkie epoki. Część OBRONY z wyników drużyny (d − bd) przed 1994
+// nie ma żadnej niezależnej miary (APM od 1994, RAPM od 1997) → × `obronaPre94` (0.5): brak danych = ostrożność.
+const KO = arg('atakDruz', 0.55), KD94 = arg('obronaPre94', 0.5);
+const rows = T2.filter(e => e.min >= 1500 && e.y >= OD && T.get(`${e.id}|${e.y}`)).map(e => { const t = T.get(`${e.id}|${e.y}`); return { n: e.n, y: e.y, A: e.A - (1 - KO) * (t.o - t.bo), D: e.y < 1994 ? t.bd + KD94 * (t.d - t.bd) : t.d, TAL: e.TAL, min: e.min }; });
 
 // NAGRODY (tylko przed 1997, gdy brak danych z boiska): All-NBA 1./2./3. piątka = 1/0.6/0.3, MVP +0.5; β × wynik dodane do sezonu (z)
 const BETA = arg('nagrody', 0.3); const AW = {}; const nm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
