@@ -1,4 +1,6 @@
 import { BRAND, BRAND_SLUG } from '../brand';
+import { buildMatchupCache } from '../engine/seasonSimulation';
+import { projectMatchup } from '../engine/matchup';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DC, rankMinutes } from '../engine/rotation';
 import { recordDraft } from '../online/career';
@@ -719,6 +721,12 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // (During local calibration a scoring.ts HMR edit won't refresh this without a hard reload —
   // acceptable; the sim below already had the same property.)
   const ranked = useMemo(() => rankTeams(scoredTeams), [scoredTeams]);
+  // 2026-12-22 (the user: Sacramento 84 overall, 20-62): the season is played on the game margin — overall plus the matchup layer
+  // (style, mismatches, net rating). Each team's average expected margin against the field, so the two can be read side by side.
+  const gameStrength = useMemo(() => {
+    const cache = buildMatchupCache(scoredTeams);
+    return new Map(scoredTeams.map((t) => [t.id, scoredTeams.filter((o) => o.id !== t.id).reduce((a, o) => a + projectMatchup(t, o, cache.get(t.id), cache.get(o.id), 'season').marginA, 0) / Math.max(1, scoredTeams.length - 1)]));
+  }, [scoredTeams]);
   // Projected record and zone beside the place (playtest list 15; `seasonOutlook`).
   const outlook = useMemo(() => seasonOutlook(engineTeamViews(scoredTeams)), [scoredTeams]);
 
@@ -1147,6 +1155,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     <>
       <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title} · final` : `Final · ${fieldSize} teams · 10 rounds`} />
       <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Place" midK="Rating" aiK="Title" plain />
+      {(() => { const g = gameStrength.get(hero.team.id) ?? 0; const r = [...gameStrength.values()].filter((v) => v > g).length + 1; return <Kv k="Game strength" v={`${g >= 0 ? '+' : ''}${g.toFixed(1)} pts · ${ordinal(r)}`} />; })()}
       <section>
         {/* Caps, not a pick count (mockup MC2): the nine are on the list below. */}
         <H3 note={`${fmtCaps(capsUsed)} / ${fmtCaps(capLimit)} caps`}>Your draft</H3>
