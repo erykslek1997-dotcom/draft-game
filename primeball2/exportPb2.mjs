@@ -18,6 +18,9 @@ const out = {};
 for (const [n, v] of AT) { if (pm[n] == null) continue;
   out[nrm(n)] = { at: +(v + (SELF[n] != null ? 1.38 * (SELF[n] - selfM) / 2.46 : 0)).toFixed(3), por: +(Math.min(1, Math.max(0.25, v / 2.5)) * Math.max(-1, (pm[n] - mP) / sdP) * sdAT).toFixed(3), u: +(P2[n]?.u ?? 1).toFixed(3) }; }
 writeFileSync('src/data/pb2Team.json', JSON.stringify(out));
-writeFileSync('src/data/pb2Talent.json', JSON.stringify(Object.fromEntries([...AT]))); // odświeżenie talentu
+// 2026-12-22 (użytkownik: „TAL = statystyki × status”): talent w grze = TAL all-time + KL × LEGACY (src/data/pb2Legacy.json).
+// KL 0.1: Kobe w 1. rundzie (12. all-time), Stockton poza nią (29.). Ten sam talent widzi AI i symulacja.
+const KL = +(process.argv.find(a => a.startsWith('legacy='))?.slice(7) ?? 0.1); const LG = JSON.parse(readFileSync('src/data/pb2Legacy.json', 'utf8'));
+writeFileSync('src/data/pb2Talent.json', JSON.stringify(Object.fromEntries([...AT].map(([n, v]) => [n, +(v + KL * (LG[nrm(n)] ?? 0)).toFixed(3)]))));
 console.log('graczy', Object.keys(out).length, 'sdAT', sdAT.toFixed(3));
 writeFileSync('src/data/pb2Por.json', JSON.stringify(PO.map(p => ({ n: p.n, obrona: p.obrona, spacing: p.spacing }))));
