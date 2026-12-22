@@ -16,5 +16,5 @@ export function legacyTeamValue(roster: PlayerSpan[]): number {
   return LEGACY_W * v.reduce((t, x, i) => t + x * (i < 5 ? 34 : 14) / 48, 0);
 }
 import { effectiveTalent } from './grades';
-export const LEGACY_T = Number(envVar('LEGACY_T') ?? '3');
+export const LEGACY_T = Number(envVar('LEGACY_T') ?? '1');
 export const aiTalent = (p: PlayerSpan): number => effectiveTalent(p) + LEGACY_T * legacyOf(p);

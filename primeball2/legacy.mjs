@@ -15,13 +15,14 @@ for (const r of J('src/data/awards/allStars.json')) for (const y of r.years) add
 for (const r of J('src/data/awards/dpoy.json')) add(r.name, end(r.season), 'DPOY', 2);
 for (const r of J('src/data/awards/allDefense.json')) r.tiers.forEach((t, i) => t.forEach(n => add(n, end(r.season), 'ALLDEF', [1, 0.5][i] ?? 0)));
 // rola: miejsce w drużynie wg punktów na mecz (gracze 40+ meczów)
-const team = {}; for (const l of readFileSync('src/data/raw/playerSeasonTeams.csv', 'utf8').trim().split('\n').slice(1)) { const m = l.match(/^(\d+),(.*),(\d{4}),(.*),(\d+),(\d+)$/); if (!m) continue; const k = m[1] + '|' + m[3]; if (!team[k] || +m[6] > team[k].min) team[k] = { t: m[4].replace(/"/g, ''), min: +m[6], n: m[2].replace(/"/g, '') }; }
-const ppg = {}; for (const l of readFileSync('src/data/raw/playerSeasonStats.csv', 'utf8').trim().split('\n').slice(1)) { const c = l.split(','); if (+c[3] >= 40) ppg[c[0] + '|' + c[2]] = +c[5] / +c[3]; }
+const team = {}; for (const l of readFileSync('src/data/raw/playerSeasonTeams.csv', 'utf8').trim().split(/\r?\n/).slice(1)) { const m = l.match(/^(\d+),(.*),(\d{4}),(.*),(\d+),(\d+)$/); if (!m) continue; const k = m[1] + '|' + m[3]; if (!team[k] || +m[6] > team[k].min) team[k] = { t: m[4].replace(/"/g, ''), min: +m[6], n: m[2].replace(/"/g, '') }; }
+const ppg = {}; for (const l of readFileSync('src/data/raw/playerSeasonStats.csv', 'utf8').trim().split(/\r?\n/).slice(1)) { const c = l.split(','); if (+c[3] >= 40) ppg[c[0] + '|' + c[2]] = +c[5] / +c[3]; }
 const byTeam = {}; for (const k in team) { const y = +k.split('|')[1]; if (y < OD || ppg[k] == null) continue; (byTeam[team[k].t + '|' + y] ??= []).push([team[k].n, ppg[k]]); }
 const role = {}; for (const k in byTeam) { const y = +k.split('|')[1]; byTeam[k].sort((a, b) => b[1] - a[1]).forEach(([n], i) => role[nrm(n) + '|' + y] = [1, 0.6][i] ?? 0.25); }
 const champ = {}; for (const r of J('src/data/awards/finalsMvp.json').winners) { if (r.season < OD) continue; const k = Object.keys(team).find(k => k.endsWith('|' + r.season) && nrm(team[k].n) === nrm(r.name)); if (k) champ[team[k].t + '|' + r.season] = true; }
 for (const k in byTeam) if (champ[k]) { const y = +k.split('|')[1]; for (const [n] of byTeam[k]) add(n, y, 'TYTUL', 3 * role[nrm(n) + '|' + y]); }
 for (const r of J('src/data/awards/bpm2Playoffs.json')) { const y = end(r.season); const ro = role[nrm(r.name) + '|' + y]; if (ro && r.games) add(r.name, y, 'PO', r.games / 4 * ro); }
+if (process.env.DBG) { const k = nrm(process.env.DBG); console.log(JSON.stringify(P[k]?.y)); }
 const out = {}; const rows = [];
 for (const k in P) { const ys = P[k].y; const tot = y => Object.values(ys[y] ?? {}).reduce((a, b) => a + b, 0); let best = 0, by = 0;
   for (const y of Object.keys(ys).map(Number)) { const v = (tot(y) + tot(y + 1) + tot(y + 2)) / 3; if (v > best) { best = v; by = y; } }
