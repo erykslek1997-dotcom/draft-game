@@ -47,6 +47,6 @@ console.log('sd grup', sds.map((x) => x.toFixed(1)).join(' '), '| udział w ocen
 { const ov = rows.map((r) => r.g[0]), y = rows.map((r) => r.real); const mo = mean(ov), my = mean(y); let a = 0, b = 0; ov.forEach((v, i) => { a += (v - mo) * (y[i] - my); b += (v - mo) ** 2; }); const k = a / b;
   const res = rows.map((r, i) => y[i] - my - k * (ov[i] - mo)); const sp = rows.map((r) => r.g[6]);
   const ms = mean(sp); let c = 0, d = 0; sp.forEach((v, i) => { c += (v - ms) * res[i]; d += (v - ms) ** 2; });
-  console.log('reszta po ocenie vs spacing: r', corr(sp, res).toFixed(3), 'pkt net na +10 spacingu', (10 * c / d).toFixed(2), '| sd spacingu', Math.sqrt(d / sp.length).toFixed(1));
+  console.log('net na pkt oceny', k.toFixed(3)); console.log('reszta po ocenie vs spacing: r', corr(sp, res).toFixed(3), 'pkt net na +10 spacingu', (10 * c / d).toFixed(2), '| sd spacingu', Math.sqrt(d / sp.length).toFixed(1));
   const low = rows.map((r, i) => ({ s: sp[i], e: res[i] })).sort((p, q) => p.s - q.s); const q = Math.floor(low.length / 5);
   console.log('najsłabszy spacing (dolne 20%): średnia reszta', mean(low.slice(0, q).map((x) => x.e)).toFixed(2), '| górne 20%:', mean(low.slice(-q).map((x) => x.e)).toFixed(2)); }

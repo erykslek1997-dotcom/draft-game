@@ -611,6 +611,8 @@ function teamSelfCreationQuality(starters: PlayerSpan[]): number {
 // Offense blend r 0.619, team O-TAL alone 0.768): `OFF_MIX` moves that share of the spacing,
 // playmaking and mismatch weights onto O-TAL.
 const OFF_MIX = 0.5;
+const SPC_ADJ = Number(envVar('SPC_ADJ') ?? '0.5');
+const SPC_MID = 50;
 /**
  * 2026-11-26 (the user: a strong team with no off-the-dribble creator — "czy powinien być top2"; scripts/
  * _creator.ts, 520 real teams 1997+: best self-creation skill in the top quarter beat Overall by +0.41 SRS,
@@ -2746,6 +2748,9 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     ['useShare', -d('useShare', () => sharedBallCost(team))],
     // 2026-12-16 (`POS_REQ`, the user: the league optimisation's best team had one player who could play centre): each position
     // a rotation cannot cover with two players who really play it (fit 0.9+) costs `POS_REQ` Overall.
+    // 2026-12-22 (the user: AI teams draft too little spacing): Overall points per 10 points of team spacing past
+    // `SPC_MID`, on top of the spacing already inside Offense (residual measured on 600 real teams, _groupjudge.ts).
+    ['spcAdj', d('spcAdj', () => SPC_ADJ * (spacingScore(team) - SPC_MID) / 10)],
     ['posReq', POS_REQ ? -POS_REQ * positionGaps(team) : 0],
   ];
   let overallExact = core;
