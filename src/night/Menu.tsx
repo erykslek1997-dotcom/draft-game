@@ -1,4 +1,4 @@
-import { envVar } from '../engine/env';
+import { AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
 import { useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
@@ -308,8 +308,8 @@ export function NightMenu({
                 ))}
               </p>
             )}
-            {/* 2026-12-22 (UX review): the testing reroll only behind `?knob=TESTER:1`, not for every player. */}
-            {DAILY_REPLAY_FOR_TESTING && envVar('TESTER') === '1' && (
+            {/* 2026-12-22 (UX review): the testing reroll only with the testing tools on (`?test=1`), not for every player. */}
+            {DAILY_REPLAY_FOR_TESTING && AUTO_FINISH_FOR_TESTING && (
               <p className="m2-note">
                 Testing · reroll the day:{' '}
                 {(['mini', 'alltime'] as const).map((m, i) => (
