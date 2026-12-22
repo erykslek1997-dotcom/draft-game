@@ -1,3 +1,4 @@
+import { envVar } from './env';
 /**
  * Temporary A/B-test profile for the AI draft.
  *
@@ -24,7 +25,8 @@
  * Measured per-pick AI time is within noise of `'lean'` (~+5%); 100 drafts, 0 cap overruns.
  */
 export const DRAFT_EXPERIMENT = {
-  spanPoolMode: 'full' as 'full' | 'peak' | 'lean',
+  // 2026-12-22 (użytkownik: „na ten moment daj do wyboru tylko szczyt”): `PEAK_ONLY` (domyślnie 1) — jeden szczyt na gracza; 0 = wszystkie okna.
+  spanPoolMode: (envVar('PEAK_ONLY') === '0' ? 'full' : 'peak') as 'full' | 'peak' | 'lean',
   pruneToObservedAiPool: true,
   greatestPeakBonus: true,
   starterFiveLock: true,

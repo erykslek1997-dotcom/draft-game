@@ -1,4 +1,5 @@
 import type { PlayerSpan } from '../data/schema';
+import { DRAFT_EXPERIMENT } from './draftExperiment';
 import { envVar } from './env';
 import { effectiveTalent } from './grades';
 import { autoAssignRotation, capRotation } from './rotation';
@@ -29,6 +30,8 @@ const WINDOW_SEARCH = { passes: 2, maxDrop: 6 };
 
 export function finalizeAiRoster(team: Team, capLimit: number): PlayerSpan[] {
   // Structured: the windows drafted are the plan's; only the glue moves to his cheapest window.
+  // 2026-12-22 (PEAK_ONLY): tylko szczyt — okna się po drafcie nie zmieniają.
+  if (DRAFT_EXPERIMENT.spanPoolMode === 'peak') return team.roster;
   if (STRUCTURED_AI) return cheapestGlueWindows(team.roster);
   const score = (roster: PlayerSpan[]) => scoreTeam({ ...team, roster, rotation: autoAssignRotation(roster) }).overallExact;
   const optimized = optimizeSpans(team.roster, capLimit);
