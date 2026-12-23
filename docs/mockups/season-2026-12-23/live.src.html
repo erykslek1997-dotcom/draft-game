@@ -47,12 +47,12 @@ h2{margin:0;font:700 19px/1 var(--cond);padding-bottom:9px;border-bottom:1.5px s
 .five span{display:block;font:700 14px/1.2 var(--cond);padding-top:3px}.five b{display:block;font:400 21px/1.15 var(--head);padding-bottom:3px}
 .five .hot{box-shadow:0 0 0 2px var(--gold)}
 .note{max-width:1180px;margin:14px auto 0;color:var(--ink2);font-size:14px}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"s" "c" "p" "q" "f"}.side{padding:8px 10px;gap:8px}.clk{padding:4px 10px}.ctl{display:grid;grid-template-columns:repeat(4,1fr)}.ctl button{padding:0 6px}#nx{grid-column:1/-1}#pl{min-width:0}#gs,#ps{display:grid;grid-template-columns:1fr 1fr}#all{flex-basis:100%}.plays button{padding:0 8px}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"s" "c" "p" "q" "f"}.side{padding:8px 10px;gap:8px}.clk{padding:4px 10px}.ctl{display:grid;grid-template-columns:repeat(5,1fr)}.ctl button{padding:0 4px}.ctl small{grid-column:1/-1}#nx{grid-column:1/-1}#pl{min-width:0}#gs,#ps{display:grid;grid-template-columns:1fr 1fr}#all{flex-basis:100%}.plays button{padding:0 8px}}
 </style>
 <main>
 <div class="score"><div class="side" id="sa" style="--t:#C94473"><b>Flamingos</b><strong>12</strong></div><div class="clk"><span>1st quarter</span><b id="ck">8:17</b></div><div class="side r" id="sb" style="--t:#A32B22"><b>Chickens</b><strong>4</strong></div></div>
 <div class="court" id="ctw"><svg id="ct" viewBox="0 -14 500 372" role="img" aria-label="Basketball court with ten players"></svg><div class="sc" id="sh">24</div><div class="nm1" id="nm"></div><div class="call" id="cl" aria-live="polite"><p></p></div></div>
-<div class="ctl"><button id="pl">Pause</button><button id="v1">Slow</button><button id="v2">Normal</button><button id="v3">Fast</button><button id="nx">Skip to the shot</button></div>
+<div class="ctl"><button id="pl">Pause</button><button id="v1">1:1</button><button id="v2">2×</button><button id="v3">4×</button><button id="v4">8×</button><button id="nx">Skip to the shot</button><small id="len"></small></div>
 <div class="plays"><h2>Pick a play to repeat</h2><div id="gs"></div><div id="ps"></div><button id="all">Play them all</button></div>
 <section class="feed"><div><h2>Last plays</h2><div id="log"></div></div><div><h2>On the floor</h2><div class="five" id="fa" style="--t:#C94473"></div><div class="five" id="fb" style="--t:#A32B22"></div></div></section>
 </main>
@@ -125,7 +125,7 @@ const id=at[q.by],H=hoop(q.s);if(q.pts){S.sc[q.s]+=q.pts;P[id][2]+=q.pts;const e
 if(q.blk!=null)S.hot=df[q.blk];S.own=q.pts?'':df[q.reb??3];say(q.big,true,!q.pts&&q.blk==null);log(q.s,q,id);fives()}
 function step(dt){const q=S.q,[at,df]=teams(q),LEN_T=q.T||7;if(S.jump){S.jump.t+=dt;if(S.jump.t>.6)S.jump=null}
 if(S.phase=='up'){S.pt+=dt;const o=aim(q,0);run(dt,300,at[q.k[0][2]]);const id=at[q.k[0][2]];hold(id,dt);S.clock-=dt*2;const far=Math.max(...at.map((i)=>Math.hypot(T[i][0]-pos[i][0],T[i][1]-pos[i][1])));if((far<16&&S.pt>.8)||S.pt>4.2){S.phase='play';S.t=0}}
-else if(S.phase=='play'){S.t+=dt/LEN_T;const u=Math.min(1,S.t),{a,b,r,sc}=aim(q,u);const id=at[u>=1?b[2]:a[2]];run(dt,q.cap||215,id,sc!=null?at[sc]:'');hold(id,dt);if(a[3])say(a[3]);
+else if(S.phase=='play'){S.t+=dt/LEN_T;const u=Math.min(1,S.t),{a,b,r,sc}=aim(q,u);const id=at[u>=1?b[2]:a[2]];run(dt,q.cap||215,id,sc!=null?at[sc]:'');hold(id,dt);if(a[3])say(S.fast?q.n:a[3]);
 $('scr').setAttribute('transform',`translate(${pos[at[sc??0]]})`);$('scr').setAttribute('opacity',sc!=null&&(b[5]!=null?r>.75:r<.45)?1:0);
 S.tk+=dt;if(S.tk>.05&&S.t>.02){S.tk=0;const two=q.g===0?q.k[1][5]:null;for(const [e,x] of [['t1',pos[q.g===0?at[0]:q.tr!=null?at[q.tr]:id]],['t2',two==null?null:pos[at[two]]]]){if(!x)continue;S[e]+=(S[e]?'L':'M')+x[0].toFixed(0)+' '+x[1].toFixed(0);$(e).setAttribute('d',S[e])}}
 S.clock-=dt*q.d/LEN_T;const c=Math.max(1,Math.ceil(24-u*q.d));$('sh').textContent=c;$('sh').classList.toggle('low',c<=9);
@@ -146,8 +146,9 @@ function start(q,cut){S.q=q;S.t=0;S.pt=0;S.pass=null;S.hit=0;S.jump=null;S.t1=S.
 if(cut){aim(q,0);const [at]=teams(q);at.forEach((id)=>{pos[id]=[...T[id]];vel[id]=[0,0]});aim(q,0);for(const id of ALL){pos[id]=[...T[id]];vel[id]=[0,0]}S.h='';const p=pos[at[q.k[0][2]]];bx=p[0]+17;by=p[1]+5;const far=q.s=='a'?by>330:by<LEN-330;S.cam=far?cl(by-VH/2,-14,LEN-VH+14):q.s=='a'?-14:LEN-VH+14;S.phase='play';const c=$('ctw');c.classList.remove('fade');void c.offsetWidth;c.classList.add('fade')}else S.phase=q.cap?'play':'up'}
 function go(i){S.i=i;const q=Q[i];start(q,q.cut||S.loop!=null||!S.q);$('nm').textContent=q.n;menu(q.g)}
 function menu(g){S.grp=g;[...$('gs').children].forEach((b,j)=>b.classList.toggle('on',GO[j]==g));$('ps').innerHTML=Q.map((q,i)=>q.g==g?`<button data-i="${i}" class="${i==S.i?'on':''}">${q.n}</button>`:'').join('');[...$('ps').children].forEach((b)=>b.onclick=()=>pick(+b.dataset.i))}
+const LONG={v1:'75',v2:'37',v3:'18',v4:'10'};
 const pick=(i)=>{S.loop=i;$('all').classList.remove('on');go(i);if(!S.run)$('pl').click()};
-const V={v1:.55,v2:1,v3:2.2};const speed=(id)=>{S.v=V[id];for(const x in V){$(x).classList.toggle('on',x==id);$(x).setAttribute('aria-pressed',x==id)}};
+const V={v1:1,v2:2,v3:4,v4:8};const speed=(id)=>{S.x=V[id];$('len').textContent='A full game at this speed: about '+LONG[id]+' minutes';for(const x in V){$(x).classList.toggle('on',x==id);$(x).setAttribute('aria-pressed',x==id)}};
 for(const x in V)$(x).onclick=()=>speed(x);
 $('pl').onclick=()=>{S.run=!S.run;$('pl').textContent=S.run?'Pause':'Play'};
 $('nx').onclick=()=>{for(let i=0;i<3000&&(S.phase=='up'||S.phase=='play'&&S.t<.88);i++){last+=16;step(.016)}if(!S.run)$('pl').click()};
@@ -155,7 +156,7 @@ $('gs').innerHTML=GN.map((g)=>`<button>${g}</button>`).join('');[...$('gs').chil
 $('all').onclick=()=>{S.loop=null;$('all').classList.add('on')};$('all').classList.add('on');
 for(const [s,id,pts,l,w] of [['b','car',2,'Dunk on the break','1 foot, assist Mobley'],['a','dun',2,'Leads the break and lays it in','2 feet, assist Pierce'],['a','pie',0,'Can’t get the three to fall','24 feet, Shaq rebound']])log(s,{pts,log:l,w},id);
 go(0);speed('v2');fives();
-requestAnimationFrame(function f(n){const dt=Math.min(.04,(n-(last||n))/1000);last=n;if(S.run)step(dt*S.v);requestAnimationFrame(f)});
+requestAnimationFrame(function f(n){const dt=Math.min(.04,(n-(last||n))/1000);last=n;if(S.run){const v=S.x*(S.q?(S.q.T||7)/S.q.d:.6);S.fast=S.x>=4;let left=dt*v;while(left>0){const h=Math.min(.04,left);step(h);left-=h}}requestAnimationFrame(f)});
 window.__S=S;window.__P=pos;window.__Q=Q;window.__pick=pick;
 }
 </script>
