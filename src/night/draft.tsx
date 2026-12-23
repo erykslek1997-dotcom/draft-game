@@ -2,11 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Team } from '../engine/types';
 import { naturalPosition } from '../engine/naturalPosition';
-import { hadThreePointLine, NOT_YET } from '../components/eraNotes';
-import { styleRoles } from '../components/cardRoles';
-import { maskName, maskYears } from '../components/bombMask';
+import { maskName } from '../components/bombMask';
 export { LeagueMark, NightLottery, leagueColors, snakePicks } from './league';
-import { CapI, H3, NFace, SLOTS, TagChips, fmtCaps, gradeTone } from './ui';
+import { CapI, H3, SLOTS, fmtCaps } from './ui';
 import { usePhone } from './frame';
 import { PrimeRow, Slot } from './PrimeCard';
 
@@ -140,12 +138,10 @@ export interface NightRow {
   over?: boolean;
 }
 
-import { primeClass } from '../engine/prime';
 
 /**
- * The player list (mockups `mini.html#pick` `plist`, `alltime.html#draft` `plist2`): fixed columns,
- * one number per cell. Mini: tier, pts, reb, ast, 3PA, caps, Draft. All-Time adds the years, the
- * letters and the Big Board star. A phone lists the player card laid flat instead (`PrimeRow`).
+ * The player list: the player card laid flat (`PrimeRow`), one under another on a phone, side by side on a
+ * desktop (2026-12-23; it was a table there). A desktop card adds the Big Board star and his other stretches.
  */
 export function PlayerTable({
   rows,
@@ -184,8 +180,8 @@ export function PlayerTable({
   }, [keySig]);
   const shown: (NightRow & { leaving?: boolean })[] = [...rows];
   for (const g of ghosts) if (!rows.some((r) => r.key === g.row.key)) shown.splice(Math.min(g.at, shown.length), 0, { ...g.row, leaving: true, legal: false });
-  if (phone)
-    return (
+  // 2026-12-23 (the user: "karty zamiast tabeli na desktopie"): the desktop lists the same cards as a phone, side by side.
+  return (
       <div className="prows">
         {shown.map((r) => (
           <PrimeRow
@@ -198,153 +194,14 @@ export function PlayerTable({
             title={r.title}
             onOpen={onOpen ? () => onOpen(r.span.playerName) : undefined}
             onDraft={r.legal ? () => onDraft(r.span) : undefined}
+            onYears={!phone && at && onYears ? () => onYears(r.span.playerName) : undefined}
+            more={(r.spans ?? 1) - 1}
+            starred={r.starred}
+            onStar={!phone && onStar && !r.taken ? () => onStar(r.span.playerName) : undefined}
           />
         ))}
       </div>
     );
-  return (
-    <table className="plist">
-      <colgroup>
-        {/* 2026-11-25 (UX review): the fixed columns were 826px of an ~884px list at 1280, so a name
-            got ~60px ("Tra…", "Stev…"); they are trimmed so the name keeps ~170px */}
-        <col style={{ width: 48 }} />
-        <col />
-        {at && <col className="c-hide" style={{ width: 100 }} />}
-        <col className="c-hide" style={{ width: at ? 76 : 110 }} />
-        <col className="c-hide c-mid" style={{ width: 48 }} />
-        <col className="c-hide c-mid" style={{ width: 48 }} />
-        <col className="c-hide c-mid" style={{ width: 48 }} />
-        {!at && <col className="c-hide" style={{ width: 52 }} />}
-        <col style={{ width: 78 }} />
-        {at && <col className="c-hide c-mid" style={{ width: 166 }} />}
-        {(at || onStar) && <col className="c-hide" style={{ width: 30 }} />}
-        <col style={{ width: 84 }} />
-      </colgroup>
-      <thead>
-        <tr>
-          <th />
-          <th>Player</th>
-          {at && <th className="c-hide">Years</th>}
-          <th className="c-hide">PRIME</th>
-          <th className="num c-hide c-mid">Pts</th>
-          <th className="num c-hide c-mid">Reb</th>
-          <th className="num c-hide c-mid">Ast</th>
-          {!at && <th className="num c-hide">3PA</th>}
-          <th className="num">Caps</th>
-          {at && (
-            <th className="c-hide c-mid g">
-              {/* the letters, one column each (2026-11-12: "A · B- · B" didn't hold its columns) */}
-              <span className="cols g5">
-                <span title="Offense">Off</span>
-                <span title="Defense">Def</span>
-                <span title="Shooting: threes, and the midrange that spaces the floor">Sht</span>
-                <span title="Playmaking">Ply</span>
-                <span title="Rebounding">Reb</span>
-              </span>
-            </th>
-          )}
-          {(at || onStar) && <th className="c-hide" />}
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {shown.map((r) => {
-          const s = r.span;
-          const roles = styleRoles(s);
-          const name = maskName(s.playerName);
-          return (
-            <tr
-              key={r.key}
-              className={
-                [r.leaving ? 'leaving' : '', r.hot && r.legal ? 'hot' : '', !r.legal && !r.leaving ? (waiting ? 'wait' : 'no') : '', r.taken ? 'taken' : '', onOpen ? 'clk' : '']
-                  .filter(Boolean)
-                  .join(' ') || undefined
-              }
-              title={r.title}
-              // 2026-11-05, the playtest ("muszę wejść w zdjęcie gracza i dopiero wtedy wyskakuje profil"):
-              // a tap anywhere on the row opens his profile; the row's own buttons keep their jobs.
-              onClick={onOpen ? (e) => { if (!(e.target as HTMLElement).closest('button, a, input, select')) onOpen(s.playerName); } : undefined}
-            >
-              <td className="f">
-                <NFace name={s.playerName} span={s} />
-              </td>
-              <td>
-                {onOpen ? (
-                  <button type="button" className="nm nm-btn" onClick={() => onOpen(s.playerName)} title="Open his card">
-                    {name}
-                  </button>
-                ) : (
-                  <div className="nm">{name}</div>
-                )}
-                <div className="mt">
-                  <b>
-                    {/* 2026-12-22 (one position a player): All-Time shows the one he drafts at */}{at ? s.primaryPosition : naturalPosition(s.playerName)}
-                    {!at && <span className="mt-y"> · {maskYears(s.playerName, s.spanLabel)}</span>}
-                  </b>{' '}
-                  {r.ruleNote ? <i className="rule-tag">· {r.ruleNote}</i> : r.taken ? <i className="rule-tag">· {r.taken}</i> : roles.length > 0 && <i title={roles.join(' · ')}>· {roles[0]}</i>}
-                  {/* 2026-11-13 (UI audit): the chips ride the meta line, so every row is the same height */}
-                  <TagChips span={s} className="tagc-row" />
-                </div>
-              </td>
-              {at && (
-                <td className="yrs c-hide">
-                  {onYears && (r.spans ?? 0) > 1 ? (
-                    <button type="button" className="yrs-btn" onClick={() => onYears(s.playerName)} title="His other stretches">
-                      {maskYears(s.playerName, s.spanLabel)}
-                      {/* how many other stretches he has (it was a lone ▾ that read as a stray dot) */}
-                      <small>+{(r.spans ?? 1) - 1}</small>
-                    </button>
-                  ) : (
-                    <span className="yrs-plain">{maskYears(s.playerName, s.spanLabel)}</span>
-                  )}
-                </td>
-              )}
-              <td className="tier c-hide"><span className={primeClass(r.tier)}>{r.tier}</span></td>
-              <td className="num c-hide c-mid">{s.box.ppg.toFixed(1)}</td>
-              <td className="num c-hide c-mid">{s.box.rpg.toFixed(1)}</td>
-              <td className="num c-hide c-mid">{s.box.apg.toFixed(1)}</td>
-              {!at && <td className="num c-hide">{hadThreePointLine(s) ? s.box.threePA.toFixed(1) : NOT_YET}</td>}
-              <td className={`cap num${r.over ? ' over' : ''}`} title={r.over ? 'More than your next pick can spend' : undefined}>{fmtCaps(s.fga)}</td>
-              {at && (
-                <td className="g c-hide c-mid">
-                  <span className="cols g5">
-                    {r.grades &&
-                      [r.grades.off, r.grades.def, r.grades.sht, r.grades.ply, r.grades.reb].map((v, i) => (
-                        <span key={i} className={gradeTone(v)}>
-                          {v}
-                        </span>
-                      ))}
-                  </span>
-                </td>
-              )}
-              {(at || onStar) && (
-                <td className="c c-hide">
-                  {onStar && !r.taken && (
-                    <button
-                      type="button"
-                      className={`star${r.starred ? ' on' : ''}`}
-                      aria-pressed={!!r.starred}
-                      aria-label={r.starred ? `Remove ${name} from your Big Board` : `Add ${name} to your Big Board`}
-                      onClick={() => onStar(s.playerName)}
-                    >
-                      ★
-                    </button>
-                  )}
-                </td>
-              )}
-              <td className="act">
-                {!r.taken && (
-                  <button type="button" className="draft" disabled={!r.legal} onClick={() => onDraft(s)} aria-label={`Draft ${name}`}>
-                    Draft
-                  </button>
-                )}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
 }
 
 /* ------------------------------ the board and the ticker ------------------------------ */
