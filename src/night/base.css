@@ -630,28 +630,23 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pairs .pr-head span { font: 700 12px var(--cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); }
 .pairs .pr-pos { font: 800 28px var(--cond); color: var(--gold); }
 .pairs .pr-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; background: var(--card); color: var(--cink); border-radius: 4px; padding: 8px 12px; min-width: 0; }
-.pairs .pr-card.bench { background: #1a1a1f; color: var(--ink); border: 1px solid var(--rule); }
+.pairs .pr-card.second { background: #1a1a1f; color: var(--ink); border: 1px solid var(--rule); }
 .pairs .pr-face { width: 40px; height: 40px; border-radius: 50%; }
 .pairs .pr-nm { min-width: 0; display: flex; flex-direction: column; }
 .pairs .pr-nm b { font: 700 19px/1.1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pairs .pr-nm small { font: 500 12px var(--num); color: var(--cink2); }
-.pairs .pr-card.bench .pr-nm small { color: var(--ink2); }
+.pairs .pr-card.second .pr-nm small { color: var(--ink2); }
 .pairs .pr-gr { display: flex; gap: 6px; font: 700 13px var(--num); }
 .pairs .pr-gr i { font-style: normal; min-width: 18px; text-align: center; }
 .pairs .pr-cap { font: 700 14px var(--num); color: #8a6a1c; }
-.pairs .pr-card.bench .pr-cap { color: var(--gold); }
-.pairs .pr-swap { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #3a3a40; background: #141418; color: var(--gold); font: 700 18px var(--sans); cursor: pointer; justify-self: center; }
+.pairs .pr-card.second .pr-cap { color: var(--gold); }
+.pairs .pr-swap { display: grid; place-items: center; padding: 0; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #3a3a40; background: #141418; color: var(--gold); font: 700 18px var(--sans); cursor: pointer; justify-self: center; }
 .pairs .pr-swap:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pairs .pr-key { margin: 0; font-size: 13px; color: var(--ink3); }
-@media (max-width: 600px) {
-  .pairs .pr-head { display: none; }
-  .pairs .pr-row { grid-template-columns: 36px minmax(0, 1fr) 44px; grid-template-areas: "pos st swap" "pos bn swap"; row-gap: 6px; }
-  .pairs .pr-row > .pr-pos { grid-area: pos; }
-  .pairs .pr-row > .pr-card:not(.bench) { grid-area: st; }
-  .pairs .pr-row > .pr-card.bench { grid-area: bn; }
-  .pairs .pr-row > .pr-swap { grid-area: swap; }
-  .pairs .pr-gr { display: none; }
-}
+.pairs .pr-duo { display: grid; gap: 6px; }
+.pairs .pr-duo + .pr-duo { margin-top: 8px; }
+.pairs .pr-duo-h { display: flex; align-items: center; justify-content: space-between; }
+.pairs .pr-duo-sw { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink2); font: 700 16px var(--cond); letter-spacing: 0.04em; cursor: pointer; }
 
 /* 2026-12-23 (PRIME replaces the tier): a PRIME number's colour step, one gold ramp (`primeTone`, engine/prime.ts).
    Dark ground by default; the cream cards and slots take the ink with the top steps in the card's gold. */

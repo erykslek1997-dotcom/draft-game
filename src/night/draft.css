@@ -289,15 +289,6 @@
 @keyframes lot-ball { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
 @keyframes lot-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-/* 2026-10-28: a scouted player's three letters by his name — phone only (the desktop has the column) */
-.plist .lt-chips { display: none; }
-@media (max-width: 600px) {
-  .plist .lt-chips { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
-  .plist .lt-chips i { font: 800 12px var(--num); font-style: normal; border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; color: var(--ink); }
-  .plist .lt-chips i.hi { color: var(--green); }
-  .plist .lt-chips i.lo { color: var(--red); }
-}
-
 /* 2026-11-05, the playtest ("ROUND 5 PICK XX można mocniej zaznaczyć", "jakoś to zaznaczyć żeby nie
    przesuwać do góry"): your own turn reads at a glance — the round and pick on a red tag — and a
    player this pick can't afford shows his caps in red, still legible in a dimmed row. */
@@ -341,7 +332,6 @@
 }
 
 /* 2026-11-25 (UX review, Primeball plan 2a+) */
-.nt .plist td.g .unsc { display: block; text-align: center; font: italic 500 12px var(--sans); color: var(--ink4); }
 @media (min-width: 601px) {
   /* before your first pick the nine empty slots take a short row, so the list starts higher */
   .nt .slots.compact:not(:has(.filled)) .slot { height: 64px; font-size: 28px; }

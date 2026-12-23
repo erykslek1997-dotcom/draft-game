@@ -110,6 +110,94 @@ export function PrimeCard({
   );
 }
 
+/**
+ * The card laid flat for a phone's draft list (2026-12-23, the user's pick "B1 ale bez kreski w
+ * środku"): the photo on the team's colour, the label with his PRIME, the letters, and the price
+ * block that holds the Draft button.
+ */
+export function PrimeRow({
+  span,
+  pos,
+  cls,
+  note,
+  over,
+  foot,
+  title,
+  onOpen,
+  onDraft,
+}: {
+  span: PlayerSpan;
+  pos: string;
+  cls?: string;
+  /** Why he can't be yours: "taken #33", "Lakers · not today". */
+  note?: string;
+  /** Costs more than the next pick may spend: the price in red. */
+  over?: boolean;
+  /** Under the price where the button would be: his minutes (the rotation). */
+  foot?: string;
+  title?: string;
+  onOpen?: () => void;
+  /** Absent: no button (someone else's turn, or he doesn't fit). */
+  onDraft?: () => void;
+}) {
+  const band = spanBand(span);
+  const masked = isBombMasked(span.playerName);
+  const prime = primeOf(span);
+  const name = maskName(span.playerName);
+  const label = <FitName as="b" forms={fitForms(span.playerName, (n) => [n, initialAndSurname(n)])} />;
+  return (
+    <div
+      className={cx('prow', !masked && prime >= 95 && 'gold', onOpen && 'clk', cls)}
+      style={{ '--team': band.color } as CSSProperties}
+      title={title}
+      onClick={onOpen ? (e) => { if (!(e.target as HTMLElement).closest('button')) onOpen(); } : undefined}
+    >
+      <div className="pr-ph">
+        <NFace name={span.playerName} />
+      </div>
+      <div className="pr-bd">
+        <div className="pr-lab">
+          <div>
+            <span className={note ? 'nt-why' : undefined}>{note ?? `${maskYears(span.playerName, span.spanLabel)} · ${band.code} · ${pos}`}</span>
+            {onOpen ? (
+              <button type="button" onClick={onOpen} title="Open his card">
+                {label}
+              </button>
+            ) : (
+              label
+            )}
+          </div>
+          <div className="pr-pr">
+            <span>PRIME</span>
+            <b>{masked ? '?' : prime}</b>
+          </div>
+        </div>
+        <ul className="pc-rep">
+          {LETTERS.map(({ key, grade }) => {
+            const g = masked ? '?' : grade(span);
+            return (
+              <li key={key}>
+                <b className={letterTone(g)}>{g}</b>
+                <span>{key}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className={cx('pr-ct', over && 'over')}>
+        <b>{fmtCaps(span.fga)}</b>
+        <span>CAPS</span>
+        {foot && <em>{foot}</em>}
+        {onDraft && (
+          <button type="button" className="draft" onClick={onDraft} aria-label={`Draft ${name}`}>
+            Draft
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** The face-down Joker in the same frame: "PRIME ?", a gold window, his price on the bar. */
 export function PrimeJoker({ price, pos, blocked, chosen, onPick }: { price: number; pos: string; blocked: boolean; chosen?: boolean; onPick: () => void }) {
   return (

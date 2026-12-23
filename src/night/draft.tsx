@@ -7,7 +7,8 @@ import { styleRoles } from '../components/cardRoles';
 import { maskName, maskYears } from '../components/bombMask';
 export { LeagueMark, NightLottery, leagueColors, snakePicks } from './league';
 import { CapI, H3, NFace, SLOTS, TagChips, fmtCaps, gradeTone } from './ui';
-import { Slot } from './PrimeCard';
+import { usePhone } from './frame';
+import { PrimeRow, Slot } from './PrimeCard';
 
 /**
  * The draft pieces the Mini and the All-Time Draft share (mockups `mini.html`, `alltime.html`,
@@ -131,7 +132,7 @@ export interface NightRow {
   /** "taken #33" while a just-taken player keeps his place. */
   taken?: string;
   starred?: boolean;
-  /** Scouted grades (All-Time): OFF / DEF / SHT (shooting) / PLY (playmaking) / REB (rebounding). */
+  /** His letters (All-Time): OFF / DEF / SHT (shooting) / PLY (playmaking) / REB (rebounding). */
   grades?: { off: string; def: string; sht: string; ply: string; reb: string };
   /** His other stretches, for the years button (All-Time). */
   spans?: number;
@@ -144,7 +145,7 @@ import { primeClass } from '../engine/prime';
 /**
  * The player list (mockups `mini.html#pick` `plist`, `alltime.html#draft` `plist2`): fixed columns,
  * one number per cell. Mini: tier, pts, reb, ast, 3PA, caps, Draft. All-Time adds the years, the
- * scouting report and the Big Board star.
+ * letters and the Big Board star. A phone lists the player card laid flat instead (`PrimeRow`).
  */
 export function PlayerTable({
   rows,
@@ -153,7 +154,6 @@ export function PlayerTable({
   onOpen,
   onYears,
   onStar,
-  scoutsLeft = 0,
   waiting = false,
 }: {
   rows: NightRow[];
@@ -164,9 +164,9 @@ export function PlayerTable({
   onOpen?: (playerName: string) => void;
   onYears?: (playerName: string) => void;
   onStar?: (playerName: string) => void;
-  scoutsLeft?: number;
 }) {
   const at = variant === 'alltime';
+  const phone = usePhone();
   // A player just taken stays a moment and fades out (ease-in), so you see who went (UI audit
   // 2026-11-13). Only for one or two rows leaving at once: a filter change swaps many.
   const prevRows = useRef<NightRow[]>(rows);
@@ -183,8 +183,25 @@ export function PlayerTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keySig]);
   const shown: (NightRow & { leaving?: boolean })[] = [...rows];
-  const anyScouted = rows.some((r) => !!r.grades);
   for (const g of ghosts) if (!rows.some((r) => r.key === g.row.key)) shown.splice(Math.min(g.at, shown.length), 0, { ...g.row, leaving: true, legal: false });
+  if (phone)
+    return (
+      <div className="prows">
+        {shown.map((r) => (
+          <PrimeRow
+            key={r.key}
+            span={r.span}
+            pos={at ? r.span.primaryPosition : naturalPosition(r.span.playerName)}
+            cls={[r.leaving ? 'leaving' : '', r.hot && r.legal ? 'hot' : '', !r.legal && !r.leaving && !waiting ? 'no' : '', r.taken ? 'taken' : ''].filter(Boolean).join(' ') || undefined}
+            note={r.ruleNote ?? r.taken}
+            over={r.over}
+            title={r.title}
+            onOpen={onOpen ? () => onOpen(r.span.playerName) : undefined}
+            onDraft={r.legal ? () => onDraft(r.span) : undefined}
+          />
+        ))}
+      </div>
+    );
   return (
     <table className="plist">
       <colgroup>
@@ -199,11 +216,10 @@ export function PlayerTable({
         <col className="c-hide c-mid" style={{ width: 48 }} />
         {!at && <col className="c-hide" style={{ width: 52 }} />}
         <col style={{ width: 78 }} />
-        {at && anyScouted && <col className="c-hide c-mid" style={{ width: 166 }} />}
+        {at && <col className="c-hide c-mid" style={{ width: 166 }} />}
         {(at || onStar) && <col className="c-hide" style={{ width: 30 }} />}
         <col style={{ width: 84 }} />
       </colgroup>
-      {/* 2026-12-22 (UX review): the five grade columns show only once someone is scouted */}
       <thead>
         <tr>
           <th />
@@ -215,9 +231,9 @@ export function PlayerTable({
           <th className="num c-hide c-mid">Ast</th>
           {!at && <th className="num c-hide">3PA</th>}
           <th className="num">Caps</th>
-          {at && anyScouted && (
+          {at && (
             <th className="c-hide c-mid g">
-              {/* the scouting letters, one column each (2026-11-12: "A · B- · B" didn't hold its columns) */}
+              {/* the letters, one column each (2026-11-12: "A · B- · B" didn't hold its columns) */}
               <span className="cols g5">
                 <span title="Offense">Off</span>
                 <span title="Defense">Def</span>
@@ -254,22 +270,11 @@ export function PlayerTable({
               </td>
               <td>
                 {onOpen ? (
-                  <button type="button" className="nm nm-btn" onClick={() => onOpen(s.playerName)} title="Open his scouting window">
+                  <button type="button" className="nm nm-btn" onClick={() => onOpen(s.playerName)} title="Open his card">
                     {name}
                   </button>
                 ) : (
                   <div className="nm">{name}</div>
-                )}
-                {/* 2026-10-28: on a phone the grade column hides, so a scouted player keeps his three
-                    letters as chips by the name (OFF · DEF · SHT) */}
-                {r.grades && (
-                  <span className="lt-chips">
-                    {[r.grades.off, r.grades.def, r.grades.sht].map((v, i) => (
-                      <i key={i} className={gradeTone(v)}>
-                        {v}
-                      </i>
-                    ))}
-                  </span>
                 )}
                 <div className="mt">
                   <b>
@@ -277,16 +282,6 @@ export function PlayerTable({
                     {!at && <span className="mt-y"> · {maskYears(s.playerName, s.spanLabel)}</span>}
                   </b>{' '}
                   {r.ruleNote ? <i className="rule-tag">· {r.ruleNote}</i> : r.taken ? <i className="rule-tag">· {r.taken}</i> : roles.length > 0 && <i title={roles.join(' · ')}>· {roles[0]}</i>}
-                  {/* the phone's one line under the name: position · years · pts / reb / ast */}
-                  {/* the phone's line under the name, in three even columns: position · years · his line */}
-                  <span className="mst">
-                    <span className="ms-y">{maskYears(s.playerName, s.spanLabel)}</span>
-                    <span className="ms-s">
-                      {s.box.ppg.toFixed(1)}/{s.box.rpg.toFixed(1)}/{s.box.apg.toFixed(1)}
-                    </span>
-                    {/* 2026-12-23 (UI audit: the phone list showed no value at all): his tier, where the line was */}
-                    <span className={`ms-t ${primeClass(r.tier)}`}>{r.tier ? `PRIME ${r.tier}` : ''}</span>
-                  </span>
                   {/* 2026-11-13 (UI audit): the chips ride the meta line, so every row is the same height */}
                   <TagChips span={s} className="tagc-row" />
                 </div>
@@ -310,25 +305,16 @@ export function PlayerTable({
               <td className="num c-hide c-mid">{s.box.apg.toFixed(1)}</td>
               {!at && <td className="num c-hide">{hadThreePointLine(s) ? s.box.threePA.toFixed(1) : NOT_YET}</td>}
               <td className={`cap num${r.over ? ' over' : ''}`} title={r.over ? 'More than your next pick can spend' : undefined}>{fmtCaps(s.fga)}</td>
-              {at && anyScouted && (
+              {at && (
                 <td className="g c-hide c-mid">
-                  {/* a dash in each column until a scout opens the cards (the user, 2026-11-12: "„–” zanim
-                      wciśniemy scouta"); the row opens his window, where the scout is */}
-                  {/* 2026-11-25 (UX review): five dashes read as five empty columns; one word says why */}
-                  {!r.grades ? (
-                    <span className="unsc" title={scoutsLeft > 0 ? `Not scouted yet · open him to scout (${scoutsLeft} left)` : 'Not scouted'}>not scouted</span>
-                  ) : (
-                  <span
-                    className="cols g5"
-                    title={r.grades ? undefined : scoutsLeft > 0 ? `Not scouted yet · open him to scout (${scoutsLeft} left)` : 'Not scouted'}
-                  >
-                    {(r.grades ? [r.grades.off, r.grades.def, r.grades.sht, r.grades.ply, r.grades.reb] : ['–', '–', '–', '–', '–']).map((v, i) => (
-                      <span key={i} className={r.grades ? gradeTone(v) : undefined}>
-                        {v}
-                      </span>
-                    ))}
+                  <span className="cols g5">
+                    {r.grades &&
+                      [r.grades.off, r.grades.def, r.grades.sht, r.grades.ply, r.grades.reb].map((v, i) => (
+                        <span key={i} className={gradeTone(v)}>
+                          {v}
+                        </span>
+                      ))}
                   </span>
-                  )}
                 </td>
               )}
               {(at || onStar) && (

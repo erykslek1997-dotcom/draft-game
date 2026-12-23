@@ -10,7 +10,6 @@
 .plist td.yrs { white-space: nowrap; }
 .plist .yrs-btn { border: 0; border-bottom: 1px dashed var(--ink3); background: transparent; color: var(--ink2); font: 500 13px var(--num); padding: 0; cursor: pointer; }
 .plist .yrs-btn small { color: var(--ink3); font: italic 500 12px var(--sans); margin-left: 4px; }
-.plist .scout { font: italic 500 13px var(--sans); color: var(--ink2); text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }
 .plist .star { color: var(--ink3); font-size: 16px; padding: 0 6px; }
 .plist .star.on { color: var(--gold); }
 .minirow { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--ink2); }
@@ -328,7 +327,6 @@ h3 .sw a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .pk2-g6 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .pk2-g6 .gr { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border: 1px solid var(--cline); border-radius: 10px; font-size: 12px; }
 .pk2-g6 .gr b { width: 2.4ch; margin: 0 0 1px; text-align: left; font-size: 18px; }
-.pk2-g6.lock .gr b { color: var(--cink2); }
 /* 2026-11-12: eight grades, four a row on every screen */
 .pk2-rows .pk2-bx { white-space: nowrap; }
 .pk2-rows .pk2-aw { display: table; margin-top: 4px; font-size: 12px; padding: 1px 8px; }
@@ -336,8 +334,6 @@ h3 .sw a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .pk2-top b { white-space: nowrap; }
 .coin2 { white-space: nowrap; }
 .pk2-card .btn.go { background: var(--cink); color: var(--card); }
-.pk2-scout { display: flex; align-items: center; gap: 16px; padding: 10px 0 14px; font-size: 14px; font-style: italic; color: var(--ink2); }
-.pk2-scout .btn { width: auto; padding: 10px 16px; font-size: 16px; flex: none; }
 .pk2-rows { width: 100%; border-collapse: collapse; }
 .pk2-rows td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--rule); font: 500 14px var(--num); color: var(--ink2); }
 .pk2-rows td.y { font: 700 18px var(--cond); color: var(--ink); }
@@ -1377,6 +1373,8 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
   .nt .modal .pk2-head { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: calc(12px + env(safe-area-inset-top)) 0 10px; margin: 0 0 10px; }
   .nt .pk2-li { grid-template-columns: 62px minmax(0, 1fr) auto auto 12px; gap: 8px; }
   .nt .pk2-li .bx { font-size: 13px; }
+  /* a long honours line wraps instead of running under his PRIME and price */
+  .nt .pk2-li .bx .pk2-aw { white-space: normal; border-radius: 10px; }
   .nt .dlg .dlg-head { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: calc(12px + env(safe-area-inset-top)) 0 8px; margin: 0 0 6px; }
 }
 
@@ -1404,7 +1402,6 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 .plist td .cols.g3, .plist td .cols.g4, .plist td .cols.g5 { font: 700 13px var(--num); color: var(--ink2); }
 .plist .cols .hi { color: var(--green); }
 .plist .cols .lo { color: var(--red); }
-.plist .cols.unscouted { color: var(--ink4); }
 .plist th.g, .plist td.g { text-align: center; padding-left: 14px; padding-right: 8px; }
 @media (min-width: 601px) {
   .spans { table-layout: fixed; }

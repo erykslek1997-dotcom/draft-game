@@ -40,9 +40,13 @@ export type PrecomputedTierRow = [
   // 2026-11-05: the role context TAL reads (grades.ts `roleContextShift`) — absent ones as null.
   minutes: number | null,
   teamSrs: number | null,
+  // 2026-12-23: the card's OFF and DEF (ratingScale.ts). Their scale needs both sides of every
+  // rotation player, ~4 s frozen the first time a letter showed.
+  offenseRating: number,
+  defenseRating: number,
 ];
 
-export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effective: number): PrecomputedTierRow {
+export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effective: number, ratings: { offense: number; defense: number }): PrecomputedTierRow {
   return [
     span.id,
     ctx.position,
@@ -62,6 +66,8 @@ export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effecti
     ctx.rawTal ?? ctx.tal,
     ctx.minutes ?? null,
     ctx.teamSrs ?? null,
+    ratings.offense,
+    ratings.defense,
   ];
 }
 
@@ -133,4 +139,9 @@ export function contextFromRow(span: PlayerSpan, row: PrecomputedTierRow): TierG
 
 export function precomputedEffectiveTalent(spanId: string): number | undefined {
   return loadRows().get(spanId)?.[14];
+}
+
+/** The card's OFF or DEF number, if the build shipped it. */
+export function precomputedRating(spanId: string, side: 'offense' | 'defense'): number | undefined {
+  return loadRows().get(spanId)?.[side === 'offense' ? 18 : 19];
 }
