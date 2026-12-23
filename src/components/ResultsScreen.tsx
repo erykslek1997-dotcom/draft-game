@@ -317,7 +317,7 @@ function ChallengeDuel({
         </thead>
         <tbody>
           <tr className="you">
-            <td className="nm">Rating</td>
+            <td className="nm">Team rating</td>
             <td>{you.overall}</td>
             <td>{friend.overall}</td>
           </tr>
@@ -1160,7 +1160,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     prof: prof.slice(0, 5).map((r) => ({ label: r.label, value: Math.round(r.value), tone: r === weakest ? 'lo' : r === strongest ? 'hi' : undefined })),
     strip: [
       ['Place', ordinal(hero.rank)],
-      ['Rating', hero.breakdown.overall],
+      ['Team rating', hero.breakdown.overall],
       ['Best', best],
       ['Title', pct(titleOdds)],
     ],
@@ -1171,8 +1171,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const aside = (
     <>
       <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title} · final` : `Final · ${fieldSize} teams · 10 rounds`} />
-      <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Power rank" midK="Rating" aiK="Title" plain />
-      {(() => { const g = gameStrength.get(hero.team.id) ?? 0; return <Kv k="Game strength" v={`${g >= 0 ? '+' : ''}${g.toFixed(1)} pts a game`} />; })()}
+      <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Power rank" midK="Team rating" aiK="Title" plain />
+      {(() => { const g = gameStrength.get(hero.team.id) ?? 0; return <Kv k="Per game" v={`${g >= 0 ? '+' : ''}${g.toFixed(1)} pts`} />; })()}
       {dailySeasonView && <Kv k="Final" v={`${ordinal(dailySeasonView.place)} · ${dailySeasonView.wins}-${dailySeasonView.losses} · ${dailySeasonView.playoffs}`} gold />}
       <section>
         {/* Caps, not a pick count (mockup MC2): the nine are on the list below. */}
@@ -1402,7 +1402,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     <NightGame aside={aside} overlay={overlay}>
       {bomb && <BombReveal span={bomb.span} gem={bomb.gem} onNamed={bomb.onNamed} />}
       <div className="headline">
-        <span className="eb">{daily ? `Daily · ${daily.title}` : 'Final standings'}</span>
+        <span className="eb">{daily ? `Daily · ${daily.title}` : 'Power Ranking'}</span>
         <b>{teamLabel(hero.team)}</b>
         <i>{seasonVerdictLine ?? `10 rounds · ${history.length} picks · season not played yet`}</i>
       </div>
@@ -1429,7 +1429,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         </div>
         <div className="nums">
           <div className="you">
-            <span>Your team</span>
+            <span>Team rating</span>
             <b>{hero.breakdown.overall}</b>
           </div>
           <div>
@@ -1495,7 +1495,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         ))}
       </section>
       <section>
-        <H3 note="proj = the record the season expects · series = your chance to beat them in a best-of-7">Final standings</H3>
+        <H3 note="proj = the record the season expects · series = your chance to beat them in a best-of-7">Projected standings</H3>
         <table className="stand2 st-at">
           <thead>
             <tr>

@@ -187,7 +187,7 @@ function MinutesTableComponent({
             </em>
             {rating && (
               <>
-                {' '}· Overall {rating.mine.toFixed(1)}{' '}
+                {' '}· Team rating {rating.mine.toFixed(1)}{' '}
                 <em className={rating.diff < -0.05 ? 'dc-bad' : 'dc-good'}>
                   {rating.diff >= 0 ? '+' : ''}
                   {rating.diff.toFixed(1)} vs auto

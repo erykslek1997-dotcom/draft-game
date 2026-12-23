@@ -2,7 +2,7 @@
 .nt {
   --bg: #0B0D11; --ink: #ECE6D7; --ink2: #A9A395; --ink3: #8C877C; --rule: #26272A; --rule2: #ECE6D7;
     --red: #E0525A; --gold: #E5C06A; --card: #F4EFE3; --cink: #1E1C18; --cink2: #5B564C; --cline: #D6CDB8;
-    --green: #6CBF8A; --cgreen: #24683A; --you: #ECE6D7; --you-bg: #ECE6D7; --you-ink: #1E1C18; --you-ink2: #5B564C; --you-tint: rgba(236, 230, 215, 0.12); --surf: #121317; --surf2: #1A1B1F; --rule3: #38383A; --ink4: #6E6A60;
+    --green: #6CBF8A; --cgreen: #24683A; --you: #ECE6D7; --you-bg: #ECE6D7; --you-ink: #1E1C18; --you-ink2: #5B564C; --you-tint: rgba(236, 230, 215, 0.12); --surf: #121317; --surf2: #1A1B1F; --rule3: #38383A; --ink4: #857F73;
     --cface: #E2DBCB; --cred: #A3282F; --cgold: #715512; --cgold2: #D9A93C; --cgold3: #5E4614;
     --cond: 'Barlow Condensed', var(--sans); --num: 'JetBrains Mono Variable', 'JetBrains Mono', monospace; --sans: 'Inter Variable', Inter, system-ui, sans-serif;
   --cap-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpolygon%20points%3D%2723.60%2C12.00%2022.09%2C13.52%2023.08%2C15.42%2021.19%2C16.43%2021.58%2C18.53%2019.48%2C18.94%2019.23%2C21.07%2017.10%2C20.83%2016.24%2C22.80%2014.27%2C21.94%2012.87%2C23.57%2011.24%2C22.17%209.42%2C23.31%208.27%2C21.49%206.20%2C22.05%205.64%2C19.97%203.50%2C19.89%203.57%2C17.75%201.55%2C17.03%202.25%2C15.01%200.53%2C13.73%201.80%2C12.00%200.53%2C10.27%202.25%2C8.99%201.55%2C6.97%203.57%2C6.25%203.50%2C4.11%205.64%2C4.03%206.20%2C1.95%208.27%2C2.51%209.42%2C0.69%2011.24%2C1.83%2012.87%2C0.43%2014.27%2C2.06%2016.24%2C1.20%2017.10%2C3.17%2019.23%2C2.93%2019.48%2C5.06%2021.58%2C5.47%2021.19%2C7.57%2023.08%2C8.58%2022.09%2C10.48%27%20fill%3D%27%23a8791f%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%20fill%3D%27%23e2b545%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%276.4%27%20fill%3D%27%23e8762c%27%20stroke%3D%27%237a3510%27%20stroke-width%3D%270.8%27/%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%233b1a08%27%20stroke-width%3D%270.75%27%20stroke-linecap%3D%27round%27%3E%3Cline%20x1%3D%2712%27%20y1%3D%275.6%27%20x2%3D%2712%27%20y2%3D%2718.4%27/%3E%3Cline%20x1%3D%275.6%27%20y1%3D%2712%27%20x2%3D%2718.4%27%20y2%3D%2712%27/%3E%3Cpath%20d%3D%27M7.4%207.5%20Q10%2012%207.4%2016.5%27/%3E%3Cpath%20d%3D%27M16.6%207.5%20Q14%2012%2016.6%2016.5%27/%3E%3C/g%3E%3C/svg%3E");
@@ -51,7 +51,7 @@ i.note, .it { font-style: italic; }
 /* 2026-10-22 (playtest): one size and one baseline for all three numbers — the cap/seed in the
    middle used to be smaller and float higher. */
 .t .k { display: block; font: 700 12px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); margin-bottom: 6px; white-space: nowrap; }
-.t b { display: block; font: 600 30px/1 var(--num); letter-spacing: -0.03em; white-space: nowrap; }
+.t b { display: block; font: 600 28px/1 var(--num); letter-spacing: -0.03em; white-space: nowrap; }
 .t.ai { text-align: right; }
 .t.ai b { color: var(--ink2); }
 .t.ai b.name { font: 800 22px/1.36 var(--cond); text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; }
@@ -119,7 +119,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .slot.filled .top { align-self: stretch; display: flex; justify-content: space-between; padding: 6px 10px; margin-bottom: 8px; background: var(--team); color: #fff; font: 700 12px var(--sans); letter-spacing: 0.06em; }
 .slot img, .slot .ini { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; background: var(--cface); display: grid; place-items: center; font: 700 18px var(--cond); color: var(--cink2); }
 .slot .nm { margin-top: 6px; font: 700 20px/1.2 var(--cond); flex-shrink: 0; align-self: stretch; padding: 0 6px; /* never squeezed by the column: g, j, p, y keep their tails ("George") */ }
-.slot .sb { margin-top: 2px; font: 500 11px var(--num); color: var(--cink2); }
+.slot .sb { margin-top: 2px; font: 500 12px var(--num); color: var(--cink2); }
 .slot.empty { border: 1.5px dashed var(--rule3); color: var(--ink4); font: 800 34px var(--cond); }
 .slot.empty small, .slot.active small { font: italic 500 13px var(--sans); color: var(--ink3); }
 .slot.active { border: 2px solid var(--red); color: var(--red); font: 800 34px var(--cond); }
@@ -153,7 +153,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .card .st div { text-align: center; padding: 10px 0; }
 .card .st div + div { border-left: 1px solid var(--cline); }
 .card .st b { display: block; font: 600 20px var(--num); }
-.card .st span { font: 700 11px var(--sans); letter-spacing: 0.1em; color: var(--cink2); }
+.card .st span { font: 700 12px var(--sans); letter-spacing: 0.1em; color: var(--cink2); }
 .card.sel { box-shadow: 0 0 0 2px var(--red); transform: translateY(-6px); }
 .card.dim { opacity: 0.35; }
 .card .over { margin-top: auto; text-align: center; padding: 10px; border-top: 1.5px solid var(--cink); font: italic 600 13px var(--sans); color: var(--cred); }
@@ -289,9 +289,9 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .slot img, .slot .ini { width: 32px; height: 32px; font-size: 12px; }
   .slot .nm { font-size: 14px; }
   .slot .sb { display: none; }
-  .slot.filled .top { font-size: 11px; padding: 4px 6px; }
+  .slot.filled .top { font-size: 12px; padding: 4px 6px; }
   .slot.empty, .slot.active { font-size: 24px; }
-  .slot small { font-size: 11px !important; }
+  .slot small { font-size: 12px !important; }
   .prompt h2 { font-size: 34px; }
   .hand { grid-template-columns: 1fr 1fr !important; gap: 10px; }
   .hand > :last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -392,7 +392,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .rl-face img, .nt .rl-face .ini { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--cface); display: grid; place-items: center; font: 600 13px var(--sans); color: var(--cink); }
 .nt .rl-face .face-btn { padding: 0; border: 0; background: none; display: block; }
 .nt .rl-main { display: flex; flex-direction: column; min-width: 0; }
-.nt .rl-main b { font: 600 17px var(--cond); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt .rl-main b { font: 600 18px var(--cond); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nt .rl-main span { font: 500 12px var(--num); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nt .rl-bench { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-left: 10px; border-left: 1px solid var(--rule); }
 .nt .rl-bench .rl-main b { color: var(--ink2); }
@@ -400,11 +400,11 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .rl-bench.many .rl-sub { gap: 8px; }
 .nt .rl-bench.many .rl-face img, .nt .rl-bench.many .rl-face .ini { width: 28px; height: 28px; font-size: 12px; }
 .nt .rl-bench.many .rl-main b { font-size: 14px; }
-.nt .rl-bench.many .rl-main span { font-size: 10px; }
+.nt .rl-bench.many .rl-main span { font-size: 12px; }
 .nt .rl-none { font-style: italic; color: var(--ink3); font-size: 13px; }
 /* Desktop: the five side by side, a column a slot — slot and team colour on top, the starter large,
    his bench under a rule, smaller. */
-@media (min-width: 901px) {
+@media (min-width: 1025px) {
   .nt .rlist { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; border-top: 0; }
   .nt .rl-row { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border: 1px solid var(--rule); border-top: 3px solid var(--team, var(--rule3)); border-radius: 4px; background: var(--surf); }
   .nt .rl-slot { padding: 8px 12px 0; font-size: 14px; }
@@ -414,7 +414,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .nt .rl-start .rl-main b { font-size: 20px; }
   .nt .rl-bench { padding: 10px 12px 12px; border-left: 0; border-top: 1px solid var(--rule); gap: 8px; }
   .nt .rl-bench .rl-face img, .nt .rl-bench .rl-face .ini, .nt .rl-bench.many .rl-face img, .nt .rl-bench.many .rl-face .ini { width: 30px; height: 30px; font-size: 12px; }
-  .nt .rl-bench .rl-main b, .nt .rl-bench.many .rl-main b { font-size: 15px; }
+  .nt .rl-bench .rl-main b, .nt .rl-bench.many .rl-main b { font-size: 14px; }
   .nt .rl-bench .rl-main span, .nt .rl-bench.many .rl-main span { font-size: 12px; }
   .nt .rl-bench .rl-none { font-size: 12px; }
 }
@@ -422,7 +422,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .nt .rl-row { grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px 6px 8px 6px; }
   .nt .rl-sub { gap: 7px; }
   .nt .rl-face img, .nt .rl-face .ini { width: 34px; height: 34px; }
-  .nt .rl-main b { font-size: 15px; }
+  .nt .rl-main b { font-size: 14px; }
   .nt .rl-main span, .nt .rc-meta { font-size: 12px; }
   .nt .rl-bench { padding-left: 8px; }
   .nt .rl-bench.many .rl-face img, .nt .rl-bench.many .rl-face .ini { width: 24px; height: 24px; }
@@ -435,7 +435,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .rc-row .rl-slot { font-size: 12px; }
 .nt .rc-row .rl-face img, .nt .rc-row .rl-face .ini { width: 26px; height: 26px; font-size: 10px; }
 .nt .rc-main { font: 500 13px var(--sans); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nt .rc-main b { font: 600 15px var(--cond); color: var(--ink); }
+.nt .rc-main b { font: 600 14px var(--cond); color: var(--ink); }
 /* Years and minutes read as one: the same face, size and colour everywhere (the user: "14-16" small,
    "34m" big). */
 .nt .rc-meta { font: 500 12px var(--num); color: var(--ink3); white-space: nowrap; }
@@ -445,7 +445,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .rc-sub { display: inline-flex; align-items: center; gap: 4px; }
 .nt .rc-bf { display: none; }
 /* Desktop: the rival's five as small columns side by side, like your roster at a smaller size. */
-@media (min-width: 901px) {
+@media (min-width: 1025px) {
   .nt .rlist.compact { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; border-top: 0; }
   .nt .rc-row { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 10px; text-align: center; border: 1px solid var(--rule); border-top: 3px solid var(--team, var(--rule3)); border-radius: 4px; background: var(--surf); }
   .nt .rc-row .rl-slot { align-self: flex-start; }
@@ -473,16 +473,16 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .xav { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--sans); color: #fff; letter-spacing: 0.02em; }
 .nt .xbody { min-width: 0; }
 .nt .xhead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.nt .xhead b { font: 700 15px var(--sans); color: var(--ink); white-space: nowrap; }
+.nt .xhead b { font: 700 14px var(--sans); color: var(--ink); white-space: nowrap; }
 .nt .xhead span { font: 400 13px var(--sans); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nt .xfeed .xpost p { margin: 2px 0 0; padding: 0; border: 0; font: 400 15px/1.42 var(--sans); color: var(--ink); }
+.nt .xfeed .xpost p { margin: 2px 0 0; padding: 0; border: 0; font: 400 14px/1.42 var(--sans); color: var(--ink); }
 .nt .xact { display: flex; gap: 28px; margin-top: 8px; font: 400 12px var(--sans); color: var(--ink3); }
 .nt .xact .liked { color: #F91880; }
 
 /* 2026-11-05, the playtest (a phone turned sideways: the page zoomed out, a third of the screen empty,
    the board cramped): between a phone and a laptop the player list drops its stat and report columns,
    the filters wrap and the side column narrows, so nothing is wider than the screen. */
-@media (min-width: 601px) and (max-width: 1100px) {
+@media (min-width: 601px) and (max-width: 1024px) {
   .nt .game { grid-template-columns: 220px minmax(0, 1fr); gap: 20px; padding: 16px; }
   .nt .c-mid { display: none; }
   .nt .pt-more { flex-wrap: wrap; margin-left: 0; }
@@ -497,7 +497,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 /* 2026-11-11: NSelect (ui.tsx), the game's own dropdown instead of the system one. */
 .nsel { position: relative; display: inline-block; }
 .nsel-b { display: inline-flex; align-items: center; gap: 8px; background: var(--surf); color: var(--ink); border: 1px solid var(--rule3); border-radius: 3px; padding: 4px 10px; font: 600 13px var(--sans); cursor: pointer; }
-.nsel-b i { font-style: normal; color: var(--ink3); font-size: 11px; }
+.nsel-b i { font-style: normal; color: var(--ink3); font-size: 12px; }
 .nsel.open .nsel-b, .nsel-b:hover { border-color: var(--ink2); }
 .nsel-l { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; display: flex; flex-direction: column; background: var(--surf2); border: 1px solid var(--rule3); border-radius: 3px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); padding: 4px 0; }
 .nsel-o { text-align: left; white-space: nowrap; background: none; border: 0; color: var(--ink2); font: 500 13px var(--sans); padding: 6px 12px; cursor: pointer; }
@@ -513,7 +513,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 /* 2026-11-11 (the user: the final standings' lines "trzeba wyrównać"): on a wide screen the main
    column's headline takes the aside masthead's box — no double rule on top, the same height, its
    text on the bottom rule — so the two bottom rules run as one line across the page. */
-@media (min-width: 901px) {
+@media (min-width: 1025px) {
   .nt .game .headline { border-top: 0; box-sizing: border-box; min-height: 78px; align-items: flex-end; padding: 12px 0 8px; }
 }
 
@@ -560,7 +560,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .scg.weak::before { background: var(--red); }
 .scg-head { display: flex; align-items: center; gap: 10px; }
 .scg-name { font: 800 20px/1 var(--cond); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
-.scg-tag { font: 700 10px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 6px; border-radius: 3px; color: var(--bg); background: var(--ink3); }
+.scg-tag { font: 700 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 6px; border-radius: 3px; color: var(--bg); background: var(--ink3); }
 .scg.good .scg-tag { background: var(--green); }
 .scg.weak .scg-tag { background: var(--red); }
 .scg-score { margin-left: auto; font: 600 28px/1 var(--num); letter-spacing: -0.03em; color: var(--ink); }
@@ -578,16 +578,16 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .scg-row { display: grid; gap: 7px; }
 .scg-row-h { display: flex; align-items: baseline; gap: 10px; }
 .scg-row-h .k { font: 700 13px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink2); }
-.scg-row-h .n { margin-left: auto; font: 500 15px var(--num); color: var(--ink); }
-.scg-row-h .g { min-width: 26px; text-align: right; font: 500 11px var(--num); color: var(--ink3); }
+.scg-row-h .n { margin-left: auto; font: 500 14px var(--num); color: var(--ink); }
+.scg-row-h .g { min-width: 26px; text-align: right; font: 500 12px var(--num); color: var(--ink3); }
 .scg-row .bar { height: 4px; }
 .scg-row.info .k, .scg-row.info .n { color: var(--ink4); }
-.scg-row.info .g { font: italic 500 11px var(--sans); }
+.scg-row.info .g { font: italic 500 12px var(--sans); }
 .scg-row.info .bar i { background: var(--ink4); }
-@media (min-width: 900px) { .sgroups { grid-template-columns: 1fr 1fr; align-items: start; } }
+@media (min-width: 1025px) { .sgroups { grid-template-columns: 1fr 1fr; align-items: start; } }
 /* 2026-12-22 (the user: "obok your pick zostaje dużo wolnego miejsca"): on a wide screen the budget sits to the right of the
    heading instead of under it, so the player list starts higher. */
-@media (min-width: 900px) {
+@media (min-width: 1025px) {
   .prompt.yours { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; align-items: end; }
   .prompt.yours .eb { grid-column: 1; grid-row: 1; }
   .prompt.yours h2 { grid-column: 1; grid-row: 2; margin-bottom: 0; }
@@ -598,9 +598,9 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pickbar .pb-top { display: flex; align-items: stretch; flex-wrap: wrap; }
 .pickbar .pb-clock { background: var(--red); color: #fff; padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; }
 .pickbar .pb-eb { font: 700 12px var(--cond); letter-spacing: 0.12em; text-transform: uppercase; }
-.pickbar .pb-title { font: 800 30px/1 var(--cond); text-transform: uppercase; }
+.pickbar .pb-title { font: 800 34px/1 var(--cond); text-transform: uppercase; }
 .pickbar .pb-caps { padding: 8px 18px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--rule); }
-.pickbar .pb-k { font: 600 11px var(--sans); color: var(--ink3); text-transform: uppercase; letter-spacing: 0.08em; }
+.pickbar .pb-k { font: 600 12px var(--sans); color: var(--ink3); text-transform: uppercase; letter-spacing: 0.08em; }
 .pickbar .pb-v { font: 700 22px var(--num); color: var(--gold); white-space: nowrap; }
 .pickbar .pb-v i { font-style: normal; color: var(--ink); }
 .pickbar .pb-pos { flex: 1 1 320px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 8px 10px; }
@@ -627,7 +627,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pairs { display: flex; flex-direction: column; gap: 10px; }
 .pairs .pr-head, .pairs .pr-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); gap: 10px; align-items: center; }
 .pairs .pr-head span { font: 700 12px var(--cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); }
-.pairs .pr-pos { font: 800 26px var(--cond); color: var(--gold); }
+.pairs .pr-pos { font: 800 28px var(--cond); color: var(--gold); }
 .pairs .pr-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; background: var(--card); color: var(--cink); border-radius: 4px; padding: 8px 12px; min-width: 0; }
 .pairs .pr-card.bench { background: #1a1a1f; color: var(--ink); border: 1px solid var(--rule); }
 .pairs .pr-face { width: 40px; height: 40px; border-radius: 50%; }
@@ -637,12 +637,12 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pairs .pr-card.bench .pr-nm small { color: var(--ink2); }
 .pairs .pr-gr { display: flex; gap: 6px; font: 700 13px var(--num); }
 .pairs .pr-gr i { font-style: normal; min-width: 18px; text-align: center; }
-.pairs .pr-cap { font: 700 15px var(--num); color: #8a6a1c; }
+.pairs .pr-cap { font: 700 14px var(--num); color: #8a6a1c; }
 .pairs .pr-card.bench .pr-cap { color: var(--gold); }
 .pairs .pr-swap { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #3a3a40; background: #141418; color: var(--gold); font: 700 18px var(--sans); cursor: pointer; justify-self: center; }
 .pairs .pr-swap:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pairs .pr-key { margin: 0; font-size: 13px; color: var(--ink3); }
-@media (max-width: 760px) {
+@media (max-width: 600px) {
   .pairs .pr-head { display: none; }
   .pairs .pr-row { grid-template-columns: 36px minmax(0, 1fr) 44px; grid-template-areas: "pos st swap" "pos bn swap"; row-gap: 6px; }
   .pairs .pr-row > .pr-pos { grid-area: pos; }

@@ -196,7 +196,7 @@ function TeamWindow({
     >
       <div className="tw-nums">
         <div>
-          <span>Overall</span>
+          <span>Team rating</span>
           <b>{view?.overall ?? Math.round(scores.them.overall)}</b>
         </div>
         <div>

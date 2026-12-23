@@ -283,6 +283,8 @@ export function PlayerTable({
                     <span className="ms-s">
                       {s.box.ppg.toFixed(1)}/{s.box.rpg.toFixed(1)}/{s.box.apg.toFixed(1)}
                     </span>
+                    {/* 2026-12-23 (UI audit: the phone list showed no value at all): his tier, where the line was */}
+                    <span className={`ms-t${TOP_TIERS.has(r.tier) ? ' top' : ''}`}>{r.tier}</span>
                   </span>
                   {/* 2026-11-13 (UI audit): the chips ride the meta line, so every row is the same height */}
                   <TagChips span={s} className="tagc-row" />

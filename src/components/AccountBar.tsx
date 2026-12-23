@@ -219,7 +219,7 @@ function CareerPanel() {
     ['Draw Five wins', String(stats.drawFiveWins)],
     ['Drafts won', String(stats.wins)],
     ['Titles', String(stats.titles)],
-    ['Best Overall', best ? best.toFixed(1) : '—'],
+    ['Best team rating', best ? best.toFixed(1) : '—'],
     ['Daily days', String(daily.days)],
     ['Best streak', String(daily.bestStreak)],
     ['Best week', stats.bestWeekPoints ? `+${stats.bestWeekPoints.toFixed(1)}` : '—'],
