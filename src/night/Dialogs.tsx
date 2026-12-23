@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { systemReducesMotion, updateSettings, useSettings, type DraftSpeed, type Settings } from '../settings';
+import { updateSettings, useSettings, type DraftSpeed, type Settings } from '../settings';
 import { deckSoundsMuted, setDeckSoundsMuted } from '../components/deckSounds';
 import { Btn, Dialog } from './ui';
 
@@ -44,15 +44,10 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
       <div className="set-r">
         <b>Motion</b>
         <div className="set-opts" role="radiogroup" aria-label="Motion">
-          {opt('motion', 'system', 'System')}
-          {opt('motion', 'always', 'Full')}
+          {opt('motion', 'full', 'Full')}
           {opt('motion', 'reduced', 'Reduced')}
         </div>
-        <p>
-          {s.motion === 'system' && systemReducesMotion()
-            ? 'Your device has animations turned off, so cards appear without flips. Pick Full to see them anyway.'
-            : 'Reduced skips card flips and slides; numbers still count up.'}
-        </p>
+        <p>Reduced skips card flips and slides; numbers still count up.</p>
       </div>
       <div className="set-r">
         <b>Sound</b>
