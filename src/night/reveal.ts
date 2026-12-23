@@ -4,7 +4,8 @@ import { buzz } from './frame';
 /**
  * The card reveal (2026-12-23, the user: "brakuje jakiegoś momentu gdzie odkrywamy te karty"; the tempo is
  * the mock-up's slowed one, "z zwolnieniem lepsze"): the hand lands face down, turns over from the weakest
- * to the best, the PRIME stamped last. A PRIME 95+ glows gold before it turns, slower, the rest dimmed.
+ * to the best. A PRIME 95+ glows gold before it turns, slower, the rest dimmed, and only his number is
+ * stamped on ("te wskakujące cyferki nie wiem czy są przesadą": on every card it was too much).
  * Plain Web Animations on the hand's own elements, so nothing is mounted twice and the cards stay put.
  */
 const MS = {
@@ -13,7 +14,6 @@ const MS = {
   settle: 560,
   flip: 860,
   flipStep: 600,
-  stamp: 400,
   beforeBest: 660,
   bestPause: 400,
   bestFlip: 1040,
@@ -49,6 +49,9 @@ export function revealHand(cards: RevealCard[], from: () => DOMRect, onDone: () 
       const t = window.setTimeout(resolve, ms);
       live.push({ finish: () => (window.clearTimeout(t), resolve()) });
     });
+  const order = revealOrder(cards.map((c) => c.prime)).map((i) => cards[i]);
+  const best = order[order.length - 1];
+  const gold = (best.prime ?? 0) >= 95;
   const all: Animation[] = [];
   const play = (el: Element | null, frames: Keyframe[], ms: number, opts: KeyframeAnimationOptions = {}) => {
     if (!el || dead) return Promise.resolve();
@@ -63,7 +66,7 @@ export function revealHand(cards: RevealCard[], from: () => DOMRect, onDone: () 
   for (const c of cards) {
     c.el.style.opacity = '0';
     const n = part(c, '.pc-lab-r b');
-    if (n) n.style.opacity = '0';
+    if (n && gold && c === best) n.style.opacity = '0';
   }
   const fly = (c: RevealCard) => {
     const to = c.el.getBoundingClientRect();
@@ -80,9 +83,9 @@ export function revealHand(cards: RevealCard[], from: () => DOMRect, onDone: () 
     void play(part(c, '.rv-back'), [{ opacity: 1 }, { opacity: 1, offset: 0.42 }, { opacity: 0, offset: 0.421 }, { opacity: 0 }], ms, { easing: 'linear' });
     return play(c.el, [{ transform: t(0), easing: 'ease-in' }, { transform: t(90), offset: 0.42 }, { transform: t(-90), offset: 0.421, easing: 'ease-out' }, { transform: t(7), offset: 0.85, easing: 'ease-in-out' }, { transform: t(0) }], ms, { easing: 'linear' });
   };
-  const stamp = (c: RevealCard, gold = false) => {
+  const stamp = (c: RevealCard) => {
     sound(deckSfx.stamp);
-    return play(part(c, '.pc-lab-r b'), [{ opacity: 0, transform: `scale(${gold ? 3.2 : 2.1})` }, { opacity: 1, transform: 'scale(0.92)', offset: 0.7 }, { opacity: 1, transform: 'none' }], gold ? MS.goldStamp : MS.stamp, { easing: 'cubic-bezier(0.3, 0, 0.6, 1)' });
+    return play(part(c, '.pc-lab-r b'), [{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'scale(0.96)', offset: 0.75 }, { opacity: 1, transform: 'none' }], MS.goldStamp, { easing: 'cubic-bezier(0.3, 0, 0.6, 1)' });
   };
   const clean = () => {
     for (const a of all) a.cancel();
@@ -97,19 +100,15 @@ export function revealHand(cards: RevealCard[], from: () => DOMRect, onDone: () 
   void (async () => {
     await Promise.all(cards.map((c, i) => wait(i * MS.flyStep).then(() => fly(c))));
     await wait(MS.settle);
-    const order = revealOrder(cards.map((c) => c.prime)).map((i) => cards[i]);
-    const best = order[order.length - 1];
-    const gold = (best.prime ?? 0) >= 95;
     if (gold && !dead) best.el.classList.add('rv-hot');
     for (const c of order.slice(0, -1)) {
-      void flip(c, MS.flip).then(() => stamp(c));
+      void flip(c, MS.flip);
       await wait(MS.flipStep);
     }
     await wait(MS.beforeBest);
     if (!gold) {
       await wait(MS.bestPause);
       await flip(best, MS.bestFlip);
-      await stamp(best);
     } else {
       const rest = cards.filter((c) => c !== best);
       best.el.style.zIndex = '3';
@@ -118,7 +117,7 @@ export function revealHand(cards: RevealCard[], from: () => DOMRect, onDone: () 
       await wait(MS.goldPause);
       await flip(best, MS.goldFlip, 1.06);
       best.el.classList.remove('rv-hot');
-      await stamp(best, true);
+      await stamp(best);
       sound(deckSfx.jackpot);
       sound(() => buzz([20, 40, 60]));
       void play(part(best, '.rv-flash'), [{ opacity: 0.95 }, { opacity: 0 }], 840);
