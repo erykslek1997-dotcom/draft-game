@@ -1385,7 +1385,7 @@ function BestFiveResult({
     five: STARTER_SLOTS.flatMap((s) => (lineup[s] ? [{ span: lineup[s]!, num: Math.round(lineup[s]!.fga * 10) / 10 }] : [])),
     unit: 'caps',
     hidden: Boolean(daily),
-    prof: AXES.map(({ key, label }) => ({ label, value: Math.round(score[key]), tone: key === explain.weakest.axis ? 'lo' : key === strongest.key ? 'hi' : undefined })),
+    prof: AXES.map(({ key, label }) => ({ label, value: Math.round(score[key]), tone: key === explain.weakest.axis && !explain.weakestIsBoardLimit ? 'lo' : key === strongest.key ? 'hi' : undefined })),
     strip: [
       ['Your five', score.composite],
       aiScore != null ? ['AI five', aiScore] : ['Matches the best', `${hits.length} of 5`],
@@ -1406,7 +1406,7 @@ function BestFiveResult({
         </>
       ),
     });
-    filmLines.push({ glyph: '!', body: <>{explain.weakest.label} ({explain.weakest.value}) is the lowest number, but that’s the deal: no five on this board gets it higher without losing more elsewhere.</> });
+    filmLines.push({ glyph: '!', body: <>{explain.lowest.label} ({explain.lowest.value}) is the lowest number, but that’s the deal: no five on this board gets it higher without losing more elsewhere.</> });
   } else {
     if (isChalkBoard(targets))
       filmLines.push({ glyph: '!', body: <>Chalk board: the fan-vote five ({targets.par}) {targets.optimal - targets.par <= 0 ? `already is the best five on the board (${targets.optimal})` : `was within ${targets.optimal - targets.par} of the best five (${targets.optimal})`}. Not much room to out-coach it.</> });
@@ -1427,11 +1427,11 @@ function BestFiveResult({
       glyph: '!',
       body: explain.weakestIsBoardLimit ? (
         <>
-          Your lowest number, <b>{explain.weakest.label.toLowerCase()} ({explain.weakest.value})</b>, is as high as this deal goes: the best five has {explain.bestAxes[explain.weakest.axis]} there too.
+          No number of yours is far behind: the best five is just a little better in each. Your lowest is <b>{explain.lowest.label.toLowerCase()} ({explain.lowest.value})</b>.
         </>
       ) : (
         <>
-          Your weak spot is <b>{explain.weakest.label.toLowerCase()} ({explain.weakest.value})</b>. {explain.weakest.reason} The best five has {explain.bestAxes[explain.weakest.axis]} there.
+          You lost the most on <b>{explain.weakest.label.toLowerCase()} ({explain.weakest.value})</b>: the best five has {explain.bestAxes[explain.weakest.axis]}. {explain.weakest.reason}
         </>
       ),
     });
@@ -1584,13 +1584,13 @@ function BestFiveResult({
       </section>
       <div className="small-prof">
       <section>
-        <H3 note="green: as good as the best five · red: your weakest">Team profile</H3>
+        <H3 note="green: as good as the best five · red: where you lost most">Team profile</H3>
         <table className="profile">
           <tbody>
             {AXES.map(({ key, label }) => {
               const v = Math.round(score[key]);
               const b = explain.bestAxes[key as keyof typeof explain.bestAxes];
-              const weak = key === explain.weakest.axis;
+              const weak = key === explain.weakest.axis && !explain.weakestIsBoardLimit;
               const good = !weak && v >= b;
               return (
                 <tr key={key} className={weak ? 'weak' : good ? 'good' : undefined}>
