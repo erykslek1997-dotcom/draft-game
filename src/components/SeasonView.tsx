@@ -31,7 +31,8 @@ import { teamNickname } from '../engine/teamNames';
 import { primeOf } from '../engine/prime';
 import LiveGameNight from '../night/LiveGameNight';
 import { LeagueMark, TeamContext } from '../night/league';
-import { NSelect, Actions, Btn, Dialog, FaceContext, FitName, H3, Mast, NFace, NightGame, Prompt, SubNote, Tally, bandStyle, cx, fitForms } from '../night/ui';
+import { FiveCard, LeaderBoards, SeasonName } from '../night/seasonPieces';
+import { NSelect, Actions, Btn, Dialog, FaceContext, FitName, H3, Mast, NFace, NightGame, Prompt, SubNote, Tally, cx, fitForms } from '../night/ui';
 import { primaryStarters } from '../engine/rotation';
 import { SpanCard } from './PlayerPeekModal';
 import type { SyncPlayoffs } from './ResultsScreen';
@@ -77,6 +78,8 @@ const pctOr = (made: number, att: number) => (att >= MIN_TRIES ? f1(pct(made, at
 const mascot = (team: Team | undefined) => (team ? teamNickname(team.name) : '');
 const plural = (n: number, word: string) => `${n} ${word}${Math.abs(n) === 1 ? '' : 's'}`;
 const lastName = (n: string) => n.split(' ').slice(-1)[0];
+/** "Otto Porter Jr." is "Porter Jr.". */
+const surname = (n: string) => n.split(' ').slice(/ (Jr\.?|Sr\.?|II|III|IV)$/i.test(n) ? -2 : -1).join(' ');
 const signed = (v: number, digits = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}`;
 
 /** "Terry Porter" → "T. Porter"; a one-word name stays as it is. A surname too long for a phone row
@@ -1232,21 +1235,21 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
   // Leader boards: regulars only, and a percentage needs real volume behind it.
   const regulars = pool.filter((l) => l.games >= (playoffPhase ? (playoffsSoFar ? 1 : 4) : Math.max(1, Math.round(AWARD_MIN_GAMES * scale))));
   const ordered = [...teams].sort((a, b) => (a.id === youId ? -1 : b.id === youId ? 1 : a.name.localeCompare(b.name)));
-  const boards: [string, SeasonPlayerLine[], (l: SeasonPlayerLine) => number, (x: number) => string][] = [
+  const boards: [string, SeasonPlayerLine[], (l: SeasonPlayerLine) => number, (x: number) => string, string?][] = [
     ['Points', regulars, (l) => per(l, 'pts'), f1],
     ['Rebounds', regulars, (l) => per(l, 'reb'), f1],
     ['Assists', regulars, (l) => per(l, 'ast'), f1],
     ['Steals', regulars, (l) => per(l, 'stl'), f1],
     ['Blocks', regulars, (l) => per(l, 'blk'), f1],
-    ['3PM', regulars, (l) => per(l, 'tpm'), f1],
-    [`FG% · ${Math.round(400 * scale)}+ FGA`, regulars.filter((l) => l.totals.fga >= 400 * scale), (l) => pct(l.totals.fgm, l.totals.fga), f1],
-    [`3P% · ${Math.round(150 * scale)}+ 3PA`, regulars.filter((l) => l.totals.tpa >= 150 * scale), (l) => pct(l.totals.tpm, l.totals.tpa), f1],
+    ['Threes made', regulars, (l) => per(l, 'tpm'), f1],
+    ['Field goal %', regulars.filter((l) => l.totals.fga >= 400 * scale), (l) => pct(l.totals.fgm, l.totals.fga), f1, `${Math.max(1, Math.round(400 * scale))} shots`],
+    ['Three-point %', regulars.filter((l) => l.totals.tpa >= 150 * scale), (l) => pct(l.totals.tpm, l.totals.tpa), f1, `${Math.max(1, Math.round(150 * scale))} tries`],
     ['Double-doubles', regulars, (l) => l.doubleDoubles, (x) => String(x)],
   ];
   return (
     <>
       <Prompt eb={playoffPhase ? (playoffsSoFar ? 'Playoffs · so far' : 'Playoffs') : through ? `Regular season · through ${through.label}` : 'Regular season'} title={through ? 'The league so far' : 'Who ran the league'}>
-        Per game. Tap a player for his season card.
+        Per game, your players in your colour. Tap a player for his season card.
       </Prompt>
       <div className="ptabs" role="tablist">
         {(['leaders', 'players'] as const).map((v) => (
@@ -1276,32 +1279,29 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
       {pool.length === 0 ? (
         <p className="empty-note">No playoff games played yet. The numbers come in as the games are played.</p>
       ) : view === 'leaders' ? (
-        <div className="ldr-grid">
-          {boards.map(([title, lines, value, fmt]) => (
-            <section key={title} className="ldr">
-              <H3>{title}</H3>
-              <table className="leaders">
-                <tbody>
-                  {[...lines]
-                    .sort((a, b) => value(b) - value(a))
-                    .slice(0, 5)
-                    .map((l, i) => (
-                      <tr key={`${l.teamId}${l.span.id}`} className={l.teamId === youId ? 'you' : undefined}>
-                        <td className="k">{i + 1}</td>
-                        <td>
-                          <b>
-                            <PlayerName line={l} />
-                          </b>{' '}
-                          · {codes.get(l.teamId)}
-                        </td>
-                        <td className="v">{fmt(value(l))}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </section>
-          ))}
-        </div>
+        <LeaderBoards
+          you={teams.find((t) => t.id === youId)?.name ?? ''}
+          boards={boards.map(([title, lines, value, fmt, note]) => ({
+            title,
+            note,
+            rows: [...lines]
+              .sort((a, b) => value(b) - value(a))
+              .slice(0, 5)
+              .map((l) => ({
+                key: `${l.teamId}${l.span.id}`,
+                span: l.span,
+                value: value(l),
+                text: fmt(value(l)),
+                you: l.teamId === youId,
+                name: (
+                  <PlayerName line={l}>
+                    <SeasonName span={l.span} />
+                  </PlayerName>
+                ),
+                team: <LeagueMark name={teams.find((t) => t.id === l.teamId)?.name ?? ''} code={codes.get(l.teamId) ?? ''} id={l.teamId} />,
+              })),
+          }))}
+        />
       ) : (
         <section>
           <div className="sbox-wrap">
@@ -1769,8 +1769,8 @@ function PlayoffsChapter({
             })}
           </section>
           <section>
-            <H3 note="season · pts · reb · ast">Starting fives</H3>
-            <FiveVs season={season} youId={youId} oppId={opp} byId={byId} />
+            <H3 note="points a night, this season">Starting fives</H3>
+            <FiveVs season={season} youId={youId} oppId={opp} byId={byId} mark={mark} />
           </section>
         </div>
         <section>
@@ -1853,10 +1853,9 @@ function PlayoffsChapter({
   );
 }
 
-/** The bracket (mockup `#playoffs`): a column a round, your series marked, the live one in red. */
-/** The two starting fives face to face (playtest 2026-10-23, mockup "Matchup"): the rival's five on
- * top, yours below, the slot between each pair, each card a face, a surname and the season line. */
-function FiveVs({ season, youId, oppId, byId }: { season: LiveSeasonResult; youId: string; oppId: string; byId: Map<string, Team> }) {
+/** The two starting fives face to face (playtest 2026-10-23; the cards 2026-12-23, mock-up
+ * docs/mockups/season-2026-12-23): the rival's five on top, yours below, point guard to center. */
+function FiveVs({ season, youId, oppId, byId, mark }: { season: LiveSeasonResult; youId: string; oppId: string; byId: Map<string, Team>; mark: (id: string) => ReactNode }) {
   const fiveOf = (id: string) => {
     const team = byId.get(id);
     const starters = team ? primaryStarters(team) : [];
@@ -1864,42 +1863,37 @@ function FiveVs({ season, youId, oppId, byId }: { season: LiveSeasonResult; youI
   };
   const theirs = fiveOf(oppId);
   const mine = fiveOf(youId);
-  const card = (x: { slot: string; span: PlayerSpan; line: SeasonPlayerLine | null }) => (
-    <div key={x.span.id} className="fv-c" style={bandStyle(x.span)}>
-      <i className="fv-t" />
-      <NFace name={x.span.playerName} span={x.span} />
-      <b>{x.line ? <PlayerName line={x.line}>{lastName(x.span.playerName)}</PlayerName> : lastName(x.span.playerName)}</b>
-      <small>
-        {x.line ? (
-          <>
-            <span className="fv-d">
-              {f1(per(x.line, 'pts'))} · {f1(per(x.line, 'reb'))} · {f1(per(x.line, 'ast'))}
-            </span>
-            <span className="fv-i">
-              {Math.round(per(x.line, 'pts'))}/{Math.round(per(x.line, 'reb'))}/{Math.round(per(x.line, 'ast'))}
-            </span>
-          </>
-        ) : (
-          '—'
-        )}
-      </small>
-    </div>
+  const side = (id: string, five: ReturnType<typeof fiveOf>) => (
+    <>
+      <div className="sx-tn">
+        {mark(id)}
+        {mascot(byId.get(id))}
+      </div>
+      <div className="sx-fv">
+        {five.map((x) => {
+          const name = <FitName forms={fitForms(x.span.playerName, (shown) => [surname(shown)])} />;
+          return (
+            <FiveCard
+              key={x.span.id}
+              span={x.span}
+              name={x.line ? <PlayerName line={x.line}>{name}</PlayerName> : name}
+              pts={x.line ? f1(per(x.line, 'pts')) : '–'}
+              lines={x.line ? [`${f1(per(x.line, 'reb'))} reb`, `${f1(per(x.line, 'ast'))} ast`] : []}
+            />
+          );
+        })}
+      </div>
+    </>
   );
   return (
-    <div className="fv">
-      <div className="fv-k">{mascot(byId.get(oppId))}</div>
-      <div className="fv-row">{theirs.map(card)}</div>
-      <div className="fv-row fv-pos">
-        {(mine.length ? mine : theirs).map((x) => (
-          <span key={x.slot}>{x.slot}</span>
-        ))}
-      </div>
-      <div className="fv-row">{mine.map(card)}</div>
-      <div className="fv-k you">{mascot(byId.get(youId))}</div>
-    </div>
+    <>
+      {side(oppId, theirs)}
+      {side(youId, mine)}
+    </>
   );
 }
 
+/** The bracket (mockup `#playoffs`): a column a round, your series marked, the live one in red. */
 function Bracket({
   rounds,
   shown,
@@ -2557,13 +2551,15 @@ function CalendarChapter({
         82 games for every team, a night at a time. A stop at the end of each month and at the All-Star break; watch any of your games on the way.
       </Prompt>
     );
-  else main = <CalendarDay season={season} day={day} you={you} byId={byId} codes={codes} spans={spans} onWatch={(g) => setWatching({ kind: 'game', game: g })} />;
+  else main = <CalendarDay season={season} day={day} you={you} byId={byId} codes={codes} spans={spans} onWatch={(g) => setWatching({ kind: 'game', game: g })} onStats={() => setStatsOpen(true)} />;
   if (statsSoFar) main = <Stats teams={teams} season={statsSoFar} playoffs={null} youId={you.id} codes={codes} through={{ label: dateLabel(iso), share: day / total }} />;
   return (
     <NightGame aside={aside} overlay={overlay}>
       {main}
       <div className="btn2 phone-only">
-        {pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings →</Btn> : (
+        {statsOpen ? (
+          <Btn onClick={() => setStatsOpen(false)}>Back to the calendar</Btn>
+        ) : pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings →</Btn> : (
           <>
             <Btn kind="line" onClick={() => setRunning((r) => !r)}>
               {running ? 'Pause' : 'Play'}

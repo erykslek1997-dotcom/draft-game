@@ -1,11 +1,12 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Team } from '../engine/types';
 import type { BoxLineStats } from '../engine/liveGame';
 import { mvpRaceValue, type LiveSeasonGame, type LiveSeasonResult, type SeasonSnapshot } from '../engine/liveSeason';
 import { teamNickname } from '../engine/teamNames';
 import type { PlayerSpan } from '../data/schema';
-import { H3, NFace, cx } from '../night/ui';
-import { LeagueMark } from '../night/league';
+import { H3, NFace, bandStyle, cx, lastName } from '../night/ui';
+import { LeagueMark, TeamContext } from '../night/league';
+import { SeasonFace, SeasonName, teamPanel } from '../night/seasonPieces';
 
 /**
  * 2026-10-21, the season calendar (mockup `alltime.html` #simDay #monthBreak #asgBreak, and the
@@ -19,7 +20,7 @@ const f1 = (x: number) => x.toFixed(1);
 const nick = (t: Team | undefined) => (t ? teamNickname(t.name) : '');
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const ORD_WORDS = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth'];
-const COUNT_WORDS = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+const gamesText = (n: number) => (n === 1 ? 'a game' : `${n} games`);
 
 /** "Tue, Dec 2" from "2025-12-02". */
 export function dateLabel(iso: string, long = false): string {
@@ -117,56 +118,41 @@ function TrendTag({ move }: { move: number | null }) {
   return <span className={cx('trd', move > 0 ? 'up' : 'down')}>{move > 0 ? `▲ ${move}` : `▼ ${-move}`}</span>;
 }
 
-function MoveTag({ move }: { move: number }) {
-  return <span className={cx('mv', move > 0 ? 'up' : move < 0 ? 'dn' : 'eq')}>{move > 0 ? `▲ ${move}` : move < 0 ? `▼ ${-move}` : '—'}</span>;
-}
-
-/** Standings with each team's move since an earlier night (mockup `standMv`). */
-function StandMoves({ rows, before, byId, codes, youId, head, note, moves = true }: { rows: StandRow[]; before: StandRow[]; byId: Map<string, Team>; codes: Map<string, string>; youId: string; head: string; note: string; /** False on the first break: nothing to move from, so no column of dashes. */ moves?: boolean }) {
+/** Standings with each team's share of wins as a bar and its move since an earlier night. */
+function StandMoves({ rows, before, byId, codes, youId, head, note, moves = true }: { rows: StandRow[]; before: StandRow[]; byId: Map<string, Team>; codes: Map<string, string>; youId: string; head: string; note?: string; /** False at the start and on the first break: nothing to move from, so no column of dashes. */ moves?: boolean }) {
   const was = new Map(before.map((r, i) => [r.teamId, i]));
   return (
-    <section>
+    <section style={teamPanel(byId.get(youId)?.name ?? '')}>
       <H3 note={note}>{head}</H3>
-      <table className="stand2 mvt">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th />
-            <th>Team</th>
-            <th>W</th>
-            <th>L</th>
-            {moves && <th />}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.teamId} className={cx(r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut')}>
-              <td className="rk">{i + 1}</td>
-              <td className="tmc">
-                <LeagueMark name={byId.get(r.teamId)?.name ?? ''} code={codes.get(r.teamId) ?? ''} id={r.teamId} />
-              </td>
-              <td className="nm">{byId.get(r.teamId)?.name}</td>
-              <td>{r.wins}</td>
-              <td>{r.losses}</td>
-              {moves && (
-                <td>
-                  <MoveTag move={(was.get(r.teamId) ?? i) - i} />
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {rows.map((r, i) => {
+        const move = (was.get(r.teamId) ?? i) - i;
+        return (
+          <div key={r.teamId} className={cx('sx-st', r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut', !moves && 'nomv')}>
+            <span className="sx-i">{i + 1}</span>
+            <LeagueMark name={byId.get(r.teamId)?.name ?? ''} code={codes.get(r.teamId) ?? ''} id={r.teamId} />
+            <span className="sx-n" title={byId.get(r.teamId)?.name}>
+              {nick(byId.get(r.teamId))}
+            </span>
+            <span className="sx-wl" aria-hidden>
+              <i style={{ width: `${Math.round((100 * r.wins) / Math.max(1, r.wins + r.losses))}%` }} />
+            </span>
+            <span className="sx-x">
+              {r.wins}–{r.losses}
+            </span>
+            {moves && <span className={cx('sx-mv', move > 0 ? 'up' : move < 0 && 'dn')}>{move > 0 ? `▲${move}` : move < 0 ? `▼${-move}` : '–'}</span>}
+          </div>
+        );
+      })}
     </section>
   );
 }
 
 /** The MVP ladder (mockup `mvpRow`): rank, face, the line and the move since the last break. */
-function MvpLadder({ season, snap, prev, spans, codes, youId, count, head, note }: { season: LiveSeasonResult; snap: SeasonSnapshot; prev: SeasonSnapshot | null; spans: Map<string, PlayerSpan>; codes: Map<string, string>; youId: string; count: number; head: string; note: string }) {
+function MvpLadder({ season, snap, prev, spans, codes, youId, yourName, count, head, note }: { season: LiveSeasonResult; snap: SeasonSnapshot; prev: SeasonSnapshot | null; spans: Map<string, PlayerSpan>; codes: Map<string, string>; youId: string; yourName: string; count: number; head: string; note: string }) {
   const now = mvpLadder(season, snap, count);
   const was = prev ? mvpLadder(season, prev, 16).map((l) => `${l.teamId}|${l.spanId}`) : null;
   return (
-    <section>
+    <section className="sx-lad" style={teamPanel(yourName)}>
       <H3 note={note}>{head}</H3>
       {now.map((l, i) => {
         const span = spans.get(l.spanId);
@@ -298,10 +284,115 @@ export function SeasonExtras({ season, you, byId, spans }: { season: LiveSeasonR
   );
 }
 
-/** One night of the season (mockup `#simDay`): your last game, your month, tonight's games, the
- * standings and the MVP ladder as of the last break. `day` nights have been played (1..82). */
-/** "Your game" or "All games" on the night view, remembered (playtest 2026-10-22: eight games
- * flashing every night was too much; your own game first by default). */
+const NUM_WORDS = ['none', 'one', 'two', 'three', 'four', 'five'];
+const surnameOf = (span: PlayerSpan | undefined) => (span ? lastName(span.playerName) : '');
+
+/** The night's headline: the one thing about your last game worth the front page. `named` says the
+ * headline already tells who led you. */
+function nightHeadline(last: ReturnType<typeof teamGames>[number], streak: number, who: string, you: string, opp: string): { title: string; named: boolean } {
+  const line = last.game.top[last.side]?.line;
+  const by = Math.abs(last.us - last.them);
+  if (line && who && line.pts >= 40) return { title: `${who} drops ${line.pts}`, named: true };
+  if (streak >= 3) return { title: `${cap(CARDINALS[streak] ?? String(streak))} in a row`, named: false };
+  if (streak <= -3) return { title: `${cap(CARDINALS[-streak] ?? String(-streak))} straight losses`, named: false };
+  if (line && who && [line.pts, line.reb, line.ast].every((x) => x >= 10)) return { title: `${who} triple-double`, named: true };
+  if (by <= 2) return { title: last.won ? `Win it by ${NUM_WORDS[by]}` : `Lose it by ${NUM_WORDS[by]}`, named: false };
+  if (by >= 25) return { title: `${last.won ? you : opp} by ${by}`, named: false };
+  if (line && who && line.pts >= 30) return { title: `${who} drops ${line.pts}`, named: true };
+  return { title: last.won ? `Beat the ${opp}` : `Lost to the ${opp}`, named: false };
+}
+const CARDINALS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+interface BigNight {
+  span: PlayerSpan;
+  teamId: string;
+  value: number;
+  unit: string;
+  text: string;
+}
+/** The best lines around the league in rounds [from, to), your own team's left out: the most
+ * points, the fullest line, and the night's defense (or a hot hand from three, or the next scorer). */
+function bigNights(season: LiveSeasonResult, spans: Map<string, PlayerSpan>, byId: Map<string, Team>, youId: string, from: number, to: number): BigNight[] {
+  const all: { teamId: string; opp: string; won: boolean; span: PlayerSpan; line: BoxLineStats }[] = [];
+  for (const g of season.games) {
+    if (g.round < from) continue;
+    if (g.round >= to) break;
+    for (const side of [0, 1] as const) {
+      const teamId = side === 0 ? g.aId : g.bId;
+      if (teamId === youId) continue;
+      for (const l of g.lines[side]) {
+        const span = spans.get(l.spanId);
+        if (span) all.push({ teamId, opp: side === 0 ? g.bId : g.aId, won: g.final[side] > g.final[1 - side], span, line: l.line });
+      }
+    }
+  }
+  const out: BigNight[] = [];
+  const used = new Set<string>();
+  const take = (score: (l: BoxLineStats) => number, make: (x: (typeof all)[number]) => Pick<BigNight, 'value' | 'unit' | 'text'>) => {
+    let best: (typeof all)[number] | null = null;
+    for (const x of all) if (!used.has(x.span.id) && score(x.line) > (best ? score(best.line) : 0)) best = x;
+    if (!best) return;
+    used.add(best.span.id);
+    out.push({ span: best.span, teamId: best.teamId, ...make(best) });
+  };
+  const result = (x: (typeof all)[number]) => `${x.won ? 'in a win over' : 'in a loss to'} the ${nick(byId.get(x.opp))}`;
+  const points = (x: (typeof all)[number]) => ({ value: x.line.pts, unit: 'pts', text: x.line.tpm >= 6 ? `${x.line.tpm} threes ${result(x)}` : `${x.line.fgm} of ${x.line.fga} ${result(x)}` });
+  take((l) => l.pts, points);
+  take(
+    (l) => l.reb + 1.4 * l.ast + 0.3 * l.pts + (l.pts >= 10 && l.reb >= 10 && l.ast >= 10 ? 12 : 0),
+    (x) => ({ value: x.line.pts, unit: 'pts', text: `with ${x.line.reb} rebounds and ${x.line.ast} assists` }),
+  );
+  const most = (k: 'blk' | 'stl' | 'tpm') => all.reduce((m, x) => (used.has(x.span.id) ? m : Math.max(m, x.line[k])), 0);
+  if (most('blk') >= 5) take((l) => l.blk, (x) => ({ value: x.line.blk, unit: 'blk', text: result(x) }));
+  else if (most('stl') >= 5) take((l) => l.stl, (x) => ({ value: x.line.stl, unit: 'stl', text: result(x) }));
+  else if (most('tpm') >= 7) take((l) => l.tpm, (x) => ({ value: x.line.tpm, unit: 'threes', text: result(x) }));
+  else take((l) => l.pts, points);
+  return out;
+}
+
+/** Your next opponent: their record, how they've been going, and how it went between you. */
+function NextUp({ season, day, you, byId, stand }: { season: LiveSeasonResult; day: number; you: Team; byId: Map<string, Team>; stand: StandRow[] }) {
+  const open = useContext(TeamContext);
+  const next = teamGames(season, you.id).find((x) => x.game.round >= day);
+  if (!next) return null;
+  const row = stand.find((r) => r.teamId === next.opp);
+  const form = teamGames(season, next.opp)
+    .filter((x) => x.game.round < day)
+    .slice(-5);
+  const wins = form.filter((x) => x.won).length;
+  const met = teamGames(season, you.id).filter((x) => x.opp === next.opp && x.game.round < day);
+  const metWins = met.filter((x) => x.won).length;
+  const word = NUM_WORDS[form.length];
+  const lines = [
+    form.length < 3
+      ? ''
+      : wins === form.length
+        ? `Winners of their last ${word}.`
+        : wins === 0
+          ? `Losers of their last ${word}.`
+          : wins * 2 > form.length
+            ? `They have won ${NUM_WORDS[wins]} of their last ${word}.`
+            : `They have lost ${NUM_WORDS[form.length - wins]} of their last ${word}.`,
+    met.length === 0 ? 'Your first meeting.' : metWins * 2 === met.length ? `You are even, ${metWins}–${metWins}.` : metWins * 2 > met.length ? `You lead it ${metWins}–${met.length - metWins}.` : `They lead it ${met.length - metWins}–${metWins}.`,
+  ];
+  const opp = byId.get(next.opp);
+  return (
+    <section>
+      <H3 note={`${dateLabel(season.dates[next.game.round])}, ${next.side === 0 ? 'at home' : 'on the road'}`}>Next up</H3>
+      <button type="button" className="sx-next" style={teamPanel(opp?.name ?? '')} onClick={() => open?.(next.opp)} title={`${opp?.name}: open the team`}>
+        <b>
+          {nick(opp)}, {row?.wins ?? 0}–{row?.losses ?? 0}
+        </b>
+        <span>{lines.filter(Boolean).join(' ')}</span>
+      </button>
+    </section>
+  );
+}
+
+/** One night of the season: your last game as a front page, your month, the standings, who's next
+ * and the best lines around the league. `day` nights have been played (1..82). The other games of
+ * the night fold out, remembered (playtest 2026-10-22: eight games flashing every night was too
+ * much, so they start folded). */
 const TONIGHT_ALL_KEY = 'draftverse.tonightAll';
 function readTonightAll(): boolean {
   try {
@@ -311,11 +402,10 @@ function readTonightAll(): boolean {
   }
 }
 
-export function CalendarDay({ season, day, you, byId, codes, spans, onWatch }: { season: LiveSeasonResult; day: number; you: Team; byId: Map<string, Team>; codes: Map<string, string>; spans: Map<string, PlayerSpan>; onWatch?: (g: LiveSeasonGame) => void }) {
-  const [allGames, setAllGames] = useState(readTonightAll);
-  const [openOthers, setOpenOthers] = useState(false);
-  const setAll = (v: boolean) => {
-    setAllGames(v);
+export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onStats }: { season: LiveSeasonResult; day: number; you: Team; byId: Map<string, Team>; codes: Map<string, string>; spans: Map<string, PlayerSpan>; onWatch?: (g: LiveSeasonGame) => void; /** Opens the league leaders so far. */ onStats?: () => void }) {
+  const [openOthers, setOpenOthers] = useState(readTonightAll);
+  const setOthers = (v: boolean) => {
+    setOpenOthers(v);
     try {
       window.localStorage.setItem(TONIGHT_ALL_KEY, v ? '1' : '0');
     } catch {
@@ -324,50 +414,45 @@ export function CalendarDay({ season, day, you, byId, codes, spans, onWatch }: {
   };
   const round = Math.max(0, day - 1);
   const iso = season.dates[round];
-  const mine = teamGames(season, you.id).filter((x) => x.game.round < day);
+  const all = teamGames(season, you.id);
+  const mine = all.filter((x) => x.game.round < day);
   const last = mine[mine.length - 1];
   const stand = standingsAt(season, day);
   const before = standingsAt(season, Math.max(0, day - 3));
   const pos = stand.findIndex((r) => r.teamId === you.id) + 1;
-  const streak = streakOf(mine.map((x) => x.won));
   const leader = stand[0];
   const me = stand[pos - 1];
   const gb = (leader.wins - me.wins + me.losses - leader.losses) / 2;
-  const topSpan = last ? last.game.top[last.side] : null;
-  let title = 'Opening night';
-  if (last) {
-    if (streak >= 3) title = `A ${COUNT_WORDS[streak] ?? `${streak}th`} straight win`.replace('A second straight win', 'Two in a row');
-    else if (streak <= -3) title = `${-streak} losses in a row`;
-    else title = last.won ? `Beat the ${nick(byId.get(last.opp))} ${last.us}–${last.them}` : `Lost to the ${nick(byId.get(last.opp))} ${last.them}–${last.us}`;
-  }
+  const top = last ? last.game.top[last.side] : null;
+  const topSpan = top ? spans.get(top.spanId) : undefined;
+  const oppName = nick(byId.get(last?.opp ?? ''));
+  const head = last ? nightHeadline(last, streakOf(mine.map((x) => x.won)), surnameOf(topSpan), nick(you), oppName) : { title: 'Opening night', named: false };
   const line = [
-    topSpan && `${spans.get(topSpan.spanId)?.playerName.split(' ').slice(-1)[0]} had ${topSpan.line.pts}${last && !last.won ? ' in the loss' : ''}.`,
+    last && top && topSpan && `${head.named ? '' : `${surnameOf(topSpan)} had ${top.line.pts} on `}${top.line.fgm} of ${top.line.fga} in a ${last.side === 0 ? 'home' : 'road'} ${last.won ? 'win' : 'loss'}.`,
     pos === 1
       ? stand[1] && stand[1].wins === me.wins
         ? `Tied for first with the ${nick(byId.get(stand[1].teamId))}.`
-        : `First in the league, ${(me.wins - stand[1].wins + stand[1].losses - me.losses) / 2} games clear.`
-      : `${cap(ORD_WORDS[pos] ?? ord(pos))}, ${gb === 1 ? 'a game' : `${gb} games`} behind the ${nick(byId.get(leader.teamId))}.`,
+        : `First in the league, ${gamesText((me.wins - stand[1].wins + stand[1].losses - me.losses) / 2)} clear.`
+      : gb === 0
+        ? `${cap(ORD_WORDS[pos] ?? ord(pos))}, level with the ${nick(byId.get(leader.teamId))}.`
+        : `${cap(ORD_WORDS[pos] ?? ord(pos))} place, ${gamesText(gb)} behind the ${nick(byId.get(leader.teamId))}.`,
   ]
     .filter(Boolean)
     .join(' ');
   // Your month so far: every game of yours this month, played or to come.
   const month = iso.slice(0, 7);
-  const monthGames = teamGames(season, you.id).filter((x) => season.dates[x.game.round].slice(0, 7) === month);
+  const monthGames = all.filter((x) => season.dates[x.game.round].slice(0, 7) === month);
   const monthW = monthGames.filter((x) => x.game.round < day && x.won).length;
   const monthL = monthGames.filter((x) => x.game.round < day && !x.won).length;
-  const lastDate = season.dates.filter((d) => d.slice(0, 7) === month).slice(-1)[0];
-  const tonight = season.games.filter((g) => g.round === round);
+  const nextRound = all.find((x) => x.game.round >= day)?.game.round;
+  const cols = Math.max(8, monthGames.length > 10 ? Math.ceil(monthGames.length / 2) : monthGames.length);
+  const others = season.games.filter((g) => g.round === round && g !== last?.game);
   const snap = [...season.snapshots].reverse().find((s) => s.afterRound < day && s.kind === 'month') ?? null;
   const prevSnap = snap ? [...season.snapshots].filter((s) => s.kind === 'month' && s.afterRound < snap.afterRound).pop() ?? null : null;
-  const mineTonight = tonight.find((g) => g.aId === you.id || g.bId === you.id) ?? null;
-  const others = tonight.filter((g) => g !== mineTonight);
-  const nextGame = teamGames(season, you.id).find((x) => x.game.round >= day) ?? null;
   const gameCell = (g: LiveSeasonGame) => {
-    const yours = g.aId === you.id || g.bId === you.id;
     const aw = g.final[0] > g.final[1];
-    const t = yours ? g.top[g.aId === you.id ? 0 : 1] : null;
     return (
-      <div key={`${g.aId}${g.bId}`} className={cx('g8', yours && 'you')}>
+      <div key={`${g.aId}${g.bId}`} className="g8">
         <span className={cx('tmr', aw && 'w')}>
           <LeagueMark name={byId.get(g.aId)?.name ?? ''} code={codes.get(g.aId) ?? ''} id={g.aId} />
           {nick(byId.get(g.aId))}
@@ -378,130 +463,101 @@ export function CalendarDay({ season, day, you, byId, codes, spans, onWatch }: {
           {nick(byId.get(g.bId))}
         </span>
         <span className={cx('sc', !aw && 'w')}>{g.final[1]}</span>
-        {t && (
-          <span className="np">
-            {spans.get(t.spanId)?.playerName.split(' ').slice(-1)[0]} {t.line.pts} pts · {t.line.reb} reb · {t.line.ast} ast
-          </span>
-        )}
-      </div>
-    );
-  };
-  // Your game tonight, big (playtest 2026-10-22, mockup #tonightMine): both teams and the score,
-  // your best line, a link to watch it.
-  const MyGame = ({ g }: { g: LiveSeasonGame }) => {
-    const side = g.aId === you.id ? 0 : 1;
-    const oppId = side === 0 ? g.bId : g.aId;
-    const [us, them] = side === 0 ? g.final : [g.final[1], g.final[0]];
-    const t = g.top[side];
-    const tSpan = t ? spans.get(t.spanId) : undefined;
-    const row = (id: string, pts: number, lo: boolean) => (
-      <div className={cx('mg-t', lo && 'lo')}>
-        <LeagueMark name={byId.get(id)?.name ?? ''} code={codes.get(id) ?? ''} id={id} />
-        {nick(byId.get(id))}
-        <b>{pts}</b>
-      </div>
-    );
-    return (
-      <div className="mygame">
-        {row(you.id, us, us < them)}
-        {row(oppId, them, them < us)}
-        <p className="mg-l">
-          {t && tSpan && (
-            <>
-              {tSpan.playerName.split(' ').slice(-1)[0]} {t.line.pts} pts · {t.line.reb} reb · {t.line.ast} ast · {t.line.fgm}/{t.line.fga} FG.{' '}
-            </>
-          )}
-          {us > them ? 'A win' : 'A loss'} {g.aId === you.id ? 'at home' : 'on the road'}.{' '}
-          {onWatch && (
-            <button type="button" className="lk-inline" onClick={() => onWatch(g)}>
-              Watch it
-            </button>
-          )}
-        </p>
       </div>
     );
   };
   return (
     <>
-      <div className="prompt">
-        <span className="eb now">
-          Live · {dateLabel(iso)} · game {mine.length}
-        </span>
-        <h2>{title}</h2>
-        <p>{line}</p>
-      </div>
+      {last && (
+        <section className="sx-hero">
+          <div className={cx('sx-tm', !last.won && 'lost')} style={teamPanel(you.name)}>
+            <span>{nick(you)}</span>
+            <b>{last.us}</b>
+          </div>
+          <div className="sx-star" style={topSpan ? bandStyle(topSpan) : undefined}>
+            {topSpan && <NFace name={topSpan.playerName} span={topSpan} />}
+          </div>
+          <div className="sx-say">
+            <small>
+              {dateLabel(season.dates[last.game.round], true)}, game {mine.length}
+            </small>
+            <h2>{head.title}</h2>
+            <p>{line}</p>
+            {onWatch && (
+              <button type="button" onClick={() => onWatch(last.game)}>
+                Watch it
+              </button>
+            )}
+          </div>
+          <div className={cx('sx-tm them', last.won && 'lost')} style={teamPanel(byId.get(last.opp)?.name ?? '')}>
+            <span>{oppName}</span>
+            <b>{last.them}</b>
+          </div>
+        </section>
+      )}
       <section>
-        <H3 note="your games · W and L">{monthOf(iso)}</H3>
-        <div className="cal">
+        <H3 note={`${monthW}–${monthL} this month`}>{monthOf(iso)}</H3>
+        <div className="sx-cal" style={{ '--cols': cols } as CSSProperties}>
           {monthGames.map((x) => {
-            const played = x.game.round < day;
-            const today = x.game.round === round;
+            const r = x.game.round;
+            const played = r < day;
             return (
-              <span key={x.game.round} className={cx(played && !today && (x.won ? 'w' : 'l'), today && 'today')} title={`${dateLabel(season.dates[x.game.round])} · ${nick(byId.get(x.opp))}${played ? ` · ${x.us}–${x.them}` : ''}`}>
-                <small>{Number(season.dates[x.game.round].slice(8))}</small>
-                {played ? (x.won ? 'W' : 'L') : ''}
-              </span>
+              <div key={r} className={cx('sx-d', played && (x.won ? 'w' : 'l'), r === last?.game.round && 'now', r === nextRound && 'nx')} title={`${dateLabel(season.dates[r])}, ${nick(byId.get(x.opp))}${played ? `, ${x.us}–${x.them}` : ''}`}>
+                <span className="sx-no">{Number(season.dates[r].slice(8))}</span>
+                <LeagueMark name={byId.get(x.opp)?.name ?? ''} code={codes.get(x.opp) ?? ''} id={x.opp} />
+                {played ? <b>{x.won ? 'W' : 'L'}</b> : r === nextRound ? <b>Next</b> : null}
+                {played && (
+                  <small>
+                    {x.us}–{x.them}
+                  </small>
+                )}
+              </div>
             );
           })}
         </div>
-        <div className="cal-l">
-          <span>
-            {monthOf(iso).slice(0, 3)}: {monthW}–{monthL}
-          </span>
-          <span>Month break after {dateLabel(lastDate)}</span>
-        </div>
-      </section>
-      <section>
-        <H3
-          note={
-            <span className="seg">
-              <button type="button" className={cx(!allGames && 'on')} onClick={() => setAll(false)}>
-                Your game
-              </button>
-              <button type="button" className={cx(allGames && 'on')} onClick={() => setAll(true)}>
-                All games
-              </button>
-            </span>
-          }
-        >
-          Tonight
-        </H3>
-        {allGames ? (
-          <div className="board8">{tonight.map(gameCell)}</div>
-        ) : (
-          <>
-            {mineTonight ? (
-              <MyGame g={mineTonight} />
-            ) : (
-              <p className="empty-note">
-                No game tonight.{nextGame && ` Next: ${dateLabel(season.dates[nextGame.game.round])}, the ${nick(byId.get(nextGame.opp))}.`}
-              </p>
-            )}
-            {others.length > 0 && (
-              <button type="button" className="fold" onClick={() => setOpenOthers(!openOthers)}>
-                <span>
-                  Other games tonight <b>{others.length}</b>
-                </span>
-                <span>{openOthers ? '▾' : '▸'}</span>
-              </button>
-            )}
-            {openOthers && <div className="board8">{others.map(gameCell)}</div>}
-          </>
-        )}
       </section>
       <div className="split">
-        <StandMoves rows={stand} before={before} byId={byId} codes={codes} youId={you.id} head="Standings" note={`after ${mine.length} games · move this week`} />
+        <StandMoves rows={stand} before={before} byId={byId} codes={codes} youId={you.id} head="Standings" note={day > 3 ? 'moves this week' : undefined} moves={day > 3} />
         <div className="stack">
-          {snap ? (
-            <MvpLadder season={season} snap={snap} prev={prevSnap} spans={spans} codes={codes} youId={you.id} count={3} head="MVP ladder" note={`after ${snap.label}`} />
-          ) : (
-            <section>
-              <H3>MVP ladder</H3>
-              <p className="empty-note">The ladder opens at the first month break.</p>
-            </section>
-          )}
+          <NextUp season={season} day={day} you={you} byId={byId} stand={stand} />
+          <section>
+            <H3 note="around the league, this week">Big nights</H3>
+            {bigNights(season, spans, byId, you.id, Math.max(0, day - 3), day).map((n) => (
+              <div key={n.span.id} className="sx-big">
+                <SeasonFace span={n.span} size="m" />
+                <div style={{ minWidth: 0 }}>
+                  <span className="sx-w">
+                    <SeasonName span={n.span} />
+                    <LeagueMark name={byId.get(n.teamId)?.name ?? ''} code={codes.get(n.teamId) ?? ''} id={n.teamId} />
+                  </span>
+                  <small>{n.text}</small>
+                </div>
+                <span className="sx-v">
+                  {n.value}
+                  <small>{n.unit}</small>
+                </span>
+              </div>
+            ))}
+            {onStats && (
+              <button type="button" className="lk-inline sx-all" onClick={onStats}>
+                All the league leaders so far
+              </button>
+            )}
+          </section>
+          {snap && <MvpLadder season={season} snap={snap} prev={prevSnap} spans={spans} codes={codes} youId={you.id} yourName={you.name} count={3} head="MVP ladder" note={`after ${snap.label}`} />}
         </div>
       </div>
+      {others.length > 0 && (
+        <section>
+          <button type="button" className="fold" aria-expanded={openOthers} onClick={() => setOthers(!openOthers)}>
+            <span>
+              Other games tonight <b>{others.length}</b>
+            </span>
+            <span>{openOthers ? '▾' : '▸'}</span>
+          </button>
+          {openOthers && <div className="board8">{others.map(gameCell)}</div>}
+        </section>
+      )}
     </>
   );
 }
@@ -578,7 +634,7 @@ export function MonthBreak({ season, snap, you, byId, codes, spans }: { season: 
               <GameLine span={spans.get(nightTop.spanId)} line={nightTop.line} ctx={gameContext(season, night.game, byId)} />
             </section>
           )}
-          <MvpLadder season={season} snap={snap} prev={prev} spans={spans} codes={codes} youId={you.id} count={5} head="MVP ladder" note={prev ? `top five · move since ${prev.label}` : 'top five'} />
+          <MvpLadder season={season} snap={snap} prev={prev} spans={spans} codes={codes} youId={you.id} yourName={you.name} count={5} head="MVP ladder" note={prev ? `top five · move since ${prev.label}` : 'top five'} />
         </div>
       </div>
     </>
