@@ -1,3 +1,4 @@
+import { primeOf } from './prime';
 import type { PlayerSpan } from '../data/schema';
 import careers from '../data/cardCareerMetadata.json';
 import poolRows from '../data/draftPool.json';
@@ -71,7 +72,11 @@ export function dailyRuleBlocks(rule: DailyRule | undefined, span: PlayerSpan, r
       return last >= rule.decade && first <= rule.decade + 9;
     }
     case 'stars':
-      return isMvpTier(span) && roster.filter(isMvpTier).length >= rule.max;
+    {
+      // 2026-12-23: from PRIME_FROM the star line is PRIME 90+ (what the player sees); older days keep the tier.
+      const star = rule.prime ? (s: PlayerSpan) => primeOf(s) >= 90 : isMvpTier;
+      return star(span) && roster.filter(star).length >= rule.max;
+    }
     case 'theme':
       return !fitsTheme(rule.theme, span);
     case 'mates':
