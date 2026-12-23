@@ -105,3 +105,5 @@
 /* the legal line fills the room under the modes, its foot level with the dailies' strip (the user, 2026-12-23) */
 :root .nt .f3-legal { margin: auto 0 0; padding-top: 16px; }
 @media (max-width: 1024px) { :root .nt .f3-legal { margin-top: 8px; } }
+:root .nt .f3-notes { margin-top: 12px; }
+:root .nt .f3-notes:empty { display: none; }

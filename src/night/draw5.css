@@ -138,3 +138,67 @@
   .nt .d5-read dd { font-size: 13px; }
   .nt .d5-go { flex-direction: column; align-items: stretch; gap: 12px; text-align: center; padding-bottom: 24px; }
 }
+
+/* The Draw Five card (2026-12-23, the card canvas, "najlepsza wersja"): the graded label with PRIME
+   as the grade, the photo on the team's colour, the scouting letters, the price on one bar for all. */
+.nt {
+  .card.pcard { padding: 7px; gap: 7px; background: var(--card); box-shadow: inset 0 0 0 1px var(--cline); text-align: left; }
+  .pcard .pc-lab { display: flex; justify-content: space-between; align-items: stretch; gap: 6px; padding: 5px 8px; border: 2px solid var(--team); border-radius: 3px; background: #FBF8F1; }
+  .pcard .pc-lab-l { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .pcard .pc-lab-l span { font: 600 11px/1.3 var(--num); color: var(--cink2); white-space: nowrap; }
+  .pcard .pc-lab-l b { font: 700 19px/1.05 var(--cond); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cink); }
+  .pcard .pc-lab-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding-left: 8px; border-left: 1px solid var(--cline); }
+  .pcard .pc-lab-r span { font: 700 10px var(--cond); letter-spacing: 0.14em; color: var(--cink2); }
+  .pcard .pc-lab-r b { font: 400 34px/0.95 var(--head, Anton), Impact, sans-serif; color: var(--cink); }
+  .pcard .pc-win { position: relative; height: 150px; border-radius: 3px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; background: radial-gradient(120% 90% at 50% 25%, color-mix(in srgb, var(--team) 80%, #fff), var(--team) 60%, color-mix(in srgb, var(--team) 60%, #000)); }
+  .pcard .pc-win img { width: auto !important; height: 100% !important; max-width: 100%; border: 0 !important; border-radius: 0 !important; background: none !important; object-fit: contain; object-position: center bottom; }
+  .pcard .pc-ini { align-self: center; font: 800 34px var(--cond); color: rgba(255, 255, 255, 0.85); }
+  .pcard .pc-rep { list-style: none; margin: 0; padding: 2px 0 1px; display: grid; grid-template-columns: repeat(5, 1fr); }
+  .pcard .pc-rep li { display: flex; flex-direction: column; align-items: center; }
+  .pcard .pc-rep li + li { border-left: 1px solid var(--cline); }
+  .pcard .pc-rep b { font: 400 22px/1 var(--head, Anton), Impact, sans-serif; color: var(--cink); }
+  .pcard .pc-rep b.hi { color: var(--cgold); }
+  .pcard .pc-rep b.lo { color: #9A9282; }
+  .pcard .pc-rep span { margin-top: 3px; font: 700 10px var(--cond); letter-spacing: 0.1em; color: var(--cink2); }
+  .pcard .pc-bar { margin-top: auto; display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 6px 0 7px; border-radius: 2px; background: var(--cink); color: var(--card); }
+  .pcard .pc-bar b { font: 600 20px var(--num); }
+  .pcard .pc-bar span { font: 700 11px var(--cond); letter-spacing: 0.12em; opacity: 0.85; }
+  .pcard .pc-bar.over { background: var(--cred); }
+  .pcard .pc-bar.over span { font: italic 600 13px var(--sans); letter-spacing: 0; opacity: 1; text-transform: none; }
+  .pcard .took { top: 52px; right: 12px; }
+  /* PRIME 95+: gold */
+  .card.pcard.gold { box-shadow: inset 0 0 0 2px var(--gold); }
+  .pcard.gold .pc-lab { border-color: #C99A2E; }
+  .pcard.gold .pc-lab-r b { background: linear-gradient(160deg, #7A5A12, #C99A2E 40%, #8C6A18 55%, #B8902F); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* the face-down Joker */
+  .card.pcard.pjoker { background: var(--card); }
+  .pjoker .pc-lab { border-color: var(--gold); }
+  .pjoker .pc-win { background: radial-gradient(120% 90% at 50% 25%, #F2D78E, var(--gold) 60%, #8C6A18); align-items: center; }
+  .pjoker .pc-q { font: 400 76px/1 var(--head, Anton), Impact, sans-serif; color: var(--cink); }
+  .pjoker .pc-jk { display: flex; justify-content: space-around; font: 600 12px var(--sans); color: var(--cink2); }
+  .pjoker .pc-jk b { font: 400 18px var(--head, Anton), Impact, sans-serif; color: var(--cink); }
+  .pjoker:disabled { opacity: 0.35; }
+  /* the entry screen's sample card */
+  .d5-read-card > .pcard { flex: 1; }
+  .jr .card.pcard { width: 220px; }
+}
+@media (max-width: 600px) {
+  .nt .card.pcard { padding: 4px; gap: 4px; }
+  .nt .pcard .pc-lab { padding: 3px 5px; border-width: 1.5px; }
+  .nt .pcard .pc-lab-l span { font-size: 9px; }
+  .nt .pcard .pc-lab-l b { font-size: 13px !important; padding: 0; }
+  .nt .pcard .pc-lab-r { padding-left: 5px; }
+  .nt .pcard .pc-lab-r span { font-size: 8px; letter-spacing: 0.08em; }
+  .nt .pcard .pc-lab-r b { font-size: 24px; }
+  .nt .pcard .pc-win { height: 88px; }
+  .nt .pcard .pc-rep b { font-size: 16px; }
+  .nt .pcard .pc-rep span { font-size: 9px; margin-top: 1px; letter-spacing: 0.04em; }
+  .nt .pcard .pc-bar { padding: 3px 0 4px; }
+  .nt .pcard .pc-bar b { font-size: 14px; }
+  .nt .pcard .pc-bar span { font-size: 9px; }
+  .nt .pcard .pc-bar.over span { font-size: 11px; }
+  .nt .pcard .took { top: 34px; right: 6px; font-size: 12px; }
+  .nt .pjoker .pc-q { font-size: 44px; }
+  .nt .pjoker .pc-jk { font-size: 11px; } .nt .pjoker .pc-jk b { font-size: 14px; }
+  .nt .d5-read-row { grid-template-columns: 150px minmax(0, 1fr); }
+}

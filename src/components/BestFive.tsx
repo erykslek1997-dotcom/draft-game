@@ -11,7 +11,8 @@ import { STARTER_SLOTS } from '../engine/positions';
 import { markStepDone } from './pathProgress';
 import { maskName } from './bombMask';
 import { reducedMotion } from '../settings';
-import { primeClass, primeOf } from '../engine/prime';
+import { primeOf } from '../engine/prime';
+import { PrimeCard, PrimeJoker } from '../night/PrimeCard';
 import {
   dailyBoard,
   lineupShots,
@@ -48,7 +49,6 @@ import {
   H3,
   Kv,
   Mast,
-  NCard,
   NFace,
   NightGame,
   Prompt,
@@ -87,9 +87,9 @@ interface Props {
 
 /** The deal hint, by what the five so far is missing (`dealHint`). Never names the card. */
 const DEAL_HINT: Record<DealNeed, (have: number) => string> = {
-  shooting: (have) => (have === 0 ? 'No shooters yet; one of these cards can space the floor.' : 'One shooter so far; this deal has another.'),
-  defense: (have) => (have === 0 ? 'Nobody who can guard yet; one of these cards can.' : 'One stopper so far; this deal has a second.'),
-  creation: () => 'Nobody creates his own shot yet; one of these cards can.',
+  shooting: (have) => (have === 0 ? 'No shooters yet; one of these cards can space the floor (look at SHT).' : 'One shooter so far; this deal has another (look at SHT).'),
+  defense: (have) => (have === 0 ? 'Nobody who can guard yet; one of these cards can (look at DEF).' : 'One stopper so far; this deal has a second (look at DEF).'),
+  creation: () => 'Nobody creates his own shot yet; one of these cards can (look at OFF and PLY).',
 };
 
 const AXES: { key: keyof Pick<LineupScore, 'talent' | 'offense' | 'defense' | 'spacing' | 'fit'>; label: string }[] = [
@@ -469,7 +469,6 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   if (stage === 'intro') {
     const sample = [...pool.bySlot[order[order.length - 1]]].sort((a, b) => Math.abs(a.fga - shotsCap / 5) - Math.abs(b.fga - shotsCap / 5))[0];
     const avg0 = shotsCap / 5;
-    const d0 = sample ? sample.fga - avg0 : 0;
     const p0 = sample ? primeOf(sample) : 0;
     const start = (skip: boolean) => {
       if (skip)
@@ -519,28 +518,17 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
                 <H3>How to read a card</H3>
                 <div className="d5-read-row">
                   <div className="d5-read-card">
-                    <NCard
-                      span={sample}
-                      foot={
-                        <>
-                          <span className={primeClass(p0)}>PRIME {p0}</span>
-                          <VsAvg d={d0} />
-                        </>
-                      }
-                    />
+                    <PrimeCard span={sample} />
                   </div>
                   <dl>
                     <dt>PRIME {p0}</dt>
-                    <dd>How good his prime was, in today’s game.</dd>
+                    <dd>His grade, top right: how good his prime was, in today’s game. 95 and up is gold.</dd>
+                    <dt>OFF · DEF · SHT · REB · PLY</dt>
+                    <dd>The scouting report, S best to F: offense, defense, shooting, rebounding, playmaking.</dd>
                     <dt>
                       <CapI /> {fmtCaps(sample.fga)} caps
                     </dt>
-                    <dd>What he costs out of your {fmtCaps(shotsCap)}: his shots a game in those years.</dd>
-                    <dt>
-                      {d0 >= 0 ? '+' : '−'}
-                      {Math.abs(d0).toFixed(1)} vs avg
-                    </dt>
-                    <dd>Against the {fmtCaps(avg0)} a player you can afford on average. Spend big on one, save on another.</dd>
+                    <dd>What he costs out of your {fmtCaps(shotsCap)}, on the bar at the foot. About {fmtCaps(avg0)} a player on average: spend big on one, save on another.</dd>
                   </dl>
                 </div>
               </div>
@@ -697,13 +685,13 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           daily={false}
           note="The AI draws from the same deck, under the same cap."
           onDone={() => setAiTurn((a) => a && { ...a, phase: 'think' })}
-          renderCard={(c) => <NCard span={c} />}
+          renderCard={(c) => <PrimeCard span={c} />}
         />
       ) : (
         <button type="button" className={`hand ai-hand ${aiTurn.phase}${aiTurn.hand.length >= 5 ? ' n5' : ''}`} style={{ '--n': aiTurn.hand.length } as CSSProperties} onClick={nextAiPhase} aria-label="Next">
           {aiTurn.hand.map((c, i) => (
             <span key={c.id} style={{ '--i': i } as CSSProperties} className="ai-c">
-              <NCard span={c} cls={aiTurn.phase === 'take' ? (c.id === aiTurn.took ? 'sel ai-took' : 'dim') : undefined} took={aiTurn.phase === 'take' && c.id === aiTurn.took ? 'AI takes' : undefined} />
+              <PrimeCard span={c} cls={aiTurn.phase === 'take' ? (c.id === aiTurn.took ? 'sel ai-took' : 'dim') : undefined} took={aiTurn.phase === 'take' && c.id === aiTurn.took ? 'AI takes' : undefined} />
             </span>
           ))}
         </button>
@@ -758,22 +746,12 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           const blocked = over > 1e-9;
           const j = jokerAt(activeSlot);
           const tap = () => (chosen === span.id ? pick(activeSlot, span) : choose(span.id));
-          if (j?.card.id === span.id) return <JokerCard price={j.price} pos={activeSlot} blocked={blocked} chosen={chosen === span.id} vsAvg={j.price - avg} onPick={tap} />;
-          const d = span.fga - avg;
-          const prime = primeOf(span);
+          if (j?.card.id === span.id) return <PrimeJoker price={j.price} pos={activeSlot} blocked={blocked} chosen={chosen === span.id} onPick={tap} />;
           return (
-            <NCard
+            <PrimeCard
               span={span}
               cls={taking ? (taking.id === span.id ? 'you-took' : 'dim') : blocked ? 'dim over' : chosen === span.id ? 'chosen' : undefined}
               over={blocked ? `Over the cap by ${over.toFixed(1)}` : undefined}
-              foot={
-                blocked ? undefined : (
-                  <>
-                    <span className={primeClass(prime)}>PRIME {prime}</span>
-                    <VsAvg d={d} />
-                  </>
-                )
-              }
               onClick={blocked ? undefined : tap}
               title={blocked ? `${maskName(span.playerName)} would leave no room under the cap` : `Draft ${maskName(span.playerName)}`}
             />
@@ -1012,40 +990,6 @@ function TaleOfTheTape({ yours, theirs, theirLabel }: { yours: Lineup; theirs: L
   );
 }
 
-/** The face-down Joker: gold card, "?" — legend or scrub. */
-function JokerCard({ price, pos, blocked, chosen, vsAvg, onPick }: { price: number; pos: Position; blocked: boolean; chosen?: boolean; vsAvg?: number; onPick: () => void }) {
-  return (
-    <button type="button" className={`card joker${blocked ? ' dim' : ''}${chosen ? ' chosen' : ''}`} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
-      <div className="top">
-        <span>JOKER</span>
-        <span className="cost">{fmtCaps(price)}</span>
-      </div>
-      <div className="q">?</div>
-      <div className="nm">Legend or scrub?</div>
-      <div className="sb">{pos} · face down</div>
-      <div className="roles" style={{ color: 'var(--cgold3)' }}>
-        You find out when you pick him.
-      </div>
-      {vsAvg !== undefined && !blocked && (
-        <div className="foot">
-          <span>PRIME ?</span>
-          <VsAvg d={vsAvg} />
-        </div>
-      )}
-      <div className="st">
-        <div>
-          <b>50%</b>
-          <span>LEGEND</span>
-        </div>
-        <div>
-          <b>50%</b>
-          <span>SCRUB</span>
-        </div>
-      </div>
-    </button>
-  );
-}
-
 /** The Joker you took, turned over in the middle of the table (mockups `#jokerTook` / `#jokerScrub`). */
 function JokerModal({ joker, next, onNext }: { joker: DailyJoker; next: Position | null; onNext: () => void }) {
   useEffect(() => {
@@ -1058,7 +1002,7 @@ function JokerModal({ joker, next, onNext }: { joker: DailyJoker; next: Position
     <>
       <div className="jr-dim" aria-hidden />
       <div className={`jr${joker.legend ? '' : ' scrub'}`} role="dialog" aria-modal="true" aria-label={joker.legend ? 'Jackpot' : 'Ouch'}>
-        <NCard span={{ ...joker.span, fga: joker.price }} jokerBand costLabel={fmtCaps(joker.price)} />
+        <PrimeCard span={joker.span} cost={joker.price} />
         <h2>{joker.legend ? 'Jackpot' : 'Ouch'}</h2>
         <p>
           The {joker.slot} Joker was <b>{name}</b> {joker.span.spanLabel}, {joker.legend ? 'a legend' : 'a scrub'}, for <b>{fmtCaps(joker.price)} caps</b>.{' '}
@@ -1067,16 +1011,6 @@ function JokerModal({ joker, next, onNext }: { joker: DailyJoker; next: Position
         <Btn onClick={onNext}>{next ? `Next pick · ${next}` : 'See your five'}</Btn>
       </div>
     </>
-  );
-}
-
-/** A card's price against the average a player can cost: red well over it, green under it. */
-function VsAvg({ d }: { d: number }) {
-  return (
-    <span className={`vs${d > 3 ? ' hi' : d < 0 ? ' lo' : ''}`}>
-      {d >= 0 ? '+' : '−'}
-      {Math.abs(d).toFixed(1)} vs avg
-    </span>
   );
 }
 

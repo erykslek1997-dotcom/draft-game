@@ -302,42 +302,6 @@ export function NightMenu({
                     <em>{miniCell.played ? '' : 'Play →'}</em>
                   </button>
                 </div>
-                {yesterday.length > 0 && (
-                  <p className="m2-note">
-                    Yesterday’s {yesterday.length > 1 ? 'Jokers' : 'Joker'}:{' '}
-                    {yesterday.map((j, i) => (
-                      <span key={j.slot}>
-                        {i > 0 && ' · '}
-                        <b>{j.name}</b>, {j.legend ? 'a legend' : 'a scrub'}
-                      </span>
-                    ))}
-                  </p>
-                )}
-                {/* 2026-12-22 (UX review): the testing reroll only with the testing tools on (`?test=1`), not for every player. */}
-                {DAILY_REPLAY_FOR_TESTING && AUTO_FINISH_FOR_TESTING && (
-                  <p className="m2-note">
-                    Testing · reroll the day:{' '}
-                    {(['mini', 'alltime'] as const).map((m, i) => (
-                      <span key={m}>
-                        {i > 0 && ' · '}
-                        <button type="button" className="lk-inline" onClick={() => onReroll(m, 1 + Math.floor(Math.random() * 365))}>
-                          {m === 'mini' ? 'Mini' : 'All-Time'}
-                        </button>
-                        {dailyOffset[m] !== 0 && (
-                          <>
-                            {' '}
-                            (
-                            <button type="button" className="lk-inline" onClick={() => onReroll(m, 0)}>
-                              today
-                            </button>
-                            )
-                          </>
-                        )}
-                      </span>
-                    ))}
-                  </p>
-                )}
-                <AccountBar menu quiet onSynced={() => setSynced((n) => n + 1)} />
               </div>
               <div className="f3-play" id="f3-play">
                 <div className="f3-h">
@@ -398,6 +362,45 @@ export function NightMenu({
                   Not affiliated with or endorsed by the NBA or its teams.
                 </p>
               </div>
+            </div>
+            {/* the notes under both columns, so the poster and the modes end level (the user, 2026-12-23) */}
+            <div className="f3-notes">
+            {yesterday.length > 0 && (
+              <p className="m2-note">
+                Yesterday’s {yesterday.length > 1 ? 'Jokers' : 'Joker'}:{' '}
+                {yesterday.map((j, i) => (
+                  <span key={j.slot}>
+                    {i > 0 && ' · '}
+                    <b>{j.name}</b>, {j.legend ? 'a legend' : 'a scrub'}
+                  </span>
+                ))}
+              </p>
+            )}
+            {/* 2026-12-22 (UX review): the testing reroll only with the testing tools on (`?test=1`), not for every player. */}
+            {DAILY_REPLAY_FOR_TESTING && AUTO_FINISH_FOR_TESTING && (
+              <p className="m2-note">
+                Testing · reroll the day:{' '}
+                {(['mini', 'alltime'] as const).map((m, i) => (
+                  <span key={m}>
+                    {i > 0 && ' · '}
+                    <button type="button" className="lk-inline" onClick={() => onReroll(m, 1 + Math.floor(Math.random() * 365))}>
+                      {m === 'mini' ? 'Mini' : 'All-Time'}
+                    </button>
+                    {dailyOffset[m] !== 0 && (
+                      <>
+                        {' '}
+                        (
+                        <button type="button" className="lk-inline" onClick={() => onReroll(m, 0)}>
+                          today
+                        </button>
+                        )
+                      </>
+                    )}
+                  </span>
+                ))}
+              </p>
+            )}
+            <AccountBar menu quiet onSynced={() => setSynced((n) => n + 1)} />
             </div>
             {/* the phone's tab bar (menu F3 phone) */}
             <nav className="f3-tabs" aria-label="Menu">
