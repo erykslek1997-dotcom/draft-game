@@ -19,7 +19,7 @@
 :root .nt .f3-h small { font: 400 13px var(--num); color: var(--ink2); }
 
 /* the poster */
-:root .nt .f3-poster { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; min-height: 400px; padding: 22px 186px 20px 24px; background: var(--card) var(--paper-tx); color: var(--cink); border-radius: 3px 3px 0 0; }
+:root .nt .f3-poster { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; min-height: 400px; padding: 22px 186px 20px 24px; background: var(--card); color: var(--cink); border-radius: 3px 3px 0 0; }
 :root .nt .f3-stamp { position: absolute; right: 0; top: 0; bottom: 0; width: 160px; background: var(--cred); color: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 :root .nt .f3-stamp span { font: 700 13px var(--cond); letter-spacing: 0.14em; text-transform: uppercase; }
 :root .nt .f3-stamp b { font: 400 76px/1 var(--head); filter: url(#pb-worn); }
