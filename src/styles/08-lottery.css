@@ -2,11 +2,6 @@
 
 /* The red "YOU" tag, used next to the human team on the draft boards. NBA-red accent-2 so "your
    team" pops against the otherwise all-blue team chips. */
-
-@keyframes at-lottery-pop {
-  from { opacity: 0; transform: scale(0.85); }
-  to { opacity: 1; transform: scale(1); }
-}
 /* The shared `.how-to-play-btn`/`.how-to-play-panel` rules (App.tsx's own former home for this)
    read off the plain `--border`/`--accent-bg`/`--text`/`--text-h` token NAMES, which `.at-shell`
    (this component's own root class) already aliases to its dark board values — see that alias
@@ -15,8 +10,6 @@
 
 /* 2026-09-28: the lottery drum (lotteryDrum.ts) replaced the slot-machine reel and its lever. The
    line under the title narrates the draw; a red dot blinks while the player's ball comes out. */
-
-@keyframes at-lottery-blink { 50% { opacity: 0.25; } }
 
 /* 2026-09-24: RotationBuilder's "this is only a suggestion" note and its visible reason for a
    disabled Submit (previously a hover-only tooltip, or nothing at all). */
@@ -29,26 +22,8 @@
 
 /* 2026-09-24: "← Menu" on the lottery and draft screens, plus the leave-draft confirm. */
 
-.at-exit-modal-text { font-size: 14px; line-height: 1.5; margin: 4px 0 16px; }
-.at-exit-modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-
 /* 2026-09-24: "Why you finished here" — insights + one tip + the replay actions, right under the
    hero (ResultsScreen.tsx `ResultsVerdict`). */
-.results-verdict {
-  border: 1px solid var(--at-line); border-radius: 12px; background: var(--at-paper-raised);
-  padding: 16px 16px; margin: 0 0 16px;
-}
-.results-verdict-title { font-size: 20px; margin: 0 0 12px; color: var(--at-ink); }
-.results-verdict-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 16px; }
-.results-verdict-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.results-verdict-col--good .results-verdict-label { color: var(--at-good, #7fd68a); }
-.results-verdict-col--bad .results-verdict-label { color: var(--at-warn, #f0a868); }
-.results-verdict-col ul { margin: 6px 0 0; padding-left: 16px; font-size: 13px; line-height: 1.5; color: var(--at-ink-soft); }
-.results-verdict-tip {
-  margin: 14px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 14px; line-height: 1.5;
-  color: var(--at-ink); background: color-mix(in srgb, var(--at-accent) 12%, var(--at-paper));
-  border: 1px solid color-mix(in srgb, var(--at-accent) 45%, transparent);
-}
 
 /* 2026-09-24: intro "Continue draft" banner + the confirm shown before a new draft replaces it. */
 
@@ -62,13 +37,6 @@
 
 /* 2026-09-24: show/hide-board button, in the top bar next to CPU speed (DraftChrome's
    BoardToggleButton) — accent-coloured so it doesn't read as one of the passive picks chips. */
-.at-board-toggle {
-  font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
-  border: 1px solid var(--at-accent); border-radius: 999px; padding: 8px 12px;
-  background: color-mix(in srgb, var(--at-accent) 16%, var(--at-paper)); color: var(--at-accent);
-}
-.at-board-toggle:hover { background: var(--at-accent); color: var(--at-accent-ink); }
-.at-board-toggle:focus-visible { outline: 2px solid var(--at-accent); outline-offset: 2px; }
 /* 2026-09-25, user ("brak odległości, elementy wchodzą na siebie"): the old `.at-ticker + …` rule
    missed whenever the scroll nav between them was hidden (desktop), so the open board sat flush
    against the ticker. The ticker carries its own gap instead. */
@@ -76,21 +44,6 @@
 /* 2026-09-24, user-reported live ("dużo wolnego miejsca"): the card's lower half was mostly empty
    — two small buttons stacked in the bottom-right corner. Now a box-score line plus the two actions
    side by side across the full width (Draft as the larger, easier target). */
-.at-player-card-season {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-  font-size: 11px; letter-spacing: 0.06em; color: var(--at-ink-faint);
-  padding-top: 4px; border-top: 1px solid var(--at-line);
-}
-.at-player-card-stats {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center;
-  font-size: 11px; letter-spacing: 0.06em; color: var(--at-ink-faint); font-variant-numeric: tabular-nums;
-}
-.at-player-card-stats > span { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
-.at-player-card-stats b { color: var(--at-ink); font-size: 13px; font-weight: 700; letter-spacing: 0; }
-
-.results-hero-bars-note { font-size: 12px; line-height: 1.5; color: var(--at-ink-faint); margin: 6px 0 12px; }
-.results-verdict--won { border-color: color-mix(in srgb, var(--at-gold, #ffd479) 55%, var(--at-line)); }
-.results-verdict--won .results-verdict-title { color: var(--at-gold, #ffd479); }
 
 /* 2026-09-24: detailed variant of the rotation tiles (RotationColumns), used in every team's
    Rotation section of the ranking: a TAL badge per player and a total when minutes are split. */
@@ -100,142 +53,4 @@
    `prefers-color-scheme: dark` — on a light-mode OS the same tier pills came out as pastel light
    fills inside the dark board. Every dark variant below is the existing one, just pinned to the
    shell so it applies on every OS theme. Generated from the media blocks above; keep in sync. */
-.at-shell .tier-non {
-    background: #3d1414;
-    color: #f09595;
-}
-.at-shell .tier-bad {
-    background: #3a2206;
-    color: #fac775;
-}
-.at-shell .tier-avg {
-    background: #2c2b28;
-    color: #b3b0a8;
-}
-.at-shell .tier-good {
-    background: #0d302a;
-    color: #5dcaa5;
-}
-.at-shell .tier-great {
-    background: #221e4d;
-    color: #afa9ec;
-}
-.at-shell .tier-gravity {
-    background: #0a2947;
-    color: #85b7eb;
-}
-.at-shell .tier-anomaly {
-    background: linear-gradient(96deg, #4a3200, #4a1030);
-    color: #ffdc9b;
-}
-.at-shell .rating-cigarette {
-    background: #2c2b28;
-    color: #b3b0a8;
-}
-.at-shell .rating-glue {
-    background: #16283d;
-    color: #85b7eb;
-}
-.at-shell .rating-bench {
-    background: #3a2412;
-    color: var(--at-warn, #f0a868);
-}
-.at-shell .rating-role {
-    background: #322c08;
-    color: #e8d461;
-}
-.at-shell .rating-starter {
-    background: #12281a;
-    color: var(--at-good, #7fd68a);
-}
-.at-shell .rating-allstar {
-    background: #072c30;
-    color: #6fd9e6;
-}
-.at-shell .rating-allnba {
-    /* 2026-09-12, code-review fix: color updated to match the Draft tab's own card border/corner
-       for this tier (`TIER_FRAME_COLOR['All-NBA']` in DraftBoard.tsx) — that one moved off this
-       exact `#b2a3f2` on the user's own report ("kolor różowy w all-nba nie do końca mi się
-       podoba", too close to MVP's pink) but this text badge, shown elsewhere (Team roster table,
-       Rotation, the peek modal), never got the same update, so the same tier read as two
-       different colors depending on which screen you were looking at. */
-    background: #241c47;
-    color: #8b9bf7;
-}
-.at-shell .rating-mvp {
-    background: #3a1230;
-    color: #ec8ecb;
-}
-.at-shell .rating-peak {
-    background: linear-gradient(96deg, #4a3200, #5a3900);
-    color: #ffdc9b;
-}
-.at-shell .playoff-bronze-drop {
-    background: #3a1c14;
-    color: #f2a08c;
-}
-.at-shell .playoff-silver-drop {
-    background: #4a1f14;
-    color: #f5866a;
-}
-.at-shell .playoff-gold-drop {
-    background: #5c1f11;
-    color: #ff8a68;
-}
-.at-shell .playoff-platinum-drop {
-    background: linear-gradient(96deg, #7a1c0f, #3d0e08);
-    color: #ffb199;
-}
-.at-shell .playoff-bronze-rise {
-    background: #143a1c;
-    color: #8ee29a;
-}
-.at-shell .playoff-silver-rise {
-    background: #0f4a1e;
-    color: #7bdb8c;
-}
-.at-shell .playoff-gold-rise {
-    background: #0c5c22;
-    color: #6bea82;
-}
-.at-shell .playoff-platinum-rise {
-    background: linear-gradient(96deg, #0e7d3a, #0a4d24);
-    color: #baffcb;
-}
-.at-shell .dur-dnp {
-    background: #2c2b28;
-    color: #b3b0a8;
-}
-.at-shell .dur-walking-glass {
-    background: #16283d;
-    color: #8fb8ea;
-}
-.at-shell .dur-street-clothes {
-    background: #1a3049;
-    color: #a0c4ee;
-}
-.at-shell .dur-load-management {
-    background: #1e3a56;
-    color: #b0cef1;
-}
-.at-shell .dur-reliable {
-    background: #234668;
-    color: #c3dbf5;
-}
-.at-shell .dur-unbreakable {
-    background: #29537a;
-    color: var(--at-t3-ink, #cfe3f7);
-}
-.at-shell .dur-ironman {
-    background: linear-gradient(96deg, #3b5bc9, #7c3aed);
-    color: #ffffff;
-}
-.at-shell .sample-limited {
-    border-color: #d9ac5c;
-    color: #d9ac5c;
-}
-
-.at-shell .evidence-column h4 {
-    color: #a8a49a;
-}
 

@@ -3,19 +3,6 @@
    Screens come in a piece at a time on first mount, in reading order: the headline first, the
    numbers after it, the detail last. Animations only run when an element mounts, so a re-render
    never replays them; reduced motion turns them all off. */
-@keyframes stage-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes stage-pop {
-  0% { opacity: 0; transform: scale(0.85); }
-  70% { opacity: 1; transform: scale(1.04); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes stage-fill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
 
 /* Menu: the three steps of the path, one after another. */
 
@@ -24,55 +11,15 @@
    and bars finish filling within half a second, the rest of the page right behind. */
 /* The hero itself is not animated: any animation on it (transform, or even opacity) walls its
    dialogs — the share card, the season results — into the hero, under the sections after it. */
-.results-hero-rank { animation: stage-pop 0.4s both; display: inline-block; }
-.results-hero-scores-row > * { animation: stage-pop 0.3s 0.1s both; }
-.results-hero-dashboard .metric-bar-fill { transform-origin: left center; animation: stage-fill 0.6s 0.15s both cubic-bezier(0.2, 0.7, 0.2, 1); }
-.results-screen > .results-hero ~ *{ animation: stage-up 0.35s 0.15s both ease-out; }
 
 /* Draft boards: the turn bar first, then your team, then the players. */
 
 /* A new pick slides into the ticker instead of just appearing. */
 
-@keyframes ticker-in {
-  from { opacity: 0; transform: translateX(-14px); }
-  to { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .results-hero-finish, .results-hero-rank, .results-hero-tier,
-  .results-hero-identity, .results-hero-dashboard, .results-hero-scores-row > *,
-  .results-hero-dashboard .metric-bar-fill, .results-hero-rotation-col,
-  .results-screen > .results-hero ~ *{ animation: none !important; }
-}
-
 /* ---- Spin lever (SpinLever.tsx): a one-armed-bandit arm that starts a draw ---- */
-
-@keyframes lever-beckon {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(5px); }
-}
-@keyframes lever-arm {
-  0% { transform: scaleY(1); }
-  42% { transform: scaleY(-0.55); }
-  60% { transform: scaleY(-0.55); }
-  100% { transform: scaleY(1); }
-}
-@keyframes lever-knob {
-  0% { transform: translateY(0); }
-  42% { transform: translateY(107px); }
-  60% { transform: translateY(107px); }
-  100% { transform: translateY(0); }
-}
 
 /* 2026-09-27: a player the AI took stays in the list, dimmed and stamped, until the human's turn
    (DraftBoard.tsx `ghosts`); then the taken cards fold away in one slow sweep (GHOST_SWEEP_MS). */
-
-@keyframes at-ghost-dim { from { opacity: 1; filter: none; } }
-@keyframes at-ghost-leave {
-  0% { opacity: 1; transform: none; }
-  45% { opacity: 0; transform: scale(0.94); }
-  100% { opacity: 0; transform: scale(0.94); }
-}
 
 /* 2026-09-27: one thin draft status line (DraftChrome.tsx DraftStatusBar) instead of the ticker
    chip row and the "is picking…" banner. */
@@ -81,16 +28,11 @@
 
 /* 2026-09-27: the full draft board as a panel from the right edge (DraftBoard.tsx boardOpen). */
 
-@keyframes at-drawer-in { from { transform: translateX(40px); opacity: 0; } }
-@keyframes at-drawer-fade { from { opacity: 0; } }
-
 /* 2026-09-27: phone team dock (DraftBoard.tsx .at-team-dock) — the team stays at the bottom of the
    screen while browsing; the header opens the full card as a sheet. */
 
 /* 2026-09-27: the draft workspace fades in without a transform — a transform animation (even one
    that ends at `none`) makes it the containing block of the fixed phone team dock inside it. */
-
-@keyframes at-stage-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---- Scoreboard (ScoreBoard.tsx), 2026-09-27 results audit pack C: the same three numbers on
    every result screen, your own first and in the score colour scale. ---- */
@@ -102,13 +44,6 @@
 /* ---- 2026-09-27 UI audit: the draft board's top on a phone. The players started ~800px down
    under ten rows of chrome; now tabs, CPU speed and the board button share one row, and the
    "Draft" heading (the tab already says it) is dropped below the side-by-side width. ---- */
-.at-board-toggle-short { display: none; }
-
-@media (max-width: 640px) {
-  .at-board-toggle { padding: 8px 8px; white-space: nowrap; }
-  .at-board-toggle-long { display: none; }
-  .at-board-toggle-short { display: inline; }
-}
 /* Team tab mid-draft: what to do with picks not placed yet (RotationBuilder). */
 
 /* 2026-09-28 playtest: New draft / Rematch / Main menu at the end of a result wrapped 2 + 1 on a

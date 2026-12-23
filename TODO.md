@@ -332,20 +332,34 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
       1997 (KG, Webber, Malone 1996-98), przegląd razem z Tobą. Rozważyć też to samo dla
       rzutu za 3 przed 1979-80 (brak linii — West, Oscar, Havlicek). (M)
 
-## Sesja nocna — plan na 2026-12-23+ (czeka na sygnał Eryka, tylko gałąź, bez publikacji)
+## Sesja nocna — plan na 2026-12-23+ (START 2026-12-23 wieczorem na sygnał Eryka; tylko gałąź, bez publikacji)
 
-1. [ ] **Trzy ekrany sezonu (makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
+1. [x] **Trzy ekrany sezonu (opublikowane 2026-12-23 na GitHub Pages; makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
    `docs/mockups/season-2026-12-23/build.py`.
    - Liderzy ligi (`SeasonView.tsx`, `ldr-grid`): punkty, zbiórki, asysty jako plakaty z twarzą lidera; sześć mniejszych kategorii;
      jedna linia na gracza, twarz, pasek do lidera; Twoi gracze w kolorze Twojej drużyny.
    - Ekran sezonu: wynik jak okładka (bohater, nagłówek), terminarz z rywalami i wynikami, tabela z paskami (cała szesnastka),
      następny rywal i najlepsze występy w lidze zamiast pustego „MVP ladder”. Panel po lewej (tempo, Play, pomijanie) zostaje.
    - Pierwsze piątki (`SeasonView.tsx`, „Starting fives”): karty jak w reszcie gry, punkty duże, zbiórki i asysty w osobnych liniach.
-2. [ ] **Wydajność:** pomiar, dane oddzielone od kodu, wczytywanie tylko tego, co potrzebne, ponowny pomiar. Dziś dwa pliki po ~35 MB
+2. [x] **Wydajność (gotowe na gałęzi 2026-12-23; menu bez silnika, dane w osobnych plikach pobieranych raz, D-TAL i O-TAL policzone przy budowaniu):** pomiar, dane oddzielone od kodu, wczytywanie tylko tego, co potrzebne, ponowny pomiar. Dziś dwa pliki po ~35 MB
    (ekrany i AI), 8–10 s zamrożenia po pobraniu; cel: start poniżej 300 KB po kompresji.
-3. [ ] **Porządek w `src/styles/`** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
+3. [x] **Porządek w `src/styles/` (gotowe na gałęzi 2026-12-23: style 468 → 367 KB, 392 klasy, których nic już nie używa)** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
 
-Poza nocą: transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py`, plan: rodzaj akcji z danych NBA.com
+4. [x] **Transmisja — brakujące zagrywki w makiecie (20 zagrywek w 6 grupach; tylko makieta, bez wdrożenia w grze; Eryk: „tak, dopisz zagrywki do sesji nocnej”):**
+   izolacja, gra tyłem do kosza (post-up), hand-off, rzut po zasłonach (off-screen), cięcie, spot-up.
+
+5. [x] **Przegląd UI (Eryk 2026-12-23: „sprawdzić jeszcze raz UI i wszystko wyrównać do elementów gry nad którymi pracowaliśmy”), na gałęzi:** karta gracza
+   i karta sezonu jako plakat z PRIME i literami jak na kartach; zapowiedź meczu z kartami piątek w każdym trybie; Overview, nagrody, All-Star, gracz i mecz miesiąca
+   z twarzami na kolorze drużyny; Twój zespół w swoim kolorze w całym sezonie; pełne nazwiska, gdzie się mieszczą. Naprawione: „Key moments” zasłaniał „Tip-off” na telefonie.
+   Zostaje: boisko i opisy w meczu na żywo (makieta transmisji), kremowy wiersz Twojej drużyny w tabelach Mini Draftu.
+
+Znalezione przy okazji (do decyzji Eryka): **ten sam gracz w dwóch wersjach pozycji.** `data/players.ts` i `data/draftPool.ts` mają dla części okien
+tę samą `id`, ale inną pozycję (Durant 2012-14 SF / PF, Kemp 1992-94 PF / C), a oceny są zapamiętywane po `id`, więc wygrywa wersja policzona
+pierwsza. Do tego 8 par okien o tym samym nazwisku i latach (dwóch Eddiech Johnsonów, George'ów Johnsonów, Charlesów Jonesów). Różnice 1–4 punkty.
+Naprawa: jedna wersja gracza dla całego silnika; zmieni kilka ocen, więc testy i przypięte wybory AI trzeba wtedy przejrzeć.
+
+Poza nocą (wdrożenie w grze): transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py` (31 zagrywek, wznowienia, ball movement).
+Eryk 2026-12-23: podstawowy mecz = największe akcje z Q1–Q3 + ostatnie 5 minut w całości („Highlights”, ok. 6 min przy 2×), „Full game” obok. Plan: rodzaj akcji z danych NBA.com
 (`raw/nbaStats/playtypes_player_offense.csv`), 2–4 zagrywki na rodzaj, tylko obraz i opis; zacząć od pick and rolla w makiecie.
 
 ## Sesja nocna (Eryk 2026-11-05: „zrób to w nocy, powiem ci kiedy”)

@@ -1,3 +1,4 @@
+import { precomputedOffensiveTalent } from './precomputedTiers';
 import { tierCalibrationFor } from './tierCalibration';
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
@@ -2502,6 +2503,9 @@ const CERT_O = Number(envVar('CERT_O') ?? '0.2'); // on 2026-12-09 with CERT_D 0
 const CERT_O_PRE = Number(envVar('CERT_O_PRE') ?? String(CERT_O * 1.5));
 const CERT_O_TIER = (envVar('CERT_O_TIER') ?? '1') === '1';
 export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
+  // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
+  const pre = precomputedOffensiveTalent(rawSpan.id);
+  if (pre !== undefined) return pre;
   const span = ratingSpan(rawSpan);
   const cached = shiftedOffensiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;

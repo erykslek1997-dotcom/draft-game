@@ -3,153 +3,31 @@
    `.at-shell`: a plain sans for text, mono only for numbers, no shouting uppercase, one header row,
    one status strip, one filter row and a quieter card. */
 
-.at-pc-cost,
-.at-pc-line { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
-
 /* ---- Header: Menu · title · Draft/Team · ? · Draft board ---- */
 
-.at-calm-icon {
-  flex: none; width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
-  border: 1px solid var(--at-edge); background: var(--calm-raised); color: var(--at-ink-soft);
-  font: inherit; font-weight: 700; font-size: 16px; line-height: 1; padding: 0;
-}
-.at-calm-icon:hover { color: var(--at-ink); border-color: var(--at-accent); }
-
 /* 2026-10-15 (playtest 3): All-Time's Draft / Team switch as big tabs in the middle of the header. */
-
-.at-calm-icon:focus-visible { outline: 2px solid var(--at-accent); outline-offset: 2px; }
 
 /* The Draft panel loses its title and heavy frame: the header already says where you are. */
 
 /* ---- Status strip ---- */
-.at-calm-strip {
-  position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
-  padding: 12px 16px; border-radius: 12px;
-  background: var(--calm-raised); border: 1px solid var(--calm-line); overflow: hidden;
-}
-.at-calm-strip.is-yours { border-color: color-mix(in srgb, var(--at-brand-red) 55%, var(--calm-line)); }
-.at-calm-strip-turn { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.at-calm-pill {
-  background: #e0435c; color: #fff; font-weight: 700; font-size: 12px;
-  border-radius: 999px; padding: 4px 8px;
-}
-.at-calm-strip-caps { padding-left: 16px; border-left: 1px solid var(--calm-line); }
 /* Big screens: the Mini Draft's caps left in large gold type, like the All-Time status bar. */
-@media (min-width: 861px) {
-  .at-calm-strip-caps-num { font-size: 20px; font-weight: 800; color: #ffd479; vertical-align: -2px; }
-}
-.at-calm-strip-scouts {
-  display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer;
-  font: inherit; font-size: 13px; color: var(--at-ink-soft);
-}
-.at-calm-strip-scouts:hover { color: var(--at-ink); }
-.at-calm-strip-last { margin-left: auto; color: var(--at-ink-faint); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.at-calm-strip-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; }
-.at-calm-strip-progress > span { display: block; height: 100%; background: color-mix(in srgb, var(--at-accent) 70%, transparent); }
 
 /* ---- Filters ---- */
 
 /* ---- Player card ---- */
 
 /* The card carries the calm fonts itself: Quick 5 shows it before its own screen moves to `.at-calm`. */
-.at-player-card.at-pc {
-  font-family: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  gap: 8px; padding: 0 12px 12px;
-  border: 1px solid var(--calm-line, #182433); border-radius: 12px;
-  background: var(--calm-raised, #0b111b);
-  transition: border-color 0.15s;
-}
-.at-player-card.at-pc.is-clickable { cursor: pointer; }
-.at-player-card.at-pc:hover { border-color: color-mix(in srgb, var(--at-accent) 70%, transparent); }
-.at-pc .at-team-band { height: 4px; margin: 0 -12px 4px; font-size: 0; }
-.at-pc .at-team-band-seg { border-bottom: 0; }
-.at-pc-head { display: flex; align-items: center; gap: 8px; min-width: 0; height: 52px; }
-.at-pc-head .bf-face { flex: none; box-shadow: 0 0 0 2px var(--calm-raised, #0b111b), 0 0 0 3.5px var(--ring, var(--at-line)); }
-.at-pc-statrow { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 24px; }
-.at-pc-statrow .at-pc-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.at-pc-scout {
-  flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
-  border-radius: 50%; border: 1px solid var(--at-edge); background: transparent; color: var(--at-ink-faint); cursor: pointer;
-}
-.at-player-card.at-pc:hover .at-pc-scout, .at-pc-scout:focus-visible { color: var(--at-ink); border-color: var(--at-accent); }
-.at-pc-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.at-pc-name {
-  font: inherit; font-weight: 700; font-size: 14px; line-height: 1.25; color: var(--at-ink); text-align: left;
-  background: none; border: 0; padding: 0; cursor: pointer;
-  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  word-break: normal; overflow-wrap: break-word; hyphens: none;
-}
-span.at-pc-name { cursor: default; }
-.at-pc-name:focus-visible { outline: 2px solid var(--at-accent); outline-offset: 2px; border-radius: 4px; }
-.at-pc-meta { font-size: 12px; color: var(--at-ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.at-pc-numbers { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-.at-pc-tier {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 12px; font-weight: 700; line-height: 1.5; padding: 2px 8px; border-radius: 999px;
-  color: var(--tier-frame, var(--at-ink-soft));
-  background: color-mix(in srgb, var(--tier-frame, var(--at-line)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tier-frame, var(--at-line)) 40%, transparent);
-}
-.at-pc-cost { flex: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 13px; }
 /* Two lines whether a stretch has one style label or two, so every card's rows line up. */
-.at-pc-roles { display: flex; flex-direction: column; height: 2.8em; font-size: 13px; line-height: 1.5; color: var(--at-ink-soft); }
-.at-pc-roles > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.at-pc-line { font-size: 12px; color: var(--at-ink-soft); }
-.at-player-card .at-pc-draft {
-  margin-top: auto; width: 100%; height: auto; padding: 8px; border-radius: 8px;
-  font: inherit; font-weight: 700; font-size: 13px; letter-spacing: 0; text-transform: none;
-  background: var(--calm-raised-2, #101826); border: 1px solid var(--at-edge); color: var(--at-ink);
-  cursor: pointer;
-}
-.at-player-card.at-pc:hover .at-pc-draft:not(:disabled),
-.at-player-card .at-pc-draft:focus-visible:not(:disabled) { background: var(--at-accent); color: var(--at-accent-ink); border-color: transparent; }
-.at-player-card .at-pc-draft:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ---- Sidebar / dock ---- */
 
 /* ---- "?" dialog ---- */
-.at-calm-help { max-width: 520px; max-height: calc(100vh - 48px); overflow-y: auto; font-family: 'Inter', system-ui, sans-serif; }
-.at-calm-help .mode-help-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.at-calm-help .mode-help-modal-title { font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: 0; }
-.at-calm-help-item { font-size: 14px; line-height: 1.5; margin: 0 0 10px; color: var(--at-ink-soft, #8ea3bd); }
-.at-calm-help-item b { color: var(--at-ink, #eef4fb); }
-.at-calm-help-h { font-size: 13px; font-weight: 700; margin: 16px 0 4px; }
-.at-calm-help-tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; font-size: 13px; }
-.at-calm-help-tiers > span { display: inline-flex; align-items: center; gap: 8px; }
-.at-calm-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-
-@media (max-width: 640px) {
-  
-  
-  
-  
-  .at-calm-strip { padding: 8px 12px; gap: 8px 12px; font-size: 13px; }
-  .at-calm-strip-caps { padding-left: 0; border-left: 0; }
-  .at-calm-strip-scouts {
-  display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer;
-  font: inherit; font-size: 13px; color: var(--at-ink-soft);
-}
-.at-calm-strip-scouts:hover { color: var(--at-ink); }
-.at-calm-strip-last { display: none; }
-  
-  
-
-  .at-player-card.at-pc { padding: 0 8px 8px; gap: 8px; }
-  .at-pc .at-team-band { margin: 0 -10px 3px; }
-  .at-pc-head { gap: 8px; height: 48px; }
-  .at-pc-tier { font-size: 11px; padding: 2px 8px; letter-spacing: -0.02em; }
-  .at-pc-numbers { gap: 4px; }
-  .at-pc-cost { font-size: 12px; gap: 4px; }
-  .at-pc-statrow .at-pc-line { font-size: 11px; letter-spacing: -0.02em; }
-}
 
 /* ---- Scouting window (PlayerPeekModal) ---- */
 
 /* ---- Results screen (All-Time Draft) ---- */
 /* 2026-10-15 (playtest 5: "draft jest na cały ekran, podsumowanie i symulacja nie"): the results
    use the screen's width like the draft does, up to a readable 1600 px. */
-
-.rs-details { margin-top: 14px; }
 
 /* ---- Shared: legacy buttons inside calm screens ---- */
 
@@ -171,74 +49,16 @@ span.at-pc-name { cursor: default; }
 /* ---- Results look C (2026-10-08, approved mockup): a little character on the calm layout —
    a condensed sports face for places, names and labels, a serif line for the team's style, the
    Draft Desk voices, and one report shape for your team and every rival. ---- */
-
-.rr-label { font: 700 13px var(--rr-disp); letter-spacing: 0.12em; text-transform: uppercase; color: var(--at-ink-faint); }
-
-.rr-mark {
-  flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px;
-  font: 800 11px var(--rr-disp); letter-spacing: 0; color: #fff; border: 1px solid rgba(255, 255, 255, 0.18); overflow: hidden;
-}
-.rr-mark--md { width: 34px; height: 34px; border-radius: 8px; font-size: 13px; }
 .team-logo { display: block; flex: none; }
 /* champion: the same layout in gold */
 
 /* roster: by position — starter, then the backups at that position */
-.rr-roster { border-radius: 12px; background: var(--calm-raised); border: 1px solid var(--calm-line); overflow: hidden; }
-.rr-roster-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.rr-roster-col { padding: 12px 12px 12px; min-width: 0; }
-.rr-roster-col + .rr-roster-col { border-left: 1px solid var(--calm-line); }
 .rr-roster-pos { display: block; margin-bottom: 4px; font: 700 13px var(--rr-disp); letter-spacing: 0.12em; color: var(--at-ink-faint); }
-.rr-roster-entries { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.rr-roster-label { font: 700 12px var(--rr-disp); letter-spacing: 0.12em; text-transform: uppercase; color: var(--at-ink-faint); margin-right: 10px; }
-.rr-cell { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; min-width: 0; }
-.rr-cell-text span .rr-min, .rr-spot .rr-min { font-size: inherit; font-weight: 800; color: inherit; }
-.rr-cell .bf-face { box-shadow: 0 0 0 1.5px hsl(calc(var(--team-hue, 215) + 40) 70% 55% / 0.55); }
-.rr-cell.is-backup { opacity: 0.82; }
-.rr-cell-text { display: flex; flex-direction: column; min-width: 0; }
-.rr-cell-text b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rr-cell-text span { font-size: 12px; color: var(--at-ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rr-spot { display: flex; flex-direction: column; font-size: 12px; color: var(--at-ink-faint); }
-.rr-dnp { margin: 0; padding: 8px 12px; border-top: 1px solid var(--calm-line); font-size: 13px; color: var(--at-ink-faint); }
 
 /* ---- One player row (2026-10-08, the user: "gubi mi się spójność") ----
    lead: a starting five, an All-Star starter; support: the bench, reserves, key players. */
 
-.rr-dnp b { color: var(--at-ink-soft); font-weight: 600; }
-
 /* report: profile + desk voices */
-.rr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
-.rr-cols--single { grid-template-columns: minmax(0, 560px); }
-.rr-panel { padding: 16px; border-radius: 12px; background: var(--calm-raised); border: 1px solid var(--calm-line); min-width: 0; }
-.rr-bars { display: flex; flex-direction: column; gap: 8px; }
-.rr-bar-row { display: grid; grid-template-columns: 78px 1fr 30px 28px; gap: 8px; align-items: center; font-size: 14px; }
-.rr-bar { height: 6px; border-radius: 999px; background: var(--calm-raised-2); overflow: hidden; }
-.rr-bar i { display: block; height: 100%; border-radius: 999px; }
-.rr-bar-row > b { font: 600 13px 'JetBrains Mono', ui-monospace, monospace; text-align: right; }
-.rr-grade { font: 800 13px var(--rr-disp); text-align: center; border-radius: 8px; padding: 1px 0; }
-.rr-bar i.rr-g-S { background: #28c8a0; } .rr-grade.rr-g-S { background: rgba(40, 200, 160, 0.16); color: #74e3c4; }
-.rr-bar i.rr-g-A { background: #3fbf6a; } .rr-grade.rr-g-A { background: rgba(63, 191, 106, 0.16); color: #8fe3a5; }
-.rr-bar i.rr-g-B { background: #8cbe50; } .rr-grade.rr-g-B { background: rgba(140, 190, 80, 0.16); color: #b9dd8a; }
-.rr-bar i.rr-g-C { background: #d6b43c; } .rr-grade.rr-g-C { background: rgba(214, 180, 60, 0.16); color: #e6cf7a; }
-.rr-bar i.rr-g-D { background: #d9824a; } .rr-grade.rr-g-D { background: rgba(217, 130, 74, 0.16); color: #eeac80; }
-.rr-bar i.rr-g-F { background: #e0435c; } .rr-grade.rr-g-F { background: rgba(224, 67, 92, 0.16); color: #f29aa9; }
-.rr-likes { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--calm-line); }
-.rr-likes > span { display: flex; flex-direction: column; }
-.rr-likes b { font: 700 16px var(--rr-disp); letter-spacing: 0.06em; text-transform: uppercase; }
-.rr-likes small { font-size: 13px; color: var(--at-ink-faint); }
-.rr-extras { margin-top: 16px; border-radius: 12px; background: var(--calm-raised); border: 1px solid var(--calm-line); overflow: hidden; }
-.rr-extra-row + .rr-extra-row { border-top: 1px solid var(--calm-line); }
-.rr-extra-btn {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px;
-  font-family: inherit; font-size: 14px; font-weight: 600; color: var(--at-ink); background: none; border: 0; padding: 12px 16px; cursor: pointer; text-align: left;
-}
-.rr-extra-btn:hover { background: var(--calm-raised-2); }
-.rr-extra-btn:focus-visible { outline: 2px solid var(--at-accent); outline-offset: -2px; }
-.rr-extra-chev { color: var(--at-ink-faint); transition: transform 0.15s; }
-.rr-extra-row.is-open .rr-extra-btn { color: var(--at-accent); }
-.rr-extra-row.is-open .rr-extra-chev { transform: rotate(180deg); color: var(--at-accent); }
-.rr-extra { padding: 0 16px 16px; }
-.rr-draft-order { margin: 0; padding-left: 0; list-style: none; columns: 2; font-size: 14px; }
-.rr-draft-order li { padding: 4px 0; }
 /* The Desk (engine/desk.ts): the panel's lines as a studio chat — badge, name, what kind of line. */
 .dk { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .dk-ln { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: start; }
@@ -268,35 +88,6 @@ span.at-pc-name { cursor: default; }
 
 /* standings + every rival's report */
 
-.rr-vs { padding: 16px 16px; border-radius: 12px; background: var(--calm-raised); border: 1px solid var(--calm-line); }
-.rr-vs-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 2px; }
-.rr-vs-pct { font: 700 32px 'JetBrains Mono', ui-monospace, monospace; }
-.rr-vs-pct--good { color: #8fe3a5; } .rr-vs-pct--even { color: #e6cf7a; } .rr-vs-pct--bad { color: #f29aa9; }
-.rr-vs-top span { font-size: 14px; color: var(--at-ink-soft); }
-.rr-vs-why { margin: 6px 0 4px; font-size: 14px; color: var(--at-ink); }
-.rr-clash { display: grid; grid-template-columns: 1fr 160px 48px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--calm-line); font-size: 14px; }
-.rr-tug { position: relative; height: 6px; border-radius: 999px; background: var(--calm-raised-2); }
-.rr-tug::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--at-ink-faint); }
-.rr-tug i { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
-.rr-tug--us { background: #8fe3a5; } .rr-tug--them { background: #f29aa9; } .rr-tug--even { background: var(--at-ink-faint); }
-.rr-clash-who { font: 700 12px var(--rr-disp); letter-spacing: 0.12em; text-transform: uppercase; text-align: right; }
-.rr-clash-who--us { color: #8fe3a5; } .rr-clash-who--them { color: #f29aa9; } .rr-clash-who--even { color: var(--at-ink-faint); }
-
-@media (max-width: 760px) {
-  
-  
-  
-  
-  
-  
-  
-  .rr-cols { grid-template-columns: 1fr; }
-  
-  
-  .rr-clash { grid-template-columns: 1fr 80px 44px; }
-  .rr-draft-order { columns: 1; }
-}
-
 /* ── 2026-10-08 · the season sheet (SeasonView.tsx): the regular-season hub, then the playoffs chapter ── */
 /* 2026-10-15 (playtest 5 and 6: the season was a narrow window over the results, which showed
    through behind it): the season is its own full screen, opaque, as wide as the draft. */
@@ -310,38 +101,19 @@ span.at-pc-name { cursor: default; }
    and plain text. Three heights: 32 (icons, segments, game pips), 40 (everything else you press
    or type in), 48 (the one big call to action). Every button is a pill. Height comes from a
    fixed 20px line box plus padding, so an 11px label and a 16px label end up the same height. */
-.at-player-card .at-pc-draft{ line-height: 20px; padding-top: 9px; padding-bottom: 9px; border-radius: 999px; }
 
 /* 2026-10-15 (UI audit, "brak równości elementów"): the search and the dropdowns sit in rows of
    40px chips and pills — they had picked up the team picker's 56px from this rule. */
-
-.at-intro-terminal .team-pick { box-sizing: border-box; height: 56px; }
 /* The secondary button's stacked-layout margin (8px over, 16px under) lifted the dice 4px. */
-.at-intro-terminal .team-name-randomize { box-sizing: border-box; width: 56px; min-width: 56px; height: 56px; padding: 0; margin: 0; font-size: 20px; border-radius: 2px; }
-.at-intro-terminal .team-pick,
-.at-intro-terminal .team-name-randomize { border-color: var(--term-cyan-dim); }
-
-.at-calm-icon,
-.at-pc-scout { box-sizing: border-box; width: 32px; height: 32px; }
-.at-pc-statrow { min-height: 32px; }
 
 /* Small things still take a 40px tap: an invisible ring around them. */
-.at-pc-scout, .at-calm-icon, .at-calm-strip-scouts { position: relative; }
-.at-pc-scout::before, .at-calm-icon::before{ content: ''; position: absolute; inset: -5px; border-radius: 999px; }
-
-.at-calm-strip-scouts::before { content: ''; position: absolute; inset: -12px -4px; }
 
 /* Dropdowns draw their own chevron, inset from the pill's curve (the native one sat on the edge). */
 
 /* ---- The share card: a small copy of the results page (2026-10-08) ---- */
 
 @media (max-width: 760px) {
-  .rr-roster-cols { grid-template-columns: 1fr; }
-  .rr-roster-col { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px 12px; }
-  .rr-roster-col + .rr-roster-col { border-left: 0; border-top: 1px solid var(--calm-line); }
   .rr-roster-pos { margin: 0; }
-  .rr-roster-entries { gap: 8px; }
-  .rr-spot { grid-column: 1 / -1; }
 }
 
 /* 2026-10-09: the series preview (two sentences on styles) and, once over, how it went. */
@@ -385,23 +157,12 @@ span.at-pc-name { cursor: default; }
 /* 2026-10-16, the daily drafts (mockup docs/mockups/daily-drafts.html): the day's rules before the
    lottery, the rule chip on the draft strip, and a player the rule keeps from you. */
 
-.at-calm-strip-daily {
-  font-size: 12px; font-weight: 700; color: #ffd479; white-space: nowrap;
-  border: 1px solid rgba(255, 212, 121, 0.35); background: rgba(255, 212, 121, 0.08); border-radius: 999px; padding: 3px 10px;
-}
-
 /* 2026-10-16, the Bomb daily (mockup docs/mockups/daily-drafts.html, screens 4-5). */
-
-@media (prefers-reduced-motion: no-preference) {
-  
-  @keyframes bomb-pulse { 50% { box-shadow: 0 0 0 8px rgba(255, 138, 61, 0.08); } }
-}
 
 .bf-face.is-bomb{
   display: inline-grid; place-items: center; font-weight: 800; color: var(--bomb, #ff8a3d);
   background: #170e08; border: 1px solid var(--bomb-line, #5c3418);
 }
-.tier-badge--bomb { color: var(--bomb); border: 1px solid var(--bomb-line); background: #170e08; }
 
 /* 2026-10-16: the settings window. */
 

@@ -92,7 +92,16 @@ export function NFace({ name, className, span }: { name: string; className?: str
   const [failed, setFailed] = useState<string | null>(null);
   const open = useContext(FaceContext);
   if (isBombMasked(name)) return <span className={cx('ini', className)}>?</span>;
-  const face = src && failed !== src ? <img className={className} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} /> : <span className={cx('ini', className)}>{initials(name)}</span>;
+  // 2026-12-23 (the UI pass): a face whose stretch is known stands on his team's colour, as on the cards (`.nf`).
+  const team = span && bandStyle(span);
+  const face =
+    src && failed !== src ? (
+      <img className={cx(team && 'nf', className) || undefined} style={team} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} />
+    ) : (
+      <span className={cx('ini', team && 'nf', className)} style={team}>
+        {initials(name)}
+      </span>
+    );
   if (!span || !open) return face;
   return (
     <button

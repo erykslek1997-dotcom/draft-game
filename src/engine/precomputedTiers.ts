@@ -44,9 +44,14 @@ export type PrecomputedTierRow = [
   // rotation player, ~4 s frozen the first time a letter showed.
   offenseRating: number,
   defenseRating: number,
+  // 2026-12-23 (the night of the load times): the D-TAL the team scores read. Three pool-wide bars
+  // (role fit, normalized defense) ask for it at start-up, ~10 s frozen before a mode opened.
+  defensiveTalent: number,
+  // The same for the O-TAL: the first list of the draft asks for it for every player's shooting letter.
+  offensiveTalent: number,
 ];
 
-export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effective: number, ratings: { offense: number; defense: number }): PrecomputedTierRow {
+export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effective: number, ratings: { offense: number; defense: number }, defensiveTalent: number, offensiveTalent: number): PrecomputedTierRow {
   return [
     span.id,
     ctx.position,
@@ -68,6 +73,8 @@ export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effecti
     ctx.teamSrs ?? null,
     ratings.offense,
     ratings.defense,
+    defensiveTalent,
+    offensiveTalent,
   ];
 }
 
@@ -139,6 +146,16 @@ export function contextFromRow(span: PlayerSpan, row: PrecomputedTierRow): TierG
 
 export function precomputedEffectiveTalent(spanId: string): number | undefined {
   return loadRows().get(spanId)?.[14];
+}
+
+/** The build-time D-TAL (`computeDefensiveTalent`), if the build shipped it. */
+export function precomputedDefensiveTalent(spanId: string): number | undefined {
+  return loadRows().get(spanId)?.[20];
+}
+
+/** The build-time O-TAL (`computeOffensiveTalent`), if the build shipped it. */
+export function precomputedOffensiveTalent(spanId: string): number | undefined {
+  return loadRows().get(spanId)?.[21];
 }
 
 /** The card's OFF or DEF number, if the build shipped it. */

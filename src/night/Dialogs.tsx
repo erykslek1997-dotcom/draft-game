@@ -3,7 +3,7 @@ import { updateSettings, useSettings, type DraftSpeed, type Settings } from '../
 import { deckSoundsMuted, setDeckSoundsMuted } from '../components/deckSounds';
 import { PHOTO_CREDITS } from '../data/photoCredits';
 import { headshotUrl } from '../data/headshots';
-import { Btn, Dialog } from './ui';
+import { Btn, Dialog } from './frame';
 
 /** Settings → Photo credits: who took the Wikimedia Commons photos, the license, the source and what we changed. */
 function PhotoCredits({ onClose }: { onClose: () => void }) {

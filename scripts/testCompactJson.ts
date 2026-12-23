@@ -5,9 +5,8 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { DECODER_SOURCE, encodeCompact, serializeCompact } from '../compactJson.ts';
-
-const decodeCompact = new Function(`${DECODER_SOURCE.replace('export function', 'function')}\nreturn decodeCompact;`)() as (v: unknown) => unknown;
+import { encodeCompact, serializeCompact } from '../compactJson.ts';
+import { decodeCompact } from '../src/compactCodec.ts';
 
 function jsonFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

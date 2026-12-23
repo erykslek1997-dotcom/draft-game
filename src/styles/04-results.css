@@ -1,21 +1,4 @@
 /* Results screen */
-
-.results-screen {
-  display: flex;
-  flex-direction: column;
-  max-width: 800px;
-  margin: 0 auto;
-  /* `.at-shell` (now always applied alongside this class — see ResultsScreen.tsx) resets its own
-     padding to 0 since DraftBoard.tsx's children (`.at-card`/`.at-topbar`) each carry their own —
-     this screen's children mostly do too (`.team-result`, `.season-sim-panel`, etc. are all their
-     own bordered boxes), but the outer edge still needs some breathing room against the dark
-     rounded card. */
-  padding: 16px 16px 24px;
-}
-
-.results-screen > .results-hero { order: -1; }
-.results-screen > .results-verdict { order: -1; }
-.results-screen > .results-actions { order: 7; }
 /* 2026-09-14, user-reported live, TWICE (a persistent sidebar, then a shared full-width
    `.results-top-panels` row — see git history for that full story). 2026-09-18, user-reported live
    again ("simulate season można dać nad rotacją... dzięki temu można zmieścić matchups bez
@@ -26,76 +9,15 @@
    wrapper needed any more. `order` still places every top-level piece of this screen against
    `.results-screen`'s own flex column. */
 
-.results-screen .results-section-title { order: 2; }
-
 /* 2026-09-27 results audit (pack B): your team stays at its own place in the ranking (was pulled
    out above the matchup table, with the rest of the field below it). */
-.results-screen .team-result { order: 4; width: 100%; }
-@media (min-width: 1300px) {
-  .results-screen { max-width: 1500px; }
-}
 
 /* 2026-09-09: the payoff header. The player came back to this screen to see how THEIR roster did —
    this block says it in one glance (finish position, the Final Power Ranking number, title odds,
    roster identity) before the 16 uniform accordion cards below. Deliberately the one element on
    the screen that breaks the flat card rhythm. */
-.results-hero {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 16px;
-  padding: 16px 16px;
-  border: 1px solid var(--accent-border);
-  border-radius: 12px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--at-accent) 16%, transparent), transparent 60%),
-    var(--at-paper-raised);
-  box-shadow: var(--shadow);
-}
-.results-hero-finish {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-}
-.results-hero-eyebrow {
-  flex-basis: 100%;
-  color: var(--at-ink-faint);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.results-hero-rank {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  color: var(--at-ink);
-}
-.results-hero-rank b { font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
-.results-hero-rank i { font-style: normal; font-size: 16px; color: var(--at-ink-soft); }
-.results-hero-team {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--at-ink);
-}
 /* 2026-09-11: names the outcome, not just the rank number — see HeroResult's own docstring. Reuses
    the score-band tone family (t1 weakest/reddest through t6 strongest) rather than a new palette. */
-.results-hero-tier {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.results-hero-tier-t1, .results-hero-tier-t2 { background: color-mix(in srgb, var(--at-accent-2) 24%, transparent); color: color-mix(in srgb, var(--at-accent-2) 55%, white); }
-.results-hero-tier-t3 { background: color-mix(in srgb, #c58f3c 26%, transparent); color: #e8b568; }
-.results-hero-tier-t4 { background: color-mix(in srgb, var(--at-t5) 34%, transparent); color: var(--at-t6-ink); }
-.results-hero-tier-t5 { background: color-mix(in srgb, var(--at-t6) 40%, transparent); color: #fff; }
-.results-hero-tier-t6 { background: var(--at-t6); color: #fff; }
 /* 2026-09-17, "Duel na seedzie" follow-up (user: "nie ma na koniec porównania obu draftów" — the
    challenge link connects two people but never compares their results): auto-opens once when a
    challenge-link draft's Results screen mounts (see HeroResult's own `compareOpen` docstring). */
@@ -113,16 +35,6 @@
 /* "Overall #1 in the field: X — you're Y back" — the benchmark line from the Scouting Report
    audit (HoopsMatic shows "best squad you could've signed would win 11.29%"). Sits above the
    identity line, no border of its own, so the two read as one continuous payoff paragraph. */
-.results-hero-identity {
-  grid-column: 1 / -1;
-  margin: 2px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--at-ink-soft);
-}
-.results-hero-identity b { color: var(--at-ink); font-weight: 700; }
 /* 2026-09-14, DRAFT v3 — see this row's own JSX comment (ResultsScreen.tsx) for the full "why".
    v1 drew direct criticism ("myślę że stać cię na kilka razy lepszy projekt"); v2 fixed the visual
    weight but was still, per the follow-up ask, "bardzo skrócona wersja" of a real dashboard. v3
@@ -130,89 +42,23 @@
    breakdown; two face-card rows, Starting five + Bench) instead of shrink-wrapping to content —
    `flex-basis` on both so they wrap to full width individually well before either gets squeezed
    narrow. Top-aligned, not centered — the two halves are genuinely different heights. */
-.results-hero-dashboard {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 16px 24px;
-  margin: 4px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-}
-.results-hero-scores { display: flex; flex-direction: column; gap: 8px; flex: 1 1 400px; min-width: 0; }
 /* Wraps for the same reason `.subscores` (the "Final team ranking" list's own copy of this same
    7-chip row) already wraps — seven full-word chips (Talent/Bench Depth/Offense/Defense/Spacing/
    Fit/Rotation, not the old 3-letter OFF/DEF/SPC) routinely don't fit one line at this column's
    own ~400px basis. */
-.results-hero-scores-row { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Bumped up from the compact header-strip size `.score-chip` defaults to (same move
    `.subscores .score-chip` already makes for its own, equally prominent context) — this is one of
    two headline halves of the hero now, not a footnote. */
-.results-hero-dashboard .score-chip {
-  padding: 4px 8px 4px;
-  border-radius: 8px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.22);
-}
-.results-hero-dashboard .score-chip-value { font-size: 16px; font-variant-numeric: tabular-nums; }
-.results-hero-bars { margin-top: 2px; }
-.results-hero-rotation { display: flex; flex-direction: column; gap: 8px; flex: 1 1 360px; min-width: 0; }
 /* 2026-09-16, user-reported live ("zamiast starting 5 i bench, zróbmy tylko rotation i 5 kolumn z
    pozycjami i minutami") — replaces the old two-group (Starting five/Bench) face-card rows. Five
    equal columns, one per `STARTER_SLOTS` position — each a light bordered card (same recipe as
    `.share-modal-face-card`, just taller to hold a variable number of stacked contributors instead
    of exactly one) so a slot with 2-3 real contributors (a backup, maybe a 3rd sliver) reads as one
    coherent group instead of scattering its players across two unrelated old groups by role. */
-.results-hero-rotation-columns {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-.results-hero-rotation-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
-  min-width: 0;
-}
-.results-hero-rotation-col-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--at-ink-faint, var(--muted));
-  text-align: center;
-}
-.results-hero-rotation-entry {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-}
-.results-hero-rotation-col > .results-hero-rotation-entry:first-of-type { padding-top: 0; border-top: none; }
-.results-hero-rotation-entry-info { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.25; }
-.results-hero-rotation-entry-name {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .results-hero-rotation-entry-min {
   font-size: 11px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-@media (max-width: 480px) {
-  /* Five columns of a 26px face + two lines of text each get too narrow to read below this width
-     — same "stack instead of squeeze" call the dashboard's own 560px breakpoint already makes for
-     its two halves. */
-  .results-hero-rotation-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* 2026-09-11, Scouting Report finding: every competitor treats "share this" as part of the
    payoff (Share result / Challenge a friend); this screen had no path from seeing a result to
@@ -223,25 +69,6 @@
    from when this sat directly under a grid container; it's a normal flex-column child now, so that
    rule is dropped along with it. Slightly larger top margin than before (was 4px) now that it
    trails the bars directly instead of the whole dashboard row. */
-.results-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-.results-hero-copy {
-  padding: 8px 12px;
-  border: 1px solid var(--accent-border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--at-accent) 12%, transparent);
-  color: var(--at-accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color .12s ease;
-}
-.results-hero-copy:hover { background: color-mix(in srgb, var(--at-accent) 20%, transparent); }
 
 /* 2026-09-11, user-reported live ("zamiast copy result to może 'share the result' i wyskakuje
    ekran z naszymi wynikami?") — a real preview card instead of a blind clipboard copy. Reuses the
@@ -278,19 +105,6 @@
 /* "Challenge a friend" — 2026-09-11, "Duel na seedzie": same button shape as Copy result, second
    accent (red, not blue) so the two distinct payoffs (brag about MY score / invite the SAME board)
    read as visually separate actions, not a repeated control. */
-.results-hero-challenge {
-  border-color: var(--at-accent-2, var(--accent-border));
-  background: color-mix(in srgb, var(--at-accent-2, var(--at-accent)) 12%, transparent);
-  color: var(--at-accent-2, var(--at-accent));
-}
-.results-hero-challenge:hover { background: color-mix(in srgb, var(--at-accent-2, var(--at-accent)) 20%, transparent); }
-@media (max-width: 560px) {
-  .results-hero { grid-template-columns: 1fr; }
-  /* Below this width `.results-hero-rotation`'s own `flex: 1` only had a narrow leftover sliver
-     next to the fixed-width score-chip column to lay 88px player cards into — stack the two
-     labelled halves instead, each then getting the full row width. */
-  .results-hero-dashboard { flex-direction: column; align-items: stretch; }
-}
 
 /* 2026-08-14, results-screen redesign: a 6-band amber ramp for TEAM-level 0-100 scores
    (Talent/Offense/Defense/Spacing/Fit/Rotation/Overall/per-player TAL-in-a-row), same warm
@@ -300,23 +114,6 @@
    `--at-t1`..`--at-t6` ramp the Draft tab's tier dots/grade badges use directly, one shared ramp
    instead of two that happened to agree, and the separate light/dark branch this used to need is
    gone along with it (`--at-t*` is fixed-dark now, like the rest of the shell). */
-.score-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 1px 8px;
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-.score-chip-label {
-  font-weight: 600;
-  opacity: 0.85;
-}
-.score-chip-value {
-  font-weight: 700;
-}
 /* 2026-09-11: `.score-chip`'s background/border-bottom moved to an inline continuous red→green
    scale computed in `ScoreChip` itself (ResultsScreen.tsx's own `qualityColor`) — see that
    component's docstring for why the discrete `score-t1..6` bands it used to read (and
@@ -328,15 +125,6 @@
    tabular numerals at a larger size, and a semantic underline (red = weak axis, gold = middling,
    bright = strong) so a soft spot is spottable without reading every number. The compact header
    mini-chips are left alone. */
-.subscores .score-chip {
-  padding: 4px 8px 4px;
-  border-radius: 8px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.22);
-}
-.subscores .score-chip .score-chip-value {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
 /* border-bottom-color itself now comes from `ScoreChip`'s own inline `qualityColor` style. */
 
 .team-result {
@@ -346,11 +134,6 @@
   margin-bottom: 4px;
   overflow: hidden;
 }
-.team-result.is-human-team {
-  border-color: var(--at-accent-2, var(--accent));
-  background: color-mix(in srgb, var(--at-accent-2, var(--accent)) 12%, transparent);
-}
-.team-result.is-expanded { margin: 8px 0 12px; }
 
 /* ---- One ranking row for both drafts (RankRowSummary, 2026-09-27 results audit pack B): place,
    team, title odds, rating — one line, on a phone too. ---- */
@@ -361,44 +144,6 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--at-ink-faint, var(--muted));
-  font-variant-numeric: tabular-nums;
-}
-.rank-row-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--at-ink, var(--text));
-  overflow-wrap: anywhere;
-}
-.rank-row-you {
-  flex: none;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  vertical-align: 1px;
-  background: var(--at-accent-2, var(--accent));
-  color: #fff;
-}
-.rank-row-odds {
-  flex: none;
-  font-size: 12px;
-  color: var(--at-ink-soft, var(--text));
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.rank-row-rating {
-  flex: none;
-  min-width: 34px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: #fff;
-  font-weight: 800;
-  font-size: 13px;
-  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
@@ -430,19 +175,9 @@
   padding: 4px 16px 12px;
   border-top: 1px solid var(--border);
 }
-.team-result-body > .subscores,
-.team-result-body > .notes,
-.team-result-body > .draft-order { flex: 0 0 100%; }
-.team-result-body > .subscores{ order: 0; }
+.team-result-body > .notes { flex: 0 0 100%; }
 
-.team-result-body > .notes,
-.team-result-body > .draft-order { order: 4; }
-.team-result-body > details.fit-v2-shadow-panel {
-  order: 1;
-  flex: 1 1 calc(50% - 14px);
-  align-self: flex-start;
-  min-width: 0;
-}
+.team-result-body > .notes { order: 4; }
 .team-result-body > .bench-panel {
   order: 1;
   flex: 1 1 calc(50% - 14px);
@@ -453,68 +188,19 @@
 }
 
 @media (max-width: 760px) {
-  .team-result-body > details.fit-v2-shadow-panel,
   .team-result-body > .bench-panel { flex-basis: 100%; }
 }
 
 /* Results use one accordion vocabulary.  The old screen mixed bordered cards, dashed FIT boxes
    and bare headings, which made the information hierarchy hard to scan. */
-.team-result-body > .result-accordion-section {
-  flex: 0 0 100%;
-  box-sizing: border-box;
-  order: 10;
-  margin: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--at-paper-raised) 88%, transparent);
-  overflow: hidden;
-}
 
 .team-result-body > .team-analysis-section { order: 2; }
-
-.team-result-body > .draft-order { order: 5; }
 
 /* 2026-09-09: six identical grey bars gave the drill-down no landmarks. A 3px colour rail on the
    summary — one hue per section kind — lets the eye jump straight to the one it wants without
    adding a row of decorative icons. */
-.result-accordion-section > summary { border-left: 3px solid transparent; padding-left: 8px; }
 
 .team-analysis-section > summary { border-left-color: var(--at-ink-faint); }
-
-.draft-order > summary { border-left-color: color-mix(in srgb, var(--at-t3) 80%, white); }
-
-.result-accordion-section > summary {
-  display: flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 12px;
-  cursor: pointer;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  list-style: none;
-}
-.result-accordion-section > summary::-webkit-details-marker { display: none; }
-.result-accordion-section > summary::before {
-  content: '›';
-  width: 12px;
-  color: var(--accent);
-  font-size: 16px;
-  line-height: 1;
-  transform: rotate(0deg);
-  transition: transform .14s ease;
-}
-.result-accordion-section[open] > summary {
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-}
-.result-accordion-section[open] > summary::before { transform: rotate(90deg); }
-.result-accordion-section[open] > :not(summary) {
-  box-sizing: border-box;
-  max-width: calc(100% - 22px);
-  margin-left: 11px;
-  margin-right: 11px;
-}
-.result-accordion-section[open] > :last-child { margin-bottom: 11px; }
 
 /* 2026-09-09: Strengths/Concerns is the one human-readable takeaway in this section — it now
    leads instead of sitting under a 17-row metric dump, so no divider above it. */
@@ -528,280 +214,19 @@
   gap: 4px;
 }
 
-.analysis-identity-line {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--at-ink-soft);
-}
-.analysis-identity-line b { color: var(--at-ink); font-weight: 700; }
-
 /* 2026-09-11, user-reported live ("ofensywne statystyki po lewej, defensywne po prawej") — two
    explicit columns (offense/defense), not one auto-flowing grid whose row-major fill mixed them
    by accident. */
-.analysis-bars-split {
-  display: flex;
-  gap: 4px 16px;
-  margin: 8px 0 2px;
-}
-.analysis-bars-col {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.analysis-bars-col-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--at-ink-faint);
-  margin-bottom: 1px;
-}
-.analysis-bars-full { margin: 6px 0 4px; }
-@media (max-width: 620px) {
-  .analysis-bars-split { flex-direction: column; gap: 8px; }
-}
-.metric-bar {
-  display: grid;
-  /* 2026-09-24: 92px cut "Switchability", "Hunt resistance" and "Role coverage" to an ellipsis;
-     sized to the longest label now. */
-  grid-template-columns: 118px 1fr 26px;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-.metric-bar-label { color: var(--at-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.metric-bar-track {
-  height: 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--at-ink) 9%, transparent);
-  overflow: hidden;
-}
-.metric-bar-fill { display: block; height: 100%; border-radius: 999px; }
-.metric-bar-value {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--at-ink);
-}
 /* 2026-09-11: `.metric-bar-fill`'s color moved to an inline continuous scale (`qualityColor` in
    ResultsScreen.tsx) — see `ScoreChip`'s own docstring, same fix for the same reason. */
-
-.analysis-raw {
-  margin-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-  padding-top: 8px;
-}
-.analysis-raw > summary {
-  cursor: pointer;
-  list-style: none;
-  color: var(--at-ink-faint);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 4px 0;
-}
-.analysis-raw > summary::-webkit-details-marker { display: none; }
-.analysis-raw > summary::before { content: '▸ '; }
-.analysis-raw[open] > summary::before { content: '▾ '; }
-.analysis-raw[open] {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 12px;
-}
 /* Holds only the AllMetrics panel now, which lays itself out. */
-.analysis-raw[open]:has(> .all-metrics) { display: block; }
-.analysis-raw[open] > summary,
-.analysis-raw > .fit-detail-wide,
-.analysis-raw > .fit-v2-shadow-detail,
-.analysis-raw > .all-metrics { grid-column: 1 / -1; }
-.analysis-raw > .fit-detail-metric {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-}
-@media (max-width: 620px) {
-  
-  .analysis-raw[open] { grid-template-columns: 1fr; }
-  .analysis-raw > .fit-detail-wide,
-  .analysis-raw > .fit-v2-shadow-detail { grid-column: auto; }
-}
 /* Championship odds panel (group C mockup 17, ChampionshipOdds.tsx). */
-.title-odds {
-  display: grid;
-  gap: 16px;
-  margin-top: 10px;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.title-odds-headline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 40px;
-}
-.title-odds-headline span { display: flex; flex-direction: column; gap: 2px; }
-.title-odds-headline b {
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--at-ink);
-}
-.title-odds-headline b.is-lead { font-size: 24px; color: var(--at-gold, #ffd479); }
-.title-odds-headline i,
-.title-odds-kicker {
-  font-style: normal;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--at-ink-faint);
-}
-.title-odds-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: var(--at-ink-soft); }
-.title-odds-kicker.is-gold { color: var(--at-gold, #ffd479); }
-.title-odds-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 32px;
-}
-.title-odds-grid.has-rule {
-  border-top: 1px solid color-mix(in srgb, var(--at-line, var(--border)) 70%, transparent);
-  padding-top: 16px;
-}
-.title-odds-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.title-odds-round,
-.title-odds-field {
-  display: grid;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.title-odds-round {
-  grid-template-columns: minmax(0, 130px) minmax(0, 1fr) 44px;
-  padding-left: 8px;
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--at-gold, #ffd479) 70%, transparent);
-}
-.title-odds-round > span:first-child { color: var(--at-ink-soft); }
-.title-odds-field { grid-template-columns: 20px minmax(0, 170px) minmax(0, 1fr) 44px; }
-.title-odds-round b,
-.title-odds-field b { text-align: right; color: var(--at-ink); }
-.title-odds-rank { color: var(--at-ink-faint); }
-.title-odds-name { color: var(--at-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title-odds-field.is-own .title-odds-name,
-.title-odds-field.is-own b { color: var(--at-gold, #ffd479); font-weight: 800; }
-.title-odds-track {
-  height: 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--at-ink) 9%, transparent);
-  overflow: hidden;
-}
-.title-odds-track > span { display: block; height: 100%; border-radius: 999px; background: var(--at-brand-blue, #2f74b8); }
-.title-odds-field.is-own .title-odds-track > span { background: var(--at-gold, #ffd479); }
-.title-odds-note { margin: 0; font-size: 11px; color: var(--at-ink-faint); }
-.title-odds-matchup { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.title-odds-matchup p { margin: 0; color: var(--at-ink); }
-.title-odds-matchup-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.title-odds-matchup-head b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.title-odds-matchup.is-best .title-odds-kicker,
-.title-odds-matchup.is-best .title-odds-matchup-head b { color: var(--at-good, #7fd68a); }
-.title-odds-matchup.is-worst .title-odds-kicker,
-.title-odds-matchup.is-worst .title-odds-matchup-head b { color: var(--at-warn, #f0a868); }
-.title-odds-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.title-odds-chips span { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-variant-numeric: tabular-nums; }
-.title-odds-chips .is-plus { background: color-mix(in srgb, var(--at-good, #7fd68a) 16%, transparent); color: var(--at-good, #7fd68a); }
-.title-odds-chips .is-minus { background: color-mix(in srgb, var(--at-warn, #f0a868) 16%, transparent); color: var(--at-warn, #f0a868); }
-@media (max-width: 700px) {
-  .title-odds-grid { grid-template-columns: minmax(0, 1fr); }
-  .title-odds-headline b.is-lead { font-size: 20px; }
-}
-
-.subscores {
-  display: flex;
-  align-items: center;
-  /* Wraps because this row grew to seven items (Talent/Offense/Defense/Spacing/Durability/Fit/
-     Rotation). Without it flex forces them onto one line and they overflow the card on a narrow
-     screen — the same way .player-group-header clipped its right-hand stats before it was given
-     its own overflow handling. */
-  flex-wrap: wrap;
-  gap: 8px 8px;
-  font-size: 13px;
-  color: var(--text);
-  margin-bottom: 10px;
-}
 
 /* 2026-09-11: the roster's named archetype(s), promoted out of the "Team analysis" accordion so
    every card's identity reads at a glance — see the render site's own comment. */
 
 /* 2026-09-11: the risk line that used to live as a separate "Identity:" paragraph down in "Team
    analysis" — moved next to the chips it actually describes (see the chip-row's own JSX comment). */
-
-.fit-v2-shadow-panel {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: -2px 0 10px;
-  padding: 8px 8px;
-  border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--border));
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
-  color: var(--text);
-  font-size: 11px;
-}
-.fit-v2-shadow-label {
-  color: var(--accent);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-summary.fit-v2-shadow-label {
-  flex-basis: 100%;
-  cursor: pointer;
-  list-style-position: inside;
-  padding: 2px 0;
-}
-details.fit-v2-shadow-panel:not([open]) {
-  display: block;
-}
-details.fit-v2-shadow-panel[open] {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 12px;
-}
-details.fit-v2-shadow-panel[open] > summary { grid-column: 1 / -1; }
-details.fit-v2-shadow-panel[open] > .fit-detail-metric {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  padding: 4px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-}
-.fit-detail-metric b { color: var(--muted); font-weight: 500; }
-.fit-detail-metric strong { color: var(--text); }
-details.fit-v2-shadow-panel[open] > .fit-detail-wide,
-details.fit-v2-shadow-panel[open] > .fit-v2-shadow-detail { grid-column: 1 / -1; }
-.fit-detail-wide,
-details.fit-v2-shadow-panel[open] > .fit-v2-shadow-detail {
-  display: block;
-  min-width: 0;
-  padding: 8px 0 2px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  line-height: 1.5;
-}
-.fit-detail-wide b,
-details.fit-v2-shadow-panel[open] > .fit-v2-shadow-detail b { color: var(--text); }
-@media (max-width: 620px) {
-  details.fit-v2-shadow-panel[open] { grid-template-columns: 1fr; }
-  details.fit-v2-shadow-panel[open] > .fit-detail-wide,
-  details.fit-v2-shadow-panel[open] > .fit-v2-shadow-detail { grid-column: auto; }
-}
 /* 2026-09-16, user-reported live ("bardzo brzydko to wygląda" — a screenshot of exactly this
    panel, text visibly running together: "...Kareem Abdul-Jabbar 98Weak-link targets:..."). The
    only `display: block` this class had was scoped to `details.fit-v2-shadow-panel[open] > ...`
@@ -810,26 +235,12 @@ details.fit-v2-shadow-panel[open] > .fit-v2-shadow-detail b { color: var(--text)
    `grid-column: 1 / -1` (analysis-raw's own version, above) still applied, but with no `display`
    override winning, this stayed a plain inline `<span>` — three of them back to back with no line
    break between. Unscoped so it holds regardless of which container renders it. */
-.fit-v2-shadow-detail {
-  display: block;
-  flex-basis: 100%;
-  padding: 8px 0 2px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  line-height: 1.5;
-  color: var(--muted);
-}
 /* First one right under `.fit-detail-wide`'s own "Profile:" line doesn't need a second divider
    stacked directly on that one's bottom padding. */
-.fit-detail-wide + .fit-v2-shadow-detail { border-top: none; padding-top: 2px; }
 
 /* Deliberately visually distinct from .subscores above — a real-NBA-units estimate (points per
    100 possessions), not another 0-100 relative score, so it shouldn't read as one more entry in
    that same row (see netRatingProjection.ts's own docstring on why the two are kept separate). */
-
-.matchup-explanation {
-  font-size: 13px;
-  line-height: 1.25;
-}
 .lineup {
   font-size: 13px;
   margin-bottom: 10px;
@@ -867,20 +278,6 @@ details.fit-v2-shadow-panel[open] > .fit-v2-shadow-detail b { color: var(--text)
    dark-friendly variant whenever nested in `.at-shell`, same fix shape as the evidence-panel
    override above. */
 
-.draft-order ol {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  font-size: 13px;
-  max-height: 180px;
-  overflow-y: auto;
-}
-
-.draft-order li {
-  padding: 2px 0;
-  border-bottom: 1px dashed var(--border);
-}
-
 .team-feedback {
   margin-top: 10px;
   padding-top: 8px;
@@ -891,13 +288,6 @@ details.fit-v2-shadow-panel[open] > .fit-v2-shadow-detail b { color: var(--text)
 .team-feedback label {
   display: block;
   margin-bottom: 4px;
-}
-
-.results-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
 }
 
 /* 2026-08-09, user's explicit ask: the per-team ranking number moved out of each team's own

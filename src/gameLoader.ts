@@ -1,3 +1,5 @@
+import { putTable } from './compactTables';
+
 /**
  * 2026-09-24: loads the game engine (and the ~25MB of player data bundled with it) with a real
  * progress readout, and can start doing so in the background while the intro screen is still up.
@@ -8,7 +10,8 @@
  *   body so the bar shows real bytes. The browser's HTTP cache then serves the actual module
  *   import below without a second download. Safe to run in the background — it never blocks the
  *   main thread.
- * - 'prepare': importing the engine evaluates it (lookup tables built at module load), which does
+ *   2026-12-23: the player data comes as files of its own (`compactTables.ts`), kept here as text.
+ * - 'prepare': the tables are decoded a slice at a time, then importing the engine evaluates it (lookup tables built at module load), which does
  *   block the main thread for a few seconds — so this only starts once the player actually picks
  *   a mode, never in the background, or the intro screen would freeze mid-typing.
  *
@@ -47,14 +50,33 @@ export function subscribeLoadStatus(listener: (s: LoadStatus) => void): () => vo
   return () => listeners.delete(listener);
 }
 
-async function fetchWithProgress(url: string, onBytes: (n: number) => void): Promise<void> {
-  const res = await fetch(url);
+/** Downloaded tables waiting to be decoded: file -> its text. */
+const texts = new Map<string, string>();
+
+async function fetchWithProgress(file: string, onBytes: (n: number) => void): Promise<void> {
+  const res = await fetch(`${import.meta.env.BASE_URL}${file}`);
   if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
   const reader = res.body.getReader();
+  const decoder = file.endsWith('.json') ? new TextDecoder() : null;
+  let text = '';
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) return;
+    if (done) break;
+    if (decoder) text += decoder.decode(value, { stream: true });
     onBytes(value.byteLength);
+  }
+  if (decoder) texts.set(file, text + decoder.decode());
+}
+
+/** Decodes the downloaded tables, letting the page draw between them. */
+async function decodeTables(): Promise<void> {
+  let since = performance.now();
+  for (const [file, text] of [...texts]) {
+    texts.delete(file);
+    putTable(file, text);
+    if (performance.now() - since < 40) continue;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    since = performance.now();
   }
 }
 
@@ -75,7 +97,7 @@ export function prefetchGameData(): Promise<void> {
   setStatus({ stage: 'download', progress: 0 });
   downloadPromise = Promise.all(
     chunks.map(([file]) =>
-      fetchWithProgress(`${import.meta.env.BASE_URL}${file}`, (n) => {
+      fetchWithProgress(file, (n) => {
         received += n;
         if (status.stage === 'download') setStatus({ stage: 'download', progress: Math.min(1, received / total) });
       }),
@@ -93,6 +115,7 @@ export async function loadGameModule<T>(load: () => Promise<T>): Promise<T> {
     setStatus({ stage: 'prepare', progress: null });
     // Let the "Preparing players…" state paint before the import's evaluation blocks the thread.
     await new Promise((resolve) => setTimeout(resolve, 50));
+    await decodeTables();
   }
   const mod = await load();
   setStatus({ stage: 'ready', progress: 1 });

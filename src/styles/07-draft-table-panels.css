@@ -6,16 +6,9 @@
    number, same column, visibly reinforcing that it's the same number rather than a coincidence.
    Long player names wrap instead of forcing the column wider, since a fixed layout can't grow a
    column to fit content the way the default auto layout does. */
-
-.at-draft-btn {
-  font: inherit; cursor: pointer; border: none; background: var(--at-accent); color: var(--at-accent-ink);
-  border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 700;
-}
-.at-draft-btn:hover { filter: brightness(1.08); }
 /* 2026-08-16: the player list stays visible/browsable during a CPU turn now (see the JSX comment
    on `canPick`) — the Draft button itself is what's actually gated, `disabled` rather than hidden
    so a row you're inspecting doesn't visibly rearrange the moment the turn changes. */
-.at-draft-btn:disabled { opacity: 0.35; cursor: not-allowed; filter: none; }
 
 /* Small notice shown above the Draft panel during a CPU turn — replaces the old full-panel
    "X is thinking…" placeholder that used to hide the player list entirely. */
@@ -26,7 +19,6 @@
 
 /* 2026-09-25: a roster gap the result screen will score (RimPressureNote, DraftChrome.tsx) —
    its own line so it reads as a warning, not more budget text. */
-.at-your-turn-need { flex-basis: 100%; font-weight: 600; color: var(--at-accent-2); }
 
 /* 2026-08-16, caught while verifying the broadcast-board redesign: `.evidence-panel-wrap` (the
    "Why?" panel) is a shared component also used outside `.at-shell`, so it's styled off the
@@ -36,8 +28,6 @@
    ambient text inheriting `.at-shell`'s now-white `--at-ink`, i.e. white-on-near-white) floating
    in the dark board. Re-themed here, scoped to `.at-shell`, so the panel it lives in always
    matches the board it's actually rendered on instead of the visitor's OS setting. */
-
-.at-shell .evidence-column h4 { color: var(--at-ink-faint); }
 
 /* Per-span sub-table shown when a player row expands — same dot/grade system, indented under
    the collapsed row it belongs to. */
@@ -105,11 +95,6 @@
    "live" broadcast-graphics language real sports scoreboards use for whoever's up next — the
    flat neutral highlight this replaced didn't distinguish "the moment that's actually happening
    right now" from any other pick-in-progress state. */
-
-@keyframes at-live-pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--at-accent-2) 55%, transparent); }
-  50% { opacity: 0.55; box-shadow: 0 0 0 4px color-mix(in srgb, var(--at-accent-2) 0%, transparent); }
-}
 
 /* Full name (desktop/tablet) vs "F. Last" (narrow, see the media query below) — same element
    pair pattern for both, CSS-only toggle so there's no resize listener/JS width check involved. */

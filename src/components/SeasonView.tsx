@@ -31,12 +31,13 @@ import { teamNickname } from '../engine/teamNames';
 import { primeOf } from '../engine/prime';
 import LiveGameNight from '../night/LiveGameNight';
 import { LeagueMark, TeamContext } from '../night/league';
-import { NSelect, Actions, Btn, Dialog, FaceContext, FitName, H3, Mast, NFace, NightGame, Prompt, SubNote, Tally, bandStyle, cx, fitForms } from '../night/ui';
+import { FiveCard, LeaderBoards, PlayerPoster, SeasonFace, SeasonName, teamPanel } from '../night/seasonPieces';
+import { NSelect, Actions, Btn, Dialog, FaceContext, FitName, H3, Mast, NFace, NightGame, Prompt, SubNote, Tally, cx, fitForms } from '../night/ui';
 import { primaryStarters } from '../engine/rotation';
 import { SpanCard } from './PlayerPeekModal';
 import type { SyncPlayoffs } from './ResultsScreen';
 import { ShareNight, type PosterData } from '../night/Share';
-import { AllStarBreak, AllStarDraft, CalendarDay, MonthBreak, SeasonExtras, dateLabel, monthOf, standingsAt, teamGames } from './SeasonCalendar';
+import { AllStarBreak, AllStarDraft, CalendarDay, MonthBreak, StandRows, SeasonExtras, dateLabel, monthOf, standingsAt, teamGames } from './SeasonCalendar';
 
 /**
  * 2026-10-08, the user (season simulation): the season after a draft. First the regular season —
@@ -77,6 +78,8 @@ const pctOr = (made: number, att: number) => (att >= MIN_TRIES ? f1(pct(made, at
 const mascot = (team: Team | undefined) => (team ? teamNickname(team.name) : '');
 const plural = (n: number, word: string) => `${n} ${word}${Math.abs(n) === 1 ? '' : 's'}`;
 const lastName = (n: string) => n.split(' ').slice(-1)[0];
+/** "Otto Porter Jr." is "Porter Jr.". */
+const surname = (n: string) => n.split(' ').slice(/ (Jr\.?|Sr\.?|II|III|IV)$/i.test(n) ? -2 : -1).join(' ');
 const signed = (v: number, digits = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}`;
 
 /** "Terry Porter" → "T. Porter"; a one-word name stays as it is. A surname too long for a phone row
@@ -92,18 +95,6 @@ const shortName = (name: string) => {
   if (nick !== plain) return nick;
   return last.length > LONG_SURNAME ? `${name.slice(0, i)} ${last[0]}.` : plain;
 };
-
-/** A first name that hides on a phone (`.fn`), then the last name. */
-function TwoPart({ name }: { name: string }) {
-  const i = name.indexOf(' ');
-  if (i < 0) return <>{name}</>;
-  return (
-    <>
-      <span className="fn">{name.slice(0, i)} </span>
-      {name.slice(i + 1)}
-    </>
-  );
-}
 
 /**
  * 2026-10-14 (playtest 12): any player name in the season opens his card — who he is and which
@@ -322,15 +313,7 @@ function SeasonPlayerCard({
   const heads = ['G', 'MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG%', '3P%', 'FT%', 'TOV', 'PF'];
   return (
     <Dialog title={null} onClose={onClose} className="pcard">
-      <div className="pc-head">
-        <NFace name={span.playerName} />
-        <div>
-          <h2>{span.playerName}</h2>
-          <small>
-            {span.primaryPosition} · {span.spanLabel} · PRIME {primeOf(span)}
-          </small>
-        </div>
-      </div>
+      <PlayerPoster span={span} label="PRIME" value={primeOf(span)} sub={`${span.primaryPosition}, ${span.spanLabel}`} />
       <div className="pc-facts">
         <span>
           {team && <LeagueMark name={team.name} code={codes.get(team.id) ?? ''} id={team.id} />} <b>{team?.name}</b>
@@ -525,8 +508,16 @@ export default function SeasonView({
     window.scrollTo({ top: 0 });
   }, [chapter, tab, reveal.kind, revealRound]);
 
-  if (state.status === 'running') return <Playing progress={state.progress} onClose={onClose} />;
+  // 2026-12-23 (the UI pass): your team is one colour all season, its own (`.sx-root`).
+  const yours = teamPanel(teams.find((t) => t.isHuman)?.name ?? '');
+  if (state.status === 'running')
+    return (
+      <div className="sx-root" style={yours}>
+        <Playing progress={state.progress} onClose={onClose} />
+      </div>
+    );
   return (
+    <div className="sx-root" style={yours}>
     <SeasonBody
       teams={teams}
       codes={codes}
@@ -542,6 +533,7 @@ export default function SeasonView({
       end={end}
       calendar={{ day, setDay, seen, setSeen, noBreaks, setNoBreaks, playInDone, setPlayInDone }}
     />
+    </div>
   );
 }
 
@@ -924,7 +916,7 @@ function SeasonBody({
     <Btn onClick={startPlayoffs}>{playoffsLabel}</Btn>
   ) : null;
   let main: ReactNode;
-  if (tab === 'overview') main = <Overview season={season} playoffs={playoffs} you={you} rank={rank} byId={byId} codes={codes} views={views} mark={mark} report={report} spans={spans} />;
+  if (tab === 'overview') main = <Overview season={season} playoffs={playoffs} you={you} rank={rank} byId={byId} codes={codes} views={views} report={report} spans={spans} />;
   else if (tab === 'standings') main = <FullStandings season={season} byId={byId} youId={you.id} views={views} mark={mark} />;
   else if (tab === 'stats') main = <Stats key={playoffsSoFar ? 'so-far' : 'final'} teams={teams} season={season} playoffs={finalsDone ? playoffs : playoffsSoFar} youId={you.id} codes={codes} playoffsSoFar={playoffsSoFar !== null} />;
   else main = <Awards season={season} playoffs={finalsDone ? playoffs : null} byId={byId} youId={you.id} codes={codes} />;
@@ -954,7 +946,6 @@ function Overview({
   byId,
   codes,
   views,
-  mark,
   report,
   spans,
 }: {
@@ -965,7 +956,6 @@ function Overview({
   byId: Map<string, Team>;
   codes: Map<string, string>;
   views: ReturnType<typeof engineTeamViews>;
-  mark: (id: string) => ReactNode;
   report: RosterInsight[];
   spans: Map<string, PlayerSpan>;
 }) {
@@ -1003,7 +993,7 @@ function Overview({
     ['Assists', (l) => per(l, 'ast')],
     ['Steals', (l) => per(l, 'stl')],
     ['Blocks', (l) => per(l, 'blk')],
-    ['3PM', (l) => per(l, 'tpm')],
+    ['Threes made', (l) => per(l, 'tpm')],
   ];
   return (
     <>
@@ -1013,46 +1003,45 @@ function Overview({
       </Prompt>
       <div className="split">
         <section>
-          <H3 note="top six in · 7 to 10 play in">Standings</H3>
-          <StandTable season={season} byId={byId} youId={you.id} mark={mark} />
+          <H3 note="record, games behind">Standings</H3>
+          <StandRows
+            rows={season.standings}
+            byId={byId}
+            codes={codes}
+            youId={you.id}
+            tail={(r) => {
+              const gb = (top.wins - r.wins + (r.losses - top.losses)) / 2;
+              return (
+                <span className="sx-mv" title="Games behind the leader">
+                  {gb === 0 ? '–' : gb % 1 ? gb.toFixed(1) : gb}
+                </span>
+              );
+            }}
+          />
           <div className="cutnote">Top six straight in · seeds 7 to 10 play in</div>
         </section>
         <div className="stack">
           <section>
             <H3>League leaders</H3>
-            {/* 2026-11-12 (the user: "SGA tutaj psuje"): one line a leader — the full name where it
-                fits, else "S. Gilgeous-Alexander", else "SGA" (measured, FitName); the team its own
-                column, so a long name never pushes the row onto three lines */}
-            <table className="leaders">
-              <colgroup>
-                <col className="lk" />
-                <col />
-                <col className="lt" />
-                <col className="lv" />
-              </colgroup>
-              <tbody>
-                {boards.map(([k, value]) => {
-                  const l = [...regulars].sort((a, b) => value(b) - value(a))[0];
-                  if (!l) return null;
-                  return (
-                    <tr key={k} className={l.teamId === you.id ? 'you' : undefined}>
-                      <td className="k">{k}</td>
-                      <td className="ln">
-                        <b>
-                          <PlayerName line={l}>
-                            <FitName forms={fitForms(l.span.playerName, (shown) => [shown, initialAndSurname(shown)])} />
-                          </PlayerName>
-                        </b>
-                      </td>
-                      <td className="tm" title={mascot(byId.get(l.teamId))}>
-                        {codes.get(l.teamId) ?? ''}
-                      </td>
-                      <td className="v">{f1(value(l))}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            {boards.map(([k, value]) => {
+              const l = [...regulars].sort((a, b) => value(b) - value(a))[0];
+              if (!l) return null;
+              return (
+                <div key={k} className={cx('sx-big', l.teamId === you.id && 'you')}>
+                  <SeasonFace span={l.span} size="m" />
+                  <div style={{ minWidth: 0 }}>
+                    <small>{k}</small>
+                    <span className="sx-w">
+                      <PlayerName line={l}>
+                        <SeasonName span={l.span} />
+                      </PlayerName>
+                      <LeagueMark name={byId.get(l.teamId)?.name ?? ''} code={codes.get(l.teamId) ?? ''} id={l.teamId} />
+                    </span>
+                  </div>
+                  <span className="sx-v">{f1(value(l))}</span>
+                </div>
+              );
+            })}
           </section>
           <SeasonExtras season={season} you={you} byId={byId} spans={spans} />
           <section>
@@ -1089,42 +1078,6 @@ function Overview({
         </div>
       </div>
     </>
-  );
-}
-
-function StandTable({ season, byId, youId, mark }: { season: LiveSeasonResult; byId: Map<string, Team>; youId: string; mark: (id: string) => ReactNode }) {
-  const top = season.standings[0];
-  return (
-    <table className="stand2">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th />
-          <th>Team</th>
-          <th>W</th>
-          <th>L</th>
-          <th>Pct</th>
-          <th>GB</th>
-        </tr>
-      </thead>
-      <tbody>
-        {season.standings.map((r, i) => {
-          const g = Math.max(1, r.wins + r.losses);
-          const gb = (top.wins - r.wins + (r.losses - top.losses)) / 2;
-          return (
-            <tr key={r.teamId} className={cx(r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut')}>
-              <td className="rk">{i + 1}</td>
-              <td className="tmc">{mark(r.teamId)}</td>
-              <td className="nm">{byId.get(r.teamId)?.name}</td>
-              <td>{r.wins}</td>
-              <td>{r.losses}</td>
-              <td>.{String(Math.round((r.wins / g) * 1000)).padStart(3, '0').slice(-3)}</td>
-              <td>{i === 0 ? '—' : gb % 1 ? gb.toFixed(1) : gb}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
   );
 }
 
@@ -1232,21 +1185,21 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
   // Leader boards: regulars only, and a percentage needs real volume behind it.
   const regulars = pool.filter((l) => l.games >= (playoffPhase ? (playoffsSoFar ? 1 : 4) : Math.max(1, Math.round(AWARD_MIN_GAMES * scale))));
   const ordered = [...teams].sort((a, b) => (a.id === youId ? -1 : b.id === youId ? 1 : a.name.localeCompare(b.name)));
-  const boards: [string, SeasonPlayerLine[], (l: SeasonPlayerLine) => number, (x: number) => string][] = [
+  const boards: [string, SeasonPlayerLine[], (l: SeasonPlayerLine) => number, (x: number) => string, string?][] = [
     ['Points', regulars, (l) => per(l, 'pts'), f1],
     ['Rebounds', regulars, (l) => per(l, 'reb'), f1],
     ['Assists', regulars, (l) => per(l, 'ast'), f1],
     ['Steals', regulars, (l) => per(l, 'stl'), f1],
     ['Blocks', regulars, (l) => per(l, 'blk'), f1],
-    ['3PM', regulars, (l) => per(l, 'tpm'), f1],
-    [`FG% · ${Math.round(400 * scale)}+ FGA`, regulars.filter((l) => l.totals.fga >= 400 * scale), (l) => pct(l.totals.fgm, l.totals.fga), f1],
-    [`3P% · ${Math.round(150 * scale)}+ 3PA`, regulars.filter((l) => l.totals.tpa >= 150 * scale), (l) => pct(l.totals.tpm, l.totals.tpa), f1],
+    ['Threes made', regulars, (l) => per(l, 'tpm'), f1],
+    ['Field goal %', regulars.filter((l) => l.totals.fga >= 400 * scale), (l) => pct(l.totals.fgm, l.totals.fga), f1, `${Math.max(1, Math.round(400 * scale))} shots`],
+    ['Three-point %', regulars.filter((l) => l.totals.tpa >= 150 * scale), (l) => pct(l.totals.tpm, l.totals.tpa), f1, `${Math.max(1, Math.round(150 * scale))} tries`],
     ['Double-doubles', regulars, (l) => l.doubleDoubles, (x) => String(x)],
   ];
   return (
     <>
       <Prompt eb={playoffPhase ? (playoffsSoFar ? 'Playoffs · so far' : 'Playoffs') : through ? `Regular season · through ${through.label}` : 'Regular season'} title={through ? 'The league so far' : 'Who ran the league'}>
-        Per game. Tap a player for his season card.
+        Per game, your players in your colour. Tap a player for his season card.
       </Prompt>
       <div className="ptabs" role="tablist">
         {(['leaders', 'players'] as const).map((v) => (
@@ -1276,32 +1229,29 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
       {pool.length === 0 ? (
         <p className="empty-note">No playoff games played yet. The numbers come in as the games are played.</p>
       ) : view === 'leaders' ? (
-        <div className="ldr-grid">
-          {boards.map(([title, lines, value, fmt]) => (
-            <section key={title} className="ldr">
-              <H3>{title}</H3>
-              <table className="leaders">
-                <tbody>
-                  {[...lines]
-                    .sort((a, b) => value(b) - value(a))
-                    .slice(0, 5)
-                    .map((l, i) => (
-                      <tr key={`${l.teamId}${l.span.id}`} className={l.teamId === youId ? 'you' : undefined}>
-                        <td className="k">{i + 1}</td>
-                        <td>
-                          <b>
-                            <PlayerName line={l} />
-                          </b>{' '}
-                          · {codes.get(l.teamId)}
-                        </td>
-                        <td className="v">{fmt(value(l))}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </section>
-          ))}
-        </div>
+        <LeaderBoards
+          you={teams.find((t) => t.id === youId)?.name ?? ''}
+          boards={boards.map(([title, lines, value, fmt, note]) => ({
+            title,
+            note,
+            rows: [...lines]
+              .sort((a, b) => value(b) - value(a))
+              .slice(0, 5)
+              .map((l) => ({
+                key: `${l.teamId}${l.span.id}`,
+                span: l.span,
+                value: value(l),
+                text: fmt(value(l)),
+                you: l.teamId === youId,
+                name: (
+                  <PlayerName line={l}>
+                    <SeasonName span={l.span} />
+                  </PlayerName>
+                ),
+                team: <LeagueMark name={teams.find((t) => t.id === l.teamId)?.name ?? ''} code={codes.get(l.teamId) ?? ''} id={l.teamId} />,
+              })),
+          }))}
+        />
       ) : (
         <section>
           <div className="sbox-wrap">
@@ -1401,7 +1351,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
           <div>
             <b>
               <PlayerName line={l}>
-                <TwoPart name={l.span.playerName} />
+                <FitName forms={fitForms(l.span.playerName, (shown) => [shown, initialAndSurname(shown), surname(shown)])} />
               </PlayerName>
             </b>
             <small>
@@ -1430,19 +1380,18 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
         <H3>{big.length === 4 ? 'The big four' : 'Season awards'}</H3>
         <div className="aw-grid" style={{ '--n': big.length } as CSSProperties}>
           {big.map((x) => (
-            <div key={x.t} className="aw big">
-              <span className="aw-f">
-                <NFace name={x.l.span.playerName} span={x.l.span} />
+            <div key={x.t} className="sx-hd two">
+              <SeasonFace span={x.l.span} size="l" />
+              <span style={{ minWidth: 0 }}>
+                <span className="sx-k gold">{x.t}</span>
+                <span className="sx-w">
+                  <PlayerName line={x.l}>
+                    <SeasonName span={x.l.span} />
+                  </PlayerName>
+                  <LeagueMark name={byId.get(x.l.teamId)?.name ?? ''} code={codes.get(x.l.teamId) ?? ''} id={x.l.teamId} />
+                </span>
+                <span className="sx-k">{x.line}</span>
               </span>
-              <div>
-                <span className="aw-t">{x.t}</span>
-                <b>
-                  <PlayerName line={x.l} />
-                </b>
-                <small>
-                  {codes.get(x.l.teamId)} · {x.line}
-                </small>
-              </div>
             </div>
           ))}
         </div>
@@ -1481,7 +1430,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
                     <span className="nm">
                       <span>
                         <PlayerName line={line}>
-                          <TwoPart name={line.span.playerName} />
+                          <SeasonName span={line.span} />
                         </PlayerName>
                       </span>
                       <small>{codes.get(line.teamId)}</small>
@@ -1497,7 +1446,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
                       <span className="nm">
                         <span>
                           <PlayerName line={line}>
-                            <TwoPart name={line.span.playerName} />
+                            <SeasonName span={line.span} />
                           </PlayerName>
                         </span>
                         <small>{codes.get(line.teamId)}</small>
@@ -1769,8 +1718,8 @@ function PlayoffsChapter({
             })}
           </section>
           <section>
-            <H3 note="season · pts · reb · ast">Starting fives</H3>
-            <FiveVs season={season} youId={youId} oppId={opp} byId={byId} />
+            <H3 note="points a night, this season">Starting fives</H3>
+            <FiveVs season={season} youId={youId} oppId={opp} byId={byId} mark={mark} />
           </section>
         </div>
         <section>
@@ -1853,10 +1802,9 @@ function PlayoffsChapter({
   );
 }
 
-/** The bracket (mockup `#playoffs`): a column a round, your series marked, the live one in red. */
-/** The two starting fives face to face (playtest 2026-10-23, mockup "Matchup"): the rival's five on
- * top, yours below, the slot between each pair, each card a face, a surname and the season line. */
-function FiveVs({ season, youId, oppId, byId }: { season: LiveSeasonResult; youId: string; oppId: string; byId: Map<string, Team> }) {
+/** The two starting fives face to face (playtest 2026-10-23; the cards 2026-12-23, mock-up
+ * docs/mockups/season-2026-12-23): the rival's five on top, yours below, point guard to center. */
+function FiveVs({ season, youId, oppId, byId, mark }: { season: LiveSeasonResult; youId: string; oppId: string; byId: Map<string, Team>; mark: (id: string) => ReactNode }) {
   const fiveOf = (id: string) => {
     const team = byId.get(id);
     const starters = team ? primaryStarters(team) : [];
@@ -1864,42 +1812,37 @@ function FiveVs({ season, youId, oppId, byId }: { season: LiveSeasonResult; youI
   };
   const theirs = fiveOf(oppId);
   const mine = fiveOf(youId);
-  const card = (x: { slot: string; span: PlayerSpan; line: SeasonPlayerLine | null }) => (
-    <div key={x.span.id} className="fv-c" style={bandStyle(x.span)}>
-      <i className="fv-t" />
-      <NFace name={x.span.playerName} span={x.span} />
-      <b>{x.line ? <PlayerName line={x.line}>{lastName(x.span.playerName)}</PlayerName> : lastName(x.span.playerName)}</b>
-      <small>
-        {x.line ? (
-          <>
-            <span className="fv-d">
-              {f1(per(x.line, 'pts'))} · {f1(per(x.line, 'reb'))} · {f1(per(x.line, 'ast'))}
-            </span>
-            <span className="fv-i">
-              {Math.round(per(x.line, 'pts'))}/{Math.round(per(x.line, 'reb'))}/{Math.round(per(x.line, 'ast'))}
-            </span>
-          </>
-        ) : (
-          '—'
-        )}
-      </small>
-    </div>
+  const side = (id: string, five: ReturnType<typeof fiveOf>) => (
+    <>
+      <div className="sx-tn">
+        {mark(id)}
+        {mascot(byId.get(id))}
+      </div>
+      <div className="sx-fv">
+        {five.map((x) => {
+          const name = <FitName forms={fitForms(x.span.playerName, (shown) => [surname(shown)])} />;
+          return (
+            <FiveCard
+              key={x.span.id}
+              span={x.span}
+              name={x.line ? <PlayerName line={x.line}>{name}</PlayerName> : name}
+              pts={x.line ? f1(per(x.line, 'pts')) : '–'}
+              lines={x.line ? [`${f1(per(x.line, 'reb'))} reb`, `${f1(per(x.line, 'ast'))} ast`] : []}
+            />
+          );
+        })}
+      </div>
+    </>
   );
   return (
-    <div className="fv">
-      <div className="fv-k">{mascot(byId.get(oppId))}</div>
-      <div className="fv-row">{theirs.map(card)}</div>
-      <div className="fv-row fv-pos">
-        {(mine.length ? mine : theirs).map((x) => (
-          <span key={x.slot}>{x.slot}</span>
-        ))}
-      </div>
-      <div className="fv-row">{mine.map(card)}</div>
-      <div className="fv-k you">{mascot(byId.get(youId))}</div>
-    </div>
+    <>
+      {side(oppId, theirs)}
+      {side(youId, mine)}
+    </>
   );
 }
 
+/** The bracket (mockup `#playoffs`): a column a round, your series marked, the live one in red. */
 function Bracket({
   rounds,
   shown,
@@ -2557,13 +2500,15 @@ function CalendarChapter({
         82 games for every team, a night at a time. A stop at the end of each month and at the All-Star break; watch any of your games on the way.
       </Prompt>
     );
-  else main = <CalendarDay season={season} day={day} you={you} byId={byId} codes={codes} spans={spans} onWatch={(g) => setWatching({ kind: 'game', game: g })} />;
+  else main = <CalendarDay season={season} day={day} you={you} byId={byId} codes={codes} spans={spans} onWatch={(g) => setWatching({ kind: 'game', game: g })} onStats={() => setStatsOpen(true)} />;
   if (statsSoFar) main = <Stats teams={teams} season={statsSoFar} playoffs={null} youId={you.id} codes={codes} through={{ label: dateLabel(iso), share: day / total }} />;
   return (
     <NightGame aside={aside} overlay={overlay}>
       {main}
       <div className="btn2 phone-only">
-        {pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings →</Btn> : (
+        {statsOpen ? (
+          <Btn onClick={() => setStatsOpen(false)}>Back to the calendar</Btn>
+        ) : pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings →</Btn> : (
           <>
             <Btn kind="line" onClick={() => setRunning((r) => !r)}>
               {running ? 'Pause' : 'Play'}

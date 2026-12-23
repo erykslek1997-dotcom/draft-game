@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { compactJson } from './compactJson.ts'
 
+/** The player data's own files (compactJson.ts): name -> bytes. */
+const tables = new Map<string, number>()
+
 /**
  * 2026-09-24: the engine's player data ships as one ~25MB JS chunk, and "Loading player data…"
  * used to be a bare line of text for 10+ seconds. This writes the URL and real (uncompressed) byte
@@ -11,6 +14,7 @@ import { compactJson } from './compactJson.ts'
  * percentage. Sizes are the decoded bytes, which is what a streamed `fetch` body reports, so the
  * bar is accurate whatever compression the host applies. Build-only: in dev there is no bundle
  * and the loader falls back to an indeterminate bar.
+ * 2026-12-23: the data left the JS for files of its own; they are listed here beside the big chunks.
  */
 function dataChunkManifest(): Plugin {
   const MIN_BYTES = 500_000
@@ -22,6 +26,7 @@ function dataChunkManifest(): Plugin {
       const chunks = Object.values(ctx.bundle)
         .flatMap((c) => (c.type === 'chunk' ? [[c.fileName, Buffer.byteLength(c.code)] as const] : []))
         .filter(([, bytes]) => bytes >= MIN_BYTES)
+        .concat([...tables])
       return [
         {
           tag: 'script',
@@ -35,7 +40,7 @@ function dataChunkManifest(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), compactJson(), dataChunkManifest()],
+  plugins: [react(), compactJson(tables), dataChunkManifest()],
   // GitHub Pages serves a project site from a subpath (github.io/<repo>/), not the domain root —
   // every asset URL Vite emits needs this prefix or they 404 once deployed. Netlify (the previous
   // host) served from the root, so this wasn't needed there.
@@ -50,7 +55,7 @@ export default defineConfig({
   // The AI worker is bundled on its own; without this its copy of the player data skipped the
   // compact encoding (41 MB instead of ~25 MB).
   worker: {
-    plugins: () => [compactJson()],
+    plugins: () => [compactJson(new Map())],
   },
   build: {
     target: ['es2020', 'safari14', 'chrome87', 'firefox78', 'edge88'],
