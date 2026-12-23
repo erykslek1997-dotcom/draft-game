@@ -163,11 +163,6 @@
    bottom border above (kept as a 1px fallback for anywhere this pseudo-element doesn't reach,
    e.g. `.at-lottery .at-board-brand` which removes the border entirely). */
 
-.at-card {
-  background: var(--at-paper-raised); border: 1px solid var(--at-line);
-  border-radius: 16px; padding: 16px 24px 16px; box-shadow: var(--at-shadow);
-}
-
 /* 2026-09-11: the own-team pip strip this used to be (`.at-own-team-strip`/`.at-own-team-pip`,
    "można dodać mała informację o graczach jakich posiadamy") was a same-session stepping stone —
    superseded a few messages later by the real "Your Five" sidebar below, which shows the same

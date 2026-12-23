@@ -30,16 +30,3 @@
   font-size: 14px;
 }
 
-.mini-roster {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 160px;
-  overflow-y: auto;
-}
-
-.mini-roster li {
-  padding: 2px 0;
-  border-bottom: 1px dashed var(--border);
-}
-

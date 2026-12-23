@@ -24,18 +24,6 @@
    row's unused tracks collapse instead of reserving dead width. Left-aligned (no `margin: auto`) so
    it stays flush under the search bar above it rather than centering into its own separate island. */
 
-.at-player-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border: 2px solid var(--tier-frame, var(--at-line));
-  border-radius: 8px;
-  background: var(--at-paper);
-  position: relative;
-  overflow: hidden;
-}
-
 /* 2026-09-12, user's chosen "wariant A": the tier that used to be a text badge in the top-right
    corner is now this card's own border color (set via the `--tier-frame` custom property, one
    real hex per tier — see `TIER_FRAME_COLOR` in DraftBoard.tsx) plus this small corner flag, a
@@ -46,22 +34,6 @@
 /* 2026-09-12, code-review fix: standard visually-hidden pattern — present in the accessibility
    tree (screen readers, browser "find in page") but occupies no visual space and is invisible to
    sighted users. Used to restore the tier text `.at-player-card-corner` moved off-tree. */
-.at-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-.at-player-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 /* 2026-09-12, user's own follow-up ask ("Imię nazwisko - PG/SG"): name and position used to be
    two stacked lines; merged into one ("L. James – PG/SG") now that the tier badge's move to the
    card's own border/corner (see `.at-player-card-corner`) freed a line of vertical room anyway.
@@ -70,48 +42,11 @@
    can still be the widest line on a 150px card. */
 /* 2026-09-24: name on its own line again, allowed to wrap to two lines instead of being cut with
    an ellipsis (see the JSX comment on `.at-player-card-meta`). */
-.at-player-card-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--at-ink);
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-.at-player-card-draft {
-  height: 22px;
-  padding: 0 8px;
-  flex: none;
-  border-radius: 999px;
-  border: 1px solid var(--at-line);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
 /* 2026-09-12, user-reported live ("kolor w scouting report też nie do końca mi siedzi"): a filled
    navy pill next to the vivid blue Draft button and the card's own new tier-colored border was a
    third competing block of color on one small card. Ghost/ ​outline treatment instead — no fill,
    just the same border every other neutral pill in this app already uses — so Draft (still solid,
    still the one clearly "primary" action) and the tier frame stay the only real color on the card. */
-
-.at-player-card-draft {
-  background: var(--at-accent);
-  color: var(--at-accent-ink);
-  border-color: transparent;
-  font-weight: 700;
-}
-.at-player-card-draft:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
 
 /* 2026-09-11, user-reported live ("modal zamiast obecnego rozwijania karty") — the magnifying
    glass on a player card opens this instead of expanding the card in place. Same overlay pattern
@@ -153,8 +88,6 @@
    real width in already-cramped layouts; the chip alone already IDs a team uniquely, so the full
    name now only exists as an on-hover/focus popover. Same visual mechanics as `.at-dot-wrap`
    above (`data-tip`), just not constrained to a 20px circle so it can wrap a chip of any size. */
-.at-name-tip { position: relative; cursor: default; }
-.at-name-tip:focus-visible { outline: 2px solid var(--at-ink-soft); outline-offset: 2px; }
 /* 2026-08-16, user-reported ("nie działa to dobrze" — screenshot showed the popover text cut off
    mid-word): this used to be centred on the trigger (`left: 50%; transform: translate(-50%, …)`),
    same as `.at-dot-wrap`'s own tooltip above — fine for a dot that's rarely near an edge, but the
@@ -166,32 +99,11 @@
    element. Left-anchored instead (opens rightward from the trigger's own left edge, not its
    centre): the chip is always the leftmost thing in its cell, so there's real room to the right
    (into the scrollable content) but effectively none to the left (already sticky-pinned at 0). */
-.at-name-tip::after {
-  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 0;
-  transform: translate(0, 4px); background: var(--at-pill); color: var(--at-pill-ink);
-  font-size: 11px; font-weight: 600; letter-spacing: 0; white-space: nowrap;
-  padding: 8px 8px; border-radius: 8px; box-shadow: var(--at-shadow);
-  opacity: 0; pointer-events: none; transition: opacity .12s ease, transform .12s ease; z-index: 6;
-}
-.at-name-tip::before {
-  content: ''; position: absolute; bottom: calc(100% + 3px); left: 10px; transform: translate(0, 4px);
-  border: 5px solid transparent; border-top-color: var(--at-pill);
-  opacity: 0; pointer-events: none; transition: opacity .12s ease, transform .12s ease; z-index: 6;
-}
-.at-name-tip:hover::after, .at-name-tip:hover::before,
-.at-name-tip:focus-visible::after, .at-name-tip:focus-visible::before {
-  opacity: 1; transform: translate(0, 0);
-}
 
 /* ---- letter-grade badges (Offense/Defense/Portability/Impact — no named tiers yet, so the
    real letter stays visible rather than being hidden behind an anonymous dot+tooltip). Ramped
    into the same t1-t6 colour family by grade rank so the row still reads as a "how good" signal
    at a glance, without inventing tier names that don't exist yet. */
-.at-grade-badge {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 26px; height: 20px; padding: 0 8px; border-radius: 999px;
-  font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
-}
 /* 2026-09-11: grade coloring moved to an inline red→green scale computed in `AtGrade` itself
    (DraftBoard.tsx) — see that component's own docstring for why it split off the shared
    `at-t1..at-t6` tone ramp. */
@@ -205,27 +117,5 @@
 /* 2026-09-30, the user's "wariant A": one player card in every mode — the team band across the
    top (split per team, widths by seasons, see TeamBand.tsx) and the face ringed in the team's
    colour. The tier corner drops below the band. */
-.at-team-band {
-  display: flex; flex: none; height: 18px; margin: -10px -10px 0; overflow: hidden;
-  font-size: 11px; font-weight: 800; letter-spacing: 0.12em; line-height: 1;
-}
-.at-team-band.is-empty { background: var(--at-line); }
-.at-team-band-seg {
-  flex-basis: 0; min-width: 4px; display: flex; align-items: center; justify-content: center;
-  overflow: hidden; white-space: nowrap; text-overflow: clip;
-  background: var(--tc, var(--at-accent)); color: var(--tc-ink, #fff);
-  border-bottom: 2px solid var(--tc2, transparent);
-}
-.at-team-band-seg + .at-team-band-seg { box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.35); }
-
-.at-player-card .at-player-card-top .bf-face { box-shadow: 0 0 0 2px var(--at-paper), 0 0 0 4px var(--ring, var(--at-line)); }
-.at-player-card .at-player-card-top { padding: 4px 4px 0; }
 
 /* Draw Five's blind card: the same card as a button, a neutral gold frame instead of the tier. */
-.at-player-card--blind {
-  font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; margin: 0;
-  border-color: color-mix(in srgb, var(--at-gold, #ffd479) 60%, var(--at-line));
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-.at-player-card--blind:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4); }
-.at-player-card--blind:disabled { cursor: not-allowed; }

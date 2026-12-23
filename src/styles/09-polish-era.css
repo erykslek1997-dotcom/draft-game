@@ -19,9 +19,7 @@
 .at-shell h4 {
   font-family: inherit;
 }
-.at-shell .primary-btn,
-.at-shell .secondary-btn,
-.at-shell .results-hero-copy {
+.at-shell .primary-btn {
   border-radius: 999px;
   font-family: inherit;
   font-size: 13px;
@@ -35,58 +33,17 @@
 
 /* Buttons in a flex action row line up on one baseline — the legacy .primary-btn/.secondary-btn
    margins (built for stacked, standalone buttons) pushed "New draft" lower than its neighbours. */
-.at-shell .results-hero-actions > button{
-  margin: 0;
-}
 
 /* 2026-09-25, user-reported live on a phone ("jeden kafelek oddzielnie brzydko wygląda"): the 7
    score chips wrapped as a flex row, so whatever didn't fit (usually Rotation) sat alone on its
    own line. Now an even grid of equal tiles — one row of 7 when the column is wide enough, 4 + 3
    otherwise — with the label stacked over the number so every tile has the same width. Applies to
    the hero's Team profile, each ranking card's chips and the share card. */
-.results-hero-scores-row,
-.team-result-body .subscores{
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
 /* One row of seven wherever the block is wide enough. (These were container queries; inline-size
    containment made Chrome size the stacked hero block as if it were zero-wide — ~1260px tall
    around ~650px of content on a phone — so plain viewport queries instead.) */
-@media (min-width: 1100px) {
-  .results-hero-scores-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-}
-@media (min-width: 700px) {
-  .team-result-body .subscores { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-}
 /* 2026-09-28 playtest: Mini Draft and Roulette have five scores — 4 + 1 left "Fit" alone on a
    phone. Five across at every width. */
-.results-hero-scores-row.results-hero-scores-row--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.results-hero-scores-row .score-chip,
-.team-result-body .subscores .score-chip{
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  min-width: 0;
-  padding: 4px 4px 8px;
-  text-align: center;
-}
-.results-hero-scores-row .score-chip-label,
-.team-result-body .subscores .score-chip-label{
-  font-size: 11px;
-  letter-spacing: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-.results-hero-scores-row .score-chip-value,
-.team-result-body .subscores .score-chip-value{
-  font-size: 16px;
-  line-height: 1;
-}
 
 /* ---- 2026-09-25, NBA-era touches (user's ask: "obecny layout jest bardzo modern… można dodać
    drobne smaczki z dawnych lat NBA"). Same parchment/brass palette and Bitter serif as the intro's
@@ -102,91 +59,13 @@
 /* ---- 2026-09-25, era stamps (user's follow-up: "może coś z okresu Bird/Magic, Jordan era,
    deadball era"). A span's years get a small stamp styled after its era — see eraStamp() in
    eraNotes.ts for the cut-offs. Modern spans (2011+) get the Pace & space stamp. */
-.at-shell .era-stamp {
-  --era-tilt: 0deg;
-  display: inline-block;
-  position: relative;
-  font-size: 11px;
-  line-height: 1.5;
-  padding: 1px 8px;
-  border-radius: 4px;
-  font-variant-numeric: tabular-nums;
-  cursor: help;
-  transform: rotate(var(--era-tilt));
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.45);
-}
 /* A sticker, not a label: tilted a touch, lifts and straightens when you point at it. */
-.at-shell .era-stamp:hover {
-  transform: rotate(0deg) translateY(-1px) scale(1.04);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 4px 10px rgba(0, 0, 0, 0.5);
-}
 /* Vintage (before the 3-point line): old program card — parchment, brass double frame, serif. */
-.at-shell .era-stamp--vintage {
-  --era-tilt: -2.5deg;
-  font-family: 'Bitter', Georgia, serif;
-  font-weight: 700;
-  color: #3d2b1f;
-  background: radial-gradient(ellipse at 30% 20%, #f6ecd2, #e3d3ad);
-  border-radius: 4px;
-  box-shadow:
-    inset 0 0 0 1.5px #e3d3ad,
-    inset 0 0 0 2.5px #a97c37,
-    0 2px 4px rgba(0, 0, 0, 0.45);
-}
 /* Showtime (Bird / Magic, 1980-1991): 80s cardboard with warm-up-jacket stripes along the bottom. */
-.at-shell .era-stamp--showtime {
-  --era-tilt: -1.5deg;
-  font-weight: 800;
-  font-style: italic;
-  color: #1e3a8a;
-  padding-bottom: 4px;
-  background: linear-gradient(
-    to bottom,
-    #fdf6e1 0 72%,
-    var(--at-brand-red, #c8102e) 72% 82%,
-    #fdf6e1 82% 88%,
-    var(--at-brand-blue, #1d428a) 88% 100%
-  );
-  border-radius: 4px;
-}
 /* Jordan era (1991-1998): 90s expansion-team graphics — teal-to-purple with a glossy slash. */
-.at-shell .era-stamp--jordan {
-  --era-tilt: -2deg;
-  font-weight: 800;
-  font-style: italic;
-  color: #fff;
-  background:
-    linear-gradient(115deg, transparent 0 38%, rgba(255, 255, 255, 0.28) 38% 46%, transparent 46%),
-    linear-gradient(100deg, #00a3ad, #5b2a86);
-  border-radius: 8px 2px 8px 2px;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
-}
 /* Deadball era (1999-2010): early-2000s broadcast chrome — brushed metal, bevelled, dark ink. */
-.at-shell .era-stamp--deadball {
-  --era-tilt: 1.5deg;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--calm-line, #182433);
-  background: linear-gradient(180deg, #f4f7fa 0%, #c3cbd5 45%, #8f9aa8 55%, #d9dfe6 100%);
-  border-radius: 4px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-    0 0 0 1px #5d6776,
-    0 2px 4px rgba(0, 0, 0, 0.45);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
-}
 
 /* "averages" rides inside the era stamp on player cards — one tag instead of stamp + loose word. */
-.at-shell .era-stamp .era-stamp-suffix {
-  font-weight: 500;
-  opacity: 0.8;
-}
 
 /* 2026-09-25, spacing/layout audit — measured on a 390px phone:
    - Draft screen was 1015px wide (sideways scroll): in the stacked (column) layout the workspace
@@ -210,38 +89,11 @@
 .at-shell .rotation-builder > h3 {
   margin-bottom: -8px;
 }
-.at-shell .results-hero-bars-note { margin-bottom: 0; }
-.at-shell .results-hero-actions { margin-top: 16px; }
-
-.at-shell .results-hero-scores,
-.at-shell .results-hero-rotation {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.at-shell .results-hero-scores > *,
-.at-shell .results-hero-rotation > * {
-  margin-top: 0;
-  margin-bottom: 0;
-}
 
 /* On a phone the six position pills wrapped as 4 + 2; one even row of six instead. */
 
 /* Pace & space era (2011-today), added on the user's follow-up ("i nowoczesni zawodnicy też
    powinni coś mieć"): today's broadcast graphics — dark glass, electric-blue edge glow. */
-.at-shell .era-stamp--modern {
-  --era-tilt: 1deg;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: #e3f5ff;
-  background: linear-gradient(135deg, rgba(94, 200, 255, 0.22), rgba(29, 66, 138, 0.55));
-  border-radius: 4px;
-  box-shadow:
-    inset 0 0 0 1px rgba(94, 200, 255, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 0 8px rgba(94, 200, 255, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.45);
-}
 
 /* 2026-09-25, scouting report: every career window on record + 3 full reports per draft. */
 
@@ -267,19 +119,6 @@
      once the dashboard is a column.
    - "wyśrodkowanie centra": with two position cards per row, C sat alone on the left of the last
      row; the odd last card now sits centred. */
-@media (max-width: 560px) {
-  .at-shell .results-hero-dashboard > .results-hero-scores,
-  .at-shell .results-hero-dashboard > .results-hero-rotation {
-    flex: 0 0 auto;
-  }
-}
-@media (max-width: 480px) {
-  .at-shell .results-hero-rotation-columns > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: calc(50% - 3px);
-  }
-}
 .at-shell .bench-unused {
   font-size: 13px;
   color: var(--at-ink-soft);
@@ -330,36 +169,6 @@
    one calm retro treatment instead of a different sticker per button. Idle buttons are dark with a
    faint printed double frame; the active one is cream jersey stock with navy lettering and a thin
    red/blue stripe along the bottom — the Showtime pinstripe, used once, as the "you are here" mark. */
-.at-shell .at-board-toggle{
-  /* Playtester: on a darker monitor the old #243246 edge vanished — the pills didn't read as
-     buttons. A clearly visible steel-blue edge and slightly brighter lettering. */
-  /* Second pass, playtester: still hard to see at low screen brightness. Border contrast against
-     the page is now ~8.6:1 (was 3.1:1, and 1.5:1 before that), 1.5px wide, on a fill that sits
-     clearly above the page background, with near-white lettering. */
-  border: 1.5px solid #8fb0da;
-  background: linear-gradient(180deg, #22344f, #1a2840);
-  color: var(--at-ink, #eef4fb);
-  box-shadow:
-    inset 0 0 0 2px rgba(5, 7, 12, 0.9),
-    inset 0 0 0 3px rgba(255, 255, 255, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
-}
-.at-shell .at-board-toggle:hover{
-  border-color: #c3dbf5;
-  background: linear-gradient(180deg, #2a4062, #1a3049);
-  color: #ffffff;
-}
-.at-shell .at-board-toggle[aria-expanded='true'] {
-  border-color: #d9cba6;
-  color: #13295a;
-  background:
-    linear-gradient(to top, var(--at-brand-blue, #1d428a) 0 2px, #f6eedb 2px 3px, var(--at-brand-red, #c8102e) 3px 5px, transparent 5px),
-    linear-gradient(180deg, #fbf5e6, #ece0c3);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 2px 6px rgba(0, 0, 0, 0.45);
-}
 .caps-info-actions {
   display: flex;
   align-items: center;
@@ -378,7 +187,6 @@
 }
 .caps-info-dont input { accent-color: var(--at-accent); width: 16px; height: 16px; }
 .at-shell .caps-info-ok { margin: 0; }
-.bf-shot-chip[data-caps-info] { cursor: help; }
 /* Same low-brightness pass for the search box and the caps range inputs next to the filters. */
 
 /* Playtester, third pass ("góra okej, ale pozycje dalej ciemno"): the position filters kept an old
@@ -391,20 +199,6 @@
    Every primary/secondary button in the shell now uses it too — secondary is the idle retro
    button, primary is the cream "active" stock with the red/blue stripe, the one strong mark in
    a row. Only colour/frame is set here; each variant keeps its own spacing rules. */
-.at-shell .secondary-btn {
-  border: 1.5px solid #8fb0da;
-  background: linear-gradient(180deg, #22344f, #1a2840);
-  color: var(--at-ink, #eef4fb);
-  box-shadow:
-    inset 0 0 0 2px rgba(5, 7, 12, 0.9),
-    inset 0 0 0 3px rgba(255, 255, 255, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.5);
-}
-.at-shell .secondary-btn:hover:not(:disabled) {
-  border-color: #c3dbf5;
-  background: linear-gradient(180deg, #2a4062, #1a3049);
-  color: #ffffff;
-}
 .at-shell .primary-btn {
   border: 1.5px solid #d9cba6;
   color: #13295a;
@@ -421,27 +215,16 @@
     linear-gradient(to top, var(--at-brand-blue, #1d428a) 0 2px, #f6eedb 2px 3px, var(--at-brand-red, #c8102e) 3px 5px, transparent 5px),
     linear-gradient(180deg, #fffaf0, #f6ecd2);
 }
-.at-shell .primary-btn:disabled,
-.at-shell .secondary-btn:disabled {
+.at-shell .primary-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 /* Same one-baseline fix as the verdict row, for the row at the bottom of the results. */
-.at-shell .results-actions > button {
-  margin: 0;
-}
 
 /* 2026-09-25, user ("przesunięcie w lewo pozwoli na sprawdzenie całego składu"): on wide screens
    the Years sheet docks to the left edge over a light scrim, so the Team table's grade columns stay
    readable and update live while the sheet stays open. The row being edited is marked in the
    table. Phones keep the centred sheet (the table is a card list there). */
-
-.at-shell tr.is-editing-years > td {
-  background: color-mix(in srgb, var(--at-accent) 16%, transparent);
-}
-.at-shell tr.is-editing-years > td:first-child {
-  box-shadow: inset 3px 0 0 var(--at-accent);
-}
 
 /* 2026-09-25: Years sheet — "Show all" toggle and a Done button pinned to the bottom (the corner
    ✕ alone read as unclear). */
@@ -468,128 +251,19 @@
    the cards' outer edge while everything inside a card is inset ~18px. The matchup section is now
    a card itself, and the standalone headings/controls line up with the cards' inner padding. */
 
-.at-shell .results-screen .results-section-title{
-  padding-inline: 16px;
-}
-
 /* 2026-09-25, user ("rozróżnienie kolorem offense i defense"): warm for offense, cool for defense —
    on the column label and a thin rail beside each bar. Bar fill keeps the quality colour. */
 .at-shell { --at-offense: #f0a45c; --at-defense: #5ec8ff; }
-.analysis-bars-col--offense .analysis-bars-col-label { color: var(--at-offense, #f0a45c); }
-.analysis-bars-col--defense .analysis-bars-col-label { color: var(--at-defense, #5ec8ff); }
-.analysis-bars-col--offense .metric-bar { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--at-offense, #f0a45c) 70%, transparent); padding-left: 8px; }
-.analysis-bars-col--defense .metric-bar { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--at-defense, #5ec8ff) 70%, transparent); padding-left: 8px; }
 
 /* Metric tooltips (MetricBar): hover on desktop, tap/focus on touch. */
-.metric-bar.has-tip { position: relative; cursor: help; border-radius: 4px; }
-.metric-bar.has-tip:focus-visible { outline: 1px solid var(--at-accent); outline-offset: 2px; }
-.metric-bar-info {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 12px; height: 12px; margin-left: 5px; border-radius: 50%;
-  font-size: 8px; font-weight: 800; font-style: italic; line-height: 1;
-  color: var(--at-ink-faint); border: 1px solid currentColor; vertical-align: 1px;
-}
-.metric-bar-tip {
-  display: none;
-  /* Spans its own bar instead of a fixed width, so on a phone it never runs off the right edge. */
-  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30;
-  max-width: 340px; padding: 8px 8px; border-radius: 8px;
-  background: var(--at-paper, #05070c); border: 1px solid var(--at-line, #182433);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
-  font-size: 12px; line-height: 1.5; color: var(--at-ink); white-space: normal; font-weight: 500;
-}
-.metric-bar.has-tip:hover .metric-bar-tip,
-.metric-bar.has-tip:focus .metric-bar-tip { display: block; }
-.metric-bar.has-tip:hover .metric-bar-info,
-.metric-bar.has-tip:focus .metric-bar-info { color: var(--at-accent); }
 
 /* 2026-09-25, user ("powinno być powolne wejście"): the lottery fades in, the reel rises a beat
    later and starts spinning after LOTTERY_INTRO_MS (DraftLottery.tsx). */
 
-@keyframes at-lottery-enter { from { opacity: 0; } to { opacity: 1; } }
-@keyframes at-lottery-rise { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: none; } }
-
 /* 2026-09-25: names the rotation's weakest defenders under the hero's Defense details. */
-.results-hero-weak { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--at-ink-soft); }
-.results-hero-weak b { color: var(--at-ink); font-weight: 700; }
 /* 2026-09-25: "Plays like the 2004 Detroit Pistons" — its own line under the team style. */
-.results-hero-comp { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.results-hero-comp small { margin-left: 6px; font-size: 11px; color: var(--at-ink-faint); }
 
 /* "All metrics & inputs" (group C mockup 19, AllMetrics.tsx). */
-.all-metrics { display: grid; gap: 16px; margin-top: 10px; padding-right: 8px; font-size: 12px; line-height: 1.5; }
-.all-metrics-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; font-size: 11px; color: var(--at-ink-faint); }
-.all-metrics-legend > span { display: inline-flex; align-items: center; gap: 8px; }
-.all-metrics-legend-tick { display: inline-block; width: 2px; height: 12px; background: var(--at-ink); }
-.all-metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
-.all-metrics-grid.is-three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--at-line, var(--border)) 70%, transparent);
-  padding-top: 16px;
-}
-.all-metrics-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.all-metrics-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--at-ink-soft); }
-.all-metrics-kicker.is-offense { color: var(--at-offense, #f0a45c); }
-.all-metrics-kicker.is-defense { color: var(--at-defense, #5ec8ff); }
-.all-metrics-row {
-  display: grid;
-  grid-template-columns: minmax(0, 140px) minmax(0, 1fr) 30px 40px;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  padding-left: 8px;
-}
-.all-metrics-row.is-offense { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--at-offense, #f0a45c) 70%, transparent); }
-.all-metrics-row.is-defense { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--at-defense, #5ec8ff) 70%, transparent); }
-.all-metrics-row.is-body { grid-template-columns: minmax(0, 96px) minmax(0, 1fr) 30px; padding-left: 0; }
-.all-metrics-row b { text-align: right; color: var(--at-ink); }
-.all-metrics-label { color: var(--at-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.all-metrics-track { position: relative; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--at-ink) 9%, transparent); }
-.all-metrics-fill { display: block; height: 100%; border-radius: 999px; }
-.all-metrics-median { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; background: var(--at-ink); }
-.all-metrics-rank { text-align: right; color: var(--at-ink-faint); }
-.all-metrics-rank.is-top { color: var(--at-good, #7fd68a); }
-.all-metrics-rank.is-bottom { color: var(--at-warn, #f0a868); }
-.all-metrics-guards { display: grid; gap: 8px; }
-.all-metrics-guards > div { display: grid; grid-template-columns: 64px minmax(0, 1fr) 30px; gap: 8px; align-items: center; }
-.all-metrics-guards b { text-align: right; font-variant-numeric: tabular-nums; }
-.all-metrics-estimated {
-  margin-left: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  background: color-mix(in srgb, var(--at-warn, #f0a868) 16%, transparent);
-  color: var(--at-warn, #f0a868);
-}
-.all-metrics-note {
-  margin: 0;
-  padding: 8px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--at-line, var(--border));
-  background: var(--at-paper, var(--bg));
-}
-.all-metrics-caption { font-size: 11px; color: var(--at-ink-faint); }
-.all-metrics-styles { display: flex; flex-wrap: wrap; gap: 8px; }
-.all-metrics-styles span {
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  background: var(--at-pill, var(--bg));
-  color: var(--at-ink-soft);
-}
-.all-metrics-styles span.is-primary {
-  font-weight: 700;
-  background: color-mix(in srgb, var(--at-brand-blue, #2f74b8) 30%, var(--at-paper, var(--bg)));
-  color: var(--at-ink);
-}
-@media (max-width: 800px) {
-  .all-metrics-grid,
-  .all-metrics-grid.is-three { grid-template-columns: minmax(0, 1fr); }
-  .all-metrics-legend { justify-content: flex-start; }
-  .all-metrics-row { grid-template-columns: minmax(0, 112px) minmax(0, 1fr) 26px 36px; gap: 8px; }
-}
 
 /* Rotation builder: drag / tap placement and the minute-split bar (group C mockup 21). */
 
@@ -624,9 +298,7 @@
   text-transform: none;
 }
 .team-chip-bar { width: 6px; }
-.team-chip-bar.is-thin { width: 3px; }
 .team-chip-text { padding: 4px 8px 4px 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.all-metrics-comp { display: flex; align-items: center; gap: 8px; }
 
 /* Draft card: position next to the name, team chips on the meta line (2026-09-26). */
 
@@ -644,12 +316,3 @@
    and a hairline, and gets tighter on phones, where it has to share a small screen. */
 
 /* Breathing room: more padding inside the panels and cards, and more space between sections. */
-.at-card { padding: 24px 24px 24px; }
-
-.at-player-card { padding: 12px 12px 12px; gap: 8px; }
-
-@media (max-width: 640px) {
-  .at-card { padding: 16px 16px 16px; }
-  
-
-}

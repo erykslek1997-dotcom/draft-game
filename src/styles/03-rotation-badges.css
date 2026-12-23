@@ -100,12 +100,6 @@
 
 /* Draft history */
 
-.history-pick {
-  color: var(--accent);
-  font-weight: 700;
-  width: 34px;
-}
-
 /* Player pool grouped by player */
 
 /* Stable whole-career position label (e.g. "PG/SG") shown right next to the name — a quick
@@ -116,185 +110,23 @@
    dark end of that same family — never plain grey — so the label stays legible against the
    tint. Dark-mode variants below invert that pairing (dark fill, light text) rather than
    reusing the light fills, which would go muddy on a dark surface. */
-.tier-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.tier-non {
-  background: #fcebeb;
-  color: #a32d2d;
-}
-.tier-bad {
-  background: #f6eedb;
-  color: #854f0b;
-}
-.tier-avg {
-  background: #f1efe8;
-  color: #5f5e5a;
-}
-.tier-good {
-  background: #e1f5ee;
-  color: #0f6e56;
-}
-.tier-great {
-  background: #eeedfe;
-  color: #534ab7;
-}
-.tier-gravity {
-  background: #e6eef8;
-  color: #185fa5;
-}
 
 /* One player only (Stephen Curry — see spacing.ts's SHOOTING_ANOMALY_PLAYER). Deliberately the
    one badge that doesn't follow the cool-to-warm family the other six use: it isn't a rung on
    the same ladder, so it shouldn't read like one. */
-.tier-anomaly {
-  background: linear-gradient(96deg, #ffe9b0, #ffd0e8);
-  color: #7a3b00;
-  font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
-  .tier-non {
-    background: #3d1414;
-    color: #f09595;
-  }
-  .tier-bad {
-    background: #3a2206;
-    color: #fac775;
-  }
-  .tier-avg {
-    background: #2c2b28;
-    color: #b3b0a8;
-  }
-  .tier-good {
-    background: #0d302a;
-    color: #5dcaa5;
-  }
-  .tier-great {
-    background: #221e4d;
-    color: #afa9ec;
-  }
-  .tier-gravity {
-    background: #0a2947;
-    color: #85b7eb;
-  }
-
-  .tier-anomaly {
-    background: linear-gradient(96deg, #4a3200, #4a1030);
-    color: #ffdc9b;
-  }
-}
 
 /* Overall-rating tier pills (Cigarette Butt .. Greatest peak) — same .tier-badge shape as the
    SPACING pills above, but a fully distinct 8-hue palette (grey -> brown -> olive -> green ->
    cyan -> indigo -> magenta -> gold) so the two badge columns never read as the same scale when
    they sit in the same row. Greatest peak gets the one gradient treatment, same reasoning as
    .tier-anomaly: the rarest tier shouldn't look like a rung on the plain ladder below it. */
-.rating-cigarette {
-  background: #ece9e6;
-  color: #6e6b64;
-}
-.rating-glue {
-  background: #e6eef8;
-  color: #315f91;
-}
-.rating-bench {
-  background: #f6e8de;
-  color: #8f5323;
-}
-.rating-role {
-  background: #f5f0d0;
-  color: #7a6a12;
-}
 /* Sixth Man — deliberately NOT another rung on the grey->gold ladder above (a role description,
    not a power ranking, same reasoning the playoff Riser/Dropper badges use their own fully
    separate red/green palette): a warm terracotta that doesn't sit anywhere else in this ladder. */
-.rating-sixthman {
-  background: #ffe3d6;
-  color: #c1440e;
-}
-.rating-starter {
-  background: #e6f2e2;
-  color: #3a7a3f;
-}
-.rating-allstar {
-  background: #d7f4f7;
-  color: #0e7a8a;
-}
-.rating-allnba {
-  background: #ece7fb;
-  color: #5b3fb0;
-}
-.rating-mvp {
-  background: #fbe6f3;
-  color: #a3227a;
-}
-.rating-peak {
-  background: linear-gradient(96deg, #ffe9b0, var(--at-gold, #ffd479));
-  color: #7a4b00;
-  font-weight: 700;
-}
 /* GOAT — one rung above .rating-peak, deliberately not another shade of gold (it would just
    read as "brighter Greatest peak" in a shared row): near-black with a bright gold border/text,
    the one badge on this ladder that breaks the warm-gold family entirely, same reasoning
    .tier-anomaly/.playoff-*-gold already use for their own rarest tier. */
-.rating-goat {
-  background: linear-gradient(96deg, #1a1a1a, #2e2e2e);
-  color: var(--at-gold, #ffd479);
-  border: 1px solid var(--at-gold, #ffd479);
-  font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
-  .rating-cigarette {
-    background: #2c2b28;
-    color: #b3b0a8;
-  }
-  .rating-glue {
-    background: #16283d;
-    color: #85b7eb;
-  }
-  .rating-bench {
-    background: #3a2412;
-    color: var(--at-warn, #f0a868);
-  }
-  .rating-role {
-    background: #322c08;
-    color: #e8d461;
-  }
-  .rating-starter {
-    background: #12281a;
-    color: var(--at-good, #7fd68a);
-  }
-  .rating-allstar {
-    background: #072c30;
-    color: #6fd9e6;
-  }
-  .rating-allnba {
-    /* 2026-09-12, code-review fix: color updated to match the Draft tab's own card border/corner
-       for this tier (`TIER_FRAME_COLOR['All-NBA']` in DraftBoard.tsx) — that one moved off this
-       exact `#b2a3f2` on the user's own report ("kolor różowy w all-nba nie do końca mi się
-       podoba", too close to MVP's pink) but this text badge, shown elsewhere (Team roster table,
-       Rotation, the peek modal), never got the same update, so the same tier read as two
-       different colors depending on which screen you were looking at. */
-    background: #241c47;
-    color: #8b9bf7;
-  }
-  .rating-mvp {
-    background: #3a1230;
-    color: #ec8ecb;
-  }
-  .rating-peak {
-    background: linear-gradient(96deg, #4a3200, #5a3900);
-    color: #ffdc9b;
-  }
-}
 
 /* Playoff-performance tag pills — a third palette, fully distinct from both SPACING's and the
    overall-rating's own hue families: red = efficiency dropped in the playoffs relative to the
@@ -302,157 +134,16 @@
    extreme tier on each side) gets the one gradient treatment, same reasoning as .tier-anomaly/
    .rating-peak — but in vivid red/green rather than gold, so it can't be mistaken for either of
    those two existing gradients when badges from different columns sit in the same row. */
-.playoff-bronze-drop {
-  background: #fbe4e1;
-  color: #a13d2c;
-}
-.playoff-silver-drop {
-  background: #f7c9c2;
-  color: #8a2f1f;
-}
-.playoff-gold-drop {
-  background: #f0a89c;
-  color: #6e2013;
-}
-.playoff-platinum-drop {
-  background: linear-gradient(96deg, #d9432b, #7a1c0f);
-  color: #ffffff;
-  font-weight: 700;
-}
-.playoff-bronze-rise {
-  background: #e6f2e2;
-  color: #2c7a34;
-}
-.playoff-silver-rise {
-  background: #c3e8c7;
-  color: #1f6626;
-}
-.playoff-gold-rise {
-  background: #9edaa6;
-  color: #14501a;
-}
-.playoff-platinum-rise {
-  background: linear-gradient(96deg, #22c55e, #0e7d3a);
-  color: #ffffff;
-  font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
-  .playoff-bronze-drop {
-    background: #3a1c14;
-    color: #f2a08c;
-  }
-  .playoff-silver-drop {
-    background: #4a1f14;
-    color: #f5866a;
-  }
-  .playoff-gold-drop {
-    background: #5c1f11;
-    color: #ff8a68;
-  }
-  .playoff-platinum-drop {
-    background: linear-gradient(96deg, #7a1c0f, #3d0e08);
-    color: #ffb199;
-  }
-  .playoff-bronze-rise {
-    background: #143a1c;
-    color: #8ee29a;
-  }
-  .playoff-silver-rise {
-    background: #0f4a1e;
-    color: #7bdb8c;
-  }
-  .playoff-gold-rise {
-    background: #0c5c22;
-    color: #6bea82;
-  }
-  .playoff-platinum-rise {
-    background: linear-gradient(96deg, #0e7d3a, #0a4d24);
-    color: #baffcb;
-  }
-}
 
 /* DUR tier pills (durability.ts) — a fourth palette, blue-to-violet, distinct from SPACING's
    cool-to-warm, the overall rating's grey-to-gold, and playoff performance's red/green. DNP
    reads as flat grey (off/unplayable, not a rung on the blue ladder). Ironman gets the one
    gradient treatment, same reasoning as the other three families' rarest-tier gradients. */
-.dur-dnp {
-  background: #ece9e6;
-  color: #6e6b64;
-}
-.dur-walking-glass {
-  background: #e6eef8;
-  color: #3a5f8a;
-}
-.dur-street-clothes {
-  background: #d5e5f5;
-  color: #2f5580;
-}
-.dur-load-management {
-  background: #c3dbf5;
-  color: #24507d;
-}
-.dur-reliable {
-  background: #b0cef1;
-  color: #1a4270;
-}
-.dur-unbreakable {
-  background: #8fb8ea;
-  color: #142f5c;
-}
-.dur-ironman {
-  background: linear-gradient(96deg, #1e3a8a, #4c1d95);
-  color: #ffffff;
-  font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
-  .dur-dnp {
-    background: #2c2b28;
-    color: #b3b0a8;
-  }
-  .dur-walking-glass {
-    background: #16283d;
-    color: #8fb8ea;
-  }
-  .dur-street-clothes {
-    background: #1a3049;
-    color: #a0c4ee;
-  }
-  .dur-load-management {
-    background: #1e3a56;
-    color: #b0cef1;
-  }
-  .dur-reliable {
-    background: #234668;
-    color: #c3dbf5;
-  }
-  .dur-unbreakable {
-    background: #29537a;
-    color: var(--at-t3-ink, #cfe3f7);
-  }
-  .dur-ironman {
-    background: linear-gradient(96deg, #3b5bc9, #7c3aed);
-    color: #ffffff;
-  }
-}
 
 /* G_SMALL_SAMPLE badge (sampleSize.ts) — a single boolean flag, not a tier ladder, so it
    deliberately doesn't take a fifth hue family the way SPACING/rating/playoff/DUR each did.
    Dashed border reads as "advisory" rather than "graded," matching what it actually is: a caution
    about the underlying data, not a judgment on the player. */
-.sample-limited {
-  background: transparent;
-  border: 1px dashed #a3792f;
-  color: #a3792f;
-}
-
-@media (prefers-color-scheme: dark) {
-  .sample-limited {
-    border-color: #d9ac5c;
-    color: #d9ac5c;
-  }
-}
 
 /* G_BLACK_BOX (evidenceReport.ts) — plain-text panel, not a badge, so it gets its own small block
    rather than reusing .tier-badge's pill styling. */
@@ -460,43 +151,6 @@
 /* Rendered as a sibling of `.table-scroll`, not a row inside it — a colSpan row that lives inside
    a horizontally-scrolling table only shows whatever slice of itself the table happens to be
    scrolled to, which cut off the evidence text on first ship. Full page width, no scroll. */
-
-.evidence-report {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-  text-align: left;
-}
-
-.evidence-column {
-  flex: 1 1 260px;
-  min-width: 220px;
-}
-
-.evidence-column h4 {
-  margin: 0 0 6px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #78756d;
-}
-
-.evidence-column ul {
-  margin: 0;
-  padding-left: 16px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.evidence-column li {
-  margin-bottom: 6px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .evidence-column h4 {
-    color: #a8a49a;
-  }
-}
 
 /* The stat columns are wide enough to need horizontal scrolling on a narrow screen, but the
    Draft button must never scroll out of reach — pin it to the left edge (2026-08-13, user

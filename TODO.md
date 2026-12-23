@@ -343,7 +343,7 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
    - Pierwsze piątki (`SeasonView.tsx`, „Starting fives”): karty jak w reszcie gry, punkty duże, zbiórki i asysty w osobnych liniach.
 2. [x] **Wydajność (gotowe na gałęzi 2026-12-23; menu bez silnika, dane w osobnych plikach pobieranych raz, D-TAL i O-TAL policzone przy budowaniu):** pomiar, dane oddzielone od kodu, wczytywanie tylko tego, co potrzebne, ponowny pomiar. Dziś dwa pliki po ~35 MB
    (ekrany i AI), 8–10 s zamrożenia po pobraniu; cel: start poniżej 300 KB po kompresji.
-3. [ ] **Porządek w `src/styles/`** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
+3. [x] **Porządek w `src/styles/` (gotowe na gałęzi 2026-12-23: style 468 → 367 KB, 392 klasy, których nic już nie używa)** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
 
 4. [x] **Transmisja — brakujące zagrywki w makiecie (20 zagrywek w 6 grupach; tylko makieta, bez wdrożenia w grze; Eryk: „tak, dopisz zagrywki do sesji nocnej”):**
    izolacja, gra tyłem do kosza (post-up), hand-off, rzut po zasłonach (off-screen), cięcie, spot-up.

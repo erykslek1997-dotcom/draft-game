@@ -2,7 +2,7 @@
    posters, the night of the season as a front page, the starting fives as cards. Every class is
    `sx-`, so nothing here meets the older names. No color-mix(): Safari 14. */
 .nt {
-  .sx-shade, .sx-po, .sx-star { background-color: var(--team); background-image: radial-gradient(120% 100% at 75% 20%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 58%, rgba(0, 0, 0, 0.38)); }
+  .sx-po, .sx-star { background-color: var(--team); background-image: radial-gradient(120% 100% at 75% 20%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 58%, rgba(0, 0, 0, 0.38)); }
 
   /* small round face on the player's real team colour */
   .sx-fc { display: flex; align-items: flex-end; justify-content: center; flex: none; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--team, var(--surf2)); }

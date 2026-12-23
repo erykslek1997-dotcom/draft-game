@@ -37,8 +37,6 @@ aside { display: flex; flex-direction: column; gap: 24px; }
 @media (min-width: 2200px) { .game { --z: 1.5; zoom: 1.5; } }
 /* 2026-10-30, the user ("skalowanie wielkości okien", the desk's call sheet small on a big screen): a
    dialog or drawer rendered outside the frame scales with it; one inside already does. */
-@media (min-width: 1700px) { :is(.dlg, .modal, .drawer-panel):not(.game *) { zoom: 1.2; } }
-@media (min-width: 2200px) { :is(.dlg, .modal, .drawer-panel):not(.game *) { zoom: 1.5; } }
 main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 i.note, .it { font-style: italic; }
 
@@ -124,7 +122,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .slot.empty small, .slot.active small { font: italic 500 13px var(--sans); color: var(--ink3); }
 .slot.active { border: 2px solid var(--red); color: var(--red); font: 800 34px var(--cond); }
 .slot.active small { color: var(--red); }
-.slot.land { box-shadow: 0 0 0 2px var(--gold); }
 
 /* prompt */
 .prompt { border-top: 1.5px solid var(--rule2); padding-top: 12px; }
@@ -250,12 +247,10 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .cmp .rl { font: 700 14px var(--cond); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink3); display: flex; align-items: center; }
 .mini { background: var(--card); color: var(--cink); border-radius: 3px; overflow: hidden; }
 .mini .top { display: flex; justify-content: space-between; padding: 4px 8px; background: var(--team); color: #fff; font: 700 12px var(--sans); letter-spacing: 0.06em; }
-.mini .bd { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
 .mini img, .mini .ini { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: var(--cface); flex: none; display: grid; place-items: center; font: 700 12px var(--cond); color: var(--cink2); }
 .mini b { display: block; font: 700 16px/1.05 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini span.s { font: 500 12px var(--num); color: var(--cink2); }
 .mini.hit { box-shadow: 0 0 0 2px var(--gold); }
-.mini .ck { font: 800 14px var(--cond); color: inherit; }
 .streak { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 4px; }
 .streak div { text-align: center; padding: 6px 0; border-left: 1px solid var(--rule); }
 .streak div:first-child { border-left: 0; }
@@ -312,7 +307,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .profile td.b { width: 70px; font-size: 12px; }
   .cmp { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .cmp .rl { grid-column: 1 / -1; }
-  .mini .bd { flex-direction: column; gap: 4px; padding: 6px 4px; text-align: center; }
   .mini b { font-size: 12px; }
   .mini span.s { display: none; }
   .feed .ln { grid-template-columns: 38px 26px minmax(0, 1fr) auto; font-size: 14px; }
@@ -485,7 +479,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
    the filters wrap and the side column narrows, so nothing is wider than the screen. */
 @media (min-width: 601px) and (max-width: 1024px) {
   .nt .game { grid-template-columns: 220px minmax(0, 1fr); gap: 20px; padding: 16px; }
-  .nt .c-mid { display: none; }
   .nt .pt-more { flex-wrap: wrap; margin-left: 0; }
   .nt .ptabs { flex-wrap: wrap; }
   .nt .ptabs .search { flex-basis: 100%; max-width: none; order: -1; margin: 0 0 6px; }
@@ -530,8 +523,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .g-structure { background: #7F93A8; }
 .g-bonus { background: #C9A25A; }
 .profile .seg i.g-penalty, .scg .seg i.g-penalty { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--red) 55%, transparent) 0 2px, transparent 2px 5px); }
-.profile tr.parts td { padding: 0 0 10px; border-bottom: 1px solid var(--rule); }
-.profile tr.has-parts td { border-bottom: 0; }
 .seg-leg { font-size: 12px; color: var(--ink3); }
 .seg-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
 .seg-sum span { white-space: nowrap; }

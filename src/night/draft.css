@@ -48,29 +48,8 @@
 .slots.compact .slot .nm { font-size: 18px; }
 
 /* the clock while CPUs pick */
-.clockline { display: flex; align-items: center; gap: 18px; }
-.clockline .btn { width: auto; padding: 10px 18px; font-size: 16px; }
-.ticker { margin: 0; padding: 0; list-style: none; }
-.ticker li { display: grid; grid-template-columns: 34px 30px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 16px; color: var(--ink2); }
-.ticker li .n { font: 600 13px var(--num); color: var(--ink3); }
-.ticker li b { color: var(--ink); font-weight: 600; }
-.ticker li .ps { font: 700 13px var(--cond); color: var(--ink3); letter-spacing: 0.06em; }
-.ticker li .c { font: 600 13px var(--num); color: var(--ink3); }
-.ticker li.now { box-shadow: inset 3px 0 0 var(--red); padding-left: 8px; color: var(--ink); }
-.ticker li.now i { color: var(--red); }
-.ticker li.you { box-shadow: inset 3px 0 0 var(--you); padding-inline: 8px; margin-inline: -8px; }
-.ticker li.you b { color: var(--ink); }
 
 /* player list */
-.filters { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1.5px solid var(--rule2); }
-.filters .search { flex: 1 1 200px; max-width: 300px; border: 0; border-bottom: 1px solid var(--ink4); background: transparent; color: var(--ink); padding: 6px 0; font: 16px var(--sans); }
-.filters .search::placeholder { color: var(--ink3); font-style: italic; }
-.filters .grp { display: flex; gap: 12px; align-items: baseline; font: 700 16px var(--cond); letter-spacing: 0.06em; color: var(--ink4); }
-.filters .grp > span:first-child { font: italic 500 13px var(--sans); color: var(--ink3); letter-spacing: 0; }
-.filters .grp u { text-decoration: none; color: var(--ink); border-bottom: 2px solid var(--ink); }
-.filters .grp s { text-decoration: line-through; }
-.filters .fit { font-size: 14px; color: var(--ink2); }
-.filters .fit b { color: var(--gold); font: 600 14px var(--num); }
 .plist { width: 100%; border-collapse: collapse; }
 .plist th { text-align: left; font: 700 12px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); padding: 10px 8px 6px 0; }
 .plist th.r, .plist td.r { text-align: right; }
@@ -87,27 +66,10 @@
 .plist td.cap { font: 600 16px var(--num); color: var(--gold); }
 .plist td.act { width: 92px; }
 .plist .draft { border: 1.5px solid var(--ink2); border-radius: 3px; background: transparent; padding: 6px 12px; font: 800 14px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); cursor: pointer; }
-.plist tr.hot td { background: var(--surf); }
-.plist tr.hot td.f { box-shadow: inset 3px 0 0 var(--red); padding-left: 8px; }
-.plist tr.hot .draft { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.plist tr.no td { opacity: 0.35; }
-.plist tr.no .draft { visibility: hidden; }
-.plist .mst { display: none; }
-.plist .ms-t { display: none; }
 .more { padding: 12px 0; font-size: 14px; font-style: italic; color: var(--ink3); }
 .more a { color: var(--ink2); }
 
 /* draft board */
-.dboard { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.dboard th { text-align: left; font: 700 12px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); padding: 0 8px 6px 0; border-bottom: 1.5px solid var(--rule2); }
-.dboard th:first-child { width: 190px; }
-.dboard td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dboard td.tn { display: flex; align-items: center; gap: 10px; color: var(--ink); font: 700 16px var(--cond); }
-.dboard td small { font: 700 12px var(--sans); color: var(--ink3); margin-left: 4px; }
-.dboard td.e { color: var(--ink4); }
-.dboard tr.you td { color: var(--ink); }
-.dboard tr.you td.tn { box-shadow: inset 3px 0 0 var(--you); }
-.dboard td.clk { color: var(--red); font-style: italic; }
 
 /* results */
 .place { display: flex; align-items: baseline; gap: 10px; }
@@ -148,7 +110,6 @@
   .rule h2 { font-size: 40px; }
   .plist th:nth-child(3), .plist td.tier, .plist th:nth-child(5), .plist td.n3 { display: none; }
   .plist td.n, .plist th:nth-child(4) { display: none; }
-  .plist .mst { display: block; white-space: nowrap; font: 500 12px var(--num); color: var(--ink3); }
   .plist .mt b { white-space: nowrap; font-size: 12px; }
   .plist td.f { width: 40px; }
   .plist td.f img, .plist td.f .ini { width: 32px; height: 32px; }
@@ -156,8 +117,6 @@
   .plist .mt i { display: none; }
   .plist td.act { width: 64px; }
   .plist .draft { padding: 6px 8px; font-size: 13px; }
-  .filters { gap: 12px; }
-  .filters .search { max-width: none; flex-basis: 100%; }
   .verdict.vmini { grid-template-columns: 1fr; gap: 14px; }
   .verdict.vmini .tier { border-left: 0; padding-left: 0; }
   .place b { font-size: 88px; }
@@ -183,8 +142,6 @@
 .plist td.num { font: 500 16px var(--num); color: var(--ink2); }
 .plist td.cap, .plist td.cap.num { font: 600 18px var(--num); color: var(--gold); white-space: nowrap; }
 .plist td.c { text-align: center; }
-.plist td.yrs .yrs-btn { font-size: 14px; }
-.plist td.yrs .yrs-btn small { font-style: normal; margin-left: 6px; color: var(--ink3); }
 .plist td.tier { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plist .draft { width: 100%; padding: 8px 0; }
 @media (max-width: 600px) {
@@ -192,7 +149,6 @@
   .plist .c-hide { display: none; }
   .plist .nm { font-size: 18px; }
   .plist .mt { white-space: normal; }
-  .plist .mst { white-space: nowrap; }
   .plist col:last-child { width: 74px !important; }
   .plist col:nth-last-child(2), .plist col:nth-last-child(4) { width: 74px !important; }
   .plist td.cap { font-size: 16px; }
@@ -210,7 +166,6 @@
 .cb-track s { position: absolute; top: 10px; transform: translateX(-50%); text-decoration: none; font: 500 12px var(--num); color: var(--ink3); }
 .cb-v { font: 600 16px var(--num); color: var(--gold); white-space: nowrap; }
 .cb-reset { font: italic 500 13px var(--sans); color: var(--ink2); }
-.filters { border-bottom: 0; }
 @media (max-width: 600px) { .capsbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; } .cb-reset { display: none; } .cb-max em { display: none; } }
 
 /* position tabs */
@@ -229,17 +184,13 @@
 .slot.empty.sel small { color: var(--red); font-style: normal; font-weight: 600; }
 @media (max-width: 600px) { .ptabs { flex-wrap: wrap; } .ptabs .pt { padding: 8px 10px 10px; } .ptabs .pt b { font-size: 18px; } .ptabs .search { flex-basis: 100%; order: -1; margin: 0 0 6px; } }
 .ptabs .search::placeholder { color: var(--ink3); font-style: italic; }
-@media (max-width: 600px) { .dboard-wrap { overflow-x: auto; margin-right: -16px; } .dboard { min-width: 720px; } .dboard th:first-child { width: 150px; } .dboard th:first-child, .dboard td.tn { position: sticky; left: 0; background: var(--bg); z-index: 1; } }
 
 /* your team: the row is printed in reverse (cream line, dark ink) so you find yourself at a glance */
 /* the cream reaches out past the column (negative margin), so the number, mark and name stay in line
    with every other row (playtest 2026-10-22) */
-.order16 li.you, .ticker li.you { background: var(--you-bg); box-shadow: none; padding-inline: 8px; margin-inline: -8px; color: var(--you-ink2); border-radius: 3px; border-bottom-color: transparent; }
-.order16 li.you b, .order16 li.you .n, .ticker li.you b, .ticker li.you .n { color: var(--you-ink); }
-.order16 li.you em, .ticker li.you .ps, .ticker li.you .c { color: var(--you-ink2); }
-.dboard tr.you td, .dboard tr.you td.tn { background: var(--you-bg); color: var(--you-ink); box-shadow: none; }
-.dboard tr.you td small { color: var(--you-ink2); }
-.dboard tr.you td.clk { color: var(--cred); }
+.order16 li.you { background: var(--you-bg); box-shadow: none; padding-inline: 8px; margin-inline: -8px; color: var(--you-ink2); border-radius: 3px; border-bottom-color: transparent; }
+.order16 li.you b, .order16 li.you .n { color: var(--you-ink); }
+.order16 li.you em { color: var(--you-ink2); }
 .stand tr.you td { background: var(--you-bg); color: var(--you-ink2); }
 .stand tr.you td.rk { box-shadow: none; color: var(--you-ink); }
 .stand tr.you td.nm b, .stand tr.you td.sc { color: var(--you-ink); }
@@ -262,29 +213,24 @@
   .cb-reset { text-decoration: underline; text-underline-offset: 3px; }
   .cb-reset:disabled { color: var(--ink4); text-decoration: none; }
   .notice .na { font: 700 14px var(--cond); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
-  .nm-btn { display: block; max-width: 100%; text-align: left; }
-  .nm-btn:hover { text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }
   .plist .draft:disabled { cursor: default; }
-  .plist .rule-tag { color: var(--red); font-style: italic; }
-  .plist tr.taken td { opacity: 0.45; }
   .yrs-plain { font: 500 14px var(--num); color: var(--ink2); }
   button.slot.empty:disabled { cursor: default; }
 }
 @media (max-width: 600px) { .nt .order16-cols { grid-template-columns: 1fr; } .nt .notice .na { grid-column: 2; } }
 .nt {
   .voices p.reply { padding-left: 18px; }
-  .voices p .cue { color: var(--ink3); font-size: 14px; }
 }
 .nt {
   .plist .draft { text-align: center; }
   .cb-in { border: 0; padding: 0; border-radius: 0; box-shadow: none; outline: 0; min-height: 0; }
-  .ptabs .search, .filters .search { border-radius: 0; box-shadow: none; outline-offset: 2px; }
+  .ptabs .search { border-radius: 0; box-shadow: none; outline-offset: 2px; }
 }
 @media (max-width: 600px) { .nt .five-row .card .top { justify-content: center; } .nt .five-row .card .top > span:first-child { display: none; } }
 
 /* every row keeps the same inset on its first cell, so a cream (your) row never shifts its text
    (playtest 2026-10-22) */
-.nt .stand td:first-child, .nt .stand th:first-child, .nt .stand2 td:first-child, .nt .stand2 th:first-child, .nt .dboard td:first-child, .nt .dboard th:first-child { padding-left: 8px; }
+.nt .stand td:first-child, .nt .stand th:first-child, .nt .stand2 td:first-child, .nt .stand2 th:first-child { padding-left: 8px; }
 
 @keyframes lot-ball { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
 @keyframes lot-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -294,30 +240,20 @@
    player this pick can't afford shows his caps in red, still legible in a dimmed row. */
 .nt .prompt.yours .eb.now { display: inline-block; padding: 4px 9px 3px; border-radius: 3px; background: var(--red); color: #fff; font-size: 14px; letter-spacing: 0.08em; }
 .nt .plist td.cap.over { color: var(--red); }
-.nt .plist tr.no td.cap.over { opacity: 0.9; }
-.nt .plist tr.clk { cursor: pointer; }
-@media (hover: hover) { .nt .plist tr.clk:not(.no):hover td { background: var(--surf); } }
 
 /* 2026-11-06, the playtest ("pasek na dole jest nie przylepiony"): a row's hidden Draft button kept its
    box, and on a phone between your picks (every row dimmed, the column 0 wide) those boxes stuck 36px
    past the screen — the browser widened the page to 432px and the bottom bar fell under the edge.
    An unavailable row's button is taken out instead. */
-.nt .plist tr.no .draft { display: none; }
 
 /* 2026-11-13 (UI audit): while someone else picks the list stays bright, only Draft goes; a player
    just taken fades out, ease-in, before he leaves the list. */
-.nt .plist tr.wait .draft { visibility: hidden; }
 @keyframes plist-leave { from { opacity: 1; } to { opacity: 0; } }
-.nt .plist tr.leaving td { animation: plist-leave 0.9s ease-in forwards; }
-.nt .plist tr.leaving .draft { visibility: hidden; }
-:root[data-motion="reduced"] .nt .plist tr.leaving td { animation: none; opacity: 0.3; }
 
 /* 2026-11-25 (UX review, Primeball plan 1 + 2a) */
 /* the column names stay in view while the list scrolls (the page scrolls, so top: 0 holds) */
-.nt .plist:not(.spans):not(.roster) thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); box-shadow: inset 0 -1px 0 var(--rule); }
 /* a player just taken fades to "gone", not to nothing: a fully clear row read as a hole in the list */
 @keyframes plist-leave-dim { from { opacity: 1; } to { opacity: 0.25; } }
-.nt .plist tr.leaving td { animation-name: plist-leave-dim; }
 /* the scouting letters: column names a touch smaller so OFF DEF SHT PLY REB never run together */
 .nt .plist th .cols.g5 { font-size: 12px; letter-spacing: 0.02em; }
 .nt .plist th.g, .nt .plist td.g { padding-left: 8px; }
@@ -325,11 +261,6 @@
 .nt .ptabs .search { min-width: 0; }
 /* the phone list keeps its narrow face and Draft columns while others pick too, so the line under
    a name (position · years · pts/reb/ast) never clips between your picks */
-@media (max-width: 600px) {
-  .nt .plist:not(.roster):not(.spans) col:first-child { width: 40px !important; }
-  .nt .plist:not(.roster):not(.spans) col:last-child { width: 64px !important; }
-  .nt .plist:not(.roster):not(.spans) col:nth-last-child(4) { width: 66px !important; }
-}
 
 /* 2026-11-25 (UX review, Primeball plan 2a+) */
 @media (min-width: 601px) {
