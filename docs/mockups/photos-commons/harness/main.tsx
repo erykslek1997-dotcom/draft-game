@@ -15,7 +15,8 @@ type Credit = { player: string; file: string };
 /** His best stretch by PRIME: the card the user listed. */
 const best = (name: string) => draftPool.filter((s) => s.playerName === name).sort((a, b) => primeOf(b) - primeOf(a))[0];
 const players = (window as unknown as { PLAYERS?: string[] }).PLAYERS ?? [];
-const jobs: { key: string; name: string; src?: string }[] = [
+const given = (window as unknown as { JOBS?: { key: string; name: string; src: string }[] }).JOBS;
+const jobs: { key: string; name: string; src?: string }[] = given ?? [
   ...(credits as Credit[]).map((c) => ({ key: c.file.replace('.png', ''), name: c.player, src: `/docs/mockups/photos-commons/cutouts/${c.file}` })),
   ...players.map((name) => ({ key: `now-${name.toLowerCase().replace(/[^a-z]+/g, '-')}`, name })),
 ];
