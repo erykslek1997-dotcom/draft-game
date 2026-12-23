@@ -13,6 +13,7 @@ import { maskName } from './bombMask';
 import { reducedMotion } from '../settings';
 import { primeOf } from '../engine/prime';
 import { PrimeCard, PrimeJoker, PrimeMini, Slot } from '../night/PrimeCard';
+import { revealHand } from '../night/reveal';
 import {
   dailyBoard,
   lineupShots,
@@ -736,6 +737,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         cards={hand}
         fresh={freshSlot === activeSlot}
         joker={Boolean(jokerHere)}
+        jokerId={jokerHere?.card.id}
         daily={Boolean(daily)}
         onDone={() => setFreshSlot(null)}
         renderCard={(span) => {
@@ -1064,6 +1066,7 @@ function DeckHand({
   fresh,
   auto,
   joker,
+  jokerId,
   daily,
   note,
   onDone,
@@ -1075,6 +1078,8 @@ function DeckHand({
   /** The AI's hand: dealt at once, no Draw button. */
   auto?: boolean;
   joker: boolean;
+  /** The face-down Joker's card: he turns at a fixed moment, so the order never gives him away. */
+  jokerId?: string;
   daily: boolean;
   /** The line under the deck in place of the caps note. */
   note?: ReactNode;
@@ -1091,6 +1096,36 @@ function DeckHand({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [settled, setSettled] = useState(!fresh);
+  // Your own hand is revealed (`night/reveal.ts`); the AI's is dealt as before.
+  const [reveal, setReveal] = useState<DOMRect | null>(null);
+  const handEl = useRef<HTMLDivElement>(null);
+  const revealing = useRef<{ skip: () => void } | null>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useLayoutEffect(() => {
+    if (!reveal || !handEl.current) return;
+    const cells = [...handEl.current.querySelectorAll<HTMLElement>('.hand-c')];
+    // A phone brings the whole hand above its bottom bar first, so no card turns out of sight.
+    const box = handEl.current.getBoundingClientRect();
+    const hidden = Math.min(box.bottom + 72 - window.innerHeight, box.top - 56);
+    if (window.innerWidth <= 600 && hidden > 0) window.scrollBy({ top: hidden, behavior: 'smooth' });
+    const deck = handEl.current.querySelector<HTMLElement>('.hand-deal .back');
+    const run = revealHand(
+      cells.map((el, i) => ({ el, prime: cards[i].id === jokerId ? null : primeOf(cards[i]) })),
+      // the phone's deck stays over the hand; on a computer it goes, so its last place stands in
+      () => (deck?.offsetParent ? deck.getBoundingClientRect() : reveal),
+      () => {
+        revealing.current = null;
+        setReveal(null);
+        setSettled(true);
+        done.current();
+        buzz();
+      },
+    );
+    revealing.current = run;
+    return () => run.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal]);
   useEffect(() => {
     if (fresh && reducedMotion()) {
       setSettled(true);
@@ -1113,19 +1148,42 @@ function DeckHand({
     return () => window.clearTimeout(t);
   }, [drawing, shown, cards.length, onDone, auto]);
   const n = cards.length;
-  if (settled) {
+  if (settled || reveal) {
     return (
-      <div className={`hand${n >= 5 ? ' n5' : ''}`} style={{ '--n': n } as CSSProperties}>
+      <div
+        ref={handEl}
+        className={`hand${n >= 5 ? ' n5' : ''}${reveal ? ' rv' : ''}`}
+        style={{ '--n': n } as CSSProperties}
+        onClickCapture={(e) => {
+          // a tap while the cards turn shows them all; it never picks one
+          if (!revealing.current) return;
+          e.stopPropagation();
+          e.preventDefault();
+          revealing.current.skip();
+        }}
+      >
         {/* a phone keeps the deck's row over the dealt hand, so the cards don't jump up when it would go */}
         <div className="deal hand-deal" aria-hidden>
           <div>
             <CardBack />
           </div>
-          <p className="hand-deal-t">Tap a card to see what's left, again to draft him</p>
+          <p className="hand-deal-t">{reveal ? 'Tap to turn them all over' : "Tap a card to see what's left, again to draft him"}</p>
         </div>
         {cards.map((c) => (
           <div key={c.id} className="hand-c">
             {renderCard(c)}
+            {reveal && (
+              <>
+                <span className="rv-back" aria-hidden>
+                  <CardBack />
+                </span>
+                <span className="rv-shine" aria-hidden>
+                  <i />
+                </span>
+                <span className="rv-flash" aria-hidden />
+                <span className="rv-ring" aria-hidden />
+              </>
+            )}
           </div>
         ))}
       </div>
@@ -1154,7 +1212,7 @@ function DeckHand({
           <Btn
             onClick={() => {
               deckSfx.shuffle();
-              setDrawing(true);
+              if (pile.current) setReveal(pile.current.getBoundingClientRect());
             }}
           >
             Draw {n} {plural}

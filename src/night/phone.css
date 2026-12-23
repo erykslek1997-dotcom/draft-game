@@ -130,9 +130,9 @@
     .hand > .hand-deal .back .mark { transform: scale(0.6); }
     /* the deck's row is the hand's first child: an odd card out is now the even last one */
     .hand:has(> .hand-deal) > :last-child:nth-child(odd) { grid-column: auto; }
-    .hand:has(> .hand-deal) > :last-child:nth-child(even) { grid-column: 1 / -1; }
+    .hand:has(> .hand-deal) > :last-child:nth-child(even) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
     .hand > .hand-deal .hand-deal-t { display: block; font-size: 13px; font-style: italic; color: var(--ink2); }
-    .stage .ph { min-height: 0; height: 176px; aspect-ratio: auto; font-size: 28px; }
+    .stage .ph { min-height: 0; height: 205px; aspect-ratio: auto; font-size: 28px; }
     .stage.n5 > :nth-child(5) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
 
     /* the lottery fits a screen with its button */

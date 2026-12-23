@@ -263,3 +263,20 @@
   .pmini.bn .pm-in { justify-content: space-between; }
 }
 @media (max-width: 600px) { .nt .slots.compact + .bench { gap: 6px; margin-top: 6px; } .nt .bench .b.empty { min-height: 62px; } }
+/* the reveal (`reveal.ts`): backs over the cards, gold light for a PRIME 95+ */
+.nt {
+  .hand.rv .hand-c { position: relative; will-change: transform; }
+  .rv-back, .rv-shine, .rv-flash, .rv-ring { position: absolute; inset: 0; pointer-events: none; border-radius: 3px; }
+  .rv-back { display: grid; }
+  .rv-back .back { width: auto; height: auto; box-shadow: none; overflow: hidden; position: relative; }
+  .rv-back .mark { transform: none !important; }
+  .rv-shine { overflow: hidden; }
+  .rv-shine i { position: absolute; inset: 0; transform: translateX(-120%); background: linear-gradient(105deg, transparent 40%, rgba(255, 236, 170, 0.85) 50%, transparent 60%); }
+  .rv-flash { background: #FFF6DC; opacity: 0; }
+  .rv-ring { border: 3px solid var(--gold); opacity: 0; }
+  .rv-hot .rv-back .back { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 38px 6px rgba(229, 192, 106, 0.55); }
+  .rv-hot .rv-back .mark { border-color: var(--gold); color: var(--gold); }
+  .rv-hot .rv-back .back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 240, 190, 0.7) 50%, transparent 62%); animation: rv-sweep 1.6s ease-in-out infinite; }
+}
+@keyframes rv-sweep { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+@media (min-width: 601px) { .nt.d5 .stage .ph { min-height: 322px; } }
