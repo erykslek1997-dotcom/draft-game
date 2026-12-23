@@ -29,7 +29,7 @@ if(m.dr?t<(m.dr.end||99):!m.v1)for(const q of f)q.roll=(m.roll||.85)*ease(cl((-q
 let hip=(m.v1?33-12*c:34.6-13.6*c)+heel*2.4;for(const q of f){const d=q.x-hx,r=Math.sqrt(Math.max(200,31**2-d*d));hip=Math.min(hip,r+q.y+4.2+(q.roll||0)*5)}
 const sx=hx+Math.sin(a)*22,sy=hip+Math.cos(a)*22,fold=1-Math.min(1,Math.abs(tw))*.72,w=WHO[id][2],lat=m.yaw?Math.cos(yaw)*.9:fold,S=[[sx-12.5*w*lat,sy-3],[sx+12.5*w*lat,sy-3]];
 const rim=(n)=>[(-10.5+(m.h1.some((q)=>q[1]=='rim')?n*7-2:0)-X)/k-sx,-((RIM+1-z)/k-sy)];
-const hit=m.touch?ballAt(m.foe,m.foe.w,m.touch):null,meet=hit&&[(hit[0]-X)/k-sx,sy-(hit[1]-z)/k];
+const hit=m.touch?m.foe.ball.length?ballAt(m.foe,m.foe.w,m.touch):ballAt(m,id,m.touch-1e-4):null,meet=hit&&[(hit[0]-X)/k-sx,sy-(hit[1]-z)/k];
 const hand=(K,n)=>{const q=rim(n),h=key(K.map((k)=>[k[0],k[1]=='rim'?q:k[1]=='ball'?meet:[k[1][0],k[1][1]*(k[1][1]<0?1.34:1)]]),t);return[sx+h[0],sy-h[1]]};
 const p={lat,bk:m.yaw?ease(cl((.12-Math.cos(yaw))/.4,0,1)):0,m,t,id,k,X,z,tw,a,c,f,hip,hx,sx,sy,S,w,heel};p.H=[m.h0,m.h1].map((K,n)=>{const own=hand(K,n);if(!m.b)return around(p,own,1);const B=m.b,b=key(B,t),t0=B[0][0],t1=B[B.length-1][0]-(n?.02:0),v=t0>0&&t<t0+.12?ease(cl((t-t0)/.12,0,1)):1-ease(cl((t-t1)/.1,0,1)),W=[sx+b[0]+(n?2.5:-3.5),sy-b[1]-7];return[mix(own[0],W[0],v),mix(own[1],W[1],v)]});p.lead=m.b&&t>=m.b[0][0];
 if(m.dr&&t<(m.dr.end||99)+.14){const b=beat(m,t),gone=1-ease(cl((t-(m.dr.end||99))/.14,0,1)),e=cl(tw*2.6,-1,1);p.beat=b;p.own=[0,1].map((n)=>b.from==n&&b.to==n?1:Math.max(b.from==n?1-ease(cl((b.u-.2)/.35,0,1)):0,b.to==n?ease(cl((b.u-.5)/.32,0,1)):0)).map((v)=>v*gone);p.H=p.H.map((h,n)=>[mix(h[0],b.hx-e*(1.6+6*Math.sin(b.roll*Math.abs(e))),p.own[n]),mix(h[1],b.hy+7*Math.cos(b.roll*Math.abs(e))-z/k,p.own[n])]);S.forEach((q,n)=>q[1]-=2.6*b.bob*p.own[n])}
@@ -46,8 +46,10 @@ function ballAt(m,id,t){let s=null;for(const b of m.ball)if(t>=b[1]-1e-6)s=b;if(
 if(q=='two'||q=='h0'||q=='h1'){const p=held(m,id,t,q),pr=m.ball[m.ball.indexOf(s)-1];if(pr&&pr[0]=='bt'&&t-a<.16){const o=beat(m,a),P=pose(m,id,t),v=ease((t-a)/.16);return[mix(P.X+o.x*P.k,p[0],v),mix(o.y*P.k,p[1],v)]}if(pr&&pr[0]=='loose'&&t-a<.12){const o=ballAt(m,id,a-1e-5),v=ease((t-a)/.12);return[mix(o[0],p[0],v),mix(o[1],p[1],v)]}if(pr&&'two h0 h1'.includes(pr[0])&&t-a<.09){const o=held(m,id,t,pr[0]),v=ease((t-a)/.09);return[mix(o[0],p[0],v),mix(o[1],p[1],v)]}return p}
 if(q=='dr'){const A=held(m,id,a,s[3]),B=held(m,id,b,s[4]),h=.46;return u<h?[mix(A[0],s[5],u/h),mix(A[1],BR,(u/h)**1.35)]:[mix(s[5],B[0],(u-h)/(1-h)),mix(BR,B[1],1-(1-(u-h)/(1-h))**1.6)]}
 const drop=(x)=>{if(x<.16)return[0,RIM-34*x/.16];const y=x-.16,T=.42;return y<T?[y*8,(RIM-34-BR)*(1-(y/T)**2)+BR]:[T*8+(y-T)*22,BR+Math.abs(Math.sin((y-T)*7.4))*24*Math.exp(-(y-T)*2.2)]};
+if(q=='drop')return drop(t-a);
 if(q=='shot'||q=='bank'){const A=held(m,id,a,m.ball[m.ball.indexOf(s)-1][0]);if(q=='bank'){const h=.62;if(t<b)return u<h?[mix(A[0],9,u/h),mix(A[1],RIM+19,u/h)+4*u/h*(1-u/h)*5]:[mix(9,0,(u-h)/(1-h)),mix(RIM+19,RIM,((u-h)/(1-h))**1.5)]}else if(t<b)return[mix(A[0],0,u),mix(A[1],RIM,u)+4*u*(1-u)*s[3]];return drop(t-b)}
 if(q=='loose'){const A=ballAt(m,id,a-1e-5);if(t<=b)return[mix(A[0],s[3],u),mix(A[1],s[4],u)+4*u*(1-u)*s[5]];const w=t-b,v=(s[3]-A[0])/(b-a)*.6;return[s[3]+v*(1-Math.exp(-w*1.3))/1.3,BR+Math.abs(Math.sin(w*7.4))*22*Math.exp(-w*2.2)]}
+if(q=='air')return[mix(s[3],s[5],u),mix(s[4],s[6],u)+4*u*(1-u)*s[7]];
 if(q=='in'){const B=held(m,id,b,'two');return[mix(s[3],B[0],u),mix(s[4],B[1],u)+4*u*(1-u)*s[5]]}
 if(q=='net'){const A=held(m,id,a,m.ball[m.ball.indexOf(s)-1][0]),x=t-a;return x<.05?[mix(A[0],0,x/.05),mix(A[1],RIM-6,x/.05)]:drop(x-.03)}}
 // ---- drawing. y goes up in the rig and down on the screen
@@ -82,17 +84,17 @@ g.fillStyle='#14151A';g.fillRect(0,0,W,H);
 for(let q=0;q<5;q++)for(let i=-24;i<24;i++){const n=(i*37+q*91+4000)%7,cx=X(i*21+(q%2)*10-60+(x0+60)*.35),cy=fy-(62+q*26)*s;if(cx<-20||cx>W+20)continue;g.fillStyle=['#262932','#20232B','#2F2729','#33291F','#3A1F2C','#3A1B19','#3E3B34'][n];g.beginPath();g.arc(cx,cy,7*s,0,7);g.fill();g.fillRect(cx-9*s,cy+6*s,18*s,24*s)}
 g.fillStyle='#0B0D11';g.fillRect(0,fy-46*s,W,24*s);g.fillStyle='#E5C06A';g.fillRect(0,fy-46*s,W,1.5);g.fillStyle='#C89860';g.fillRect(0,fy-22*s,W,H);g.fillStyle='#D0A169';g.fillRect(0,fy-12*s,W,12*s);g.fillStyle='#BE8D57';g.fillRect(0,fy+14*s,W,20*s);
 g.strokeStyle=CR;g.lineWidth=2;g.beginPath();g.moveTo(X(48)+14*s,fy-22*s);g.lineTo(X(48)-22*s,H);g.stroke();
-g.save();g.translate(X(0),fy);g.scale(s,s);const hm=m.foe&&m.foe.hit?m.foe:m,net=hm.ball.find((b)=>b[0]=='net'||b[0]=='shot'||b[0]=='bank')||['none',99,99],tn=t-(net[0]=='net'?net[1]:net[2]),nt=tn>0&&tn<.7?Math.sin(tn*22)*5*Math.exp(-tn*5):0,sg=hm.hit&&t>hm.hit?Math.abs(Math.cos((t-hm.hit-(hm.hang?hm.hang[1]-hm.hit:0))*20))*6*Math.exp(-Math.max(0,t-hm.hit-(hm.hang?hm.hang[1]-hm.hit:.08))*6):m.clank&&t>m.clank?Math.abs(Math.sin((t-m.clank)*24))*2.6*Math.exp(-(t-m.clank)*6):0;
+g.save();g.translate(X(0),fy);g.scale(s,s);const hm=m.foe&&m.foe.hit?m.foe:m,net=hm.ball.find((b)=>'net drop shot bank'.includes(b[0]))||['none',99,99],tn=t-('net drop'.includes(net[0])?net[1]:net[2]),nt=tn>0&&tn<.7?Math.sin(tn*22)*5*Math.exp(-tn*5):0,sg=hm.hit&&t>hm.hit?Math.abs(Math.cos((t-hm.hit-(hm.hang?hm.hang[1]-hm.hit:0))*20))*6*Math.exp(-Math.max(0,t-hm.hit-(hm.hang?hm.hang[1]-hm.hit:.08))*6):0,ck=m.clank&&t>m.clank?Math.abs(Math.sin((t-m.clank)*24))*2.6*Math.exp(-(t-m.clank)*6):0;
 const p=pose(m,id,t),b=ballAt(m,id,t);
 for(const [x,z,w] of [[p.X,p.z,16*p.w],b?[b[0],b[1],7]:null].filter(Boolean)){g.beginPath();g.ellipse(x,1,w*(1-Math.min(.45,z/260)),w*.2,0,0,7);g.fillStyle='rgba(60,30,8,.38)';g.fill()}
-rimBack(sg,nt);
+rimBack(sg+ck,nt);
 if(ghosts)for(let q=0;q<9;q++){const u=m.T*(.04+q*.085);const o=pose(m,id,u);g.save();g.globalAlpha=.2;g.translate(o.X,-o.z);g.scale(o.k,o.k);drawMan(o);g.restore()}
 for(const o of [m.foe,m.foe2])if(o){const f=pose(o,o.w,t);g.beginPath();g.ellipse(f.X,1,16*f.w*(1-Math.min(.45,f.z/260)),3.2*f.w,0,0,7);g.fillStyle='rgba(60,30,8,.2)';g.fill();g.save();g.translate(f.X,-f.z);g.scale(f.k,f.k);const G0=sheet2(f);g.restore();G0();if(m.foe2&&o==m.foe&&b)drawBall(b,-b[0]*.09)}
-const fly=b&&m.ball.filter((q)=>t>=q[1]).pop(),front=fly&&('two h0 h1'.includes(fly[0])||'shot bank'.includes(fly[0])&&t-fly[1]<.12||m.front&&fly[0]=='loose'),bt=fly&&fly[0]=='bt',B=p.beat,behind=front&&p.tw<-.1&&!m.touch||bt&&(B.kind=='back'||B.kind=='legs'&&B.u>.4||B.kind=='gels'&&B.u<.46||B.from==1&&B.to==1&&p.tw>.6);
-if(b&&!front&&fly[0]!='dr'&&!bt&&!m.foe2)drawBall(b,-b[0]*.09);if(b&&!front&&fly[0]!='dr'&&!bt&&b[1]<RIM+4&&t>(net[0]=='net'?net[1]:net[2]))rimHalf(1,sg,nt);
+const fly=b&&m.ball.filter((q)=>t>=q[1]).pop(),front=fly&&('two h0 h1'.includes(fly[0])||'shot bank'.includes(fly[0])&&t-fly[1]<.12||m.front&&fly[0]=='loose'||m.clank&&fly[0]=='in'||m.touch&&fly[0]=='air'&&t>=m.touch-.12),bt=fly&&fly[0]=='bt',B=p.beat,behind=front&&p.tw<-.1&&!m.touch||bt&&(B.kind=='back'||B.kind=='legs'&&B.u>.4||B.kind=='gels'&&B.u<.46||B.from==1&&B.to==1&&p.tw>.6);
+if(b&&!front&&fly[0]!='dr'&&!bt&&!m.foe2)drawBall(b,-b[0]*.09);if(b&&!front&&fly[0]!='dr'&&!bt&&b[1]<RIM+4&&t>('net drop'.includes(net[0])?net[1]:net[2]))rimHalf(1,sg+ck,nt);
 if(b&&behind)drawBall(b,-b[0]*.09);
 g.save();g.translate(p.X,-p.z);g.scale(p.k,p.k);drawMan(p);g.restore();
-if(b&&(front&&!behind||fly[0]=='dr'||bt&&!behind))drawBall(b,-b[0]*.09);rimHalf(1,sg,nt);
+if(b&&(front&&!behind||fly[0]=='dr'||bt&&!behind))drawBall(b,-b[0]*.09);rimHalf(1,sg+ck,nt);
 if(b&&bt&&!behind){const n=B.u<.5?B.from:B.to;if(n==(p.tw>=0?0:1)||Math.abs(p.tw)<.6){g.save();g.translate(p.X,-p.z);g.scale(p.k,p.k);g.lineCap='round';{const h=palm(p,n,reachOf(p,n)),c=rgb(SKIN[id]||[150,104,72]);line(h,4.6*p.w**.5,c);fan(p,n,h,c)}g.restore()}}
 if(b&&front&&!behind&&'h0 h1'.includes(fly[0])){g.save();g.translate(p.X,-p.z);g.scale(p.k,p.k);const n=fly[0]=='h1'?1:0,a=reachOf(p,n);if(fly[0]!='two'){line(palm(p,n,a),4.2*p.w**.5,rgb(SKIN[id]||[150,104,72]))}g.restore()}
 g.restore()}
