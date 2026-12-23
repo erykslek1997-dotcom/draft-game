@@ -19,9 +19,13 @@ function PhotoCredits({ onClose }: { onClose: () => void }) {
               <span>“{c.title}”</span>
               <span>Photo: {c.author}</span>
               <span>
-                <a href={c.licenseUrl} target="_blank" rel="noreferrer">
-                  {c.license}
-                </a>{' '}
+                {c.licenseUrl ? (
+                  <a href={c.licenseUrl} target="_blank" rel="noreferrer">
+                    {c.license}
+                  </a>
+                ) : (
+                  c.license
+                )}{' '}
                 ·{' '}
                 <a href={c.source} target="_blank" rel="noreferrer">
                   Source
