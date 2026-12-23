@@ -1879,26 +1879,46 @@ const effectiveTalentCache = new Map<string, number>();
 // added to every window's TAL.
 const TAL_NUDGE_ENV = new Map((envVar('TAL_NUDGE') ?? '').split(',').filter(Boolean).map((e) => { const [n, v] = e.split(':'); return [normalizePlayerName(n.replace(/_/g, ' ')), Number(v)] as [string, number]; }));
 
-// 2026-12-22 (`PB2=1`, Primeball 2.0 → silnik 1.0; domyślnie wyłączone): talent gracza z modelu 2.0 (TAL all-time, primeball2/allTime.mjs).
-// Wartość 2.0 przeliczona przez kwantyle na rozkład talentu 1.0 (ten sam ranking co 2.0, ta sama skala co 1.0); każde okno kariery
-// gracza zachowuje swoją różnicę względem jego najlepszego okna w 1.0.
+// 2026-12-22 (`PB2=1`, Primeball 2.0 → silnik 1.0): talent gracza z modelu 2.0 (TAL all-time + 0.1 × LEGACY, exportPb2.mjs).
+// 2026-12-23 (użytkownik: „czy Duncan powinien być 3.?”, „KG z 92 dziwnie wygląda”): przeliczenie po WARTOŚCI, nie po miejscu.
+// Krzywa: wielomian 3. stopnia dopasowany (najmniejsze kwadraty) do par „wartość 2.0 ↔ ten sam kwantyl talentu 1.0” w top 300 —
+// w 1.0 miejsca 5–14 mają ten sam sufit (96–97), więc kwantyle wprost spłaszczyłyby czołówkę; poniżej 300. miejsca kwantyle
+// (liniowo między sąsiednimi miejscami). Prawie remis w 2.0 (Duncan 4.529, Hakeem 4.526) zostaje prawie remisem w grze.
 import pb2Raw from '../data/pb2Talent.json';
-import { pb2PeakSpan } from './pb2Peak';
+import { pb2PeakSpan, pb2SpanMean } from './pb2Peak';
 const PB2 = (envVar('PB2') ?? '1') === '1'; // 2026-12-22: domyślnie włączone (zgoda użytkownika); PB2=0 przywraca talent 1.0
-let pb2Map: Map<string, number> | null = null; const pb2Best = new Map<string, number>();
+let pb2Map: Map<string, { m: number; slope: number }> | null = null; const pb2Best = new Map<string, number>();
+const PB2_FIT_TOP = 300;
+function cubicFit(x: number[], y: number[]): (v: number) => number {
+  const A = Array.from({ length: 4 }, () => new Array<number>(5).fill(0));
+  for (let i = 0; i < x.length; i++) { const p = [1, x[i], x[i] ** 2, x[i] ** 3]; for (let r = 0; r < 4; r++) { for (let c = 0; c < 4; c++) A[r][c] += p[r] * p[c]; A[r][4] += p[r] * y[i]; } }
+  for (let c = 0; c < 4; c++) { let piv = c; for (let r = c + 1; r < 4; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r; [A[c], A[piv]] = [A[piv], A[c]];
+    for (let r = 0; r < 4; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 5; k++) A[r][k] -= f * A[c][k]; } }
+  const k = A.map((row, i) => row[4] / row[i]); return (v) => k[0] + k[1] * v + k[2] * v * v + k[3] * v * v * v;
+}
 function pb2Talent(span: PlayerSpan, own: number): number | null {
   if (!pb2Map) {
     const best = new Map<string, number>();
     for (const sp of draftPool) { const k = normalizePlayerName(sp.playerName); const v = precomputedEffectiveTalent(sp.id) ?? displayTalentForSpan(tierContextFor(sp)); if (v > (best.get(k) ?? -1e9)) best.set(k, v); }
-    const raw = Object.entries(pb2Raw as Record<string, number>).map(([n, v]) => [normalizePlayerName(n), v] as const).filter(([k]) => best.has(k));
-    const v1 = raw.map(([k]) => best.get(k)!).sort((a, b) => b - a);
-    pb2Map = new Map([...raw].sort((a, b) => b[1] - a[1]).map(([k], i) => [k, v1[i]]));
-    // Szczyt wg 2.0 dostaje dokładnie wartość 2.0; inne okna — swoją różnicę w 1.0 względem tego szczytu (pb2Peak.ts).
+    const raw = Object.entries(pb2Raw as Record<string, number>).map(([n, v]) => [normalizePlayerName(n), v] as const).filter(([k]) => best.has(k)).sort((a, b) => b[1] - a[1]);
+    const v1 = raw.map(([k]) => best.get(k)!).sort((a, b) => b - a); const xs = raw.map(([, v]) => v);
+    const J = Math.min(PB2_FIT_TOP, raw.length) - 1; const f = cubicFit(xs.slice(0, J + 1), v1.slice(0, J + 1)); const fJ = f(xs[J]);
+    const at = (x: number): number => {
+      if (x >= xs[J]) return f(x);
+      for (let i = J + 1; i < xs.length; i++) if (x >= xs[i]) { const [x0, y0, x1, y1] = [xs[i - 1], i - 1 === J ? fJ : v1[i - 1], xs[i], v1[i]]; return Math.min(fJ, x0 === x1 ? y0 : y1 + ((x - x1) * (y0 - y1)) / (x0 - x1)); }
+      return v1[v1.length - 1];
+    };
+    // 2026-12-23: nachylenie do kształtu kariery — średnie na ±0.15 (kwantyle poniżej top 300 są schodkowe), co najmniej 3.
+    pb2Map = new Map(raw.map(([k, v]) => [k, { m: at(v), slope: Math.max(3, (at(v + 0.15) - at(v - 0.15)) / 0.3) }]));
     for (const [k, v] of best) pb2Best.set(k, v);
-    for (const sp of draftPool) { const p2 = pb2PeakSpan(sp.playerName); if (p2 && p2.id === sp.id) pb2Best.set(normalizePlayerName(sp.playerName), precomputedEffectiveTalent(sp.id) ?? displayTalentForSpan(tierContextFor(sp))); }
   }
-  const k = normalizePlayerName(span.playerName); const m = pb2Map.get(k); if (m === undefined) return null;
-  return m + (own - (pb2Best.get(k) ?? own));
+  const k = normalizePlayerName(span.playerName); const e = pb2Map.get(k); if (e === undefined) return null;
+  // Szczyt wg 2.0 dostaje wartość 2.0. 2026-12-23: inne okna — różnica ich sezonów w 2.0 względem szczytu (okno z co najmniej 2
+  // sezonami w 2.0), inaczej różnica względem najlepszego okna gracza w 1.0 (Kareem przed 1974); nigdy powyżej szczytu. Wcześniej różnica w 1.0 przenosiła kalibrację pojedynczych okien
+  // (Duncan 2001-03 o 10 nad sąsiednimi) i okna spoza danych 2.0 (Hayes 1973-75, Siakam, Kareem 1975-77) wyskakiwały nad szczyt.
+  const peak = pb2PeakSpan(span.playerName); const w = pb2SpanMean(span), p = peak ? pb2SpanMean(peak) : null;
+  const off = peak && peak.id === span.id ? 0 : w && p && w.n >= 2 ? e.slope * (w.mean - p.mean) : own - (pb2Best.get(k) ?? own);
+  return e.m + Math.min(0, off);
 }
 export function effectiveTalent(span: PlayerSpan): number {
   const cached = effectiveTalentCache.get(span.id);
