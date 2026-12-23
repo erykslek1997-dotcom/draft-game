@@ -120,3 +120,7 @@
   :root .nt .f3-lvl-xp { font: 400 11px/1 var(--num); color: var(--ink3); font-style: normal; }
   :root .nt .f3-lvl:hover .f3-lvl-top strong { color: var(--gold); }
 }
+
+/* 2026-12-23 (Eryk): the streak beside the level — shown at 0 on a desktop, hidden at 0 on a phone */
+@media (max-width: 899px) { :root .nt .f3-streak.zero { display: none; } }
+:root .nt .f3-streak.zero b { color: var(--ink3); }

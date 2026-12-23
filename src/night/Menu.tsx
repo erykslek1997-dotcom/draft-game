@@ -226,13 +226,14 @@ export function NightMenu({
                     </button>
                   );
                 })()}
-                {streak > 0 && (
-                  <span className="f3-streak" title={`Daily streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}>
+                {/* 2026-12-23 (Eryk): the streak sits beside the level; on a desktop it shows at 0 too */}
+                {(
+                  <span className={`f3-streak${streak > 0 ? '' : ' zero'}`} title={`Daily streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}>
                     {Array.from({ length: 7 }, (_, i) => (
                       <i key={i} className={i < Math.min(7, streak) ? 'on' : undefined} />
                     ))}
                     <b>
-                      {streak} {streak === 1 ? 'day' : 'days'}
+                      {streak} {streak === 1 ? 'day' : 'days'} streak
                     </b>
                   </span>
                 )}
