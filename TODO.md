@@ -332,6 +332,22 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
       1997 (KG, Webber, Malone 1996-98), przegląd razem z Tobą. Rozważyć też to samo dla
       rzutu za 3 przed 1979-80 (brak linii — West, Oscar, Havlicek). (M)
 
+## Sesja nocna — plan na 2026-12-23+ (czeka na sygnał Eryka, tylko gałąź, bez publikacji)
+
+1. [ ] **Trzy ekrany sezonu (makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
+   `docs/mockups/season-2026-12-23/build.py`.
+   - Liderzy ligi (`SeasonView.tsx`, `ldr-grid`): punkty, zbiórki, asysty jako plakaty z twarzą lidera; sześć mniejszych kategorii;
+     jedna linia na gracza, twarz, pasek do lidera; Twoi gracze w kolorze Twojej drużyny.
+   - Ekran sezonu: wynik jak okładka (bohater, nagłówek), terminarz z rywalami i wynikami, tabela z paskami (cała szesnastka),
+     następny rywal i najlepsze występy w lidze zamiast pustego „MVP ladder”. Panel po lewej (tempo, Play, pomijanie) zostaje.
+   - Pierwsze piątki (`SeasonView.tsx`, „Starting fives”): karty jak w reszcie gry, punkty duże, zbiórki i asysty w osobnych liniach.
+2. [ ] **Wydajność:** pomiar, dane oddzielone od kodu, wczytywanie tylko tego, co potrzebne, ponowny pomiar. Dziś dwa pliki po ~35 MB
+   (ekrany i AI), 8–10 s zamrożenia po pobraniu; cel: start poniżej 300 KB po kompresji.
+3. [ ] **Porządek w `src/styles/`** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
+
+Poza nocą: transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py`, plan: rodzaj akcji z danych NBA.com
+(`raw/nbaStats/playtypes_player_offense.csv`), 2–4 zagrywki na rodzaj, tylko obraz i opis; zacząć od pick and rolla w makiecie.
+
 ## Sesja nocna (Eryk 2026-11-05: „zrób to w nocy, powiem ci kiedy”)
 
 1. **Teammate lift — usunąć z overall, jeśli nic „za” nie wyjdzie** (decyzja Eryka). Porównać trzy
