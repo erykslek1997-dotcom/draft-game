@@ -85,9 +85,8 @@
   :root .nt .f3-wd { display: none; }
   :root .nt .f3-t { font-size: 40px; }
   :root .nt .f3-rule { font-size: 13px; }
-  :root .nt .f3-room { padding-top: 8px; gap: 8px; }
-  :root .nt .f3-room p { font-size: 13px; grid-template-columns: 22px 1fr; gap: 8px; }
-  :root .nt .f3-room p i { width: 22px; height: 22px; font-size: 12px; }
+  /* the room's lines stay on the computer; a phone keeps the poster short (the user, 2026-12-23) */
+  :root .nt .f3-room { display: none; }
   :root .nt .f3-foot { margin-top: 8px; flex-direction: column; align-items: stretch; gap: 10px; }
   :root .nt .f3-facts { font-size: 22px; }
   :root .nt .f3-go { min-height: 48px; }
@@ -103,3 +102,6 @@
   :root .nt .f3-tabs button { flex: 1; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: none; border: 0; color: var(--ink2); font: 700 13px var(--cond); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
   :root .nt .f3-tabs button:first-child { color: var(--ink); box-shadow: inset 0 2px 0 var(--gold); }
 }
+/* the legal line fills the room under the modes, its foot level with the dailies' strip (the user, 2026-12-23) */
+:root .nt .f3-legal { margin: auto 0 0; padding-top: 16px; }
+@media (max-width: 1024px) { :root .nt .f3-legal { margin-top: 8px; } }

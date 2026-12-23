@@ -163,10 +163,11 @@ function IntroDataStatus() {
   // Nothing to report when there was no real download to track (dev server, or a failed prefetch
   // that the mode's own import will simply retry).
   if (stage === 'idle' || progress === null) return null;
-  const ready = stage !== 'download';
+  // 2026-12-23 (the user crossed out "Player data ready"): only the download in progress is said.
+  if (stage !== 'download') return null;
   return (
-    <p className={ready ? 'm2-note' : 'm2-note loading'} role="status">
-      {ready ? '✓ Player data ready' : `Loading player data… ${progress !== null ? Math.round(progress * 100) : 0}%`}
+    <p className="m2-note loading" role="status">
+      Loading player data… {Math.round(progress * 100)}%
     </p>
   );
 }
