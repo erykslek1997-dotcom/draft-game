@@ -37,13 +37,14 @@ import DraftBoard from './DraftBoard';
 import { AUTO_FINISH_FOR_TESTING } from './testingFlags';
 import { NightLottery } from '../night/league';
 import { teamCodes } from '../engine/teamNames';
-import { Btn, H3, Kv, Mast, NightGame, Prompt, buzz } from '../night/frame';
+import { Btn, H3, Kv, Mast, NightGame, Prompt, buzz, fmtCaps } from '../night/frame';
 import ResultsScreen, { type ChallengeChallenger } from './ResultsScreen';
 import type { ShareCardStarter } from './shareCardImage';
 import type { FeedbackEntry } from './FeedbackToggle';
 import { clearDraftSave, loadDraft, saveDraft, saveSlotFor } from './draftSave';
 import type { DailyDraftDay } from '../dailyDraftDay';
-import { DailyDraftDayScreen } from './DailyDraftDay';
+import { ModeIntro, introSkipped } from '../night/ModeIntro';
+import ModeIntroCard from '../night/ModeIntroCard';
 import { clearDailyDraftResult } from './dailyDraftProgress';
 import { setBombMask } from './bombMask';
 import { BombLanding } from './BombCards';
@@ -69,8 +70,7 @@ const draftHowToPlay = (cap: number = CAP_LIMIT) => [
 // (see that file's own docstring on the merged span+rotation section), reachable from the very
 // first pick rather than gated until the draft ends, ending in one "Submit Team" action
 // (`handleSubmitTeam` below) instead of two separate confirm screens.
-// 'day': a daily's rules, before its lottery (2026-10-16).
-type Phase = 'day' | 'lottery' | 'draft' | 'results';
+type Phase = 'lottery' | 'draft' | 'results';
 
 interface Props {
   /** 2026-09-25: seed + teams of a draft whose lottery the intro already showed while the player
@@ -343,7 +343,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   // assignment (see DraftLottery.tsx's own docstring — the randomization itself isn't new, only
   // this reveal step is) runs once, right after Start Draft, before the real board appears.
   // A draft whose lottery already ran on the intro (App.tsx's early lottery) starts on the board.
-  const [phase, setPhase] = useState<Phase>(mp || resumed || preset ? 'draft' : daily ? 'day' : 'lottery');
+  const [phase, setPhase] = useState<Phase>(mp || resumed || preset ? 'draft' : 'lottery');
   const mpPicks = mp?.picks;
   const mpSwaps = mp?.swaps;
   // Swaps already on this board (by id). A swap goes in where the log says: normally right now
@@ -681,7 +681,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     setAiTeamsFinalized(false);
     setPickReactions({});
     setPickReasoning({});
-    setPhase(daily ? 'day' : 'lottery');
+    setPhase('lottery');
   }
 
   // Only meaningful mid-draft: once the pool physically runs dry (fewer real players left than
@@ -701,16 +701,6 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
             <Btn onClick={handleReset}>Back to menu</Btn>
           </div>
         </div>
-      )}
-      {phase === 'day' && daily && (
-        <DailyDraftDayScreen
-          day={daily}
-          slot={draftState.teams.find((t) => t.isHuman)?.draftSlot ?? 1}
-          rosterSize={ROSTER_SIZE}
-          bomb={draftBombSpan(draftState) ?? undefined}
-          onStart={() => setPhase('lottery')}
-          onBack={handleReset}
-        />
       )}
       {phase === 'lottery' && (
         <NightLottery
@@ -739,6 +729,33 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
               : undefined
           }
           links={{ onMenu: handleReset }}
+          daily={Boolean(daily)}
+          intro={
+            // 2026-12-23: the pre-game (ModeIntro.tsx); a daily always shows it, with the day's rule (it took the place
+            // of the daily's own rule screen).
+            daily || !introSkipped('alltime')
+              ? (start) => {
+                  const bomb = draftBombSpan(draftState);
+                  return (
+                    <ModeIntro
+                      mode="alltime"
+                      cap={draftCapLimit(draftState)}
+                      rounds={ROUNDS}
+                      teams={draftState.teams}
+                      daily={Boolean(daily)}
+                      rules={[
+                        ...(daily && daily.rule.kind !== 'open' ? [{ title: daily.title, line: `${daily.ruleLine}. Only you: the CPU teams can still take them.` }] : []),
+                        ...(daily?.bomb && bomb
+                          ? [{ label: 'Only you', title: `A hidden player joins you in round ${daily.bomb.round}.`, line: `His ${fmtCaps(bomb.fga)} caps are set aside from your first pick; who he is waits for the results.` }]
+                          : []),
+                      ]}
+                      cards={<ModeIntroCard mode="alltime" cap={draftCapLimit(draftState)} />}
+                      onStart={start}
+                    />
+                  );
+                }
+              : undefined
+          }
         />
       )}
       {phase === 'draft' && AUTO_FINISH_FOR_TESTING && !commissionerMode && (
