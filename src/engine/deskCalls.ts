@@ -115,10 +115,6 @@ export function callOptions(state: DraftState, seed: number, log: CallLog): Call
   const round = state.round;
   const left = CALLS_PER_DRAFT - log.used.length;
   const ids: CallId[] = [...onCallTonight(seed), 'desk', 'moonbat'];
-  // 2026-12-23: at the last pick the board can be down to a player or two. An expert who can't stand
-  // any of them would answer with no name at all, so he isn't on the line.
-  const lastLegal = human.roster.length === ROSTER_SIZE - 1 && currentTeamIndex(state) === state.teams.indexOf(human) ? availablePlayers(state).filter((p) => isPickLegal(state, p.id)) : null;
-  const names = (id: CallId) => !lastLegal || lastLegal.length === 0 || ['host', 'desk', 'moonbat', 'onoffsky'].includes(id) || lastLegal.some((p) => !hates(id as ExpertId, p));
   return ids.map((id) => {
     const cast = id === 'desk' ? { name: 'Call the desk', tag: 'The whole panel' } : { name: DESK_CAST[id].name, tag: id === 'host' ? 'League sources' : SECRET_LENS.includes(id) ? 'On call tonight' : DESK_CAST[id].tag };
     const [blurb, badge] = BLURB[id] ?? ['', ''];
@@ -129,7 +125,6 @@ export function callOptions(state: DraftState, seed: number, log: CallLog): Call
     else if (id === 'host' && !SOURCES_ROUNDS.includes(round)) unavailable = round < SOURCES_ROUNDS[0] ? 'Opens in round 3' : 'Rounds 3–4 only';
     else if (id === 'rotation' && round < ROTATION_FROM_ROUND) unavailable = `Opens in round ${ROTATION_FROM_ROUND + 1}`;
     else if (id === 'desk' && human.roster.length < 2) unavailable = 'After your 2nd pick';
-    else if (!names(id)) unavailable = 'Nobody left he’d name';
     return { id, ...cast, blurb, badge, free: id === 'moonbat', unavailable };
   });
 }
@@ -505,7 +500,8 @@ export function placeCall(id: CallId, state: DraftState, seed: number): CallResu
     const fix = hole ? FIXES[hole.topic] : undefined;
     // The contrarian skips the obvious names at the top of the board.
     const famous = expert === 'jert' ? shortlist[0]?.p : undefined;
-    const pool = expert === 'jert' ? shortlist.slice(3) : shortlist;
+    // Late in a draft the board can be down to a name or two: then he skips only what leaves him three.
+    const pool = expert === 'jert' ? shortlist.slice(Math.min(3, Math.max(0, shortlist.length - 3))) : shortlist;
     if (hole && !hole.own) {
       // Not his field: one name for the hole, the other two his own taste.
       const fixer = threeFor(expert, pool, fix, roster)[0];
