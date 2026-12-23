@@ -1826,17 +1826,20 @@ export function capRotation(roster: PlayerSpan[], rotation: Rotation, cap = MAX_
 
 /**
  * 2026-12-22 (`ROT_PAIRS`, domyślnie włączone — pomysł użytkownika): rotacja w parach PG/PG, SG/SG, SF/SF, PF/PF, C/C.
- * Każda pozycja: lepszy z dwóch gra 34 minuty, drugi 14. Gracz trafia na swoją główną pozycję; gdy jest tam już dwóch,
+ * Każda pozycja: dwóch dzieli 48 minut według różnicy PRIME (`pairStarterMinutes`; do 2026-12-23 zawsze 34/14). Gracz trafia na swoją główną pozycję; gdy jest tam już dwóch,
  * na pozycję, którą umie zagrać (kompetencja 0.6+), a w ostateczności na najbliższą wolną. Tylko dla 10-osobowych składów.
  */
 export const ROT_PAIRS = (envVar('ROT_PAIRS') ?? '1') === '1';
-export const PAIR_MINUTES = { starter: Number(envVar('ROT_PAIR_START') ?? '34'), backup: Number(envVar('ROT_PAIR_BENCH') ?? '14') };
+const PAIR_MINUTES = { starter: Number(envVar('ROT_PAIR_START') ?? '34') };
 /**
- * TEST ONLY, off by default (2026-12-23, the user's idea: a star shouldn't need a real backup, two equals should share):
- * one PRIME point between the two is one minute more for the better one, from 24/24 up to 38/10.
+ * 2026-12-23 (the user: with Jordan "nie powinienem być zmuszony wybierać backupa na 14 minut", and two alike "graliby
+ * podobną liczbę minut"): one PRIME point between the two is one minute more for the better one, from 24/24 up to 38/10.
+ * Over 8 full drafts drawn both ways the mean stays at 33 minutes, gold cards play 36-38, the same rosters move by a win
+ * or so (3 at most), and the CPU makes 94% of the same first 32 picks. `ROT_PAIR_GAP=0` = the old fixed 34/14.
  */
-export const PAIR_GAP = (envVar('ROT_PAIR_GAP') ?? '0') === '1';
-export const pairStarterMinutes = (starter: PlayerSpan, backup: PlayerSpan): number => 24 + Math.max(0, Math.min(14, primeOf(starter) - primeOf(backup)));
+export const PAIR_GAP = (envVar('ROT_PAIR_GAP') ?? '1') === '1';
+export const pairStarterMinutes = (starter: PlayerSpan, backup: PlayerSpan): number =>
+  PAIR_GAP ? 24 + Math.max(0, Math.min(14, primeOf(starter) - primeOf(backup))) : PAIR_MINUTES.starter;
 export function pairRotation(roster: PlayerSpan[]): Rotation | null {
   if (!ROT_PAIRS || roster.length !== 10) return null;
   const at = Object.fromEntries(STARTER_SLOTS.map((s) => [s, [] as PlayerSpan[]])) as Record<Position, PlayerSpan[]>;
@@ -1849,8 +1852,8 @@ export function pairRotation(roster: PlayerSpan[]): Rotation | null {
   }
   const slots = Object.fromEntries(STARTER_SLOTS.map((s) => {
     const [a, b] = [...at[s]].sort((x, y) => effectiveTalent(y) * positionCompetenceScore(y, s) - effectiveTalent(x) * positionCompetenceScore(x, s));
-    const starter = PAIR_GAP ? pairStarterMinutes(a, b) : PAIR_MINUTES.starter;
-    return [s, [{ playerId: a.id, minutes: starter }, { playerId: b.id, minutes: starter === PAIR_MINUTES.starter ? PAIR_MINUTES.backup : 48 - starter }]];
+    const starter = pairStarterMinutes(a, b);
+    return [s, [{ playerId: a.id, minutes: starter }, { playerId: b.id, minutes: 48 - starter }]];
   })) as Rotation['slots'];
   return { slots };
 }

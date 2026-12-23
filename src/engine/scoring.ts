@@ -2485,10 +2485,19 @@ const BENCH_FLOOR = {
   ref: 41,
   minBench: 3,
 };
+const BENCH_FLOOR_MIN = Number(envVar('BENCH_FLOOR_MIN') ?? '0');
 export function weakestReserveTalent(team: Team): number | null {
   const bench = benchWithMinutes(team);
   if (bench.length < BENCH_FLOOR.minBench) return null;
-  return Math.min(...bench.map(({ player }) => displayTalentForSpan(tierContextWithSixthMan(player))));
+  const talent = bench.map(({ player }) => displayTalentForSpan(tierContextWithSixthMan(player)));
+  if (!BENCH_FLOOR_MIN) return Math.min(...talent);
+  // Measurement (2026-12-23, the user: a star's backup at 10 minutes): how far a reserve sits under the rest of the
+  // bench counts by his minutes, in full from `BENCH_FLOOR_MIN` on.
+  return Math.min(...talent.map((t, i) => {
+    const rest = talent.filter((_, j) => j !== i);
+    const mean = rest.reduce((x, y) => x + y, 0) / rest.length;
+    return t >= mean ? t : mean - (mean - t) * Math.min(1, bench[i].minutes / BENCH_FLOOR_MIN);
+  }));
 }
 /**
  * 2026-11-11, the audit's decade drift (Eryk: "25-50% korekty"): holding Overall fixed, later

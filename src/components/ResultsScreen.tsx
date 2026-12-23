@@ -1113,7 +1113,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // Your roster by slot: the starter on the card, who comes in for him underneath.
   // 2026-12-09 (the user: "to powinno być widoczne na tym wyglądzie"): with the depth chart on, the roster shows the
   // chart itself — starter, backup, emergency — not the engine's stints.
-  // 2026-12-23 (the user: the results still showed starter · backup · emergency): in the pair rotation (34/14) the roster
+  // 2026-12-23 (the user: the results still showed starter · backup · emergency): in the pair rotation the roster
   // reads its pairs and minutes, not the old depth chart.
   const pairMode = ROT_PAIRS && heroTeam.roster.length === 10;
   const heroChart = DC && !pairMode ? heroTeam.rotation?.depthChart : undefined;

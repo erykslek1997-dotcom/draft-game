@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { maskName } from './bombMask';
 import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS } from '../engine/positions';
-import { PAIR_MINUTES, pairRotation } from '../engine/rotation';
+import { pairRotation, pairStarterMinutes } from '../engine/rotation';
 import type { Rotation } from '../engine/types';
 import { NFace, gradeTone } from '../night/ui';
 import { usePhone } from '../night/frame';
 import { PrimeRow } from '../night/PrimeCard';
 
 /**
- * 2026-12-22 (the user: "trzeba dopasować UX/UI pod dwie wymagane pozycje na draft i podział 34 / 14"): the rotation is
- * five pairs — PG/PG, SG/SG, SF/SF, PF/PF, C/C. In each pair one starts (34 minutes) and one comes off the bench (14).
+ * 2026-12-22 (the user: "trzeba dopasować UX/UI pod dwie wymagane pozycje na draft"): the rotation is
+ * five pairs — PG/PG, SG/SG, SF/SF, PF/PF, C/C. The two share 48 minutes by the gap between them (`pairStarterMinutes`).
  * The engine's choice (the better of the two) is the default; a tap on a pair swaps who starts.
  */
 export interface PairCardInfo { grades: { off: string; def: string; sht: string; ply: string; reb: string }; tier: string; caps: string }
@@ -42,10 +42,13 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
     if (!base) return null;
     const slots = Object.fromEntries(STARTER_SLOTS.map((s) => {
       const [a, b] = base.slots[s];
-      return [s, swapped[s] ? [{ playerId: b.playerId, minutes: PAIR_MINUTES.starter }, { playerId: a.playerId, minutes: PAIR_MINUTES.backup }] : [a, b]];
+      if (!swapped[s]) return [s, [a, b]];
+      // The weaker one starts: they split it evenly, the better one never drops below half.
+      const starter = pairStarterMinutes(roster.find((p) => p.id === b.playerId)!, roster.find((p) => p.id === a.playerId)!);
+      return [s, [{ playerId: b.playerId, minutes: starter }, { playerId: a.playerId, minutes: 48 - starter }]];
     })) as Rotation['slots'];
     return { slots, depthChart: Object.fromEntries(STARTER_SLOTS.map((s) => [s, { starter: slots[s][0].playerId, backup: slots[s][1].playerId }])) as Rotation['depthChart'] };
-  }, [base, swapped]);
+  }, [base, swapped, roster]);
 
   const valid = !!rotation && !!rosterComplete && !confirmDisabled;
   const reason = confirmDisabled ? confirmDisabledHint : !rosterComplete || !rotation ? 'Finish the draft first.' : undefined;
@@ -63,7 +66,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
     return (
       <div className="rotation-builder nt-rot mt mt-live">
         <section>
-          <h3>Rotation <span>two per position · {PAIR_MINUTES.starter} / {PAIR_MINUTES.backup} min</span></h3>
+          <h3>Rotation <span>two per position · 48 minutes a pair</span></h3>
           <div className="mt-rows">
             {STARTER_SLOTS.map((s) => {
               const here = roster.filter((p) => p.primaryPosition === s);
@@ -79,6 +82,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
       </div>
     );
   }
+  const minutesOf = (s: Position, id: string) => rotation.slots[s].find((x) => x.playerId === id)?.minutes ?? 0;
   const card = (p: PlayerSpan, bench: boolean, s: Position) => {
     const x = info?.(p);
     return (
@@ -100,6 +104,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
           </span>
         )}
         {x && <span className="pr-cap">{x.caps}</span>}
+        <span className="pr-min">{minutesOf(s, p.id)} min</span>
       </div>
     );
   };
@@ -119,20 +124,21 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
                 </button>
               </div>
               {two.map((p, k) => (
-                <PrimeRow key={p.id} span={p} pos={p.primaryPosition !== s ? `plays ${s}` : s} cls={k ? 'second' : undefined} foot={`${k ? PAIR_MINUTES.backup : PAIR_MINUTES.starter} min`} />
+                <PrimeRow key={p.id} span={p} pos={p.primaryPosition !== s ? `plays ${s}` : s} cls={k ? 'second' : undefined} foot={`${minutesOf(s, p.id)} min`} />
               ))}
             </section>
           );
         })}
+        <p className="pr-key">Each point of PRIME between the two is a minute more for the better one, up to 38.</p>
       </div>
     );
   return (
     <div className="pairs">
       <div className="pr-head">
         <span />
-        <span>Starter · {PAIR_MINUTES.starter} min</span>
+        <span>Starter</span>
         <span />
-        <span>Bench · {PAIR_MINUTES.backup} min</span>
+        <span>Bench</span>
       </div>
       {STARTER_SLOTS.map((s) => {
         const [st, bn] = rotation.slots[s].map((x) => byId(x.playerId)!);
@@ -147,7 +153,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
           </div>
         );
       })}
-      <p className="pr-key">Grades: OFF · DEF · SHT · PLY · REB</p>
+      <p className="pr-key">Grades: OFF · DEF · SHT · PLY · REB. Each point of PRIME between the two is a minute more for the better one.</p>
     </div>
   );
 }
