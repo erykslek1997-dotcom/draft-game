@@ -1,3 +1,4 @@
+import { precomputedDefensiveTalent } from './precomputedTiers';
 import { tierCalibrationFor } from './tierCalibration';
 import { PB2_DEF, pb2Remap } from './pb2Inputs';
 import type { PlayerSpan, Position } from '../data/schema';
@@ -1501,6 +1502,9 @@ const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.7');
 // 2026-12-22 (`PB2_DEF=1`): obrona z Primeball 2.0 (pb2Inputs.ts) zamiast obrony 1.0 — ten sam ranking co 2.0, skala 1.0.
 const pb2DefCache = new Map<string, number>();
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
+  // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
+  const pre = precomputedDefensiveTalent(rawSpan.id);
+  if (pre !== undefined) return pre;
   const own = computeDefensiveTalentV1(rawSpan);
   if (!PB2_DEF) return own;
   const hit = pb2DefCache.get(rawSpan.id); if (hit !== undefined) return hit;

@@ -341,12 +341,17 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
    - Ekran sezonu: wynik jak okładka (bohater, nagłówek), terminarz z rywalami i wynikami, tabela z paskami (cała szesnastka),
      następny rywal i najlepsze występy w lidze zamiast pustego „MVP ladder”. Panel po lewej (tempo, Play, pomijanie) zostaje.
    - Pierwsze piątki (`SeasonView.tsx`, „Starting fives”): karty jak w reszcie gry, punkty duże, zbiórki i asysty w osobnych liniach.
-2. [ ] **Wydajność:** pomiar, dane oddzielone od kodu, wczytywanie tylko tego, co potrzebne, ponowny pomiar. Dziś dwa pliki po ~35 MB
+2. [x] **Wydajność (gotowe na gałęzi 2026-12-23; menu bez silnika, dane w osobnych plikach pobieranych raz, D-TAL i O-TAL policzone przy budowaniu):** pomiar, dane oddzielone od kodu, wczytywanie tylko tego, co potrzebne, ponowny pomiar. Dziś dwa pliki po ~35 MB
    (ekrany i AI), 8–10 s zamrożenia po pobraniu; cel: start poniżej 300 KB po kompresji.
 3. [ ] **Porządek w `src/styles/`** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
 
 4. [x] **Transmisja — brakujące zagrywki w makiecie (20 zagrywek w 6 grupach; tylko makieta, bez wdrożenia w grze; Eryk: „tak, dopisz zagrywki do sesji nocnej”):**
    izolacja, gra tyłem do kosza (post-up), hand-off, rzut po zasłonach (off-screen), cięcie, spot-up.
+
+Znalezione przy okazji (do decyzji Eryka): **ten sam gracz w dwóch wersjach pozycji.** `data/players.ts` i `data/draftPool.ts` mają dla części okien
+tę samą `id`, ale inną pozycję (Durant 2012-14 SF / PF, Kemp 1992-94 PF / C), a oceny są zapamiętywane po `id`, więc wygrywa wersja policzona
+pierwsza. Do tego 8 par okien o tym samym nazwisku i latach (dwóch Eddiech Johnsonów, George'ów Johnsonów, Charlesów Jonesów). Różnice 1–4 punkty.
+Naprawa: jedna wersja gracza dla całego silnika; zmieni kilka ocen, więc testy i przypięte wybory AI trzeba wtedy przejrzeć.
 
 Poza nocą (wdrożenie w grze): transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py`, plan: rodzaj akcji z danych NBA.com
 (`raw/nbaStats/playtypes_player_offense.csv`), 2–4 zagrywki na rodzaj, tylko obraz i opis; zacząć od pick and rolla w makiecie.

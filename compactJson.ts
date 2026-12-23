@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { basename, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import { HOLE_TEXT, KEYS, ROWS } from './src/compactCodec.ts';
 
 /**
  * Lossless, smaller JSON in the production bundle (2026-09-27 code audit: the engine's data chunk
@@ -10,8 +14,6 @@ import type { Plugin } from 'vite';
  * scripts are untouched; `scripts/testCompactJson.ts` checks that every file round-trips exactly.
  */
 
-const KEYS = '\u0000k';
-const ROWS = '\u0000r';
 const HOLE = Symbol('hole');
 
 type Encoded = unknown;
@@ -46,10 +48,6 @@ export function encodeCompact(value: unknown): Encoded {
   return value;
 }
 
-/** Stands in for a key missing from a row. JSON has no array holes, so it is a string the data
- * never holds (testCompactJson checks the round trip). */
-const HOLE_TEXT = '\u0000h';
-
 /** JSON text for an encoded value; HOLE is written as HOLE_TEXT. */
 export function serializeCompact(value: Encoded): string {
   if (value === HOLE) return JSON.stringify(HOLE_TEXT);
@@ -61,50 +59,24 @@ export function serializeCompact(value: Encoded): string {
   return Object.is(value, -0) ? '-0' : JSON.stringify(value);
 }
 
-/** Rebuilds the original data in place (plain objects and arrays are reused, not copied). */
-export const DECODER_SOURCE = `
-const KEYS = ${JSON.stringify(KEYS)};
-const ROWS = ${JSON.stringify(ROWS)};
-const HOLE = ${JSON.stringify(HOLE_TEXT)};
-export function decodeCompact(v) {
-  if (Array.isArray(v)) {
-    for (let i = 0; i < v.length; i++) v[i] = decodeCompact(v[i]);
-    return v;
-  }
-  if (v !== null && typeof v === 'object') {
-    const keys = v[KEYS];
-    if (keys) {
-      const rows = v[ROWS];
-      const out = new Array(rows.length);
-      for (let r = 0; r < rows.length; r++) {
-        const row = rows[r];
-        const o = {};
-        for (let i = 0; i < keys.length; i++) {
-          const x = row[i];
-          if (x !== HOLE) o[keys[i]] = decodeCompact(x);
-        }
-        out[r] = o;
-      }
-      return out;
-    }
-    for (const k of Object.keys(v)) v[k] = decodeCompact(v[k]);
-  }
-  return v;
-}
-`;
-
 const PREFIX = '\0compact-json:';
 const SUFFIX = '.compact.js';
-const RUNTIME = '\0compact-json-runtime';
+const SRC = resolve(dirname(fileURLToPath(import.meta.url)), 'src');
+const CODEC = JSON.stringify(`${SRC}/compactCodec.ts`);
+const TABLES = JSON.stringify(`${SRC}/compactTables.ts`);
+/** Tables from this size on are files of their own; smaller ones stay in the code. */
+const OWN_FILE_FROM = 150_000;
 
-/** Vite plugin: `import data from './x.json'` under src/ gets the compact encoding (build only). */
-export function compactJson(): Plugin {
+/** Vite plugin: `import data from './x.json'` under src/ gets the compact encoding (build only). A
+ * big table becomes `assets/<name>-<hash>.json`, read through `takeTable`; the page's build and the
+ * worker's emit the same files, and `tables` collects their names and sizes for
+ * the loader. `null` keeps every table in the code (a page built as one file). */
+export function compactJson(tables: Map<string, number> | null): Plugin {
   return {
     name: 'compact-json',
     enforce: 'pre',
     apply: 'build',
     async resolveId(source, importer, options) {
-      if (source === RUNTIME) return RUNTIME;
       if (!importer || !source.endsWith('.json')) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
       if (!resolved || !resolved.id.includes('/src/') || !resolved.id.endsWith('.json')) return null;
@@ -112,15 +84,19 @@ export function compactJson(): Plugin {
       return PREFIX + resolved.id + SUFFIX;
     },
     load(id) {
-      if (id === RUNTIME) return DECODER_SOURCE;
       if (!id.startsWith(PREFIX)) return null;
       const file = id.slice(PREFIX.length, -SUFFIX.length);
       this.addWatchFile(file);
-      const data = JSON.parse(readFileSync(file, 'utf8'));
+      const json = serializeCompact(encodeCompact(JSON.parse(readFileSync(file, 'utf8'))));
+      if (tables !== null && json.length >= OWN_FILE_FROM) {
+        const fileName = `assets/${basename(file, '.json').replace(/[^\w-]/g, '-')}-${createHash('sha256').update(json).digest('hex').slice(0, 8)}.json`;
+        this.emitFile({ type: 'asset', fileName, source: json });
+        tables.set(fileName, Buffer.byteLength(json));
+        return `import { takeTable } from ${TABLES};\nexport default takeTable(${JSON.stringify(fileName)});\n`;
+      }
       // 2026-11-06: a string for JSON.parse, not an object literal. iPhones (every iOS browser is
       // Safari's engine) closed the tab on the ~20 MB literal; JSON.parse is far cheaper to load.
-      const json = serializeCompact(encodeCompact(data));
-      return `import { decodeCompact } from ${JSON.stringify(RUNTIME)};\nexport default decodeCompact(JSON.parse(${JSON.stringify(json)}));\n`;
+      return `import { decodeCompact } from ${CODEC};\nexport default decodeCompact(JSON.parse(${JSON.stringify(json)}));\n`;
     },
   };
 }
