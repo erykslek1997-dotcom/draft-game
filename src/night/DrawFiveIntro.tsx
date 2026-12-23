@@ -11,8 +11,8 @@ import { PrimeCard } from './PrimeCard';
 
 /** The card the entry screen explains: a gold star who isn't in today's game, so nothing is given away. */
 const STARS = ['Stephen Curry', 'Magic Johnson', 'Larry Bird', 'Kevin Durant'];
-function sampleStar(taken: Set<string>): PlayerSpan | undefined {
-  for (const name of [...STARS.filter((n) => !taken.has(n)), ...STARS]) {
+export function sampleStar(taken: Set<string>, stars: string[] = STARS): PlayerSpan | undefined {
+  for (const name of [...stars.filter((n) => !taken.has(n)), ...stars]) {
     const best = draftPool.filter((s) => s.playerName === name).sort((a, b) => primeOf(b) - primeOf(a))[0];
     if (best) return best;
   }
@@ -20,6 +20,51 @@ function sampleStar(taken: Set<string>): PlayerSpan | undefined {
 }
 
 const whole = (caps: number) => String(Number(fmtCaps(caps)));
+
+/** "What’s on a card" (the entry's third band): a sample card and what its numbers mean. Every mode's pre-game shows it
+ * (`ModeIntroCard.tsx`); All-Time adds the years, the stretch of his career you draft. */
+export function CardRead({ span, cap, years }: { span: PlayerSpan; cap: number; years?: boolean }) {
+  const [a, b] = span.spanLabel.split('-');
+  return (
+    <div className="d5i-card">
+      <h3>What’s on a card</h3>
+      <div className="d5i-read">
+        <PrimeCard span={span} />
+        <dl>
+          <div>
+            <dt className="au">{primeOf(span)}</dt>
+            <dd>
+              <b>PRIME</b>
+              {years ? 'how good he was in these years, in today’s game' : 'how good his prime was, in today’s game'}
+            </dd>
+          </div>
+          <div>
+            <dt>S–F</dt>
+            <dd>
+              <b>Scouting report</b>S is the best, F the worst
+            </dd>
+          </div>
+          <div>
+            <dt className="pr">{fmtCaps(span.fga)}</dt>
+            <dd>
+              <b>Price</b>
+              what he takes from your {whole(cap)} caps
+            </dd>
+          </div>
+          {years && b && (
+            <div>
+              <dt className="yr">{`${a.slice(2)}-${b.slice(-2)}`}</dt>
+              <dd>
+                <b>Years</b>
+                the list offers his best; other stretches of his career are a tap away
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </div>
+  );
+}
 
 /**
  * The entry to Draw Five (2026-12-23, the user on two poster drafts: "brakuje czytelnego podziału co gdzie
@@ -103,36 +148,7 @@ export function DrawFiveIntro({
           </li>
         </ol>
       </div>
-      {star && (
-        <div className="d5i-card">
-          <h3>What’s on a card</h3>
-          <div className="d5i-read">
-            <PrimeCard span={star} />
-            <dl>
-              <div>
-                <dt className="au">{primeOf(star)}</dt>
-                <dd>
-                  <b>PRIME</b>
-                  how good his prime was, in today’s game
-                </dd>
-              </div>
-              <div>
-                <dt>S–F</dt>
-                <dd>
-                  <b>Scouting report</b>S is the best, F the worst
-                </dd>
-              </div>
-              <div>
-                <dt className="pr">{fmtCaps(star.fga)}</dt>
-                <dd>
-                  <b>Price</b>
-                  what he takes from your {whole(cap)} caps
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      )}
+      {star && <CardRead span={star} cap={cap} />}
       <div className="d5i-go">
         <Btn onClick={() => onStart(false)}>Deal the {SLOT_NAME[first].toLowerCase()}s →</Btn>
         <button type="button" className="lk-inline" onClick={() => onStart(true)}>

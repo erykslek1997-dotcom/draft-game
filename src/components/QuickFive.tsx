@@ -40,6 +40,8 @@ import { cpuPickDelay } from './aiSpeed';
 import { AUTO_FINISH_FOR_TESTING } from './testingFlags';
 import { lowRimPressure } from './DraftChrome';
 import { MiniTournamentView, type MiniTournamentSummary } from './MiniTournamentView';
+import { ModeIntro, introSkipped } from '../night/ModeIntro';
+import ModeIntroCard from '../night/ModeIntroCard';
 import { MINI_ROUNDS, duelGame, playMiniGame } from '../engine/miniTournament';
 import LiveGameNight from '../night/LiveGameNight';
 import type { DailyDraftDay } from '../dailyDraftDay';
@@ -136,7 +138,7 @@ function replayPicks(state: QuickDraftState, picks: string[]): QuickDraftState {
   return s;
 }
 
-type Phase = 'day' | 'lottery' | 'draft' | 'results';
+type Phase = 'lottery' | 'draft' | 'results';
 
 const howToRules = (cap: number): [string, string][] => [
   ['Draft', `${MINI_TEAMS} teams take turns, ${QUICK_ROUNDS} rounds, one starter each round, no bench. You run one team; the rest are CPU GMs.`],
@@ -168,7 +170,9 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
   );
   const TEAM_COUNT = state.teams.length;
   // A room's draft opens on the lottery (the order the host's start drew), then the first pick.
-  const [phase, setPhase] = useState<Phase>(duel ? 'draft' : mp ? (mp.picks.length === 0 && mp.now() < mp.startsAt ? 'lottery' : 'draft') : daily ? 'day' : 'lottery');
+  const [phase, setPhase] = useState<Phase>(duel ? 'draft' : mp ? (mp.picks.length === 0 && mp.now() < mp.startsAt ? 'lottery' : 'draft') : 'lottery');
+  // 2026-12-23: the Duel's pre-game (ModeIntro.tsx) before the first pick; a room's Duel runs on the room's clock: none.
+  const [duelIntro, setDuelIntro] = useState(() => Boolean(duel && !mp && !introSkipped('duel')));
   const mpLotteryOver = mp ? mp.now() >= mp.startsAt || mp.picks.length > 0 : false;
   useEffect(() => {
     if (mpLotteryOver && phase === 'lottery') setPhase('draft');
@@ -200,7 +204,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
     const humanName = state.teams.find((t) => t.isHuman)?.name ?? humanTeamName;
     if (daily && !daily.testing) clearDailyDraftResult('mini', daily.day);
     setState(freshDraft(humanName, seed));
-    setPhase(daily ? 'day' : 'lottery');
+    setPhase('lottery');
   }
   const [autoFinishing, setAutoFinishing] = useState(false);
 
@@ -280,9 +284,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
   );
 
   let screen;
-  if (phase === 'day' && daily) {
-    screen = <MiniDay day={daily} team={humanTeam} title={title} onStart={() => setPhase('lottery')} links={links} />;
-  } else if (phase === 'lottery') {
+  if (phase === 'lottery') {
     screen = (
       <NightLottery
         teams={state.teams}
@@ -300,7 +302,48 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
         ]}
         onDone={() => setPhase('draft')}
         links={links}
+        daily={Boolean(daily)}
+        intro={
+          // 2026-12-23: the pre-game (ModeIntro.tsx); a daily always shows it, it carries the day's rule (it took the
+          // place of the daily's own rule screen). A room's lottery runs on the room's clock: none there.
+          !mp && (daily || !introSkipped('mini'))
+            ? (start) => (
+                <ModeIntro
+                  mode="mini"
+                  cap={state.capLimit}
+                  rounds={QUICK_ROUNDS}
+                  teams={state.teams}
+                  codeOf={codeOf}
+                  daily={Boolean(daily)}
+                  rules={daily && daily.rule.kind !== 'open' ? [{ title: daily.title, line: `${daily.ruleLine}. Only you: the CPU teams can still take them.` }] : []}
+                  cards={<ModeIntroCard mode="mini" cap={state.capLimit} />}
+                  onStart={start}
+                />
+              )
+            : undefined
+        }
       />
+    );
+  } else if (phase === 'draft' && !mp && TEAM_COUNT === 2 && duelIntro) {
+    screen = (
+      <NightGame
+        className="d5"
+        aside={
+          <>
+            <Mast title="Duel" sub={`1 on 1 · ${QUICK_ROUNDS * 2} picks · cap ${fmtCaps(state.capLimit)}`} />
+            <Actions links={links} />
+          </>
+        }
+      >
+        <ModeIntro
+          mode="duel"
+          cap={state.capLimit}
+          rounds={QUICK_ROUNDS}
+          board={state.pool?.size}
+          cards={<ModeIntroCard mode="duel" cap={state.capLimit} />}
+          onStart={() => setDuelIntro(false)}
+        />
+      </NightGame>
     );
   } else if (phase === 'draft' && !mp && TEAM_COUNT === 2) {
     screen = (
@@ -401,64 +444,6 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
       {screen}
       {dialogs}
     </>
-  );
-}
-
-/** The daily's rule before the lottery (mockup `mini.html#day`). */
-function MiniDay({ day, team, title, onStart, links }: { day: DailyDraftDay; team: Team; title: string; onStart: () => void; links: { onMenu: () => void; onHowTo: () => void; onSettings: () => void } }) {
-  const slot = team.draftSlot;
-  const streak = dailyDraftStreak('mini', day.day);
-  const picks = snakePicks(slot, MINI_TEAMS, QUICK_ROUNDS);
-  return (
-    <NightGame
-      aside={
-        <>
-          <Mast title={title} daily sub={`${dayLabel(day.day)} · one board for everyone`} />
-          <Tally you={fmtCaps(day.cap)} mid={ordinal(slot)} ai={QUICK_ROUNDS} youK="Cap" midK="Your slot" aiK="Rounds" plain />
-          <section>
-            <H3>Today</H3>
-            <Kv k="Streak" v={`${streak} ${streak === 1 ? 'day' : 'days'}`} gold />
-            <Kv k="Teams" v={MINI_TEAMS} />
-            <Kv k="Tries" v="One" />
-            <Kv k="New board in" v={untilTomorrow()} />
-          </section>
-          <Actions links={links} />
-        </>
-      }
-    >
-      <div className="rule">
-        <span className="eb">Rule of the day</span>
-        <h2>{day.title}</h2>
-        <p>{day.rule.kind === 'open' ? 'No rule today: the same board and the same cap for everyone.' : `${day.ruleLine}. The CPU teams can still take them.`}</p>
-      </div>
-      <div className="facts">
-        <div>
-          <span>Cap</span>
-          <b className="g">{fmtCaps(day.cap)}</b>
-          <small>caps for five</small>
-        </div>
-        <div>
-          <span>Your slot</span>
-          <b>{ordinal(slot)}</b>
-          <small>picks {picks.join(' · ')}</small>
-        </div>
-        <div>
-          <span>Teams</span>
-          <b>{MINI_TEAMS}</b>
-          <small>{MINI_TEAMS - 1} CPU GMs, same board</small>
-        </div>
-        <div>
-          <span>Streak</span>
-          <b>{streak}</b>
-          <small>days in a row</small>
-        </div>
-      </div>
-      <FiveSlots lineup={{}} note={`0 of 5 · ${teamLabel(team)}`} />
-      <div className="go-row">
-        <Btn onClick={onStart}>Start today’s draft</Btn>
-        <i>Same players, same order for everyone. Compare tonight.</i>
-      </div>
-    </NightGame>
   );
 }
 
