@@ -248,3 +248,11 @@
 }
 /* an empty row stands as tall as a filled one, so the first pick doesn't push the page down */
 @media (min-width: 601px) { .nt .slots.compact .slot { min-height: 156px; } }
+/* the backups' row: the same card without the photo, its columns under the starters' */
+.nt {
+  .slots.compact + .bench { gap: 12px; margin-top: 12px; }
+  .bench .b.empty { min-height: 72px; }
+  button.pmini { cursor: pointer; font: inherit; width: 100%; }
+  .pmini.bn .pm-in { justify-content: space-between; }
+}
+@media (max-width: 600px) { .nt .slots.compact + .bench { gap: 6px; margin-top: 6px; } .nt .bench .b.empty { min-height: 62px; } }

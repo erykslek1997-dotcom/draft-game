@@ -1,11 +1,11 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import { headshotUrl } from '../data/headshots';
 import { isBombMasked, maskName, maskYears } from '../components/bombMask';
 import { primeOf } from '../engine/prime';
 import { defenseRatingGrade, offenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
 import { initialAndSurname } from '../data/nicknames';
-import { FitName, cx, fmtCaps } from './frame';
+import { FaceContext, FitName, cx, fmtCaps } from './frame';
 import { NFace, fitForms, phoneSlotForms, spanBand } from './ui';
 
 /**
@@ -154,7 +154,7 @@ export function PrimeMini({
   land,
   letters,
   openable,
-  onClick,
+  bench,
   title,
 }: {
   span: PlayerSpan;
@@ -166,16 +166,19 @@ export function PrimeMini({
   letters?: boolean;
   /** A tap on the face opens his card. */
   openable?: boolean;
-  onClick?: () => void;
+  /** The backups' row: no photo, a tap anywhere opens his card. */
+  bench?: boolean;
   title?: string;
 }) {
   const masked = isBombMasked(span.playerName);
   const prime = primeOf(span);
+  const open = useContext(FaceContext);
+  const onClick = bench && open && !masked ? () => open(span) : undefined;
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick } : {})}
-      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring')}
+      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring', bench && 'bn')}
       style={{ '--team': spanBand(span).color } as CSSProperties}
       title={title ?? maskName(span.playerName)}
     >
@@ -194,9 +197,11 @@ export function PrimeMini({
             <FitName className="pm-s" forms={fitForms(span.playerName, phoneSlotForms)} />
           </span>
         </div>
-        <div className="pm-win">
-          <NFace name={span.playerName} span={openable ? span : undefined} />
-        </div>
+        {!bench && (
+          <div className="pm-win">
+            <NFace name={span.playerName} span={openable ? span : undefined} />
+          </div>
+        )}
         {letters && !masked && (
           <ul className="pc-rep">
             {LETTERS.map(({ key, grade }) => {

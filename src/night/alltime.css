@@ -3,10 +3,6 @@
 /* your nine: five starters + a bench row */
 .bench { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .bench .b { display: flex; align-items: center; gap: 10px; padding: 6px 10px; min-height: 48px; border-radius: 3px; }
-.bench .b.filled { background: var(--card); color: var(--cink); box-shadow: inset 4px 0 0 var(--team); }
-.bench .b.filled img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--cface); }
-.bench .b.filled b { font: 700 16px/1.05 var(--cond); }
-.bench .b.filled span { display: block; font: 500 12px var(--num); color: var(--cink2); }
 .bench .b.empty { border: 1.5px dashed var(--rule3); color: var(--ink4); font: 700 14px var(--cond); letter-spacing: 0.06em; justify-content: center; }
 .bench-label { margin-top: 12px; font: italic 500 13px var(--sans); color: var(--ink3); }
 
@@ -960,9 +956,6 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
   .pt-more select option { background: var(--bg); color: var(--ink); font-family: var(--sans); }
   .bboard .bb-n { padding: 0; text-align: left; font: inherit; color: inherit; text-decoration: inherit; }
   .bboard .bb-n:not(:disabled):hover { text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }
-  .bench .b.filled .ini { width: 32px; height: 32px; border-radius: 50%; background: var(--cface); display: grid; place-items: center; font: 700 12px var(--cond); color: var(--cink2); flex: none; }
-  .bench .b.filled > div { min-width: 0; }
-  .bench .b.filled b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .who-head .ini, .pk2-head .ini { width: 64px; height: 64px; border-radius: 50%; background: var(--surf2); border: 1.5px solid var(--ink); display: grid; place-items: center; font: 800 22px var(--cond); color: var(--ink2); flex: none; }
   .who-head h2 { margin: 0; }
   .who-head p { margin: 4px 0 0; }

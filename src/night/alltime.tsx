@@ -5,8 +5,8 @@ import { teamLabel } from '../engine/teamNames';
 import { teamsForSpan } from '../engine/spanTeams';
 import { maskName, maskYears } from '../components/bombMask';
 import { LeagueMark, snakePicks } from './league';
-import { CapI, H3, NFace, SLOTS, TagChips, fmtCaps, gradeTone, shortName, spanBand } from './ui';
-import { Slot } from './PrimeCard';
+import { H3, NFace, SLOTS, TagChips, fmtCaps, gradeTone, shortName } from './ui';
+import { PrimeMini, Slot } from './PrimeCard';
 
 /**
  * The All-Time Draft's own pieces (mockup `alltime.html`): the full draft board as a grid of
@@ -180,25 +180,7 @@ export function NineSlots({
                 {benchLabel ? benchLabel(i) : `Bench ${i + 1}`}
               </div>
             );
-          const band = spanBand(s);
-          return (
-            <div key={i} className="b filled" style={{ '--team': band.color } as CSSProperties} title={maskName(s.playerName)}>
-              <NFace name={s.playerName} span={s} />
-              <div>
-                <b>{shortName(s.playerName)}</b>
-                <span className="bn-l">
-                  <i className="bn-p">{s.primaryPosition}</i>
-                  <i className="bn-sep"> · </i>
-                  <i className="bn-y">{maskYears(s.playerName, s.spanLabel)}</i>
-                  <i className="bn-sep"> · </i>
-                  <i className="bn-c">
-                    <CapI />
-                    {fmtCaps(s.fga)}
-                  </i>
-                </span>
-              </div>
-            </div>
-          );
+          return <PrimeMini key={i} span={s} pos={s.primaryPosition} bench />;
         })}
       </div>
     </section>
