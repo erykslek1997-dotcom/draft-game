@@ -334,7 +334,7 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
 
 ## Sesja nocna — plan na 2026-12-23+ (START 2026-12-23 wieczorem na sygnał Eryka; tylko gałąź, bez publikacji)
 
-1. [ ] **Trzy ekrany sezonu (makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
+1. [x] **Trzy ekrany sezonu (gotowe na gałęzi 2026-12-23, nieopublikowane; makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
    `docs/mockups/season-2026-12-23/build.py`.
    - Liderzy ligi (`SeasonView.tsx`, `ldr-grid`): punkty, zbiórki, asysty jako plakaty z twarzą lidera; sześć mniejszych kategorii;
      jedna linia na gracza, twarz, pasek do lidera; Twoi gracze w kolorze Twojej drużyny.
@@ -345,7 +345,7 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
    (ekrany i AI), 8–10 s zamrożenia po pobraniu; cel: start poniżej 300 KB po kompresji.
 3. [ ] **Porządek w `src/styles/`** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
 
-4. [ ] **Transmisja — brakujące zagrywki w makiecie (tylko makieta, bez wdrożenia w grze; Eryk: „tak, dopisz zagrywki do sesji nocnej”):**
+4. [x] **Transmisja — brakujące zagrywki w makiecie (20 zagrywek w 6 grupach; tylko makieta, bez wdrożenia w grze; Eryk: „tak, dopisz zagrywki do sesji nocnej”):**
    izolacja, gra tyłem do kosza (post-up), hand-off, rzut po zasłonach (off-screen), cięcie, spot-up.
 
 Poza nocą (wdrożenie w grze): transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py`, plan: rodzaj akcji z danych NBA.com
