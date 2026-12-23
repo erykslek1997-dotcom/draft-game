@@ -160,7 +160,8 @@ export const offenseRating = (span: PlayerSpan): number => {
 };
 export const defenseRating = (span: PlayerSpan): number => rating(span, 'defense');
 
-function ratingGrade(value: number): Grade {
+/** A number's letter on the one scale (cards, team scores, everything). */
+export function ratingGrade(value: number): Grade {
   if (value >= S_RATING) return 'S';
   return LETTERS.find(([t]) => value >= t)![1];
 }

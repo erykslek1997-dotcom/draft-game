@@ -898,30 +898,18 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
 
   const codeByTeamId = useMemo(() => teamCodes(teams), [teams]);
   // 2026-10-08, results look C: every team's report is built from the same pieces.
-  const fieldScores = useMemo(() => {
-    const b = ranked.map((r) => r.breakdown);
-    return {
-      talent: b.map((x) => x.talentScore),
-      offense: b.map((x) => x.offenseScore),
-      defense: b.map((x) => x.defenseScore),
-      spacing: b.map((x) => x.spacingScore),
-      fit: b.map((x) => x.fitScore),
-      bench: b.map((x) => x.benchDepthScore),
-      rotation: b.map((x) => x.rotationScore),
-    };
-  }, [ranked]);
   const fieldGroupScores = useMemo(
     () => Object.fromEntries(GROUP_KEYS.map((k) => [k, ranked.map((r) => r.breakdown.groups?.[k]?.score ?? 0)])) as Record<ScoreGroup, number[]>,
     [ranked],
   );
   const profileRows = (b: ScoreBreakdown): ProfileRow[] => [
-    { label: 'Talent', value: talentOnDefenseScale(b.talentScore), grade: fieldGrade(b.talentScore, fieldScores.talent) },
-    { label: 'Offense', value: b.offenseScore, grade: fieldGrade(b.offenseScore, fieldScores.offense) },
-    { label: 'Defense', value: b.defenseScore, grade: fieldGrade(b.defenseScore, fieldScores.defense) },
-    { label: 'Spacing', value: b.spacingScore, grade: fieldGrade(b.spacingScore, fieldScores.spacing) },
-    { label: 'Fit', value: b.fitScore, grade: fieldGrade(b.fitScore, fieldScores.fit) },
-    { label: 'Bench', value: b.benchDepthScore, grade: fieldGrade(b.benchDepthScore, fieldScores.bench) },
-    { label: 'Rotation', value: b.rotationScore, grade: fieldGrade(b.rotationScore, fieldScores.rotation) },
+    { label: 'Talent', value: talentOnDefenseScale(b.talentScore), grade: fieldGrade(talentOnDefenseScale(b.talentScore)) },
+    { label: 'Offense', value: b.offenseScore, grade: fieldGrade(b.offenseScore) },
+    { label: 'Defense', value: b.defenseScore, grade: fieldGrade(b.defenseScore) },
+    { label: 'Spacing', value: b.spacingScore, grade: fieldGrade(b.spacingScore) },
+    { label: 'Fit', value: b.fitScore, grade: fieldGrade(b.fitScore) },
+    { label: 'Bench', value: b.benchDepthScore, grade: fieldGrade(b.benchDepthScore) },
+    { label: 'Rotation', value: b.rotationScore, grade: fieldGrade(b.rotationScore) },
   ];
   const humanTeam = scoredTeams.find((team) => team.isHuman);
   const humanEval = humanTeam ? leagueEvalByTeamId.get(humanTeam.id) : undefined;
@@ -1103,7 +1091,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     const value = g?.score ?? 0;
     // Offense and Defense lead with their own split; the same-named row underneath would repeat them.
     const parts = key === 'offense' ? heroOffenseParts : key === 'defense' ? heroDefenseParts : null;
-    return { key, label: GROUP_LABEL[key], value, share: g?.weight ?? 0, grade: fieldGrade(value, fieldGroupScores[key]), parts };
+    return { key, label: GROUP_LABEL[key], value, share: g?.weight ?? 0, grade: fieldGrade(value), parts };
   });
   const groupGap = (r: (typeof groupRows)[number]) => r.value - (medianOf(fieldGroupScores[r.key]) ?? 0);
   const weakGroup = [...groupRows].sort((x, y) => groupGap(x) - groupGap(y))[0]?.key;
