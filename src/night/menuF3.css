@@ -107,3 +107,16 @@
 @media (max-width: 1024px) { :root .nt .f3-legal { margin-top: 8px; } }
 :root .nt .f3-notes { margin-top: 12px; }
 :root .nt .f3-notes:empty { display: none; }
+
+/* 2026-12-23 (Eryk): level, title and XP bar in the desktop masthead */
+:root .nt .f3-lvl { display: none; }
+@media (min-width: 900px) {
+  :root .nt .f3-lvl { display: grid; gap: 5px; width: 180px; padding: 4px 0 4px 12px; border: 0; border-left: 1px solid var(--rule); background: none; color: var(--ink); cursor: pointer; text-align: left; font-style: normal; }
+  :root .nt .f3-lvl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 700 13px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; }
+  :root .nt .f3-lvl-top strong { font: inherit; }
+  :root .nt .f3-lvl-top span { color: var(--ink2); font: 700 12px/1 var(--cond); font-style: normal; }
+  :root .nt .f3-lvl-bar { display: block; height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+  :root .nt .f3-lvl-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+  :root .nt .f3-lvl-xp { font: 400 11px/1 var(--num); color: var(--ink3); font-style: normal; }
+  :root .nt .f3-lvl:hover .f3-lvl-top strong { color: var(--gold); }
+}

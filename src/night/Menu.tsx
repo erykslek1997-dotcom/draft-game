@@ -12,6 +12,8 @@ import { CrestEditor } from './CrestEditor';
 import { TeamLogo } from '../components/TeamLogo';
 import { AccountBar } from '../components/AccountBar';
 import { useAccount } from '../online/account';
+import { careerStats, levelOf } from '../online/career';
+import { levelTitle } from '../online/careerPoints';
 
 export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
 
@@ -206,6 +208,24 @@ export function NightMenu({
                     )}
                   </span>
                 </button>
+                {/* 2026-12-23 (Eryk): on a desktop the bar also shows your level and the XP to the next one */}
+                {(() => {
+                  const lv = levelOf(careerStats().xp);
+                  return (
+                    <button type="button" className="f3-lvl" onClick={() => setDialog('you')} title={`${lv.into} / ${lv.next} XP`} aria-label={`Level ${lv.level}, ${lv.into} of ${lv.next} XP`}>
+                      <span className="f3-lvl-top">
+                        <strong>Level {lv.level}</strong>
+                        <span>{levelTitle(lv.level)}</span>
+                      </span>
+                      <span className="f3-lvl-bar">
+                        <i style={{ width: `${Math.round((100 * lv.into) / lv.next)}%` }} />
+                      </span>
+                      <span className="f3-lvl-xp">
+                        {lv.into} / {lv.next} XP
+                      </span>
+                    </button>
+                  );
+                })()}
                 {streak > 0 && (
                   <span className="f3-streak" title={`Daily streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}>
                     {Array.from({ length: 7 }, (_, i) => (
