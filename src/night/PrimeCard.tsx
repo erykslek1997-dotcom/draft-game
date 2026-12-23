@@ -62,9 +62,10 @@ export function PrimeCard({
       <div className="pc-lab">
         <div className="pc-lab-l">
           <span>
-            {maskYears(span.playerName, span.spanLabel)} · {band.code} · {span.primaryPosition}
+            {maskYears(span.playerName, span.spanLabel)} · {band.code}
+            <i> · {span.primaryPosition}</i>
           </span>
-          <b>{maskName(span.playerName)}</b>
+          <FitName as="b" forms={fitForms(span.playerName, (n) => [n, initialAndSurname(n), initialAndSurname(n).replace(/^\S+\. /, '')])} />
         </div>
         <div className="pc-lab-r">
           <span>PRIME</span>

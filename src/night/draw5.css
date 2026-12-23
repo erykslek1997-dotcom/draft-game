@@ -36,9 +36,11 @@
   .hand .card { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.22s ease; }
   .hand-c:hover > button.card:not(:disabled):not(.dim):not(.you-took), .hand button.card:not(:disabled):not(.dim):focus-visible { box-shadow: 0 0 0 2px var(--red); transform: translateY(-6px); outline: 0; }
   .card.joker:disabled { opacity: 0.35; }
-  .dealt { position: relative; display: flex; min-width: 0; }
+  /* over the deck's column, so a card in the air passes in front of its lines and note */
+  .dealt { position: relative; z-index: 1; display: flex; min-width: 0; }
   .dealt > .card { flex: 1; }
-  .fly-back { position: absolute; inset: 0; border-radius: 3px; border: 1.5px solid var(--ink); background: repeating-linear-gradient(45deg, #121418 0 6px, #17191E 6px 12px); opacity: 0; pointer-events: none; }
+  .fly-back { position: absolute; inset: 0; display: grid; opacity: 0; pointer-events: none; }
+  .fly-back .back { width: auto; height: auto; box-shadow: none; }
   .deal > div { display: grid; place-items: center; }
   .ai-hand { width: 100%; text-align: inherit; cursor: pointer; }
   /* the AI's turn after its deal (2026-10-22): think, then take — the same lift as your pick */
@@ -116,8 +118,9 @@
 .nt {
   .card.pcard { padding: 7px; gap: 7px; background: var(--card); box-shadow: inset 0 0 0 1px var(--cline); text-align: left; }
   .pcard .pc-lab { display: flex; justify-content: space-between; align-items: stretch; gap: 6px; padding: 5px 8px; border: 2px solid var(--team); border-radius: 3px; background: #FBF8F1; }
-  .pcard .pc-lab-l { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .pcard .pc-lab { container-type: inline-size; } .pcard .pc-lab-l { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
   .pcard .pc-lab-l span { font: 600 11px/1.3 var(--num); color: var(--cink2); white-space: nowrap; }
+  .pcard .pc-lab-l i { font-style: normal; }
   .pcard .pc-lab-l b { font: 700 19px/1.05 var(--cond); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cink); }
   .pcard .pc-lab-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding-left: 8px; border-left: 1px solid var(--cline); }
   .pcard .pc-lab-r span { font: 700 10px var(--cond); letter-spacing: 0.14em; color: var(--cink2); }
@@ -249,7 +252,14 @@
   .rv-hot .rv-back .back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 240, 190, 0.7) 50%, transparent 62%); animation: rv-sweep 1.6s ease-in-out infinite; }
 }
 @keyframes rv-sweep { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
-@media (min-width: 601px) { .nt.d5 .stage .ph { min-height: 322px; } }
+@media (min-width: 601px) { .nt.d5 .stage .ph { min-height: 322px; } .nt.d5 .stage.auto { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) 130px; } }
+@media (min-width: 601px) and (max-width: 1200px) { .nt.d5 .stage.auto { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) 72px; } .stage.auto > .deal .back { width: 60px; height: 84px; box-shadow: none; } .stage.auto > .deal p { display: none; } }
+
+/* A narrow card's label: the years, team and position in the condensed face, so they stop short of PRIME. */
+@container (max-width: 185px) { .nt .pcard .pc-lab-l span { font: 600 13px/1.3 var(--cond); letter-spacing: 0.02em; } }
+@container (max-width: 145px) { .nt .pcard .pc-lab-l span { font-size: 11px; } }
+/* a small window's AI hand: the position is in the headline already */
+@container (max-width: 112px) { .nt .pcard .pc-lab-l i { display: none; } .nt .pcard .pc-lab-l b { font-size: 16px; } .nt .pcard .pc-lab-r { padding-left: 6px; } .nt .pcard .pc-lab-r b { font-size: 26px; } }
 
 /* The entry (`DrawFiveIntro.tsx`): three bands — the goal, how, the card */
 .nt {

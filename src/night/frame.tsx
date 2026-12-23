@@ -29,7 +29,7 @@ function textWidth(text: string, el: HTMLElement): number {
   if (!measureCtx) return text.length * parseFloat(cs.fontSize) * 0.55;
   measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const spacing = parseFloat(cs.letterSpacing) || 0;
-  return measureCtx.measureText(text).width + spacing * text.length;
+  return measureCtx.measureText(cs.textTransform === 'uppercase' ? text.toUpperCase() : text).width + spacing * text.length;
 }
 
 /**

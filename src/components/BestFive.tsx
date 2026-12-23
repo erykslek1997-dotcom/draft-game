@@ -1008,7 +1008,11 @@ function DealtCard({ pile, fly, children }: { pile: RefObject<HTMLDivElement | n
   return (
     <div ref={ref} className="dealt">
       {children}
-      {fly && <span className="fly-back" aria-hidden />}
+      {fly && (
+        <span className="fly-back" aria-hidden>
+          <CardBack />
+        </span>
+      )}
     </div>
   );
 }
@@ -1149,7 +1153,7 @@ function DeckHand({
   }
   const plural = SLOT_NAME[slot].toLowerCase() + 's';
   return (
-    <div className={`stage${n >= 5 ? ' n5' : ''}`} style={{ '--n': n } as CSSProperties}>
+    <div className={`stage${n >= 5 ? ' n5' : ''}${auto ? ' auto' : ''}`} style={{ '--n': n } as CSSProperties}>
       {cards.map((c, i) =>
         i < shown ? (
           <DealtCard key={c.id} pile={pile} fly={drawing}>
