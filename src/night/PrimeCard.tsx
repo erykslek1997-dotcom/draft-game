@@ -125,6 +125,10 @@ export function PrimeRow({
   title,
   onOpen,
   onDraft,
+  onYears,
+  more = 0,
+  starred,
+  onStar,
 }: {
   span: PlayerSpan;
   pos: string;
@@ -139,6 +143,12 @@ export function PrimeRow({
   onOpen?: () => void;
   /** Absent: no button (someone else's turn, or he doesn't fit). */
   onDraft?: () => void;
+  /** 2026-12-23 (the desktop list as cards): his other stretches, `more` of them; the years become a button. */
+  onYears?: () => void;
+  more?: number;
+  /** The Big Board star. */
+  starred?: boolean;
+  onStar?: () => void;
 }) {
   const band = spanBand(span);
   const masked = isBombMasked(span.playerName);
@@ -158,7 +168,17 @@ export function PrimeRow({
       <div className="pr-bd">
         <div className="pr-lab">
           <div>
-            <span className={note ? 'nt-why' : undefined}>{note ?? `${maskYears(span.playerName, span.spanLabel)} · ${band.code} · ${pos}`}</span>
+            {note || !onYears || more < 1 ? (
+              <span className={note ? 'nt-why' : undefined}>{note ?? `${maskYears(span.playerName, span.spanLabel)} · ${band.code} · ${pos}`}</span>
+            ) : (
+              <span>
+                <button type="button" className="pr-yrs" onClick={onYears} title="His other stretches">
+                  {maskYears(span.playerName, span.spanLabel)}
+                  <small>+{more}</small>
+                </button>
+                {` · ${band.code} · ${pos}`}
+              </span>
+            )}
             {onOpen ? (
               <button type="button" onClick={onOpen} title="Open his card">
                 {label}
@@ -167,6 +187,11 @@ export function PrimeRow({
               label
             )}
           </div>
+          {onStar && (
+            <button type="button" className={cx('star', starred && 'on')} aria-pressed={!!starred} aria-label={starred ? `Remove ${name} from your Big Board` : `Add ${name} to your Big Board`} onClick={onStar}>
+              ★
+            </button>
+          )}
           <div className="pr-pr">
             <span>PRIME</span>
             <b>{masked ? '?' : prime}</b>
@@ -185,8 +210,11 @@ export function PrimeRow({
         </ul>
       </div>
       <div className={cx('pr-ct', over && 'over')}>
-        <b>{fmtCaps(span.fga)}</b>
-        <span>CAPS</span>
+        {/* 2026-12-23 (the user's red line): the price is as tall as the label, so the label's bottom edge meets the top of Draft */}
+        <div className="pr-cap">
+          <b>{fmtCaps(span.fga)}</b>
+          <span>CAPS</span>
+        </div>
         {foot && <em>{foot}</em>}
         {onDraft && (
           <button type="button" className="draft" onClick={onDraft} aria-label={`Draft ${name}`}>
