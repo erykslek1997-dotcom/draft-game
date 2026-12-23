@@ -11,6 +11,8 @@ import { CrestEditor } from './CrestEditor';
 import { TeamLogo } from '../components/TeamLogo';
 import { AccountBar } from '../components/AccountBar';
 import { useAccount } from '../online/account';
+import { careerStats, levelOf } from '../online/career';
+import { levelTitle } from '../online/careerPoints';
 import { headshotUrl } from '../data/headshots';
 
 export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
@@ -248,6 +250,24 @@ export function NightMenu({
                 <i>{BRAND.slice(5)}</i>
               </b>
               <span className="m2-icons">
+                {/* 2026-12-23 (Eryk): on a desktop the bar also shows your level and the XP to the next one */}
+                {(() => {
+                  const lv = levelOf(careerStats().xp);
+                  return (
+                    <button type="button" className="m2-lvl" onClick={() => setDialog('you')} title={`${lv.into} / ${lv.next} XP`} aria-label={`Level ${lv.level}, ${lv.into} of ${lv.next} XP`}>
+                      <span className="m2-lvl-top">
+                        <strong>Level {lv.level}</strong>
+                        <span>{levelTitle(lv.level)}</span>
+                      </span>
+                      <span className="m2-lvl-bar">
+                        <i style={{ width: `${Math.round((100 * lv.into) / lv.next)}%` }} />
+                      </span>
+                      <span className="m2-lvl-xp">
+                        {lv.into} / {lv.next} XP
+                      </span>
+                    </button>
+                  );
+                })()}
                 <button type="button" className="m2-ic m2-you" onClick={() => setDialog('you')} title={`${teamName}${account ? ` · ${account.nickname}` : ''}`} aria-label="Your team and account">
                   <TeamLogo name={teamName} size={26} />
                   <span className="m2-you-name">{teamName}</span>

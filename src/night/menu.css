@@ -189,3 +189,16 @@
 }
 @media (min-width: 721px) { :root .nt .m2-col-today > .m2-chips { margin-bottom: 0; } }
 @media (max-width: 720px) { :root .nt .m2-modes.m2-tiles { grid-auto-rows: minmax(140px, auto); } :root .nt .m2-modes.m2-tiles li.m2-li .m2-row { padding-top: 52px; } }
+
+/* 2026-12-23 (Eryk): level bar in the desktop masthead */
+:root .nt .m2-lvl { display: none; }
+@media (min-width: 900px) {
+  :root .nt .m2-lvl { display: grid; gap: 5px; width: 200px; margin-right: 18px; padding: 6px 8px; border: 0; background: none; color: var(--ink); cursor: pointer; border-radius: 4px; text-align: left; font-style: normal; }
+  :root .nt .m2-lvl:hover { background: var(--surf); }
+  :root .nt .m2-lvl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 700 13px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; }
+  :root .nt .m2-lvl-top strong { font: inherit; }
+  :root .nt .m2-lvl-top span { color: var(--ink2); font: 700 12px/1 var(--cond); font-style: normal; }
+  :root .nt .m2-lvl-bar { display: block; height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+  :root .nt .m2-lvl-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+  :root .nt .m2-lvl-xp { font: 500 11px/1 var(--num, var(--sans)); color: var(--ink3); font-style: normal; }
+}
