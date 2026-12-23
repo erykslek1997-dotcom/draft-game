@@ -1888,7 +1888,7 @@ import pb2Raw from '../data/pb2Talent.json';
 import { pb2PeakSpan, pb2SpanMean } from './pb2Peak';
 const PB2 = (envVar('PB2') ?? '1') === '1'; // 2026-12-22: domyślnie włączone (zgoda użytkownika); PB2=0 przywraca talent 1.0
 let pb2Map: Map<string, { m: number; slope: number }> | null = null; const pb2Best = new Map<string, number>();
-const PB2_FIT_TOP = 300; const PB2_TOP_K = 0.45;
+const PB2_FIT_TOP = 300; const PB2_TOP_K = 0.23; const PB2_STRETCH_RANK = 50; const PB2_TOP3_TALENT = 99.5;
 function cubicFit(x: number[], y: number[]): (v: number) => number {
   const A = Array.from({ length: 4 }, () => new Array<number>(5).fill(0));
   for (let i = 0; i < x.length; i++) { const p = [1, x[i], x[i] ** 2, x[i] ** 3]; for (let r = 0; r < 4; r++) { for (let c = 0; c < 4; c++) A[r][c] += p[r] * p[c]; A[r][4] += p[r] * y[i]; } }
@@ -1906,8 +1906,13 @@ function pb2Talent(span: PlayerSpan, own: number): number | null {
     // 2026-12-23 (użytkownik: „Jordan i LeBron są zbyt mocni w porównaniu do reszty POD GRĘ”): powyżej 3. gracza 2.0 nadwyżka
     // krzywej × PB2_TOP_K (0.45) — Jordan 107 → ~101, LeBron 105 → ~100 (dalej GOAT 100+), 3. miejsce bez zmian (96).
     const x3 = xs[Math.min(2, xs.length - 1)], f3 = f(x3);
+    // 2026-12-23 (użytkownik: „Curry, Shaq nie są za nisko?” → „rozciągnij skalę czołówki”): w 1.0 miejsca 3–14 siedzą na sufitcie
+    // Legend (95–97), więc czołówka była ściśnięta w 1–2 punkty. Od 50. miejsca w górę krzywa rozciągnięta liniowo tak, że 3. gracz
+    // ma talent 99.5 (PRIME 99); 50. i niżej bez zmian. Powyżej 3. gracza nadwyżka × PB2_TOP_K (0.23) — Jordan, LeBron zostają 102 / 101.
+    const xL = xs[Math.min(PB2_STRETCH_RANK - 1, J)], fL = f(xL), st = (PB2_TOP3_TALENT - fL) / (f3 - fL);
     const at = (x: number): number => {
-      if (x > x3) return f3 + PB2_TOP_K * (f(x) - f3);
+      if (x > x3) return PB2_TOP3_TALENT + PB2_TOP_K * (f(x) - f3);
+      if (x > xL) return fL + st * (f(x) - fL);
       if (x >= xs[J]) return f(x);
       for (let i = J + 1; i < xs.length; i++) if (x >= xs[i]) { const [x0, y0, x1, y1] = [xs[i - 1], i - 1 === J ? fJ : v1[i - 1], xs[i], v1[i]]; return Math.min(fJ, x0 === x1 ? y0 : y1 + ((x - x1) * (y0 - y1)) / (x0 - x1)); }
       return v1[v1.length - 1];
