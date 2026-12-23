@@ -55,11 +55,12 @@ import { cpuPickDelay } from './aiSpeed';
 // lazy-loaded GameShell, unlike App.tsx's own hand-kept `DISPLAY_*` copies.
 // A daily passes its own cap (2026-10-16).
 const draftHowToPlay = (cap: number = CAP_LIMIT) => [
-  { title: 'Draft', body: `${TEAM_COUNT} teams take turns, ${ROSTER_SIZE} rounds — one player each round. You control one team; the rest are CPU.` },
+  { title: 'Draft', body: `${TEAM_COUNT} teams take turns, ${ROSTER_SIZE} rounds — one player each round, two at every position. You control one team; the rest are CPU.` },
+  { title: 'PRIME', body: 'Every player’s number is his PRIME: how good his prime was, in today’s game. 90 is a star, 100 the all-time few.' },
   { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${cap} caps, so the best player isn't always the pick that fits.` },
-  { title: 'Years', body: "Every player comes with several stretches of his career (e.g. 1996-98 vs 2003-05). The draft takes his best one; in the Team tab you can switch to other years — a cheaper, less-peak stretch can be what fits your cap." },
-  { title: 'Rotation', body: `Set minutes for your 5 starters and ${BENCH_SLOT_COUNT} bench players — the Team tab opens for it as soon as you have your first pick, no need to wait for the draft to finish.` },
-  { title: 'Grading', body: 'The judge scores every team — talent, offense, defense, spacing, fit, rotation — and ranks the whole field, yours included.' },
+  { title: 'Pairs', body: 'Each position is a pair: the starter plays 34 minutes, his backup 14. The Team tab shows your pairs from the first pick.' },
+  { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
+  { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
 ];
 
 // 2026-08-16, user's own ask: span selection ("Choose Each Player's Span") and rotation-building

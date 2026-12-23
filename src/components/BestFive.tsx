@@ -905,14 +905,14 @@ function pregameLine(match: LiveGameResult, opp: LegendFive | undefined): string
 
 function howToRules(daily: boolean): [string, ReactNode][] {
   const base: [string, ReactNode][] = [
-    ['Draw five', 'One player per position, PG to C. Each position you draw cards off the deck, pick one, and the next position comes up. Picks are final.'],
+    ['Draw five', 'One player per position, PG to C. Each position you draw cards off the deck: tap one to see what’s left after him, tap again to draft him. Picks are final.'],
     [
       'Caps',
       <>
-        Every player costs caps <CapI />, his shots a game in those years. Your five have to fit under the board’s cap.
+        Every player costs caps <CapI />, his shots a game in those years. Your five have to fit under the board’s cap; each card shows his price against the average a player can cost, and his PRIME.
       </>,
     ],
-    ['Grading', 'Your five is scored on talent, offense, defense, spacing and fit, then compared with the fan-vote five (the five biggest names) and the best five on the board.'],
+    ['Grading', 'Your five gets a Team rating on starpower, offense, defense, spacing and fit, next to the best five on the board (and the AI’s five).'],
   ];
   return daily
     ? [
