@@ -1428,3 +1428,16 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 }
 .nt-rot.mt .mt-pin { font: inherit; color: inherit; background: none; border: 1px dashed var(--rule); border-radius: 4px; padding: 0 5px; cursor: pointer; }
 .nt-rot.mt .mt-pin.on { border-style: solid; border-color: var(--gold); color: var(--gold); }
+
+/* Settings → Photo credits */
+.nt .phc { list-style: none; margin: 0; padding: 0; }
+.nt .phc li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: end; padding: 12px 0 0; border-bottom: 1px solid var(--rule); }
+.nt .phc img { display: block; width: 76px; height: 56px; object-fit: contain; object-position: center bottom; }
+.nt .phc li > div { padding-bottom: 12px; }
+.nt .phc b { display: block; font: 700 18px/1.1 var(--cond); text-transform: uppercase; }
+.nt .phc span { display: block; font-size: 14px; line-height: 1.45; color: var(--ink2); overflow-wrap: anywhere; }
+.nt .phc a { display: inline-block; padding: 4px 0; color: var(--ink); text-underline-offset: 3px; }
+.nt .phc small { display: block; font-size: 13px; line-height: 1.4; color: var(--ink3); }
+.nt .phc-n { margin: 16px 0 0; font-size: 14px; color: var(--ink3); }
+.nt .phc-row { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; padding: 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font: 400 24px var(--cond); cursor: pointer; }
+.nt .phc-row b { font: 700 16px var(--cond); text-transform: uppercase; letter-spacing: 0.06em; }
