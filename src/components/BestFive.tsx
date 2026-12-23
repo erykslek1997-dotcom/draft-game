@@ -14,6 +14,7 @@ import { reducedMotion } from '../settings';
 import { primeOf } from '../engine/prime';
 import { PrimeCard, PrimeJoker, PrimeMini, Slot } from '../night/PrimeCard';
 import { revealHand } from '../night/reveal';
+import { DrawFiveIntro } from '../night/DrawFiveIntro';
 import {
   dailyBoard,
   lineupShots,
@@ -465,9 +466,6 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
 
   /* ------------------------------ the entry ------------------------------ */
   if (stage === 'intro') {
-    const sample = [...pool.bySlot[order[order.length - 1]]].sort((a, b) => Math.abs(a.fga - shotsCap / 5) - Math.abs(b.fga - shotsCap / 5))[0];
-    const avg0 = shotsCap / 5;
-    const p0 = sample ? primeOf(sample) : 0;
     const start = (skip: boolean) => {
       if (skip)
         try {
@@ -484,60 +482,19 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           aside={
             <>
               <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)} · one board for everyone` : 'Against the AI (Pro)'} />
-              <Actions links={links}>
-                <Btn onClick={() => start(false)}>Deal the first cards →</Btn>
-              </Actions>
+              <Actions links={links} />
             </>
           }
         >
-          <section className="d5-intro">
-            <h2>{daily && meta ? `Build a five. Beat the ${meta.opponent.short}.` : 'Build a five. Beat the AI.'}</h2>
-            <p className="lede">
-              {daily && meta
-                ? `One player a position from a deal of ${DAILY_HAND_SIZE}, under one cap. Then your five plays the ${meta.opponent.name}, live. One try.`
-                : 'You both draft from the same deck, under the same cap. Then the two fives play one game, live.'}
-            </p>
-            <div className="d5-facts">
-              <div>
-                <b>{fmtCaps(shotsCap)}</b>
-                <span>caps in total</span>
-              </div>
-              <div>
-                <b>{fmtCaps(avg0)}</b>
-                <span>average a player</span>
-              </div>
-              <div>
-                <b>{daily ? DAILY_HAND_SIZE : DEAL_SIZE}</b>
-                <span>cards a spot</span>
-              </div>
-            </div>
-            {sample && (
-              <div className="d5-read">
-                <H3>How to read a card</H3>
-                <div className="d5-read-row">
-                  <div className="d5-read-card">
-                    <PrimeCard span={sample} />
-                  </div>
-                  <dl>
-                    <dt>PRIME {p0}</dt>
-                    <dd>His grade, top right: how good his prime was, in today’s game. 95 and up is gold.</dd>
-                    <dt>OFF · DEF · SHT · REB · PLY</dt>
-                    <dd>The scouting report, S best to F: offense, defense, shooting, rebounding, playmaking.</dd>
-                    <dt>
-                      <CapI /> {fmtCaps(sample.fga)} caps
-                    </dt>
-                    <dd>What he costs out of your {fmtCaps(shotsCap)}, on the bar at the foot. About {fmtCaps(avg0)} a player on average: spend big on one, save on another.</dd>
-                  </dl>
-                </div>
-              </div>
-            )}
-            <div className="d5-go">
-              <Btn onClick={() => start(false)}>Deal the first cards →</Btn>
-              <button type="button" className="lk-inline" onClick={() => start(true)}>
-                Got it, skip this next time
-              </button>
-            </div>
-          </section>
+          <DrawFiveIntro
+            cap={shotsCap}
+            cards={daily ? DAILY_HAND_SIZE : DEAL_SIZE}
+            first={order[0]}
+            jokers={jokers.length > 0}
+            opponent={meta ? { short: meta.opponent.short, lineup: legends } : undefined}
+            board={STARTER_SLOTS.flatMap((s) => pool.bySlot[s])}
+            onStart={start}
+          />
         </NightGame>
         {dialogs}
       </>

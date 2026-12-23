@@ -111,34 +111,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .nt .d5-confirm, .nt .ai-last { animation: none; } }
 
-/* The entry screen (mockup EntryPhone, 2026-12-23): the goal, the cap, how to read a card. */
-.nt {
-  .d5-intro { display: grid; gap: 20px; max-width: 760px; }
-  .d5-intro h2 { margin: 0; font: 800 48px/0.95 var(--cond); text-transform: uppercase; text-wrap: balance; }
-  .d5-intro .lede { margin: 0; font-size: 16px; font-style: italic; color: var(--ink2); max-width: 60ch; }
-  .d5-facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1.5px solid var(--rule2); border-bottom: 1px solid var(--rule); }
-  .d5-facts div { padding: 12px 0; }
-  .d5-facts div + div { border-left: 1px solid var(--rule); padding-left: 16px; }
-  .d5-facts b { display: block; font: 600 34px var(--num); color: var(--gold); }
-  .d5-facts span { font: 700 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); }
-  .d5-read-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
-  .d5-read-card { display: flex; }
-  .d5-read-card > .card { flex: 1; }
-  .d5-read dl { margin: 0; display: grid; gap: 4px; }
-  .d5-read dt { font: 600 16px var(--num); color: var(--ink); margin-top: 8px; }
-  .d5-read dt:first-child { margin-top: 0; }
-  .d5-read dd { margin: 0; font-size: 15px; color: var(--ink2); }
-  .d5-go { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-}
-@media (max-width: 600px) {
-  .nt .d5-intro h2 { font-size: 34px; }
-  .nt .d5-facts b { font-size: 22px; }
-  .nt .d5-facts div + div { padding-left: 10px; }
-  .nt .d5-read-row { grid-template-columns: 140px minmax(0, 1fr); gap: 14px; }
-  .nt .d5-read dd { font-size: 13px; }
-  .nt .d5-go { flex-direction: column; align-items: stretch; gap: 12px; text-align: center; padding-bottom: 24px; }
-}
-
 /* The Draw Five card (2026-12-23, the card canvas, "najlepsza wersja"): the graded label with PRIME
    as the grade, the photo on the team's colour, the scouting letters, the price on one bar for all. */
 .nt {
@@ -179,7 +151,6 @@
   .pjoker .pc-jk b { font: 400 18px var(--head, Anton), Impact, sans-serif; color: var(--cink); }
   .pjoker:disabled { opacity: 0.35; }
   /* the entry screen's sample card */
-  .d5-read-card > .pcard { flex: 1; }
   .jr .card.pcard { width: 220px; }
 }
 @media (max-width: 600px) {
@@ -200,7 +171,6 @@
   .nt .pcard .took { top: 34px; right: 6px; font-size: 12px; }
   .nt .pjoker .pc-q { font-size: 44px; }
   .nt .pjoker .pc-jk { font-size: 11px; } .nt .pjoker .pc-jk b { font-size: 14px; }
-  .nt .d5-read-row { grid-template-columns: 150px minmax(0, 1fr); }
 }
 
 /* The small card (PrimeMini): a slot, a results five, a rival's five. Sized by its own width. */
@@ -280,3 +250,65 @@
 }
 @keyframes rv-sweep { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
 @media (min-width: 601px) { .nt.d5 .stage .ph { min-height: 322px; } }
+
+/* The entry (`DrawFiveIntro.tsx`): three bands — the goal, how, the card */
+.nt {
+  .d5i { --opp: #A3282F; --opp-ink: #F4EFE3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .d5i h3 { margin: 0; padding: 0; border: 0; display: block; font: 700 17px/1 var(--cond); letter-spacing: 0.02em; text-transform: none; color: var(--gold); }
+  .d5i-goal, .d5i-go { grid-column: 1 / -1; }
+  .d5i-goal { padding: 22px 24px; border-radius: 4px; background: var(--opp); color: var(--opp-ink); }
+  .d5i-goal h3 { color: inherit; opacity: 0.8; }
+  .d5i-goal h2 { margin: 8px 0 16px; font: 400 64px/1.02 var(--head); text-transform: uppercase; }
+  .d5i-goal p { margin: 14px 0 0; font-size: 16px; line-height: 1.45; }
+  .d5i-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .d5i-five > .back { width: auto; height: 132px; box-shadow: none; }
+  .d5i-face { height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; border-radius: 4px; background: radial-gradient(120% 90% at 50% 20%, color-mix(in srgb, var(--opp) 28%, #fff), color-mix(in srgb, var(--opp) 55%, #fff)); }
+  .d5i-face img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; object-position: center bottom; margin-top: 8px; }
+  .d5i-face .ini { flex: 1; display: grid; place-items: center; font: 800 30px var(--cond); color: #1E1C18; }
+  .d5i-face > span:last-child { align-self: stretch; padding: 4px 3px; text-align: center; font: 700 15px/1.2 var(--cond); background: var(--cink); color: var(--card); }
+  .d5i-how, .d5i-card { padding: 20px 24px 22px; border-radius: 4px; background: #15171C; }
+  .d5i-how ol { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
+  .d5i-how li { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 16px; align-content: center; }
+  .d5i-how li b { align-self: end; font: 700 20px/1.15 var(--cond); }
+  .d5i-how li span { font-size: 14px; line-height: 1.4; color: var(--ink2); }
+  .d5i-pic { grid-row: 1 / 3; position: relative; height: 62px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--bg); }
+  .d5i-pic > i { width: 24px; height: 34px; border: 1.5px solid var(--ink); border-radius: 3px; background: repeating-linear-gradient(45deg, #121418 0 3px, #23262D 3px 6px); }
+  .d5i-pic.fan > i { position: absolute; transform: translateX(calc(var(--k) * 13px)) rotate(calc(var(--k) * 7deg)); }
+  .d5i-pic.keep { gap: 5px; } .d5i-pic.keep > i { opacity: 0.35; }
+  .d5i-pic.keep > i.on { opacity: 1; background: var(--card); border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); transform: translateY(-4px); }
+  .d5i-cap { display: flex; gap: 3px; width: 78px; height: 14px; }
+  .d5i-cap i { flex: 1; border-radius: 1px; background: var(--gold); }
+  .d5i-cap i:first-child { flex: 1.9; } .d5i-cap i:nth-child(3) { flex: 0.6; } .d5i-cap i:last-child { flex: 0.7; background: none; border: 1.5px dashed var(--ink4); }
+  .d5i-read { display: flex; align-items: center; gap: 22px; margin-top: 14px; }
+  .d5i-read .card.pcard { flex: none; width: 212px; box-shadow: 0 0 0 2px var(--gold), 0 0 26px 2px rgba(229, 192, 106, 0.35); }
+  .d5i-read dl { flex: 1; min-width: 0; margin: 0; display: grid; gap: 18px; }
+  .d5i-read dl > div { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .d5i-read dt { font: 400 23px/36px var(--head); text-align: center; border-radius: 3px; background: var(--card); color: var(--cink); }
+  .d5i-read dt.au { font-size: 27px; color: #9A7415; }
+  .d5i-read dt.pr { font: 600 17px/34px var(--num); background: var(--bg); color: var(--card); border: 1px solid var(--ink4); }
+  .d5i-read dd { margin: 0; font-size: 14px; line-height: 1.35; color: var(--ink2); }
+  .d5i-read dd b { display: block; font: 700 18px/1.15 var(--cond); color: var(--ink); }
+  .d5i-go { display: flex; align-items: center; gap: 24px; }
+  .d5i-go .btn { width: auto; min-width: 320px; }
+}
+@media (max-width: 1200px) and (min-width: 601px) { .nt .d5i { grid-template-columns: minmax(0, 1fr); } .nt .d5i-goal, .nt .d5i-go { grid-column: auto; } .nt .d5i-face img { width: 100%; margin-top: 0; object-fit: cover; } }
+@media (max-width: 600px) {
+  .nt .d5i { display: block; margin: 0 -16px; padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .nt .d5i h3 { font-size: 15px; }
+  .nt .d5i-goal, .nt .d5i-how, .nt .d5i-card { border-radius: 0; padding: 14px 16px; }
+  .nt .d5i-goal h2 { margin: 6px 0 11px; font-size: clamp(32px, 10.6vw, 42px); }
+  .nt .d5i-goal p { margin-top: 10px; font-size: 14.5px; line-height: 1.4; }
+  .nt .d5i-five { gap: 7px; } .nt .d5i-five > .back, .nt .d5i-face { height: 80px; }
+  .nt .d5i-five > .back .mark { transform: scale(0.68); }
+  .nt .d5i-face img { margin-top: 0; width: 100%; object-fit: cover; }
+  .nt .d5i-face > span:last-child { padding: 2px; font-size: 13px; }
+  .nt .d5i-how { background: none; }
+  .nt .d5i-how ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; margin-top: 10px; }
+  .nt .d5i-how li { display: block; } .nt .d5i-pic { height: 52px; margin-bottom: 8px; background: #15171C; }
+  .nt .d5i-how li b { display: block; font-size: 17px; white-space: nowrap; } .nt .d5i-how li span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; }
+  .nt .d5i-read { gap: 16px; margin-top: 12px; } .nt .d5i-read .card.pcard { width: 158px; }
+  .nt .d5i-read dl { gap: 12px; } .nt .d5i-read dl > div { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; }
+  .nt .d5i-read dd { font-size: 13px; line-height: 1.3; } .nt .d5i-read dd b { font-size: 16px; }
+  .nt .d5i-go { position: fixed; z-index: 5; left: 0; right: 0; bottom: var(--vv-bottom, 0px); flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); text-align: center; background: var(--bg); border-top: 1px solid var(--rule); }
+  .nt .d5i-go .btn { min-width: 0; width: 100%; }
+}
