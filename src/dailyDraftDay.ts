@@ -22,7 +22,7 @@ export interface DailyBomb {
 export type DailyRule =
   | { kind: 'open' }
   /** No one who ever played for this franchise. */
-  | { kind: 'team'; code: string; name: string }
+  | { kind: 'team'; code: string; name: string; full?: boolean }
   /** No one whose window touches this decade (seasons ending in it). */
   | { kind: 'era'; decade: number }
   /** At most this many MVP-tier players (MVP, Legend, GOAT); from `PRIME_FROM` (`prime`) the stars are PRIME 90+. */
@@ -141,7 +141,7 @@ export function dailyDraftDay(mode: DailyDraftMode, day: string): DailyDraftDay 
     else rule = { kind: 'stars', max: 1 };
   }
   // 2026-12-02: the themes and "teammates of" days join the mix (the user's list, TODO).
-  else if (roll < 0.25) rule = { kind: 'team', ...BLOCK_TEAMS[Math.floor(rng() * BLOCK_TEAMS.length)] };
+  else if (roll < 0.25) rule = { kind: 'team', ...BLOCK_TEAMS[Math.floor(rng() * BLOCK_TEAMS.length)], ...(day >= PRIME_FROM ? { full: true } : {}) };
   else if (roll < 0.38) rule = { kind: 'era', decade: BLOCK_DECADES[Math.floor(rng() * BLOCK_DECADES.length)] };
   else if (roll < 0.48) rule = { kind: 'stars', max: 1, ...(day >= PRIME_FROM ? { prime: true } : {}) };
   else if (roll < 0.62) rule = { kind: 'mates', hub: DAILY_HUBS[Math.floor(rng() * DAILY_HUBS.length)] };
