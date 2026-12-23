@@ -13,4 +13,6 @@ Tło usunięte modelem BiRefNet (general-lite, przez rembg). Twarzy nikt nie pop
 
 ## Decyzja użytkownika (2026-12-23)
 
-Zaakceptowane: Jason Kidd 1, Andrei Kirilenko 1, Rashard Lewis 2, Lamar Odom 2, Shane Battier 1. Te pięć jest w `public/headshots/` (160 × 117), a autorzy w `src/data/photoCredits.ts` i w Settings → Photo credits. Reszta zostaje z zaślepką; dalszych graczy nie szukamy.
+Zaakceptowane: Jason Kidd 1, Andrei Kirilenko 1, Rashard Lewis 2, Lamar Odom 2, Shane Battier 1. Te pięć jest w `public/headshots/` (160 × 117), a autorzy w `src/data/photoCredits.ts` i w Settings → Photo credits. Reszta zostaje z zaślepką.
+
+Runda druga (74 kandydatów z czasów gry dla całej reszty puli), zaakceptowane 14: Antawn Jamison, Raja Bell, Damon Jones, Daniel Gibson, Neal Walk, Ronny Turiaf, Al Harrington, Daequan Cook, Darius Songaila, Devin Brown, Chris Quinn, Juan Dixon, Robert Traylor, Brian Scalabrine. Resztę (`brakujace.md`) szuka użytkownik.
