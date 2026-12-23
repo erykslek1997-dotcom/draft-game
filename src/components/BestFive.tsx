@@ -14,6 +14,7 @@ import { reducedMotion } from '../settings';
 import { primeOf } from '../engine/prime';
 import { PrimeCard, PrimeJoker, PrimeMini, Slot } from '../night/PrimeCard';
 import { revealHand } from '../night/reveal';
+import { headshotUrl } from '../data/headshots';
 import { DrawFiveIntro } from '../night/DrawFiveIntro';
 import {
   dailyBoard,
@@ -1058,6 +1059,21 @@ function DeckHand({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [settled, setSettled] = useState(!fresh);
+  // The photos load and decode while the cards still lie face down, so none arrives mid-flight
+  // (2026-12-23, the user on Android: "przycina / szarpie").
+  const photos = useRef<HTMLImageElement[]>([]);
+  useEffect(() => {
+    if (!fresh) return;
+    photos.current = cards.flatMap((c) => {
+      const src = c.id === jokerId ? null : headshotUrl(c.playerName);
+      if (!src) return [];
+      const img = new Image();
+      img.src = src;
+      img.decode?.().catch(() => undefined);
+      return [img];
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Your own hand is revealed (`night/reveal.ts`); the AI's is dealt as before.
   const [reveal, setReveal] = useState<DOMRect | null>(null);
   const handEl = useRef<HTMLDivElement>(null);
@@ -1066,7 +1082,7 @@ function DeckHand({
   done.current = onDone;
   useLayoutEffect(() => {
     if (!reveal || !handEl.current) return;
-    const cells = [...handEl.current.querySelectorAll<HTMLElement>('.hand-c')];
+    const cells = [...handEl.current.querySelectorAll<HTMLElement>('.hand-f')];
     // A phone brings the whole hand above its bottom bar first, so no card turns out of sight.
     const box = handEl.current.getBoundingClientRect();
     const hidden = Math.min(box.bottom + 72 - window.innerHeight, box.top - 56);
@@ -1074,8 +1090,9 @@ function DeckHand({
     const deck = handEl.current.querySelector<HTMLElement>('.hand-deal .back');
     const run = revealHand(
       cells.map((el, i) => ({ el, prime: cards[i].id === jokerId ? null : primeOf(cards[i]) })),
-      // the phone's deck stays over the hand; on a computer it goes, so its last place stands in
+      // the deck stays beside the hand (over it on a phone); its last place stands in if it's hidden
       () => (deck?.offsetParent ? deck.getBoundingClientRect() : reveal),
+      deck?.offsetParent ? deck : null,
       () => {
         revealing.current = null;
         setReveal(null);
@@ -1133,19 +1150,24 @@ function DeckHand({
         </div>
         {cards.map((c) => (
           <div key={c.id} className="hand-c">
-            {renderCard(c)}
-            {reveal && (
-              <>
-                <span className="rv-back" aria-hidden>
-                  <CardBack />
-                </span>
-                <span className="rv-shine" aria-hidden>
-                  <i />
-                </span>
-                <span className="rv-flash" aria-hidden />
-                <span className="rv-ring" aria-hidden />
-              </>
-            )}
+            {/* the card and its reveal layers move together; the cell stays put as the empty slot */}
+            <div className="hand-f">
+              {renderCard(c)}
+              {reveal && (
+                <>
+                  <span className="rv-lift" aria-hidden />
+                  <span className="rv-back" aria-hidden>
+                    <CardBack />
+                  </span>
+                  <span className="rv-shade" aria-hidden />
+                  <span className="rv-shine" aria-hidden>
+                    <i />
+                  </span>
+                  <span className="rv-flash" aria-hidden />
+                  <span className="rv-ring" aria-hidden />
+                </>
+              )}
+            </div>
           </div>
         ))}
       </div>

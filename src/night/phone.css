@@ -6,7 +6,13 @@
  */
 .nt .links .lk.po { display: none; }
 .nt .links .lk-i { display: none; }
-@media (min-width: 601px) { .nt .hand > .hand-deal { display: none; } }
+/* 2026-12-23: a computer keeps the deck's column beside the hand, as on the face-down table, so the
+   cards fly from the deck into the same slots and nothing widens under them */
+@media (min-width: 601px) {
+  .nt .hand:has(> .hand-deal) { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) 220px; }
+  .nt .hand > .hand-deal { order: 1; }
+  .nt .hand > .hand-deal .hand-deal-t { font-size: 13px; font-style: italic; color: var(--ink2); }
+}
 @media (max-width: 600px) { .nt aside .links .lk-i { display: block; } }
 /* the night screens bring their own frame: the old shell's gutter and bottom padding only made every
    page 40px taller than the screen */
@@ -130,6 +136,7 @@
     .hand:has(> .hand-deal) > :last-child:nth-child(even) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
     .hand > .hand-deal .hand-deal-t { display: block; font-size: 13px; font-style: italic; color: var(--ink2); }
     .stage .ph { min-height: 0; height: 205px; aspect-ratio: auto; font-size: 28px; }
+    .hand.rv .hand-c::before { font-size: 28px; }
     .stage.n5 > :nth-child(5) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
 
     /* the lottery fits a screen with its button */
