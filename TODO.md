@@ -332,7 +332,7 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
       1997 (KG, Webber, Malone 1996-98), przegląd razem z Tobą. Rozważyć też to samo dla
       rzutu za 3 przed 1979-80 (brak linii — West, Oscar, Havlicek). (M)
 
-## Sesja nocna — plan na 2026-12-23+ (czeka na sygnał Eryka, tylko gałąź, bez publikacji)
+## Sesja nocna — plan na 2026-12-23+ (START 2026-12-23 wieczorem na sygnał Eryka; tylko gałąź, bez publikacji)
 
 1. [ ] **Trzy ekrany sezonu (makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
    `docs/mockups/season-2026-12-23/build.py`.
@@ -345,7 +345,10 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
    (ekrany i AI), 8–10 s zamrożenia po pobraniu; cel: start poniżej 300 KB po kompresji.
 3. [ ] **Porządek w `src/styles/`** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
 
-Poza nocą: transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py`, plan: rodzaj akcji z danych NBA.com
+4. [ ] **Transmisja — brakujące zagrywki w makiecie (tylko makieta, bez wdrożenia w grze; Eryk: „tak, dopisz zagrywki do sesji nocnej”):**
+   izolacja, gra tyłem do kosza (post-up), hand-off, rzut po zasłonach (off-screen), cięcie, spot-up.
+
+Poza nocą (wdrożenie w grze): transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py`, plan: rodzaj akcji z danych NBA.com
 (`raw/nbaStats/playtypes_player_offense.csv`), 2–4 zagrywki na rodzaj, tylko obraz i opis; zacząć od pick and rolla w makiecie.
 
 ## Sesja nocna (Eryk 2026-11-05: „zrób to w nocy, powiem ci kiedy”)
