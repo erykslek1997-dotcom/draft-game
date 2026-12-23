@@ -673,7 +673,7 @@ export type WeightedAxis = 'talent' | 'offense' | 'defense' | 'fit';
  * `W` above). `spacing` is shown alongside but is diagnostic — it feeds Offense and Fit, it is
  * not a fifth weighted term. */
 export const WEIGHTED_AXES: { key: WeightedAxis; label: string; pct: number }[] = [
-  { key: 'talent', label: 'Talent', pct: Math.round((W.talent / WSUM) * 100) },
+  { key: 'talent', label: 'Starpower', pct: Math.round((W.talent / WSUM) * 100) },
   { key: 'offense', label: 'Offense', pct: Math.round((W.offense / WSUM) * 100) },
   { key: 'defense', label: 'Defense', pct: Math.round((W.defense / WSUM) * 100) },
   { key: 'fit', label: 'Fit', pct: Math.round((W.fit / WSUM) * 100) },

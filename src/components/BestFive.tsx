@@ -93,7 +93,7 @@ const DEAL_HINT: Record<DealNeed, (have: number) => string> = {
 };
 
 const AXES: { key: keyof Pick<LineupScore, 'talent' | 'offense' | 'defense' | 'spacing' | 'fit'>; label: string }[] = [
-  { key: 'talent', label: 'Talent' },
+  { key: 'talent', label: 'Starpower' },
   { key: 'offense', label: 'Offense' },
   { key: 'defense', label: 'Defense' },
   { key: 'spacing', label: 'Spacing' },
@@ -102,6 +102,15 @@ const AXES: { key: keyof Pick<LineupScore, 'talent' | 'offense' | 'defense' | 's
 
 const WORD = ['no', 'one', 'two', 'three', 'four', 'five'];
 const PLAYED_KEY = 'primeball.d5played';
+/** "Got it, skip this next time" on the entry screen. */
+const INTRO_KEY = 'primeball.d5intro';
+function introSkipped(): boolean {
+  try {
+    return localStorage.getItem(INTRO_KEY) === 'skip';
+  } catch {
+    return false;
+  }
+}
 const NTH = ['next', '3rd', '4th', '5th'];
 /**
  * One tempo for the table (2026-10-22, playtest: "AI bardzo szybko dostaje karty i pickuje, tempo
@@ -192,7 +201,9 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   // Your newest card lands with a gold ring.
   const [landed, setLanded] = useState<string | null>(null);
   // After Submit: the game (pre-game, live, final), then the result.
-  const [stage, setStage] = useState<'draft' | 'game' | 'result'>(savedDaily ? 'result' : 'draft');
+  // Playtest 2026-12-23 ("imo powinno być menu wejścia do gry przed rozgrywką"): an entry screen
+  // that says what caps are and how to read a card, before the first deal.
+  const [stage, setStage] = useState<'intro' | 'draft' | 'game' | 'result'>(savedDaily ? 'result' : introSkipped() ? 'draft' : 'intro');
   // A slot's cards stay face down until "Draw" (once per slot).
   const [freshSlot, setFreshSlot] = useState<Position | null>(savedDaily ? null : order[0]);
   const [result, setResult] = useState<{ score: LineupScore; targets: DailyTargets; grade: GolfGrade } | null>(() =>
@@ -445,9 +456,103 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           challenge={challenge && challenge.seed === board.seed ? challenge : undefined}
           jokers={jokers}
           opponent={meta?.opponent}
+          aiFive={!daily && STARTER_SLOTS.every((s) => aiLineup[s]) ? aiLineup : undefined}
           match={match}
           links={links}
         />
+        {dialogs}
+      </>
+    );
+  }
+
+  /* ------------------------------ the entry ------------------------------ */
+  if (stage === 'intro') {
+    const sample = [...pool.bySlot[order[order.length - 1]]].sort((a, b) => Math.abs(a.fga - shotsCap / 5) - Math.abs(b.fga - shotsCap / 5))[0];
+    const avg0 = shotsCap / 5;
+    const d0 = sample ? sample.fga - avg0 : 0;
+    const p0 = sample ? primeOf(sample) : 0;
+    const start = (skip: boolean) => {
+      if (skip)
+        try {
+          localStorage.setItem(INTRO_KEY, 'skip');
+        } catch {
+          /* private window */
+        }
+      setStage('draft');
+    };
+    return (
+      <>
+        <NightGame
+          className="d5"
+          aside={
+            <>
+              <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)} · one board for everyone` : 'Against the AI (Pro)'} />
+              <Actions links={links}>
+                <Btn onClick={() => start(false)}>Deal the first cards →</Btn>
+              </Actions>
+            </>
+          }
+        >
+          <section className="d5-intro">
+            <h2>{daily && meta ? `Build a five. Beat the ${meta.opponent.short}.` : 'Build a five. Beat the AI.'}</h2>
+            <p className="lede">
+              {daily && meta
+                ? `One player a position from a deal of ${DAILY_HAND_SIZE}, under one cap. Then your five plays the ${meta.opponent.name}, live. One try.`
+                : 'You both draft from the same deck, under the same cap. Then the two fives play one game, live.'}
+            </p>
+            <div className="d5-facts">
+              <div>
+                <b>{fmtCaps(shotsCap)}</b>
+                <span>caps in total</span>
+              </div>
+              <div>
+                <b>{fmtCaps(avg0)}</b>
+                <span>average a player</span>
+              </div>
+              <div>
+                <b>{daily ? DAILY_HAND_SIZE : DEAL_SIZE}</b>
+                <span>cards a spot</span>
+              </div>
+            </div>
+            {sample && (
+              <div className="d5-read">
+                <H3>How to read a card</H3>
+                <div className="d5-read-row">
+                  <div className="d5-read-card">
+                    <NCard
+                      span={sample}
+                      foot={
+                        <>
+                          <span className={primeClass(p0)}>PRIME {p0}</span>
+                          <VsAvg d={d0} />
+                        </>
+                      }
+                    />
+                  </div>
+                  <dl>
+                    <dt>PRIME {p0}</dt>
+                    <dd>How good his prime was, in today’s game.</dd>
+                    <dt>
+                      <CapI /> {fmtCaps(sample.fga)} caps
+                    </dt>
+                    <dd>What he costs out of your {fmtCaps(shotsCap)}: his shots a game in those years.</dd>
+                    <dt>
+                      {d0 >= 0 ? '+' : '−'}
+                      {Math.abs(d0).toFixed(1)} vs avg
+                    </dt>
+                    <dd>Against the {fmtCaps(avg0)} a player you can afford on average. Spend big on one, save on another.</dd>
+                  </dl>
+                </div>
+              </div>
+            )}
+            <div className="d5-go">
+              <Btn onClick={() => start(false)}>Deal the first cards →</Btn>
+              <button type="button" className="lk-inline" onClick={() => start(true)}>
+                Got it, skip this next time
+              </button>
+            </div>
+          </section>
+        </NightGame>
         {dialogs}
       </>
     );
@@ -1208,6 +1313,7 @@ function BestFiveResult({
   challenge,
   jokers,
   opponent,
+  aiFive,
   match,
   links,
 }: {
@@ -1226,6 +1332,8 @@ function BestFiveResult({
   challenge?: ModeChallenge;
   jokers: DailyJoker[];
   opponent?: LegendFive;
+  /** The AI's five (against the AI only), rated on the same scale as yours. */
+  aiFive?: Lineup;
   match: LiveGameResult | null;
   links: { onMenu?: () => void; onHowTo: () => void; onSettings: () => void };
 }) {
@@ -1241,6 +1349,19 @@ function BestFiveResult({
   const margin = match ? Math.abs(match.final[0] - match.final[1]) : 0;
   const hits = STARTER_SLOTS.filter((s) => lineup[s]?.id === targets.optimalFive[s].id);
   const scoreLine = match ? `${match.final[0]}–${match.final[1]}` : '';
+  const aiScore = useMemo(() => (aiFive ? scoreLineup(aiFive).composite : null), [aiFive]);
+  /** Against the AI, the verdict is the game and the two fives' ratings (playtest 2026-12-23:
+   * "Playoff Lock" under a win over the AI read as nonsense). The daily keeps its grade. */
+  const vsAiLine =
+    match && aiScore != null && !daily
+      ? score.composite >= aiScore
+        ? won
+          ? `Your five rated higher, ${score.composite} to ${aiScore}, and played like it.`
+          : `Your five rated higher, ${score.composite} to ${aiScore}. The AI had the night.`
+        : won
+          ? `The AI’s five rated higher, ${aiScore} to ${score.composite}. You won anyway.`
+          : `The AI’s five rated higher, ${aiScore} to ${score.composite}, and it showed.`
+      : null;
   const headline = match ? (won ? `You beat the ${opp} ${scoreLine}` : `The ${opp} beat you ${match.final[1]}–${match.final[0]}`) : 'Your five is in';
 
   /** The minimal daily line: date, grade, streak and the game, nothing about the five or the Joker. */
@@ -1270,15 +1391,15 @@ function BestFiveResult({
     mode: daily ? 'Draw Five · daily' : 'Draw Five',
     date: daily ? new Date(`${daily}T12:00:00`) : new Date(),
     kick: match ? (daily ? `Game of the day · ${won ? 'beat' : 'lost to'} the ${opp} ${match.final[0]}–${match.final[1]}` : `Final · ${won ? 'beat' : 'lost to'} the AI ${match.final[0]}–${match.final[1]}`) : 'Final',
-    head: GRADE_LABEL[grade],
-    line: `${GRADE_BLURB[grade]}${match ? ` ${topScorers(match)}.` : ''}`,
+    head: vsAiLine ? (won ? 'Win' : 'Loss') : GRADE_LABEL[grade],
+    line: `${vsAiLine ?? GRADE_BLURB[grade]}${match ? ` ${topScorers(match)}.` : ''}`,
     five: STARTER_SLOTS.flatMap((s) => (lineup[s] ? [{ span: lineup[s]!, num: Math.round(lineup[s]!.fga * 10) / 10 }] : [])),
     unit: 'caps',
     hidden: Boolean(daily),
     prof: AXES.map(({ key, label }) => ({ label, value: Math.round(score[key]), tone: key === explain.weakest.axis ? 'lo' : key === strongest.key ? 'hi' : undefined })),
     strip: [
       ['Your five', score.composite],
-      ['Fan vote', targets.par],
+      aiScore != null ? ['AI five', aiScore] : ['Matches the best', `${hits.length} of 5`],
       ['Best', targets.optimal],
       daily ? ['Streak', `🔥 ${streak?.current ?? 1}`] : ['Caps', `${fmtCaps(yourShots)}`],
     ],
@@ -1336,7 +1457,7 @@ function BestFiveResult({
       {match ? (
         <Tally you={match.final[0]} mid="Final" ai={match.final[1]} midK="Q4 0:00" aiK={daily ? opp : 'AI'} plain />
       ) : (
-        <Tally you={score.composite} mid={targets.par} ai={targets.optimal} youK="Your five" midK="Fan vote" aiK="Best" plain />
+        <Tally you={score.composite} mid={targets.par} ai={targets.optimal} youK="Your five" midK="Big names" aiK="Best" plain />
       )}
       {youWin !== null && (
         <SubNote>
@@ -1358,6 +1479,7 @@ function BestFiveResult({
         <section>
           <H3>Your number</H3>
           <Kv k="Your five" v={score.composite} />
+          {aiScore != null && <Kv k="AI five" v={aiScore} />}
           <Kv k="Caps used" v={`${fmtCaps(yourShots)} / ${fmtCaps(shotsCap)}`} />
           <Kv k="Matches the best" v={`${hits.length} of 5`} />
           {challenge?.vs != null && <Kv k={`Friend’s five · ${challengeVerdict(score.composite, challenge.vs) === 'won' ? 'you win' : challengeVerdict(score.composite, challenge.vs) === 'lost' ? 'they win' : 'tied'}`} v={challenge.vs} />}
@@ -1419,7 +1541,15 @@ function BestFiveResult({
           <span className="eb">{daily ? `Game of the day · ${dayLabel(daily)}` : 'Final'}</span>
           <h2>{headline}</h2>
           <p>
-            <b>{GRADE_LABEL[grade]}.</b> {GRADE_BLURB[grade]}
+            {vsAiLine ? (
+              <>
+                <b>{won ? 'Win' : 'Loss'} by {margin}.</b> {vsAiLine}
+              </>
+            ) : (
+              <>
+                <b>{GRADE_LABEL[grade]}.</b> {GRADE_BLURB[grade]}
+              </>
+            )}
             {match && <> {topScorers(match)}.</>}
           </p>
         </div>
@@ -1428,10 +1558,12 @@ function BestFiveResult({
             <span>Your five</span>
             <b>{score.composite}</b>
           </div>
-          <div>
-            <span>Fan vote</span>
-            <b>{targets.par}</b>
-          </div>
+          {aiScore != null && (
+            <div>
+              <span>AI five</span>
+              <b>{aiScore}</b>
+            </div>
+          )}
           <div>
             <span>Best</span>
             <b>{targets.optimal}</b>
@@ -1452,7 +1584,7 @@ function BestFiveResult({
         </div>
       </section>
       <section className="film">
-        <H3>Film room</H3>
+        <H3 note="+ worked · − cost you · ! worth knowing">Film room</H3>
         {filmLines.map((l, i) => (
           <p key={i}>
             <i className={l.glyph === '+' ? 'up' : l.glyph === '−' ? 'dn' : 'nt-q'}>{l.glyph}</i>
@@ -1462,7 +1594,7 @@ function BestFiveResult({
       </section>
       <div className="small-prof">
       <section>
-        <H3 note="yours · the best five">Team profile</H3>
+        <H3 note="green: as good as the best five · red: your weakest">Team profile</H3>
         <table className="profile">
           <tbody>
             {AXES.map(({ key, label }) => {

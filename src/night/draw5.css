@@ -110,3 +110,31 @@
   .nt .ai-last { font-size: 13px; padding: 6px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .nt .d5-confirm, .nt .ai-last { animation: none; } }
+
+/* The entry screen (mockup EntryPhone, 2026-12-23): the goal, the cap, how to read a card. */
+.nt {
+  .d5-intro { display: grid; gap: 20px; max-width: 760px; }
+  .d5-intro h2 { margin: 0; font: 800 48px/0.95 var(--cond); text-transform: uppercase; text-wrap: balance; }
+  .d5-intro .lede { margin: 0; font-size: 16px; font-style: italic; color: var(--ink2); max-width: 60ch; }
+  .d5-facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1.5px solid var(--rule2); border-bottom: 1px solid var(--rule); }
+  .d5-facts div { padding: 12px 0; }
+  .d5-facts div + div { border-left: 1px solid var(--rule); padding-left: 16px; }
+  .d5-facts b { display: block; font: 600 34px var(--num); color: var(--gold); }
+  .d5-facts span { font: 700 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); }
+  .d5-read-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .d5-read-card { display: flex; }
+  .d5-read-card > .card { flex: 1; }
+  .d5-read dl { margin: 0; display: grid; gap: 4px; }
+  .d5-read dt { font: 600 16px var(--num); color: var(--ink); margin-top: 8px; }
+  .d5-read dt:first-child { margin-top: 0; }
+  .d5-read dd { margin: 0; font-size: 15px; color: var(--ink2); }
+  .d5-go { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .nt .d5-intro h2 { font-size: 34px; }
+  .nt .d5-facts b { font-size: 22px; }
+  .nt .d5-facts div + div { padding-left: 10px; }
+  .nt .d5-read-row { grid-template-columns: 140px minmax(0, 1fr); gap: 14px; }
+  .nt .d5-read dd { font-size: 13px; }
+  .nt .d5-go { flex-direction: column; align-items: stretch; gap: 12px; text-align: center; padding-bottom: 24px; }
+}
