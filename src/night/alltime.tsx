@@ -217,7 +217,7 @@ export interface StretchRow {
   action: { label: string; disabled: boolean; title?: string; onClick: () => void } | null;
 }
 
-const TOP_TIERS = new Set(['GOAT', 'Legend', 'MVP']);
+import { primeClass } from '../engine/prime';
 
 /** His stretches (mockup `#years`): years, team, tier, the line, the grades once scouted, the
  * caps and a button. */
@@ -240,7 +240,7 @@ export function StretchTable({ rows }: { rows: StretchRow[] }) {
           <tr>
             <th>Years</th>
             <th className="c-hide">Team</th>
-            <th className="c-hide">Tier</th>
+            <th className="c-hide">PRIME</th>
             {/* 2026-11-11 (the user: "brzydko to wygląda"): fixed columns, not one dotted string */}
             <th className="r">
               <span className="cols n3"><span>Pts</span><span>Reb</span><span>Ast</span></span>
@@ -271,7 +271,7 @@ export function StretchTable({ rows }: { rows: StretchRow[] }) {
                   .map((t) => t.code)
                   .join(' · ')}
               </td>
-              <td className={`tier c-hide${TOP_TIERS.has(r.tier) ? ' top' : ''}`}>{r.tier}</td>
+              <td className="tier c-hide"><span className={primeClass(r.tier)}>{r.tier}</span></td>
               <td className="n r">
                 <span className="cols n3">
                   <span>{r.span.box.ppg.toFixed(1)}</span>

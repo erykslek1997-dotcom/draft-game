@@ -16,7 +16,7 @@ interface MetricDef {
 }
 
 const OFFENSE_METRICS: MetricDef[] = [
-  { key: 'otal', label: 'O-TAL', hint: 'Team offensive talent.' },
+  { key: 'otal', label: 'Player offense', hint: 'The players\' own offense, minutes-weighted.' },
   { key: 'creation', label: 'Creation', hint: 'Half-court shot creation the roster can generate on its own.' },
   { key: 'spacing', label: 'Spacing', hint: 'The team Spacing score — how well the rotation spaces the floor.' },
   { key: 'rim', label: 'Rim pressure', hint: 'How much the five collectively bends a defense at the rim.' },
@@ -26,7 +26,7 @@ const OFFENSE_METRICS: MetricDef[] = [
 ];
 
 const DEFENSE_METRICS: MetricDef[] = [
-  { key: 'dtal', label: 'D-TAL', hint: 'Team defensive talent.' },
+  { key: 'dtal', label: 'Player defense', hint: 'The players\' own defense, minutes-weighted.' },
   { key: 'roleCoverage', label: 'Role coverage', hint: 'Whether someone covers each defensive job — point of attack, wing, rim.' },
   { key: 'switchability', label: 'Switchability', hint: 'How freely the roster can switch across a screen without a mismatch.' },
   { key: 'huntResistance', label: 'Hunt resistance', hint: 'How well the roster hides its weakest defender in a playoff series.' },
@@ -114,7 +114,7 @@ export default function AllMetrics({ values, field, offenseScore, defenseScore, 
                 return (
                   <span key={o.playerId} title={`Defensive talent ${Math.round(o.defensiveTalent)} on the engine's scale`}>
                     {i > 0 && ' · '}
-                    <b>{o.playerName}</b> {span ? `DEF ${defenseRatingGrade(span)} · ${defenseRating(span)}` : `D-TAL ${Math.round(o.defensiveTalent)}`} ({Math.round(o.minutes)} min)
+                    <b>{o.playerName}</b> {span ? `DEF ${defenseRatingGrade(span)} · ${defenseRating(span)}` : `Defense ${Math.round(o.defensiveTalent)}`} ({Math.round(o.minutes)} min)
                   </span>
                 );
               })}

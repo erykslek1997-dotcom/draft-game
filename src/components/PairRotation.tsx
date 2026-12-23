@@ -85,7 +85,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
           <b>{maskName(p.playerName)}</b>
           <small>
             {p.spanLabel}
-            {x ? ` · ${x.tier}` : ''}
+            {x ? ` · PRIME ${x.tier}` : ''}
             {p.primaryPosition !== s ? ` · plays ${s}` : ''}
           </small>
         </span>

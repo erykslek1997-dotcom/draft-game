@@ -253,10 +253,9 @@
   .nt .plist .mst { display: contents; }
   /* 11px kept on purpose: three mono columns (years · pts/reb/ast) must fit a 390px row; 12px clipped the line by 6px (UI audit 2026-11-05). */
   .nt .plist .mst > span { font: 500 12px var(--num); color: var(--ink3); }
-  /* 2026-12-23 (UI audit): the phone row shows his tier instead of pts/reb/ast (those stay in his card) */
+  /* 2026-12-23 (UI audit): the phone row shows his PRIME instead of pts/reb/ast (those stay in his card) */
   .nt .plist .mst > .ms-s { display: none; }
-  .nt .plist .mst > .ms-t { display: block; font: 700 12px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink2); }
-  .nt .plist .mst > .ms-t.top { color: var(--gold); }
+  .nt .plist .mst > .ms-t { display: block; font: 600 12px var(--num); }
   .nt .plist td.f img, .nt .plist td.f .ini { width: 32px; height: 32px; }
   /* the position tabs in one row, the counts smaller */
   .nt .ptabs .pt { padding: 6px 8px 8px; gap: 3px; flex: none; }

@@ -138,7 +138,7 @@ export interface NightRow {
   over?: boolean;
 }
 
-const TOP_TIERS = new Set(['GOAT', 'Legend', 'MVP']);
+import { primeClass } from '../engine/prime';
 
 /**
  * The player list (mockups `mini.html#pick` `plist`, `alltime.html#draft` `plist2`): fixed columns,
@@ -208,7 +208,7 @@ export function PlayerTable({
           <th />
           <th>Player</th>
           {at && <th className="c-hide">Years</th>}
-          <th className="c-hide">Tier</th>
+          <th className="c-hide">PRIME</th>
           <th className="num c-hide c-mid">Pts</th>
           <th className="num c-hide c-mid">Reb</th>
           <th className="num c-hide c-mid">Ast</th>
@@ -284,7 +284,7 @@ export function PlayerTable({
                       {s.box.ppg.toFixed(1)}/{s.box.rpg.toFixed(1)}/{s.box.apg.toFixed(1)}
                     </span>
                     {/* 2026-12-23 (UI audit: the phone list showed no value at all): his tier, where the line was */}
-                    <span className={`ms-t${TOP_TIERS.has(r.tier) ? ' top' : ''}`}>{r.tier}</span>
+                    <span className={`ms-t ${primeClass(r.tier)}`}>{r.tier ? `PRIME ${r.tier}` : ''}</span>
                   </span>
                   {/* 2026-11-13 (UI audit): the chips ride the meta line, so every row is the same height */}
                   <TagChips span={s} className="tagc-row" />
@@ -303,7 +303,7 @@ export function PlayerTable({
                   )}
                 </td>
               )}
-              <td className={`tier c-hide${TOP_TIERS.has(r.tier) ? ' top' : ''}`} title={r.tier}>{r.tier}</td>
+              <td className="tier c-hide"><span className={primeClass(r.tier)}>{r.tier}</span></td>
               <td className="num c-hide c-mid">{s.box.ppg.toFixed(1)}</td>
               <td className="num c-hide c-mid">{s.box.rpg.toFixed(1)}</td>
               <td className="num c-hide c-mid">{s.box.apg.toFixed(1)}</td>

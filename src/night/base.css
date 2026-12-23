@@ -651,3 +651,16 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .pairs .pr-row > .pr-swap { grid-area: swap; }
   .pairs .pr-gr { display: none; }
 }
+
+/* 2026-12-23 (PRIME replaces the tier): a PRIME number's colour step, one gold ramp (`primeTone`, engine/prime.ts).
+   Dark ground by default; the cream cards and slots take the ink with the top steps in the card's gold. */
+.nt .prm { font-family: var(--num); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nt .prm.p0 { color: var(--ink2); }
+.nt .prm.p1 { color: #B8A77A; }
+.nt .prm.p2 { color: #D4B25E; }
+.nt .prm.p3 { color: var(--gold); }
+.nt .prm.p4 { color: #F2D78E; }
+.nt .prm.goat { color: #FFF3C8; text-shadow: 0 0 10px rgba(242, 215, 142, 0.45); }
+.nt .card .prm, .nt .slot .prm, .nt .pk2 .prm { color: var(--cink); text-shadow: none; }
+.nt .card .prm.p3, .nt .card .prm.p4, .nt .slot .prm.p3, .nt .slot .prm.p4, .nt .pk2 .prm.p3, .nt .pk2 .prm.p4 { color: var(--cgold); }
+.nt .card .prm.goat, .nt .slot .prm.goat, .nt .pk2 .prm.goat { color: var(--cred); }

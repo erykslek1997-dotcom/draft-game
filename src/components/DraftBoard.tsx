@@ -17,13 +17,13 @@ import DepthChartBuilder from './DepthChartBuilder';
 import MinutesTable from './MinutesTable';
 import { DC, MIN_TABLE, ROT_PAIRS } from '../engine/rotation';
 import { PairRotation } from './PairRotation';
+import { primeClass, primeOf } from '../engine/prime';
 import { PickBar } from './PickBar';
 import { DRAFT_EXPERIMENT } from '../engine/draftExperiment';
 import type { Rotation, Team } from '../engine/types';
 import {
   displayTierForSpan,
   tierRank,
-  type OverallTier,
 } from '../engine/grades';
 // The sixth-man-aware version of `tierContextFor` — see `tierContextWithSixthMan`'s own docstring
 // for why this lives in `sixthMan.ts` rather than `grades.ts`. Aliased to the same name so every
@@ -132,15 +132,14 @@ export interface PlayerGroup {
  * the raw TAL value — 2026-08-05, the user's position-based tier-cap rules (`overallTierForSpan`)
  * need O-TAL/D-TAL/FGA/position alongside TAL, the same reason `SpacingTierBadge` already needed
  * the player's identity for the Curry exception, not just the number. */
-type DisplayOverallTier = OverallTier | 'Salary Glue';
 
 
 /** Sub-2-shot players are cap-construction pieces, not ordinary replacement-level players. The
  * underlying tier stays unchanged for talent/minutes rules; this is the explicit roster-role
  * label the AI and UI can share without pretending cheapness is basketball quality. */
-function displayedOverallTier(span: PlayerSpan): DisplayOverallTier {
-  // 2026-12-22 (the user: no Glue labels): the tier alone, cheap players included.
-  return displayTierForSpan(tierContextFor(span));
+function displayedOverallTier(span: PlayerSpan): string {
+  // 2026-12-23 (the user: PRIME instead of the tier): his PRIME number.
+  return String(primeOf(span));
 }
 
 /** 2026-09-12, user's explicit choice ("wariant A") from a 3-option mockup: the Draft tab's
@@ -1292,7 +1291,7 @@ export default function DraftBoard({
               <div>
                 <h2>{maskName(teamYears.playerName)}</h2>
                 <small>
-                  {current.primaryPosition} · {maskYears(teamYears.playerName, current.spanLabel)} · {displayedOverallTier(current)}
+                  {current.primaryPosition} · {maskYears(teamYears.playerName, current.spanLabel)} · PRIME {displayedOverallTier(current)}
                 </small>
               </div>
             </div>
@@ -1369,7 +1368,7 @@ export default function DraftBoard({
                   <th>Slot</th>
                   <th />
                   <th>Player · years</th>
-                  <th className="c-hide">Tier</th>
+                  <th className="c-hide">PRIME</th>
                   <th className="num c-hide">Off</th>
                   <th className="num c-hide">Def</th>
                   <th className="num c-hide">Sht</th>
@@ -1398,7 +1397,7 @@ export default function DraftBoard({
                         <div className="nm">
                           {masked ? BOMB_NAME : pl.playerName}
                           {/* 2026-10-29 (the user: the tier "obok imienia i nazwiska"): on a phone the tier sits by the name */}
-                          {!masked && <span className="rs-tier">{displayedOverallTier(eff)}</span>}
+                          {!masked && <span className={`rs-tier ${primeClass(primeOf(eff))}`}>{displayedOverallTier(eff)}</span>}
                         </div>
                         <div className="mt">
                           {masked ? (
@@ -1435,7 +1434,7 @@ export default function DraftBoard({
                         </div>
                       </td>
                       <td className="tier c-hide">
-                        {masked ? '?' : displayedOverallTier(eff)}
+                        {masked ? '?' : <span className={primeClass(primeOf(eff))}>{displayedOverallTier(eff)}</span>}
                         {!masked && spanAwards(eff.playerName, eff.spanLabel).length > 0 && <span className="rs-aw">{spanAwards(eff.playerName, eff.spanLabel).join(' · ')}</span>}
                       </td>
                       <td className="num gd c-hide"><b className={gradeTone(g.off)}>{masked ? '' : g.off}</b></td>

@@ -1,3 +1,4 @@
+import { primeOf } from './prime';
 import type { Team } from './types';
 import { offenseRating, defenseRating } from './ratingScale';
 import { rankTeams, offenseScoreBreakdown, teamDefensiveTalentScore, rotationScore, talentOnDefenseScale } from './scoring';
@@ -5,14 +6,12 @@ import { rimPressureForFit } from './rimPressure';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import { teamSpacingValue } from './midrangeGravity';
 import { playableMinutesCap } from './rotationRoleMinutes';
-import { displayTierForSpan } from './grades';
 import { MAX_MINUTES_PER_PLAYER } from './rotation';
 import { fitScore, FIT_WEIGHTS } from './fit';
 import { allAssignments, rankMinutes } from './rotation';
 import { computeDefensiveTalent, computeOffensiveTalent } from './talent';
 import { computeSpacing } from './spacing';
 import { effectiveTalent, formatTal } from './grades';
-import { tierContextWithSixthMan as tierContextFor } from './sixthMan';
 import { archetypeDisplayName, defenseFirstBacked, teamStyleFor } from './championshipArchetype';
 import { STARTER_SLOTS } from './positions';
 import { buildMatchupCache } from './seasonSimulation';
@@ -80,13 +79,13 @@ export function exportLeagueText(
       const nm = (id?: string) => team.roster.find((p) => p.id === id)?.playerName ?? '—';
       lines.push(`Depth chart: ${STARTER_SLOTS.map((s) => `${s} ${nm(chart[s]?.starter)} / ${nm(chart[s]?.backup)} / ${nm(chart[s]?.rotation)}`).join(' · ')}`);
     }
-    lines.push('Players: slot name years · min · TAL tier · O/D · SPC(team) · rim · playmaking · FGA · roles · max min');
+    lines.push('Players: slot name years · min · PRIME (TAL) · O/D · SPC(team) · rim · playmaking · FGA · roles · max min');
     const bySlot = allAssignments(team);
     for (const slot of STARTER_SLOTS) {
       for (const e of bySlot.filter((a) => a.slot === slot && a.minutes > 0)) {
         const p = e.player;
         lines.push(
-          `  ${slot.padEnd(2)} ${p.playerName} ${p.spanLabel} (${p.primaryPosition}) · ${Math.round(e.minutes)}m · TAL ${formatTal(effectiveTalent(p))} ${displayTierForSpan(tierContextFor(p))} · O ${offenseRating(p)} / D ${defenseRating(p)} (engine ${r(computeOffensiveTalent(p))} / ${r(computeDefensiveTalent(p))}) · SPC ${r(computeSpacing(p))}(${r(teamSpacingValue(p))}) · rim ${r(rimPressureForFit(p))} · PM ${playmakingScoreForPlayer(p) === null ? '—' : r(playmakingScoreForPlayer(p)!)} · FGA ${p.fga.toFixed(1)} · ${p.offensiveArchetype} / ${p.defensiveRole} · max ${r(playableMinutesCap(p, MAX_MINUTES_PER_PLAYER))}m`,
+          `  ${slot.padEnd(2)} ${p.playerName} ${p.spanLabel} (${p.primaryPosition}) · ${Math.round(e.minutes)}m · PRIME ${primeOf(p)} (TAL ${formatTal(effectiveTalent(p))}) · O ${offenseRating(p)} / D ${defenseRating(p)} (engine ${r(computeOffensiveTalent(p))} / ${r(computeDefensiveTalent(p))}) · SPC ${r(computeSpacing(p))}(${r(teamSpacingValue(p))}) · rim ${r(rimPressureForFit(p))} · PM ${playmakingScoreForPlayer(p) === null ? '—' : r(playmakingScoreForPlayer(p)!)} · FGA ${p.fga.toFixed(1)} · ${p.offensiveArchetype} / ${p.defensiveRole} · max ${r(playableMinutesCap(p, MAX_MINUTES_PER_PLAYER))}m`,
         );
       }
     }

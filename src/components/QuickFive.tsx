@@ -28,8 +28,8 @@ import { bestPrimaryAssignment } from '../engine/rotation';
 import { scoreLineup, WEIGHTED_AXES, WEAK_AXIS_REASON, type Lineup, type LineupScore } from '../engine/bestFive';
 import { deskLedger } from './deskLedger';
 import { allStarCount } from '../engine/allStarLookup';
-import { displayTierForSpan, effectiveTalent } from '../engine/grades';
-import { tierContextWithSixthMan as tierContextFor } from '../engine/sixthMan';
+import { effectiveTalent } from '../engine/grades';
+import { primeOf } from '../engine/prime';
 import { teamCodes, teamLabel, teamNickname } from '../engine/teamNames';
 import { markStepDone } from './pathProgress';
 import { nextDraftTip } from './ResultsScreen';
@@ -466,7 +466,7 @@ function MiniDay({ day, team, title, onStart, links }: { day: DailyDraftDay; tea
 /** Built once over the immutable peak pool: the tier lookup is expensive, the filters are cheap. */
 const allEnrichedOnce = peakDraftPool.map((span) => ({
   span,
-  tier: displayTierForSpan(tierContextFor(span)),
+  tier: String(primeOf(span)),
   tal: effectiveTalent(span),
 }));
 
@@ -695,14 +695,14 @@ function QuickDraftBoard({
     // A daily's rule can rule out a player's best years: the row then shows his best years it allows.
     const alt = daily ? quickDailyAlternative(state, peak.id) : null;
     const span = alt ?? peak;
-    const tier = alt ? displayTierForSpan(tierContextFor(alt)) : peakTier;
+    const tier = alt ? String(primeOf(alt)) : peakTier;
     // While the CPU picks the list stays open to browse and star, the Draft buttons off.
     const legal = canPick && isQuickPickLegal(state, span.id);
     const ruled = daily && !alt && isQuickRuleBlocked(state, peak.id) ? daily.ruleTag : undefined;
     return {
       key: peak.id,
       span,
-      tier: span.fga < 2 ? 'Salary glue' : tier,
+      tier,
       legal,
       starred: bigBoard.includes(peak.playerName),
       hot: canPick && i === shown.findIndex((e) => isQuickPickLegal(state, (daily ? quickDailyAlternative(state, e.span.id) : null)?.id ?? e.span.id)),

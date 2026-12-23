@@ -371,6 +371,7 @@ function App() {
             ['Each round', '1 player'],
             ['Order', 'Snake'],
             ['Roster', DISPLAY_BENCH_SLOT_COUNT === 5 ? '2 per position · 34/14 min' : `5 + ${DISPLAY_BENCH_SLOT_COUNT} bench`],
+            ['PRIME', "each player's prime, in today's game"],
             ['Rivals', '15 CPU GMs'],
             ['Then', 'Season + playoffs'],
           ]}
