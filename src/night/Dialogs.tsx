@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { updateSettings, useSettings, type DraftSpeed, type Settings } from '../settings';
 import { deckSoundsMuted, setDeckSoundsMuted } from '../components/deckSounds';
-import { Btn, Dialog } from './ui';
+import { Btn, Dialog } from './frame';
 
 /** Settings (mockup `alltime.html#settings`): draft speed, vibration, motion and the table sound. */
 export function NightSettings({ onClose }: { onClose: () => void }) {
