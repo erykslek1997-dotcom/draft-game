@@ -1,0 +1,105 @@
+/* Menu F3 (2026-12-23, the user's pick from the menu canvas): Today as a cream poster with a red
+   "Daily No." stamp, the room's two lines on the rule inside it, the other two dailies attached
+   under it; Play beside it with the All-Time Draft as the main event and the rest as rows. */
+:root .nt .m2.f3 { max-width: 1240px; }
+:root .nt .f3-bar .m2-icons { display: flex; align-items: center; gap: 12px; }
+:root .nt .f3-you { display: inline-flex; align-items: center; gap: 10px; max-width: none; }
+:root .nt .f3-you-t { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; font-style: normal; }
+:root .nt .f3-you-t small { font: 400 12px var(--num); color: var(--ink2); white-space: nowrap; }
+:root .nt .f3-streak { display: inline-flex; align-items: center; gap: 3px; padding-left: 12px; border-left: 1px solid var(--rule); font-style: normal; }
+:root .nt .f3-streak i { width: 10px; height: 10px; background: var(--rule); }
+:root .nt .f3-streak i.on { background: var(--gold); }
+:root .nt .f3-streak b { margin-left: 6px; font: 600 12px var(--num); color: var(--gold); white-space: nowrap; }
+
+:root .nt .f3-cols { display: grid; gap: 28px; margin-top: 20px; }
+@media (min-width: 1025px) { :root .nt .f3-cols { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+:root .nt .f3-today, :root .nt .f3-play { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+:root .nt .f3-h { display: flex; justify-content: space-between; align-items: center; min-height: 32px; gap: 12px; }
+:root .nt .f3-h > span:first-child { font: 700 15px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+:root .nt .f3-h small { font: 400 13px var(--num); color: var(--ink2); }
+
+/* the poster */
+:root .nt .f3-poster { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; min-height: 400px; padding: 22px 186px 20px 24px; background: var(--card) var(--paper-tx); color: var(--cink); border-radius: 3px 3px 0 0; }
+:root .nt .f3-stamp { position: absolute; right: 0; top: 0; bottom: 0; width: 160px; background: var(--cred); color: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+:root .nt .f3-stamp span { font: 700 13px var(--cond); letter-spacing: 0.14em; text-transform: uppercase; }
+:root .nt .f3-stamp b { font: 400 76px/1 var(--head); filter: url(#pb-worn); }
+:root .nt .f3-stamp small { font: 400 12px var(--num); }
+:root .nt .f3-k { font: 700 13px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cred); }
+:root .nt .f3-t { font: 400 76px/0.9 var(--head); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; filter: url(#pb-worn); }
+:root .nt .f3-rule { margin: 0; font: italic 400 15px var(--sans); color: var(--cink2); }
+:root .nt .f3-room { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+:root .nt .f3-room-k { font: 700 12px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: #8A8273; }
+:root .nt .f3-room p { margin: 0; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font: 400 14px/1.4 var(--sans); color: #3A362F; }
+:root .nt .f3-room p i { width: 26px; height: 26px; border-radius: 50%; color: #fff; display: grid; place-items: center; font: normal 700 11px var(--cond); }
+:root .nt .f3-room p b { color: var(--cink); }
+:root .nt .f3-foot { margin-top: 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-top: 2px solid var(--cink); padding-top: 10px; }
+:root .nt .f3-facts { font: 400 30px/1 var(--head); }
+:root .nt .f3-facts i { font: normal 700 12px var(--cond); color: var(--cink2); text-transform: uppercase; }
+:root .nt .f3-go { min-height: 50px; padding: 0 24px; background: var(--cink); color: var(--card); border: 0; border-radius: 2px; font: 700 17px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+:root .nt .f3-go:disabled { background: transparent; color: var(--cink); border: 1.5px solid var(--cink); cursor: default; }
+:root .nt .f3-poster.done .f3-stamp { background: #5B564C; }
+
+/* the other two dailies, attached under the poster */
+:root .nt .f3-also { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: -12px; background: #E2DBCB; color: var(--cink); border-top: 1px solid #C9BFA8; border-radius: 0 0 3px 3px; }
+:root .nt .f3-also button { min-height: 64px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; min-width: 0; }
+:root .nt .f3-also button + button { border-left: 1px solid #C9BFA8; }
+:root .nt .f3-also button:hover:not(:disabled) { background: #D9D1BE; }
+:root .nt .f3-also button > span { min-width: 0; }
+:root .nt .f3-also small { display: block; font: 700 12px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cred); }
+:root .nt .f3-also b { display: block; font: 700 19px/1.1 var(--cond); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .nt .f3-also em { flex: none; font: normal 700 15px var(--cond); text-transform: uppercase; }
+:root .nt .f3-also .done small { color: var(--cink2); }
+
+/* Play */
+:root .nt .f3-main { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; background: var(--surf); border: 1px solid var(--ink); border-radius: 3px; }
+:root .nt .f3-main small { font: 700 12px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); }
+:root .nt .f3-main > b { font: 400 36px/0.95 var(--head); text-transform: uppercase; filter: url(#pb-worn); }
+:root .nt .f3-meta { font: 400 12px var(--num); color: var(--ink2); }
+:root .nt .f3-main-go { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+:root .nt .f3-start { min-height: 44px; padding: 0 22px; background: var(--ink); color: var(--bg); border: 0; border-radius: 2px; font: 700 15px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+:root .nt .f3-modes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+:root .nt .f3-modes li { position: relative; }
+:root .nt .f3-row { width: 100%; min-height: 72px; padding: 10px 52px 10px 14px; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; background: var(--surf); border: 1px solid var(--rule); border-radius: 3px; color: var(--ink); text-align: left; cursor: pointer; }
+:root .nt .f3-row:hover { border-color: var(--ink3); }
+:root .nt .f3-big { font: 400 22px/1 var(--head); color: var(--gold); }
+:root .nt .f3-row-t b { display: block; font: 700 18px/1 var(--cond); text-transform: uppercase; }
+:root .nt .f3-row-t small { font: italic 400 12px var(--sans); color: var(--ink2); }
+:root .nt .f3-arr { font: 700 18px var(--cond); }
+:root .nt .f3-modes .m2-q { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+:root .nt .f3-tabs { display: none; }
+
+/* a tablet and a phone: Today first, then Play */
+@media (max-width: 1024px) {
+  :root .nt .f3-poster { min-height: 0; }
+}
+@media (max-width: 600px) {
+  :root .nt .f3-bar .m2-you-name { max-width: 34vw; }
+  :root .nt .f3-you-t small, :root .nt .f3-streak i { display: none; }
+  :root .nt .f3-streak { padding-left: 8px; }
+  :root .nt .f3-streak b { margin: 0; }
+  :root .nt .f3-cols { margin-top: 12px; gap: 20px; }
+  :root .nt .f3-poster { padding: 14px 92px 14px 16px; gap: 6px; }
+  :root .nt .f3-stamp { width: 76px; }
+  :root .nt .f3-stamp span { font-size: 12px; letter-spacing: 0.08em; }
+  :root .nt .f3-stamp b { font-size: 40px; }
+  :root .nt .f3-wd { display: none; }
+  :root .nt .f3-t { font-size: 40px; }
+  :root .nt .f3-rule { font-size: 13px; }
+  :root .nt .f3-room { padding-top: 8px; gap: 8px; }
+  :root .nt .f3-room p { font-size: 13px; grid-template-columns: 22px 1fr; gap: 8px; }
+  :root .nt .f3-room p i { width: 22px; height: 22px; font-size: 12px; }
+  :root .nt .f3-foot { margin-top: 8px; flex-direction: column; align-items: stretch; gap: 10px; }
+  :root .nt .f3-facts { font-size: 22px; }
+  :root .nt .f3-go { min-height: 48px; }
+  :root .nt .f3-also button { padding: 10px 12px; min-height: 60px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+  :root .nt .f3-also b { font-size: 16px; white-space: normal; }
+  :root .nt .f3-also em { font-size: 13px; }
+  :root .nt .f3-main > b { font-size: 30px; }
+  :root .nt .f3-start { flex: 1; }
+  :root .nt .f3-row { min-height: 60px; }
+  /* the tab bar under the thumb */
+  :root .nt .m2.f3 { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  :root .nt .f3-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 1px solid var(--rule); }
+  :root .nt .f3-tabs button { flex: 1; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: none; border: 0; color: var(--ink2); font: 700 13px var(--cond); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+  :root .nt .f3-tabs button:first-child { color: var(--ink); box-shadow: inset 0 2px 0 var(--gold); }
+}
