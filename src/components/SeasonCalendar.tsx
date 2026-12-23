@@ -6,7 +6,7 @@ import { teamNickname } from '../engine/teamNames';
 import type { PlayerSpan } from '../data/schema';
 import { H3, NFace, bandStyle, cx, lastName } from '../night/ui';
 import { LeagueMark, TeamContext } from '../night/league';
-import { SeasonFace, SeasonName, teamPanel } from '../night/seasonPieces';
+import { PlayerPoster, SeasonFace, SeasonName, teamPanel } from '../night/seasonPieces';
 
 /**
  * 2026-10-21, the season calendar (mockup `alltime.html` #simDay #monthBreak #asgBreak, and the
@@ -118,41 +118,52 @@ function TrendTag({ move }: { move: number | null }) {
   return <span className={cx('trd', move > 0 ? 'up' : 'down')}>{move > 0 ? `▲ ${move}` : `▼ ${-move}`}</span>;
 }
 
-/** Standings with each team's share of wins as a bar and its move since an earlier night. */
+/** The standings as rows: a team's share of wins as a bar, its record, and one more thing at the end
+ * (its move since an earlier night, the games behind). */
+export function StandRows({ rows, byId, codes, youId, tail }: { rows: { teamId: string; wins: number; losses: number }[]; byId: Map<string, Team>; codes: Map<string, string>; youId: string; tail?: (r: { teamId: string; wins: number; losses: number }, i: number) => ReactNode }) {
+  return (
+    <>
+      {rows.map((r, i) => (
+        <div key={r.teamId} className={cx('sx-st', r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut', !tail && 'nomv')}>
+          <span className="sx-i">{i + 1}</span>
+          <LeagueMark name={byId.get(r.teamId)?.name ?? ''} code={codes.get(r.teamId) ?? ''} id={r.teamId} />
+          <span className="sx-n" title={byId.get(r.teamId)?.name}>
+            {nick(byId.get(r.teamId))}
+          </span>
+          <span className="sx-wl" aria-hidden>
+            <i style={{ width: `${Math.round((100 * r.wins) / Math.max(1, r.wins + r.losses))}%` }} />
+          </span>
+          <span className="sx-x">
+            {r.wins}–{r.losses}
+          </span>
+          {tail?.(r, i)}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Standings with each team's move since an earlier night. */
 function StandMoves({ rows, before, byId, codes, youId, head, note, moves = true }: { rows: StandRow[]; before: StandRow[]; byId: Map<string, Team>; codes: Map<string, string>; youId: string; head: string; note?: string; /** False at the start and on the first break: nothing to move from, so no column of dashes. */ moves?: boolean }) {
   const was = new Map(before.map((r, i) => [r.teamId, i]));
+  const move = (r: { teamId: string }, i: number) => {
+    const m = (was.get(r.teamId) ?? i) - i;
+    return <span className={cx('sx-mv', m > 0 ? 'up' : m < 0 && 'dn')}>{m > 0 ? `▲${m}` : m < 0 ? `▼${-m}` : '–'}</span>;
+  };
   return (
-    <section style={teamPanel(byId.get(youId)?.name ?? '')}>
+    <section>
       <H3 note={note}>{head}</H3>
-      {rows.map((r, i) => {
-        const move = (was.get(r.teamId) ?? i) - i;
-        return (
-          <div key={r.teamId} className={cx('sx-st', r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut', !moves && 'nomv')}>
-            <span className="sx-i">{i + 1}</span>
-            <LeagueMark name={byId.get(r.teamId)?.name ?? ''} code={codes.get(r.teamId) ?? ''} id={r.teamId} />
-            <span className="sx-n" title={byId.get(r.teamId)?.name}>
-              {nick(byId.get(r.teamId))}
-            </span>
-            <span className="sx-wl" aria-hidden>
-              <i style={{ width: `${Math.round((100 * r.wins) / Math.max(1, r.wins + r.losses))}%` }} />
-            </span>
-            <span className="sx-x">
-              {r.wins}–{r.losses}
-            </span>
-            {moves && <span className={cx('sx-mv', move > 0 ? 'up' : move < 0 && 'dn')}>{move > 0 ? `▲${move}` : move < 0 ? `▼${-move}` : '–'}</span>}
-          </div>
-        );
-      })}
+      <StandRows rows={rows} byId={byId} codes={codes} youId={youId} tail={moves ? move : undefined} />
     </section>
   );
 }
 
 /** The MVP ladder (mockup `mvpRow`): rank, face, the line and the move since the last break. */
-function MvpLadder({ season, snap, prev, spans, codes, youId, yourName, count, head, note }: { season: LiveSeasonResult; snap: SeasonSnapshot; prev: SeasonSnapshot | null; spans: Map<string, PlayerSpan>; codes: Map<string, string>; youId: string; yourName: string; count: number; head: string; note: string }) {
+function MvpLadder({ season, snap, prev, spans, codes, youId, count, head, note }: { season: LiveSeasonResult; snap: SeasonSnapshot; prev: SeasonSnapshot | null; spans: Map<string, PlayerSpan>; codes: Map<string, string>; youId: string; count: number; head: string; note: string }) {
   const now = mvpLadder(season, snap, count);
   const was = prev ? mvpLadder(season, prev, 16).map((l) => `${l.teamId}|${l.spanId}`) : null;
   return (
-    <section className="sx-lad" style={teamPanel(yourName)}>
+    <section>
       <H3 note={note}>{head}</H3>
       {now.map((l, i) => {
         const span = spans.get(l.spanId);
@@ -178,24 +189,24 @@ function MvpLadder({ season, snap, prev, spans, codes, youId, yourName, count, h
   );
 }
 
-/** A big night (mockup `gos`): the face, the points, the shooting and the game. */
+/** A big night: the face, the points, the line and the game. */
 function GameLine({ span, line, ctx }: { span: PlayerSpan | undefined; line: BoxLineStats; ctx: ReactNode }) {
+  if (!span) return null;
+  const line2 = [`${line.fgm} of ${line.fga}`, line.tpm > 0 && `${line.tpm} threes`, line.ftm > 0 && `${line.ftm} of ${line.fta} at the line`, `${line.reb} reb`, `${line.ast} ast`].filter(Boolean).join(', ');
   return (
-    <div className="gos">
-      <NFace name={span?.playerName ?? ''} span={span} />
-      <div>
-        <b>
-          {span?.playerName}
-          <em>
-            {line.pts}
-            <small>pts</small>
-          </em>
-        </b>
-        <span className="ln">
-          {line.fgm}/{line.fga} FG · {line.tpm}/{line.tpa} 3PT · {line.ftm}/{line.fta} FT · {line.reb} reb · {line.ast} ast
+    <div className="sx-big tall">
+      <SeasonFace span={span} size="l" />
+      <div style={{ minWidth: 0 }}>
+        <span className="sx-w">
+          <SeasonName span={span} />
         </span>
-        <span className="ctx">{ctx}</span>
+        <small>{line2}</small>
+        <small className="dim">{ctx}</small>
       </div>
+      <span className="sx-v">
+        {line.pts}
+        <small>pts</small>
+      </span>
     </div>
   );
 }
@@ -544,7 +555,7 @@ export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onS
               </button>
             )}
           </section>
-          {snap && <MvpLadder season={season} snap={snap} prev={prevSnap} spans={spans} codes={codes} youId={you.id} yourName={you.name} count={3} head="MVP ladder" note={`after ${snap.label}`} />}
+          {snap && <MvpLadder season={season} snap={snap} prev={prevSnap} spans={spans} codes={codes} youId={you.id} count={3} head="MVP ladder" note={`after ${snap.label}`} />}
         </div>
       </div>
       {others.length > 0 && (
@@ -614,18 +625,13 @@ export function MonthBreak({ season, snap, you, byId, codes, spans }: { season: 
           {potm && potmSpan && (
             <section>
               <H3 note={label}>Player of the Month</H3>
-              <div className="potm">
-                <NFace name={potmSpan.playerName} span={potmSpan} />
-                <div>
-                  <b>{potmSpan.playerName}</b>
-                  <span className="ln">
-                    {f1(per(potm, 'pts'))} pts · {f1(per(potm, 'reb'))} reb · {f1(per(potm, 'ast'))} ast · {pw}–{pl}
-                  </span>
-                  <p>
-                    {nick(byId.get(potm.teamId))}, {potm.games} games this month.
-                  </p>
-                </div>
-              </div>
+              <PlayerPoster
+                span={potmSpan}
+                label={`${f1(per(potm, 'reb'))} reb, ${f1(per(potm, 'ast'))} ast`}
+                value={f1(per(potm, 'pts'))}
+                sub={`${nick(byId.get(potm.teamId))}, ${pw}–${pl} in ${label}`}
+                team={<LeagueMark name={byId.get(potm.teamId)?.name ?? ''} code={codes.get(potm.teamId) ?? ''} id={potm.teamId} />}
+              />
             </section>
           )}
           {night && nightTop && (
@@ -634,7 +640,7 @@ export function MonthBreak({ season, snap, you, byId, codes, spans }: { season: 
               <GameLine span={spans.get(nightTop.spanId)} line={nightTop.line} ctx={gameContext(season, night.game, byId)} />
             </section>
           )}
-          <MvpLadder season={season} snap={snap} prev={prev} spans={spans} codes={codes} youId={you.id} yourName={you.name} count={5} head="MVP ladder" note={prev ? `top five · move since ${prev.label}` : 'top five'} />
+          <MvpLadder season={season} snap={snap} prev={prev} spans={spans} codes={codes} youId={you.id} count={5} head="MVP ladder" note={prev ? `top five · move since ${prev.label}` : 'top five'} />
         </div>
       </div>
     </>
@@ -707,7 +713,7 @@ export function AllStarDraft({ season, you, codes, title }: { season: LiveSeason
                   <div key={x.span.id} className={cx('asg-r', x.teamId === you.id && 'you')}>
                     <span className="pk">{x.pick === null ? 'C' : `#${x.pick}`}</span>
                     <span className="nm">
-                      <span>{x.span.playerName}</span>
+                      <SeasonName span={x.span} />
                       <small>{codes.get(x.teamId)}</small>
                     </span>
                     <span className="v">{ppg(x.teamId, x.span.id)}</span>
@@ -719,7 +725,7 @@ export function AllStarDraft({ season, you, codes, title }: { season: LiveSeason
                     <div key={x.span.id} className={cx('asg-r res', x.teamId === you.id && 'you')}>
                       <span className="pk">#{x.pick}</span>
                       <span className="nm">
-                        <span>{x.span.playerName}</span>
+                        <SeasonName span={x.span} />
                         <small>{codes.get(x.teamId)}</small>
                       </span>
                       <span className="v">{ppg(x.teamId, x.span.id)}</span>

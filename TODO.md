@@ -348,6 +348,11 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
 4. [x] **Transmisja — brakujące zagrywki w makiecie (20 zagrywek w 6 grupach; tylko makieta, bez wdrożenia w grze; Eryk: „tak, dopisz zagrywki do sesji nocnej”):**
    izolacja, gra tyłem do kosza (post-up), hand-off, rzut po zasłonach (off-screen), cięcie, spot-up.
 
+5. [x] **Przegląd UI (Eryk 2026-12-23: „sprawdzić jeszcze raz UI i wszystko wyrównać do elementów gry nad którymi pracowaliśmy”), na gałęzi:** karta gracza
+   i karta sezonu jako plakat z PRIME i literami jak na kartach; zapowiedź meczu z kartami piątek w każdym trybie; Overview, nagrody, All-Star, gracz i mecz miesiąca
+   z twarzami na kolorze drużyny; Twój zespół w swoim kolorze w całym sezonie; pełne nazwiska, gdzie się mieszczą. Naprawione: „Key moments” zasłaniał „Tip-off” na telefonie.
+   Zostaje: boisko i opisy w meczu na żywo (makieta transmisji), kremowy wiersz Twojej drużyny w tabelach Mini Draftu.
+
 Znalezione przy okazji (do decyzji Eryka): **ten sam gracz w dwóch wersjach pozycji.** `data/players.ts` i `data/draftPool.ts` mają dla części okien
 tę samą `id`, ale inną pozycję (Durant 2012-14 SF / PF, Kemp 1992-94 PF / C), a oceny są zapamiętywane po `id`, więc wygrywa wersja policzona
 pierwsza. Do tego 8 par okien o tym samym nazwisku i latach (dwóch Eddiech Johnsonów, George'ów Johnsonów, Charlesów Jonesów). Różnice 1–4 punkty.

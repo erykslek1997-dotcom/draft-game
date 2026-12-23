@@ -5,17 +5,6 @@
 .odds i { background: var(--ink); } .odds u { background: var(--ink4); }
 .odds-l { display: flex; justify-content: space-between; font: 600 14px var(--num); color: var(--ink2); }
 .odds-l b { color: var(--ink); font-weight: 600; }
-.vs5 { width: 100%; border-collapse: collapse; }
-.vs5 td { padding: 10px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
-.vs5 td.ps { width: 56px; text-align: center; font: 800 18px var(--cond); color: var(--ink3); }
-.vs5 .pl { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.vs5 td.r .pl { flex-direction: row-reverse; text-align: right; }
-.vs5 img, .vs5 .ini { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--surf2); flex: none; display: grid; place-items: center; font: 700 14px var(--cond); color: var(--ink3); }
-.vs5 b { display: block; font: 700 18px/1.1 var(--cond); color: var(--ink); }
-.vs5 small { display: block; margin-top: 2px; font: 500 12px var(--num); color: var(--ink3); }
-.vs5 td.r b { color: var(--ink2); }
-.vs5-h { display: flex; justify-content: space-between; font: 800 20px var(--cond); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 2px; }
-.vs5-h span:last-child { color: var(--ink2); }
 /* Joker reveal: the card turns over in the middle of the table */
 .jr { position: fixed; z-index: 6; left: 50%; top: 50px; transform: translateX(-50%); width: min(380px, calc(100% - 32px)); text-align: center; }
 .jr .card { width: 220px; margin: 0 auto; box-shadow: 0 0 0 3px var(--gold), 0 24px 60px rgba(0, 0, 0, .6); }
@@ -26,7 +15,7 @@
 .jr p { margin: 0 0 18px; font-size: 16px; line-height: 1.5; font-style: italic; color: var(--ink2); }
 .jr p b { font-style: normal; color: var(--ink); }
 .jr-dim { position: fixed; inset: 0; background: rgba(5, 6, 9, 0.96); backdrop-filter: blur(6px); z-index: 5; }
-@media (max-width: 600px) { .vs5 b { font-size: 14px; } .vs5 img, .vs5 .ini { width: 36px; height: 36px; } .vs5 .pl { gap: 8px; } .vs5 td.ps { width: 36px; } .vs5 .fn { display: none; } .vs5 .yy { display: none; } .vs5 .pp { white-space: nowrap; } .jr h2 { font-size: 48px; } .jr { top: 30px; } }
+@media (max-width: 600px) { .jr h2 { font-size: 48px; } .jr { top: 30px; } }
 }
 
 /* React glue for Draw Five */

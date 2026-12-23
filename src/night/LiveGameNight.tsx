@@ -3,8 +3,9 @@ import type { PlayerSpan } from '../data/schema';
 import { pregameOdds, type BoxLineStats, type GameMoment, type LiveGameResult } from '../engine/liveGame';
 import { gameCalls, sayPlay } from '../engine/gameCalls';
 import { gameWinProbability } from '../engine/matchup';
-import { maskName } from '../components/bombMask';
-import { Actions, Btn, H3, Mast, NFace, NightGame, Prompt, SLOTS, Tally, buzz, shortName, type NavLinks } from './ui';
+import { maskName, maskYears } from '../components/bombMask';
+import { FiveCard } from './seasonPieces';
+import { Actions, Btn, FitName, H3, Mast, NightGame, Prompt, Tally, buzz, fitForms, lastName, shortName, type NavLinks } from './ui';
 
 /**
  * A game played out live, night edition (mockups: Draw Five `index.html#game` / `#preGame`, All-Time
@@ -855,7 +856,7 @@ export default function LiveGameNight({
           {pregame?.line}
         </Prompt>
         <section>
-          <H3 note="the engine's odds">Pre-game</H3>
+          <H3 note="the engine's odds">Who wins</H3>
           <div className="odds">
             <i style={{ width: `${odds.side0}%` }} />
             <u style={{ width: `${100 - odds.side0}%` }} />
@@ -872,58 +873,28 @@ export default function LiveGameNight({
           </div>
         </section>
         <section>
-          <div className="vs5-h">
-            <span>{names[0]}</span>
-            <span>{names[1]}</span>
+          <div className="sx-two">
+            {([0, 1] as const).map((k) => (
+              <div key={k}>
+                <div className="sx-tn">{names[k]}</div>
+                <div className="sx-fv">
+                  {starters[k].map((sp) => (
+                    <FiveCard key={sp.id} span={sp} name={<FitName forms={fitForms(sp.playerName, (shown) => [lastName(shown)])} />} pts={sp.box.ppg.toFixed(1)} lines={[maskYears(sp.playerName, sp.spanLabel)]} />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
-          <table className="vs5">
-            <tbody>
-              {SLOTS.map((slot, i) => {
-                const side = (sp: PlayerSpan | undefined) =>
-                  sp ? (
-                    <div className="pl">
-                      <NFace name={sp.playerName} span={sp} />
-                      <div>
-                        <b>
-                          {(() => {
-                            const n = maskName(sp.playerName);
-                            const at = n.indexOf(' ');
-                            return at > 0 ? (
-                              <>
-                                <span className="fn">{n.slice(0, at)} </span>
-                                {n.slice(at + 1)}
-                              </>
-                            ) : (
-                              n
-                            );
-                          })()}
-                        </b>
-                        <small>
-                          <span className="yy">{sp.spanLabel} · </span>
-                          <span className="pp">{sp.box.ppg.toFixed(1)} ppg</span>
-                        </small>
-                      </div>
-                    </div>
-                  ) : null;
-                return (
-                  <tr key={slot}>
-                    <td>{side(starters[0][i])}</td>
-                    <td className="ps">{slot}</td>
-                    <td className="r">{side(starters[1][i])}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
         </section>
-        <Btn className="phone-only" onClick={() => start(0)}>
-          Tip-off
-        </Btn>
-        {keyMomentIdx > 0 && (
-          <Btn kind="line" className="phone-only" onClick={() => start(keyMomentIdx)}>
-            Key moments
-          </Btn>
-        )}
+        {/* 2026-12-23: one bar for both; pinned each on its own, "Key moments" covered "Tip-off" on a phone */}
+        <div className="btn2 phone-only">
+          <Btn onClick={() => start(0)}>Tip-off</Btn>
+          {keyMomentIdx > 0 && (
+            <Btn kind="line" onClick={() => start(keyMomentIdx)}>
+              Key moments
+            </Btn>
+          )}
+        </div>
       </NightGame>
     );
   }

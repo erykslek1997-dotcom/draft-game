@@ -4,7 +4,8 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { isPickLegal, type DraftState } from '../engine/draft';
 import type { Team } from '../engine/types';
-import { CapI, NFace, TagChips, fmtCaps } from '../night/ui';
+import { PlayerPoster } from '../night/seasonPieces';
+import { CapI, TagChips, fmtCaps } from '../night/ui';
 import { NOT_YET, STEALS_BLOCKS_NOTE, THREE_POINT_LINE_NOTE, hadStealsBlocksRecorded, hadThreePointLine } from './eraNotes';
 import { teamsForSpan } from '../engine/spanTeams';
 import { draftPool as fullDraftPool } from '../data/draftPool';
@@ -70,7 +71,7 @@ function gradeList(span: PlayerSpan): Array<[string, Grade, GradeKey]> {
   ];
 }
 
-/** The eight grades (2026-11-12: Shooting, Playmaking, Rebounding joined) as printed marks: an A in green, a C or lower in red.
+/** The eight grades (2026-11-12: Shooting, Playmaking, Rebounding joined) as printed marks, coloured as on the cards (`letterTone`): S and A in gold, D and F grey.
  * 2026-10-28 (mockup `draft-grades-phone.html`): equal tiles, 3×2 on a phone and one row on a
  * desktop. Open for everyone since 2026-12-23 (the user: "usuń skauta"). */
 function Grades({ span }: { span: PlayerSpan }) {
@@ -79,7 +80,6 @@ function Grades({ span }: { span: PlayerSpan }) {
       {gradeList(span).map(([label, grade]) => {
         // 2026-11-11: a window before the line shows its estimated spacing letter (hand list or
         // statistical twins); its 3P% stays a dash with the era note.
-        // 2026-10-29 (the user: the card "looks like crap"; S read like a B): S and A green, B and C plain, D and F red.
         const tone = /^[SA]/.test(grade) ? 'hi' : /^[DF]/.test(grade) ? 'lo' : undefined;
         return (
           <span key={label} className="gr">
@@ -165,19 +165,21 @@ export function PlayerPeekModal({
       <div className="drawer-dim" onClick={onClose} aria-hidden />
       <div className="modal" role="dialog" aria-modal="true" aria-label={`${group.playerName}, his card`}>
         <div className="pk2">
-          <div className="pk2-head">
-            <NFace name={group.playerName} />
-            <div>
-              <h2>{group.playerName}</h2>
-              <span>
+          <PlayerPoster
+            span={cardSpan}
+            label="PRIME"
+            value={tierOf(cardSpan)}
+            sub={
+              <>
                 {naturalPosition(group.playerName)} · {teamCodes.slice(0, 3).join(' · ')}
-                {teamCodes.length > 3 && ` +${teamCodes.length - 3}`} · <span className="pk2-yrs">{careerYears}</span>
-              </span>
-            </div>
+                {teamCodes.length > 3 && ` +${teamCodes.length - 3}`} · {careerYears}
+              </>
+            }
+          >
             <button type="button" className="x" onClick={onClose} aria-label="Close">
               ✕
             </button>
-          </div>
+          </PlayerPoster>
 
           <section className="pk2-card">
             <div className="pk2-top">
@@ -199,7 +201,6 @@ export function PlayerPeekModal({
             <div className="pk2-grades">
               <Awards span={cardSpan} />
               <TagChips span={cardSpan} className="pk2-tags" />
-              <span className={`pk2-tier ${primeClass(primeOf(cardSpan))}`}>PRIME {tierOf(cardSpan)}</span>
               <Grades span={cardSpan} />
             </div>
             {!readOnly && (

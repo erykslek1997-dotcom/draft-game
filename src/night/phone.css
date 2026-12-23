@@ -10,8 +10,8 @@
 @media (max-width: 600px) { .nt aside .links .lk-i { display: block; } }
 /* the night screens bring their own frame: the old shell's gutter and bottom padding only made every
    page 40px taller than the screen */
-.app-shell:has(> .nt) { padding-bottom: 0; }
-@media (max-width: 600px) { .app-shell:has(> .nt) { padding: 0; } }
+.app-shell:has(> .nt), .app-shell:has(> .sx-root) { padding-bottom: 0; }
+@media (max-width: 600px) { .app-shell:has(> .nt), .app-shell:has(> .sx-root) { padding: 0; } }
 
 @media (max-width: 600px) {
   .nt {
@@ -438,7 +438,6 @@
   .nt .pc-grid small { display: block; margin-top: 2px; font: 500 12px var(--num); color: var(--ink3); }
   .nt .dlg.pcard { top: auto; bottom: 0; height: auto; max-height: 92dvh; border-radius: 14px 14px 0 0; border-top: 1px solid var(--rule2); padding-top: 4px; }
   .nt .dlg.pcard .dlg-head { position: absolute; right: 16px; top: 14px; padding: 0; margin: 0; border: 0; background: none; }
-  .nt .dlg.pcard .pc-head { padding-top: 14px; padding-right: 40px; }
 }
 
 /* 2026-10-29 (playtest 11, a team's window on a phone: "spory syf"): the window is the full screen

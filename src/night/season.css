@@ -95,8 +95,6 @@
   .sx-big .sx-v small { margin: 2px 0 0; font: 600 13px/1 var(--cond); color: var(--ink3); }
 
   .sx-all { margin-top: 10px; }
-  .sx-lad .mvp-r.you { background: var(--yc); }
-  .sx-lad .mvp-r.you b, .sx-lad .mvp-r.you b small, .sx-lad .mvp-r.you .rk, .sx-lad .mvp-r.you .ln, .sx-lad .mvp-r.you .trd { color: var(--yi); }
 
   /* ── the starting fives ── */
   .sx-tn { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 700 18px/1 var(--cond); color: var(--ink); }
@@ -111,6 +109,55 @@
   .sx-mc small { display: block; font: 600 14px/1.25 var(--cond); color: var(--cink2); }
 }
 
+/* ── 2026-12-23, the UI pass: the rest of the game in the same language ── */
+/* a face on his team's colour, wherever his stretch is known; not over a poster's own shade */
+.nt.nt.nt img.nf, .nt.nt.nt .ini.nf { background: var(--team); }
+.nt.nt.nt .ini.nf { color: var(--team-ink, #fff); }
+.nt.nt.nt .sx-po img, .nt.nt.nt .sx-star img, .nt.nt.nt .sx-star .ini { background: none; }
+/* your team is one colour all season */
+.sx-root .nt { --you-bg: var(--yc); --you-ink: var(--yi); --you-ink2: var(--yi); --you-tint: var(--yt); }
+.sx-root .nt .you .tm { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+/* small print under a name: the same face everywhere in the season */
+.sx-root .nt .mvp-r .ln { font: 600 15px/1.2 var(--cond); }
+.nt {
+  .sx-hd .sx-k.gold { color: var(--cgold); font-weight: 700; }
+  .sx-hd .sx-k + .sx-w + .sx-k { margin-top: 2px; }
+  .sx-hd.two { grid-template-columns: 62px minmax(0, 1fr); }
+  .np .pn { display: block; width: 100%; min-width: 0; }
+  .np > div { flex: 1; min-width: 0; }
+  .asg-r .nm { display: flex; align-items: baseline; gap: 6px; } .asg-r .nm small { margin-left: 0; }
+  .asg-r .nm .fit-name, .asg-r .nm .pn { flex: 0 1 100%; min-width: 0; }
+  .dlg.pcard .dlg-head { z-index: 3; }
+  .dlg.pcard .dlg-head .x { width: 36px; height: 36px; border-radius: 50%; background: rgba(11, 13, 17, 0.55); color: #fff; font-size: 16px; text-align: center; }
+  .dlg.pcard .sx-po img { right: 26px; }
+  .sx-big.you { background: var(--yt); border-radius: 3px; }
+  .sx-big.tall { grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; padding: 8px 0; }
+  .sx-big small.dim { color: var(--ink3); }
+  .sx-big .pn { display: block; min-width: 0; text-align: left; color: inherit; font: inherit; }
+  .sx-po .sx-nm-t { flex: 1; min-width: 0; }
+  .sx-po .sx-nm small { display: block; margin-top: 2px; font: 600 14px/1.1 var(--cond); letter-spacing: 0; text-transform: none; color: var(--cink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sx-po.two .sx-nm { height: 48px; } .sx-po.two img { bottom: 48px; }
+  .sx-po > .x { position: absolute; z-index: 2; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; background: rgba(11, 13, 17, 0.55); color: #fff; font-size: 16px; line-height: 36px; text-align: center; }
+  .sx-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+  .pairs .prow .pr-cap { color: inherit; font: inherit; }
+
+  /* his card (`pk2`): the numbers and letters as on the cards */
+  .pk2 .sx-po { margin-bottom: 0; border-radius: 4px 4px 0 0; }
+  .pk2 .sx-po .sx-nm { padding: 0 16px; } .pk2 .sx-po .sx-k, .pk2 .sx-po .sx-v { left: 16px; }
+  .pk2 .pk2-card { border-radius: 0 0 4px 4px; }
+  .pk2-nums b { font: 400 24px/1.1 var(--head); }
+  .pk2-nums span { font: 700 12px/1.3 var(--cond); letter-spacing: 0.08em; }
+  .pk2-g6 { gap: 0; margin-top: 12px; border-top: 1px solid var(--cline); }
+  .pk2-g6 .gr { padding: 9px 2px 7px; border: 0; border-bottom: 1px solid var(--cline); border-radius: 0; font: 600 13px/1.2 var(--cond); color: var(--cink2); }
+  .pk2-g6 .gr:not(:nth-child(4n + 1)) { border-left: 1px solid var(--cline); }
+  .pk2-g6 .gr b { width: auto; text-align: center; font: 400 24px/1.1 var(--head); color: var(--cink); }
+  .pk2-g6 .gr b.hi { color: var(--cgold); } .pk2-g6 .gr b.lo { color: #9A9282; }
+  .pk2-open .pk2-g6, .pk2-open .pk2-g6 .gr { border-color: var(--rule); color: var(--ink2); }
+  .pk2-open .pk2-g6 .gr b { color: var(--ink); } .pk2-open .pk2-g6 .gr b.hi { color: var(--gold); } .pk2-open .pk2-g6 .gr b.lo { color: var(--ink3); }
+  .pk2-li .t, .pk2 .pk2-li .t.prm.prm { font: 400 21px/1 var(--head); color: var(--ink); letter-spacing: 0; }
+  .pk2 .pk2-li .t.prm.p3, .pk2 .pk2-li .t.prm.p4, .pk2 .pk2-li .t.prm.goat { color: var(--gold); }
+}
+
 @media (max-width: 1100px) and (min-width: 601px) {
   .nt .sx-ldr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nt .sx-hero { grid-template-columns: 116px 140px minmax(0, 1fr) 104px; }
@@ -119,6 +166,9 @@
 }
 @media (max-width: 600px) {
   .nt .sx-ldr { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .nt .np .pn { text-align: center; }
+  .nt .aw-grid { gap: 6px; }
+  .nt .sx-two { grid-template-columns: minmax(0, 1fr); }
   .nt .sx-po { height: 184px; } .nt .sx-po img { height: 136px; right: 0; } .nt .sx-po .sx-v { font-size: 72px; }
   .nt .sx-hero { grid-template-columns: 1fr 1fr; height: auto; }
   .nt .sx-star { grid-column: 1 / 3; grid-row: 1; height: 136px; } .nt .sx-star img { height: 128px; }

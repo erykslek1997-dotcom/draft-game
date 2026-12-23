@@ -15,7 +15,7 @@ import { FitName, NFace, bandStyle, cx, fitForms } from './ui';
 export function teamPanel(name: string): CSSProperties {
   const c = panelColor(leagueColors(name).bg);
   const ink = panelInk(c);
-  return { '--yc': c, '--yi': ink, '--tc': c, '--ti': ink } as CSSProperties;
+  return { '--yc': c, '--yi': ink, '--yt': c.startsWith('#') ? `${c}40` : 'rgba(236, 230, 215, 0.12)', '--tc': c, '--ti': ink } as CSSProperties;
 }
 
 /** A face in a round (or, `l`, square) frame of his real team's colour. */
@@ -27,9 +27,9 @@ export function SeasonFace({ span, size }: { span: PlayerSpan; size?: 'm' | 'l' 
   );
 }
 
-/** A player's name in the room there is: whole, then "G. Antetokounmpo", then the nickname. */
+/** A player's name in the room there is: whole, then "A. Edwards", then "Edwards" (or the nickname). */
 export function SeasonName({ span }: { span: PlayerSpan }) {
-  return <FitName forms={fitForms(span.playerName, (shown) => [shown, initialAndSurname(shown)])} />;
+  return <FitName forms={fitForms(span.playerName, (shown) => [shown, initialAndSurname(shown), initialAndSurname(shown).replace(/^\S\. /, '')])} />;
 }
 
 export interface BoardRow {
@@ -122,6 +122,25 @@ export function LeaderBoards({ boards, you }: { boards: Board[]; you: string }) 
     </div>
     {notes.length > 0 && <p className="sx-foot">{notes.join(', ')}.</p>}
     </>
+  );
+}
+
+/** A player's poster: a label, the number that matters, his face on his team's colour, his name under. */
+export function PlayerPoster({ span, label, value, name, sub, team, children }: { span: PlayerSpan; label: ReactNode; value: ReactNode; name?: ReactNode; sub?: ReactNode; team?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className={cx('sx-po', sub != null && 'two')} style={bandStyle(span)}>
+      <span className="sx-k">{label}</span>
+      <span className="sx-v">{value}</span>
+      <NFace name={span.playerName} />
+      <span className="sx-nm">
+        <span className="sx-nm-t">
+          {name ?? <SeasonName span={span} />}
+          {sub != null && <small>{sub}</small>}
+        </span>
+        {team}
+      </span>
+      {children}
+    </div>
   );
 }
 

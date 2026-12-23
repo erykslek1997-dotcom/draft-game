@@ -253,7 +253,6 @@
 /* 2026-11-25 (UX review, Primeball plan 1 + 2a) */
 /* the column names stay in view while the list scrolls (the page scrolls, so top: 0 holds) */
 /* a player just taken fades to "gone", not to nothing: a fully clear row read as a hole in the list */
-@keyframes plist-leave-dim { from { opacity: 1; } to { opacity: 0.25; } }
 /* the scouting letters: column names a touch smaller so OFF DEF SHT PLY REB never run together */
 .nt .plist th .cols.g5 { font-size: 12px; letter-spacing: 0.02em; }
 .nt .plist th.g, .nt .plist td.g { padding-left: 8px; }
