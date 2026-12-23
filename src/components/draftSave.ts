@@ -1,4 +1,4 @@
-import { activeDraftPool, type DraftState } from '../engine/draft';
+import { activeDraftPool, POSITION_SLOTS, type DraftState } from '../engine/draft';
 import { draftPool } from '../data/draftPool';
 import { ROSTER_SIZE } from '../engine/positions';
 import type { ChallengeChallenger } from './ResultsScreen';
@@ -59,6 +59,13 @@ export function loadDraft(slot: DraftSaveSlot = 'draft'): { state: DraftState; c
     // drafting a player retires every one of his windows (see draft.ts).
     const poolIds = new Set([...activeDraftPool, ...draftPool].map((p) => p.id));
     if (!saved.state.draftedIds.every((id) => poolIds.has(id))) {
+      clearDraftSave(slot);
+      return null;
+    }
+    // 2026-12-23: a draft saved under older rules (a ten-man roster before two-a-position, or a nine-man one) can't be
+    // finished under today's: refuse it the same way.
+    const over = (r: { primaryPosition: string }[]) => POSITION_SLOTS !== null && r.some((x) => r.filter((p) => p.primaryPosition === x.primaryPosition).length > POSITION_SLOTS!);
+    if (saved.state.teams.some((t) => t.roster.length > ROSTER_SIZE || (!saved.state.dailyDay && over(t.roster)))) {
       clearDraftSave(slot);
       return null;
     }
