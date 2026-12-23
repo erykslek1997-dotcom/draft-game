@@ -88,11 +88,11 @@ for (const seed of [7101, 7102, 7103]) {
   if (log.used.length > 3) structure.push(`more than three calls used (${log.used.length})`);
 }
 
-// Moonbat's odds over many drafts (first picks are cheap to score).
+// Moonbat's odds over many drafts. 2026-12-23: asked on the fresh board — whether he is right is a roll of the seed and the
+// pick number alone (deskCalls.ts), and running the AI up to the human's first pick (up to 15 picks of ~1 s each, 300
+// times) left this test running for over an hour.
 for (let s = 0; s < 300; s++) {
-  const first = createDraft(false, undefined, undefined, 9000 + s);
-  let st = first;
-  while (!st.teams[currentTeamIndex(st)].isHuman) st = resolveAiPickIfNeeded(st) ?? st;
+  const st = createDraft(false, undefined, undefined, 9000 + s);
   moonbatCalls++;
   if (placeCall('moonbat', st, 9000 + s).lines[0].kind === 'right') moonbatRight++;
 }
