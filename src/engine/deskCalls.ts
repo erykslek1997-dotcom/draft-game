@@ -499,8 +499,10 @@ export function placeCall(id: CallId, state: DraftState, seed: number): CallResu
     const hole = holeFor(expert, roster, shortlist);
     const fix = hole ? FIXES[hole.topic] : undefined;
     // The contrarian skips the obvious names at the top of the board.
-    const famous = expert === 'jert' ? shortlist[0]?.p : undefined;
-    const pool = expert === 'jert' ? shortlist.slice(3) : shortlist;
+    // 2026-12-23: near the end of a draft the board can hold 3 or fewer legal names — he then takes the last three, not none
+    // (testCalls: seed 7103 pick 155, 0 names).
+    const pool = expert === 'jert' ? shortlist.slice(Math.min(3, Math.max(0, shortlist.length - 3))) : shortlist;
+    const famous = expert === 'jert' && pool[0] !== shortlist[0] ? shortlist[0]?.p : undefined;
     if (hole && !hole.own) {
       // Not his field: one name for the hole, the other two his own taste.
       const fixer = threeFor(expert, pool, fix, roster)[0];
