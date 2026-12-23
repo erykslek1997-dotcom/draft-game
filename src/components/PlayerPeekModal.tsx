@@ -70,21 +70,20 @@ function gradeList(span: PlayerSpan): Array<[string, Grade, GradeKey]> {
   ];
 }
 
-/** The eight grades (2026-11-12: Shooting, Playmaking, Rebounding joined) as printed marks: an A in green, a C or lower in red (mockup `#peekScouted`).
+/** The eight grades (2026-11-12: Shooting, Playmaking, Rebounding joined) as printed marks: an A in green, a C or lower in red.
  * 2026-10-28 (mockup `draft-grades-phone.html`): equal tiles, 3×2 on a phone and one row on a
- * desktop; before a scouting report the tiles show "?" so it is clear what the report opens. */
-function Grades({ span, locked = false }: { span: PlayerSpan; locked?: boolean }) {
+ * desktop. Open for everyone since 2026-12-23 (the user: "usuń skauta"). */
+function Grades({ span }: { span: PlayerSpan }) {
   return (
-    <div className={`pk2-g6${locked ? ' lock' : ''}`}>
+    <div className="pk2-g6">
       {gradeList(span).map(([label, grade]) => {
         // 2026-11-11: a window before the line shows its estimated spacing letter (hand list or
         // statistical twins); its 3P% stays a dash with the era note.
-        const shown = locked ? '?' : grade;
         // 2026-10-29 (the user: the card "looks like crap"; S read like a B): S and A green, B and C plain, D and F red.
-        const tone = /^[SA]/.test(shown) ? 'hi' : /^[DF]/.test(shown) ? 'lo' : undefined;
+        const tone = /^[SA]/.test(grade) ? 'hi' : /^[DF]/.test(grade) ? 'lo' : undefined;
         return (
           <span key={label} className="gr">
-            <b className={tone}>{shown}</b>
+            <b className={tone}>{grade}</b>
             {label}
           </span>
         );
@@ -93,7 +92,7 @@ function Grades({ span, locked = false }: { span: PlayerSpan; locked?: boolean }
   );
 }
 
-/** The real awards of a stretch — public record, so shown before any scouting report. */
+/** The real awards of a stretch — public record. */
 function Awards({ span }: { span: PlayerSpan }) {
   const list = spanAwards(span.playerName, span.spanLabel);
   return list.length ? <span className="pk2-aw">{list.join(' · ')}</span> : null;
@@ -102,11 +101,11 @@ function Awards({ span }: { span: PlayerSpan }) {
 const tierOf = (span: PlayerSpan) => String(primeOf(span));
 
 /**
- * A player's scouting window. 2026-10-07, the UI simplification (approved mockup, the user: "tam
+ * A player's window. 2026-10-07, the UI simplification (approved mockup, the user: "tam
  * też jest wszystkiego dużo"): it used to be one table of every career window × 12 box columns,
- * plus 8 grade columns after a scouting report. Now the stretch the card drafts sits on top with
+ * plus 8 grade columns. Now the stretch the card drafts sits on top with
  * one Draft button; the other stretches are one line each (years, box line, cost, and the tier
- * once scouted) and open in place for the rest of the numbers and their own Draft button. Grades:
+ * too) and open in place for the rest of the numbers and their own Draft button. Grades:
  * Offense, Defense, Spacing and Portability (one grade for O-POR and D-POR) on top, Finishing and
  * Durability behind "All grades". The
  * full career is still there behind "Show all".
@@ -119,22 +118,16 @@ export function PlayerPeekModal({
   currentTeam,
   onClose,
   onPick,
-  scouted,
-  scoutsLeft,
-  onScout,
 }: {
   group: { playerName: string; spans: PlayerSpan[]; spansByAiValue: PlayerSpan[] };
   /** The stretch the player's card drafts. */
   cardSpanId: string;
-  /** Without a draft (the results, a mode's end): his card to read — no Draft or Scout buttons. */
+  /** Without a draft (the results, a mode's end): his card to read — no Draft button. */
   state?: DraftState;
   canPick: boolean;
   currentTeam?: Team;
   onClose: () => void;
   onPick?: (id: string) => void;
-  scouted: boolean;
-  scoutsLeft?: number;
-  onScout?: () => void;
 }) {
   const readOnly = !state || !currentTeam || !onPick;
   useEffect(() => {
@@ -170,7 +163,7 @@ export function PlayerPeekModal({
   return (
     <>
       <div className="drawer-dim" onClick={onClose} aria-hidden />
-      <div className="modal" role="dialog" aria-modal="true" aria-label={`${group.playerName}, scouting`}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={`${group.playerName}, his card`}>
         <div className="pk2">
           <div className="pk2-head">
             <NFace name={group.playerName} />
@@ -207,7 +200,7 @@ export function PlayerPeekModal({
               <Awards span={cardSpan} />
               <TagChips span={cardSpan} className="pk2-tags" />
               <span className={`pk2-tier ${primeClass(primeOf(cardSpan))}`}>PRIME {tierOf(cardSpan)}</span>
-              {(scouted || !readOnly) && <Grades span={cardSpan} locked={!scouted} />}
+              <Grades span={cardSpan} />
             </div>
             {!readOnly && (
               <button
@@ -222,20 +215,6 @@ export function PlayerPeekModal({
               </button>
             )}
           </section>
-
-          {!scouted && !readOnly && onScout && scoutsLeft !== undefined && (
-            <div className="pk2-scout">
-              <button
-                type="button"
-                className={`btn ${scoutsLeft > 0 ? 'line' : 'off'}`}
-                disabled={scoutsLeft <= 0}
-                onClick={onScout}
-                title={scoutsLeft > 0 ? 'Opens every card on the board until your next pick.' : 'You have used both scouting rounds for this draft.'}
-              >
-                {scoutsLeft > 0 ? `Scout this round · ${scoutsLeft} left` : 'No scouting rounds left'}
-              </button>
-            </div>
-          )}
 
           {others.length > 0 && (
             <>
@@ -262,11 +241,9 @@ export function PlayerPeekModal({
                       </button>
                       {open && (
                         <div className="pk2-open">
-                        {scouted && (
-                          <div className="pk2-grades">
-                            <Grades span={span} />
-                          </div>
-                        )}
+                        <div className="pk2-grades">
+                          <Grades span={span} />
+                        </div>
                         <div className="pk2-more">
                           <span>
                             FG% <b>{pct(span.box.fgPct)}</b>
@@ -322,5 +299,5 @@ export function PlayerPeekModal({
 
 /** A player's card to read, from one span (the results, the season, a mode's end). */
 export function SpanCard({ span, onClose }: { span: PlayerSpan; onClose: () => void }) {
-  return <PlayerPeekModal group={{ playerName: span.playerName, spans: [span], spansByAiValue: [span] }} cardSpanId={span.id} canPick={false} scouted onClose={onClose} />;
+  return <PlayerPeekModal group={{ playerName: span.playerName, spans: [span], spansByAiValue: [span] }} cardSpanId={span.id} canPick={false} onClose={onClose} />;
 }

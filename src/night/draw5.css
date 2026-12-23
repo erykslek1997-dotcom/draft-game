@@ -255,6 +255,49 @@
 @media (min-width: 601px) { .nt.d5 .stage .ph { min-height: 322px; } .nt.d5 .stage.auto { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) 130px; } }
 @media (min-width: 601px) and (max-width: 1200px) { .nt.d5 .stage.auto { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) 72px; } .stage.auto > .deal .back { width: 60px; height: 84px; box-shadow: none; } .stage.auto > .deal p { display: none; } }
 
+/* The card laid flat (`PrimeRow`): a phone's draft list */
+.nt {
+  .prows { display: grid; gap: 8px; margin-top: 10px; }
+  .prow { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px; gap: 6px; padding: 4px; border-radius: 3px; background: var(--card); color: var(--cink); }
+  .prow.clk { cursor: pointer; }
+  .pr-ph { height: 76px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; border-radius: 2px; background: radial-gradient(120% 90% at 50% 25%, color-mix(in srgb, var(--team) 80%, #fff), var(--team) 60%, color-mix(in srgb, var(--team) 60%, #000)); }
+  .pr-ph img { width: 100%; height: 66px; object-fit: cover; object-position: center bottom; border: 0; border-radius: 0; background: none; }
+  .pr-ph .ini { align-self: center; font: 800 24px var(--cond); color: rgba(255, 255, 255, 0.85); background: none; }
+  .pr-bd { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .pr-lab { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 6px 0 7px; border: 1.5px solid var(--team); border-radius: 3px; background: #FBF8F1; }
+  .prow.gold .pr-lab { border-color: #C99A2E; }
+  .pr-lab > div:first-child { flex: 1; min-width: 0; }
+  .pr-lab span { font: 600 12px/1.2 var(--cond); letter-spacing: 0.02em; color: var(--cink2); white-space: nowrap; }
+  .pr-lab > div:first-child > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .pr-lab .nt-why { color: var(--cred); }
+  .pr-lab button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+  .pr-lab b { display: block; font: 700 18px/1.08 var(--cond); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cink); }
+  .pr-pr { flex: none; text-align: right; }
+  .pr-pr span { display: block; font: 700 9px/1 var(--cond); letter-spacing: 0.12em; }
+  .pr-lab .pr-pr b { font: 400 25px/1.02 var(--head, Anton), Impact, sans-serif; overflow: visible; }
+  .prow.gold .pr-pr b { background: linear-gradient(160deg, #7A5A12, #C99A2E 40%, #8C6A18 55%, #B8902F); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .prow .pc-rep { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+  .prow .pc-rep li { display: flex; flex-direction: column; align-items: center; }
+  .prow .pc-rep li + li { border-left: 1px solid var(--cline); }
+  .prow .pc-rep b { font: 400 16px/1 var(--head, Anton), Impact, sans-serif; }
+  .prow .pc-rep b.hi { color: var(--cgold); }
+  .prow .pc-rep b.lo { color: #9A9282; }
+  .prow .pc-rep span { margin-top: 2px; font: 700 9px/1.1 var(--cond); letter-spacing: 0.05em; color: var(--cink2); }
+  .pr-ct { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 2px; background: var(--cink); color: var(--card); }
+  .pr-ct > b { font: 600 16px/1.1 var(--num); }
+  .pr-ct > span { font: 700 10px/1.2 var(--cond); letter-spacing: 0.12em; opacity: 0.8; }
+  .pr-ct.over { background: var(--cred); }
+  /* the touch area reaches past the button, over the price */
+  .pr-ct .draft::after { content: ''; position: absolute; inset: -8px -4px -4px; }
+  .pr-ct .draft { position: relative; display: block; text-align: center; align-self: stretch; min-height: 34px; margin: 5px 3px 0; padding: 0; border: 0; border-radius: 2px; background: var(--card); color: var(--cink); font: 800 14px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+  .pr-ct em { align-self: stretch; margin: 5px 3px 0; padding: 4px 0; border-top: 1px solid rgba(244, 239, 227, 0.25); text-align: center; font: 700 14px/1.2 var(--cond); letter-spacing: 0.04em; font-style: normal; }
+  .prow.second { background: var(--cface); }
+  .prow.no, .prow.taken { opacity: 0.45; }
+  .prow.hot { box-shadow: 0 0 0 2px var(--red); }
+  .prow.leaving { animation: plist-leave 0.9s ease-in forwards; }
+}
+:root[data-motion="reduced"] .nt .prow.leaving { animation: none; opacity: 0.3; }
+
 /* A narrow card's label: the years, team and position in the condensed face, so they stop short of PRIME. */
 @container (max-width: 185px) { .nt .pcard .pc-lab-l span { font: 600 13px/1.3 var(--cond); letter-spacing: 0.02em; } }
 @container (max-width: 145px) { .nt .pcard .pc-lab-l span { font-size: 11px; } }

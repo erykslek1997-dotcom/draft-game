@@ -1,4 +1,4 @@
-import { Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import { getSettings, reducedMotion } from '../settings';
 import './index.css';
@@ -20,6 +20,20 @@ export const CapI = () => <i className="capi" aria-hidden />;
 
 // Caps always carry one decimal, so a column of them lines up ("19.0" next to "22.5"; playtest 2026-10-22).
 export const fmtCaps = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
+
+const PHONE = '(max-width: 600px)';
+/** A phone's width, live: for a list that draws something else there, not just smaller. */
+export function usePhone(): boolean {
+  return useSyncExternalStore(
+    (done) => {
+      const q = window.matchMedia(PHONE);
+      q.addEventListener('change', done);
+      return () => q.removeEventListener('change', done);
+    },
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+}
 
 let measureCtx: CanvasRenderingContext2D | null | undefined;
 /** How wide `text` sets in `el`'s font, in CSS pixels. */

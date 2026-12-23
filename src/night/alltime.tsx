@@ -192,8 +192,8 @@ export function NineSlots({
 export interface StretchRow {
   span: PlayerSpan;
   tier: string;
-  /** "A · B+ · C · B · A-" (OFF · DEF · SHT · PLY · REB) once scouted, else null. */
-  grades: string | null;
+  /** "A · B+ · C · B · A-" (OFF · DEF · SHT · PLY · REB) */
+  grades: string;
   peak: boolean;
   /** The years he plays for you now (the Team view). */
   current?: boolean;
@@ -202,7 +202,7 @@ export interface StretchRow {
 
 import { primeClass } from '../engine/prime';
 
-/** His stretches (mockup `#years`): years, team, tier, the line, the grades once scouted, the
+/** His stretches (mockup `#years`): years, team, tier, the line, the grades, the
  * caps and a button. */
 export function StretchTable({ rows }: { rows: StretchRow[] }) {
   return (
@@ -263,10 +263,10 @@ export function StretchTable({ rows }: { rows: StretchRow[] }) {
                 </span>
               </td>
               <td className="n g c-hide">
-                {/* one letter a column; before a scout, a dash in each ("–" until we press Scout) */}
-                <span className={`cols g5${r.grades ? '' : ' unscouted'}`}>
-                  {(r.grades ? r.grades.split(' · ') : ['–', '–', '–', '–', '–']).map((g, i) => (
-                    <span key={i} className={r.grades ? gradeTone(g) : undefined}>
+                {/* one letter a column */}
+                <span className="cols g5">
+                  {r.grades.split(' · ').map((g, i) => (
+                    <span key={i} className={gradeTone(g)}>
                       {g}
                     </span>
                   ))}

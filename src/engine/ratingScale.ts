@@ -7,6 +7,7 @@ import { teamSpacingValue } from './midrangeGravity';
 import { realSpan } from './realAdvancedLookup';
 import { eraBaseline, LEAGUE_PACE_BASELINE } from './era';
 import { astPctForSpan } from './ballHandling';
+import { precomputedRating } from './precomputedTiers';
 import { modernBox } from './modernBox';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 
@@ -160,11 +161,11 @@ const offenseCache = new Map<string, number>();
 export const offenseRating = (span: PlayerSpan): number => {
   const hit = offenseCache.get(span.id);
   if (hit !== undefined) return hit;
-  const value = Math.max(rating(span, 'offense'), Math.round(scoringRole(span) - SCORING_ROLE.margin));
+  const value = precomputedRating(span.id, 'offense') ?? Math.max(rating(span, 'offense'), Math.round(scoringRole(span) - SCORING_ROLE.margin));
   offenseCache.set(span.id, value);
   return value;
 };
-export const defenseRating = (span: PlayerSpan): number => rating(span, 'defense');
+export const defenseRating = (span: PlayerSpan): number => precomputedRating(span.id, 'defense') ?? rating(span, 'defense');
 
 /** A number's letter on the one scale (cards, team scores, everything). */
 export function ratingGrade(value: number): Grade {

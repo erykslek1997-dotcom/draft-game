@@ -15,6 +15,7 @@ import { STARTER_STANDARD_TAL, isJustifiedRoleStarter, isStopperOnlyStarter } fr
 import { overallTierForSpan, effectiveTalent, spacesTheFloor } from './grades';
 import { computeOffensiveTalent, computeDefensiveTalent } from './talent';
 import { tierContextWithSixthMan } from './sixthMan';
+import { primeOf } from './prime';
 import { cardTierMinutesCap, minuteProfileForSpan, playableMinutesCap, MINUTES_CAP_TOLERANCE, OVERRUN_BANDS } from './rotationRoleMinutes';
 import { teamSpacingValue } from './midrangeGravity';
 import { playmakingScoreForPlayer } from './playmakingLookup';
@@ -1830,6 +1831,12 @@ export function capRotation(roster: PlayerSpan[], rotation: Rotation, cap = MAX_
  */
 export const ROT_PAIRS = (envVar('ROT_PAIRS') ?? '1') === '1';
 export const PAIR_MINUTES = { starter: Number(envVar('ROT_PAIR_START') ?? '34'), backup: Number(envVar('ROT_PAIR_BENCH') ?? '14') };
+/**
+ * TEST ONLY, off by default (2026-12-23, the user's idea: a star shouldn't need a real backup, two equals should share):
+ * one PRIME point between the two is one minute more for the better one, from 24/24 up to 38/10.
+ */
+export const PAIR_GAP = (envVar('ROT_PAIR_GAP') ?? '0') === '1';
+export const pairStarterMinutes = (starter: PlayerSpan, backup: PlayerSpan): number => 24 + Math.max(0, Math.min(14, primeOf(starter) - primeOf(backup)));
 export function pairRotation(roster: PlayerSpan[]): Rotation | null {
   if (!ROT_PAIRS || roster.length !== 10) return null;
   const at = Object.fromEntries(STARTER_SLOTS.map((s) => [s, [] as PlayerSpan[]])) as Record<Position, PlayerSpan[]>;
@@ -1842,7 +1849,8 @@ export function pairRotation(roster: PlayerSpan[]): Rotation | null {
   }
   const slots = Object.fromEntries(STARTER_SLOTS.map((s) => {
     const [a, b] = [...at[s]].sort((x, y) => effectiveTalent(y) * positionCompetenceScore(y, s) - effectiveTalent(x) * positionCompetenceScore(x, s));
-    return [s, [{ playerId: a.id, minutes: PAIR_MINUTES.starter }, { playerId: b.id, minutes: PAIR_MINUTES.backup }]];
+    const starter = PAIR_GAP ? pairStarterMinutes(a, b) : PAIR_MINUTES.starter;
+    return [s, [{ playerId: a.id, minutes: starter }, { playerId: b.id, minutes: starter === PAIR_MINUTES.starter ? PAIR_MINUTES.backup : 48 - starter }]];
   })) as Rotation['slots'];
   return { slots };
 }

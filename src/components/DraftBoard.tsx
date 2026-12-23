@@ -184,13 +184,6 @@ export function draftButtonTitle(state: DraftState, spanId: string, canPick: boo
   return label;
 }
 
-/** 2026-09-25, user's ask ("rozszerzenie scouting report o wszystkie sezony, tylko surowe
- * statystyki; gracz może 3 razy w ciągu draftu użyć scouta żeby pokazać dokładnie offense,
- * defense itd"): how many full scouting reports a draft allows. */
-// 2026-11-11 (the user: "scout zamiast 3x ocenia pojedynczego gracza, pozwala na podejrzenie
-// wszystkich graczy wybieranych w tej rundzie"): a scouting ROUND — every card open until your next
-// pick — twice a draft.
-const SCOUT_REPORTS_PER_DRAFT = 2;
 
 
 
@@ -325,34 +318,18 @@ export default function DraftBoard({
     const t = setTimeout(() => setFgaMaxDebounced(fgaMax), 200);
     return () => clearTimeout(t);
   }, [fgaMax]);
-  // One player's scouting window at a time.
+  // One player's window at a time.
   const [peekPlayer, setPeekPlayer] = useState<string | null>(null);
-  // A face on the board or the team opens his scouting card, with Draft when he's still there.
+  // A face on the board or the team opens his card, with Draft when he's still there.
   const openFace = (span: PlayerSpan) => setPeekPlayer(span.playerName);
-  // Scouting rounds used this draft (the size of your roster when each began) — kept per draft seed
-  // so a resumed draft remembers them.
-  const scoutKey = `draftverse.scoutRounds.v2.${state.seed}`;
-  const [scoutRounds, setScoutRounds] = useState<number[]>(() => {
-    try {
-      // Drop reports left over from earlier drafts (and the old per-player reports).
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const key = localStorage.key(i);
-        if (key && (key.startsWith('draftverse.scouted.v1.') || (key.startsWith('draftverse.scoutRounds.v2.') && key !== scoutKey))) localStorage.removeItem(key);
-      }
-      const raw = localStorage.getItem(scoutKey);
-      return raw ? (JSON.parse(raw) as number[]) : [];
-    } catch {
-      return [];
-    }
-  });
   // 2026-10-14, the Big Board: your own ranking of who you want next, kept per draft like the
-  // scouting reports (and dropped with an earlier draft's).
+  // saved draft (and dropped with an earlier draft's; the old scouting rounds go too).
   const bigBoardKey = `draftverse.bigboard.v1.${state.seed}`;
   const [bigBoard, setBigBoard] = useState<string[]>(() => {
     try {
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const key = localStorage.key(i);
-        if (key && key.startsWith('draftverse.bigboard.v1.') && key !== bigBoardKey) localStorage.removeItem(key);
+        if (key && ((key.startsWith('draftverse.bigboard.v1.') && key !== bigBoardKey) || key.startsWith('draftverse.scout'))) localStorage.removeItem(key);
       }
       const raw = localStorage.getItem(bigBoardKey);
       return raw ? (JSON.parse(raw) as string[]) : [];
@@ -361,7 +338,7 @@ export default function DraftBoard({
     }
   });
   // 2026-10-15, Phone the Desk (PhoneDesk.tsx, engine/deskCalls.ts): the calls used this draft,
-  // kept per draft seed like the scouting reports and the Big Board.
+  // kept per draft seed like the Big Board.
   const callsKey = `draftverse.calls.v1.${state.seed}`;
   const [callLog, setCallLog] = useState<CallLog>(() => {
     try {
@@ -414,20 +391,6 @@ export default function DraftBoard({
   function toggleBigBoard(name: string) {
     saveBigBoard(bigBoard.includes(name) ? bigBoard.filter((n) => n !== name) : [...bigBoard, name]);
   }
-  // A scouting round opens every card until your next pick (the name only says where it was asked).
-  function scoutPlayer(_name?: string) {
-    setScoutRounds((prev) => {
-      const now = state.teams.find((t) => t.isHuman)!.roster.length;
-      if (prev.includes(now) || prev.length >= SCOUT_REPORTS_PER_DRAFT) return prev;
-      const next = [...prev, now];
-      try {
-        localStorage.setItem(scoutKey, JSON.stringify(next));
-      } catch {
-        // storage unavailable — the scouting still works for this session
-      }
-      return next;
-    });
-  }
   const [activeTab, setActiveTab] = useState<AtTab>('draft');
   // 2026-10-14 (playtest: "po skończonym drafcie mogłoby przenosić automatycznie do zakładki Team"):
   // the last pick in, the Team tab opens — your years and rotation are what's left to do.
@@ -468,8 +431,6 @@ export default function DraftBoard({
   // `currentTeam` stays correct as-is — you're deliberately building whichever team is currently
   // on the clock, not one fixed team, so `teamForPanels` only swaps behavior in normal play.
   const humanTeam = state.teams.find((t) => t.isHuman)!;
-  const scoutingNow = scoutRounds.includes(humanTeam.roster.length);
-  const scoutedPlayers = { has: (_name: string) => scoutingNow };
   const teamForPanels = state.commissionerMode ? currentTeam : humanTeam;
   // Every team's cap: the real 100.9, or the day's in a daily (2026-10-16).
   const capLimit = draftCapLimit(state);
@@ -1038,7 +999,6 @@ export default function DraftBoard({
   const byPos = (pos: Position) => humanTeam.roster.filter((p) => p.primaryPosition === pos).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
   const lineup = pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, byPos(pos)[0]]).filter(([, p]) => p)) as Partial<Record<Position, PlayerSpan>>) : (humanAssignment as Partial<Record<Position, PlayerSpan>>);
   const pairBench = pairMode ? STARTER_SLOTS.map((pos) => byPos(pos)[1]) : undefined;
-  const scoutsLeft = SCOUT_REPORTS_PER_DRAFT - scoutRounds.length;
   // Online: no Desk calls (the room plays on equal terms, 2026-11-13).
   const callsLeft = online ? 0 : CALLS_PER_DRAFT - callLog.used.length;
   const gradeTone = (v: string) => (v === 'S' ? 'top' : v.startsWith('A') ? 'hi' : /^[CDF]/.test(v) ? 'lo' : undefined);
@@ -1097,7 +1057,7 @@ export default function DraftBoard({
       )}
       {helpOpen && (
         <NightHowTo
-          lead={`All-Time Draft · ${state.teams.length} teams, ${ROUNDS} rounds, one player a round. ${scoutsLeft} of ${SCOUT_REPORTS_PER_DRAFT} scouting rounds left — each opens every card until your next pick.`}
+          lead={`All-Time Draft · ${state.teams.length} teams, ${ROUNDS} rounds, one player a round.`}
           rules={howToPlay.map((r) => [r.title, r.body] as [string, ReactNode])}
           onClose={closeHelp}
         />
@@ -1137,9 +1097,6 @@ export default function DraftBoard({
                 onPick(id);
                 setPeekPlayer(null);
               }}
-              scouted={scoutedPlayers.has(group.playerName)}
-              scoutsLeft={scoutsLeft}
-              onScout={() => scoutPlayer(group.playerName)}
             />
           );
         })()}
@@ -1313,7 +1270,7 @@ export default function DraftBoard({
                   span: o,
                   tier: displayedOverallTier(o),
                   // 2026-11-04, the user ("fajnie jakbym tu widział OFF DEF 3PT"; 2026-11-12 SHT PLY REB): he is on your team,
-                  // so his grades are no longer a scouting secret here.
+                  // so his grades show here.
                   grades: `${g.off} · ${g.def} · ${g.sht} · ${g.ply} · ${g.reb}`,
                   peak: o.id === peakId,
                   current: o.id === current.id,
@@ -1577,7 +1534,6 @@ export default function DraftBoard({
   if (yearsGroup) {
     const best = shownBest(yearsGroup);
     const spans = [...yearsGroup.spans].sort((x, y) => x.spanLabel.localeCompare(y.spanLabel));
-    const scouted = scoutedPlayers.has(yearsGroup.playerName);
     const cheapest = spans.filter((sp) => canPick && isPickLegal(state, sp.id)).sort((x, y) => x.fga - y.fga)[0];
     main = (
       <>
@@ -1600,7 +1556,7 @@ export default function DraftBoard({
               return {
                 span: sp,
                 tier: displayedOverallTier(sp),
-                grades: scouted ? `${g.off} · ${g.def} · ${g.sht} · ${g.ply} · ${g.reb}` : null,
+                grades: `${g.off} · ${g.def} · ${g.sht} · ${g.ply} · ${g.reb}`,
                 peak: sp.id === best.id,
                 action: { label: 'Draft', disabled: !legal, title: draftButtonTitle(state, sp.id, canPick, currentTeam), onClick: () => onPick(sp.id) },
               };
@@ -1627,7 +1583,6 @@ export default function DraftBoard({
       const ghost = ghosts.get(normalizePlayerName(group.playerName));
       const ruled = !ghost && !!state.dailyRule && !state.commissionerMode && isDailyRuleBlocked(state, target);
       const legal = !ghost && canPick && isPickLegal(state, target.id);
-      const g = scoutedPlayers.has(group.playerName) ? gradesOf(target) : null;
       return {
         key: group.playerName,
         span: target,
@@ -1637,7 +1592,7 @@ export default function DraftBoard({
         ruleNote: !ghost && !state.complete && positionFull(humanTeam.roster, target, state) ? `2 ${target.primaryPosition}s already` : ruled && state.dailyRule ? dailyRuleWords(state.dailyRule).ruleTag : undefined,
         taken: ghost ? `taken #${ghost.pickNumber} · ${ghost.teamCode}` : undefined,
         starred: bigBoard.includes(group.playerName),
-        grades: g ? { off: g.off, def: g.def, sht: g.sht, ply: g.ply, reb: g.reb } : undefined,
+        grades: gradesOf(target),
         spans: group.spans.length,
         over: !ghost && !state.complete && target.fga > humanBudget.maxThisPick,
       };
@@ -1750,8 +1705,8 @@ export default function DraftBoard({
                 setFgaMax(String(hi));
               }}
             />
-            <PlayerTable rows={rows} variant="alltime" onDraft={(sp) => onPick(sp.id)} onOpen={(name) => setPeekPlayer(name)} onYears={(name) => setYearsFor({ name, from: 'draft' })} onStar={toggleBigBoard} scoutsLeft={scoutsLeft} waiting={!canPick && !state.complete} />
-            {/* 2026-11-13 (UI audit): one clear "Show more" button, the count beside it, scouting on a line of its own. */}
+            <PlayerTable rows={rows} variant="alltime" onDraft={(sp) => onPick(sp.id)} onOpen={(name) => setPeekPlayer(name)} onYears={(name) => setYearsFor({ name, from: 'draft' })} onStar={toggleBigBoard} waiting={!canPick && !state.complete} />
+            {/* 2026-11-13 (UI audit): one clear "Show more" button, the count beside it. */}
             <div className="more more2">
               <span>
                 Showing {shown.length} of {totalMatched.toLocaleString('en-US')}
@@ -1763,17 +1718,6 @@ export default function DraftBoard({
                 <button type="button" className="lk-inline" onClick={() => setVisibleCount(DRAFT_VISIBLE_DEFAULT)}>
                   Show fewer
                 </button>
-              )}
-            </div>
-            <div className="more more2">
-              {scoutingNow ? (
-                <b>Scouting this round: every card open until your next pick</b>
-              ) : scoutsLeft > 0 ? (
-                <Btn kind="line" onClick={() => scoutPlayer()}>
-                  Scout this round · {scoutsLeft} left
-                </Btn>
-              ) : (
-                <span>No scouting rounds left</span>
               )}
             </div>
           </section>

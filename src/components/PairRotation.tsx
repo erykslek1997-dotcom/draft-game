@@ -5,6 +5,8 @@ import { STARTER_SLOTS } from '../engine/positions';
 import { PAIR_MINUTES, pairRotation } from '../engine/rotation';
 import type { Rotation } from '../engine/types';
 import { NFace, gradeTone } from '../night/ui';
+import { usePhone } from '../night/frame';
+import { PrimeRow } from '../night/PrimeCard';
 
 /**
  * 2026-12-22 (the user: "trzeba dopasować UX/UI pod dwie wymagane pozycje na draft i podział 34 / 14"): the rotation is
@@ -32,6 +34,7 @@ const read = (key?: string): Record<string, boolean> => {
 };
 
 export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmDisabled, confirmDisabledHint, persistKey, submitRef, onStatus, onStarters }: Props) {
+  const phone = usePhone();
   const [swapped, setSwapped] = useState<Record<string, boolean>>(() => read(persistKey));
   useEffect(() => { if (persistKey) try { localStorage.setItem(persistKey + ':pairs', JSON.stringify(swapped)); } catch { /* private mode */ } }, [swapped, persistKey]);
   const base = useMemo(() => (roster.length === 10 ? pairRotation(roster) : null), [roster]);
@@ -79,7 +82,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
   const card = (p: PlayerSpan, bench: boolean, s: Position) => {
     const x = info?.(p);
     return (
-      <div className={`pr-card${bench ? ' bench' : ''}`}>
+      <div className={`pr-card${bench ? ' second' : ''}`}>
         <NFace name={p.playerName} className="pr-face" />
         <span className="pr-nm">
           <b>{maskName(p.playerName)}</b>
@@ -100,6 +103,29 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
       </div>
     );
   };
+  const swap = (s: Position) => setSwapped((c) => ({ ...c, [s]: !c[s] }));
+  // A phone: the pair one under the other at full width, the same card as the draft list, his minutes under the price.
+  if (phone)
+    return (
+      <div className="pairs">
+        {STARTER_SLOTS.map((s) => {
+          const two = rotation.slots[s].map((x) => byId(x.playerId)!);
+          return (
+            <section key={s} className="pr-duo">
+              <div className="pr-duo-h">
+                <span className="pr-pos">{s}</span>
+                <button type="button" className="pr-duo-sw" aria-label={`${s}: swap ${two[0].playerName} and ${two[1].playerName}`} onClick={() => swap(s)}>
+                  ⇄ Swap
+                </button>
+              </div>
+              {two.map((p, k) => (
+                <PrimeRow key={p.id} span={p} pos={p.primaryPosition !== s ? `plays ${s}` : s} cls={k ? 'second' : undefined} foot={`${k ? PAIR_MINUTES.backup : PAIR_MINUTES.starter} min`} />
+              ))}
+            </section>
+          );
+        })}
+      </div>
+    );
   return (
     <div className="pairs">
       <div className="pr-head">
@@ -114,7 +140,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
           <div key={s} className="pr-row">
             <span className="pr-pos">{s}</span>
             {card(st, false, s)}
-            <button type="button" className="pr-swap" aria-label={`${s}: swap ${st.playerName} and ${bn.playerName}`} onClick={() => setSwapped((c) => ({ ...c, [s]: !c[s] }))}>
+            <button type="button" className="pr-swap" aria-label={`${s}: swap ${st.playerName} and ${bn.playerName}`} onClick={() => swap(s)}>
               ⇄
             </button>
             {card(bn, true, s)}
