@@ -78,6 +78,8 @@ export function NightLottery({
   onStudy,
   onRevealed,
   links,
+  intro,
+  daily,
 }: {
   teams: Team[];
   rounds: number;
@@ -92,12 +94,19 @@ export function NightLottery({
   onStudy?: () => void;
   onRevealed?: () => void;
   links: NavLinks;
+  /** The mode's pre-game (`ModeIntro.tsx`) before the drum; its button draws the lottery. */
+  intro?: (start: () => void) => ReactNode;
+  /** The masthead in the daily's gold. */
+  daily?: boolean;
 }) {
   const human = teams.find((t) => t.isHuman) ?? teams[0];
   const teamCount = teams.length;
   const slot = human.draftSlot;
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(false);
+  const [showIntro, setShowIntro] = useState(Boolean(intro));
+  // The pre-game's "Draw the lottery" spins the drum as soon as it is on screen.
+  const autoStart = useRef(false);
   const [status, setStatus] = useState('Your ball is the red one.');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drumRef = useRef<LotteryDrum | null>(null);
@@ -116,11 +125,16 @@ export function NightLottery({
       },
     });
     drumRef.current = drum;
+    if (autoStart.current) {
+      autoStart.current = false;
+      setStarted(true);
+      drum.start();
+    }
     return () => {
       drum.destroy();
       drumRef.current = null;
     };
-  }, [slot, teamCount]);
+  }, [slot, teamCount, showIntro]);
   useEffect(() => {
     if (!done || !onRevealed) return;
     const id = window.setTimeout(onRevealed, 350);
@@ -131,11 +145,28 @@ export function NightLottery({
   const half = Math.ceil(order.length / 2);
   // Two columns read down: 1–8 on the left, 9–16 on the right.
   const columns = [order.slice(0, half), order.slice(half)];
+  if (showIntro && intro)
+    return (
+      <NightGame
+        className="d5"
+        aside={
+          <>
+            <Mast title={title} sub={sub} daily={daily} />
+            <Actions links={links} />
+          </>
+        }
+      >
+        {intro(() => {
+          autoStart.current = true;
+          setShowIntro(false);
+        })}
+      </NightGame>
+    );
   return (
     <NightGame
       aside={
         <>
-          <Mast title={title} sub={sub} />
+          <Mast title={title} sub={sub} daily={daily} />
           <Tally you={fmtCaps(capLimit)} mid={teamCount} ai={rounds} youK="Cap" midK="Teams" aiK="Rounds" plain />
           <section>
             <H3>How it works</H3>

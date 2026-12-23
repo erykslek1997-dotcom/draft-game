@@ -1,4 +1,5 @@
 import { trackEvent } from './online/telemetry';
+import { ModeIntro, introSkipped } from './night/ModeIntro';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import './night/index.css';
@@ -64,6 +65,7 @@ function loadGameShell() {
 }
 const GameShell = lazy(loadGameShell);
 const BestFive = lazy(() => loadGameModule(() => import('./components/BestFive')));
+const ModeIntroCard = lazy(() => import('./night/ModeIntroCard'));
 const QuickFive = lazy(() => loadGameModule(() => import('./components/QuickFive')));
 const MultiMini = lazy(() => loadGameModule(() => import('./components/MultiMini')));
 const LiveTestBench = lazy(() => loadGameModule(() => import('./components/LiveTestBench')));
@@ -387,6 +389,25 @@ function App() {
           }}
           onRevealed={prepareDraft}
           links={{ onMenu: () => setView('intro') }}
+          intro={
+            // 2026-12-23: the pre-game (ModeIntro.tsx) while the player data downloads; its card comes in when it's here.
+            introSkipped('alltime')
+              ? undefined
+              : (start) => (
+                  <ModeIntro
+                    mode="alltime"
+                    cap={DISPLAY_CAP_LIMIT}
+                    rounds={ROSTER_SIZE}
+                    teams={earlyDraft.teams}
+                    cards={
+                      <Suspense fallback={null}>
+                        <ModeIntroCard mode="alltime" cap={DISPLAY_CAP_LIMIT} />
+                      </Suspense>
+                    }
+                    onStart={start}
+                  />
+                )
+          }
         />
       )}
       {view === 'game' && (resumeDraft || !earlyDraft || earlyLotteryDone) && (
