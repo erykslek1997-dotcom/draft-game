@@ -2,25 +2,25 @@ import { deckSfx } from '../components/deckSounds';
 import { buzz } from './frame';
 
 /**
- * The card reveal (2026-12-23, the user: "brakuje jakiegoś momentu gdzie odkrywamy te karty"; the tempo is
- * the mock-up's slowed one, "z zwolnieniem lepsze"): the hand lands face down, turns over from the weakest
+ * The card reveal (2026-12-23, the user: "brakuje jakiegoś momentu gdzie odkrywamy te karty"; the tempo sits
+ * between the mock-up's two, "z zwolnieniem lepsze", then "troszkę szybciej"): the hand lands face down, turns over from the weakest
  * to the best. A PRIME 95+ glows gold before it turns, slower, the rest dimmed, and only his number is
  * stamped on ("te wskakujące cyferki nie wiem czy są przesadą": on every card it was too much).
  * Plain Web Animations on the hand's own elements, so nothing is mounted twice and the cards stay put.
  */
 const MS = {
-  fly: 800,
-  flyStep: 190,
-  settle: 560,
-  flip: 860,
-  flipStep: 600,
-  beforeBest: 660,
-  bestPause: 400,
-  bestFlip: 1040,
-  goldPause: 1300,
-  goldFlip: 1520,
-  goldStamp: 600,
-  goldAfter: 1120,
+  fly: 560,
+  flyStep: 130,
+  settle: 360,
+  flip: 640,
+  flipStep: 430,
+  beforeBest: 450,
+  bestPause: 250,
+  bestFlip: 760,
+  goldPause: 900,
+  goldFlip: 1150,
+  goldStamp: 450,
+  goldAfter: 800,
 };
 
 export interface RevealCard {
