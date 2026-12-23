@@ -1,7 +1,7 @@
 import { initialAndSurname, nameForms, nicknameIfNeeded } from '../data/nicknames';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { DC } from '../engine/rotation';
-import type { PlayerSpan, Position } from '../data/schema';
+import type { PlayerSpan } from '../data/schema';
 import { headshotUrl } from '../data/headshots';
 import { teamColors } from '../data/teamColors';
 import { teamsForSpan } from '../engine/spanTeams';
@@ -9,7 +9,7 @@ import { isBombMasked, maskName, maskText, maskYears } from '../components/bombM
 import { cardTags, styleRoles } from '../components/cardRoles';
 import { BRAND_MARK } from '../brand';
 import { bandInk } from './color';
-import { CapI, FaceContext, FitName, fmtCaps, cx } from './frame';
+import { FaceContext, FitName, fmtCaps, cx } from './frame';
 export * from './frame';
 
 /**
@@ -132,11 +132,11 @@ const shortYears = (label: string) => label.replace(/^(\d\d)(\d\d)-(\d\d)$/, '$2
  * the slot; the starter's team colour is the row's edge.
  */
 /** 2026-12-09 (`DC`, the user: "nie powinno pokazywać minut"): with the depth chart on, a row reads its role, not its minutes. */
-function minLabel(minutes: number, benchIndex: number): string {
-  if (!DC) return `${Math.round(minutes)}m`;
+function minLabel(minutes: number, benchIndex: number, roles = DC): string {
+  if (!roles) return `${Math.round(minutes)}m`;
   return benchIndex < 0 ? 'starter' : benchIndex === 0 ? 'backup' : 'emergency';
 }
-export function RosterList({ rows, compact }: { rows: { slot: string; starter?: { span: PlayerSpan; minutes: number }; bench: { span: PlayerSpan; minutes: number }[] }[]; compact?: boolean }) {
+export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; rows: { slot: string; starter?: { span: PlayerSpan; minutes: number }; bench: { span: PlayerSpan; minutes: number }[] }[]; compact?: boolean }) {
   // 2026-10-29 (the user: a rival's roster inside the standings "looks squeezed"; option b): a rival
   // reads as one line a slot — small face, surname, years and minutes, his bench as text after it.
   if (compact)
@@ -151,7 +151,7 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
                   <NFace name={starter.span.playerName} span={starter.span} />
                 </span>
                 <span className="rc-main">
-                  <b>{maskName(starter.span.playerName)}</b> <span className="rc-meta">{shortYears(maskYears(starter.span.playerName, starter.span.spanLabel))} · {minLabel(starter.minutes, -1)}</span>
+                  <b>{maskName(starter.span.playerName)}</b> <span className="rc-meta">{shortYears(maskYears(starter.span.playerName, starter.span.spanLabel))} · {minLabel(starter.minutes, -1, roles)}</span>
                 </span>
                 <span className="rc-bench">
                   {bench.map((b) => (
@@ -161,7 +161,7 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
                         <NFace name={b.span.playerName} span={b.span} />
                       </span>
                       <span className="rc-bt">
-                        <span className="rc-bn">{maskName(b.span.playerName)}</span> <span className="rc-meta">{shortYears(maskYears(b.span.playerName, b.span.spanLabel))} · {minLabel(b.minutes, bench.indexOf(b))}</span>
+                        <span className="rc-bn">{maskName(b.span.playerName)}</span> <span className="rc-meta">{shortYears(maskYears(b.span.playerName, b.span.spanLabel))} · {minLabel(b.minutes, bench.indexOf(b), roles)}</span>
                       </span>
                     </span>
                   ))}
@@ -188,7 +188,7 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
                 <span className="rl-main">
                   <FitShortName as="b" name={starter.span.playerName} />
                   <span>
-                    {maskYears(starter.span.playerName, starter.span.spanLabel)} · {minLabel(starter.minutes, -1)}
+                    {maskYears(starter.span.playerName, starter.span.spanLabel)} · {minLabel(starter.minutes, -1, roles)}
                   </span>
                 </span>
               </span>
@@ -202,7 +202,7 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
                       <span className="rl-main">
                         <FitShortName as="b" name={b.span.playerName} />
                         <span>
-                          {maskYears(b.span.playerName, b.span.spanLabel)} · {minLabel(b.minutes, bench.indexOf(b))}
+                          {maskYears(b.span.playerName, b.span.spanLabel)} · {minLabel(b.minutes, bench.indexOf(b), roles)}
                         </span>
                       </span>
                     </span>
@@ -221,37 +221,6 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
   );
 }
 
-export function RosterCard({ span, slot, extra, foot }: { span: PlayerSpan; slot: string; extra?: ReactNode; foot: ReactNode }) {
-  return (
-    <div className="card" style={bandStyle(span)}>
-      <div className="top">
-        <span>{spanBand(span).code}</span>
-        <span>{slot}</span>
-      </div>
-      <div className="pic">
-        <NFace name={span.playerName} span={span} />
-      </div>
-      <div className="nm">
-        <FitShortName name={span.playerName} />
-      </div>
-      <div className="sb">
-        <span className="sb-yc">
-          <span className="sb-yr">{maskYears(span.playerName, span.spanLabel)}</span>
-          <span className="sb-cp">
-            {' · '}
-            <CapI />
-            {fmtCaps(span.fga)}
-          </span>
-        </span>
-        {extra}
-      </div>
-      <div className="roles" style={{ paddingBottom: 10 }}>
-        {foot}
-      </div>
-    </div>
-  );
-}
-
 export function NCard({
   span,
   cls,
@@ -264,6 +233,7 @@ export function NCard({
   bandLabel,
   pos,
   jokerBand,
+  foot,
 }: {
   span: PlayerSpan;
   cls?: string;
@@ -279,6 +249,8 @@ export function NCard({
   pos?: string;
   /** A turned-over Joker: the band reads "JOKER · team" in gold. */
   jokerBand?: boolean;
+  /** A line between the style and the stats (Draw Five: his PRIME and his price against the average). */
+  foot?: ReactNode;
 }) {
   const band = spanBand(span);
   const roles = styleRoles(span);
@@ -296,6 +268,7 @@ export function NCard({
         {pos ?? span.primaryPosition} · {maskYears(span.playerName, span.spanLabel)}
       </div>
       <div className="roles">{roles.length ? roles.join(' · ') : ' '}</div>
+      {foot && <div className="foot">{foot}</div>}
       {over ? (
         <div className="over">{over}</div>
       ) : (
@@ -341,7 +314,6 @@ export function CardBack() {
   );
 }
 
-/** A slot of your five: filled (cream card), the active one (red), an empty one. */
 /** A phone's slot has room for about seven letters: a longer surname gives way to the first name
  * ("Klay" for Thompson; 2026-10-29, the user: "Może być po prostu 'Klay'"). */
 function surnameOf(shown: string): string {
@@ -350,65 +322,10 @@ function surnameOf(shown: string): string {
 }
 /** 2026-11-12: which of these fits is measured (`FitName`), not counted — the surname, else a
  * shorter first name, else the nickname. */
-function phoneSlotForms(shown: string): string[] {
+export function phoneSlotForms(shown: string): string[] {
   const last = surnameOf(shown);
   const first = shown.split(' ')[0];
   return first !== last && first.length < last.length ? [last, first] : [last];
-}
-
-export function Slot({
-  pos,
-  span,
-  state,
-  small,
-  land,
-  onClick,
-  title,
-}: {
-  pos: Position;
-  span?: PlayerSpan;
-  state?: 'active' | 'empty' | 'sel';
-  small?: ReactNode;
-  land?: boolean;
-  onClick?: () => void;
-  title?: string;
-}) {
-  const Tag = onClick ? 'button' : 'div';
-  if (span) {
-    const band = spanBand(span);
-    return (
-      <Tag
-        {...(onClick ? { type: 'button' as const, onClick } : {})}
-        className={cx('slot filled', land && 'land')}
-        style={{ '--team': band.color, '--team-ink': band.ink } as CSSProperties}
-        title={title ?? maskName(span.playerName)}
-      >
-        <div className="top">
-          <span>{band.code}</span>
-          <span>{pos}</span>
-        </div>
-        <NFace name={span.playerName} />
-        <div className="nm">
-          <FitName className="sl-l" forms={fitForms(span.playerName, (shown) => [initialAndSurname(shown)])} />
-          <FitName className="sl-s" forms={fitForms(span.playerName, phoneSlotForms)} />
-        </div>
-        <div className="sb">
-          <span className="sb-y">{maskYears(span.playerName, span.spanLabel)}</span>
-          <span className="sb-sep"> · </span>
-          <span className="sb-c">
-            <CapI />
-            {fmtCaps(span.fga)}
-          </span>
-        </div>
-      </Tag>
-    );
-  }
-  return (
-    <Tag {...(onClick ? { type: 'button' as const, onClick } : {})} className={cx('slot', state === 'active' ? 'active' : 'empty', state === 'sel' && 'sel')} title={title}>
-      {pos}
-      {small != null && <small>{small}</small>}
-    </Tag>
-  );
 }
 
 /** The desk's lines as printed voices (mockup `mini.html#results` "The room"). */

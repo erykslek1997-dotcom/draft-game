@@ -1,0 +1,4 @@
+// Balance bot: takes the best player swap; a card when no swap gains 1.0+ strength. Reports where runs end.
+const {chromium}=require("playwright");(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.goto("file://"+process.cwd()+"/pantheon/index.html");
+const r=await p.evaluate(()=>{let ends=[0,0,0,0,0,0];for(let k=0;k<800;k++){start();while(!st.over){let best=null,bv=teamV(st.roster,st.bench,true),base=bv,ci=-1;st.offer.forEach((c,i)=>{if(c.card){ci=i;return}for(let j=0;j<7;j++){let v;if(j>=5){const nb=[...st.bench];nb[j-5]=c;v=teamV(st.roster,nb,true)}else{const t=[...st.roster];t[j]=c;if(fga(t)>CAP||assign(t).fit<0)continue;v=teamV(t,st.bench,true)}if(v>bv){bv=v;best=[i,j]}}});if(ci>=0&&bv-base<1.0)takeCard(ci);else if(best){st.sel=best[0];swap(best[1])}else play()}ends[st.won?5:st.round]++}return ends});
+console.log("odpada w rundzie 1..5 / wygrane:",JSON.stringify(r),"→ wygrane",(r[5]/8).toFixed(0)+"%");await b.close()})()

@@ -5,6 +5,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { positionCompetence, positionCompetenceScore, realSecondaryPositions, FULL_SCORE } from './positionCompetence';
 import { offPositionMinutes } from './minuteAllocation';
 import { STRUCTURED_AI } from './structuredMode';
+import { pickV2 } from './aiV2';
 import { BACKUP_PAIRS, backupOptions, bigThreat, startedIrl, canStillComplete, keepsRoles, pairsFor, playsGuard, readStructure, STRUCTURE, STRUCTURE_STAR_TAL, AI_PRIME, AI_MIN_O_ON, isNoStartWindow } from './structuredRoster';
 import { isRealRimProtector } from './rimProtection';
 import { normalizePlayerName } from '../data/schema';
@@ -25,7 +26,8 @@ import { computeOffensiveTalent, computeDefensiveTalent } from './talent';
 // 2026-08-19: every real-talent read below uses `effectiveTalent` (tier-capped, the same number
 // the displayed badge shows), not raw `computeTalent` — see that function's own docstring
 // (grades.ts) for why.
-import { effectiveTalent } from './grades';
+// 2026-12-22 (LEGACY): AI widzi talent + LEGACY_T × LEGACY (tylko decyzje draftu; symulacja liczy zwykły talent).
+import { aiTalent as effectiveTalent } from './legacy';
 import { autoAssignRotation, projectedStarterValue, totalMinutesForPlayer, MAX_MINUTES_PER_PLAYER, GAME_MINUTES } from './rotation';
 import { maxSustainableMinutes } from './durability';
 import { computeOffensivePortability, computeDefensivePortability } from './portability';
@@ -1019,7 +1021,13 @@ function isValidatedPortableTwoWayWing(p: PlayerSpan): boolean {
   );
 }
 
+// 2026-12-11 (`AI_HV_K`, measurement; the user: Booker, Rose, Melo never drafted — the shots already cost in `fgaCost`):
+// the share of this penalty kept (1 = as before).
+const AI_HV_K = Number(envVar('AI_HV_K') ?? '1');
 function highVolumeNonElitePenalty(p: PlayerSpan): number {
+  return AI_HV_K * highVolumeNonElitePenaltyFull(p);
+}
+function highVolumeNonElitePenaltyFull(p: PlayerSpan): number {
   const excess = p.fga - HIGH_VOLUME_FGA_THRESHOLD[p.primaryPosition];
   if (excess <= 0) return 0;
 
@@ -1838,6 +1846,10 @@ function gmProfileBonus(profile: AiGmProfile | undefined, p: PlayerSpan, strengt
 
 export interface AiDraftRuleset {
   rosterSize: number;
+  /** `AI_FORECAST`: for this team's k-th turn ahead (index k), the players the other teams are predicted to take before it. */
+  forecast?: Set<string>[];
+  /** `AI_V2`: rosters of the teams picking before this team's next turn. */
+  between?: PlayerSpan[][];
   capLimit: number;
   /** Omitted (every existing caller) is byte-identical to today's behavior — see this type's own
    * docstring. Only `draft.ts`'s real 16-team AI draft assigns one per team, by `draftSlot`. */
@@ -1982,9 +1994,13 @@ const AI_OLD = { points: 0, starTal: 85 };
 const AI_NO_WEAK = 62;
 const AI_BENCH_ROLE_MINTAL = 60;
 const AI_BENCH_ROLE_D = 70;
+const AI_BENCH_ROLE_GAP = Number(envVar('AI_BENCH_ROLE_GAP') ?? '8');
 const AI_BENCH_RESERVE = 6;
 const AI_GLUE_SLACK = 5;
 const AI_NEED_FLOOR = 0;
+// 2026-12-16 (`AI_DEEP`, the user's reference draft: "każda ma wyjść najlepiej jak może"): a deeper plan search — more candidates and
+// swap passes; too slow for the browser, for a reference draft only.
+const AI_DEEP = (envVar('AI_DEEP') ?? '0') === '1';
 export const AI_PLAN = {
   // 2026-11-19 (the user: "zrób żeby wszystko dobrze było w grze"): on everywhere, not only in the
   // worker — auto-finish and the page's fallback pick drafted unplanned (a weaker AI). AI_PLAN=0 turns it off.
@@ -1992,9 +2008,9 @@ export const AI_PLAN = {
   // The structured test plans from the first pick (the user: two centres in the first two rounds,
   // Embiid left as a 19.9-FGA glue).
   fromRoster: STRUCTURED_AI ? 0 : 2,
-  alternatives: STRUCTURED_AI ? 8 : 14,
+  alternatives: AI_DEEP ? 24 : STRUCTURED_AI ? 8 : 14,
   cheapFga: 7,
-  talentAlternatives: Number(envVar('AI_PLAN_TAL') ?? '12'), // 2026-12-03: AI OVR 82.75 -> 83.12 (Gross 69 over Amen Thompson 77: the swap pool never tried him)
+  talentAlternatives: AI_DEEP ? 30 : Number(envVar('AI_PLAN_TAL') ?? '12'), // 2026-12-03: AI OVR 82.75 -> 83.12 (Gross 69 over Amen Thompson 77: the swap pool never tried him)
   /** The structured test (STRUCT=1, structuredRoster.ts) also tries the best players on few shots. */
   glueFga: 4,
   reserveGlue: STRUCTURED_AI,
@@ -2004,10 +2020,10 @@ export const AI_PLAN = {
   scarceRole: -1,
   glueAlternatives: STRUCTURED_AI ? 4 : 0,
   structuralPerPair: 2,
-  structuralPerSlot: 1,
+  structuralPerSlot: AI_DEEP ? 3 : 1,
   cheapAlternatives: STRUCTURED_AI ? 4 : 6,
-  passes: 2,
-  warmPasses: 1,
+  passes: AI_DEEP ? 4 : 2,
+  warmPasses: AI_DEEP ? 3 : 1,
   crowdCost: 1.5,
   benchCost: 1,
   benchFloor: 68,
@@ -2017,6 +2033,10 @@ export const AI_PLAN = {
 };
 /** Each team's plan from its last turn (normalized names), by draft and team (`planPick`). */
 const planMemory = new Map<string, string[]>();
+/** `AI_FORECAST_PLANS` (draft.ts): a rival AI team's remembered plan — the names it means to take next. */
+export function rememberedPlan(planSeed: number, team: string): string[] | undefined {
+  return planMemory.get(`${planSeed}|${team}`);
+}
 /** 2026-11-19: a new draft starts from empty plan memory — a second draft with the same seed in one
  * process (tests, judges, a replayed daily) read the first one's finished plans and diverged by the
  * third pick; across processes the drafts were already identical. */
@@ -2029,7 +2049,52 @@ export function seedPlanMemory(planSeed: number, team: string, names: string[]):
   planMemory.set(`${planSeed}|${team}`, names);
 }
 const PLAN_MEMORY_MAX = 4_000;
+const AI_BENCH_FGA = Number(envVar('AI_BENCH_FGA') ?? '0');
+const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
+// 2026-12-12 (`AI_REACH`, measured and dropped 2026-12-16: the plan's later players laid on the team's later turns, each over the
+// talent likely left there paying for it — AI mean Overall 86.60 -> 86.36).
+const AI_PLAN_DEF = Number(envVar('AI_PLAN_DEF') ?? '0');
+const AI_PICK_LOSS = (envVar('AI_PICK_LOSS') ?? '0') === '1';
+const AI_V2 = (envVar('AI_V2') ?? '0') === '1';
+const AI_OLD1 = (envVar('AI_OLD1') ?? '0') === '1';
+const AI_REAL = Number(envVar('AI_REAL') ?? '0'); // team points per planned player the league will have taken by his turn (0 = off)
+const REAL2_FREE = new Set((envVar('AI_REAL2_FREE') ?? '').split(',').filter(Boolean).map((n) => normalizePlayerName(n)));
+const AI_REAL_GONE = Number(envVar('AI_REAL_GONE') ?? '16'); // board players gone per turn
+const AI_DUO_SPC = Number(envVar('AI_DUO_SPC') ?? '0');
+const AI_DUO_SPC_FLOOR = Number(envVar('AI_DUO_SPC_FLOOR') ?? '50');
+const AI_REAL2 = (envVar('AI_REAL2') ?? '0') === '1';
+const AI_REAL2_ROOTS = Number(envVar('AI_REAL2_ROOTS') ?? '0');
+const AI_REAL2_ROOTS_UPTO = Number(envVar('AI_REAL2_ROOTS_UPTO') ?? '3'); // the first rounds only (speed)
+const AI_REAL2_ROOT_PASSES = Number(envVar('AI_REAL2_ROOT_PASSES') ?? '2');
+const AI_DOM_GUARD = (envVar('AI_DOM_GUARD') ?? '0') === '1';
+const AI_CORE_BAL = Number(envVar('AI_CORE_BAL') ?? '0');
+const AI_CORE_D = Number(envVar('AI_CORE_D') ?? '66');
+const AI_CORE_SPC = Number(envVar('AI_CORE_SPC') ?? '50');
+const AI_CORE_POS = Number(envVar('AI_CORE_POS') ?? '0');
+const AI_CORE_POS_D = Number(envVar('AI_CORE_POS_D') ?? '45');
+const AI_CORE_POS_SPC = Number(envVar('AI_CORE_POS_SPC') ?? '40');
+const AI_CORE_POS_RIM = Number(envVar('AI_CORE_POS_RIM') ?? '80');
+const AI_DOM_GUARD2 = (envVar('AI_DOM_GUARD2') ?? '0') === '1';
+const AI_DOM_TAL = Number(envVar('AI_DOM_TAL') ?? '4');
+const AI_DOM_FGA = Number(envVar('AI_DOM_FGA') ?? '1.5');
+const AI_REAL2_FIRST = (envVar('AI_REAL2_FIRST') ?? '0') === '1';
+const AI_REAL2_UPTO = Number(envVar('AI_REAL2_UPTO') ?? '99');
+const AI_REAL2_POOL = Number(envVar('AI_REAL2_POOL') ?? '30');
+const AI_ANCHOR = Number(envVar('AI_ANCHOR') ?? '0'); // rounds after the first that build around the anchor (0 = off)
+const AI_ANCHOR_FROM = Number(envVar('AI_ANCHOR_FROM') ?? '1'); // 0 = from the first pick
+const AI_ANCHOR_CAND = Number(envVar('AI_ANCHOR_CAND') ?? '12');
+const AI_ANCHOR_POOL = Number(envVar('AI_ANCHOR_POOL') ?? '25');
+const AI_ANCHOR_GONE = Number(envVar('AI_ANCHOR_GONE') ?? '16');
+const AI_OLD1_TAL = Number(envVar('AI_OLD1_TAL') ?? '85');
+const AI_PLAN_FIT = Number(envVar('AI_PLAN_FIT') ?? '0');
+const AI_PLAN_FIT_OF = Number(envVar('AI_PLAN_FIT_OF') ?? '60');
 const AI_SCARCE = Number(envVar('AI_SCARCE') ?? '1'); // on 2026-12-09: 4 AI drafts, mean team Overall 86.06 -> 86.17; Paul George 34/43/38/29 -> 38/42/21/31
+/** 2026-12-09 (`AI_PLAN_WIN`, the user: Terry Porter 1989-91 — TAL 80, 11.9 shots — was the better fit, but the board
+ * had kept only his 1991-93 window, 78 at 13.7, by its window noise): the plan also tries a candidate's other windows
+ * that are no weaker and no dearer (AI mean Overall 85.63 -> 86.03 over 3 drafts, +27% draft time; trying every window
+ * was ~5x slower). `planWindows` is set per pick from the scored spans; `AI_PLAN_WIN=0` turns it off. */
+const AI_PLAN_WIN = (envVar('AI_PLAN_WIN') ?? '1') !== '0';
+let planWindows: Map<string, PlayerSpan[]> | null = null;
 function planPick(
   roster: PlayerSpan[],
   fullBoard: PlayerSpan[],
@@ -2041,8 +2106,11 @@ function planPick(
   /** The roster the pick check reads (`canStillComplete`) — without a stand-in glue, which the
    * reading would otherwise count as the backup covering his spot. */
   realRoster?: PlayerSpan[],
+  forecast?: Set<string>[],
 ): { pick: PlayerSpan; score: number; plan: PlayerSpan[] } | null {
   if (!teamScorer || slots <= 0 || fullBoard.length === 0) return null;
+  // `AI_REAL2_UPTO`: the realistic plan for the first picks only (the user's hybrid: rounds one and two).
+  const real2 = AI_REAL2 && roster.length < AI_REAL2_UPTO;
   const key = (p: PlayerSpan) => normalizePlayerName(p.playerName);
   // Stage 2 (`AI_PLAN.share`): players another AI team has planned for are off this team's board.
   const shared = AI_PLAN.share && team !== undefined && claims !== undefined;
@@ -2096,17 +2164,105 @@ function planPick(
       for (const p of reserves) short += AI_PLAN.benchOCost * Math.max(0, AI_PLAN.benchMinO - computeOffensiveTalent(p));
     }
     const old = AI_OLD.points > 0 ? team.filter((p) => Math.max(...spanEndYears(p.spanLabel)) < 1974 && effectiveTalent(p) < AI_OLD.starTal).length : 0;
-    return teamScorer!(team) - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old;
+    // 2026-12-09 (`AI_BENCH_FGA`, measurement; the user: Rasheed's cheaper window started, Lillard 2023-25 at 17.3 caps
+    // came off the bench): a reserve's shots past `AI_BENCH_FGA_FROM` are caps a 15-minute role cannot use — each costs
+    // `AI_BENCH_FGA` team points.
+    // The user: not when the team can afford it — only when a starter sits in a weaker window the bench's extra shots
+    // would have paid for. Each starter's best window on the board that the bench's excess covers counts its TAL gap.
+    let lost = 0;
+    if (AI_BENCH_FGA) {
+      const sorted = [...team].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+      let excess = sorted.slice(5).reduce((sum, p) => sum + Math.max(0, p.fga - AI_BENCH_FGA_FROM), 0);
+      for (const st of sorted.slice(0, 5)) {
+        if (excess <= 0) break;
+        const better = board.filter((o) => key(o) === key(st) && effectiveTalent(o) > effectiveTalent(st) && o.fga - st.fga <= excess).sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
+        if (better) { lost += effectiveTalent(better) - effectiveTalent(st); excess -= Math.max(0, better.fga - st.fga); }
+      }
+    }
+    // 2026-12-16 (`AI_DUO_SPC`, the user's two-round review: Wade + Pippen, Jordan + Draymond "słabe", Nash over Stockton next to
+    // Garnett): the team's two best, neither a center, averaging under `AI_DUO_SPC_FLOOR` spacing cost `AI_DUO_SPC` per 10 points short.
+    let duo = 0;
+    if (AI_DUO_SPC > 0 && team.length >= 2) {
+      const [a, b] = [...team].sort((x, y) => effectiveTalent(y) - effectiveTalent(x));
+      if (a.primaryPosition !== 'C' && b.primaryPosition !== 'C') duo = Math.max(0, AI_DUO_SPC_FLOOR - (computeSpacing(a) + computeSpacing(b)) / 2) / 10;
+    }
+    // 2026-12-16 (`AI_CORE_BAL`, the user's review of the reference draft: Long Beach all offense, Chicago and Tampa with no
+    // shooting, "obrona się spina?"): the four best averaging under `AI_CORE_D` D-TAL or `AI_CORE_SPC` spacing cost
+    // `AI_CORE_BAL` per 5 points short.
+    let core = 0, corePos = 0;
+    if (AI_CORE_BAL > 0 && team.length >= 4) {
+      const four = [...team].sort((x, y) => effectiveTalent(y) - effectiveTalent(x)).slice(0, 4);
+      const d = four.reduce((sum, p) => sum + computeDefensiveTalent(p), 0) / 4, sp = four.reduce((sum, p) => sum + computeSpacing(p), 0) / 4;
+      core = (Math.max(0, AI_CORE_D - d) + Math.max(0, AI_CORE_SPC - sp)) / 5;
+    }
+    // 2026-12-17 (`AI_CORE_POS`, the user: judge defense and shooting by position, not one average — Nash fell 22 picks under
+    // AI_CORE_BAL): in the best five, one weak perimeter defender and one perimeter non-shooter are free (hidden), each
+    // further one costs by how far short it is; bigs never need to shoot, but the five needs a rim anchor.
+    if (AI_CORE_POS > 0 && team.length >= 4) {
+      const five = [...team].sort((x, y) => effectiveTalent(y) - effectiveTalent(x)).slice(0, 5);
+      const isBig = (p: PlayerSpan) => p.primaryPosition === 'PF' || p.primaryPosition === 'C';
+      const perim = five.filter((p) => !isBig(p));
+      const dShort = perim.map((p) => Math.max(0, AI_CORE_POS_D - computeDefensiveTalent(p))).sort((a, b) => b - a).slice(1);
+      const sShort = perim.map((p) => Math.max(0, AI_CORE_POS_SPC - computeSpacing(p))).sort((a, b) => b - a).slice(1);
+      const rim = Math.max(0, ...five.filter(isBig).map((p) => computeDefensiveTalent(p)));
+      corePos = (dShort.reduce((a, b) => a + b, 0) + sShort.reduce((a, b) => a + b, 0) + Math.max(0, AI_CORE_POS_RIM - rim)) / 10;
+    }
+    return teamScorer!(team) - AI_CORE_POS * corePos - AI_CORE_BAL * core - AI_PLAN.crowdCost * crowd - AI_PLAN.benchCost * short - AI_OLD.points * 0.25 * old - AI_BENCH_FGA * lost - AI_DUO_SPC * duo;
   };
-  let best = score([...roster, ...plan]);
-  for (let pass = 0; pass < (warm ? AI_PLAN.warmPasses : AI_PLAN.passes); pass++) {
+  // 2026-12-16 (`AI_PLAN_FIT`, measurement; the user's ideal draft, Kidd untried for 40 picks): of the board's best `AI_PLAN_FIT_OF`
+  // by talent, the `AI_PLAN_FIT` that lift the current roster most (each added alone) join every swap pool.
+  const fitScreen = AI_PLAN_FIT > 0 && teamScorer
+    ? (() => { const base = [...board].filter((p) => p.fga <= capLeft).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN_FIT_OF); const now = roster.length ? teamScorer!(roster) : 0; return base.map((p) => ({ p, d: teamScorer!([...roster, p]) - now })).sort((a, b) => b.d - a.d).slice(0, AI_PLAN_FIT).map((x) => x.p); })()
+    : [];
+  // 2026-12-16 (`AI_REAL`, the user's reference draft: Tulsa took Wade at #14 for a plan of Wade, Kawhi, Garnett, Draymond,
+  // Harden… — five stars the league would never leave it): the plan's players, taken best-ranked first, each get one turn;
+  // the one at the k-th turn ahead must rank past the top `AI_REAL_GONE` x k on the board, or costs `AI_REAL` points.
+  const rank = AI_REAL ? new Map([...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).map((p, i) => [p.id, i])) : null;
+  const plain = score;
+  const realScore = (team: PlayerSpan[]) => {
+    const v = plain(team);
+    if (!rank) return v;
+    const ranks = team.slice(roster.length).map((p) => rank.get(p.id) ?? 1e9).sort((a, b) => a - b);
+    let miss = 0;
+    ranks.forEach((r, k) => { if (r < AI_REAL_GONE * k) miss += 1; });
+    return v - AI_REAL * miss;
+  };
+  // 2026-12-16 (`AI_REAL2`, the user's reference draft: Tulsa took Wade at #14 for a plan of Wade, Kawhi, Garnett, Draymond,
+  // Harden… — five stars the league would never leave it): the plan is a list of turns; the player planned for the k-th turn
+  // ahead must rank past the best `AI_REAL_GONE` x k players on the board (by talent, one per player) — the ones the league
+  // takes first. The plan is filled turn by turn, then the usual swap passes work within the same limit; the pick is turn 0.
+  const nameRank = new Map<string, number>();
+  if (real2) for (const p of [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) if (!nameRank.has(key(p))) nameRank.set(key(p), nameRank.size);
+  // `AI_REAL2_FREE=<names,...>` (diagnosis only): these never count as gone.
+  const slotOk = (p: PlayerSpan, i: number) => !real2 || REAL2_FREE.has(key(p)) || (forecast ? i === 0 || !(forecast[Math.min(i, forecast.length - 1)]?.has(key(p)) ?? false) : (nameRank.get(key(p)) ?? 1e9) >= AI_REAL_GONE * i);
+  const realFill = (first?: PlayerSpan): PlayerSpan[] => {
+    const out: PlayerSpan[] = first ? [first] : [];
+    let room = capLeft - (first?.fga ?? 0);
+    const used = new Set([...roster, ...out].map(key));
+    for (let i = out.length; i < slots; i++) {
+      const reserve = (slots - i - 1) * LOOKAHEAD_MIN_FILL_FGA;
+      const pool = [...board].filter((p) => !used.has(key(p)) && slotOk(p, i) && p.fga <= room - reserve).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_REAL2_POOL);
+      let pick: PlayerSpan | null = null, top = -Infinity;
+      for (const p of pool) { const v = score([...roster, ...out, p]); if (v > top) { top = v; pick = p; } }
+      if (!pick) break;
+      out.push(pick); used.add(key(pick)); room -= pick.fga;
+    }
+    return out;
+  };
+  if (real2) {
+    plan.splice(0, plan.length, ...realFill());
+    if (plan.length === 0) return null;
+  }
+  const swapPasses = (plan: PlayerSpan[], from: number, passes: number): number => {
+  let best = realScore([...roster, ...plan]);
+  for (let pass = 0; pass < passes; pass++) {
     let improved = false;
-    for (let i = 0; i < plan.length; i++) {
+    for (let i = from; i < plan.length; i++) {
       const others = plan.filter((_, j) => j !== i);
       const taken = new Set([...roster, ...others].map(key));
       const reserve = (slots - plan.length) * LOOKAHEAD_MIN_FILL_FGA;
       const room = capLeft - others.reduce((sum, p) => sum + p.fga, 0) - reserve;
-      const open = board.filter((p) => !taken.has(key(p)) && p.fga <= room && p.id !== plan[i].id);
+      const open = board.filter((p) => !taken.has(key(p)) && p.fga <= room && p.id !== plan[i].id && slotOk(p, i));
       // The board's best, plus its best cheap ones: a 10-14-minute backup costs 5-6 shots (the user).
       const glue = AI_PLAN.glueAlternatives > 0 ? [...open].filter((p) => p.fga <= AI_PLAN.glueFga).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN.glueAlternatives) : [];
       // The structured test also tries the best few for every backup pair and every starting slot,
@@ -2121,9 +2277,17 @@ function planPick(
       // 6930th), so the plan never tries him though the team score rates him well; the best talents
       // that fit the room come up too (`AI_PLAN_TAL`, 0 = as before).
       const byTal = AI_PLAN.talentAlternatives > 0 ? [...open].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, AI_PLAN.talentAlternatives) : [];
-      const pool = [...new Set([...byTal, ...open.slice(0, AI_PLAN.alternatives), ...open.filter((p) => p.fga <= AI_PLAN.cheapFga).slice(0, AI_PLAN.cheapAlternatives), ...glue, ...structural])];
-      for (const candidate of pool) {
-        const value = score([...roster, ...others, candidate]);
+      // 2026-12-16 (`AI_PLAN_DEF`, measurement; the user's ideal draft: Kidd 2001-03, TAL 87 / D-TAL 94, left from #46 to #89 — he
+      // was never among the candidates tried): the best defenders of TAL 75+ that fit the room join the swap pool.
+      const byDef = AI_PLAN_DEF > 0 ? open.filter((p) => effectiveTalent(p) >= 75).sort((a, b) => computeDefensiveTalent(b) - computeDefensiveTalent(a)).slice(0, AI_PLAN_DEF) : [];
+      const pool = [...new Set([...fitScreen.filter((p) => !taken.has(key(p)) && p.fga <= room), ...byDef, ...byTal, ...open.slice(0, AI_PLAN.alternatives), ...open.filter((p) => p.fga <= AI_PLAN.cheapFga).slice(0, AI_PLAN.cheapAlternatives), ...glue, ...structural])];
+      // A candidate's window that is no dearer and no weaker (one of the two strictly) joins the pool.
+      if (planWindows) for (const c of [...pool, plan[i]]) for (const alt of planWindows.get(key(c)) ?? []) {
+        const tc = effectiveTalent(c), ta = effectiveTalent(alt);
+        if (alt.id !== c.id && alt.id !== plan[i].id && alt.fga <= room && alt.fga <= c.fga && ta >= tc && (alt.fga < c.fga || ta > tc) && !pool.includes(alt) && (key(alt) === key(plan[i]) || !taken.has(key(alt)))) pool.push(alt);
+      }
+      for (const candidate of (real2 ? pool.filter((c) => slotOk(c, i)) : pool)) {
+        const value = realScore([...roster, ...others, candidate]);
         if (value > best + 1e-6) {
           best = value;
           plan[i] = candidate;
@@ -2132,6 +2296,24 @@ function planPick(
       }
     }
     if (!improved) break;
+  }
+  return best;
+  };
+  let best = swapPasses(plan, 0, warm && !real2 ? AI_PLAN.warmPasses : AI_PLAN.passes);
+  // 2026-12-16 (`AI_REAL2_ROOTS`, the user's reference draft: Tulsa with Kawhi took Eddie Jones at #19 over David Robinson — its
+  // plan already held two centers, and one swap at a time could not rebuild it around Robinson): each of the board's best
+  // `AI_REAL2_ROOTS` for this pick gets a plan of its own, built and swapped around him; the best plan's first turn is the pick.
+  if (real2 && AI_REAL2_ROOTS > 0 && roster.length < AI_REAL2_ROOTS_UPTO) {
+    const roots = [...board].filter((p) => p.fga <= capLeft - (slots - 1) * LOOKAHEAD_MIN_FILL_FGA && p.id !== plan[0]?.id).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const seenRoot = new Set<string>([key(plan[0])]);
+    for (const c of roots) {
+      if (seenRoot.size > AI_REAL2_ROOTS) break;
+      if (seenRoot.has(key(c))) continue;
+      seenRoot.add(key(c));
+      const alt = realFill(c);
+      const v = swapPasses(alt, 1, AI_REAL2_ROOT_PASSES);
+      if (v > best + 1e-6) { best = v; plan.splice(0, plan.length, ...alt); }
+    }
   }
   // The planned player most likely to be gone by the next turn: the best one. Ordering by the board's
   // own value (need bonuses in) took Wesley Person (70) in round four ahead of Rudy Gobert (83).
@@ -2150,7 +2332,61 @@ function planPick(
     return Math.max(0, effectiveTalent(p) - next);
   };
   const ordered = AI_SCARCE ? [...byTalent].sort((a, b) => effectiveTalent(b) + AI_SCARCE * dropOff(b) - (effectiveTalent(a) + AI_SCARCE * dropOff(a))) : byTalent;
-  let pick = (structureHoles ? ordered.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? ordered[0] ?? null;
+  // 2026-12-16 (`AI_PICK_LOSS`, measurement; the user's reference draft: Tulsa planned Wade, Nash, Stockton, Wembanyama, Ben Wallace…
+  // and took Nash first — the cover never came): the plan's players go in order of what the plan loses without each, each one
+  // replaced by the best player off the plan that fits the room — the hardest to replace first.
+  let byLoss = ordered;
+  if (AI_PICK_LOSS && plan.length > 1) {
+    const inPlan = new Set(plan.map((p) => key(p)));
+    const spare = [...board].filter((p) => !inPlan.has(key(p))).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const spend = plan.reduce((sum, p) => sum + p.fga, 0);
+    const loss = new Map(plan.map((m) => {
+      const room = capLeft - (spend - m.fga);
+      const sub = spare.find((p) => p.fga <= room);
+      const rest = plan.filter((p) => p !== m);
+      return [m.id, best - score([...roster, ...rest, ...(sub ? [sub] : [])])];
+    }));
+    byLoss = [...ordered].sort((a, b) => (loss.get(b.id) ?? 0) - (loss.get(a.id) ?? 0));
+  }
+  // 2026-12-16 (`AI_ANCHOR`, the user: "AI powinno budować wokół gracza wybranego w 1st round"): in the rounds right after the
+  // first, each of the board's best candidates is scored with the rest of the roster filled only from players likely still
+  // there at later turns (the top `AI_ANCHOR_GONE` x turns-ahead by talent are gone) — a cover that will not last to round
+  // five does not count, and a star still wins when his value outweighs the poorer fit.
+  if (AI_ANCHOR && roster.length >= AI_ANCHOR_FROM && roster.length <= AI_ANCHOR) {
+    const byTal = [...board].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+    const fill = (team: PlayerSpan[], room: number, left: number) => {
+      const out = [...team];
+      const used = new Set(out.map(key));
+      for (let j = 1; j <= left; j++) {
+        const reserve = (left - j) * LOOKAHEAD_MIN_FILL_FGA;
+        const pool = byTal.slice(AI_ANCHOR_GONE * j).filter((p) => !used.has(key(p)) && p.fga <= room - reserve).slice(0, AI_ANCHOR_POOL);
+        let bestP: PlayerSpan | null = null, bestV = -Infinity;
+        for (const p of pool) { const v = score([...out, p]); if (v > bestV) { bestV = v; bestP = p; } }
+        if (!bestP) break;
+        out.push(bestP); used.add(key(bestP)); room -= bestP.fga;
+      }
+      return out;
+    };
+    let top: PlayerSpan | null = null, topV = -Infinity;
+    for (const c of byTal.filter((p) => p.fga <= capLeft - (slots - 1) * LOOKAHEAD_MIN_FILL_FGA).slice(0, AI_ANCHOR_CAND)) {
+      if (structureHoles && !(canStillComplete([...checked, c], size) && keepsRoles(checked, c))) continue;
+      const v = score(fill([...roster, c], capLeft - c.fga, slots - 1));
+      if (v > topV) { topV = v; top = c; }
+    }
+    if (top) byLoss = [top, ...byLoss.filter((p) => p !== top)];
+  }
+  // 2026-12-16 (`AI_REAL2_FIRST`, the user's reference draft: Tulsa at #46 planned Adebayo now and Embiid at its next turn —
+  // the same two players either way round, and Embiid was gone by #51): of the plan's players, the best one whose turn the
+  // first turn's player can take instead (still on the board by then) goes now.
+  if (real2 && AI_REAL2_FIRST) {
+    for (const m of [...plan].sort((a, b) => effectiveTalent(b) - effectiveTalent(a))) {
+      if (m === plan[0]) break;
+      const j = plan.indexOf(m);
+      if (slotOk(plan[0], j)) { plan[j] = plan[0]; plan[0] = m; break; }
+    }
+  }
+  if (real2) byLoss = [plan[0], ...byLoss.filter((p) => p !== plan[0])];
+  let pick = (structureHoles ? byLoss.find((p) => canStillComplete([...checked, p], size) && keepsRoles(checked, p)) : undefined) ?? byLoss[0] ?? null;
   // The structured test: a planned backup whose pair has few others left on the board goes first —
   // Honolulu planned a PG/SG, took its stars first and found none left (`AI_PLAN.scarceRole`).
   if (structureHoles) {
@@ -2165,6 +2401,20 @@ function planPick(
     }
     if (scarcest) pick = scarcest.p;
   }
+  // 2026-12-16 (`AI_DOM_GUARD`, the user: DeAndre Jordan 73 at #62 with Ben Wallace 84 and Rudy Gobert 81 on the board — "skrajna
+  // głupota"): a player at the same position, `AI_DOM_TAL`+ TAL better, no worse on defense or spacing and at most
+  // `AI_DOM_FGA` shots dearer (room left for the rest) is taken instead.
+  if (AI_DOM_GUARD && pick) {
+    const p0 = pick;
+    const room = capLeft - (slots - 1) * LOOKAHEAD_MIN_FILL_FGA;
+    const better = board
+      .filter((q) => q.primaryPosition === p0.primaryPosition && key(q) !== key(p0) && effectiveTalent(q) >= effectiveTalent(p0) + AI_DOM_TAL && q.fga <= p0.fga + AI_DOM_FGA && q.fga <= room
+        && computeDefensiveTalent(q) >= computeDefensiveTalent(p0) - 3 && computeSpacing(q) >= computeSpacing(p0) - 5
+        && (!structureHoles || (canStillComplete([...checked, q], size) && keepsRoles(checked, q))))
+      .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
+    if (envVar('AI_DOM_DBG')) console.log(`[dom] ${p0.playerName} ${p0.spanLabel} -> ${better ? better.playerName + ' ' + better.spanLabel : '-'} room ${room.toFixed(1)}`);
+    if (better) pick = better;
+  }
   if (memoryKey) {
     if (planMemory.size >= PLAN_MEMORY_MAX) planMemory.clear();
     planMemory.set(memoryKey, plan.filter((p) => p !== pick).map(key));
@@ -2173,6 +2423,12 @@ function planPick(
     for (const [name, owner] of claims!) if (owner === team) claims!.delete(name);
     for (const p of plan) if (p !== pick) claims!.set(key(p), team!);
   }
+  // 2026-12-16 (`AI_TRACE_PLAN=<team id>`, diagnosis only): print this team's plan at each turn.
+  if (team !== undefined && envVar('AI_TRACE_PLAN') === team) {
+    const alts = [...board].filter((p) => p.fga <= capLeft).sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).slice(0, 15);
+    console.log(`[alts ${team}] ` + alts.map((p) => `${p.playerName} ${p.primaryPosition} T${Math.round(effectiveTalent(p))} now ${teamScorer!([...roster, p]).toFixed(1)}`).join(' | '));
+  }
+  if (team !== undefined && envVar('AI_TRACE_PLAN') === team) console.log(`[plan ${team}] roster ${roster.map((p) => p.playerName).join(', ')} | pick ${pick?.playerName} | plan ${plan.map((p) => `${p.playerName} ${p.spanLabel} T${Math.round(effectiveTalent(p))}`).join(', ')} | score ${best.toFixed(2)}`);
   return pick ? { pick, score: best, plan } : null;
 }
 
@@ -2291,6 +2547,8 @@ function benchOffenseAdjustment(p: PlayerSpan, roster: PlayerSpan[], talentTerm:
 const VETERAN_AI = { earlyRounds: 5, share: 0.15 };
 
 const AI_MIN_TAL_ALL = Number(envVar('AI_MIN_TAL_ALL') ?? '55'); // TAL<50 at 10+ min 16 -> 0, zero-minute 22 -> 2, AI OVR +0.34 (10 drafts)
+const AI_TRACE = envVar('AI_TRACE') ?? '';
+const AI_TRACE_DBG = envVar('AI_TRACE_DBG') ?? '';
 const AI_EXCLUDE_ON = (envVar('AI_EXCLUDE') ?? '1') === '1'; // AI OVR 83.13 -> 82.96, the struck names 42 -> 0 in 10 drafts
 const AI_EXCLUDED_NAMES: ReadonlySet<string> = new Set(
   ['Bob Gross', 'Bobby Jones', 'Cedric Maxwell', 'Tree Rollins', 'Micheal Williams', 'Oliver Miller'].map(normalizePlayerName),
@@ -2344,6 +2602,14 @@ function pickForAiSized(
 ): PlayerSpan {
   const rosterSize = ruleset?.rosterSize ?? ROSTER_SIZE;
   const capLimit = ruleset?.capLimit ?? CAP_LIMIT;
+  // 2026-12-16 (`AI_OLD1`, the user: "maksymalnie jeden zawodnik przed 1976 w drużynie, ale w miarę realnie a nie jakiegoś
+  // pastucha"): a window ending before 1976 only at `AI_OLD1_TAL`+ TAL, and only when the roster has none yet.
+  if (AI_OLD1) {
+    const old = (p: PlayerSpan) => Math.max(...spanEndYears(p.spanLabel)) < 1976;
+    const hasOld = roster.some(old);
+    const kept = available.filter((p) => !old(p) || (!hasOld && effectiveTalent(p) >= AI_OLD1_TAL));
+    if (kept.length) available = kept;
+  }
   // `isPickCapLegal` (positions.ts) hardcodes the real 9-man CAP_LIMIT — this local mirrors its
   // exact `totalFga([...currentFgas, fga]) <= limit` check against the resolved `capLimit`
   // instead, so every legality check inside this function honors a ruleset override too. Byte-
@@ -2364,6 +2630,12 @@ function pickForAiSized(
     // player it keeps can still complete the shape, the full board stays.
     const shapeOk = (list: PlayerSpan[]) => !structureHoles || list.some((p) => canStillComplete([...roster, p], rosterSize, capLimit - currentFgas.reduce((a, b) => a + b, 0) - p.fga));
     if (kept.length > 0 && shapeOk(kept)) available = kept;
+  }
+  if (AI_V2 && teamScorer) {
+    const spent0 = currentFgas.reduce((a, b) => a + b, 0);
+    const legal = (p: PlayerSpan) => isCapLegal(p.fga) && (!structureHoles || canStillComplete([...roster, p], rosterSize, capLimit - spent0 - p.fga));
+    const v2 = pickV2(roster, available, legal, teamScorer, ruleset?.between, ruleset?.boardSeed ?? 0);
+    if (v2) return v2;
   }
   const slotsLeft = rosterSize - roster.length;
   const needs = assessNeeds(roster);
@@ -2931,6 +3203,14 @@ function pickForAiSized(
   }
 
   let lotteryCandidates = scored;
+  // 2026-12-11 (`AI_TRACE`, debug: the user — Booker, Rose, Melo never drafted): where a named player stands at each step.
+  const traceAt = (step: string, list: { player: PlayerSpan; value?: number }[]) => {
+    if (!AI_TRACE) return;
+    const i = list.findIndex((e) => e.player.playerName === AI_TRACE);
+    console.error(`[trace] pick ${pickNumber} roster ${roster.length} ${step}: ${AI_TRACE} ${i < 0 ? 'absent' : `#${i + 1}/${list.length} value ${list[i].value?.toFixed?.(2)} (top ${list[0]?.player.playerName} ${list[0]?.value?.toFixed?.(2)})`}`);
+    if (i >= 0 && AI_TRACE_DBG) for (const e of [list[i], ...list.filter((e) => AI_TRACE_DBG.split(',').includes(e.player.playerName))]) console.error(`   ${e.player.playerName} ${e.player.spanLabel}: ${JSON.stringify((e as any).debug ?? {}).slice(0, 1500)}`);
+  };
+  traceAt('scored', scored as any);
   if (inBenchRound) {
     const scan = scored.slice(0, Math.min(BENCH_QUALITY_SCAN_SIZE, scored.length));
     let playable = scan.filter((entry) => {
@@ -3050,6 +3330,7 @@ function pickForAiSized(
       };
     });
     lotteryCandidates = rescored.sort((a, b) => b.value - a.value);
+    traceAt('team-rescored', lotteryCandidates as any);
   }
 
   if (AI_PLAN.on && teamScorer && roster.length >= AI_PLAN.fromRoster) {
@@ -3079,6 +3360,13 @@ function pickForAiSized(
           .filter((p) => role(p) && effectiveTalent(p) >= AI_BENCH_ROLE_MINTAL && (AI_PLAN.benchOCost === 0 || computeOffensiveTalent(p) >= AI_PLAN.benchMinO) && !taken.has(normalizePlayerName(p.playerName)) && p.fga <= room && effectiveTalent(p) < STRUCTURE_STAR_TAL
             && (!structureHoles || (canStillComplete([...roster, p], rosterSize, capLimit - spent - p.fga) && keepsRoles(roster, p))))
           .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
+        // 2026-12-10 (`AI_BENCH_ROLE_GAP`, measurement; the user: Phil Chenier 1973-75, TAL 71 at 20.5 shots, taken as the 3-and-D
+        // wing with Erving 81 and Hamilton 79 on the board): a role pick this many TAL under the best affordable reserve on the
+        // board is no bargain — the planner takes the pick instead (0 = the role always picks).
+        if (pick && AI_BENCH_ROLE_GAP > 0) {
+          const bestTal = available.filter((p) => p.fga <= room && effectiveTalent(p) < STRUCTURE_STAR_TAL && !taken.has(normalizePlayerName(p.playerName))).reduce((m, p) => Math.max(m, effectiveTalent(p)), 0);
+          if (bestTal - effectiveTalent(pick) > AI_BENCH_ROLE_GAP) continue;
+        }
         if (pick) return pick;
       }
     }
@@ -3157,9 +3445,11 @@ function pickForAiSized(
       // the one the team score rates highest, not the best talent of the cheapest.
       if (best) return best.p;
     }
-    const full = () => planPick(roster, board, capLimit - spent, slots, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed);
+    planWindows = AI_PLAN_WIN ? new Map() : null;
+    if (planWindows) for (const e of scoredBySpan) { const k = normalizePlayerName(e.player.playerName); planWindows.set(k, [...(planWindows.get(k) ?? []), e.player]); }
+    const full = () => planPick(roster, board, capLimit - spent, slots, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed, undefined, ruleset?.forecast);
     let planned = glue
-      ? planPick([...roster, glue], board.filter((p) => p.id !== glue.id), capLimit - spent - glue.fga, slots - 1, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed, roster)
+      ? planPick([...roster, glue], board.filter((p) => p.id !== glue.id), capLimit - spent - glue.fga, slots - 1, ruleset?.planTeam, ruleset?.planClaims, ruleset?.boardSeed, roster, ruleset?.forecast)
       : full();
     // The user ("Jeśli drużyna z góry wie że ma brak, niech zaplanuje drużynę bez kleja"): a plan that
     // still leaves a hole with the glue set aside is weighed against one that uses all nine slots.
@@ -3228,6 +3518,19 @@ function pickForAiSized(
         canStillComplete([...roster, star], rosterSize, capLimit - spent - star.fga)
       )
         return star;
+    }
+    // `AI_DOM_GUARD2`: the dominance check of `planPick` over the whole board — a backup at a held spot (Jason Kidd beside a
+    // starting point guard) is off the structured board, so Walt Frazier went at #58 with Kidd 2002-04 left.
+    if (planned && AI_DOM_GUARD2) {
+      const p0 = planned.pick;
+      const room = capLimit - spent - (slots - 1) * LOOKAHEAD_MIN_FILL_FGA;
+      const better = available
+        .filter((q) => q.primaryPosition === p0.primaryPosition && normalizePlayerName(q.playerName) !== normalizePlayerName(p0.playerName) && effectiveTalent(q) >= effectiveTalent(p0) + AI_DOM_TAL && q.fga <= p0.fga + AI_DOM_FGA && q.fga <= room
+          && computeDefensiveTalent(q) >= computeDefensiveTalent(p0) - 3 && computeSpacing(q) >= computeSpacing(p0) - 5 && topFiveFgaLegal(currentFgas, q.fga, capLimit)
+          && (!structureHoles || canStillComplete([...roster, q], rosterSize, capLimit - spent - q.fga)))
+        .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))[0];
+      if (envVar('AI_DOM_DBG')) console.log(`[dom2] ${p0.playerName} ${p0.spanLabel} -> ${better ? better.playerName + ' ' + better.spanLabel : '-'}`);
+      if (better) return better;
     }
     if (planned) return planned.pick;
   }

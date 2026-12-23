@@ -13,7 +13,8 @@ type Outbound =
   | { type: 'pick'; gen: number; index: number; playerId: string }
   | { type: 'done'; gen: number }
   | { type: 'finalized'; gen: number; rosters: string[][] }
-  | { type: 'error'; gen: number; message: string };
+  | { type: 'error'; gen: number; message: string }
+  | { type: 'spec'; gen: number; candidate: string; picks: string[] };
 
 const FINALIZE_TIMEOUT_MS = 8000;
 
@@ -31,6 +32,8 @@ export class AiWorkerClient {
   private worker: Worker | null = null;
   private gen = 0;
   private run: Run | null = null;
+  /** CPU picks worked out ahead for the human's likeliest picks (`speculate`), by candidate. */
+  private spec: { gen: number; seed: number; base: string[]; byCandidate: Map<string, string[]> } | null = null;
   private listeners = new Set<() => void>();
   private finalizers = new Map<number, (rosters: string[][] | null) => void>();
 
@@ -60,10 +63,29 @@ export class AiWorkerClient {
     if (!this.available || !this.worker) return;
     if (this.covers(state)) return;
     const gen = ++this.gen;
-    this.run = { gen, seed: state.seed, base: state.history.map((h) => h.playerId), picks: new Map(), done: false };
+    const ids = state.history.map((h) => h.playerId);
+    // The human took a player the worker had looked ahead for: his CPU picks are ready.
+    const sp = this.spec;
+    const ahead = sp && sp.seed === state.seed && ids.length === sp.base.length + 1 && sp.base.every((id, i) => ids[i] === id) ? sp.byCandidate.get(ids[sp.base.length]) : undefined;
+    this.spec = null;
+    this.run = { gen, seed: state.seed, base: ids, picks: new Map((ahead ?? []).map((id, i) => [ids.length + i, id] as [number, string])), done: false };
     const { pool: _pool, ...wire } = state;
     void _pool;
-    this.worker.postMessage({ type: 'runAhead', gen, state: wire });
+    this.worker.postMessage({ type: 'runAhead', gen, state: wire, skip: ahead ?? [] });
+    if (ahead?.length) this.listeners.forEach((listener) => listener());
+  }
+
+  /** The human is on the clock: look ahead for his likeliest picks (span ids), `depth` CPU picks each. */
+  speculate(state: DraftState, candidates: string[], depth: number): void {
+    if (!this.available || !this.worker || candidates.length === 0) return;
+    const ids = state.history.map((h) => h.playerId);
+    if (this.spec && this.spec.seed === state.seed && this.spec.base.length === ids.length && this.spec.base.every((id, i) => ids[i] === id)) return;
+    const gen = ++this.gen;
+    this.run = null;
+    this.spec = { gen, seed: state.seed, base: ids, byCandidate: new Map() };
+    const { pool: _pool, ...wire } = state;
+    void _pool;
+    this.worker.postMessage({ type: 'speculate', gen, state: wire, candidates, depth });
   }
 
   /** The worker's pick for the pick on the clock, once it has made it. */
@@ -122,6 +144,10 @@ export class AiWorkerClient {
     }
     if (message.type === 'error') {
       this.fail();
+      return;
+    }
+    if (message.type === 'spec') {
+      if (this.spec && message.gen === this.spec.gen) this.spec.byCandidate.set(message.candidate, message.picks);
       return;
     }
     if (!this.run || message.gen !== this.run.gen) return;

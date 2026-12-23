@@ -673,7 +673,7 @@ export type WeightedAxis = 'talent' | 'offense' | 'defense' | 'fit';
  * `W` above). `spacing` is shown alongside but is diagnostic — it feeds Offense and Fit, it is
  * not a fifth weighted term. */
 export const WEIGHTED_AXES: { key: WeightedAxis; label: string; pct: number }[] = [
-  { key: 'talent', label: 'Talent', pct: Math.round((W.talent / WSUM) * 100) },
+  { key: 'talent', label: 'Starpower', pct: Math.round((W.talent / WSUM) * 100) },
   { key: 'offense', label: 'Offense', pct: Math.round((W.offense / WSUM) * 100) },
   { key: 'defense', label: 'Defense', pct: Math.round((W.defense / WSUM) * 100) },
   { key: 'fit', label: 'Fit', pct: Math.round((W.fit / WSUM) * 100) },
@@ -700,7 +700,8 @@ export const WEAK_AXIS_REASON: Record<WeightedAxis, (s: LineupScore) => string> 
 };
 
 export interface ResultExplanation {
-  /** Lowest of the four weighted axes for the player's five, with a plain-English reason. */
+  /** The weighted axis furthest behind the best five's, with a plain-English reason (2026-12-23, the
+   * user: "najlepszy możliwy fit nadal na czerwono" — it was the lowest number, whatever the deal allowed). */
   weakest: { axis: WeightedAxis; label: string; value: number; reason: string };
   /** Where the engine's own best five beats the player's, biggest gap first (empty ⇒ you matched
    * or beat it on every axis). */
@@ -716,8 +717,10 @@ export interface ResultExplanation {
   standing: 'best' | 'close' | 'off';
   /** The best five's own axis values — the ceiling of this deal, shown next to yours. */
   bestAxes: Record<WeightedAxis | 'spacing', number>;
-  /** The weakest axis is no worse than the best five's (within 2): the deal, not the pick. */
+  /** No axis trails the best five's by 2 or more: nothing is a weakness on this deal. */
   weakestIsBoardLimit: boolean;
+  /** The lowest number of the five shown, spacing included. */
+  lowest: { label: string; value: number };
   /** Each of your picks that differs from the best five, by what it costs: the best five's score
    * minus the best five with your player in that spot. Biggest cost first. */
   pickCosts: { slot: Position; yours: string; best: string; cost: number; axis: string; axisDelta: number }[];
@@ -735,7 +738,9 @@ export function explainResult(lineup: Lineup, pool: DailyPool, targets: DailyTar
   // pure uncapped naive pick here would make "you took the lazy pick" disagree with par itself.
   const lazy = fanVoteFive(pool, cap);
 
-  const weakestKey = [...WEIGHTED_AXES].sort((a, b) => score[a.key] - score[b.key])[0];
+  const behind = (k: WeightedAxis) => optScore[k] - score[k];
+  const weakestKey = [...WEIGHTED_AXES].sort((a, b) => behind(b.key) - behind(a.key) || score[a.key] - score[b.key])[0];
+  const lowest = [...WEIGHTED_AXES.map((a) => ({ label: a.label, value: Math.round(score[a.key]) })), { label: 'Spacing', value: Math.round(score.spacing) }].sort((a, b) => a.value - b.value)[0];
   const engineEdge = WEIGHTED_AXES.map((a) => ({
     axis: a.key,
     label: a.label,
@@ -781,7 +786,8 @@ export function explainResult(lineup: Lineup, pool: DailyPool, targets: DailyTar
     gapToBest,
     standing,
     bestAxes,
-    weakestIsBoardLimit: score[weakestKey.key] >= optScore[weakestKey.key] - 2,
+    weakestIsBoardLimit: behind(weakestKey.key) < 2,
+    lowest,
     pickCosts,
   };
 }

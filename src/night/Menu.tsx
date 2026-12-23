@@ -1,8 +1,9 @@
+import { AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
 import { useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
-import { DAILY_REPLAY_FOR_TESTING, dailyEntry, dailySeed, localDayKey, yesterdayJokers } from '../components/dailyProgress';
+import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
-import { dailyDayLabel, dailyDraftDay, type DailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
+import { dailyDayLabel, dailyDraftDay, type DailyDraftDay, type DailyDraftMode, type DailyRule } from '../dailyDraftDay';
 import { dailyDraftResult, ordinal } from '../components/dailyDraftProgress';
 import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary';
 import { Btn, Dialog } from './frame';
@@ -11,9 +12,6 @@ import { CrestEditor } from './CrestEditor';
 import { TeamLogo } from '../components/TeamLogo';
 import { AccountBar } from '../components/AccountBar';
 import { useAccount } from '../online/account';
-import { careerStats, levelOf } from '../online/career';
-import { levelTitle } from '../online/careerPoints';
-import { headshotUrl } from '../data/headshots';
 
 export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
 
@@ -24,83 +22,43 @@ const MODES: { id: MenuMode; name: string; line: string; time: string }[] = [
   { id: 'duel', name: 'Duel', line: 'One on one. Ten picks, one cap, one game.', time: '5 min' },
 ];
 
-/** Each mode's mark (2026-12-03, "ikony wyglądają na generyczne"): drawn for the game, worn like the
- * reels' print. Draw Five a fan of five cards, the drafts a board with picks crossed off (the Mini a
- * small one), the Duel two jerseys face to face. */
-const JERSEY = 'M6 0h3a3 3 0 0 0 6 0h3l1 6 3 3v15H2V9l3-3z';
-/** A draft board: `cols`×`rows` cells, the picks before `mine` crossed off, `mine` in gold. */
-function board(cols: number, rows: number, w: number, h: number, mine: number): ReactNode {
-  const gap = 2;
-  const x0 = 22 - (cols * (w + gap) - gap) / 2;
-  const y0 = 18 - (rows * (h + gap) - gap) / 2;
-  return (
-    <g>
-      {Array.from({ length: rows * cols }, (_, k) => {
-        const x = x0 + (k % cols) * (w + gap);
-        const y = y0 + Math.floor(k / cols) * (h + gap);
-        if (k === mine) return <rect key={k} x={x} y={y} width={w} height={h} fill="var(--gold)" />;
-        return (
-          <g key={k}>
-            <rect x={x} y={y} width={w} height={h} fill="none" stroke="var(--ink)" strokeWidth="1.1" />
-            {k < mine && <path d={`M${x + 1} ${y + 1}l${w - 2} ${h - 2}m0 ${2 - h}l${2 - w} ${h - 2}`} stroke="var(--ink2)" strokeWidth="1" />}
-          </g>
-        );
-      })}
-    </g>
-  );
+/** The day's number on the stamp: the dailies started with the new menu, 2026-11-13. */
+const DAILY_NO_FROM = Date.UTC(2026, 10, 13);
+function dailyNo(day: string): number {
+  const [y, m, d] = day.split('-').map(Number);
+  return Math.max(1, Math.round((Date.UTC(y, m - 1, d) - DAILY_NO_FROM) / 864e5) + 1);
 }
 
-function ModeMark({ id }: { id: MenuMode }) {
-  const ink = 'var(--bg)';
-  let art: ReactNode;
-  if (id === 'bestfive')
-    art = (
-      <g stroke={ink} strokeWidth="1.2">
-        {[-32, -16, 0, 16, 32].map((r, i) => (
-          <rect key={r} x="15.5" y="4" width="13" height="19" rx="1.5" fill={i === 4 ? 'var(--gold)' : 'var(--ink)'} transform={`rotate(${r} 22 30)`} />
-        ))}
-      </g>
-    );
-  // 2026-12-03 (Eryk): both drafts are a board; the All-Time one full, the Mini one small
-  else if (id === 'draft') art = board(5, 4, 4.4, 3.6, 13);
-  else if (id === 'quickfive') art = board(3, 2, 10, 10, 4);
-  else
-    art = (
-      <g strokeLinejoin="round">
-        <path d={JERSEY} transform="translate(3 8) scale(.8)" fill="var(--ink)" />
-        <path d={JERSEY} transform="translate(41 8) scale(-.8 .8)" fill="var(--gold)" />
-        <path d="M20 17h4" stroke="var(--red)" strokeWidth="2" />
-      </g>
-    );
-  return (
-    <span className="m2-mk" aria-hidden>
-      <svg width="44" height="36" viewBox="0 0 44 36" style={{ filter: 'url(#pb-worn)', overflow: 'visible' }}>
-        {art}
-      </svg>
-    </span>
-  );
-}
+/** "The room on today's rule" (menu F3): two of the desk's voices on the day's rule, one for it,
+ * one against. Written here, light, so the menu still imports no engine. */
+const ROOM: Record<DailyRule['kind'], [string, string, number, string][]> = {
+  stars: [
+    ['Lex Superteam', 'SU', 300, 'One superstar? Real GMs draft two and pray nobody checks.'],
+    ['Mattia Sosini', 'SO', 200, 'One star and four who defend. That is a title team, Lex.'],
+  ],
+  team: [
+    ['Igor Bannerman', 'BN', 130, 'Take a franchise out and half the history books go with it.'],
+    ['Natalie Novacka', 'NN', 350, 'Good. Nobody gets the bargain everyone already knows.'],
+  ],
+  era: [
+    ['Jacob Binash', 'BI', 330, 'A whole decade off the board? There go my favourite players.'],
+    ['Mattia Sosini', 'SO', 200, 'Then draft the ones who would play today. Easy.'],
+  ],
+  theme: [
+    ['Bart Moonbat', 'MB', 55, 'Themes are a trap. Draft the best player and dare the rule.'],
+    ['Jake Onoffsky', 'ON', 215, 'Read the rule twice. The value is in who it lets in late.'],
+  ],
+  mates: [
+    ['Mikhail Prabuckov', 'PR', 275, 'Somebody had to pass him the ball. Draft those guys.'],
+    ['Mark Rotation', 'RO', 260, 'Teammates means depth. The bench wins this one.'],
+  ],
+  open: [
+    ['Bart Moonbat', 'MB', 55, 'No rules today. So no excuses either.'],
+    ['Natalie Novacka', 'NN', 350, 'Open day. The cap is the only rule, and it still bites.'],
+  ],
+};
 
-
-/** The Today card's picture: the day's player on a "teammates of" day, else a big word for the rule. */
-function TodayArt({ day }: { day: DailyDraftDay }) {
-  const r = day.rule;
-  if (r.kind === 'mates') {
-    const src = headshotUrl(r.hub);
-    if (src)
-      return (
-        <span className="m2-hero-ph" aria-hidden>
-          <img src={src} alt="" />
-        </span>
-      );
-  }
-  const word = r.kind === 'team' ? r.code : r.kind === 'era' ? `’${String(r.decade).slice(2)}s` : r.kind === 'stars' ? `${r.max}★` : r.kind === 'open' ? 'Open' : null;
-  return word ? (
-    <span className="m2-hero-word" aria-hidden>
-      {word}
-    </span>
-  ) : null;
-}
+const MODE_BIG: Record<MenuMode, string> = { bestfive: '5', quickfive: '16', draft: '10', duel: '1v1' };
 
 /**
  * The menu (night edition, mockup `alltime.html#menu2`): the masthead, your team, a draft to
@@ -184,94 +142,80 @@ export function NightMenu({
     const key = offset ? localDayKey(new Date(Date.now() + offset * 864e5)) : today;
     return { ...dailyDraftDay(mode, key), ...(offset ? { testing: true } : {}) };
   };
-  const draftCell = (mode: DailyDraftMode, label: string) => {
-    const day = draftDay(mode);
-    const played = day.testing ? null : dailyDraftResult(mode, today);
-    const saved = mode !== 'mini' && !played && !day.testing ? readDraftSaveSummary(mode === 'bomb' ? 'bomb' : 'daily') : null;
-    const inProgress = saved?.day === today ? saved : null;
-    const open = !played || DAILY_REPLAY_FOR_TESTING;
-    return (
-      <button key={mode} type="button" className={`m2-d${played ? ' done' : ''}`} onClick={() => open && onDailyDraft(day)} disabled={!open}>
-        <ModeMark id="quickfive" />
-        <b>{label}</b>
-        <span>
-          {played
-            ? `✓ ${ordinal(played.place)} of ${played.field}`
-            : inProgress
-              ? `continue · ${inProgress.humanPicks}/${inProgress.rosterSize}`
-              : day.testing
-                ? `testing: ${dailyDayLabel(day.day)}`
-                : mode === 'bomb' && day.bomb
-                  ? `round ${day.bomb.round}`
-                  : day.title}
-        </span>
-      </button>
-    );
-  };
-  const hero = (() => {
+  const allTime = (() => {
     const day = draftDay('alltime');
     const played = day.testing ? null : dailyDraftResult('alltime', today);
     const saved = !played && !day.testing ? readDraftSaveSummary('daily') : null;
     const inProgress = saved?.day === today ? saved : null;
     const open = !played || DAILY_REPLAY_FOR_TESTING;
-    const title = day.title.endsWith('.') ? day.title : `${day.title}.`;
-    return (
-      <div className={`m2-hero${played ? ' done' : ''}`}>
-        <TodayArt day={day} />
-        <span className="m2-hero-k">Today · All-Time daily{day.testing ? ` · testing ${dailyDayLabel(day.day)}` : ''}</span>
-        <div className="m2-hero-c">
-          <b>{day.cap}</b>
-          <span>cap</span>
-        </div>
-        <strong className="m2-hero-t">{title}</strong>
-        <p>{day.ruleLine}.</p>
-        <div className="m2-hero-tags">
-          <span>9 rounds</span>
-          <span>1 try</span>
-        </div>
-        <button type="button" className="m2-hero-go" onClick={() => open && onDailyDraft(day)} disabled={!open}>
-          {played ? `✓ ${ordinal(played.place)} of ${played.field}` : inProgress ? `Continue · ${inProgress.humanPicks}/${inProgress.rosterSize}` : 'Play →'}
-        </button>
-      </div>
-    );
+    return { day, played, inProgress, open };
   })();
   const dailiesDone =
     (drawFive && !DAILY_REPLAY_FOR_TESTING ? 1 : 0) + (['mini', 'alltime'] as DailyDraftMode[]).filter((m) => !draftDay(m).testing && dailyDraftResult(m, today)).length;
+  const streak = currentStreak(today).current;
+  const yesterdayKey = localDayKey(new Date(Date.now() - 864e5));
+  const yesterdayAllTime = dailyDraftResult('alltime', yesterdayKey);
+  const room = ROOM[allTime.day.rule.kind] ?? ROOM.open;
+  const stampOn = new Date(`${allTime.day.day}T12:00:00`);
+  const stampDay = stampOn.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+  const stampDate = stampOn.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
+  const playModes = MODES.map((m) => ({ m, online: onlineFor(m.id) })).filter(({ online }) => !playOnline || online);
+  const mainEvent = playModes.find(({ m }) => m.id === 'draft');
+  const howBtn = (m: (typeof MODES)[number]) => (
+    <button
+      type="button"
+      className="m2-q"
+      onClick={() => {
+        setHowToMode(m.id);
+        setDialog('howto');
+      }}
+      aria-label={`How ${m.name} works`}
+      title={`How ${m.name} works`}
+    >
+      ?
+    </button>
+  );
+  const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const drawFiveStatus = drawFive?.game ? `✓ ${drawFive.game.you > drawFive.game.them ? 'beat' : 'lost to'} the ${drawFive.game.opponent}` : drawFive ? '✓ played' : `vs ${meta.opponent.short}`;
+  const miniCell = (() => {
+    const day = draftDay('mini');
+    const played = day.testing ? null : dailyDraftResult('mini', today);
+    const open = !played || DAILY_REPLAY_FOR_TESTING;
+    return { day, played, open, line: played ? `✓ ${ordinal(played.place)} of ${played.field}` : day.testing ? `testing: ${dailyDayLabel(day.day)}` : day.title };
+  })();
   return (
     <div className="nt">
       <div className="game solo">
         <main>
-          <div className="m2">
-            {/* 2026-12-04 (Eryk): the name on the left, no lines under it; your team and the settings
-                as two icons on the right (the team's icon rerolls it, as "change" did) */}
-            <div className="m2-mast m2-bar">
+          <div className="m2 f3">
+            {/* 2026-12-23, menu F3 (the user's pick): the name; your team, yesterday and the streak; settings */}
+            <div className="m2-mast m2-bar f3-bar">
               <b>
                 {BRAND.slice(0, 5)}
                 <i>{BRAND.slice(5)}</i>
               </b>
               <span className="m2-icons">
-                {/* 2026-12-23 (Eryk): on a desktop the bar also shows your level and the XP to the next one */}
-                {(() => {
-                  const lv = levelOf(careerStats().xp);
-                  return (
-                    <button type="button" className="m2-lvl" onClick={() => setDialog('you')} title={`${lv.into} / ${lv.next} XP`} aria-label={`Level ${lv.level}, ${lv.into} of ${lv.next} XP`}>
-                      <span className="m2-lvl-top">
-                        <strong>Level {lv.level}</strong>
-                        <span>{levelTitle(lv.level)}</span>
-                      </span>
-                      <span className="m2-lvl-bar">
-                        <i style={{ width: `${Math.round((100 * lv.into) / lv.next)}%` }} />
-                      </span>
-                      <span className="m2-lvl-xp">
-                        {lv.into} / {lv.next} XP
-                      </span>
-                    </button>
-                  );
-                })()}
-                <button type="button" className="m2-ic m2-you" onClick={() => setDialog('you')} title={`${teamName}${account ? ` · ${account.nickname}` : ''}`} aria-label="Your team and account">
-                  <TeamLogo name={teamName} size={26} />
-                  <span className="m2-you-name">{teamName}</span>
+                <button type="button" className="m2-ic m2-you f3-you" onClick={() => setDialog('you')} title={`${teamName}${account ? ` · ${account.nickname}` : ''}`} aria-label="Your team and account">
+                  <TeamLogo name={teamName} size={30} />
+                  <span className="f3-you-t">
+                    <span className="m2-you-name">{teamName}</span>
+                    {yesterdayAllTime && (
+                      <small>
+                        yesterday {ordinal(yesterdayAllTime.place)} of {yesterdayAllTime.field}
+                      </small>
+                    )}
+                  </span>
                 </button>
+                {streak > 0 && (
+                  <span className="f3-streak" title={`Daily streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}>
+                    {Array.from({ length: 7 }, (_, i) => (
+                      <i key={i} className={i < Math.min(7, streak) ? 'on' : undefined} />
+                    ))}
+                    <b>
+                      {streak} {streak === 1 ? 'day' : 'days'}
+                    </b>
+                  </span>
+                )}
                 <button type="button" className="m2-ic" onClick={() => setDialog('settings')} title="Settings" aria-label="Settings">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <circle cx="12" cy="12" r="3" />
@@ -301,21 +245,126 @@ export function NightMenu({
                 </button>
               </div>
             )}
-            {/* 2026-12-03 (menu mockup): Today first, a hero card for the All-Time daily and the other
-                three as chips; the modes beside it on a desktop, under it on a phone */}
-            <div className="m2-cols">
-              <div className="m2-col-today">
-            {/* 2026-11-13 (menu A + the strip from B): the dailies as a strip of four, a status line over each. */}
-            <span className="m2-tl">Today · {dailiesDone} of 3 played</span>
-            {hero}
-            <div className="m2-today m2-strip m2-chips">
-              <button type="button" className={`m2-d${drawFive && !DAILY_REPLAY_FOR_TESTING ? ' done' : ''}`} onClick={onDailyDrawFive}>
-                <ModeMark id="bestfive" />
-                <b>Draw Five</b>
-                <span>{drawFive?.game ? `✓ ${drawFive.game.you > drawFive.game.them ? 'beat' : 'lost to'} the ${drawFive.game.opponent}` : drawFive ? '✓ played' : `vs ${meta.opponent.short}`}</span>
-              </button>
-              {draftCell('mini', 'Mini Draft')}
+            <div className="f3-cols">
+              <div className="f3-today" id="f3-today">
+                <div className="f3-h">
+                  <span>Today</span>
+                  <small>
+                    {dailiesDone} of 3 · new in {untilTomorrow()}
+                  </small>
+                </div>
+                {/* the day's poster: the stamp, the rule, the room on it, the cap and Tip off */}
+                <div className={`f3-poster${allTime.played ? ' done' : ''}`}>
+                  <div className="f3-stamp" aria-hidden>
+                    <span>Daily No.</span>
+                    <b>{dailyNo(allTime.day.day)}</b>
+                    <small>
+                      <span className="f3-wd">{stampDay} · </span>
+                      {stampDate}
+                    </small>
+                  </div>
+                  <span className="f3-k">1 of 3 · All-Time daily{allTime.day.testing ? ` · testing ${dailyDayLabel(allTime.day.day)}` : ''}</span>
+                  <strong className="f3-t">{allTime.day.title.endsWith('.') ? allTime.day.title : `${allTime.day.title}.`}</strong>
+                  <p className="f3-rule">{allTime.day.ruleLine}.</p>
+                  <div className="f3-room">
+                    <span className="f3-room-k">The room on today’s rule</span>
+                    {room.map(([name, mono, hue, line]) => (
+                      <p key={name}>
+                        <i style={{ background: `hsl(${hue} 40% 38%)` }}>{mono}</i>
+                        <span>
+                          <b>{name}</b> {line}
+                        </span>
+                      </p>
+                    ))}
+                  </div>
+                  <div className="f3-foot">
+                    <span className="f3-facts">
+                      {allTime.day.cap} <i>caps</i> · 9 <i>rds</i>
+                    </span>
+                    <button type="button" className="f3-go" onClick={() => allTime.open && onDailyDraft(allTime.day)} disabled={!allTime.open}>
+                      {allTime.played ? `✓ ${ordinal(allTime.played.place)} of ${allTime.played.field}` : allTime.inProgress ? `Continue · ${allTime.inProgress.humanPicks}/${allTime.inProgress.rosterSize}` : 'Tip off →'}
+                    </button>
+                  </div>
+                </div>
+                <div className="f3-also">
+                  <button type="button" className={drawFive && !DAILY_REPLAY_FOR_TESTING ? 'done' : undefined} onClick={onDailyDrawFive}>
+                    <span>
+                      <small>2 of 3 · Draw Five daily</small>
+                      <b>{drawFiveStatus}</b>
+                    </span>
+                    <em>{drawFive && !DAILY_REPLAY_FOR_TESTING ? 'See →' : 'Play →'}</em>
+                  </button>
+                  <button type="button" className={miniCell.played ? 'done' : undefined} onClick={() => miniCell.open && onDailyDraft(miniCell.day)} disabled={!miniCell.open}>
+                    <span>
+                      <small>3 of 3 · Mini daily</small>
+                      <b>{miniCell.line}</b>
+                    </span>
+                    <em>{miniCell.played ? '' : 'Play →'}</em>
+                  </button>
+                </div>
+              </div>
+              <div className="f3-play" id="f3-play">
+                <div className="f3-h">
+                  <span>Play</span>
+                  {hasOnline && (
+                    <span className="m2-sw" role="group" aria-label="Solo or online">
+                      <button type="button" aria-pressed={!playOnline} onClick={() => setOnline(false)}>
+                        Solo
+                      </button>
+                      <button type="button" aria-pressed={playOnline} onClick={() => setOnline(true)}>
+                        Online
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {/* the main event first, compact; the other modes as rows under it */}
+                {mainEvent && (
+                  <div className="f3-main">
+                    <small>The main event</small>
+                    <b>{mainEvent.m.name}</b>
+                    <span className="f3-meta">{playOnline ? 'Up to 8 GMs online · 10 rounds · a season' : '16 GMs · 10 rounds · a season'}</span>
+                    <div className="f3-main-go">
+                      <button type="button" className="f3-start" onClick={() => (playOnline && mainEvent.online ? mainEvent.online() : onMode('draft'))}>
+                        Start a draft →
+                      </button>
+                      {howBtn(mainEvent.m)}
+                    </div>
+                  </div>
+                )}
+                <ol className="f3-modes">
+                  {playModes
+                    .filter(({ m }) => m.id !== 'draft')
+                    .map(({ m, online }) => (
+                      <li key={m.id}>
+                        <button type="button" className="f3-row" onClick={() => (playOnline && online ? online() : onMode(m.id))}>
+                          <span className="f3-big">{MODE_BIG[m.id]}</span>
+                          <span className="f3-row-t">
+                            <b>{m.name}</b>
+                            <small>{m.line}</small>
+                          </span>
+                          <span className="f3-arr" aria-hidden>
+                            →
+                          </span>
+                        </button>
+                        {howBtn(m)}
+                      </li>
+                    ))}
+                </ol>
+                {/* 2026-12-01: the legal pages and contact (static pages next to the app), and the
+                    line that keeps the game clear of any claim to the league's name */}
+                <p className="m2-legal f3-legal">
+                  <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
+                  <span aria-hidden> · </span>
+                  <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms</a>
+                  <span aria-hidden> · </span>
+                  <a href="mailto:hello@primeball.app">hello@primeball.app</a>
+                  <br />
+                  Not affiliated with or endorsed by the NBA or its teams.
+                </p>
+              </div>
             </div>
+            {/* the notes under both columns, so the poster and the modes end level (the user, 2026-12-23) */}
+            <div className="f3-notes">
             {yesterday.length > 0 && (
               <p className="m2-note">
                 Yesterday’s {yesterday.length > 1 ? 'Jokers' : 'Joker'}:{' '}
@@ -327,7 +376,8 @@ export function NightMenu({
                 ))}
               </p>
             )}
-            {DAILY_REPLAY_FOR_TESTING && (
+            {/* 2026-12-22 (UX review): the testing reroll only with the testing tools on (`?test=1`), not for every player. */}
+            {DAILY_REPLAY_FOR_TESTING && AUTO_FINISH_FOR_TESTING && (
               <p className="m2-note">
                 Testing · reroll the day:{' '}
                 {(['mini', 'alltime'] as const).map((m, i) => (
@@ -351,49 +401,22 @@ export function NightMenu({
               </p>
             )}
             <AccountBar menu quiet onSynced={() => setSynced((n) => n + 1)} />
-              </div>
-              <div className="m2-col-play">
-            {/* 2026-12-04 (Eryk, "generalnie minimalizm"): no lines under the modes; one Solo / Online
-                switch instead of a "Play online" link under each. Online lists the modes that have it. */}
-            <div className="m2-play-head">
-              <span className="m2-tl m2-play">Play</span>
-              {hasOnline && (
-                <span className="m2-sw" role="group" aria-label="Solo or online">
-                  <button type="button" aria-pressed={!playOnline} onClick={() => setOnline(false)}>Solo</button>
-                  <button type="button" aria-pressed={playOnline} onClick={() => setOnline(true)}>Online</button>
-                </span>
-              )}
             </div>
-            <ol className="m2-modes m2-tiles">
-              {MODES.map((m) => ({ m, online: onlineFor(m.id) }))
-                .filter(({ online }) => !playOnline || online)
-                .map(({ m, online }, i) => (
-                  <li key={m.id} className="m2-li">
-                    <button type="button" className="m2-row" onClick={() => (playOnline && online ? online() : onMode(m.id))}>
-                      <span className="m2-n">{i + 1}</span>
-                      <ModeMark id={m.id} />
-                      <div>
-                        <b>{m.name}</b>
-                        <small className="m2-tline">{m.line}</small>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      className="m2-q"
-                      onClick={() => {
-                        setHowToMode(m.id);
-                        setDialog('howto');
-                      }}
-                      aria-label={`How ${m.name} works`}
-                      title={`How ${m.name} works`}
-                    >
-                      ?
-                    </button>
-                  </li>
-                ))}
-            </ol>
-              </div>
-            </div>
+            {/* the phone's tab bar (menu F3 phone) */}
+            <nav className="f3-tabs" aria-label="Menu">
+              <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+                Home
+              </button>
+              <button type="button" onClick={() => goTo('f3-today')}>
+                Daily
+              </button>
+              <button type="button" onClick={() => goTo('f3-play')}>
+                Play
+              </button>
+              <button type="button" onClick={() => setDialog('you')}>
+                You
+              </button>
+            </nav>
             {dataStatus}
             {/* 2026-12-04 (Eryk): How to play and Settings left the footer — each mode has its "?", the gear is up top */}
             {onLiveTest && (
@@ -403,17 +426,6 @@ export function NightMenu({
                 </button>
               </div>
             )}
-            {/* 2026-12-01: the legal pages and contact (static pages next to the app), and the
-                line that keeps the game clear of any claim to the league's name */}
-            <p className="m2-legal">
-              <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
-              <span aria-hidden> · </span>
-              <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms</a>
-              <span aria-hidden> · </span>
-              <a href="mailto:hello@primeball.app">hello@primeball.app</a>
-              <br />
-              Not affiliated with or endorsed by the NBA or its teams.
-            </p>
           </div>
         </main>
       </div>

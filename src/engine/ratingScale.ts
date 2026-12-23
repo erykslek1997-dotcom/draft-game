@@ -9,7 +9,6 @@ import { eraBaseline, LEAGUE_PACE_BASELINE } from './era';
 import { astPctForSpan } from './ballHandling';
 import { modernBox } from './modernBox';
 import { estimatedMinutesPerGame } from './minutesPerGame';
-import { naturalPosition } from './naturalPosition';
 
 /**
  * 2026-11-04, the user ("lepszy niż 89% i tylko 73, no to dziwnie wygląda"; "jedna skala atak +
@@ -105,16 +104,23 @@ function ratingAt(percentile: number, anchors: readonly [number, number][]): num
 /**
  * 2026-11-04, the user (Al Horford 2014-16, TAL 80, read 65 / 63: "dla gracza z zewnątrz to nie
  * będzie dobrze oceniać"; "już takie 73/71 dla Horforda ma więcej sensu"): the card's two numbers
- * add up to the player. Half of each is the position scale above, half a scale around his TAL —
- * the two sides average to TAL and their gap is the gap between his O-TAL and D-TAL, halved and held
- * to `CARD_BLEND.maxGap` — so an All-NBA two-way four reads about 72 / 72, not 65 / 63, and a TAL
- * lift from playoffs or awards shows on the card (Brunson 2024-26).
+ * read at the level of the player. Half of each is the position scale above, half his own O-TAL or
+ * D-TAL plus the lift TAL gives the rotation player over his two sides on average.
+ * 2026-12-23, the user ("czy Sefolosha powinien mieć lepszy atak od Smarta?", both O-TAL 48): the lift used to
+ * be each player's own (TAL less the mean of his sides), so of two equal attacks the one with the
+ * weaker defense read higher. Now it is one number for everyone: equal O-TAL at a position, equal OFF.
  */
-const CARD_BLEND = { positional: 0.5, maxGap: 20, top: 99 };
-function aroundTal(span: PlayerSpan, side: Side): number {
-  const gap = Math.max(-CARD_BLEND.maxGap, Math.min(CARD_BLEND.maxGap, (computeOffensiveTalent(span) - computeDefensiveTalent(span)) / 2));
-  return Math.min(CARD_BLEND.top, effectiveTalent(span) + (side === 'offense' ? gap : -gap));
+const CARD_BLEND = { positional: 0.5, top: 99 };
+const ownSide = (span: PlayerSpan, side: Side) => (side === 'offense' ? computeOffensiveTalent(span) : computeDefensiveTalent(span));
+let averageLift: number | null = null;
+function talLift(): number {
+  if (averageLift === null) {
+    const rotation = draftPool.filter((p) => effectiveTalent(p) >= ROTATION_TAL);
+    averageLift = rotation.reduce((sum, p) => sum + effectiveTalent(p) - (ownSide(p, 'offense') + ownSide(p, 'defense')) / 2, 0) / rotation.length;
+  }
+  return averageLift;
 }
+const sideOnTal = (span: PlayerSpan, side: Side): number => Math.min(CARD_BLEND.top, ownSide(span, side) + talLift());
 
 const cache = new Map<string, number>();
 function rating(span: PlayerSpan, side: Side): number {
@@ -123,7 +129,7 @@ function rating(span: PlayerSpan, side: Side): number {
   if (hit !== undefined) return hit;
   const pool = poolFor(span.primaryPosition, side);
   const positional = ratingAt(percentileOf(pool.values, sideValue(span, side)), pool.anchors);
-  const result = Math.round(CARD_BLEND.positional * positional + (1 - CARD_BLEND.positional) * aroundTal(span, side));
+  const result = Math.round(CARD_BLEND.positional * positional + (1 - CARD_BLEND.positional) * sideOnTal(span, side));
   cache.set(key, result);
   return result;
 }
@@ -160,7 +166,8 @@ export const offenseRating = (span: PlayerSpan): number => {
 };
 export const defenseRating = (span: PlayerSpan): number => rating(span, 'defense');
 
-function ratingGrade(value: number): Grade {
+/** A number's letter on the one scale (cards, team scores, everything). */
+export function ratingGrade(value: number): Grade {
   if (value >= S_RATING) return 'S';
   return LETTERS.find(([t]) => value >= t)![1];
 }
@@ -177,11 +184,10 @@ export const defenseRatingGrade = (span: PlayerSpan): Grade => ratingGrade(defen
  *    taken out) — the glass the live game plays.
  */
 type Metric = 'playmaking' | 'rebounding';
-/** 2026-11-12 (the user: "LeBron z D- to tak se" — Miami's small ball lists his 2012-14 at PF): the
- * position the card shows (`naturalPosition`, its first half) sets the peers, so the letter reads
- * against the position printed beside it (LeBron 2012-14 among SFs: B-, not D- among PFs). 576 of
- * 10,962 windows differ from their window's own position. */
-const cardPosition = (span: PlayerSpan): string => naturalPosition(span.playerName).split('/')[0];
+/** The peers are the players at the position printed on the card (2026-12-23: Marcus Smart's SG card read his
+ * passing against point guards, D-). It was his natural position from 2026-11-12, for LeBron's Miami
+ * windows listed at PF; since the cards show only a player's best window, those are not on them. */
+const cardPosition = (span: PlayerSpan): string => span.primaryPosition;
 const metricValue = (span: PlayerSpan, metric: Metric): number => {
   if (metric === 'playmaking') return astPctForSpan(span);
   const m = modernBox(span);

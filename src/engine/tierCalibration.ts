@@ -1,3 +1,4 @@
+import { envVar } from './env';
 import { normalizePlayerName } from '../data/schema';
 import { USER_TAL_CEILING, USER_TAL_NUDGE, USER_TAL_TARGET, USER_TIER_CALIBRATION, USER_TIER_REVIEW_2, USER_WINDOW_ORDER, USER_WINDOW_TIERS } from '../data/userTierCalibration';
 import type { OverallTier } from './grades';
@@ -22,7 +23,8 @@ import type { OverallTier } from './grades';
 const BANDS_ON_LABELS = true;
 const TIER_BANDS: Partial<Record<OverallTier, readonly [number, number]>> = BANDS_ON_LABELS ? {
   GOAT: [104, 105],
-  'Legend': [96, 99],
+  // `LEGEND_BAND=lo,hi` (2026-12-17 measurement; the user: legends sit 2-3 points apart in a 96-99 band).
+  'Legend': (envVar('LEGEND_BAND')?.split(',').map(Number) as [number, number] | undefined) ?? [96, 99],
   MVP: [90, 95],
   'All-NBA': [84, 89],
   'All-star': [78, 83],
@@ -117,8 +119,15 @@ export function hasUserWindowOrder(playerName: string): boolean {
 }
 
 /** The table entry for a player, if the user tiered him. */
+// 2026-12-11 (`CAL_OFF`, measurement; the user: "wszystkie ręczne przeniesienia trzeba by zmierzyć"): 'all' or a comma list of
+// names whose tier calibration is left out, so the engine's own number shows.
+const CAL_OFF_RAW = envVar('CAL_OFF') ?? '';
+const CAL_OFF_ALL = CAL_OFF_RAW === 'all';
+const CAL_OFF_SET = new Set(CAL_OFF_RAW.split(',').filter(Boolean).map((n: string) => normalizePlayerName(n.replace(/_/g, ' '))));
 export function tierCalibrationFor(playerName: string): CalibrationEntry | undefined {
-  return entries.get(normalizePlayerName(playerName));
+  const k = normalizePlayerName(playerName);
+  if (CAL_OFF_ALL || CAL_OFF_SET.has(k)) return undefined;
+  return entries.get(k);
 }
 
 /**

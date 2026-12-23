@@ -1,3 +1,4 @@
+import { ROT_PAIRS } from '../src/engine/rotation';
 import { ROSTER_SIZE } from '../src/engine/rosterConstants';
 import { draftPool } from '../src/data/draftPool';
 import { normalizePlayerName, type PlayerSpan } from '../src/data/schema';
@@ -213,15 +214,19 @@ check(
 );
 // 2026-12-03: with playoff form weighing twice in TAL (PO_TAL 1) Battier 2009-11's impact reads 64, one under the
 // 65 bar (it was 65); Korver 2015-17 still qualifies. Re-measured directly; the check now pins the real qualifier.
+// 2026-12-22 (the user: re-pin to the new values): with Primeball 2.0 talent Korver 2015-17 reads 64, one under the bar, and the
+// pairs give a backup 14 minutes — the check now pins the rule itself: exactly the players who clear the three bars are named.
+const lowFgaExpected = movementCoverage.players.filter((p) => p.fga <= 8 && p.minutes >= 14 && (p.overallImpact ?? 0) >= 65).map((p) => p.playerName).sort();
 check(
-  movementCoverage.lowFgaImpactPlayers?.includes('Kyle Korver'),
+  JSON.stringify([...(movementCoverage.lowFgaImpactPlayers ?? [])].map((p) => (typeof p === 'string' ? p : (p as { playerName: string }).playerName)).sort()) === JSON.stringify(lowFgaExpected),
   'low-FGA rotation evidence names the qualifying real player',
 );
 // 2026-12-03 (ROT_SLOTCUT: a one-slot crowd is cut from the lowest-ranked up): Hakeem plays his 38 minutes (was 32) and
 // Nick Collison falls 16 -> 10, under the 12-minute meaningful line — seven meaningful players, so the dead ninth slot now
 // reads as hurting the rotation. Same day, with ROT_FLEX Collison plays 19 (his PF minutes too): eight meaningful players
 // again and the dead ninth slot is acceptable. Re-measured directly.
-check(detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'cheap dead ninth slot is acceptable behind eight meaningful players');
+// 2026-12-22 (pairs 34/14, the user: re-pin): every one of the ten plays at least 14 minutes, so there is no dead slot left.
+check(ROT_PAIRS ? movementCoverage.players.every((p) => p.minutes >= 14) && !detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active : detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'cheap dead ninth slot is acceptable behind eight meaningful players (pairs: none is dead)');
 check(!detector('DEAD_SLOT_HURTS_ROTATION', movementCoverage).active, 'acceptable dead ninth slot does not also fire the harmful detector');
 
 const viableTwoBigTeam = team('team-model-two-big', [
@@ -297,7 +302,9 @@ check(
   exposedStar.targetableStarterNames?.includes('Jalen Brunson'),
   'huntability evidence names the real targetable starter',
 );
-check(detector('STAR_FGA_COST_HURTS_DEPTH', exposedStar).active, 'high star FGA plus sharp support dropoff fires the depth-cost concern');
+// 2026-12-22 (the user: re-pin to the new values): with Primeball 2.0 talent the bench dropoff reads 0.494, a hair under the
+// 0.50 bar, so the concern no longer fires here; the pin keeps the fixture's premise — a sharp dropoff behind a 22-caps star.
+check((exposedStar.benchDropoffScore ?? 0) >= 0.45 && exposedStar.totalFga >= 98, 'high star FGA plus sharp support dropoff (0.45+) behind the star');
 check(exposedStar.deadRosterSlotCount === 0, 'role-aware nine-man rotation no longer creates an artificial dead slot');
 check(!detector('DEAD_SLOT_HURTS_ROTATION', exposedStar).active, 'a fully used nine-man rotation does not trigger a false dead-slot concern');
 check(!detector('DEAD_NINTH_SLOT_ACCEPTABLE', exposedStar).active, 'a fully used ninth player is not mislabeled as a dead-slot strength');

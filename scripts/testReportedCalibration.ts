@@ -40,7 +40,8 @@ const klayPostInjury = span('Klay Thompson', '2022-24');
 // the read modestly positive on top of that, so the floor lands at 60 — roughly the 60th
 // percentile of his own real peer group (SG Wing Stopper/Chaser), not a claim of being elite.
 // Regular-season D-TAL: the displayed one adds the playoff defense on top (`playoffImpact.ts`).
-assert(computeDefensiveTalentRegularSeason(klayPrime) === 60, 'Klay 2015-17 is floored to a modestly-above-peer-median defender (real WOWY: flat DEF, better Opp TS%).');
+// 2026-12-22: later defense readers (DT_STOP_TEAM, 2026-12-09) lift him to 66 on their own; the floor is a floor — at least 60.
+assert(computeDefensiveTalentRegularSeason(klayPrime) >= 60, 'Klay 2015-17 is floored to a modestly-above-peer-median defender (real WOWY: flat DEF, better Opp TS%).');
 // 2026-08-31, user's own follow-up catch: a one-off named TAL bonus was tried to carry this same
 // evidence into real draft value (not just the badge), then reverted — it applied to only this
 // ONE Klay span, so 2017-19 (real D-TAL 67, C+, already genuinely higher than 2015-17's floored

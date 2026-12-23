@@ -105,6 +105,10 @@ export const deckSfx = {
     noise(0.04, 0.22, 4200, 0, 'highpass');
     tone(520, 0.05, 'triangle', 0.06);
   },
+  /** The PRIME stamped onto a turned card. */
+  stamp(): void {
+    tone(150, 0.09, 'sine', 0.16);
+  },
   /** A card picked. */
   pick(): void {
     tone(660, 0.08, 'triangle', 0.12);

@@ -5,7 +5,8 @@ import { teamLabel } from '../engine/teamNames';
 import { teamsForSpan } from '../engine/spanTeams';
 import { maskName, maskYears } from '../components/bombMask';
 import { LeagueMark, snakePicks } from './league';
-import { CapI, H3, NFace, SLOTS, Slot, TagChips, fmtCaps, gradeTone, shortName, spanBand } from './ui';
+import { H3, NFace, SLOTS, TagChips, fmtCaps, gradeTone, shortName } from './ui';
+import { PrimeMini, Slot } from './PrimeCard';
 
 /**
  * The All-Time Draft's own pieces (mockup `alltime.html`): the full draft board as a grid of
@@ -144,9 +145,11 @@ export function NineSlots({
   sel,
   onSlot,
   emptyLabel,
+  benchLabel,
 }: {
   lineup: Partial<Record<Position, PlayerSpan>>;
-  bench: PlayerSpan[];
+  bench: (PlayerSpan | undefined)[];
+  benchLabel?: (i: number) => string;
   benchSlots: number;
   note: ReactNode;
   sel?: Position | null;
@@ -174,28 +177,10 @@ export function NineSlots({
           if (!s)
             return (
               <div key={i} className="b empty">
-                Bench {i + 1}
+                {benchLabel ? benchLabel(i) : `Bench ${i + 1}`}
               </div>
             );
-          const band = spanBand(s);
-          return (
-            <div key={i} className="b filled" style={{ '--team': band.color } as CSSProperties} title={maskName(s.playerName)}>
-              <NFace name={s.playerName} span={s} />
-              <div>
-                <b>{shortName(s.playerName)}</b>
-                <span className="bn-l">
-                  <i className="bn-p">{s.primaryPosition}</i>
-                  <i className="bn-sep"> · </i>
-                  <i className="bn-y">{maskYears(s.playerName, s.spanLabel)}</i>
-                  <i className="bn-sep"> · </i>
-                  <i className="bn-c">
-                    <CapI />
-                    {fmtCaps(s.fga)}
-                  </i>
-                </span>
-              </div>
-            </div>
-          );
+          return <PrimeMini key={i} span={s} pos={s.primaryPosition} bench />;
         })}
       </div>
     </section>
@@ -215,7 +200,7 @@ export interface StretchRow {
   action: { label: string; disabled: boolean; title?: string; onClick: () => void } | null;
 }
 
-const TOP_TIERS = new Set(['GOAT', 'Legend', 'MVP']);
+import { primeClass } from '../engine/prime';
 
 /** His stretches (mockup `#years`): years, team, tier, the line, the grades once scouted, the
  * caps and a button. */
@@ -238,7 +223,7 @@ export function StretchTable({ rows }: { rows: StretchRow[] }) {
           <tr>
             <th>Years</th>
             <th className="c-hide">Team</th>
-            <th className="c-hide">Tier</th>
+            <th className="c-hide">PRIME</th>
             {/* 2026-11-11 (the user: "brzydko to wygląda"): fixed columns, not one dotted string */}
             <th className="r">
               <span className="cols n3"><span>Pts</span><span>Reb</span><span>Ast</span></span>
@@ -269,7 +254,7 @@ export function StretchTable({ rows }: { rows: StretchRow[] }) {
                   .map((t) => t.code)
                   .join(' · ')}
               </td>
-              <td className={`tier c-hide${TOP_TIERS.has(r.tier) ? ' top' : ''}`}>{r.tier}</td>
+              <td className="tier c-hide"><span className={primeClass(r.tier)}>{r.tier}</span></td>
               <td className="n r">
                 <span className="cols n3">
                   <span>{r.span.box.ppg.toFixed(1)}</span>

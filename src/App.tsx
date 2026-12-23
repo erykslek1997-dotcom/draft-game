@@ -106,17 +106,18 @@ const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel', { ti
     { title: 'The game', body: 'Then your five play theirs: one live game decides it. Online, both of you click Ready and it tips off on both screens.' },
   ],
   draft: [
-    { title: 'Draft', body: `16 teams take turns, ${DISPLAY_ROSTER_SIZE} rounds — one player each round. You control one team; the rest are CPU.` },
+    { title: 'Draft', body: `16 teams take turns, ${DISPLAY_ROSTER_SIZE} rounds — one player each round, two at every position. You control one team; the rest are CPU.` },
+    { title: 'PRIME', body: 'Every player’s number is his PRIME: how good his prime was, in today’s game. 90 is a star, 100 the all-time few.' },
     { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${DISPLAY_CAP_LIMIT} caps, so the best player isn't always the pick that fits.` },
-    { title: 'Years', body: "Every player comes with several stretches of his career (e.g. 1996-98 vs 2003-05). The draft takes his best one; in the Team tab you can switch to other years — a cheaper, less-peak stretch can be what fits your cap." },
-    { title: 'Rotation', body: `Set minutes for your 5 starters and ${DISPLAY_BENCH_SLOT_COUNT} bench players — the Team tab opens for it as soon as you have your first pick, no need to wait for the draft to finish.` },
-    { title: 'Grading', body: 'The judge scores every team — talent, offense, defense, spacing, fit, rotation — and ranks the whole field, yours included.' },
+    { title: 'Pairs', body: 'Each position is a pair: the starter plays 34 minutes, his backup 14. The Team tab shows your pairs from the first pick.' },
+    { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
+    { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
   ],
   bestfive: [
-    { title: 'The deck', body: 'Shuffled as the game loads. Draw four cards for each position, pick one, and the next position comes up.' },
-    { title: 'Caps', body: 'Every player costs caps — his shots per game in those years. Your five have to fit under the board’s cap, shown by the meter above it.' },
-    { title: 'Submit once', body: 'No re-picking after you see your score.' },
-    { title: 'Grading', body: 'You’re scored on talent, offense, defense, spacing, and fit, then compared against the fan-vote five.' },
+    { title: 'The deck', body: 'Draw four cards for each position. Tap a card to see what’s left after him, tap again to draft him; the next position comes up.' },
+    { title: 'Caps', body: 'Every player costs caps — his shots per game in those years. Your five have to fit under the board’s cap; every card shows his price against the average a player can cost.' },
+    { title: 'PRIME', body: 'The number on each card: how good his prime was, in today’s game.' },
+    { title: 'Grading', body: 'Your five gets a Team rating — starpower, offense, defense, spacing, fit — next to the AI’s five and the best five on the board.' },
     { title: 'Against the AI', body: 'The AI drafts its own five from the same deck under the same cap — then the two fives play a live game.' },
   ],
   quickfive: [
@@ -162,10 +163,11 @@ function IntroDataStatus() {
   // Nothing to report when there was no real download to track (dev server, or a failed prefetch
   // that the mode's own import will simply retry).
   if (stage === 'idle' || progress === null) return null;
-  const ready = stage !== 'download';
+  // 2026-12-23 (the user crossed out "Player data ready"): only the download in progress is said.
+  if (stage !== 'download') return null;
   return (
-    <p className={ready ? 'm2-note' : 'm2-note loading'} role="status">
-      {ready ? '✓ Player data ready' : `Loading player data… ${progress !== null ? Math.round(progress * 100) : 0}%`}
+    <p className="m2-note loading" role="status">
+      Loading player data… {Math.round(progress * 100)}%
     </p>
   );
 }
@@ -370,7 +372,8 @@ function App() {
           howItWorks={[
             ['Each round', '1 player'],
             ['Order', 'Snake'],
-            ['Roster', `5 + ${DISPLAY_BENCH_SLOT_COUNT} bench`],
+            ['Roster', DISPLAY_BENCH_SLOT_COUNT === 5 ? '2 per position · 34/14 min' : `5 + ${DISPLAY_BENCH_SLOT_COUNT} bench`],
+            ['PRIME', "each player's prime, in today's game"],
             ['Rivals', '15 CPU GMs'],
             ['Then', 'Season + playoffs'],
           ]}

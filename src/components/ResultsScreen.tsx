@@ -1,10 +1,11 @@
 import { BRAND, BRAND_SLUG } from '../brand';
+import { powerRanking } from '../engine/powerRanking';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DC } from '../engine/rotation';
+import { DC, ROT_PAIRS, rankMinutes } from '../engine/rotation';
 import { recordDraft } from '../online/career';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
-import { rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown } from '../engine/scoring';
+import { rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown, type ScoreGroup } from '../engine/scoring';
 import { SegBar, SegLegend } from './ScoreParts';
 import { cx } from '../night/ui';
 import { evaluateLeague, type TeamLeagueEvaluation } from '../engine/leagueSimulation';
@@ -316,7 +317,7 @@ function ChallengeDuel({
         </thead>
         <tbody>
           <tr className="you">
-            <td className="nm">Rating</td>
+            <td className="nm">Team rating</td>
             <td>{you.overall}</td>
             <td>{friend.overall}</td>
           </tr>
@@ -626,6 +627,60 @@ function ScoreDetails({ team, breakdown, fit, field }: { team: Team; breakdown: 
   );
 }
 
+/** 2026-12-10 (the user: "usunął ile coś waży, resztę w jednakowym pasku co i dlaczego, albo lista rozwijana"): a score
+ * group as a card — name, score and grade, one meter; "What's in it" opens the parts, each on the same bar, and for
+ * Offense and Defense the split of where the points came from. */
+function ScoreGroupCard({ g, tone, subs }: { g: { key: ScoreGroup; label: string; value: number; grade: string; parts: ReturnType<typeof offenseParts> | null }; tone?: 'weak' | 'good'; subs: ProfileRow[] }) {
+  const [open, setOpen] = useState(false);
+  const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
+  return (
+    <div className={cx('scg', tone, open && 'open')}>
+      <div className="scg-head">
+        <span className="scg-name">{g.label}</span>
+        {tone && <span className="scg-tag">{tone === 'weak' ? 'Your gap' : 'Your edge'}</span>}
+        <span className="scg-score">{Math.round(g.value)}</span>
+        <span className="scg-grade">{g.grade}</span>
+      </div>
+      <div className="scg-meter">
+        <div className="bar"><i style={{ width: pct(g.value) }} /></div>
+      </div>
+      <button type="button" className="scg-more" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        {open ? 'Hide' : 'What’s in it'} <span aria-hidden>{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div className="scg-body">
+          {g.parts && (
+            <div className="scg-row">
+              <div className="scg-row-h"><span className="k">Where the points came from</span></div>
+              <SegBar parts={g.parts} />
+              <SegLegend parts={g.parts} />
+            </div>
+          )}
+          {subs.map((r) => {
+            const info = INFO_ROWS.includes(r.label);
+            return (
+              <div key={r.label} className={cx('scg-row', info && 'info')}>
+                <div className="scg-row-h">
+                  <span className="k">{r.label}</span>
+                  <span className="n">{Math.round(r.value)}</span>
+                  <span className="g">{info ? 'shown, not scored' : r.grade}</span>
+                </div>
+                <div className="bar"><i style={{ width: pct(r.value) }} /></div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const GROUP_KEYS: ScoreGroup[] = ['starpower', 'offense', 'defense', 'chemistry'];
+const GROUP_LABEL: Record<ScoreGroup, string> = { starpower: 'Starpower', offense: 'Offense', defense: 'Defense', chemistry: 'Chemistry' };
+/** The rows under each group; Spacing and Rotation are shown but carry no weight of their own. */
+const GROUP_PARTS: Record<ScoreGroup, string[]> = { starpower: ['Talent'], offense: ['Spacing'], defense: [], chemistry: ['Bench', 'Fit', 'Rotation'] };
+const INFO_ROWS = ['Spacing', 'Rotation'];
+
 export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, challenger, daily, bomb, syncPlayoffs, online }: Props) {
   const onRematch = online ? undefined : rematchProp;
   const [held, setHeld] = useState(false);
@@ -664,7 +719,16 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // sim below so a feedback keystroke or accordion toggle doesn't re-score the whole field.
   // (During local calibration a scoring.ts HMR edit won't refresh this without a hard reload —
   // acceptable; the sim below already had the same property.)
-  const ranked = useMemo(() => rankTeams(scoredTeams), [scoredTeams]);
+  // 2026-12-22 (the user: a pre-season Power Ranking, the result after the season): the place is the Power Ranking — game
+  // strength, what the season is played on; Overall stays as each team's breakdown.
+  const power = useMemo(() => powerRanking(scoredTeams), [scoredTeams]);
+  const ranked = useMemo(() => {
+    const placeOf = new Map(power.map((r) => [r.team.id, r.place]));
+    return rankTeams(scoredTeams).map((r) => ({ ...r, rank: placeOf.get(r.team.id) ?? r.rank })).sort((a, b) => a.rank - b.rank);
+  }, [scoredTeams, power]);
+  // 2026-12-22 (the user: Sacramento 84 overall, 20-62): the season is played on the game margin — overall plus the matchup layer
+  // (style, mismatches, net rating). Each team's average expected margin against the field, so the two can be read side by side.
+  const gameStrength = useMemo(() => new Map(power.map((r) => [r.team.id, r.strength])), [power]);
   // Projected record and zone beside the place (playtest list 15; `seasonOutlook`).
   const outlook = useMemo(() => seasonOutlook(engineTeamViews(scoredTeams)), [scoredTeams]);
 
@@ -834,26 +898,18 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
 
   const codeByTeamId = useMemo(() => teamCodes(teams), [teams]);
   // 2026-10-08, results look C: every team's report is built from the same pieces.
-  const fieldScores = useMemo(() => {
-    const b = ranked.map((r) => r.breakdown);
-    return {
-      talent: b.map((x) => x.talentScore),
-      offense: b.map((x) => x.offenseScore),
-      defense: b.map((x) => x.defenseScore),
-      spacing: b.map((x) => x.spacingScore),
-      fit: b.map((x) => x.fitScore),
-      bench: b.map((x) => x.benchDepthScore),
-      rotation: b.map((x) => x.rotationScore),
-    };
-  }, [ranked]);
+  const fieldGroupScores = useMemo(
+    () => Object.fromEntries(GROUP_KEYS.map((k) => [k, ranked.map((r) => r.breakdown.groups?.[k]?.score ?? 0)])) as Record<ScoreGroup, number[]>,
+    [ranked],
+  );
   const profileRows = (b: ScoreBreakdown): ProfileRow[] => [
-    { label: 'Talent', value: talentOnDefenseScale(b.talentScore), grade: fieldGrade(b.talentScore, fieldScores.talent) },
-    { label: 'Offense', value: b.offenseScore, grade: fieldGrade(b.offenseScore, fieldScores.offense) },
-    { label: 'Defense', value: b.defenseScore, grade: fieldGrade(b.defenseScore, fieldScores.defense) },
-    { label: 'Spacing', value: b.spacingScore, grade: fieldGrade(b.spacingScore, fieldScores.spacing) },
-    { label: 'Fit', value: b.fitScore, grade: fieldGrade(b.fitScore, fieldScores.fit) },
-    { label: 'Bench', value: b.benchDepthScore, grade: fieldGrade(b.benchDepthScore, fieldScores.bench) },
-    { label: 'Rotation', value: b.rotationScore, grade: fieldGrade(b.rotationScore, fieldScores.rotation) },
+    { label: 'Talent', value: talentOnDefenseScale(b.talentScore), grade: fieldGrade(talentOnDefenseScale(b.talentScore)) },
+    { label: 'Offense', value: b.offenseScore, grade: fieldGrade(b.offenseScore) },
+    { label: 'Defense', value: b.defenseScore, grade: fieldGrade(b.defenseScore) },
+    { label: 'Spacing', value: b.spacingScore, grade: fieldGrade(b.spacingScore) },
+    { label: 'Fit', value: b.fitScore, grade: fieldGrade(b.fitScore) },
+    { label: 'Bench', value: b.benchDepthScore, grade: fieldGrade(b.benchDepthScore) },
+    { label: 'Rotation', value: b.rotationScore, grade: fieldGrade(b.rotationScore) },
   ];
   const humanTeam = scoredTeams.find((team) => team.isHuman);
   const humanEval = humanTeam ? leagueEvalByTeamId.get(humanTeam.id) : undefined;
@@ -947,6 +1003,18 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
 
   // 2026-10-16, the daily drafts: the day keeps its first result — the place and Overall now, the
   // season once it has been played (the user: points for both, to a leaderboard later).
+  // 2026-12-22: the result after the season — every draft, not only the daily.
+  const dailySeasonView = useMemo(() => {
+    if (!humanRanked || seasonState.status !== 'done' || !seasonDone) return null;
+    const id = humanRanked.team.id;
+    const place = seasonState.season.standings.findIndex((r) => r.teamId === id) + 1;
+    const row = seasonState.season.standings[place - 1];
+    if (!row) return null;
+    const series = (seasonState.playoffs?.rounds ?? []).flat().filter((s) => s.teamAId === id || s.teamBId === id);
+    const last = series[series.length - 1];
+    const playoffs = seasonState.playoffs?.championId === id ? 'Champions' : last ? `Out in the ${last.roundLabel}` : 'Missed the playoffs';
+    return { wins: row.wins, losses: row.losses, place, playoffs };
+  }, [humanRanked, seasonState, seasonDone]);
   const dailySeason = useMemo(() => {
     if (!daily || !humanRanked || seasonState.status !== 'done' || !seasonDone) return null;
     const id = humanRanked.team.id;
@@ -980,7 +1048,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     const lines = [
       `${BRAND} Daily · ${daily.mode === 'bomb' ? 'The Bomb' : 'All-Time'} · ${daily.day}`,
       daily.bomb ? `${daily.cap} caps · 💣 round ${daily.bomb.round}${bomb?.named ? (daily.bomb.gem ? ' · a gem' : ' · a role player') : ''}` : `${daily.cap} caps · ${daily.title}`,
-      `Draft: ${ordinal(humanRanked.rank)} / ${ranked.length} · ${humanRanked.breakdown.overall}`,
+      `Power ranking: ${ordinal(humanRanked.rank)} / ${ranked.length} · rating ${humanRanked.breakdown.overall}`,
     ];
     if (dailySeason) lines.push(`Season: ${dailySeason.wins}-${dailySeason.losses} · ${dailySeason.playoffs}`);
     if (await copyLink(lines.join('\n'))) {
@@ -1018,6 +1086,16 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const prof = profileRows(hero.breakdown);
   const heroOffenseParts = offenseParts(heroTeam);
   const heroDefenseParts = defenseParts(heroTeam);
+  const groupRows = GROUP_KEYS.map((key) => {
+    const g = hero.breakdown.groups?.[key];
+    const value = g?.score ?? 0;
+    // Offense and Defense lead with their own split; the same-named row underneath would repeat them.
+    const parts = key === 'offense' ? heroOffenseParts : key === 'defense' ? heroDefenseParts : null;
+    return { key, label: GROUP_LABEL[key], value, share: g?.weight ?? 0, grade: fieldGrade(value), parts };
+  });
+  const groupGap = (r: (typeof groupRows)[number]) => r.value - (medianOf(fieldGroupScores[r.key]) ?? 0);
+  const weakGroup = [...groupRows].sort((x, y) => groupGap(x) - groupGap(y))[0]?.key;
+  const strongGroup = [...groupRows].sort((x, y) => groupGap(y) - groupGap(x))[0]?.key;
   const weakest = [...prof].sort((x, y) => x.value - (fieldMedians[x.label === 'Bench' ? 'Bench Depth' : x.label] ?? 0) - (y.value - (fieldMedians[y.label === 'Bench' ? 'Bench Depth' : y.label] ?? 0)))[0];
   const strongest = [...prof].sort((x, y) => y.value - (fieldMedians[y.label === 'Bench' ? 'Bench Depth' : y.label] ?? 0) - (x.value - (fieldMedians[x.label === 'Bench' ? 'Bench Depth' : x.label] ?? 0)))[0];
   // 2026-10-29 (playtest 5: "Two layers: Kawhi on the wing, Chet at the rim" as the headline, no
@@ -1035,7 +1113,10 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // Your roster by slot: the starter on the card, who comes in for him underneath.
   // 2026-12-09 (the user: "to powinno być widoczne na tym wyglądzie"): with the depth chart on, the roster shows the
   // chart itself — starter, backup, emergency — not the engine's stints.
-  const heroChart = DC ? heroTeam.rotation?.depthChart : undefined;
+  // 2026-12-23 (the user: the results still showed starter · backup · emergency): in the pair rotation (34/14) the roster
+  // reads its pairs and minutes, not the old depth chart.
+  const pairMode = ROT_PAIRS && heroTeam.roster.length === 10;
+  const heroChart = DC && !pairMode ? heroTeam.rotation?.depthChart : undefined;
   const chartRows = heroChart
     ? STARTER_SLOTS.map((slot) => {
         const pick = (id?: string) => heroTeam.roster.find((p) => p.id === id);
@@ -1046,7 +1127,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     : null;
   const bySlot = STARTER_SLOTS.map((slot) => {
     // With the depth chart on, the engine's zero-minute stints are not roles (the user: "0m" rows).
-    const rows = heroAssignments.filter((x) => x.slot === slot && (!DC || x.minutes > 0));
+    const rows = heroAssignments.filter((x) => x.slot === slot && (!DC || pairMode || x.minutes > 0));
     const starter = rows.find((x) => heroStarterKeys.has(`${x.slot}|${x.player.id}`)) ?? rows[0];
     const others = rows.filter((x) => x !== starter).sort((x, y) => y.minutes - x.minutes);
     return { slot, starter, others };
@@ -1067,7 +1148,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     prof: prof.slice(0, 5).map((r) => ({ label: r.label, value: Math.round(r.value), tone: r === weakest ? 'lo' : r === strongest ? 'hi' : undefined })),
     strip: [
       ['Place', ordinal(hero.rank)],
-      ['Rating', hero.breakdown.overall],
+      ['Team rating', hero.breakdown.overall],
       ['Best', best],
       ['Title', pct(titleOdds)],
     ],
@@ -1078,7 +1159,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const aside = (
     <>
       <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title} · final` : `Final · ${fieldSize} teams · 10 rounds`} />
-      <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Place" midK="Rating" aiK="Title" plain />
+      <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Power rank" midK="Team rating" aiK="Title" plain />
+      {(() => { const g = gameStrength.get(hero.team.id) ?? 0; return <Kv k="Per game" v={`${g >= 0 ? '+' : ''}${g.toFixed(1)} pts`} />; })()}
+      {dailySeasonView && <Kv k="Final" v={`${ordinal(dailySeasonView.place)} · ${dailySeasonView.wins}-${dailySeasonView.losses} · ${dailySeasonView.playoffs}`} gold />}
       <section>
         {/* Caps, not a pick count (mockup MC2): the nine are on the list below. */}
         <H3 note={`${fmtCaps(capsUsed)} / ${fmtCaps(capLimit)} caps`}>Your draft</H3>
@@ -1307,7 +1390,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     <NightGame aside={aside} overlay={overlay}>
       {bomb && <BombReveal span={bomb.span} gem={bomb.gem} onNamed={bomb.onNamed} />}
       <div className="headline">
-        <span className="eb">{daily ? `Daily · ${daily.title}` : 'Final standings'}</span>
+        <span className="eb">{daily ? `Daily · ${daily.title}` : 'Power Ranking'}</span>
         <b>{teamLabel(hero.team)}</b>
         <i>{seasonVerdictLine ?? `10 rounds · ${history.length} picks · season not played yet`}</i>
       </div>
@@ -1334,7 +1417,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         </div>
         <div className="nums">
           <div className="you">
-            <span>Your team</span>
+            <span>Team rating</span>
             <b>{hero.breakdown.overall}</b>
           </div>
           <div>
@@ -1354,8 +1437,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         </p>
       )}
       <section>
-        <H3 note={DC ? 'starter · backup · emergency' : 'starter · bench minutes'}>Your roster</H3>
+        <H3 note={pairMode ? 'starter 34 · bench 14' : DC ? 'starter · backup · emergency' : 'starter · bench minutes'}>Your roster</H3>
         <RosterList
+          roles={!pairMode}
           rows={(chartRows ?? bySlot).map(({ slot, starter, others }) => ({
             slot,
             starter: starter ? { span: starter.player, minutes: starter.minutes } : undefined,
@@ -1369,43 +1453,13 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       <div className="split">
         <section>
           <H3 note="yours · grade vs the field">{hero.rank === 1 ? 'Why you won' : 'Why you finished here'}</H3>
-          <table className="profile">
-            <tbody>
-              {prof.map((r) => {
-                // 2026-11-28 (the user: "pokazuje dlaczego taki wynik"): Offense and Defense split into their parts.
-                const parts = r.label === 'Offense' ? heroOffenseParts : r.label === 'Defense' ? heroDefenseParts : null;
-                return (
-                  <Fragment key={r.label}>
-                    <tr className={cx(r === weakest ? 'weak' : r === strongest ? 'good' : undefined, parts && 'has-parts')}>
-                      <td className="l">{r.label}</td>
-                      <td className="v">
-                        {Math.round(r.value)}
-                        {r === weakest && <span className="visually-hidden"> weak</span>}
-                      </td>
-                      <td className="b">{r.grade}</td>
-                      <td>
-                        {parts ? (
-                          <SegBar parts={parts} />
-                        ) : (
-                          <div className="bar">
-                            <i style={{ width: `${Math.max(0, Math.min(100, r.value))}%` }} />
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                    {parts && (
-                      <tr className="parts">
-                        <td />
-                        <td colSpan={3}>
-                          <SegLegend parts={parts} />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+          {/* 2026-12-10 (the user: Starpower / Offense / Defense / Chemistry, "ładnie, estetycznie, profesjonalnie"): one card a
+              group — its score and grade against the field, its share of Overall, a full-width bar; under it the parts. */}
+          <div className="sgroups">
+            {groupRows.map((g) => (
+              <ScoreGroupCard key={g.key} g={g} tone={g.key === weakGroup ? 'weak' : g.key === strongGroup ? 'good' : undefined} subs={prof.filter((r) => GROUP_PARTS[g.key].includes(r.label))} />
+            ))}
+          </div>
           <div className="sd-left">
             <ScoreDetails team={heroTeam} breakdown={hero.breakdown} fit={heroFit ?? fitScore(heroTeam)} field={fieldMetrics} />
           </div>
@@ -1429,7 +1483,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         ))}
       </section>
       <section>
-        <H3 note="proj = the record the season expects · series = your chance to beat them in a best-of-7">Final standings</H3>
+        <H3 note="proj = the record the season expects · series = your chance to beat them in a best-of-7">Projected standings</H3>
         <table className="stand2 st-at">
           <thead>
             <tr>
@@ -1479,6 +1533,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
                             who did not play. */}
                         {(() => {
                           const shown = displayTeam(team);
+                          const chart = DC && !(ROT_PAIRS && shown.roster.length === 10) ? (shown.rotation?.depthChart ?? (shown.rotation ? rankMinutes(shown.roster, shown.rotation).depthChart : undefined)) : undefined;
                           const rows = allAssignments(shown);
                           const startKeys = new Set(primaryStarters(shown).map((x) => `${x.slot}|${x.player.id}`));
                           const playing = new Set(rows.filter((r) => r.minutes > 0).map((r) => r.player.id));
@@ -1486,7 +1541,20 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
                           return (
                             <>
                               <RosterList
+                                roles={!(ROT_PAIRS && shown.roster.length === 10)}
                                 rows={STARTER_SLOTS.map((slot) => {
+                                  // 2026-12-09 (the user: Baron Davis read "emergency" behind Wall, but the chart starts him):
+                                  // with the depth chart on, a rival's roster is its chart, not its minutes.
+                                  const ch = chart?.[slot];
+                                  if (ch) {
+                                    const pick = (id?: string) => shown.roster.find((p) => p.id === id);
+                                    const st = pick(ch.starter);
+                                    return {
+                                      slot,
+                                      starter: st ? { span: st, minutes: 0 } : undefined,
+                                      bench: [pick(ch.backup), pick(ch.rotation)].filter((p): p is NonNullable<typeof p> => !!p).map((p) => ({ span: p, minutes: 0 })),
+                                    };
+                                  }
                                   const here = rows.filter((r) => r.slot === slot && r.minutes > 0);
                                   const starter = here.find((r) => startKeys.has(`${r.slot}|${r.player.id}`)) ?? here[0];
                                   const others = here.filter((r) => r !== starter).sort((x, y) => y.minutes - x.minutes);

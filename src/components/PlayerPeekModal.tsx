@@ -8,8 +8,8 @@ import { CapI, NFace, TagChips, fmtCaps } from '../night/ui';
 import { NOT_YET, STEALS_BLOCKS_NOTE, THREE_POINT_LINE_NOTE, hadStealsBlocksRecorded, hadThreePointLine } from './eraNotes';
 import { teamsForSpan } from '../engine/spanTeams';
 import { draftPool as fullDraftPool } from '../data/draftPool';
-import { portabilityGrade, durabilityGrade, finishingGrade, displayTierForSpan, type Grade } from '../engine/grades';
-import { tierContextWithSixthMan as tierContextFor } from '../engine/sixthMan';
+import { primeClass, primeOf } from '../engine/prime';
+import { portabilityGrade, durabilityGrade, finishingGrade, type Grade } from '../engine/grades';
 import { computeDurability } from '../engine/durability';
 import { naturalPosition } from '../engine/naturalPosition';
 import { type GradeKey } from './gradeHelp';
@@ -99,7 +99,7 @@ function Awards({ span }: { span: PlayerSpan }) {
   return list.length ? <span className="pk2-aw">{list.join(' · ')}</span> : null;
 }
 
-const tierOf = (span: PlayerSpan) => displayTierForSpan(tierContextFor(span));
+const tierOf = (span: PlayerSpan) => String(primeOf(span));
 
 /**
  * A player's scouting window. 2026-10-07, the UI simplification (approved mockup, the user: "tam
@@ -206,7 +206,7 @@ export function PlayerPeekModal({
             <div className="pk2-grades">
               <Awards span={cardSpan} />
               <TagChips span={cardSpan} className="pk2-tags" />
-              {scouted && <span className="pk2-tier">{tierOf(cardSpan)}</span>}
+              <span className={`pk2-tier ${primeClass(primeOf(cardSpan))}`}>PRIME {tierOf(cardSpan)}</span>
               {(scouted || !readOnly) && <Grades span={cardSpan} locked={!scouted} />}
             </div>
             {!readOnly && (
@@ -253,7 +253,7 @@ export function PlayerPeekModal({
                           {span.box.ppg.toFixed(1)} · {span.box.rpg.toFixed(1)} · {span.box.apg.toFixed(1)}
                           <Awards span={span} />
                         </span>
-                        <span className="t">{scouted ? tierOf(span) : ''}</span>
+                        <span className={`t ${primeClass(primeOf(span))}`}>{tierOf(span)}</span>
                         <span className="cap">
                           <CapI />
                           {fmtCaps(span.fga)}

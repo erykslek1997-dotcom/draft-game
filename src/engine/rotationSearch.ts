@@ -1,3 +1,4 @@
+import { pairRotation } from './rotation';
 import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS } from './rosterConstants';
 import { autoAssignRotation, MAX_MINUTES_PER_PLAYER } from './rotation';
@@ -87,5 +88,7 @@ function clone(r: Rotation): Rotation {
 
 /** The player's auto rotation: searched (`ROT_SEARCH`, on unless '0'), else the plain auto rotation. */
 export function playerAutoRotation(roster: PlayerSpan[]): Rotation {
+  // 2026-12-23: the pair rotation (34/14) when it applies, as the Team screen and the CPU use.
+  const pairs = pairRotation(roster); if (pairs) return pairs;
   return true ? searchedRotation(roster) : autoAssignRotation(roster);
 }

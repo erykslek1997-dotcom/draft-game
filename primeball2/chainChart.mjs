@@ -1,0 +1,11 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const V = ['4,5,6', '6,7,8', '8,9,10'].map(a => [a, JSON.parse(readFileSync(`primeball2/chain_${a}.json`, 'utf8')).curve]);
+const W = 900, Hh = 460, L = 60, R = 20, T = 40, B = 50; const x = y => L + (y - 1950) / (2026 - 1950) * (W - L - R); const y = v => T + (0 - v) / 8 * (Hh - T - B);
+const col = ['#2E7D32', '#C0603A', '#5C6BC0'];
+let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh}" font-family="Inter,Arial" font-size="13"><rect width="100%" height="100%" fill="#fffdf8"/>`;
+s += `<text x="${L}" y="24" font-size="16" font-weight="700" fill="#222">Siła ligi NBA z łańcucha graczy (0 = 2026, niżej = słabsza liga)</text>`;
+for (let v = 0; v >= -8; v -= 2) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e0d4"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="#666">${v}</text>`;
+for (let yr = 1950; yr <= 2025; yr += 10) s += `<text x="${x(yr)}" y="${Hh - B + 20}" text-anchor="middle" fill="#666">${yr}</text>`;
+V.forEach(([a, c], i) => { s += `<polyline fill="none" stroke="${col[i]}" stroke-width="2.5" points="${c.map(p => `${x(p.y).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')}"/>`;
+  s += `<text x="${W - R - 4}" y="${T + 20 + i * 18}" text-anchor="end" fill="${col[i]}" font-weight="600">założenie: gracz nie zmienia się w ${a.replace(/,/g, '–').replace(/–\d+–/, '–')} roku kariery</text>`; });
+s += `</svg>`; writeFileSync('primeball2/krzywa-epoki.svg', s);

@@ -58,7 +58,10 @@ function hustleDefenderForSpan(span: Pick<PlayerSpan, 'playerName' | 'spanLabel'
 }
 
 /** D-TAL with the hustle bonus: +8 / +4, never past the ceiling, nothing for those already above it. */
+// 2026-12-22 (the user: "poprawkę pod graczy też usuń"): the named hustle-defender bonus is off; `HUSTLE_ON=1` restores it.
+const HUSTLE_ON = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env?.HUSTLE_ON === '1';
 export function withHustleBonus(span: Pick<PlayerSpan, 'playerName' | 'spanLabel'>, dtal: number): number {
+  if (!HUSTLE_ON) return dtal;
   const h = hustleDefenderForSpan(span);
   if (!h || dtal >= HUSTLE_CEILING) return dtal;
   return Math.min(HUSTLE_CEILING, dtal + HUSTLE_BONUS[h.tier]);

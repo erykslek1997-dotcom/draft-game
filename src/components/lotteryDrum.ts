@@ -10,6 +10,7 @@
  *
  * Plain TypeScript with no React: the component creates it on mount and destroys it on unmount.
  */
+import { reducedMotion } from '../settings';
 
 export interface LotteryDrumOptions {
   slot: number;
@@ -110,7 +111,7 @@ export function createLotteryDrum(canvas: HTMLCanvasElement, opts: LotteryDrumOp
   const H = drumHeight(teamCount);
   const S = canvas.width / W;
   const px = (v: number) => v * S;
-  const reduced = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
+  const reduced = reducedMotion();
 
   let audio: Audio | null = null;
   let muted = false;

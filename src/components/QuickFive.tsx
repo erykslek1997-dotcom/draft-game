@@ -28,8 +28,8 @@ import { bestPrimaryAssignment } from '../engine/rotation';
 import { scoreLineup, WEIGHTED_AXES, WEAK_AXIS_REASON, type Lineup, type LineupScore } from '../engine/bestFive';
 import { deskLedger } from './deskLedger';
 import { allStarCount } from '../engine/allStarLookup';
-import { displayTierForSpan, displayTalentForSpan } from '../engine/grades';
-import { tierContextWithSixthMan as tierContextFor } from '../engine/sixthMan';
+import { effectiveTalent } from '../engine/grades';
+import { primeOf } from '../engine/prime';
 import { teamCodes, teamLabel, teamNickname } from '../engine/teamNames';
 import { markStepDone } from './pathProgress';
 import { nextDraftTip } from './ResultsScreen';
@@ -57,7 +57,6 @@ import {
   Kv,
   Mast,
   NightGame,
-  RosterCard,
   NightVoices,
   Prompt,
   SLOTS,
@@ -73,7 +72,7 @@ import {
 } from '../night/ui';
 import { CapsBar, FiveSlots, LeagueMark, LoadMore, NightLottery, Notice, PickLog, PlayerTable, PosTabs, snakePicks, type NightRow, type TickerRow } from '../night/draft';
 import { BoardGrid } from '../night/alltime';
-import { cardRoles } from './cardRoles';
+import { PrimeMini } from '../night/PrimeCard';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 import { ShareNight, type PosterData } from '../night/Share';
 
@@ -272,12 +271,12 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
     onHowTo: () => setDialog('howto'),
     onSettings: () => setDialog('settings'),
   };
-  const dialogs = (
-    <>
+  const dialogs = dialog && (
+    <div className="nt dlg-host">
       {dialog === 'settings' && <NightSettings onClose={closeDialog} />}
       {dialog === 'howto' && <NightHowTo lead={`Mini Draft · ${TEAM_COUNT} teams, ${QUICK_ROUNDS} rounds, starters only.`} rules={howToRules(state.capLimit)} onClose={closeDialog} />}
       {dialog === 'leave' && <NightConfirm title="Leave the draft?" lead={mp ? 'The room drafts on: the CPU picks for your team. You can come back with the room’s link.' : 'Mini Drafts aren’t saved: leaving ends this one.'} yes="Back to menu" no="Keep drafting" onYes={onExit} onNo={closeDialog} />}
-    </>
+    </div>
   );
 
   let screen;
@@ -466,8 +465,8 @@ function MiniDay({ day, team, title, onStart, links }: { day: DailyDraftDay; tea
 /** Built once over the immutable peak pool: the tier lookup is expensive, the filters are cheap. */
 const allEnrichedOnce = peakDraftPool.map((span) => ({
   span,
-  tier: displayTierForSpan(tierContextFor(span)),
-  tal: displayTalentForSpan(tierContextFor(span)),
+  tier: String(primeOf(span)),
+  tal: effectiveTalent(span),
 }));
 
 function QuickDraftBoard({
@@ -695,14 +694,14 @@ function QuickDraftBoard({
     // A daily's rule can rule out a player's best years: the row then shows his best years it allows.
     const alt = daily ? quickDailyAlternative(state, peak.id) : null;
     const span = alt ?? peak;
-    const tier = alt ? displayTierForSpan(tierContextFor(alt)) : peakTier;
+    const tier = alt ? String(primeOf(alt)) : peakTier;
     // While the CPU picks the list stays open to browse and star, the Draft buttons off.
     const legal = canPick && isQuickPickLegal(state, span.id);
     const ruled = daily && !alt && isQuickRuleBlocked(state, peak.id) ? daily.ruleTag : undefined;
     return {
       key: peak.id,
       span,
-      tier: span.fga < 2 ? 'Salary glue' : tier,
+      tier,
       legal,
       starred: bigBoard.includes(peak.playerName),
       hot: canPick && i === shown.findIndex((e) => isQuickPickLegal(state, (daily ? quickDailyAlternative(state, e.span.id) : null)?.id ?? e.span.id)),
@@ -964,7 +963,7 @@ function QuickResults({
 
   const whoOf = (team: Team) =>
     [...team.roster]
-      .sort((a, b) => displayTalentForSpan(tierContextFor(b)) - displayTalentForSpan(tierContextFor(a)))
+      .sort((a, b) => effectiveTalent(b) - effectiveTalent(a))
       .slice(0, 3)
       .map((p) => maskName(p.playerName).split(' ').slice(-1)[0])
       .join(' · ');
@@ -1208,7 +1207,7 @@ function QuickResults({
         <div className="five-row">
           {STARTER_SLOTS.map((slot) => {
             const p = human.lineup[slot];
-            return p ? <RosterCard key={slot} span={p} slot={slot} foot={cardRoles(p).join(' · ') || ' '} /> : <div key={slot} className="slot empty">{slot}</div>;
+            return p ? <PrimeMini key={slot} span={p} pos={slot} letters openable /> : <div key={slot} className="slot empty">{slot}</div>;
           })}
         </div>
       </section>
@@ -1245,7 +1244,7 @@ function QuickResults({
                         <div className="five-row">
                           {STARTER_SLOTS.map((slot) => {
                             const p = r.lineup[slot];
-                            return p ? <RosterCard key={slot} span={p} slot={slot} foot={cardRoles(p).join(' · ') || ' '} /> : <div key={slot} className="slot empty">{slot}</div>;
+                            return p ? <PrimeMini key={slot} span={p} pos={slot} letters openable /> : <div key={slot} className="slot empty">{slot}</div>;
                           })}
                         </div>
                         {profile(r, false)}

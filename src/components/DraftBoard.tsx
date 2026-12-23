@@ -4,22 +4,26 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ROLE_FILTERS, ROLE_POSITIONS, matchesRoleFilter } from './cardRoles';
 import type { PlayerSpan, Position } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
-import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, type DraftState } from '../engine/draft';
+import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, playerPositionOf, POSITION_SLOTS, positionFull, type DraftState } from '../engine/draft';
 import { dailyRuleWords } from '../dailyDraftDay';
 import { dailyRuleBlocks } from '../engine/dailyDraft';
 import { ROSTER_SIZE, totalFga, STARTER_SLOTS } from '../engine/positions';
-import { effectiveTalent, displayTalentForSpan } from '../engine/grades';
+import { effectiveTalent } from '../engine/grades';
 import { spanEndYears } from '../engine/era';
 import { allStarCount } from '../engine/allStarLookup';
 import { spanOptionsFor } from '../engine/spanOptimizer';
 import RotationBuilder from './RotationBuilder';
 import DepthChartBuilder from './DepthChartBuilder';
-import { DC } from '../engine/rotation';
+import MinutesTable from './MinutesTable';
+import { DC, MIN_TABLE, ROT_PAIRS } from '../engine/rotation';
+import { PairRotation } from './PairRotation';
+import { primeClass, primeOf } from '../engine/prime';
+import { PickBar } from './PickBar';
+import { DRAFT_EXPERIMENT } from '../engine/draftExperiment';
 import type { Rotation, Team } from '../engine/types';
 import {
   displayTierForSpan,
   tierRank,
-  type OverallTier,
 } from '../engine/grades';
 // The sixth-man-aware version of `tierContextFor` — see `tierContextWithSixthMan`'s own docstring
 // for why this lives in `sixthMan.ts` rather than `grades.ts`. Aliased to the same name so every
@@ -128,14 +132,14 @@ export interface PlayerGroup {
  * the raw TAL value — 2026-08-05, the user's position-based tier-cap rules (`overallTierForSpan`)
  * need O-TAL/D-TAL/FGA/position alongside TAL, the same reason `SpacingTierBadge` already needed
  * the player's identity for the Curry exception, not just the number. */
-type DisplayOverallTier = OverallTier | 'Salary Glue';
 
 
 /** Sub-2-shot players are cap-construction pieces, not ordinary replacement-level players. The
  * underlying tier stays unchanged for talent/minutes rules; this is the explicit roster-role
  * label the AI and UI can share without pretending cheapness is basketball quality. */
-function displayedOverallTier(span: PlayerSpan): DisplayOverallTier {
-  return span.fga < 2 ? 'Salary Glue' : displayTierForSpan(tierContextFor(span));
+function displayedOverallTier(span: PlayerSpan): string {
+  // 2026-12-23 (the user: PRIME instead of the tier): his PRIME number.
+  return String(primeOf(span));
 }
 
 /** 2026-09-12, user's explicit choice ("wariant A") from a 3-option mockup: the Draft tab's
@@ -170,6 +174,7 @@ export { tierContextFor };
 export function draftButtonTitle(state: DraftState, spanId: string, canPick: boolean, currentTeam: Team, label?: string): string | undefined {
   if (!canPick) return `${teamLabel(currentTeam)} is picking…`;
   const reason = pickBlockReason(state, spanId);
+  if (reason === 'position') return `You already have two ${playerPositionOf(spanId) ?? 'players at this position'}s — every position takes exactly two.`;
   if (reason === 'rule' && state.dailyRule) return `Not today — ${dailyRuleWords(state.dailyRule).ruleLine.toLowerCase()}.`;
   if (reason === 'cap') return 'Over the cap — pick a cheaper player, or cheaper years for this one.';
   if (reason === 'reserve') {
@@ -540,7 +545,8 @@ export default function DraftBoard({
         key: normalizePlayerName(p.playerName),
         playerName: p.playerName,
         draftedSpan: p,
-        options: [...spanOptionsFor(p.playerName)].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)),
+        // 2026-12-22 (PEAK_ONLY, the All-Time Draft): the drafted peak is his only window.
+        options: DRAFT_EXPERIMENT.spanPoolMode === 'peak' && !state.dailyDay ? [p] : [...spanOptionsFor(p.playerName)].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)),
       })),
     [humanTeam.roster],
   );
@@ -772,7 +778,8 @@ export default function DraftBoard({
         // The TAL number the card itself shows for this player's best span — the list is ordered
         // by it so the visible numbers read top to bottom (user's ask: "kolejność od TAL dla
         // spójności").
-        bestDisplayTal: displayTalentForSpan(tierContextFor(bestTalentSpan)),
+        // 2026-12-22 (the user: "na ekranie jest inny TAL niż w grze"): the board sorts by the game's own talent.
+        bestDisplayTal: effectiveTalent(bestTalentSpan),
         // 2026-08-08, user's v0.2 rating batch: GOAT has no ceiling of its own
         // (`tierCeiling('GOAT')` is `Infinity`), so a GOAT-tier span's `bestTalent` number can
         // land on the exact same value as a merely-Greatest-Peak span (both 98, say) — found
@@ -1025,7 +1032,12 @@ export default function DraftBoard({
   };
   const used = capLimit - humanBudget.capLeft;
   const spotWord = (n: number) => (n === 1 ? 'one spot' : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} spots`);
-  const lineup = humanAssignment as Partial<Record<Position, PlayerSpan>>;
+  // 2026-12-22 (two per position): the slots read as pairs — the better of each position's two starts, the other sits under
+  // him on the bench row.
+  const pairMode = !!POSITION_SLOTS && ROSTER_SIZE === 10 && !state.dailyDay;
+  const byPos = (pos: Position) => humanTeam.roster.filter((p) => p.primaryPosition === pos).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const lineup = pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, byPos(pos)[0]]).filter(([, p]) => p)) as Partial<Record<Position, PlayerSpan>>) : (humanAssignment as Partial<Record<Position, PlayerSpan>>);
+  const pairBench = pairMode ? STARTER_SLOTS.map((pos) => byPos(pos)[1]) : undefined;
   const scoutsLeft = SCOUT_REPORTS_PER_DRAFT - scoutRounds.length;
   // Online: no Desk calls (the room plays on equal terms, 2026-11-13).
   const callsLeft = online ? 0 : CALLS_PER_DRAFT - callLog.used.length;
@@ -1145,7 +1157,47 @@ export default function DraftBoard({
       {humanTeam.roster.length === 0 ? (
         <EmptyNote>The rotation opens with your first pick. Set minutes as you go.</EmptyNote>
       ) : (
-        DC ? (
+        ROT_PAIRS && ROSTER_SIZE === 10 ? (
+        <PairRotation
+          info={(p) => ({ grades: gradesOf(p), tier: displayedOverallTier(p), caps: fmtCaps(p.fga) })}
+          roster={chosenHumanRoster}
+          rosterComplete={draftComplete}
+          persistKey={state.commissionerMode ? undefined : draftSaveKeys(saveSlotFor(state)).rotation}
+          onConfirm={handleRotationConfirm}
+          confirmDisabled={!state.complete || chosenRosterOverCap}
+          confirmDisabledHint={
+            !state.complete
+              ? `Finish drafting all ${ROSTER_SIZE} picks first.`
+              : chosenRosterOverCap
+                ? `Your roster costs ${fmtCaps(chosenRosterFga)} caps, over the ${fmtCaps(capLimit)} cap.`
+                : undefined
+          }
+          submitRef={submitRef}
+          onStatus={setRotStatus}
+          onStarters={setRotationStarters}
+        />
+        ) : MIN_TABLE ? (
+        <MinutesTable
+          roster={chosenHumanRoster}
+          rosterComplete={draftComplete}
+          persistKey={state.commissionerMode ? undefined : draftSaveKeys(saveSlotFor(state)).rotation}
+          minMinutes={bombMinimum}
+          onConfirm={handleRotationConfirm}
+          confirmLabel="Play the season"
+          confirmDisabled={!state.complete || chosenRosterOverCap}
+          confirmDisabledHint={
+            !state.complete
+              ? `Finish drafting all ${ROSTER_SIZE} picks first.`
+              : chosenRosterOverCap
+                ? `Your chosen years cost ${fmtCaps(chosenRosterFga)} caps, over the ${fmtCaps(capLimit)} cap. Pick cheaper years in the roster.`
+                : undefined
+          }
+          submitRef={submitRef}
+          onStatus={setRotStatus}
+          onStarters={setRotationStarters}
+          showSubmit={false}
+        />
+        ) : DC ? (
         <DepthChartBuilder
           roster={chosenHumanRoster}
           rosterComplete={draftComplete}
@@ -1208,7 +1260,7 @@ export default function DraftBoard({
           {online && state.complete && <Kv k="Season in" v={fmtClock(online.clock)} gold />}
           <Kv k="Rotation" v={rotStatus.valid ? 'Set' : 'Not set'} />
           <Kv k="Starters" v={startersSet === STARTER_SLOTS.length ? 'Set' : `${startersSet} of 5`} />
-          <Kv k="Years" v="Click to change" />
+          {DRAFT_EXPERIMENT.spanPoolMode !== 'peak' && <Kv k="Years" v="Click to change" />}
         </section>
         {/* 2026-10-29 (playtest 2: the ‹ on Your team threw you to the main menu): from your team the
             back arrow goes one step back — out of a player's years, then to the draft board; the
@@ -1239,7 +1291,7 @@ export default function DraftBoard({
               <div>
                 <h2>{maskName(teamYears.playerName)}</h2>
                 <small>
-                  {current.primaryPosition} · {maskYears(teamYears.playerName, current.spanLabel)} · {displayedOverallTier(current)}
+                  {current.primaryPosition} · {maskYears(teamYears.playerName, current.spanLabel)} · PRIME {displayedOverallTier(current)}
                 </small>
               </div>
             </div>
@@ -1283,7 +1335,7 @@ export default function DraftBoard({
         <>
           <Prompt eb="Your team" title={teamLabel(humanTeam)}>
             {state.complete
-              ? `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
+              ? pairMode ? 'Five pairs: each starter plays 34 minutes, his partner 14. Tap ⇄ to swap who starts.' : `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
               : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. Set minutes as you go; the season opens when all ten are in.`}
           </Prompt>
           {chosenRosterOverCap && (
@@ -1291,7 +1343,8 @@ export default function DraftBoard({
               <b>Over the cap.</b> Your years cost {fmtCaps(chosenRosterFga)} caps, the cap is {fmtCaps(capLimit)}. Pick cheaper years for someone.
             </Notice>
           )}
-          <section>
+          {/* 2026-12-22 (the user's team-screen mock-up): with the pairs the ten sit in the rotation below — no second table */}
+          {!pairMode && (<section>
             <H3 note="off · def · shooting · playmaking · rebounding">Roster</H3>
             {/* 2026-11-25 (UX review): the phone hides the heading note, so the grade letters get their key here */}
             <p className="rs-key">OFF offense · DEF defense · SHT shooting · PLY playmaking · REB rebounding</p>
@@ -1315,7 +1368,7 @@ export default function DraftBoard({
                   <th>Slot</th>
                   <th />
                   <th>Player · years</th>
-                  <th className="c-hide">Tier</th>
+                  <th className="c-hide">PRIME</th>
                   <th className="num c-hide">Off</th>
                   <th className="num c-hide">Def</th>
                   <th className="num c-hide">Sht</th>
@@ -1344,7 +1397,7 @@ export default function DraftBoard({
                         <div className="nm">
                           {masked ? BOMB_NAME : pl.playerName}
                           {/* 2026-10-29 (the user: the tier "obok imienia i nazwiska"): on a phone the tier sits by the name */}
-                          {!masked && <span className="rs-tier">{displayedOverallTier(eff)}</span>}
+                          {!masked && <span className={`rs-tier ${primeClass(primeOf(eff))}`}>{displayedOverallTier(eff)}</span>}
                         </div>
                         <div className="mt">
                           {masked ? (
@@ -1381,7 +1434,7 @@ export default function DraftBoard({
                         </div>
                       </td>
                       <td className="tier c-hide">
-                        {masked ? '?' : displayedOverallTier(eff)}
+                        {masked ? '?' : <span className={primeClass(primeOf(eff))}>{displayedOverallTier(eff)}</span>}
                         {!masked && spanAwards(eff.playerName, eff.spanLabel).length > 0 && <span className="rs-aw">{spanAwards(eff.playerName, eff.spanLabel).join(' · ')}</span>}
                       </td>
                       <td className="num gd c-hide"><b className={gradeTone(g.off)}>{masked ? '' : g.off}</b></td>
@@ -1431,7 +1484,7 @@ export default function DraftBoard({
                   .join(' · ')}
               </p>
             )}
-          </section>
+          </section>)}
         </>
       );
     }
@@ -1469,9 +1522,8 @@ export default function DraftBoard({
       <SubNote>
         {humanBudget.slotsLeft > 0 ? (
           <>
-            <b>{fmtCaps(humanBudget.capLeft)} caps</b> for {spotWord(humanBudget.slotsLeft)}{' '}
-            {/* one unit, so it wraps whole instead of leaving "pick" alone on a line */}
-            <span style={{ whiteSpace: 'nowrap' }}>· about {fmtCaps(humanBudget.capLeft / humanBudget.slotsLeft)} a pick</span>
+            {/* 2026-12-22 (UX review): the caps left already lead the panel — this line only adds the per-pick average */}
+            <span style={{ whiteSpace: 'nowrap' }}>About <b>{fmtCaps(humanBudget.capLeft / humanBudget.slotsLeft)} caps</b> a pick</span> for {spotWord(humanBudget.slotsLeft)}
           </>
         ) : (
           <>
@@ -1502,13 +1554,14 @@ export default function DraftBoard({
           <Btn onClick={() => setActiveTab('team')}>Go to your team</Btn>
         ) : (
           <>
+            {/* 2026-12-22 (UX review): the team — where the rotation is set — leads, filled */}
+            <Btn onClick={() => setActiveTab('team')}>
+              Team · {humanTeam.roster.length}/{ROSTER_SIZE}
+            </Btn>
             <Btn kind="line" onClick={() => setBoardShown((v) => !v)}>
               {boardShown ? 'Hide draft board' : 'Show draft board'}
             </Btn>
             {!online && <PhoneChip left={callsLeft} live={youOnClock && callsLeft >= 0} onOpen={() => setCallSheetOpen(true)} />}
-            <Btn kind="line" onClick={() => setActiveTab('team')}>
-              Team · {humanTeam.roster.length}/{ROSTER_SIZE}
-            </Btn>
           </>
         )}
       </Actions>
@@ -1581,7 +1634,7 @@ export default function DraftBoard({
         tier: displayedOverallTier(target),
         legal,
         title: draftButtonTitle(state, target.id, canPick, currentTeam, `Draft ${maskName(group.playerName)}`),
-        ruleNote: ruled && state.dailyRule ? dailyRuleWords(state.dailyRule).ruleTag : undefined,
+        ruleNote: !ghost && !state.complete && positionFull(humanTeam.roster, target, state) ? `2 ${target.primaryPosition}s already` : ruled && state.dailyRule ? dailyRuleWords(state.dailyRule).ruleTag : undefined,
         taken: ghost ? `taken #${ghost.pickNumber} · ${ghost.teamCode}` : undefined,
         starred: bigBoard.includes(group.playerName),
         grades: g ? { off: g.off, def: g.def, sht: g.sht, ply: g.ply, reb: g.reb } : undefined,
@@ -1595,8 +1648,9 @@ export default function DraftBoard({
         {boardShown && board}
         <NineSlots
           lineup={lineup}
-          bench={humanBench}
+          bench={pairBench ?? humanBench}
           benchSlots={ROSTER_SIZE - STARTER_SLOTS.length}
+          benchLabel={pairMode ? (i) => `${STARTER_SLOTS[i]} · 2nd` : undefined}
           note={`${humanTeam.roster.length} of ${ROSTER_SIZE} · ${teamLabel(humanTeam)}`}
           sel={on === 'ALL' ? null : on}
           onSlot={(pos) => setTab(pos)}
@@ -1606,6 +1660,20 @@ export default function DraftBoard({
           <Prompt eb={online ? `Draft done · season in ${fmtClock(online.clock)}` : 'Draft done'} title="Your ten are in">
             Set the years and the rotation, then play the season.
           </Prompt>
+        ) : youOnClock && pairMode ? (
+          <PickBar
+            round={round}
+            pick={overall}
+            clock={online ? fmtClock(online.clock) : undefined}
+            capsLeft={fmtCaps(humanBudget.capLeft)}
+            maxThisPick={fmtCaps(humanBudget.maxThisPick)}
+            positions={STARTER_SLOTS.map((pos) => ({ pos, n: byPos(pos).length }))}
+            slots={POSITION_SLOTS ?? 2}
+            selected={on === 'ALL' ? null : on}
+            onPosition={(pos) => setTab((t) => (t === pos ? 'ALL' : pos))}
+            recent={logRows.slice(-3).reverse().map((r) => ({ n: r.n, code: r.code, name: maskName(r.span.playerName) }))}
+            next={humanUpcoming[1] ? { pick: humanUpcoming[1].pick, away: humanUpcoming[1].pick - overall } : null}
+          />
         ) : youOnClock ? (
           <Prompt eb={`On the clock · Round ${round} · Pick ${overall}${online ? ` · ${fmtClock(online.clock)}` : ''}`} title="Your pick" now className="ph-keep yours">
             {/* 2026-10-22, the playtest ("może jednak bez tej podpowiedzi"): no advice on who to take,
@@ -1614,6 +1682,7 @@ export default function DraftBoard({
                 the list marks in red whoever this pick can't afford */}
             {/* 2026-11-25 (UX review): the short form; the over-budget caps still show in red in the list */}
             <b>{fmtCaps(humanBudget.capLeft)} caps left</b> · max {fmtCaps(humanBudget.maxThisPick)} this pick.{!open.length && ' Your five is set; this one is for the bench.'}
+            {/* 2026-12-22: the five pair slots above show what's open at each position. */}
           </Prompt>
         ) : studying ? (
           <div className="study">
@@ -1646,7 +1715,8 @@ export default function DraftBoard({
             )}
             <PosTabs
               counts={counts}
-              have={have}
+              have={pairMode ? new Set(STARTER_SLOTS.filter((pos) => byPos(pos).length >= 2)) : have}
+              filled={pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, byPos(pos).length])) as Record<Position, number>) : undefined}
               on={on}
               onPick={setTab}
               search={search}

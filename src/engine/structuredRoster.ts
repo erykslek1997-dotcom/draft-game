@@ -1,4 +1,6 @@
 import { computeDefensiveTalent } from './defensiveTalent';
+import { pb2PeakSpan } from './pb2Peak';
+import { pairRotation } from './rotation';
 import { computeOffensiveTalent } from './talent';
 import { envVar } from './env';
 import { STRUCT_BACKUPS, GLUE_SLOTS } from './rosterConstants';
@@ -253,6 +255,8 @@ export function isNoStartWindow(span: PlayerSpan): boolean {
 }
 export function isOffPrimeWindow(span: PlayerSpan): boolean {
   if (!AI_PRIME) return false;
+  // 2026-12-22 (Stockton i Gus Williams nigdy niewybierani w trybie „tylko szczyt”): szczyt wg 2.0 jest szczytem z definicji.
+  if (pb2PeakSpan(span.playerName)?.id === span.id) return false;
   let peak = peakCache.get(span.playerName);
   if (peak === undefined) { peak = Math.max(effectiveTalent(span), ...spanOptionsFor(span.playerName).map(effectiveTalent)); peakCache.set(span.playerName, peak); }
   return effectiveTalent(span) < peak - AI_PRIME;
@@ -319,15 +323,16 @@ function bestBench(starters: Partial<Record<Position, PlayerSpan>>, rest: Player
   type Bench = { backups: { player: PlayerSpan; pair: [Position, Position] }[]; uncovered: Position[]; tal: number; key: number[] };
   const holder: { best: Bench | null } = { best: null };
   const options = rest.map((p) => ({ p, pairs: backupOptions(p) }));
+  const dearTotal = rest.filter((p) => p.fga > STRUCTURE.glueFga).length;
   const search = (i: number, chosen: { player: PlayerSpan; pair: [Position, Position] }[]) => {
     if (chosen.length === STRUCT_BACKUPS || i === options.length) {
       const covered = new Set([...preCovered, ...chosen.flatMap((b) => b.pair)]);
       const uncovered = STARTER_SLOTS.filter((slot) => !covered.has(slot));
       const t = chosen.reduce((sum, b) => sum + effectiveTalent(b.player), 0);
-      const ids = new Set(chosen.map((b) => b.player.id));
       // A cheap glue beats a dear one at equal coverage: the reading never leaves Brent Barry
       // (8 FGA) as glue while a 3-shot player plays his backup minutes.
-      const dearGlue = rest.filter((p) => !ids.has(p.id) && p.fga > STRUCTURE.glueFga).length;
+      // (2026-12-10, speed: counted once per bench, less the chosen — the same number as filtering `rest` at every leaf.)
+      const dearGlue = dearTotal - chosen.filter((c) => c.player.fga > STRUCTURE.glueFga).length;
       // 2026-11-05, the user's notes on round 3 ("Prince przejmuje minuty Collisiona na PF", "Dort
       // full SG bez McMillana", "Tucker full PF bez Jaylina"): every spot has one backup, never two
       // splitting it 6/6; among such splits the better backups take the bigger share (TAL per spot).
@@ -386,6 +391,7 @@ const QUALITY_SLIDE = { starMinutesEach: 18, bigGap: 12, bigHomeMinutes: 12 };
 
 /** The 8-man rotation of a structured roster: starters at home, backups only in their pair. */
 export function structuredRotation(roster: PlayerSpan[]): Rotation {
+  const pairs = pairRotation(roster); if (pairs) return pairs;
   const s = readStructure(roster);
   const slots = Object.fromEntries(STARTER_SLOTS.map((slot) => [slot, [] as { playerId: string; minutes: number }[]])) as Rotation['slots'];
   const left = new Map<Position, number>(STARTER_SLOTS.map((slot) => [slot, 48]));

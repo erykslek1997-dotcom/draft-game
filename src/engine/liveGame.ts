@@ -910,6 +910,8 @@ function overTierShare(span: PlayerSpan, minutes: number): number {
 /** A man who can't shoot is left open (`contextStats.ts`, `SPACING_TUNING`): the few threes he does
  * take are open looks (step 7.5). How much of a non-shooter he is, 0-1, from the engine's spacing. */
 const SAGGED_OPEN_THREE = 0.03;
+const SPC_SIM = Number(envVar('SPC_SIM') ?? '0.4');
+const CROWD_REF = 0.35;
 const nonShooter = (span: PlayerSpan) => Math.max(0, Math.min(1, (35 - teamSpacingValue(span)) / 35));
 /** The five's own turnover rate against an average five's (1 = average). */
 function ballSecurity(off: CourtPlayer[]): number {
@@ -1365,12 +1367,17 @@ function courtFor(cache: Map<string, CourtPlayer[]>, five: Player[]): CourtPlaye
     const startersHere = startersOfCourt.get(cache);
     const glueLift = GLUE.make * five.filter((p) => hasTrait(p.span, 'Glue')).length;
     const traitMake = five.map((p) => glueLift + (startersHere && !startersHere.has(p.span.id) && hasTrait(p.span, 'Microwave') ? MICROWAVE.make : 0));
+    // 2026-12-22 (`SPC_SIM`, the user: AI fives without spacing win too much): a five whose mean non-shooter share passes
+    // `CROWD_REF` crowds the paint — every two-pointer loses `SPC_SIM` make chance per unit past it. Set by hand: no real
+    // team covers the all-time builds at that end.
+    const crowd = five.reduce((sum, p) => sum + nonShooter(p.span), 0) / Math.max(1, five.length);
+    const crowdCost = SPC_SIM * Math.max(0, crowd - CROWD_REF);
     court = five.map((player, i) => ({
       player,
       shotShare: lines[i].shotWeight,
       turnoverShare: Math.max(0.005, lines[i].usage - lines[i].shotWeight) * away[i].tov,
       foul: foulChance(lines[i].freeThrowRate),
-      twoPct: Math.max(0.3, Math.min(0.72, twoPointPct(player.span) - away[i].two + spacingGain(lines[i].twoPointDelta) + usageGain[i] + edges[i].two * (setups[i].two - habits[i].two) + anchor + lifted[i] + traitMake[i])),
+      twoPct: Math.max(0.3, Math.min(0.72, twoPointPct(player.span) - away[i].two + spacingGain(lines[i].twoPointDelta) - crowdCost + usageGain[i] + edges[i].two * (setups[i].two - habits[i].two) + anchor + lifted[i] + traitMake[i])),
       threePct: Math.max(0.15, Math.min(0.5, gameThree(player.span).pct + SAGGED_OPEN_THREE * nonShooter(player.span) + usageGain[i] * THREE_PCT_PER_TS + edges[i].three * (setups[i].three - habits[i].three) + anchor * THREE_PCT_PER_TS + lifted[i] * LIFT_TUNING.threes + traitMake[i] * THREE_PCT_PER_TS)),
       rimShare: lines[i].rimShare,
       rimPct: 0,

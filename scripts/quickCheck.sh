@@ -11,7 +11,7 @@ log=$(mktemp -d)
 fail=0
 run() { local name=$1; shift; if "$@" > "$log/$name.log" 2>&1; then echo "ok   $name"; else echo "FAIL $name (log: $log/$name.log)"; tail -5 "$log/$name.log"; return 1; fi; }
 start=$(date +%s)
-run types tsc --noEmit -p . &
+run types tsc --noEmit -p tsconfig.app.json &
 p1=$!
 run build vite build --logLevel error &
 p2=$!

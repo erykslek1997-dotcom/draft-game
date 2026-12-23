@@ -1,3 +1,4 @@
+import { positionAdjustedTsBaseline } from './era';
 import { envVar } from './env';
 import type { Position, PlayerSpan } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
@@ -1648,7 +1649,7 @@ function displayTalentUnheld(ctx: TierGateContext): number {
   }
   if (!ctx.playerName) return legacy;
   const held = Math.min(UNCALIBRATED_DISPLAY_MAX, legacy);
-  return ALL_STAR_FLOOR.selections > 0 && ctx.spanLabel && allStarSelectionsIn(ctx.playerName, spanEndYears(ctx.spanLabel)) >= ALL_STAR_FLOOR.selections ? Math.max(held, Math.min(ALL_STAR_FLOOR.tal, held + ALL_STAR_FLOOR.maxLift)) : held;
+  return ALL_STAR_FLOOR.selections > 0 && ctx.spanLabel && allStarSelectionsIn(ctx.playerName, spanEndYears(ctx.spanLabel)) >= ALL_STAR_FLOOR.selections ? Math.max(held, Math.min(ALL_STAR_FLOOR.tal, held + ALL_STAR_FLOOR.maxLift * allStarLiftShare(ctx))) : held;
 }
 /** 2026-11-12 (the user: "Lepszy sygnał tego, kto jest All-Starem, to sam mecz gwiazd … spróbuj tych
  * one time i 2x", then "rób próg 2"): a window outside the table with at least `selections` All-Star
@@ -1659,6 +1660,17 @@ function displayTalentUnheld(ctx: TierGateContext): number {
 // 2026-11-13: lifts at most `maxLift` (the user: Johnny Green 33 → 78 "gruba przesada"); 20, not 10,
 // keeps the pyramid (All-star best windows 64 at 10, 90 at 20 against 72 All-NBA; real 0.8572 → 0.8578,
 // game 0.8089 → 0.8081).
+/** 2026-12-10 (`AS_TS`, measurement; the user: Chenier 1973-75 at 76 on TS 48.6%): the All-Star lift shrinks with a
+ * window's true shooting under its position / era baseline — the full lift at the baseline, none at `AS_TS` below it
+ * (0 = off). An All-Star who scored inefficiently was picked for volume, not value. */
+const AS_TS = Number(envVar('AS_TS') ?? '0.04');
+function allStarLiftShare(ctx: TierGateContext): number {
+  if (!AS_TS || !ctx.playerName || !ctx.spanLabel) return 1;
+  const span = draftPool.find((p) => p.playerName === ctx.playerName && p.spanLabel === ctx.spanLabel);
+  if (!span || span.box.tsPct <= 0) return 1;
+  const rel = span.box.tsPct - positionAdjustedTsBaseline(span.primaryPosition, span.fga, span.spanLabel);
+  return Math.max(0, Math.min(1, 1 + rel / AS_TS));
+}
 const ALL_STAR_FLOOR = { selections: 2, tal: 78, maxLift: 20 };
 
 /**
@@ -1796,7 +1808,15 @@ const DISPLAY_TIER_FLOORS: ReadonlyArray<readonly [number, OverallTier]> = [
   [90, 'MVP'],
   [96, 'Legend'],
 ];
+// 2026-12-22 (PB2; the user: Magic reads MVP, not Legend): the badge reads the game's own talent (2.0 with LEGACY) on the
+// same floors, with no position gates or hand calibration — one scale. 100+ is GOAT.
+let pb2SpanByKey: Map<string, PlayerSpan> | null = null;
 export function displayTierForSpan(ctx: TierGateContext): OverallTier {
+  if (PB2 && ctx.playerName && ctx.spanLabel) {
+    pb2SpanByKey ??= new Map(draftPool.map((sp) => [`${normalizePlayerName(sp.playerName)}|${sp.spanLabel}`, sp]));
+    const sp = pb2SpanByKey.get(`${normalizePlayerName(ctx.playerName)}|${ctx.spanLabel}`);
+    if (sp) { const t = effectiveTalent(sp); if (t >= 100) return 'GOAT'; let shown: OverallTier = 'Cigarette Butt'; for (const [floor, named] of DISPLAY_TIER_FLOORS) if (t >= floor) shown = named; return shown; }
+  }
   const tier = overallTierForSpan(ctx);
   if (tier === 'GOAT' || tier === 'Sixth Man') return tier;
   const number = displayTalentForSpan(ctx);
@@ -1855,11 +1875,41 @@ function legacyOverallTierForSpan(ctx: TierGateContext): OverallTier {
  * everything that makes a real, in-game decision.
  */
 const effectiveTalentCache = new Map<string, number>();
+// 2026-12-11 (`TAL_NUDGE`, measurement; the user: Nash's teams beat Overall by +1.2 SRS over 12 seasons): "Name_With_Underscores:points,…"
+// added to every window's TAL.
+const TAL_NUDGE_ENV = new Map((envVar('TAL_NUDGE') ?? '').split(',').filter(Boolean).map((e) => { const [n, v] = e.split(':'); return [normalizePlayerName(n.replace(/_/g, ' ')), Number(v)] as [string, number]; }));
+
+// 2026-12-22 (`PB2=1`, Primeball 2.0 → silnik 1.0; domyślnie wyłączone): talent gracza z modelu 2.0 (TAL all-time, primeball2/allTime.mjs).
+// Wartość 2.0 przeliczona przez kwantyle na rozkład talentu 1.0 (ten sam ranking co 2.0, ta sama skala co 1.0); każde okno kariery
+// gracza zachowuje swoją różnicę względem jego najlepszego okna w 1.0.
+import pb2Raw from '../data/pb2Talent.json';
+import { pb2PeakSpan } from './pb2Peak';
+const PB2 = (envVar('PB2') ?? '1') === '1'; // 2026-12-22: domyślnie włączone (zgoda użytkownika); PB2=0 przywraca talent 1.0
+let pb2Map: Map<string, number> | null = null; const pb2Best = new Map<string, number>();
+function pb2Talent(span: PlayerSpan, own: number): number | null {
+  if (!pb2Map) {
+    const best = new Map<string, number>();
+    for (const sp of draftPool) { const k = normalizePlayerName(sp.playerName); const v = precomputedEffectiveTalent(sp.id) ?? displayTalentForSpan(tierContextFor(sp)); if (v > (best.get(k) ?? -1e9)) best.set(k, v); }
+    const raw = Object.entries(pb2Raw as Record<string, number>).map(([n, v]) => [normalizePlayerName(n), v] as const).filter(([k]) => best.has(k));
+    const v1 = raw.map(([k]) => best.get(k)!).sort((a, b) => b - a);
+    pb2Map = new Map([...raw].sort((a, b) => b[1] - a[1]).map(([k], i) => [k, v1[i]]));
+    // Szczyt wg 2.0 dostaje dokładnie wartość 2.0; inne okna — swoją różnicę w 1.0 względem tego szczytu (pb2Peak.ts).
+    for (const [k, v] of best) pb2Best.set(k, v);
+    for (const sp of draftPool) { const p2 = pb2PeakSpan(sp.playerName); if (p2 && p2.id === sp.id) pb2Best.set(normalizePlayerName(sp.playerName), precomputedEffectiveTalent(sp.id) ?? displayTalentForSpan(tierContextFor(sp))); }
+  }
+  const k = normalizePlayerName(span.playerName); const m = pb2Map.get(k); if (m === undefined) return null;
+  return m + (own - (pb2Best.get(k) ?? own));
+}
 export function effectiveTalent(span: PlayerSpan): number {
   const cached = effectiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
   // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
-  const result = precomputedEffectiveTalent(span.id) ?? displayTalentForSpan(tierContextFor(span));
+  // 2026-12-22: the precomputed value (production builds) is already the FINAL talent — `buildPrecomputedTiers` stores
+  // `effectiveTalent` itself, Primeball 2.0 included. Re-applying PB2 on top of it inflated the peaks (Bird, Hakeem read GOAT
+  // on the site only), so PB2 runs only on the live value.
+  const pre = precomputedEffectiveTalent(span.id);
+  let result = (pre ?? displayTalentForSpan(tierContextFor(span))) + (TAL_NUDGE_ENV.get(normalizePlayerName(span.playerName)) ?? 0);
+  if (PB2 && pre === undefined) { const m = pb2Talent(span, result); if (m !== null) result = m; }
   effectiveTalentCache.set(span.id, result);
   return result;
 }

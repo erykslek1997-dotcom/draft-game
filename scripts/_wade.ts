@@ -1,2 +1,10 @@
-import { draftPool } from '../src/data/draftPool'; import { tierContextFor, displayTalentForSpan, effectiveTalent } from '../src/engine/grades'; import { maxSustainableMinutes } from '../src/engine/minutesPerGame';
-for (const n of ['Dwyane Wade', 'Oscar Robertson', 'Kareem Abdul-Jabbar', 'Kevin Durant']) for (const s of draftPool.filter((p) => p.playerName === n).sort((a, b) => b.fga - a.fga).slice(0, 14)) console.log(n.padEnd(20), s.spanLabel, 'fga', s.fga, 'TAL', displayTalentForSpan(tierContextFor(s)).toFixed(0), 'eff', effectiveTalent(s).toFixed(0), 'TAL/fga', (displayTalentForSpan(tierContextFor(s)) / s.fga).toFixed(2));
+import { activeDraftPool } from '../src/engine/draft';
+import { effectiveTalent } from '../src/engine/grades';
+import { isNoStartWindow, isOffPrimeWindow } from '../src/engine/structuredRoster';
+import { computeOffensiveTalent } from '../src/engine/talent';
+import { computeDefensiveTalent } from '../src/engine/defensiveTalent';
+import { spanOptionsFor } from '../src/engine/spanOptimizer';
+const w = activeDraftPool.find((p) => p.playerName === 'Dwyane Wade')!;
+console.log(w.id, w.spanLabel, 'TAL', effectiveTalent(w), 'O', computeOffensiveTalent(w), 'D', computeDefensiveTalent(w), 'fga', w.fga, 'noStart', isNoStartWindow(w), 'offPrime', isOffPrimeWindow(w));
+console.log(spanOptionsFor('Dwyane Wade').map((s) => s.spanLabel + ':' + effectiveTalent(s)).join(' '));
+const rank = [...activeDraftPool].sort((a, b) => effectiveTalent(b) - effectiveTalent(a)).findIndex((p) => p.id === w.id) + 1; console.log('rank w puli', rank);

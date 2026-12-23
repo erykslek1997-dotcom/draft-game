@@ -11,7 +11,8 @@ export interface Settings {
   draftSpeed: DraftSpeed;
   /** 2026-10-21, night edition: a short buzz on the clock, on your pick and at a game's end. */
   vibration: 'on' | 'off';
-  /** Reduced skips card flips and slides. */
+  /** Reduced skips card flips and slides. On for everyone unless turned off here, whatever the system
+   *  asks (2026-12-23, the user: "animacje domyślnie włączone"). */
   motion: 'full' | 'reduced';
   /** 2026-12-02: anonymous game data (online/telemetry.ts); on unless the player turns it off. */
   shareData: 'on' | 'off';
@@ -51,6 +52,7 @@ export function updateSettings(patch: Partial<Settings>): void {
   } catch {
     // Private mode or full storage: the change still holds until the page reloads.
   }
+  markMotion();
   listeners.forEach((l) => l());
 }
 
@@ -63,12 +65,12 @@ export function useSettings(): Settings {
   return useSyncExternalStore(subscribe, getSettings, () => DEFAULTS);
 }
 
-/** Reduced motion: the setting, or the system's own preference. */
 export function reducedMotion(): boolean {
-  if (getSettings().motion === 'reduced') return true;
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
+  return getSettings().motion === 'reduced';
 }
+
+/** The styles read the same answer from `<html data-motion>`, so the pick reaches CSS animations too. */
+function markMotion(): void {
+  if (typeof document !== 'undefined') document.documentElement.dataset.motion = getSettings().motion;
+}
+markMotion();

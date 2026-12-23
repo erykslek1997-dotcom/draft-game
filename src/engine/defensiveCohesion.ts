@@ -54,7 +54,7 @@ const PF_SUPPORT_START = 55;
 // sit at 90-92) needs to clear a real bar here, not one calibrated assuming an extra lift that no
 // longer exists. 78/88 spans roughly p73-p92: a merely good rim defender (p75, 72) still reads 0,
 // while every named example gets real, mostly-saturated credit.
-const [BACKLINE_PROVIDER_START, BACKLINE_PROVIDER_FULL] = dcPair(DC_ENV?.DC_BACK, [72, 90]);
+const [BACKLINE_PROVIDER_START, BACKLINE_PROVIDER_FULL] = dcPair(DC_ENV?.DC_BACK, [60, 90]) // 2026-12-12: 72 → 60 (the user: a 76 partner should count);
 const [AVERAGE_START, AVERAGE_FULL] = dcPair(DC_ENV?.DC_AVG, [70, 90]);
 /** Where a layer of the shown cohesion reads full. */
 const LAYER_FULL = Number(DC_ENV?.DC_LAYER ?? 85);

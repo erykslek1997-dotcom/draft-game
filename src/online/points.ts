@@ -3,8 +3,10 @@
  * half for the season, a streak bonus, Mini on its own table). Places and the margin over the day's
  * median rather than raw Overall, because the day's rule and cap move the whole league's level.
  *
- * All-Time / Bomb, up to 100: draft place (40 down to 4) + Overall over the league median (up to
- * +10) + regular season (win share × 25) + playoffs (Champions 22 … missed 0). Mini (no season),
+ * All-Time / Bomb, up to 100 (2026-12-22, the user: "60 za sezon 40 za draft"): the draft is the pre-season Power
+ * Ranking place (40 down to 4, `powerRanking.ts`); the season is up to 60 — regular season (win share × 30) + playoffs
+ * (Champions 30, Finals 22, Semifinals 14, first round 7). Before that change: place by Overall + Overall over the
+ * median (+10), win share × 25, playoffs up to 22. Mini (no season),
  * up to 100: the draft part doubled. Plus +2 for every day of the current streak after the first,
  * up to +10.
  */
@@ -24,14 +26,14 @@ export function overPoints(overall: number, median: number | undefined): number 
 }
 
 const PLAYOFF_POINTS: [RegExp, number][] = [
-  [/^Champions/, 22],
-  [/Finals$/, 16],
-  [/Semifinals$/, 10],
-  [/Quarterfinals$|first round|round/i, 5],
+  [/^Champions/, 30],
+  [/Finals$/, 22],
+  [/Semifinals$/, 14],
+  [/Quarterfinals$|first round|round/i, 7],
 ];
 export function seasonPoints(wins: number, losses: number, playoffs: string): number {
   const games = wins + losses;
-  const regular = games > 0 ? (wins / games) * 25 : 0;
+  const regular = games > 0 ? (wins / games) * 30 : 0;
   const post = PLAYOFF_POINTS.find(([re]) => re.test(playoffs))?.[1] ?? 0;
   return Math.round((regular + post) * 10) / 10;
 }
@@ -56,8 +58,8 @@ export function dailyPoints(input: {
   season?: { wins: number; losses: number; playoffs: string };
   streak: number;
 }): PointsBreakdown {
-  const draftRaw = placePoints(input.place, input.field) + overPoints(input.overall, input.median);
-  const draft = input.mode === 'mini' ? draftRaw * 2 : draftRaw;
+  // Mini keeps its draft-only formula (no season); All-Time and Bomb score the Power Ranking place alone.
+  const draft = input.mode === 'mini' ? (placePoints(input.place, input.field) + overPoints(input.overall, input.median)) * 2 : placePoints(input.place, input.field);
   const season = input.mode !== 'mini' && input.season ? seasonPoints(input.season.wins, input.season.losses, input.season.playoffs) : 0;
   const streak = streakBonus(input.streak);
   const round = (n: number) => Math.round(n * 10) / 10;

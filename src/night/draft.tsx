@@ -6,7 +6,8 @@ import { hadThreePointLine, NOT_YET } from '../components/eraNotes';
 import { styleRoles } from '../components/cardRoles';
 import { maskName, maskYears } from '../components/bombMask';
 export { LeagueMark, NightLottery, leagueColors, snakePicks } from './league';
-import { CapI, H3, NFace, SLOTS, Slot, TagChips, fmtCaps, gradeTone } from './ui';
+import { CapI, H3, NFace, SLOTS, TagChips, fmtCaps, gradeTone } from './ui';
+import { Slot } from './PrimeCard';
 
 /**
  * The draft pieces the Mini and the All-Time Draft share (mockups `mini.html`, `alltime.html`,
@@ -26,9 +27,12 @@ export function PosTabs({
   search,
   onSearch,
   extra,
+  filled,
 }: {
   counts: Record<Position, number>;
   have: Set<Position>;
+  /** 2026-12-22 (two per position): how many of the two each position holds — shown instead of "set". */
+  filled?: Record<Position, number>;
   on: Position | 'ALL';
   onPick: (p: Position | 'ALL') => void;
   search: string;
@@ -52,7 +56,7 @@ export function PosTabs({
           onClick={() => onPick(p)}
         >
           <b>{p}</b>
-          <span>{have.has(p) && on !== p ? 'set' : counts[p].toLocaleString('en-US')}</span>
+          <span>{filled && on !== p ? `${filled[p]}/2` : have.has(p) && on !== p ? 'set' : counts[p].toLocaleString('en-US')}</span>
         </button>
       ))}
       {extra}
@@ -135,7 +139,7 @@ export interface NightRow {
   over?: boolean;
 }
 
-const TOP_TIERS = new Set(['GOAT', 'Legend', 'MVP']);
+import { primeClass } from '../engine/prime';
 
 /**
  * The player list (mockups `mini.html#pick` `plist`, `alltime.html#draft` `plist2`): fixed columns,
@@ -179,6 +183,7 @@ export function PlayerTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keySig]);
   const shown: (NightRow & { leaving?: boolean })[] = [...rows];
+  const anyScouted = rows.some((r) => !!r.grades);
   for (const g of ghosts) if (!rows.some((r) => r.key === g.row.key)) shown.splice(Math.min(g.at, shown.length), 0, { ...g.row, leaving: true, legal: false });
   return (
     <table className="plist">
@@ -194,22 +199,23 @@ export function PlayerTable({
         <col className="c-hide c-mid" style={{ width: 48 }} />
         {!at && <col className="c-hide" style={{ width: 52 }} />}
         <col style={{ width: 78 }} />
-        {at && <col className="c-hide c-mid" style={{ width: 166 }} />}
+        {at && anyScouted && <col className="c-hide c-mid" style={{ width: 166 }} />}
         {(at || onStar) && <col className="c-hide" style={{ width: 30 }} />}
         <col style={{ width: 84 }} />
       </colgroup>
+      {/* 2026-12-22 (UX review): the five grade columns show only once someone is scouted */}
       <thead>
         <tr>
           <th />
           <th>Player</th>
           {at && <th className="c-hide">Years</th>}
-          <th className="c-hide">Tier</th>
+          <th className="c-hide">PRIME</th>
           <th className="num c-hide c-mid">Pts</th>
           <th className="num c-hide c-mid">Reb</th>
           <th className="num c-hide c-mid">Ast</th>
           {!at && <th className="num c-hide">3PA</th>}
           <th className="num">Caps</th>
-          {at && (
+          {at && anyScouted && (
             <th className="c-hide c-mid g">
               {/* the scouting letters, one column each (2026-11-12: "A · B- · B" didn't hold its columns) */}
               <span className="cols g5">
@@ -267,7 +273,7 @@ export function PlayerTable({
                 )}
                 <div className="mt">
                   <b>
-                    {naturalPosition(s.playerName)}
+                    {/* 2026-12-22 (one position a player): All-Time shows the one he drafts at */}{at ? s.primaryPosition : naturalPosition(s.playerName)}
                     {!at && <span className="mt-y"> · {maskYears(s.playerName, s.spanLabel)}</span>}
                   </b>{' '}
                   {r.ruleNote ? <i className="rule-tag">· {r.ruleNote}</i> : r.taken ? <i className="rule-tag">· {r.taken}</i> : roles.length > 0 && <i title={roles.join(' · ')}>· {roles[0]}</i>}
@@ -278,6 +284,8 @@ export function PlayerTable({
                     <span className="ms-s">
                       {s.box.ppg.toFixed(1)}/{s.box.rpg.toFixed(1)}/{s.box.apg.toFixed(1)}
                     </span>
+                    {/* 2026-12-23 (UI audit: the phone list showed no value at all): his tier, where the line was */}
+                    <span className={`ms-t ${primeClass(r.tier)}`}>{r.tier ? `PRIME ${r.tier}` : ''}</span>
                   </span>
                   {/* 2026-11-13 (UI audit): the chips ride the meta line, so every row is the same height */}
                   <TagChips span={s} className="tagc-row" />
@@ -296,13 +304,13 @@ export function PlayerTable({
                   )}
                 </td>
               )}
-              <td className={`tier c-hide${TOP_TIERS.has(r.tier) ? ' top' : ''}`} title={r.tier}>{r.tier}</td>
+              <td className="tier c-hide"><span className={primeClass(r.tier)}>{r.tier}</span></td>
               <td className="num c-hide c-mid">{s.box.ppg.toFixed(1)}</td>
               <td className="num c-hide c-mid">{s.box.rpg.toFixed(1)}</td>
               <td className="num c-hide c-mid">{s.box.apg.toFixed(1)}</td>
               {!at && <td className="num c-hide">{hadThreePointLine(s) ? s.box.threePA.toFixed(1) : NOT_YET}</td>}
               <td className={`cap num${r.over ? ' over' : ''}`} title={r.over ? 'More than your next pick can spend' : undefined}>{fmtCaps(s.fga)}</td>
-              {at && (
+              {at && anyScouted && (
                 <td className="g c-hide c-mid">
                   {/* a dash in each column until a scout opens the cards (the user, 2026-11-12: "„–” zanim
                       wciśniemy scouta"); the row opens his window, where the scout is */}

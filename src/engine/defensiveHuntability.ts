@@ -246,7 +246,8 @@ const MAX_ANCHOR_DAMPENING = 0.35;
 /** 2026-11-04, week 3 (the user: Shreveport's Defense 71 with Nash the only weak defender; 372 real
  * five-man units show the weakest link adds next to nothing to DRtg beyond the five's mean D-TAL):
  * how much of the hunting penalty counts. */
-export const HUNT_RULES = { scale: Number(processEnv?.HUNT_SCALE ?? 0.25) };
+// 2026-12-16 (the user): 0.25 -> 0.5 — on the playoff-rotation series judge 0.5980 -> ~0.6015, SRS 0.887 -> 0.889, prior 0.712 -> ~0.716.
+export const HUNT_RULES = { scale: Number(processEnv?.HUNT_SCALE ?? 0.5) };
 const PERIMETER_COVER_ROLES = ['Point of Attack', 'Wing Stopper', 'Chaser'];
 const MAX_COVER_DAMPENING = 0.55;
 
@@ -262,6 +263,21 @@ const PERIMETER_COVER_GATE = Number(HUNT_ENV?.COVER_GATE ?? 78);
  * za dużo, 86-88 ok"). Nash (−41) needs an 88 beside him; a −10 weak link an 80-81. */
 const COVER_GATE_RAMP = { perShortfall: Number(HUNT_ENV?.COVER_RAMP ?? 0.25), max: 88 };
 const COVER_SOFTENS_HEADROOM = HUNT_ENV?.HEAD_DAMP !== '0';
+/** 2026-12-12 (the user: "ktoś bardzo dobry na poziomie 76 nie daje nic"): the rim cover's gate (`RIM_GATE`, 72 on; 88 off) and
+ * the share a second rim protector adds (`RIM_SECOND`, 0.5 on; 0 off; the perimeter already adds half of its weaker cover). */
+const RIM_GATE = Number(HUNT_ENV?.RIM_GATE ?? 72);
+const RIM_SECOND = Number(HUNT_ENV?.RIM_SECOND ?? 0.5);
+function coverFactors(team: Team, minutesByPlayer: Map<string, number>, roles: readonly string[], gate: number): number[] {
+  const out: number[] = [];
+  for (const player of team.roster) {
+    if (!roles.includes(player.defensiveRole)) continue;
+    const minutes = minutesByPlayer.get(player.id) ?? 0;
+    const dtal = computeDefensiveTalent(player);
+    if (minutes <= 0 || dtal < gate) continue;
+    out.push(Math.min(1, (dtal - gate) / (ANCHOR_DTAL_FULL - gate)) * Math.min(1, minutes / ANCHOR_MINUTES_FOR_FULL));
+  }
+  return out.sort((a, b) => b - a);
+}
 function coverFactor(team: Team, minutesByPlayer: Map<string, number>, roles: readonly string[], gate = ANCHOR_DTAL_GATE): number {
   let best = 0;
   for (const player of team.roster) {
@@ -278,7 +294,8 @@ function coverFactor(team: Team, minutesByPlayer: Map<string, number>, roles: re
 }
 
 function anchorDampening(team: Team, minutesByPlayer: Map<string, number>, worstShortfall = 0): number {
-  const rim = MAX_ANCHOR_DAMPENING * coverFactor(team, minutesByPlayer, RIM_PROTECTOR_ROLES);
+  const rims = coverFactors(team, minutesByPlayer, RIM_PROTECTOR_ROLES, RIM_GATE);
+  const rim = MAX_ANCHOR_DAMPENING * Math.min(1, (rims[0] ?? 0) + RIM_SECOND * (rims[1] ?? 0));
   const gate = Math.min(COVER_GATE_RAMP.max, PERIMETER_COVER_GATE + COVER_GATE_RAMP.perShortfall * worstShortfall);
   const perimeter = MAX_ANCHOR_DAMPENING * coverFactor(team, minutesByPlayer, PERIMETER_COVER_ROLES, gate);
   return 1 - Math.min(MAX_COVER_DAMPENING, Math.max(rim, perimeter) + 0.5 * Math.min(rim, perimeter));

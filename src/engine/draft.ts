@@ -3,12 +3,14 @@ import { normalizePlayerName } from '../data/schema';
 import { franchiseByName } from '../data/franchises';
 import { draftPool } from '../data/draftPool';
 import { DRAFT_EXPERIMENT } from './draftExperiment';
-import { peakDraftPool } from './peakDraftPool';
+import { allTimePeakPool } from './peakDraftPool';
 import { leanDraftPool } from './leanDraftPool';
 // Side effect: fit.ts registers the neighbour-window D-TAL blend (neighbourWindows.ts). Without it
 // the AI read a different D-TAL whenever the draft engine loaded before any Fit consumer (scripts,
 // tests), so the same seed could draft differently there than in the game.
 import './fit';
+import { legacyTeamValue } from './legacy';
+import { PB2_SCORE, pb2TeamValue, setPb2Fallback } from './pb2Team';
 import { createInitialTeams } from './draftSetup';
 import {
   ROSTER_SIZE,
@@ -21,8 +23,9 @@ import {
   MARGIN_PER_CONTENDING_TEAM,
   type CheapestLookup,
 } from './positions';
-import { pickForAi, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
-import { scoreTeam } from './scoring';
+import { pickForAi, rememberedPlan, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
+import { scoreTeam, spacingLeagueCost, relCost, relFeatures, topTwoUsage } from './scoring';
+import { envVar } from './env';
 import { autoAssignRotation } from './rotation';
 import { aiMaxOn, AI_MAX_STRATEGY } from './aiMax';
 import { mulberry32, mixSeed, randomSeed } from './rng';
@@ -94,13 +97,23 @@ function starterFloorCost(starters: Partial<Record<Position, PlayerSpan>>): numb
     return p ? sum + FLOORS.perTal * Math.max(0, FLOORS.starterTal - effectiveTalent(p)) : sum;
   }, 0);
 }
+const AI_REL = (envVar('AI_REL') ?? '1') === '1';
+const AI_USG_K = Number(envVar('AI_USG_K') ?? '1');
+const AI_REL_MED = { spacing: 63, size: 71 };
 function structuredTeamValue(roster: PlayerSpan[]): number {
   const team = { id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: structuredRotation(roster) };
   const scored = scoreTeam(team);
   if (roster.length < ROSTER_SIZE) return scored.overallExact;
   // The breakdown's own spacing (one team score a roster, not two).
   const spacingShort = FLOORS.spacing > 0 ? Math.max(0, FLOORS.spacing - scored.spacingScore) : 0;
-  return scored.overallExact - structureCost(roster) - FLOORS.perSpacing * spacingShort;
+  // 2026-12-11 (`AI_REL`; the user: the AI should see the league-relative costs the final ranking takes): the spacing and size
+  // costs against a finished draft's typical league (scripts/_leagueMed.ts, 64 AI teams: spacing median 63, size 71).
+  const rel = AI_REL ? spacingLeagueCost(scored.spacingScore, AI_REL_MED.spacing) + relCost(relFeatures(team, scored), { ...AI_REL_MED, weak: 0, bench: 0 }) : 0;
+  // 2026-12-11 (`AI_USG_K`, measurement; the user: Spokane — Harden, Pierce, Payton beside Shaq): the AI's team value pays for
+  // the five's two top usage rates over a finished draft's typical league (median 0.607, sd 0.042 over 32 AI teams), per sd past
+  // half an sd. The final ranking is left as it is (the judges: series 0.6000 -> 0.5949 with it there).
+  const usg = AI_USG_K ? AI_USG_K * Math.max(0, (topTwoUsage(team) - 0.607) / 0.042 - 0.5) : 0;
+  return scored.overallExact - structureCost(roster) - FLOORS.perSpacing * spacingShort - rel - usg;
 }
 const STRUCTURE_PROBLEM_COST = 6;
 const teamScoreMemo = new Map<string, number>();
@@ -108,11 +121,17 @@ setAiTeamScorer((roster) => {
   const key = roster.map((p) => p.id).sort().join(',');
   const hit = teamScoreMemo.get(key);
   if (hit !== undefined) return hit;
-  const value = STRUCTURED_TEST
+  // 2026-12-22 (`PB2_SCORE=1`): ocena 2.0 (jedna liczba, pb2Team.ts) na skali 1.0 — ten sam rozrzut co overallExact na
+  // losowych dziewiątkach (scripts/_pb2scale.ts: sd 3.43×, średnie 10.52 → 85.3).
+  const value = PB2_SCORE
+    ? 85.3 + 3.43 * (pb2TeamValue(roster, autoAssignRotation(roster)) - 10.52)
+    : STRUCTURED_TEST
     ? structuredTeamValue(roster)
     : scoreTeam({ id: 'ai-eval', name: '', draftSlot: 0, isHuman: false, roster, rotation: autoAssignRotation(roster) }).overallExact;
+  const valueL = value + legacyTeamValue(roster);
   if (teamScoreMemo.size >= TEAM_SCORE_MEMO_MAX) teamScoreMemo.clear();
-  teamScoreMemo.set(key, value);
+  teamScoreMemo.set(key, valueL);
+  return valueL;
   return value;
 });
 // Drafts that are not the nine-man shape (Mini Draft's five) score with the classic rotation.
@@ -146,13 +165,14 @@ export const ROUNDS = ROSTER_SIZE; // 9 rounds x TEAM_COUNT teams
  * database (modulo the separate `DRAFT_EXPERIMENT.spanPoolMode` span choice, which is unrelated). */
 const spanModePool =
   DRAFT_EXPERIMENT.spanPoolMode === 'peak'
-    ? peakDraftPool
+    ? allTimePeakPool
     : DRAFT_EXPERIMENT.spanPoolMode === 'lean'
       ? leanDraftPool
       : draftPool;
 // 2026-12-02: old-era windows out of the draft but for the all-time greats (oldEra.ts).
 export const activeDraftPool: PlayerSpan[] = spanModePool.filter((p) => !isBannedOldWindow(p));
 const players = activeDraftPool;
+if (PB2_SCORE) setPb2Fallback(activeDraftPool);
 
 export interface DraftState {
   teams: Team[];
@@ -320,9 +340,20 @@ export function makeBombPick(state: DraftState): DraftState {
 }
 
 /** Whether today's rule keeps `player` from the team on the clock (the human team only). */
+// 2026-12-22 (`POS_PAIRS`, użytkownik: rotacja w parach PG/PG … C/C): w 10-osobowym drafcie dokładnie dwóch graczy na
+// każdą pozycję (główną) — trzeci na tej samej pozycji jest zablokowany, dla każdej drużyny. POS_PAIRS=0 wyłącza.
+const POS_PAIRS = (envVar('POS_PAIRS') ?? '1') === '1' && ROSTER_SIZE === 10;
+/** 2026-12-22: ile miejsc na pozycji (POS_PAIRS) — dla licznika w UI; null, gdy reguła wyłączona. */
+export const POSITION_SLOTS: number | null = POS_PAIRS ? 2 : null;
+export function positionFull(roster: PlayerSpan[], player: PlayerSpan, state?: DraftState): boolean {
+  // Dailies keep their own rules (their caps and fives were tuned without the pairs; testDailyDraft).
+  if (state?.dailyDay) return false;
+  return POS_PAIRS && roster.filter((p) => p.primaryPosition === player.primaryPosition).length >= 2;
+}
 function ruleBlocks(state: DraftState, player: PlayerSpan): boolean {
-  if (!state.dailyRule) return false;
   const team = state.teams[currentTeamIndex(state)];
+  if (positionFull(team.roster, player, state)) return true;
+  if (!state.dailyRule) return false;
   return team.isHuman && dailyRuleBlocks(state.dailyRule, player, team.roster);
 }
 
@@ -518,10 +549,13 @@ export function pickBudget(state: DraftState, team: Team = state.teams[currentTe
 }
 
 /** Why `playerId` can't be drafted right now, for button tooltips — `null` when it can. */
-export function pickBlockReason(state: DraftState, playerId: string): 'cap' | 'reserve' | 'rule' | null {
+/** The primary position of a pool player (UI wording). */
+export function playerPositionOf(playerId: string): Position | undefined { return playersById.get(playerId)?.primaryPosition; }
+export function pickBlockReason(state: DraftState, playerId: string): 'cap' | 'reserve' | 'rule' | 'position' | null {
   if (isPickLegal(state, playerId)) return null;
   const player = playersById.get(playerId);
   if (!player) return 'cap';
+  if (positionFull(state.teams[currentTeamIndex(state)].roster, player, state)) return 'position';
   if (ruleBlocks(state, player)) return 'rule';
   const team = state.teams[currentTeamIndex(state)];
   return isPickCapLegal(committedFgas(state, team), player.fga, draftCapLimit(state)) ? 'reserve' : 'cap';
@@ -688,12 +722,64 @@ function aiProfileStrengthForSlot(seed: number, draftSlot: number): number {
   return gms[(draftSlot - 1) % gms.length].strength;
 }
 
+// 2026-12-16 (`AI_FORECAST`, the user: "jako draftujący … staram się przewidzieć co inna drużyna może wybrać i w ten sposób
+// planuję picki"): before each of this team's turns ahead, every team picking in between is predicted to take the best
+// talent it can afford, `AI_FORECAST_NEED` points up for a position it has nobody at, down for a third at one. Entry k
+// holds the names gone before the k-th turn ahead (entry 0 empty). Read by `AI_REAL2`'s plan.
+const AI_FORECAST = (envVar('AI_FORECAST') ?? '0') === '1';
+const AI_FORECAST_NEED = Number(envVar('AI_FORECAST_NEED') ?? '4');
+// 2026-12-16 (`AI_FORECAST_PLANS`): a rival AI team is predicted to take the best player still left from its own remembered
+// plan (its own logic, from its last turn); the talent-and-need guess only when it has none left.
+const AI_FORECAST_PLANS = (envVar('AI_FORECAST_PLANS') ?? '0') === '1';
+/** 2026-12-17 (`AI_V2`): the rosters of the teams that pick between this pick and this team's next, in order. */
+function teamsBefore(state: DraftState, teamIdx: number): PlayerSpan[][] {
+  const out: PlayerSpan[][] = [];
+  const total = ROSTER_SIZE * TEAM_COUNT;
+  for (let n = state.round * TEAM_COUNT + state.pickInRound + 1; n < total; n++) {
+    const idx = snakeOrderIndex(Math.floor(n / TEAM_COUNT), n % TEAM_COUNT);
+    if (idx === teamIdx) break;
+    if (state.teams[idx].roster.length < ROSTER_SIZE) out.push(state.teams[idx].roster);
+  }
+  return out;
+}
+function forecastPicks(state: DraftState, teamIdx: number, available: PlayerSpan[]): Set<string>[] {
+  const cap = draftCapLimit(state);
+  const board = [...available].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const gone = new Set<string>();
+  const rosters = state.teams.map((t) => [...t.roster]);
+  const out: Set<string>[] = [new Set()];
+  const total = ROSTER_SIZE * TEAM_COUNT;
+  for (let n = state.round * TEAM_COUNT + state.pickInRound + 1; n < total; n++) {
+    const idx = snakeOrderIndex(Math.floor(n / TEAM_COUNT), n % TEAM_COUNT);
+    if (idx === teamIdx) { out.push(new Set(gone)); continue; }
+    const r = rosters[idx];
+    if (r.length >= ROSTER_SIZE) continue;
+    const spent = r.reduce((sum, p) => sum + p.fga, 0);
+    const counts = new Map<string, number>();
+    for (const p of r) counts.set(p.primaryPosition, (counts.get(p.primaryPosition) ?? 0) + 1);
+    let best: PlayerSpan | null = null, top = -Infinity, seen = 0;
+    if (AI_FORECAST_PLANS && !state.teams[idx].isHuman) {
+      const names = new Set(rememberedPlan(mixSeed(state.seed, 0x7b00 + state.teams[idx].draftSlot), state.teams[idx].id) ?? []);
+      if (names.size) best = board.find((p) => names.has(normalizePlayerName(p.playerName)) && !gone.has(normalizePlayerName(p.playerName)) && spent + p.fga <= cap) ?? null;
+    }
+    if (!best) for (const p of board) {
+      if (gone.has(normalizePlayerName(p.playerName)) || spent + p.fga > cap) continue;
+      const c = counts.get(p.primaryPosition) ?? 0;
+      const v = effectiveTalent(p) + (c === 0 ? AI_FORECAST_NEED : c >= 2 ? -AI_FORECAST_NEED : 0);
+      if (v > top) { top = v; best = p; }
+      if (++seen >= 40) break;
+    }
+    if (best) { gone.add(normalizePlayerName(best.playerName)); r.push(best); }
+  }
+  return out;
+}
+
 function resolveAutomatedPick(state: DraftState): DraftState | null {
   if (isBombTurn(state)) return makeBombPick(state);
   const teamIdx = currentTeamIndex(state);
   const team = state.teams[teamIdx];
   // Auto-finish (testing) drafts the human team too: it keeps to today's rule like the player must.
-  const available = team.isHuman && state.dailyRule ? availablePlayers(state).filter((p) => !ruleBlocks(state, p)) : availablePlayers(state);
+  const available = (team.isHuman && state.dailyRule ? availablePlayers(state).filter((p) => !ruleBlocks(state, p)) : availablePlayers(state)).filter((p) => !positionFull(team.roster, p, state));
   if (available.length === 0) return null;
 
   const currentFgas = team.roster.map((p) => p.fga);
@@ -718,6 +804,8 @@ function resolveAutomatedPick(state: DraftState): DraftState | null {
     boardSeed: mixSeed(state.seed, 0x7b00 + team.draftSlot),
     planTeam: team.id,
     planClaims: jointClaims(state),
+    forecast: AI_FORECAST ? forecastPicks(state, teamIdx, available) : undefined,
+    between: envVar('AI_V2') === '1' ? teamsBefore(state, teamIdx) : undefined,
   };
   const preferred = pickForAi(team.roster, currentFgas, available, TEAM_COUNT, pickNumber, rng, ruleset);
   const preferredState = makePick(state, preferred.id);

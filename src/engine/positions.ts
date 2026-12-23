@@ -3,6 +3,9 @@ import { positionCompetence, positionCompetenceScore, COMPETENCE_MULTIPLIER, PAR
 import { normalizePlayerName } from '../data/schema';
 import { playmakingScoreForPlayer } from './playmakingLookup';
 import { envVar } from './env';
+import { computeSpacing } from './spacing';
+import { getHeightInches } from '../data/heightLookup';
+const BIG_GUARD_IN = Number(envVar('BIG_GUARD_IN') ?? '81');
 const PG_WING_PM = Number(envVar('PG_WING_PM') ?? '85'); // on 2026-12-09: series 0.5860 -> 0.5858, SRS/prior/fives unchanged, pairs 54
 const PG_WING_FIT = Number(envVar('PG_WING_FIT') ?? '0.85');
 
@@ -74,7 +77,28 @@ export function hardLockedPosition(player: PlayerSpan): Position | null {
  * `ADJACENT_UP_FALLBACK`/`ADJACENT_DOWN_FALLBACK` depending on direction (see `isUpwardSlide`),
  * and 0 for a closed position — a slot the player can't realistically play, not a soft penalty.
  */
+/** 2026-12-09 (`BIG_GUARD_IN`, measurement; the user: Ben Simmons could not play SF or PF): a guard of forward size
+ * (`BIG_GUARD_IN` inches and up — Simmons 6'10, Magic 6'9) plays SF at 0.9 and PF at 0.85 at least. */
+// 2026-12-16 (`PG_SG_SPC`, measurement; the user: two point guards in a five, Rondo — spacing 0 — at 0.92 at the two): a point
+// guard whose spacing is under `PG_SG_SPC` plays the two only in an emergency (0.6), rising to his own fit at +20 spacing; a point
+// guard whose natural positions include SG (Hardaway) is left alone. 0 = off.
+const PG_SG_SPC = Number(envVar('PG_SG_SPC') ?? '0');
+const PG_WING_ONLY = (envVar('PG_WING_ONLY') ?? '0') === '1';
 export function positionFitMultiplier(player: PlayerSpan, slot: Position): number {
+  const base0 = positionFitMultiplierBase(player, slot);
+  let base = base0;
+  if (PG_SG_SPC > 0 && slot === 'SG' && player.primaryPosition === 'PG' && !player.secondaryPositions.includes('SG') && base0 > 0 && positionCompetenceScore(player, 'SG') < 0.9) {
+    const spc = computeSpacing(player);
+    const k = Math.max(0, Math.min(1, (spc - PG_SG_SPC) / 20));
+    base = Math.min(base0, 0.6 + k * (base0 - 0.6));
+  }
+  if (BIG_GUARD_IN && (player.primaryPosition === 'PG' || player.primaryPosition === 'SG') && (slot === 'SF' || slot === 'PF')) {
+    const h = getHeightInches(player.playerName);
+    if (h !== undefined && h >= BIG_GUARD_IN) return Math.max(base, slot === 'SF' ? 0.9 : 0.85);
+  }
+  return base;
+}
+function positionFitMultiplierBase(player: PlayerSpan, slot: Position): number {
   const lock = hardLockedPosition(player);
   if (lock) return slot === lock ? 1 : 0;
   // 2026-11-06, the user (Mike Miller, Ryan Bowen at PG): the point is run by a guard — PG only for a
@@ -82,6 +106,9 @@ export function positionFitMultiplier(player: PlayerSpan, slot: Position): numbe
   if (slot === 'PG' && player.primaryPosition !== 'PG' && player.primaryPosition !== 'SG' && !(player.secondaryPositions ?? []).includes('PG')) {
     // 2026-12-09 (`PG_WING_PM`, measurement; the user: Jalen Williams as an emergency PG — "SF który całkiem nieźle
     // rozgrywa"): a wing whose playmaking score reaches `PG_WING_PM` can run the point at `PG_WING_FIT`.
+    // 2026-12-16 (`PG_WING_ONLY`, the user's league optimisation: Embiid at 0.85 at the point, 25 minutes there): a wing only —
+    // the rule was for Jalen Williams, not for a centre who passes.
+    if (PG_WING_ONLY && player.primaryPosition !== 'SF') return 0;
     const pm = PG_WING_PM > 0 ? playmakingScoreForPlayer(player) : null;
     return pm !== null && pm >= PG_WING_PM ? PG_WING_FIT : 0;
   }

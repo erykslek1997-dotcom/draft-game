@@ -1,7 +1,11 @@
+import { tierCalibrationFor } from './tierCalibration';
+import { PB2_DEF, pb2Remap } from './pb2Inputs';
 import type { PlayerSpan, Position } from '../data/schema';
 import { isLowActivity } from './skills';
 import { eraStocksEstimate } from './preStocks';
 import { envVar } from './env';
+import { matchupCarry, matchupWindow, pbpMatchupWindow } from './matchupDifficultyLookup';
+import { allDefenseVoteShare } from './allDefenseVotesLookup';
 import { eraBlocksPerGame, spanEndYears } from './era';
 import { per36 } from './minutesPerGame';
 import { athleticismScoreForSpan } from './athleticismLookup';
@@ -15,7 +19,7 @@ import { draftPool } from '../data/draftPool';
 import { computeDefensiveImpact } from './defense';
 import { darkoDefenseBonus, darkoDefenseShortfall, realDefenseExcessDetail } from './darkoCorrection';
 import { functionalPosition } from './functionalPosition';
-import { hasDefenseAwardCoverage, individualDefenseRate, individualDefenseRateWithNeighbours } from './defensiveAccolades';
+import { allDefenseSelections, dpoyAwards, hasDefenseAwardCoverage, individualDefenseRate, individualDefenseRateWithNeighbours } from './defensiveAccolades';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
 import { teamDefenseContextForSpan } from './teamDefenseLookup';
 import { bpm2CoverageForSpan, ddpmCoverageForSpan, matchupCoverageForSpan, raptorCoverageForSpan } from './blendedDefenseLookup';
@@ -911,6 +915,77 @@ function withDbpmOnFinal(span: PlayerSpan, measured: number): number {
   return measured + Math.max(-DBPM_SOURCE.cap, Math.min(DBPM_SOURCE.cap, moved));
 }
 
+// 2026-12-11 (`ACC_CAP`, measurement; the user: Mourning 1998-00 at 96 over Robinson, whose box reads 88.8 to his 81.5 — two
+// DPOYs credit him +11): the most the awards add over the box ladder.
+const MD_K = Number(envVar('MD_K') ?? '1');
+const MD_BASE = Number(envVar('MD_BASE') ?? '58');
+const MD_SLOPE = Number(envVar('MD_SLOPE') ?? '13');
+const MD_TOP = Number(envVar('MD_TOP') ?? '88');
+const MD_PTS_BY_DIFF = (envVar('MD_PTS_BY_DIFF') ?? '1') === '1';
+const MD_GATE = Number(envVar('MD_GATE') ?? '0.9');
+/** The matchup pull (`MD_K`): `d` moved `MD_K` of the way up toward the defense the window's NBA.com matchups imply.
+ * Only a non-centre window whose assignments rank at the `MD_GATE` percentile or higher in difficulty; the points held
+ * count by how hard the assignments were (`MD_PTS_BY_DIFF` — Curry, hidden on the weakest scorers, held them under their
+ * mark: that says who he guarded, not how well). */
+function matchupPull(span: PlayerSpan, d: number, noPbp = false): number {
+  if (MD_K <= 0 || span.primaryPosition === 'C') return d;
+  // A covered window reads its own seasons; another borrows the player's nearest covered seasons (`MD_CARRY`, the bridge).
+  const own = matchupWindow(span);
+  const pbp = !own && !noPbp && MD_PBP > 0 ? pbpMatchupWindow(span) : null;
+  const pbpOk = pbp && (MD_PBP_HOLD >= 99 || pbp.ptsVsExpected <= MD_PBP_HOLD) ? pbp : null;
+  // The play-by-play reading never takes away what the bridge from his later NBA.com seasons gives (Courtney Lee).
+  if (pbpOk) return Math.max(matchupPull(span, d, true), pbpPull(span, d, pbpOk));
+  const mw = own ? { ...own, share: 1 } : matchupCarry(span, MD_CARRY);
+  if (!mw) return MD_BRIDGE > 0 ? bridgePull(span, d) : d;
+  if (mw.difficultyPct < MD_GATE) return d;
+  const ptsTerm = (-mw.ptsVsExpected / 5) * (MD_PTS_BY_DIFF ? mw.difficultyPct : 1);
+  const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((mw.difficultyPct - 0.5) * 2 + ptsTerm));
+  const lift = implied > d ? MD_K * mw.share * (implied - d) : 0;
+  return Math.round(d + lift);
+}
+function pbpPull(span: PlayerSpan, d: number, w: { difficultyPct: number; ptsVsExpected: number }): number {
+  if (w.difficultyPct < MD_GATE) return d;
+  const pts = w.ptsVsExpected;
+  const ptsTerm = (-pts / 5) * (MD_PTS_BY_DIFF ? w.difficultyPct : 1);
+  const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * ((w.difficultyPct - 0.5) * 2 + ptsTerm));
+  const lift = implied > d ? MD_K * MD_PBP * (implied - d) : 0;
+  // `MD_PBP_CAP`: an estimate lifts at most this many points; the pull runs twice (the base D-TAL that feeds TAL, then the
+  // final one), so the cap counts from the first reading.
+  const first = pbpFirst.get(span.id) ?? d;
+  pbpFirst.set(span.id, first);
+  return Math.round(Math.max(d, Math.min(d + lift, first + MD_PBP_CAP)));
+}
+const MD_TAL = (envVar('MD_TAL') ?? '1') === '1';
+// 2026-12-16 (`MD_PBP`, measurement): a window before 2017-18 with play-by-play matchups (`pbpMatchupWindow`) is pulled by them,
+// `MD_PBP` of the way (they read who he guarded at r 0.63 to NBA.com's, how well at 0.26); 0 = off. On 2026-12-16 (the user,
+// after the list): 1, with `MD_PBP_HOLD` -2.5 and `MD_PBP_CAP` 12 — series 0.5890 -> 0.5900, SRS and prior as they were.
+const MD_PBP = Number(envVar('MD_PBP') ?? '1');
+// 2026-12-16 (the user: "trafić w graczy którzy skutecznie bronili na piłce mimo słabego impactu box"): `MD_PBP_HOLD` — only when
+// his guarded scorers fell this far under their mark (points per 100; 99 = any). Measured and dropped the same day: by position,
+// by defensive role, by low steals + blocks, without the points term.
+const MD_PBP_CAP = Number(envVar('MD_PBP_CAP') ?? '12');
+const pbpFirst = new Map<string, number>();
+const MD_PBP_HOLD = Number(envVar('MD_PBP_HOLD') ?? '-2.5');
+const MD_CARRY = Number(envVar('MD_CARRY') ?? '4');
+// 2026-12-11 (`MD_BRIDGE`, measurement; the user: players before the data with a modern profile): a window with no matchup data
+// gets a stopper score from its profile — ridge fit on 601 covered windows, r 0.59 on the other 612 (`scratchpad bridge.ts`) —
+// and, at `MD_BRIDGE_GATE` or more, the same pull toward the score's implied D, `MD_BRIDGE` of the way.
+const MD_BRIDGE = Number(envVar('MD_BRIDGE') ?? '0');
+const MD_BRIDGE_GATE = Number(envVar('MD_BRIDGE_GATE') ?? '1.2');
+function bridgePull(span: PlayerSpan, d: number): number {
+  const b = span.box as { spg?: number; bpg?: number; rpg?: number; apg?: number };
+  const h = (getHeightInches(span.playerName) ?? 78) - 78;
+  const score = -1.062 + 0.602 * (b.spg ?? 0) - 0.308 * (b.bpg ?? 0) - 0.024 * (b.rpg ?? 0) - 0.142 * (b.apg ?? 0) + 0.027 * span.fga - 0.056 * h
+    + 0.349 * (span.primaryPosition === 'SF' || span.primaryPosition === 'PF' ? 1 : 0) + 0.192 * d / 10;
+  if (score < MD_BRIDGE_GATE) return d;
+  const implied = Math.min(MD_TOP, MD_BASE + MD_SLOPE * score);
+  return implied > d ? Math.round(d + MD_BRIDGE * (implied - d)) : d;
+}
+const VOTE_K = Number(envVar('VOTE_K') ?? '0');
+const VOTE_BASE = Number(envVar('VOTE_BASE') ?? '72');
+const VOTE_SLOPE = Number(envVar('VOTE_SLOPE') ?? '60');
+const VOTE_TOP = Number(envVar('VOTE_TOP') ?? '90');
+const ACC_CAP = Number(envVar('ACC_CAP') ?? '4');
 function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const accoladeRate = individualDefenseRate(span);
   const corroborationStrength = Math.min(
@@ -923,7 +998,7 @@ function regularSeasonParts(span: PlayerSpan, withDbpm = true) {
   const base = Math.min(ladder, corroborationCeiling);
   const credited = Math.min(
     recognitionCeiling(span, accoladeRate),
-    base + (100 - base) * accoladeRate * INDIVIDUAL_DEFENSE_HEADROOM_SHARE - undersizedBigMalus(span),
+    base + Math.min(ACC_CAP, (100 - base) * accoladeRate * INDIVIDUAL_DEFENSE_HEADROOM_SHARE) - undersizedBigMalus(span),
   );
   const namedFloor = Math.max(
     NAMED_DTAL_FLOOR.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0,
@@ -983,6 +1058,9 @@ const NAMED_DTAL_BONUS: ReadonlyMap<string, number> = new Map([
   // 2026-11-05, the user ("dlaczego Conley ma tylko 48"): a sound on-ball defender whose quiet box
   // (1.2-1.3 steals, no blocks) and a fading 2013 All-Defense read him in the 40s-50s after 2014.
   ...(false ? [] : [[normalizePlayerName('Mike Conley'), 8] as [string, number]]),
+  // 2026-12-11 (`MOUR_D`, measurement; the user: "Mourning był bardzo dobrym defensorem ale nie najlepszym w historii" — 96, at
+  // Ben Wallace's level, over Robinson's 91).
+  [normalizePlayerName('Alonzo Mourning'), Number(envVar('MOUR_D') ?? '0')],
 ]);
 /** 2026-11-06, the user ("Klay niedoceniony w D", Curry–Klay–Green at Fit 58): Klay's prime windows —
  * the Warriors' point-of-attack and wing stopper on the best perimeter scorer — read 55-74 off a quiet
@@ -1168,7 +1246,10 @@ export function computeDefensiveTalentBase(rawSpan: PlayerSpan): number {
   const bonus = NAMED_OFF.has('bonus') ? 0 : (NAMED_DTAL_BONUS.get(normalizePlayerName(span.playerName)) ?? 0) + (NAMED_SPAN_DTAL_BONUS.get(`${normalizePlayerName(span.playerName)}|${span.spanLabel}`) ?? 0);
   const measured = computeDefensiveTalentRegularSeason(span) + playoffImpactForSpan(span).defense + bonus + dbpmAnchor(span);
   const floored = Math.max(measured, recognizedDefenderFloor(span), rimProtectorFloor(span), boxEliteConfirmedFloor(span), neutralDataFloor(span));
-  const result = Math.max(0, Math.min(100, Math.round(floored)));
+  const result0 = Math.max(0, Math.min(100, Math.round(floored)));
+  // 2026-12-11 (`MD_TAL`; the user: Gordon at TAL 49-65 "nie ma sensu, po to to poprawialiśmy żeby był grywalnym zawodnikiem"):
+  // the matchup pull (`MD_K`) on the D the tiers and TAL read too, not only the D the team scores.
+  const result = MD_TAL ? matchupPull(span, result0) : result0;
   playoffDefensiveTalentCache.set(span.id, result);
   return result;
 }
@@ -1369,7 +1450,7 @@ function onPositionNeutralDefense(position: string, value: number): number {
  * (poss / (poss + 30000)), at most ±`DT_RAPM_CAP`. RAPM is the one source that takes the teammates out. 0 = off.
  */
 const DT_RAPM = 1;
-const DT_RAPM_ALLD = Number(envVar('DT_RAPM_ALLD') ?? '1');
+const DT_RAPM_ALLD = Number(envVar('DT_RAPM_ALLD') ?? '3');
 const DT_RAPM_SCALE = 20;
 const DT_RAPM_DOWN = Number(envVar('DT_RAPM_DOWN') ?? '1.5');
 const DT_RAPM_CAP = 12;
@@ -1389,7 +1470,7 @@ function towardRapm(span: PlayerSpan, d: number): number {
   // 2026-12-03 (`DT_RAPM_ALLD`, measurement; the user: LeBron 2011-13, 1st-team All-Defense, pulled 86 → 75 by a +1 DRAPM):
   // a defender the league voted onto All-Defense keeps that share of his box read against the RAPM pull (by his accolade
   // rate), and only when the pull is downward.
-  const allD = DT_RAPM_ALLD && implied < d ? DT_RAPM_ALLD * Math.min(1, individualDefenseRate(span)) : 0;
+  const allD = DT_RAPM_ALLD && implied < d ? Math.min(1, DT_RAPM_ALLD * Math.min(1, individualDefenseRate(span))) : 0;
   // 2026-12-09 (`DT_RAPM_DOWN`, measurement; the user: Whiteside 2014-16 — blocks and rebounds read 70, RAPM an average
   // defender): a downward pull counts `DT_RAPM_DOWN` times (at most in full).
   const w = Math.min(1, (r.poss / (r.poss + 30000)) * (1 - allD) * (implied < d ? DT_RAPM_DOWN : 1));
@@ -1408,7 +1489,24 @@ const DT_CHASER = Number(envVar('DT_CHASER') ?? '0');
 const CERT_D = Number(envVar('CERT_D') ?? '0.3');
 const CERT_D74 = Number(envVar('CERT_D74') ?? '0.15');
 const DT_ERA = Number(envVar('DT_ERA') ?? '2'); // series 0.5848 -> 0.5854, SRS 0.884 -> 0.886, prior 0.692 -> 0.698, fives/pairs held
+const DT_SOFT = Number(envVar('DT_SOFT') ?? '85');
+const DT_TOP = Number(envVar('DT_TOP') ?? '0');
+const DPOY_FLOOR = Number(envVar('DPOY_FLOOR') ?? '88');
+const DPOY_K = Number(envVar('DPOY_K') ?? '0.5');
+const ALLD_FLOOR = Number(envVar('ALLD_FLOOR') ?? '80');
+const ALLD_K = Number(envVar('ALLD_K') ?? '0.5');
+const CERT_D_BIGS = (envVar('CERT_D_BIGS') ?? '1') === '1';
+const CERT_D_TIER = (envVar('CERT_D_TIER') ?? '1') === '1';
+const DT_SOFT_K = Number(envVar('DT_SOFT_K') ?? '0.7');
+// 2026-12-22 (`PB2_DEF=1`): obrona z Primeball 2.0 (pb2Inputs.ts) zamiast obrony 1.0 — ten sam ranking co 2.0, skala 1.0.
+const pb2DefCache = new Map<string, number>();
 export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
+  const own = computeDefensiveTalentV1(rawSpan);
+  if (!PB2_DEF) return own;
+  const hit = pb2DefCache.get(rawSpan.id); if (hit !== undefined) return hit;
+  const v = Math.max(0, pb2Remap('obrona', rawSpan, own, computeDefensiveTalentV1)); pb2DefCache.set(rawSpan.id, v); return v;
+}
+function computeDefensiveTalentV1(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedDefensiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
@@ -1419,8 +1517,9 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // 2026-10-10: the hustle defenders' bonus (`hustleDefenders.ts`) goes on last, after the floors
   // and the neighbour blend that would otherwise swallow it, and only here — the D-TAL the team
   // scores and the card read — so a player's TAL and tier stay put.
-  const blended = Math.max(0, Math.min(100, Math.round(onPositionNeutralDefense(span.primaryPosition, smoothed))));
-  const final0 = Math.round(Math.min(100, withHustleBonus(span, blended)) - modernRulesDefenseCut(span));
+  const CAP = DT_TOP || DT_SOFT ? Infinity : 100;
+  const blended = Math.max(0, Math.min(CAP, Math.round(onPositionNeutralDefense(span.primaryPosition, smoothed))));
+  const final0 = Math.round(Math.min(CAP, withHustleBonus(span, blended)) - modernRulesDefenseCut(span));
   const final1a = DT_RAPM ? Math.round(towardRapm(span, final0)) : final0;
   const result0 = Math.round(minutesShrink(span, final1a));
   // 2026-11-28 (`DT_PRE_SHRINK`; the user: Frazier ~85, Kareem not 97): a window read from the estimate is an
@@ -1430,12 +1529,48 @@ export function computeDefensiveTalent(rawSpan: PlayerSpan): number {
   // than the engine said (Reggie, Pierce, Starks), and the older the window the better, r −0.22): a Chaser's D-TAL
   // + `DT_CHASER`; a window ending before 2015 + `DT_ERA` per decade before it.
   const endYear = Math.max(...spanEndYears(span.spanLabel));
-  const result2 = Math.max(0, Math.min(100, Math.round(result1 + (span.defensiveRole === 'Chaser' ? DT_CHASER : 0) + DT_ERA * Math.max(0, 2015 - endYear) / 10)));
+  const result2 = Math.max(0, Math.min(CAP, Math.round(result1 + (span.defensiveRole === 'Chaser' ? DT_CHASER : 0) + DT_ERA * Math.max(0, 2015 - endYear) / 10)));
   // 2026-12-09 (`CERT_D`, measurement; the user: Frazier 1970-72 at D-TAL 100, Russell 1961-63 at 100 carrying Bismarck
   // to 55 wins from 11th): an estimated window's D-TAL above 70 shrinks by `CERT_D` (before 1974; `CERT_D74` to 1996).
-  const kD = result2 <= 70 ? 0 : endYear <= 1973 ? CERT_D : endYear <= 1996 ? CERT_D74 : 0;
-  const result = Math.round(result2 - kD * (result2 - 70));
-  if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, result);
-  return result;
+  // 2026-12-10 (`CERT_D_TIER`, measurement; the user: "Hakeem jest na tyle pewny że powinien mieć 100"): the user's GOAT /
+  // Legend / MVP players are not shrunk, as `CERT_O_TIER` spares their offense.
+  const calTier = CERT_D_TIER ? tierCalibrationFor(span.playerName)?.tier : undefined;
+  // 2026-12-10, later (`CERT_D_BIGS`, measurement; the user: Jordan 1987-89 at 97 against LeBron's peak 87 — "może dla guardów
+  // tylko"): the exemption only for fours and fives, whose estimated defense rests on blocks and boards; a guard's or wing's
+  // leans on steals and keeps the shrink.
+  const spared = (calTier === 'GOAT' || calTier === 'Legend' || calTier === 'MVP') && (!CERT_D_BIGS || span.primaryPosition === 'PF' || span.primaryPosition === 'C');
+  const kD = result2 <= 70 || spared ? 0 : endYear <= 1973 ? CERT_D : endYear <= 1996 ? CERT_D74 : 0;
+  const result3 = result2 - kD * (result2 - 70);
+  // 2026-12-10 (`DT_SOFT`, measurement; the user: "obrona Alonzo jest zawyżona" — Mourning 1998-00 at 100 beside Duncan and
+  // Wallace, Shaq tied with him in the top check once defense weighed more): past `DT_SOFT` a window's D-TAL bends — the
+  // stretch from `DT_SOFT` to 100 reads as `DT_SOFT` + its share x (100 - `DT_SOFT`) x `DT_SOFT_K`, so 100 needs nothing
+  // left to prove and the elite sit closer to the very good (0 = as before).
+  // 2026-12-10 (`DT_TOP`, measurement; the user: Mourning "bardzo dobry defensor ale nie najlepszy w historii", Hakeem "na tyle
+  // pewny że powinien mieć 100"): no cut at 100 along the way — the era lift took Mourning (own 93) to the cap beside Hakeem
+  // (own 97) — and past `DT_TOP` the end result bends toward 100 (the stretch above it halves every `100 - DT_TOP` points).
+  const top = DT_TOP && result3 > DT_TOP ? DT_TOP + (100 - DT_TOP) * (1 - Math.exp(-(result3 - DT_TOP) / (100 - DT_TOP))) : result3;
+  const result = Math.round(Math.min(100, DT_SOFT > 0 && top > DT_SOFT ? DT_SOFT + (top - DT_SOFT) * DT_SOFT_K : top));
+  // 2026-12-10 (`ALLD_FLOOR`, measurement; the user: LeBron 2012-14 at 74 over two All-Defensive teams, his peak 87 to Jordan's 94+):
+  // a span with two All-Defensive selections or more reads at least `ALLD_FLOOR` (0 = off) — the box score can miss a defender
+  // the voters saw.
+  // `ALLD_K` of the way up to it (1 = the floor itself): the voters' word is a lift, not a verdict (Kobe 2010-12, 53, would read 80).
+  const floored = ALLD_FLOOR > 0 && allDefenseSelections(span) >= 2 && result < ALLD_FLOOR ? Math.round(result + ALLD_K * (ALLD_FLOOR - result)) : result;
+  // 2026-12-10 (`DPOY_FLOOR`, measurement; the user: "podziałaj coś z tą obroną" — Rodman 1989-91, DPOY 1990 and 1991, at 82 under
+  // LeBron's 87 and Payton's 92; his defense left no steals or blocks behind): a span with a Defensive Player of the Year award
+  // reads at least `DPOY_FLOOR` (0 = off) — the strongest signal of an individual defender there is.
+  // `DPOY_K` of the way up (1 = the floor itself, as first measured).
+  const dpoy = DPOY_FLOOR > 0 && dpoyAwards(span) >= 1 && floored < DPOY_FLOOR ? Math.round(floored + DPOY_K * (DPOY_FLOOR - floored)) : floored;
+  // 2026-12-11 (`MD_K`, measurement; the user: Gordon 2020-24 — the hardest assignments in the league, held them 5-6 points
+  // per 100 under their mark, read 49-57): from 2017-18 on, a perimeter window is pulled `MD_K` of the way up toward the
+  // defense its matchups imply — `MD_BASE` + `MD_SLOPE` × ((difficulty percentile − 0.5) × 2 − points held / 5), at most
+  // `MD_TOP`. Centres are left out (they guard finishers, who score efficiently on everyone).
+  const matched0 = matchupPull(span, dpoy);
+  // 2026-12-11 (`VOTE_K`, measurement): the All-Defense voting (1989-90+) as a pull for the defenders the voters saw and the
+  // box did not — the window's mean vote share implies `VOTE_BASE` + `VOTE_SLOPE` × share (at most `VOTE_TOP`); up only.
+  const vs = VOTE_K > 0 ? allDefenseVoteShare(span) : null;
+  const voteImplied = vs ? Math.min(VOTE_TOP, VOTE_BASE + VOTE_SLOPE * vs) : 0;
+  const matched = vs && voteImplied > matched0 ? Math.round(matched0 + VOTE_K * (voteImplied - matched0)) : matched0;
+  if (namedShiftRegistered() && neighbourWindowsRegistered()) shiftedDefensiveTalentCache.set(span.id, matched);
+  return matched;
 }
 

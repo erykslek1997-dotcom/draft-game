@@ -6,7 +6,8 @@ import { astPctForSpan, ballHandlerCost, ballShare } from './ballHandling';
 import type { Position, PlayerSpan, OffensiveArchetype } from '../data/schema';
 import type { Team } from './types';
 import { positionFitMultiplier, STARTER_SLOTS, isUpwardSlide } from './positions';
-import { computeOffensiveTalent, computeUncappedOffensiveTalent, computeDefensiveTalent, computeDefensiveImpact, computeTalent } from './talent';
+import { scoreV2 } from './scoringV2';
+import { computeOffensiveTalent, computeUncappedOffensiveTalent, computeUncappedOffensiveTalentBase, computeDefensiveTalent, computeDefensiveImpact, computeTalent } from './talent';
 import { isPlusShooter } from './shooting';
 import {
   spacingBreakdown,
@@ -35,6 +36,7 @@ import {
   STARTER_MINUTES,
   FORCED_STAR_SLOT_FIT,
   isForcedStarSlot,
+  depthChartFromRotation,
 } from './rotation';
 import { defensiveHuntability } from './defensiveHuntability';
 import { teamGlass } from './teamGlass';
@@ -45,6 +47,7 @@ import { fitScore, ELITE_SCORING_GRAVITY_OTAL, ELITE_PRIMARY_CREATOR_THRESHOLD }
 import { STARTER_STANDARD_TAL, isJustifiedRoleStarter } from './starterStandard';
 import spanContext from '../data/spanContext.json';
 import { envVar } from './env';
+import { usageForSpan } from './usageLookup';
 import { positionAdjustedTsBaseline } from './era';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 import { reviewAdjustment } from './reviewRules';
@@ -163,12 +166,16 @@ export interface ScoreBreakdown {
   offenseScore: number;
   defenseScore: number;
   spacingScore: number;
+  /** The starters' functional size (fit's `sizeCoverage`), kept so the league-relative cost needs no second fit pass. */
+  sizeCoverage?: number;
   fitScore: number;
   rotationScore: number;
   overall: number;
   /** `overall` before rounding — breaks ties in the ranking and the playoff seeding, so two teams
    * shown at the same rounded number are still ordered by the model, not by list order. */
   overallExact: number;
+  /** The four score groups (Starpower, Offense, Defense, Chemistry) that add up to `overallExact`. */
+  groups?: Record<ScoreGroup, { points: number; weight: number; score: number }>;
   notes: string[];
 }
 
@@ -604,6 +611,8 @@ function teamSelfCreationQuality(starters: PlayerSpan[]): number {
 // Offense blend r 0.619, team O-TAL alone 0.768): `OFF_MIX` moves that share of the spacing,
 // playmaking and mismatch weights onto O-TAL.
 const OFF_MIX = 0.5;
+const SPC_ADJ = Number(envVar('SPC_ADJ') ?? '0.5');
+const SPC_MID = 50;
 /**
  * 2026-11-26 (the user: a strong team with no off-the-dribble creator — "czy powinien być top2"; scripts/
  * _creator.ts, 520 real teams 1997+: best self-creation skill in the top quarter beat Overall by +0.41 SRS,
@@ -1347,9 +1356,14 @@ export function isoOffense(five: PlayerSpan[]): { points: number; met: number } 
 // 2026-11-26 (the user: "Curry powinien mieć atak bliski 100… wypłaszczenie które pozwala przekroczyć 100"):
 // the team offense reads O-TAL past the 100 display cap — above `OFF_SOFTCAP_AT` the uncapped value
 // counts at `OFF_SOFTCAP` per point (Curry 112 -> 105 at 0.5; Stockton 95 unchanged). 0 = off.
-const OFF_SOFTCAP = 0.5;
-const OFF_SOFTCAP_AT = 95;
+const OFF_SOFTCAP = Number(envVar('OFF_SOFTCAP') ?? '0.5');
+const OFF_SOFTCAP_AT = Number(envVar('OFF_SOFTCAP_AT') ?? '95');
+// 2026-12-17 (`OTAL_TEAM_BASE`, the user: the bigs are overvalued — Duncan's O read 103, over Curry and Kobe): a named lift of
+// the card's TAL moves O-TAL and D-TAL by the same points, so a defender's lift (Duncan +15) lands on his offense too. The team
+// offense reads the engine's own O-TAL (before the lift, uncapped) instead. 0 = off.
+const OTAL_TEAM_BASE = envVar('OTAL_TEAM_BASE') === '1';
 export function teamOffensiveTalent(p: PlayerSpan): number {
+  if (OTAL_TEAM_BASE) { const u = computeUncappedOffensiveTalentBase(p); return OFF_SOFTCAP <= 0 || u < OFF_SOFTCAP_AT ? Math.min(100, u) : OFF_SOFTCAP_AT + (u - OFF_SOFTCAP_AT) * OFF_SOFTCAP; }
   const c = computeOffensiveTalent(p);
   if (OFF_SOFTCAP <= 0 || c < OFF_SOFTCAP_AT) return c;
   return OFF_SOFTCAP_AT + (computeUncappedOffensiveTalent(p) - OFF_SOFTCAP_AT) * OFF_SOFTCAP;
@@ -1714,8 +1728,12 @@ export function interiorGravity(player: PlayerSpan): number {
   }
   return Math.min(1, hit * INTERIOR_GRAVITY.scale);
 }
+const SPC_BIG = Number(envVar('SPC_BIG') ?? '10'); // on 2026-12-09: series 0.5882 -> 0.5880, prior 0.691 -> 0.692, rest unchanged
 function spacingValueAt(player: PlayerSpan, slot: Position, cCover: number): number {
-  const value = teamSpacingValue(player);
+  // 2026-12-09 (`SPC_BIG`, measurement; the user: Dirk at PF spaces more than Jrue at the same number — a shooting big
+  // pulls the rim defender out): at PF / C a shooter above 60 gains up to `SPC_BIG` points (in full at 100).
+  const own = teamSpacingValue(player);
+  const value = SPC_BIG && (slot === 'C' || slot === 'PF') && own > 60 ? Math.min(100, own + SPC_BIG * (own - 60) / 40) : own;
   const inside = slot === 'C' || slot === 'PF' ? interiorGravity(player) : 0;
   const cover = Math.max(slot === 'C' ? cCover : 0, inside);
   return value + Math.max(0, C_SPACING_NEUTRAL - value) * cover;
@@ -1729,6 +1747,7 @@ function spacingNonSpacerCeiling(starterAssignments: ReturnType<typeof primarySt
 }
 
 /** Unrounded team spacing; `spacingScore` rounds it for display and Fit. */
+const SPC_TIERS = (envVar('SPC_TIERS') ?? '1') === '1'; // on 2026-12-09 with ERA3_MAX 3: series 0.5885 -> 0.5882, SRS/prior/fives/pairs unchanged
 function spacingScoreExact(team: Team): number {
   const assignments = allAssignments(team);
   const totalMinutes = STARTER_SLOTS.length * GAME_MINUTES;
@@ -1768,7 +1787,22 @@ function spacingScoreExact(team: Team): number {
     .filter(({ player, minutes }) => minutes > 0 && spacingBreakdown(player).points >= WALKING_GRAVITY_FLOOR);
   const distinctGravityThreatIds = new Set(gravityThreatAssignments.map(({ player }) => player.id));
 
-  if (distinctGravityThreatIds.size >= 2) {
+  // 2026-12-09 (`SPC_TIERS`, measurement; the user: "czy podłoga dla spacingu ma sens?" — 100 lifts to 80, 94-99 to 60,
+  // 90-93 to 50, below 90 nothing): the best starter's spacing sets the floor, over his minutes; the old walking-gravity
+  // floors (from 80, two threats) are off with it.
+  if (SPC_TIERS) {
+    const rated = starterAssignments.filter(({ minutes }) => minutes > 0).map((e) => ({ e, v: (spacingBreakdown(e.player).points / 20) * 100 })).sort((a, b) => b.v - a.v);
+    const top = rated[0];
+    const floor = !top ? 0 : top.v >= 99.5 ? 80 : top.v >= 94 ? 60 : top.v >= 90 ? 50 : 0;
+    if (floor > 0) {
+      const share = Math.max(0, Math.min(1, top.e.minutes / STARTER_MINUTES));
+      const floored = Math.max(base, floor);
+      const baseScore = rescaleToFullRange(base * (1 - share) + floored * share, SPACING_SCORE_ANCHORS);
+      return Math.min(MULTI_GRAVITY_TEAM_SPACING_CAP, nonSpacerCeiling, baseScore);
+    }
+    // No tiered floor: the construction floors below still apply (four credible shooters).
+  }
+  if (!SPC_TIERS && distinctGravityThreatIds.size >= 2) {
     // Two elite threats add real geometric value, but they do not make the other three players
     // disappear. Preserve the user's Curry + another gravity threat = 100 rule; other duos get a
     // strong bounded floor (see `MULTI_WALKING_GRAVITY_TEAM_SPACING_FLOOR`'s own note) and still
@@ -1798,7 +1832,7 @@ function spacingScoreExact(team: Team): number {
   // way, via `isShootingAnomalyPlayer` below, matching the two-threat branch's `hasCurry` carve-
   // out) closes that gap: a non-Curry configuration can never score lower by gaining a genuine
   // second threat, because neither a 1-threat nor a 2-threat non-Curry team can exceed 97.
-  if (distinctGravityThreatIds.size === 1) {
+  if (!SPC_TIERS && distinctGravityThreatIds.size === 1) {
     const threatMinutes = gravityThreatAssignments.reduce((sum, { minutes }) => sum + minutes, 0);
     const threatShare = Math.max(0, Math.min(1, threatMinutes / STARTER_MINUTES));
     const floored = Math.min(Math.max(base, SINGLE_WALKING_GRAVITY_TEAM_SPACING_FLOOR), base + GRAVITY_FLOOR_MAX_LIFT);
@@ -1833,6 +1867,7 @@ export interface RotationScoreComponents {
   bonusCap: number;
   tierMinutesOverage: number;
   weakStarterTransform: number;
+  depthQuality?: number;
 }
 
 export interface RotationScoreResult {
@@ -1841,6 +1876,7 @@ export interface RotationScoreResult {
   components: RotationScoreComponents;
 }
 
+const ROT_DEPTH = (envVar('ROT_DEPTH') ?? '1') === '1';
 export function rotationScore(team: Team): RotationScoreResult {
   const starters = primaryStarters(team);
   const notes: string[] = [];
@@ -1955,6 +1991,33 @@ export function rotationScore(team: Team): RotationScoreResult {
   if (score > 100) {
     components.bonusCap = 100 - score;
     score = 100;
+  }
+  // 2026-12-10 (`ROT_DEPTH`, measurement; the user: "Ocena 100 też powinna być trudna do osiągnięcia ... trzeba dymu, coś typu
+  // 70/20/10, kara za słabego drugiego rezerwowego"): the base above read 100 for any five at its spots (12 of 16 AI teams).
+  // With `ROT_DEPTH` the score before the penalties below is 70 x the starters' position fit + 20 x the backups' quality + 10 x
+  // the emergencies' (TAL x fit, 45 = none of it, 80 = all; an emergency who starts elsewhere counts 3/4), less 3 for each
+  // backup under 50.
+  if (ROT_DEPTH && team.rotation) {
+    const chart = team.rotation.depthChart ?? depthChartFromRotation(team.roster, team.rotation);
+    const starterIds = new Set(STARTER_SLOTS.map((s) => chart[s]?.starter));
+    const q = (id: string | undefined, slot: Position, elsewhere: number) => {
+      const p = team.roster.find((x) => x.id === id);
+      return p ? effectiveTalent(p) * positionFitMultiplier(p, slot) * (starterIds.has(p.id) && chart[slot]?.starter !== p.id ? elsewhere : 1) : 0;
+    };
+    const share = (v: number) => Math.max(0, Math.min(1, (v - 45) / 35));
+    let bk = 0, em = 0, weak = 0;
+    for (const slot of STARTER_SLOTS) {
+      const e = chart[slot] as { backup?: string; rotation?: string; emergency?: string } | undefined;
+      const b = q(e?.backup, slot, 1);
+      bk += share(b) / STARTER_SLOTS.length;
+      em += share(q(e?.rotation ?? e?.emergency, slot, 0.75)) / STARTER_SLOTS.length;
+      if (b < 50) weak++;
+    }
+    const before = score;
+    score = Math.round(70 * avgMultiplier + 20 * bk + 10 * em - 3 * weak);
+    // The swap is a component too, so the parts still add up to the score (testScoringLogic).
+    components.depthQuality = score - before;
+    if (weak > 0) notes.push(`${weak} weak backup(s): a slot's second player reads under 50.`);
   }
 
   // 2026-08-07, user's explicit rule: playing BELOW your natural position (toward the
@@ -2258,7 +2321,11 @@ const OVR_MULT_REF = Number(envVar('OVR_MULT_REF') ?? '75');
 // 0.777 — it added nothing); talent and bench keep their ratio. Was .271 / .17 / .039 of .48.
 // 2026-11-25 (`W_TAL` / `W_BENCH` / `W_FIT` / `W_OFF` / `W_DEF`, multipliers, measurement): the weights audit.
 // 2026-11-25 defaults from the audit (scripts/_weights.sh; SRS 0.852 -> 0.862, lineups 0.569 -> 0.579, offense 0.7783 -> 0.7913).
-const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 1, W_FIT: 0.25, W_OFF: 2.25, W_DEF: 0.75 };
+// 2026-12-10 (the weights audit on today's engine, scripts/_weights2.sh and its rounds; the user: "ta bardziej zgodna
+// statystycznie akcept"): bench x2, defense x2, fit x0.6 — series 0.5868 -> 0.5914, SRS 0.881 -> 0.886, prior 0.689 -> 0.693,
+// fives 17/17; pairs 56 -> 53 (Curry/Stockton, Shaq/Mourning, Nash/Parker, to be fixed). Groups 35/30/16/19 -> 27/23/25/25.
+// 2026-12-10, later (the second audit; the user: "daj to dopasowanie x0,8"): fit 0.15 -> 0.12, series 0.5919 -> 0.5921.
+const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 2, W_FIT: 0.12, W_OFF: 2.25, W_DEF: 1.5 };
 const WM = (k: string) => Number(envVar(k) ?? WM_DEFAULT[k] ?? 1);
 // Normalised: the multipliers change the shares, not the scale (the bucket keeps its sum).
 const Q_SUM = (0.271 * WM('W_TAL') + 0.17 * WM('W_BENCH')) / 0.441;
@@ -2284,6 +2351,41 @@ const dropW = (part: string, w: number, bucket: Record<string, number>) => {
 };
 const QUALITY_BUCKET = { talent: QUALITY_TALENT_WEIGHT, bench: QUALITY_BENCH_WEIGHT, rotation: QUALITY_ROTATION_WEIGHT };
 const FIT_BUCKET = { fit: FIT_COHERENCE_WEIGHT, offense: FIT_OFFENSE_WEIGHT, defense: FIT_DEFENSE_WEIGHT };
+/**
+ * 2026-12-10 (the user: "czy każda rzecz musi liczyć się oddzielnie, czy można je posegregować w grupy" — Starpower,
+ * Offense, Defense, Chemistry): Overall split into four groups that add up to it. Each group's `points` is its share of
+ * Overall (weight x score, plus its adjustments); `score` is that on a 0-100 scale (points / weight). Mapping:
+ *  - Starpower: talent; star, certainty (estimated old data), era.
+ *  - Offense: offense (spacing works through it); lift, creator, orgEff.
+ *  - Defense: defense; defStack, hunt.
+ *  - Chemistry: bench, fit, rotation (weight 0 since 2026-11-05); ballLoad, handler, arch, chem, helio, review, useShare,
+ *    orgDup and the bench terms (benchFloor, benchOff, benchRole, benchMin).
+ */
+export type ScoreGroup = 'starpower' | 'offense' | 'defense' | 'chemistry';
+const GROUP_OF: Record<string, ScoreGroup> = {
+  star: 'starpower', certainty: 'starpower', era: 'starpower',
+  lift: 'offense', creator: 'offense', orgEff: 'offense',
+  defStack: 'defense', hunt: 'defense',
+};
+export function scoreGroups(talent: number, bench: number, rotation: number, fit: number, offense: number, defense: number, adj: [string, number][]): Record<ScoreGroup, { points: number; weight: number; score: number }> {
+  const qs = QUALITY_FIT_SPLIT, fs = 1 - QUALITY_FIT_SPLIT;
+  const w = {
+    starpower: dropW('talent', QUALITY_TALENT_WEIGHT, QUALITY_BUCKET) * qs,
+    offense: dropW('offense', FIT_OFFENSE_WEIGHT, FIT_BUCKET) * fs,
+    defense: dropW('defense', FIT_DEFENSE_WEIGHT, FIT_BUCKET) * fs,
+    chemistry: dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) * qs + dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET) * qs + dropW('fit', FIT_COHERENCE_WEIGHT, FIT_BUCKET) * fs,
+  };
+  const pts = {
+    starpower: talent * w.starpower,
+    offense: offense * w.offense,
+    defense: defense * w.defense,
+    chemistry: bench * dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) * qs + rotation * dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET) * qs + fit * dropW('fit', FIT_COHERENCE_WEIGHT, FIT_BUCKET) * fs,
+  };
+  for (const [name, v] of adj) pts[GROUP_OF[name] ?? 'chemistry'] += v;
+  const out = {} as Record<ScoreGroup, { points: number; weight: number; score: number }>;
+  for (const g of ['starpower', 'offense', 'defense', 'chemistry'] as ScoreGroup[]) out[g] = { points: pts[g], weight: w[g], score: w[g] > 0 ? pts[g] / w[g] : 0 };
+  return out;
+}
 function teamQualityScore(talent: number, benchDepth: number, rotation: number): number {
   return talent * dropW('talent', QUALITY_TALENT_WEIGHT, QUALITY_BUCKET) + benchDepth * dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) + rotation * dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET);
 }
@@ -2559,6 +2661,10 @@ function organiserEfficiencyCost(team: Team): number {
   return all + ORG_EFF * Math.max(0, ORG_BAR - rel * 100);
 }
 const HUNT_REF = 90;
+/** The weak-link hunt term of Overall (exported so testScoringLogic rebuilds Overall from the same parts). */
+export function huntAdjustment(team: Team, fit0 = fitScore(team)): number {
+  return HUNT_W * (fit0.components.huntResistance + RIM_HUNT * Math.min(1, rimLiftK(team)) * (100 - fit0.components.huntResistance) - HUNT_REF);
+}
 /**
  * 2026-12-02 (`USE_SHARE`, measurement; the user: Harden with Kareem — "jeden albo drugi zabiera sobie posiadania"; real
  * 1998-2026 teams with two starters at usage demand 0.5+ played 0.7 net under the engine's read, 36 teams): every
@@ -2576,6 +2682,12 @@ function sharedBallCost(team: Team): number {
 }
 const TRAITS_ON = true;
 const OVR_DROP = new Set((envVar('OVR_DROP') ?? '').split(',').filter(Boolean));
+const POS_REQ = Number(envVar('POS_REQ') ?? '0');
+export function positionGaps(team: Team): number {
+  return STARTER_SLOTS.filter((sl) => team.roster.filter((p) => p.primaryPosition === sl || positionFitMultiplier(p, sl) >= 0.9).length < 2).length;
+}
+const SCORE_V2 = envVar('SCORE_V2') === '1'; // the simple team score (scoringV2.ts) as Overall
+const SC_DUMP = envVar('SC_DUMP') === '1'; // diagnosis only: expose the score's parts
 export function scoreTeam(team: Team): ScoreBreakdown {
   const talent = talentScore(team);
   const benchDepth = benchDepthScore(team);
@@ -2600,40 +2712,52 @@ export function scoreTeam(team: Team): ScoreBreakdown {
   const fitPart = teamFitCompositeScore(fit.score, offense, defense);
   const additiveCore = qualityPart * QUALITY_FIT_SPLIT + fitPart * (1 - QUALITY_FIT_SPLIT);
   const core = OVR_MULT ? (1 - OVR_MULT) * additiveCore + OVR_MULT * (qualityPart * fitPart / OVR_MULT_REF) : additiveCore;
-  const overallExact =
-    core +
-    (SC_DROP === 'ballLoad' ? 0 : d('ballLoad', () => ballLoadAdjustment(team))) +
+  // The adjustments past the core, each computed once, summed in the same order as before (2026-12-10, the score groups).
+  const adj: [string, number][] = [
+    ['ballLoad', SC_DROP === 'ballLoad' ? 0 : d('ballLoad', () => ballLoadAdjustment(team))],
     // 2026-10-15: how much the players lift their teammates' shooting (teammateLift.ts).
-    d('lift', () => liftAdjustment(team)) +
-    creatorAdjustment(team) +
-    d('arch', () => archetypeAdjustment(team)) +
-    d('defStack', () => defensiveStackAdjustment(team)) +
-    d('star', () => starAdjustment(team) * (STAR_FIT ? Math.max(0, Math.min(2, 1 + (STAR_FIT * (fitPart - OVR_MULT_REF)) / 10)) : 1)) +
+    ['lift', d('lift', () => liftAdjustment(team))],
+    ['creator', creatorAdjustment(team)],
+    ['arch', d('arch', () => archetypeAdjustment(team))],
+    ['defStack', d('defStack', () => defensiveStackAdjustment(team))],
+    ['star', d('star', () => starAdjustment(team) * (STAR_FIT ? Math.max(0, Math.min(2, 1 + (STAR_FIT * (fitPart - OVR_MULT_REF)) / 10)) : 1))],
     // 2026-10-28, step 6.2: a second player holding the ball (ballHandling.ts).
-    (SC_DROP === 'handler' ? 0 : d('handler', () => ballHandlerAdjustment(team))) +
-    (SC_DROP === 'certainty' ? 0 : d('certainty', () => dataCertaintyAdjustment(team))) +
+    ['handler', SC_DROP === 'handler' ? 0 : d('handler', () => ballHandlerAdjustment(team))],
+    ['certainty', SC_DROP === 'certainty' ? 0 : d('certainty', () => dataCertaintyAdjustment(team))],
     // 2026-11-06: starters who really played (and won) together (chemistry.ts).
-    d('chem', () => chemistryAdjustment(team)) +
+    ['chem', d('chem', () => chemistryAdjustment(team))],
     // 2026-11-06: two players who live on the ball, the second one poor without it (heliocentric.ts).
-    d('helio', () => heliocentricAdjustment(team)) +
+    ['helio', d('helio', () => heliocentricAdjustment(team))],
     // 2026-11-11: the weakest reserve's card number (see BENCH_FLOOR).
-    d('benchFloor', () => benchFloorAdjustment(team)) +
+    ['benchFloor', d('benchFloor', () => benchFloorAdjustment(team))],
     // 2026-11-11: partial decade-drift correction (see ERA_PER_YEAR).
-    d('era', () => eraAdjustment(team)) +
+    ['era', d('era', () => eraAdjustment(team))],
     // 2026-11-18: the user's review rules (reviewRules.ts).
-    d('review', () => reviewAdjustment(primaryStarters(team).map((a) => a.player))) +
+    ['review', d('review', () => reviewAdjustment(primaryStarters(team).map((a) => a.player)))],
     // 2026-11-19: the second unit's offense (see BENCH_OFF).
-    d('benchOff', () => benchOffenseAdjustment(team)) +
-    d('benchRole', () => benchRoleAdjustment(team)) +
-    d('benchMin', () => benchMinutesAdjustment(team)) +
-    d('orgDup', () => orgDupAdjustment(team)) +
+    ['benchOff', d('benchOff', () => benchOffenseAdjustment(team))],
+    ['benchRole', d('benchRole', () => benchRoleAdjustment(team))],
+    ['benchMin', d('benchMin', () => benchMinutesAdjustment(team))],
+    ['orgDup', d('orgDup', () => orgDupAdjustment(team))],
     // 2026-12-09 (`RIM_HUNT`, measurement; the user: "żeby RIM_LIFT zmniejszał karę za polowanie"): elite bigs close up to
     // `RIM_HUNT` of the gap between the hunt resistance and 100.
-    d('hunt', () => HUNT_W * (fit0.components.huntResistance + RIM_HUNT * Math.min(1, rimLiftK(team)) * (100 - fit0.components.huntResistance) - HUNT_REF))
+    ['hunt', d('hunt', () => huntAdjustment(team, fit0))],
     // 2026-12-02 (`ORG_EFF`, measurement): the five's organiser shooting under his era's line.
-    - d('orgEff', () => organiserEfficiencyCost(team))
+    ['orgEff', -d('orgEff', () => organiserEfficiencyCost(team))],
     // 2026-12-02 (`USE_SHARE`, measurement): two high-usage stars share one ball.
-    - d('useShare', () => sharedBallCost(team));
+    ['useShare', -d('useShare', () => sharedBallCost(team))],
+    // 2026-12-16 (`POS_REQ`, the user: the league optimisation's best team had one player who could play centre): each position
+    // a rotation cannot cover with two players who really play it (fit 0.9+) costs `POS_REQ` Overall.
+    // 2026-12-22 (the user: AI teams draft too little spacing): Overall points per 10 points of team spacing past
+    // `SPC_MID`, on top of the spacing already inside Offense (residual measured on 600 real teams, _groupjudge.ts).
+    ['spcAdj', d('spcAdj', () => SPC_ADJ * (spacingScore(team) - SPC_MID) / 10)],
+    ['posReq', POS_REQ ? -POS_REQ * positionGaps(team) : 0],
+  ];
+  let overallExact = core;
+  if (SCORE_V2) { overallExact = scoreV2(team); for (const a of adj) a[1] = 0; }
+  if (SC_DUMP) (globalThis as any).__scDump = { quality: qualityPart, fitPart, adj };
+  for (const [, v] of adj) overallExact += v;
+  const groups = scoreGroups(talent, benchDepth, rotation.score, fit.score, offense, defense, adj);
   const overall = Math.round(overallExact);
   const certainty = dataCertaintyAdjustment(team);
   const certaintyNotes =
@@ -2646,16 +2770,88 @@ export function scoreTeam(team: Team): ScoreBreakdown {
     offenseScore: offense,
     defenseScore: defense,
     spacingScore: spacing,
+    sizeCoverage: fit0.components.sizeCoverage,
     fitScore: fit.score,
     rotationScore: rotation.score,
     overall,
     overallExact,
+    groups,
     notes: [...fit.notes, ...rotation.notes, ...certaintyNotes],
   };
 }
 
+/**
+ * 2026-12-11 (`SPC_REL`, measurement; the user's draft: San Jose, spacing 28 in a league at ~60, rated 1st and 11th in the
+ * season): Overall points per 10 points of team spacing under the league's median. Real teams 2014+ (scripts/_spcreal.ts):
+ * +0.11 SRS per 10 points against the season median beyond Overall, ~0.46 Overall points. Read against the league, not a
+ * fixed bar — a 28 was an ordinary 2000s team.
+ */
+export const SPC_REL = Number(envVar('SPC_REL') ?? '4');
+// `SPC_REL_GAP`: only the spacing past this many points under the median costs (real playoff teams 1997+, scripts/_spcpo.ts:
+// 20+ under won 0.19 series fewer than their Overall rank said, n 18; within ±10 +0.05).
+const SPC_REL_GAP = Number(envVar('SPC_REL_GAP') ?? '20');
+export function spacingLeagueCost(spacing: number, median: number): number {
+  return SPC_REL * Math.max(0, median - SPC_REL_GAP - spacing) / 10;
+}
+export function leagueSpacingMedian(spacings: number[]): number {
+  const v = [...spacings].sort((a, b) => a - b);
+  return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : 0;
+}
+/**
+ * 2026-12-11 (`REL_SIZE_K` / `REL_WEAK_K` / `REL_BENCH_K`, measurement; the user: what else read against the league's median
+ * helps — scripts/_medscan.ts, 527 real teams 1997+, 1.5 sd under the season median beyond Overall: size coverage −0.58 SRS
+ * and −0.54 series, the weakest starter's TAL −1.07 SRS, the bench's minutes-weighted TAL −0.70 SRS): Overall points per sd
+ * under the league's median past `REL_GAP` sd.
+ */
+const REL_K = { size: Number(envVar('REL_SIZE_K') ?? '2') /* 2026-12-16: 4 -> 2 (the user) */, weak: Number(envVar('REL_WEAK_K') ?? '0'), bench: Number(envVar('REL_BENCH_K') ?? '0') };
+const REL_SD = { size: 7.51, weak: 10.96, bench: 6.77 };
+// 2026-12-11 (`REL_USG_K`, measurement; the user: Spokane — Harden, Pierce, Payton beside Shaq): the two highest usage rates in
+// the five OVER the league's median (scripts/_ball.ts, 527 real teams 1997+: top fifth −0.36 SRS beyond Overall, playoffs
+// +0.22). A window without usage data (before 1996-97) reads 0.10 + 0.010 × FGA (r 0.87 over 7177 windows with both).
+const REL_USG_K = Number(envVar('REL_USG_K') ?? '0');
+const REL_USG_SD = Number(envVar('REL_USG_SD') ?? '0.05');
+const REL_USG_GAP = Number(envVar('REL_USG_GAP') ?? '0.5');
+const REL_GAP = Number(envVar('REL_GAP') ?? '0.5');
+export const REL_ON = REL_K.size || REL_K.weak || REL_K.bench || REL_USG_K;
+export type RelFeatures = { size: number; weak: number; bench: number; usg?: number };
+/** The starting five's two highest usage rates, summed (a window without usage data: 0.10 + 0.010 × FGA). */
+export function topTwoUsage(team: Team): number {
+  return primaryStarters(team).map((a) => usageForSpan(a.player)?.usgPct ?? 0.1 + 0.01 * a.player.fga).sort((a, b) => b - a).slice(0, 2).reduce((a, c) => a + c, 0);
+}
+export function relFeatures(team: Team, scored?: ScoreBreakdown): RelFeatures {
+  const st = primaryStarters(team).map((a) => a.player);
+  const bench = allAssignments(team).filter((a) => !st.some((p) => p.id === a.player.id));
+  const bm = bench.reduce((s, a) => s + a.minutes, 0);
+  return {
+    size: scored?.sizeCoverage ?? fitScore(team).components.sizeCoverage ?? 0,
+    weak: Math.min(...st.map((p) => effectiveTalent(p))),
+    bench: bm ? bench.reduce((s, a) => s + a.minutes * effectiveTalent(a.player), 0) / bm : 0,
+    usg: REL_USG_K ? topTwoUsage(team) : undefined,
+  };
+}
+export function relMedians(fs: RelFeatures[]): RelFeatures {
+  const u = fs.map((f) => f.usg).filter((v): v is number => v !== undefined);
+  return { size: leagueSpacingMedian(fs.map((f) => f.size)), weak: leagueSpacingMedian(fs.map((f) => f.weak)), bench: leagueSpacingMedian(fs.map((f) => f.bench)), usg: u.length >= 4 ? leagueSpacingMedian(u) : undefined };
+}
+export function relCost(f: RelFeatures, med: RelFeatures): number {
+  let c = 0;
+  for (const k of ['size', 'weak', 'bench'] as const) if (REL_K[k]) c += REL_K[k] * Math.max(0, (med[k] - f[k]) / REL_SD[k] - REL_GAP);
+  if (REL_USG_K && f.usg !== undefined && med.usg !== undefined) c += REL_USG_K * Math.max(0, (f.usg - med.usg) / REL_USG_SD - REL_USG_GAP);
+  return c;
+}
 export function rankTeams(teams: Team[]): { team: Team; breakdown: ScoreBreakdown; rank: number }[] {
   const scored = teams.map((team) => ({ team, breakdown: scoreTeam(team) }));
+  if (REL_ON) {
+    const fs = teams.map((t, i) => relFeatures(t, scored[i].breakdown)), med = relMedians(fs);
+    scored.forEach((x, i) => { const c = relCost(fs[i], med); if (c) x.breakdown = { ...x.breakdown, overallExact: x.breakdown.overallExact - c, overall: Math.round(x.breakdown.overallExact - c) }; });
+  }
+  if (SPC_REL) {
+    const med = leagueSpacingMedian(scored.map((x) => x.breakdown.spacingScore));
+    for (const x of scored) {
+      const c = spacingLeagueCost(x.breakdown.spacingScore, med);
+      if (c) x.breakdown = { ...x.breakdown, overallExact: x.breakdown.overallExact - c, overall: Math.round(x.breakdown.overallExact - c) };
+    }
+  }
   // 2026-09-30, engine calibration session 1 (two teams at 83 held 33% and 19% title odds): ties
   // on the rounded number used to fall back to list order, which also decided the bracket seed.
   scored.sort((a, b) => b.breakdown.overallExact - a.breakdown.overallExact);

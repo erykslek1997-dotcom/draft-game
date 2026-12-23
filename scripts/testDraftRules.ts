@@ -98,7 +98,9 @@ const expensiveIds = expensiveRoster.map((p) => p.id);
 const spent = totalFga(expensiveRoster.map((p) => p.fga));
 const expensiveNames = new Set(expensiveRoster.map((player) => normalizePlayerName(player.playerName)));
 const remaining = activeDraftPool.filter((player) => !expensiveNames.has(normalizePlayerName(player.playerName)));
-const capLegalCandidate = [...remaining].sort((a, b) => a.fga - b.fga).find((p) => spent + p.fga <= CAP_LIMIT);
+// 2026-12-22 (POS_PAIRS: two per position): the candidate plays a position the roster has fewer than two of.
+const posOpen = (p: { primaryPosition: string }) => expensiveRoster.filter((r) => r.primaryPosition === p.primaryPosition).length < 2;
+const capLegalCandidate = [...remaining].sort((a, b) => a.fga - b.fga).find((p) => spent + p.fga <= CAP_LIMIT && posOpen(p));
 const overCapCandidate = [...remaining].sort((a, b) => b.fga - a.fga).find((p) => spent + p.fga > CAP_LIMIT);
 if (!capLegalCandidate || !overCapCandidate) throw new Error('Could not construct the cap-equality test scenario.');
 

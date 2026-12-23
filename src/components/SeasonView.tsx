@@ -28,8 +28,7 @@ import { rankTeams, scoreTeam, talentOnDefenseScale } from '../engine/scoring';
 import { teamMetricValues } from '../engine/teamMetrics';
 import { RivalEdge } from './AllMetrics';
 import { teamNickname } from '../engine/teamNames';
-import { displayTierForSpan } from '../engine/grades';
-import { tierContextWithSixthMan } from '../engine/sixthMan';
+import { primeOf } from '../engine/prime';
 import LiveGameNight from '../night/LiveGameNight';
 import { LeagueMark, TeamContext } from '../night/league';
 import { NSelect, Actions, Btn, Dialog, FaceContext, FitName, H3, Mast, NFace, NightGame, Prompt, SubNote, Tally, bandStyle, cx, fitForms } from '../night/ui';
@@ -196,7 +195,7 @@ function TeamWindow({
     >
       <div className="tw-nums">
         <div>
-          <span>Overall</span>
+          <span>Team rating</span>
           <b>{view?.overall ?? Math.round(scores.them.overall)}</b>
         </div>
         <div>
@@ -328,7 +327,7 @@ function SeasonPlayerCard({
         <div>
           <h2>{span.playerName}</h2>
           <small>
-            {span.primaryPosition} · {span.spanLabel} · {displayTierForSpan(tierContextWithSixthMan(span))}
+            {span.primaryPosition} · {span.spanLabel} · PRIME {primeOf(span)}
           </small>
         </div>
       </div>

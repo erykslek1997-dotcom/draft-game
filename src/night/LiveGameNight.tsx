@@ -23,6 +23,7 @@ const BLOWOUT_MARGIN = 20;
 // 2026-10-15 (playtest 7: "brakuje szybkości 1/8, 1/4, 1/2"): the slow speeds stay.
 const SPEEDS = [0.125, 0.25, 0.5, 1, 2, 4, 8] as const;
 type Speed = (typeof SPEEDS)[number];
+const SPEED_KEY = 'primeball.liveSpeed';
 /** The feed shows the newest lines; the rest open on request. */
 const FEED_ROWS = 12;
 const SPEED_LABEL: Record<Speed, string> = { 0.125: '⅛', 0.25: '¼', 0.5: '½', 1: '1×', 2: '2×', 4: '4×', 8: '8×' };
@@ -103,7 +104,8 @@ function playStat(text: string, line: BoxLineStats | undefined): string | undefi
   if (/\bmisses\b/.test(text)) return `${line.fgm}/${line.fga} FG`;
   if (/\bblocks\b/.test(text)) return `${line.blk} blocks`;
   if (/\bsteals\b/.test(text)) return `${line.stl} steals`;
-  return `${line.pts} ${line.pts === 1 ? 'point' : 'points'}`;
+  // 2026-12-23 (the user: "4 points" read as a four-point shot): his total, said as one.
+  return `${line.pts} PTS in the game`;
 }
 
 function shotZone(text: string): 'rim' | 'mid' | 'three' | null {
@@ -212,7 +214,19 @@ export default function LiveGameNight({
   // user pressed Play and saw the score (2026-11-12). The game is a text feed; it plays either way.
   const [shown, setShown] = useState(autoStart ? (autoPlay ? 0 : -1) : total);
   const [running, setRunning] = useState(autoStart && autoPlay);
-  const [speed, setSpeed] = useState<Speed>(1);
+  // 2026-12-23 (the user: "1/8 powinna być podstawowa"): ⅛ by default, then the speed you last chose.
+  const [speed, setSpeedState] = useState<Speed>(() => {
+    try {
+      const v = Number(window.localStorage.getItem(SPEED_KEY));
+      return (SPEEDS as readonly number[]).includes(v) ? (v as Speed) : 0.125;
+    } catch {
+      return 0.125;
+    }
+  });
+  const setSpeed = (s: Speed) => {
+    setSpeedState(s);
+    try { window.localStorage.setItem(SPEED_KEY, String(s)); } catch { /* storage off: the choice lasts this game */ }
+  };
   const [tab, setTab] = useState<'feed' | 'box' | 'teams'>('feed');
   const [boxSide, setBoxSide] = useState<0 | 1>(sides.you);
   // Who started: the five on the floor for the first trip of the game.
@@ -349,7 +363,7 @@ export default function LiveGameNight({
           text: (
             <>
               {withNames(/[.!?)]$/.test(said) ? said : `${said}.`, [...game.labels[0], ...game.labels[1]])}
-              {stat && <> {stat}.</>}
+              {stat && <> <span className="pstat">· {stat}</span></>}
             </>
           ),
           score: `${m.score[0]}–${m.score[1]}`,

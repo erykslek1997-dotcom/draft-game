@@ -11,7 +11,8 @@ export const TEAM_MODEL_THRESHOLDS = {
   movementShooting: 0.78,
   movementMinutes: 14,
   lowFga: 8,
-  lowFgaMinutes: 16,
+  // 2026-12-22 (pairs 34/14): a bench player plays 14, so 16 left every backup out of the low-FGA evidence.
+  lowFgaMinutes: 14,
   lowFgaImpact: 65,
   deadSlotMinutes: 4,
   deadSlotFga: 4,

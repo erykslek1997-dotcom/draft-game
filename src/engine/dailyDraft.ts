@@ -1,5 +1,7 @@
+import { primeOf } from './prime';
 import type { PlayerSpan } from '../data/schema';
 import careers from '../data/cardCareerMetadata.json';
+import extraTeams from '../data/spanTeamsExtra.json';
 import poolRows from '../data/draftPool.json';
 import type { DailyRule } from '../dailyDraftDay';
 import { fitsTheme, isTeammateOf } from './dailyThemes';
@@ -65,13 +67,18 @@ export function dailyRuleBlocks(rule: DailyRule | undefined, span: PlayerSpan, r
   if (!rule) return false;
   switch (rule.kind) {
     case 'team':
-      return teamsOf[span.playerName]?.teams?.includes(rule.code) ?? false;
+      // 2026-12-23 (`full`, from PRIME_FROM): a player the card data lacks is read from his season-by-season clubs too.
+      return teamsOf[span.playerName]?.teams?.includes(rule.code) ?? (rule.full ? ((extraTeams as unknown as Record<string, [number, string][]>)[span.playerName] ?? []).some(([, c]) => c === rule.code) : false);
     case 'era': {
       const [first, last] = careerYears(span);
       return last >= rule.decade && first <= rule.decade + 9;
     }
     case 'stars':
-      return isMvpTier(span) && roster.filter(isMvpTier).length >= rule.max;
+    {
+      // 2026-12-23: from PRIME_FROM the star line is PRIME 90+ (what the player sees); older days keep the tier.
+      const star = rule.prime ? (s: PlayerSpan) => primeOf(s) >= 90 : isMvpTier;
+      return star(span) && roster.filter(star).length >= rule.max;
+    }
     case 'theme':
       return !fitsTheme(rule.theme, span);
     case 'mates':

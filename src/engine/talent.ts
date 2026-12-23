@@ -1,3 +1,4 @@
+import { tierCalibrationFor } from './tierCalibration';
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
 import { normalizePlayerName } from '../data/schema';
@@ -822,7 +823,7 @@ const DEFENSE_FLOOR = 20;
  * correction; this is the first case where no general rule fit without either overcorrecting
  * Curry or undercorrecting everyone else). */
 const SHOOTING_GRAVITY_SCALE = 12;
-const MAX_SHOOTING_GRAVITY_BONUS = 5;
+const MAX_SHOOTING_GRAVITY_BONUS = Number(envVar('GRAV_CAP') ?? '5'); // `GRAV_CAP`, 2026-12-17 measurement: Curry's raw 11.2 clipped to 5
 
 /**
  * 2026-08-08, user's own direct ask, after a dry-run comparison (same technique as Magic's SF
@@ -965,6 +966,7 @@ function offenseAnchor(span: PlayerSpan, boxOffense: number): number {
   return OFFENSE_ANCHOR.share * Math.min(1, real.minutes / OFFENSE_ANCHOR.fullMinutes) * (implied - boxOffense);
 }
 
+const OTAL_DUMP = envVar('OTAL_DUMP') === '1'; // diagnosis only
 function rawComponents(
   span: PlayerSpan,
   applyCurryException: boolean,
@@ -1032,6 +1034,7 @@ function rawComponents(
     (scoringRate + efficiency + playmaking + centerPlaymaking + gravity + playmakingThreeLevel + rimPressureOffense) *
     usageScale;
   const offense = boxOffense + offenseAnchor(span, boxOffense);
+  if (OTAL_DUMP && !applyCurryException) (globalThis as any).__otal = { scoringRate, efficiency, playmaking, centerPlaymaking, gravity, playmakingThreeLevel, rimPressureOffense, anchor: offense - boxOffense };
 
   // Real DARKO plus-minus data (where it exists, 1997-98+) can reveal defensive value the
   // box score alone can't see (see darkoCorrection.ts) — Garnett and Duncan are the clearest
@@ -1403,6 +1406,7 @@ export function extremeUsageRatioPenalty(span: PlayerSpan): number {
  */
 const ELITE_DEFENSE_BONUS_THRESHOLD = 85;
 const MAX_ELITE_DEFENSE_BONUS = 15;
+const ELITE_D_START = Number(envVar('ELITE_D_START') ?? '80'); // 2026-12-16: 80 on (the user)
 // 2026-12-02 (`TW_OFF=elite,syn`, measurement): leave out the elite-defense and/or two-way synergy TAL bonus.
 const TW_OFF = new Set((envVar('TW_OFF') ?? '').split(',').filter(Boolean));
 // 2026-12-02 (`PG_INEFF`, measurement): a PG's below-average efficiency weighs this many times.
@@ -1413,6 +1417,9 @@ function eliteDefenseTalBonus(span: PlayerSpan): number {
   // Regular-season D-TAL: the playoff defense already reaches TAL through `playoffTalentTerm`.
   // 2026-12-02 (`ELITE_D=base`, measurement): read the D-TAL with the named corrections, playoffs and floors.
   const dtal = ELITE_D_BASE ? computeDefensiveTalentBase(span) : computeDefensiveTalentRegularSeason(span);
+  // 2026-12-16 (`ELITE_D_START`, measurement; the user: a very good defender at 76 got nothing, the step at 85): the bonus ramps
+  // from `ELITE_D_START` to the same 15 at D-TAL 100 (85 = the old step, 1 a point from 85).
+  if (ELITE_D_START < ELITE_DEFENSE_BONUS_THRESHOLD) return Math.max(0, Math.min(MAX_ELITE_DEFENSE_BONUS, (MAX_ELITE_DEFENSE_BONUS * (dtal - ELITE_D_START)) / (100 - ELITE_D_START)));
   return Math.min(MAX_ELITE_DEFENSE_BONUS, Math.max(0, dtal - ELITE_DEFENSE_BONUS_THRESHOLD));
 }
 
@@ -2013,7 +2020,6 @@ function lukaMvpTierCeiling(span: PlayerSpan): number {
  */
 const NAMED_TAL_PENALTY: ReadonlyMap<string, number> = new Map(
   [
-    { name: 'Shai Gilgeous-Alexander', spanLabel: '2024-26', penalty: 3 },
     { name: 'Kawhi Leonard', spanLabel: '2015-17', penalty: 3 },
     { name: 'Kawhi Leonard', spanLabel: '2018-20', penalty: 3 },
     { name: 'Kawhi Leonard', spanLabel: '2019-21', penalty: 3 },
@@ -2467,6 +2473,7 @@ export function computeUncappedOffensiveTalentBase(rawSpan: PlayerSpan): number 
   // Plus the offensive half of the playoff impact (`playoffImpact.ts`), in TAL points — O-TAL's
   // per-position scales (1.16-1.45 per raw offense point) sit close to TAL's own 0.6 x 2.15.
   const scaled = onPositionNeutralOffense(span.primaryPosition, offense * scale + intercept + playoffImpactForSpan(span).offense) + OTAL_SELF_CREATION * selfCreationTalentBonus(span);
+  if (OTAL_DUMP) (globalThis as any).__otal2 = { offense, scaledLinear: offense * scale + intercept, playoff: playoffImpactForSpan(span).offense, neutral: onPositionNeutralOffense(span.primaryPosition, offense * scale + intercept + playoffImpactForSpan(span).offense) - (offense * scale + intercept + playoffImpactForSpan(span).offense), selfCreation: OTAL_SELF_CREATION * selfCreationTalentBonus(span), scaled, lifted: liftForReducedRole(span, scaled, computeUncappedOffensiveTalentBase) };
   const result = Math.max(0, Math.round(liftForReducedRole(span, scaled, computeUncappedOffensiveTalentBase)));
   uncappedOffensiveTalentCache.set(span.id, result);
   return result;
@@ -2493,6 +2500,7 @@ export function normalizedDefenseForFit(span: PlayerSpan): number {
 const shiftedOffensiveTalentCache = new Map<string, number>();
 const CERT_O = Number(envVar('CERT_O') ?? '0.2'); // on 2026-12-09 with CERT_D 0.3 / CERT_D74 0.15 and TAL_P 2: series 0.5885, SRS 0.881, prior 0.691, pairs 52
 const CERT_O_PRE = Number(envVar('CERT_O_PRE') ?? String(CERT_O * 1.5));
+const CERT_O_TIER = (envVar('CERT_O_TIER') ?? '1') === '1';
 export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
   const cached = shiftedOffensiveTalentCache.get(span.id);
@@ -2503,7 +2511,10 @@ export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
   // the team scores read did not — Drexler 1990-92 read O 96. An estimated window's O-TAL above 70 shrinks by `CERT_O`
   // (before 1974 by `CERT_O_PRE`); the players with the user's own number are left as they are.
   const end = Math.max(...spanEndYears(span.spanLabel));
-  const k = !CERT_O || result0 <= 70 || userTalTarget(span.playerName) !== undefined ? 0 : end <= 1973 ? CERT_O_PRE : end <= 1996 ? CERT_O : 0;
+  // 2026-12-10 (`CERT_O_TIER`, measurement; the user: Jordan 1990-92 tied Kobe 2006-08 — O 100 shrunk to 94, as Barkley):
+  // the user's GOAT / Legend / MVP players are not shrunk, as `CERT_LOW` already spares them.
+  const calT = CERT_O_TIER ? tierCalibrationFor(span.playerName)?.tier : undefined;
+  const k = !CERT_O || result0 <= 70 || userTalTarget(span.playerName) !== undefined || calT === 'GOAT' || calT === 'Legend' || calT === 'MVP' ? 0 : end <= 1973 ? CERT_O_PRE : end <= 1996 ? CERT_O : 0;
   const result = Math.round(result0 - k * (result0 - 70));
   if (namedShiftRegistered()) shiftedOffensiveTalentCache.set(span.id, result);
   return result;

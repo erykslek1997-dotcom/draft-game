@@ -1,0 +1,13232 @@
+[
+{
+"season": "1989-90",
+"name": "Dennis Rodman",
+"team": "DET",
+"selection": "1st",
+"points": 49,
+"max": 54,
+"share": 0.907
+},
+{
+"season": "1989-90",
+"name": "Joe Dumars",
+"team": "DET",
+"selection": "1st",
+"points": 41,
+"max": 54,
+"share": 0.759
+},
+{
+"season": "1989-90",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "1st",
+"points": 39,
+"max": 54,
+"share": 0.722
+},
+{
+"season": "1989-90",
+"name": "Michael Jordan",
+"team": "CHI",
+"selection": "1st",
+"points": 37,
+"max": 54,
+"share": 0.685
+},
+{
+"season": "1989-90",
+"name": "Buck Williams",
+"team": "POR",
+"selection": "1st",
+"points": 20,
+"max": 54,
+"share": 0.37
+},
+{
+"season": "1989-90",
+"name": "Alvin Robertson",
+"team": "MIL",
+"selection": "2nd",
+"points": 22,
+"max": 54,
+"share": 0.407
+},
+{
+"season": "1989-90",
+"name": "Rick Mahorn",
+"team": "PHI",
+"selection": "2nd",
+"points": 18,
+"max": 54,
+"share": 0.333
+},
+{
+"season": "1989-90",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "2nd",
+"points": 17,
+"max": 54,
+"share": 0.315
+},
+{
+"season": "1989-90",
+"name": "Derek Harper",
+"team": "DAL",
+"selection": "2nd",
+"points": 16,
+"max": 54,
+"share": 0.296
+},
+{
+"season": "1989-90",
+"name": "Kevin McHale",
+"team": "BOS",
+"selection": "2nd",
+"points": 15,
+"max": 54,
+"share": 0.278
+},
+{
+"season": "1990-91",
+"name": "Dennis Rodman",
+"team": "DET",
+"selection": "1st",
+"points": 51,
+"max": 54,
+"share": 0.944
+},
+{
+"season": "1990-91",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "1st",
+"points": 40,
+"max": 54,
+"share": 0.741
+},
+{
+"season": "1990-91",
+"name": "Michael Jordan",
+"team": "CHI",
+"selection": "1st",
+"points": 37,
+"max": 54,
+"share": 0.685
+},
+{
+"season": "1990-91",
+"name": "Alvin Robertson",
+"team": "MIL",
+"selection": "1st",
+"points": 37,
+"max": 54,
+"share": 0.685
+},
+{
+"season": "1990-91",
+"name": "Buck Williams",
+"team": "POR",
+"selection": "1st",
+"points": 32,
+"max": 54,
+"share": 0.593
+},
+{
+"season": "1990-91",
+"name": "Joe Dumars",
+"team": "DET",
+"selection": "2nd",
+"points": 36,
+"max": 54,
+"share": 0.667
+},
+{
+"season": "1990-91",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "2nd",
+"points": 25,
+"max": 54,
+"share": 0.463
+},
+{
+"season": "1990-91",
+"name": "Scottie Pippen",
+"team": "CHI",
+"selection": "2nd",
+"points": 14,
+"max": 54,
+"share": 0.259
+},
+{
+"season": "1990-91",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "2nd",
+"points": 13,
+"max": 54,
+"share": 0.241
+},
+{
+"season": "1990-91",
+"name": "Dan Majerle",
+"team": "PHO",
+"selection": "2nd",
+"points": 12,
+"max": 54,
+"share": 0.222
+},
+{
+"season": "1990-91",
+"name": "Derek Harper",
+"team": "DAL",
+"selection": "ORV",
+"points": 12,
+"max": 54,
+"share": 0.222
+},
+{
+"season": "1990-91",
+"name": "Patrick Ewing",
+"team": "NYK",
+"selection": "ORV",
+"points": 11,
+"max": 54,
+"share": 0.204
+},
+{
+"season": "1990-91",
+"name": "Kevin McHale",
+"team": "BOS",
+"selection": "ORV",
+"points": 11,
+"max": 54,
+"share": 0.204
+},
+{
+"season": "1990-91",
+"name": "Larry Nance",
+"team": "CLE",
+"selection": "ORV",
+"points": 10,
+"max": 54,
+"share": 0.185
+},
+{
+"season": "1990-91",
+"name": "Terry Porter",
+"team": "POR",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1990-91",
+"name": "Sam Perkins",
+"team": "LAL",
+"selection": "ORV",
+"points": 7,
+"max": 54,
+"share": 0.13
+},
+{
+"season": "1990-91",
+"name": "Jerome Kersey",
+"team": "POR",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1990-91",
+"name": "Darrell Walker",
+"team": "WSB",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1990-91",
+"name": "Vernon Maxwell",
+"team": "HOU",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1990-91",
+"name": "Doc Rivers",
+"team": "ATL",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1990-91",
+"name": "Willie Anderson",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1990-91",
+"name": "Mark Eaton",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1990-91",
+"name": "A.C. Green",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1990-91",
+"name": "Robert Parish",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1990-91",
+"name": "Detlef Schrempf",
+"team": "IND",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1990-91",
+"name": "Brian Shaw",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1990-91",
+"name": "James Worthy",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1990-91",
+"name": "Ron Anderson",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Charles Barkley",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Frank Brickowski",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Dee Brown",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Maurice Cheeks",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Tyrone Corbin",
+"team": "MIN",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Clyde Drexler",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Hersey Hawkins",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Jeff Hornacek",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Jay Humphries",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Magic Johnson",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Bill Laimbeer",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "John Salley",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1990-91",
+"name": "Charles Smith",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Dennis Rodman",
+"team": "DET",
+"selection": "1st",
+"points": 50,
+"max": 54,
+"share": 0.926
+},
+{
+"season": "1991-92",
+"name": "Michael Jordan",
+"team": "CHI",
+"selection": "1st",
+"points": 49,
+"max": 54,
+"share": 0.907
+},
+{
+"season": "1991-92",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "1st",
+"points": 47,
+"max": 54,
+"share": 0.87
+},
+{
+"season": "1991-92",
+"name": "Joe Dumars",
+"team": "DET",
+"selection": "1st",
+"points": 39,
+"max": 54,
+"share": 0.722
+},
+{
+"season": "1991-92",
+"name": "Scottie Pippen",
+"team": "CHI",
+"selection": "1st",
+"points": 31,
+"max": 54,
+"share": 0.574
+},
+{
+"season": "1991-92",
+"name": "Larry Nance",
+"team": "CLE",
+"selection": "2nd",
+"points": 25,
+"max": 54,
+"share": 0.463
+},
+{
+"season": "1991-92",
+"name": "Buck Williams",
+"team": "POR",
+"selection": "2nd",
+"points": 21,
+"max": 54,
+"share": 0.389
+},
+{
+"season": "1991-92",
+"name": "Patrick Ewing",
+"team": "NYK",
+"selection": "2nd",
+"points": 18,
+"max": 54,
+"share": 0.333
+},
+{
+"season": "1991-92",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "2nd",
+"points": 15,
+"max": 54,
+"share": 0.278
+},
+{
+"season": "1991-92",
+"name": "Micheal Williams",
+"team": "IND",
+"selection": "2nd",
+"points": 9,
+"max": 54,
+"share": 0.167
+},
+{
+"season": "1991-92",
+"name": "Dan Majerle",
+"team": "PHO",
+"selection": "ORV",
+"points": 13,
+"max": 54,
+"share": 0.241
+},
+{
+"season": "1991-92",
+"name": "Horace Grant",
+"team": "CHI",
+"selection": "ORV",
+"points": 11,
+"max": 54,
+"share": 0.204
+},
+{
+"season": "1991-92",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "ORV",
+"points": 11,
+"max": 54,
+"share": 0.204
+},
+{
+"season": "1991-92",
+"name": "Terry Porter",
+"team": "POR",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1991-92",
+"name": "Alvin Robertson",
+"team": "MIL",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1991-92",
+"name": "Clyde Drexler",
+"team": "POR",
+"selection": "ORV",
+"points": 7,
+"max": 54,
+"share": 0.13
+},
+{
+"season": "1991-92",
+"name": "A.C. Green",
+"team": "LAL",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1991-92",
+"name": "Muggsy Bogues",
+"team": "CHH",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1991-92",
+"name": "Derek Harper",
+"team": "DAL",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1991-92",
+"name": "Dikembe Mutombo",
+"team": "DEN",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1991-92",
+"name": "Stacey Augmon",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1991-92",
+"name": "Jeff Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1991-92",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1991-92",
+"name": "Mark Price",
+"team": "CLE",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1991-92",
+"name": "Kevin Willis",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1991-92",
+"name": "Larry Bird",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Mookie Blaylock",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Terry Davis",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Mark Eaton",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Blue Edwards",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Sean Elliott",
+"team": "SAS",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Tim Hardaway",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Charles Jones",
+"team": "WSB",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Jerome Kersey",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Reggie Lewis",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Vernon Maxwell",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Kevin McHale",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Robert Parish",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Sam Perkins",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Detlef Schrempf",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "John Starks",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Otis Thorpe",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "Sedale Threatt",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1991-92",
+"name": "David Wingate",
+"team": "WSB",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Michael Jordan",
+"team": "CHI",
+"selection": "1st",
+"points": 51,
+"max": 54,
+"share": 0.944
+},
+{
+"season": "1992-93",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "1st",
+"points": 37,
+"max": 54,
+"share": 0.685
+},
+{
+"season": "1992-93",
+"name": "Dennis Rodman",
+"team": "DET",
+"selection": "1st",
+"points": 34,
+"max": 54,
+"share": 0.63
+},
+{
+"season": "1992-93",
+"name": "Joe Dumars",
+"team": "DET",
+"selection": "1st",
+"points": 33,
+"max": 54,
+"share": 0.611
+},
+{
+"season": "1992-93",
+"name": "Scottie Pippen",
+"team": "CHI",
+"selection": "1st",
+"points": 32,
+"max": 54,
+"share": 0.593
+},
+{
+"season": "1992-93",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "2nd",
+"points": 29,
+"max": 54,
+"share": 0.537
+},
+{
+"season": "1992-93",
+"name": "Larry Nance",
+"team": "CLE",
+"selection": "2nd",
+"points": 26,
+"max": 54,
+"share": 0.481
+},
+{
+"season": "1992-93",
+"name": "Dan Majerle",
+"team": "PHO",
+"selection": "2nd",
+"points": 19,
+"max": 54,
+"share": 0.352
+},
+{
+"season": "1992-93",
+"name": "John Starks",
+"team": "NYK",
+"selection": "2nd",
+"points": 14,
+"max": 54,
+"share": 0.259
+},
+{
+"season": "1992-93",
+"name": "Horace Grant",
+"team": "CHI",
+"selection": "2nd",
+"points": 13,
+"max": 54,
+"share": 0.241
+},
+{
+"season": "1992-93",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 10,
+"max": 54,
+"share": 0.185
+},
+{
+"season": "1992-93",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "ORV",
+"points": 10,
+"max": 54,
+"share": 0.185
+},
+{
+"season": "1992-93",
+"name": "Mookie Blaylock",
+"team": "ATL",
+"selection": "ORV",
+"points": 9,
+"max": 54,
+"share": 0.167
+},
+{
+"season": "1992-93",
+"name": "Nate McMillan",
+"team": "SEA",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1992-93",
+"name": "Buck Williams",
+"team": "POR",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1992-93",
+"name": "Anthony Mason",
+"team": "NYK",
+"selection": "ORV",
+"points": 7,
+"max": 54,
+"share": 0.13
+},
+{
+"season": "1992-93",
+"name": "Charles Oakley",
+"team": "NYK",
+"selection": "ORV",
+"points": 7,
+"max": 54,
+"share": 0.13
+},
+{
+"season": "1992-93",
+"name": "Patrick Ewing",
+"team": "NYK",
+"selection": "ORV",
+"points": 6,
+"max": 54,
+"share": 0.111
+},
+{
+"season": "1992-93",
+"name": "A.C. Green",
+"team": "LAL",
+"selection": "ORV",
+"points": 5,
+"max": 54,
+"share": 0.093
+},
+{
+"season": "1992-93",
+"name": "Shawn Kemp",
+"team": "SEA",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1992-93",
+"name": "Derrick McKey",
+"team": "SEA",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1992-93",
+"name": "Alonzo Mourning",
+"team": "CHH",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1992-93",
+"name": "Dikembe Mutombo",
+"team": "DEN",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1992-93",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1992-93",
+"name": "Sean Elliott",
+"team": "SAS",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1992-93",
+"name": "Derek Harper",
+"team": "DAL",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1992-93",
+"name": "Stacey Augmon",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1992-93",
+"name": "Charles Barkley",
+"team": "PHO",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1992-93",
+"name": "Sam Perkins",
+"team": "TOT",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1992-93",
+"name": "Doc Rivers",
+"team": "NYK",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1992-93",
+"name": "Micheal Williams",
+"team": "MIN",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1992-93",
+"name": "Muggsy Bogues",
+"team": "CHH",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Derrick Coleman",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Dale Davis",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Clyde Drexler",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Shaquille O'Neal",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Alvin Robertson",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Clifford Robinson",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Detlef Schrempf",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Latrell Sprewell",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Isiah Thomas",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1992-93",
+"name": "Otis Thorpe",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1993-94",
+"name": "Scottie Pippen",
+"team": "CHI",
+"selection": "1st",
+"points": 45,
+"max": 54,
+"share": 0.833
+},
+{
+"season": "1993-94",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 42,
+"max": 54,
+"share": 0.778
+},
+{
+"season": "1993-94",
+"name": "Mookie Blaylock",
+"team": "ATL",
+"selection": "1st",
+"points": 35,
+"max": 54,
+"share": 0.648
+},
+{
+"season": "1993-94",
+"name": "Charles Oakley",
+"team": "NYK",
+"selection": "1st",
+"points": 35,
+"max": 54,
+"share": 0.648
+},
+{
+"season": "1993-94",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "1st",
+"points": 35,
+"max": 54,
+"share": 0.648
+},
+{
+"season": "1993-94",
+"name": "Dennis Rodman",
+"team": "SAS",
+"selection": "2nd",
+"points": 34,
+"max": 54,
+"share": 0.63
+},
+{
+"season": "1993-94",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "2nd",
+"points": 33,
+"max": 54,
+"share": 0.611
+},
+{
+"season": "1993-94",
+"name": "Nate McMillan",
+"team": "SEA",
+"selection": "2nd",
+"points": 23,
+"max": 54,
+"share": 0.426
+},
+{
+"season": "1993-94",
+"name": "Horace Grant",
+"team": "CHI",
+"selection": "2nd",
+"points": 20,
+"max": 54,
+"share": 0.37
+},
+{
+"season": "1993-94",
+"name": "Latrell Sprewell",
+"team": "GSW",
+"selection": "2nd",
+"points": 14,
+"max": 54,
+"share": 0.259
+},
+{
+"season": "1993-94",
+"name": "Joe Dumars",
+"team": "DET",
+"selection": "ORV",
+"points": 11,
+"max": 54,
+"share": 0.204
+},
+{
+"season": "1993-94",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "ORV",
+"points": 11,
+"max": 54,
+"share": 0.204
+},
+{
+"season": "1993-94",
+"name": "Stacey Augmon",
+"team": "ATL",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1993-94",
+"name": "John Starks",
+"team": "NYK",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1993-94",
+"name": "Shawn Kemp",
+"team": "SEA",
+"selection": "ORV",
+"points": 7,
+"max": 54,
+"share": 0.13
+},
+{
+"season": "1993-94",
+"name": "Dikembe Mutombo",
+"team": "DEN",
+"selection": "ORV",
+"points": 7,
+"max": 54,
+"share": 0.13
+},
+{
+"season": "1993-94",
+"name": "Patrick Ewing",
+"team": "NYK",
+"selection": "ORV",
+"points": 5,
+"max": 54,
+"share": 0.093
+},
+{
+"season": "1993-94",
+"name": "Dan Majerle",
+"team": "PHO",
+"selection": "ORV",
+"points": 5,
+"max": 54,
+"share": 0.093
+},
+{
+"season": "1993-94",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1993-94",
+"name": "Derrick McKey",
+"team": "IND",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1993-94",
+"name": "Vernon Maxwell",
+"team": "HOU",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1993-94",
+"name": "Buck Williams",
+"team": "POR",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1993-94",
+"name": "Mitch Richmond",
+"team": "SAC",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1993-94",
+"name": "Otis Thorpe",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1993-94",
+"name": "Kevin Willis",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1993-94",
+"name": "Muggsy Bogues",
+"team": "CHH",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1993-94",
+"name": "Frank Brickowski",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1993-94",
+"name": "A.C. Green",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1993-94",
+"name": "Anfernee Hardaway",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1993-94",
+"name": "Robert Pack",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1993-94",
+"name": "Sam Perkins",
+"team": "SEA",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1993-94",
+"name": "Clifford Robinson",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Scottie Pippen",
+"team": "CHI",
+"selection": "1st",
+"points": 46,
+"max": 54,
+"share": 0.852
+},
+{
+"season": "1994-95",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 43,
+"max": 54,
+"share": 0.796
+},
+{
+"season": "1994-95",
+"name": "Dennis Rodman",
+"team": "SAS",
+"selection": "1st",
+"points": 35,
+"max": 54,
+"share": 0.648
+},
+{
+"season": "1994-95",
+"name": "Mookie Blaylock",
+"team": "ATL",
+"selection": "1st",
+"points": 32,
+"max": 54,
+"share": 0.593
+},
+{
+"season": "1994-95",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "1st",
+"points": 27,
+"max": 54,
+"share": 0.5
+},
+{
+"season": "1994-95",
+"name": "Dikembe Mutombo",
+"team": "DEN",
+"selection": "2nd",
+"points": 26,
+"max": 54,
+"share": 0.481
+},
+{
+"season": "1994-95",
+"name": "Horace Grant",
+"team": "ORL",
+"selection": "2nd",
+"points": 18,
+"max": 54,
+"share": 0.333
+},
+{
+"season": "1994-95",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "2nd",
+"points": 14,
+"max": 54,
+"share": 0.259
+},
+{
+"season": "1994-95",
+"name": "Derrick McKey",
+"team": "IND",
+"selection": "2nd",
+"points": 13,
+"max": 54,
+"share": 0.241
+},
+{
+"season": "1994-95",
+"name": "Nate McMillan",
+"team": "SEA",
+"selection": "2nd",
+"points": 13,
+"max": 54,
+"share": 0.241
+},
+{
+"season": "1994-95",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "ORV",
+"points": 23,
+"max": 54,
+"share": 0.426
+},
+{
+"season": "1994-95",
+"name": "Mitch Richmond",
+"team": "SAC",
+"selection": "ORV",
+"points": 11,
+"max": 54,
+"share": 0.204
+},
+{
+"season": "1994-95",
+"name": "Joe Dumars",
+"team": "DET",
+"selection": "ORV",
+"points": 9,
+"max": 54,
+"share": 0.167
+},
+{
+"season": "1994-95",
+"name": "Charles Oakley",
+"team": "NYK",
+"selection": "ORV",
+"points": 9,
+"max": 54,
+"share": 0.167
+},
+{
+"season": "1994-95",
+"name": "Derek Harper",
+"team": "NYK",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1994-95",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 8,
+"max": 54,
+"share": 0.148
+},
+{
+"season": "1994-95",
+"name": "Stacey Augmon",
+"team": "ATL",
+"selection": "ORV",
+"points": 7,
+"max": 54,
+"share": 0.13
+},
+{
+"season": "1994-95",
+"name": "Anthony Mason",
+"team": "NYK",
+"selection": "ORV",
+"points": 7,
+"max": 54,
+"share": 0.13
+},
+{
+"season": "1994-95",
+"name": "Bobby Phills",
+"team": "CLE",
+"selection": "ORV",
+"points": 6,
+"max": 54,
+"share": 0.111
+},
+{
+"season": "1994-95",
+"name": "Dale Davis",
+"team": "IND",
+"selection": "ORV",
+"points": 5,
+"max": 54,
+"share": 0.093
+},
+{
+"season": "1994-95",
+"name": "Anfernee Hardaway",
+"team": "ORL",
+"selection": "ORV",
+"points": 5,
+"max": 54,
+"share": 0.093
+},
+{
+"season": "1994-95",
+"name": "Tyrone Hill",
+"team": "CLE",
+"selection": "ORV",
+"points": 5,
+"max": 54,
+"share": 0.093
+},
+{
+"season": "1994-95",
+"name": "Michael Jordan",
+"team": "CHI",
+"selection": "ORV",
+"points": 4,
+"max": 54,
+"share": 0.074
+},
+{
+"season": "1994-95",
+"name": "Shawn Kemp",
+"team": "SEA",
+"selection": "ORV",
+"points": 3,
+"max": 54,
+"share": 0.056
+},
+{
+"season": "1994-95",
+"name": "Clyde Drexler",
+"team": "TOT",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1994-95",
+"name": "Jim Jackson",
+"team": "DAL",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1994-95",
+"name": "Sam Perkins",
+"team": "SEA",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1994-95",
+"name": "Rik Smits",
+"team": "IND",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1994-95",
+"name": "Buck Williams",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 54,
+"share": 0.037
+},
+{
+"season": "1994-95",
+"name": "Nick Anderson",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Vin Baker",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Anthony Bonner",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Terrell Brandon",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Scott Burrell",
+"team": "CHH",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Patrick Ewing",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "A.C. Green",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Jason Kidd",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Dan Majerle",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Chris Mills",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Alonzo Mourning",
+"team": "CHH",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Eric Murdock",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Shaquille O'Neal",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Latrell Sprewell",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "John Starks",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Bryant Stith",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Otis Thorpe",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1994-95",
+"name": "Hot Rod Williams",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 54,
+"share": 0.019
+},
+{
+"season": "1995-96",
+"name": "Scottie Pippen",
+"team": "CHI",
+"selection": "1st",
+"points": 55,
+"max": 58,
+"share": 0.948
+},
+{
+"season": "1995-96",
+"name": "Michael Jordan",
+"team": "CHI",
+"selection": "1st",
+"points": 53,
+"max": 58,
+"share": 0.914
+},
+{
+"season": "1995-96",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 48,
+"max": 58,
+"share": 0.828
+},
+{
+"season": "1995-96",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "1st",
+"points": 42,
+"max": 58,
+"share": 0.724
+},
+{
+"season": "1995-96",
+"name": "Dennis Rodman",
+"team": "CHI",
+"selection": "1st",
+"points": 30,
+"max": 58,
+"share": 0.517
+},
+{
+"season": "1995-96",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "2nd",
+"points": 27,
+"max": 58,
+"share": 0.466
+},
+{
+"season": "1995-96",
+"name": "Horace Grant",
+"team": "ORL",
+"selection": "2nd",
+"points": 25,
+"max": 58,
+"share": 0.431
+},
+{
+"season": "1995-96",
+"name": "Mookie Blaylock",
+"team": "ATL",
+"selection": "2nd",
+"points": 22,
+"max": 58,
+"share": 0.379
+},
+{
+"season": "1995-96",
+"name": "Derrick McKey",
+"team": "IND",
+"selection": "2nd",
+"points": 15,
+"max": 58,
+"share": 0.259
+},
+{
+"season": "1995-96",
+"name": "Bobby Phills",
+"team": "CLE",
+"selection": "2nd",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "1995-96",
+"name": "Dikembe Mutombo",
+"team": "DEN",
+"selection": "ORV",
+"points": 13,
+"max": 58,
+"share": 0.224
+},
+{
+"season": "1995-96",
+"name": "Dale Davis",
+"team": "IND",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1995-96",
+"name": "Shawn Kemp",
+"team": "SEA",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1995-96",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1995-96",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1995-96",
+"name": "Derek Harper",
+"team": "NYK",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "1995-96",
+"name": "Mitch Richmond",
+"team": "SAC",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "1995-96",
+"name": "Grant Hill",
+"team": "DET",
+"selection": "ORV",
+"points": 7,
+"max": 58,
+"share": 0.121
+},
+{
+"season": "1995-96",
+"name": "Alonzo Mourning",
+"team": "MIA",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1995-96",
+"name": "Stacey Augmon",
+"team": "ATL",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1995-96",
+"name": "Robert Horry",
+"team": "HOU",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1995-96",
+"name": "Jason Kidd",
+"team": "DAL",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1995-96",
+"name": "Anthony Mason",
+"team": "NYK",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1995-96",
+"name": "Nate McMillan",
+"team": "SEA",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1995-96",
+"name": "Anfernee Hardaway",
+"team": "ORL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1995-96",
+"name": "Terrell Brandon",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Elden Campbell",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Chris Childs",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Sean Elliott",
+"team": "SAS",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Brian Grant",
+"team": "SAC",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Eddie Jones",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Grant Long",
+"team": "ATL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Shaquille O'Neal",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Charles Oakley",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Sam Perkins",
+"team": "SEA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "John Starks",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Bryant Stith",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1995-96",
+"name": "Rod Strickland",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1996-97",
+"name": "Scottie Pippen",
+"team": "CHI",
+"selection": "1st",
+"points": 53,
+"max": 58,
+"share": 0.914
+},
+{
+"season": "1996-97",
+"name": "Michael Jordan",
+"team": "CHI",
+"selection": "1st",
+"points": 51,
+"max": 58,
+"share": 0.879
+},
+{
+"season": "1996-97",
+"name": "Dikembe Mutombo",
+"team": "ATL",
+"selection": "1st",
+"points": 50,
+"max": 58,
+"share": 0.862
+},
+{
+"season": "1996-97",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 49,
+"max": 58,
+"share": 0.845
+},
+{
+"season": "1996-97",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "1st",
+"points": 25,
+"max": 58,
+"share": 0.431
+},
+{
+"season": "1996-97",
+"name": "Mookie Blaylock",
+"team": "ATL",
+"selection": "2nd",
+"points": 35,
+"max": 58,
+"share": 0.603
+},
+{
+"season": "1996-97",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "2nd",
+"points": 26,
+"max": 58,
+"share": 0.448
+},
+{
+"season": "1996-97",
+"name": "Anthony Mason",
+"team": "CHH",
+"selection": "2nd",
+"points": 22,
+"max": 58,
+"share": 0.379
+},
+{
+"season": "1996-97",
+"name": "P.J. Brown",
+"team": "MIA",
+"selection": "2nd",
+"points": 19,
+"max": 58,
+"share": 0.328
+},
+{
+"season": "1996-97",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "2nd",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1996-97",
+"name": "Charles Oakley",
+"team": "NYK",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "1996-97",
+"name": "Dennis Rodman",
+"team": "CHI",
+"selection": "ORV",
+"points": 11,
+"max": 58,
+"share": 0.19
+},
+{
+"season": "1996-97",
+"name": "Grant Hill",
+"team": "DET",
+"selection": "ORV",
+"points": 10,
+"max": 58,
+"share": 0.172
+},
+{
+"season": "1996-97",
+"name": "Alonzo Mourning",
+"team": "MIA",
+"selection": "ORV",
+"points": 7,
+"max": 58,
+"share": 0.121
+},
+{
+"season": "1996-97",
+"name": "Eddie Jones",
+"team": "LAL",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "1996-97",
+"name": "Bobby Phills",
+"team": "CLE",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "1996-97",
+"name": "Mitch Richmond",
+"team": "SAC",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "1996-97",
+"name": "Shawn Kemp",
+"team": "SEA",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1996-97",
+"name": "Glen Rice",
+"team": "CHH",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1996-97",
+"name": "Joe Dumars",
+"team": "DET",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1996-97",
+"name": "Mario Elie",
+"team": "HOU",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1996-97",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1996-97",
+"name": "Clifford Robinson",
+"team": "POR",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1996-97",
+"name": "Keith Askins",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1996-97",
+"name": "Shawn Bradley",
+"team": "TOT",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1996-97",
+"name": "Doug Christie",
+"team": "TOR",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1996-97",
+"name": "Horace Grant",
+"team": "ORL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1996-97",
+"name": "Tim Hardaway",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1996-97",
+"name": "Latrell Sprewell",
+"team": "GSW",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1996-97",
+"name": "Terrell Brandon",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1996-97",
+"name": "Patrick Ewing",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1996-97",
+"name": "Tyrone Hill",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1996-97",
+"name": "Chris Mills",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1996-97",
+"name": "Bo Outlaw",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1996-97",
+"name": "David Wesley",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Michael Jordan",
+"team": "CHI",
+"selection": "1st",
+"points": 53,
+"max": 58,
+"share": 0.914
+},
+{
+"season": "1997-98",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 51,
+"max": 58,
+"share": 0.879
+},
+{
+"season": "1997-98",
+"name": "Dikembe Mutombo",
+"team": "ATL",
+"selection": "1st",
+"points": 48,
+"max": 58,
+"share": 0.828
+},
+{
+"season": "1997-98",
+"name": "Scottie Pippen",
+"team": "CHI",
+"selection": "1st",
+"points": 44,
+"max": 58,
+"share": 0.759
+},
+{
+"season": "1997-98",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "1st",
+"points": 24,
+"max": 58,
+"share": 0.414
+},
+{
+"season": "1997-98",
+"name": "Mookie Blaylock",
+"team": "ATL",
+"selection": "2nd",
+"points": 23,
+"max": 58,
+"share": 0.397
+},
+{
+"season": "1997-98",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "2nd",
+"points": 21,
+"max": 58,
+"share": 0.362
+},
+{
+"season": "1997-98",
+"name": "Charles Oakley",
+"team": "NYK",
+"selection": "2nd",
+"points": 19,
+"max": 58,
+"share": 0.328
+},
+{
+"season": "1997-98",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "2nd",
+"points": 18,
+"max": 58,
+"share": 0.31
+},
+{
+"season": "1997-98",
+"name": "Eddie Jones",
+"team": "LAL",
+"selection": "2nd",
+"points": 10,
+"max": 58,
+"share": 0.172
+},
+{
+"season": "1997-98",
+"name": "Dennis Rodman",
+"team": "CHI",
+"selection": "ORV",
+"points": 17,
+"max": 58,
+"share": 0.293
+},
+{
+"season": "1997-98",
+"name": "P.J. Brown",
+"team": "MIA",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "1997-98",
+"name": "Bo Outlaw",
+"team": "ORL",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "1997-98",
+"name": "Grant Hill",
+"team": "DET",
+"selection": "ORV",
+"points": 11,
+"max": 58,
+"share": 0.19
+},
+{
+"season": "1997-98",
+"name": "Brevin Knight",
+"team": "CLE",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "1997-98",
+"name": "Alonzo Mourning",
+"team": "MIA",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "1997-98",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "1997-98",
+"name": "Anthony Mason",
+"team": "CHH",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "1997-98",
+"name": "Shaquille O'Neal",
+"team": "LAL",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "1997-98",
+"name": "Hakeem Olajuwon",
+"team": "HOU",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "1997-98",
+"name": "Mitch Richmond",
+"team": "SAC",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "1997-98",
+"name": "Tim Hardaway",
+"team": "MIA",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1997-98",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1997-98",
+"name": "Vin Baker",
+"team": "SEA",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1997-98",
+"name": "Joe Dumars",
+"team": "DET",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1997-98",
+"name": "Horace Grant",
+"team": "ORL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1997-98",
+"name": "Jason Kidd",
+"team": "PHO",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1997-98",
+"name": "Bobby Phills",
+"team": "CHH",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1997-98",
+"name": "Arvydas Sabonis",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1997-98",
+"name": "Charlie Ward",
+"team": "NYK",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1997-98",
+"name": "Shawn Bradley",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Doug Christie",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Mario Elie",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Kendall Gill",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Ron Harper",
+"team": "CHI",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Hersey Hawkins",
+"team": "SEA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Reggie Miller",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Theo Ratliff",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Detlef Schrempf",
+"team": "SEA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Eric Snow",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1997-98",
+"name": "Jayson Williams",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1998-99",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 47,
+"max": 58,
+"share": 0.81
+},
+{
+"season": "1998-99",
+"name": "Alonzo Mourning",
+"team": "MIA",
+"selection": "1st",
+"points": 46,
+"max": 58,
+"share": 0.793
+},
+{
+"season": "1998-99",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "1st",
+"points": 38,
+"max": 58,
+"share": 0.655
+},
+{
+"season": "1998-99",
+"name": "Jason Kidd",
+"team": "PHO",
+"selection": "1st",
+"points": 24,
+"max": 58,
+"share": 0.414
+},
+{
+"season": "1998-99",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "1st",
+"points": 22,
+"max": 58,
+"share": 0.379
+},
+{
+"season": "1998-99",
+"name": "Scottie Pippen",
+"team": "HOU",
+"selection": "1st",
+"points": 22,
+"max": 58,
+"share": 0.379
+},
+{
+"season": "1998-99",
+"name": "Dikembe Mutombo",
+"team": "ATL",
+"selection": "2nd",
+"points": 37,
+"max": 58,
+"share": 0.638
+},
+{
+"season": "1998-99",
+"name": "Mookie Blaylock",
+"team": "ATL",
+"selection": "2nd",
+"points": 23,
+"max": 58,
+"share": 0.397
+},
+{
+"season": "1998-99",
+"name": "Eddie Jones",
+"team": "TOT",
+"selection": "2nd",
+"points": 16,
+"max": 58,
+"share": 0.276
+},
+{
+"season": "1998-99",
+"name": "P.J. Brown",
+"team": "MIA",
+"selection": "2nd",
+"points": 15,
+"max": 58,
+"share": 0.259
+},
+{
+"season": "1998-99",
+"name": "Theo Ratliff",
+"team": "PHI",
+"selection": "2nd",
+"points": 14,
+"max": 58,
+"share": 0.241
+},
+{
+"season": "1998-99",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "ORV",
+"points": 13,
+"max": 58,
+"share": 0.224
+},
+{
+"season": "1998-99",
+"name": "Darrell Armstrong",
+"team": "ORL",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "1998-99",
+"name": "Brian Grant",
+"team": "POR",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "1998-99",
+"name": "Grant Hill",
+"team": "DET",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1998-99",
+"name": "Charles Oakley",
+"team": "TOR",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1998-99",
+"name": "Bo Outlaw",
+"team": "ORL",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "1998-99",
+"name": "Eric Snow",
+"team": "PHI",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "1998-99",
+"name": "Greg Anthony",
+"team": "POR",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1998-99",
+"name": "Doug Christie",
+"team": "TOR",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1998-99",
+"name": "Kendall Gill",
+"team": "NJN",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1998-99",
+"name": "Bobby Phills",
+"team": "CHH",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1998-99",
+"name": "Mitch Richmond",
+"team": "WAS",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1998-99",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1998-99",
+"name": "Tariq Abdul-Wahad",
+"team": "SAC",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1998-99",
+"name": "Stacey Augmon",
+"team": "POR",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1998-99",
+"name": "Dan Majerle",
+"team": "MIA",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1998-99",
+"name": "Antonio McDyess",
+"team": "DEN",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1998-99",
+"name": "Clifford Robinson",
+"team": "PHO",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1998-99",
+"name": "Chris Childs",
+"team": "NYK",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1998-99",
+"name": "Mario Elie",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1998-99",
+"name": "Allen Iverson",
+"team": "PHI",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1998-99",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1998-99",
+"name": "Steve Smith",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1998-99",
+"name": "John Starks",
+"team": "GSW",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1998-99",
+"name": "Chris Webber",
+"team": "SAC",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1998-99",
+"name": "David Wesley",
+"team": "CHH",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1998-99",
+"name": "Vince Carter",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1998-99",
+"name": "Bimbo Coles",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1998-99",
+"name": "Antonio Davis",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1998-99",
+"name": "Dale Davis",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1998-99",
+"name": "Hersey Hawkins",
+"team": "SEA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1998-99",
+"name": "Reggie Miller",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1998-99",
+"name": "Shaquille O'Neal",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1998-99",
+"name": "Kevin Willis",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1999-00",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 52,
+"max": 58,
+"share": 0.897
+},
+{
+"season": "1999-00",
+"name": "Alonzo Mourning",
+"team": "MIA",
+"selection": "1st",
+"points": 42,
+"max": 58,
+"share": 0.724
+},
+{
+"season": "1999-00",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 33,
+"max": 58,
+"share": 0.569
+},
+{
+"season": "1999-00",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "1st",
+"points": 31,
+"max": 58,
+"share": 0.534
+},
+{
+"season": "1999-00",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "1st",
+"points": 29,
+"max": 58,
+"share": 0.5
+},
+{
+"season": "1999-00",
+"name": "Shaquille O'Neal",
+"team": "LAL",
+"selection": "2nd",
+"points": 29,
+"max": 58,
+"share": 0.5
+},
+{
+"season": "1999-00",
+"name": "Eddie Jones",
+"team": "CHH",
+"selection": "2nd",
+"points": 27,
+"max": 58,
+"share": 0.466
+},
+{
+"season": "1999-00",
+"name": "Jason Kidd",
+"team": "PHO",
+"selection": "2nd",
+"points": 26,
+"max": 58,
+"share": 0.448
+},
+{
+"season": "1999-00",
+"name": "Scottie Pippen",
+"team": "POR",
+"selection": "2nd",
+"points": 19,
+"max": 58,
+"share": 0.328
+},
+{
+"season": "1999-00",
+"name": "Clifford Robinson",
+"team": "PHO",
+"selection": "2nd",
+"points": 18,
+"max": 58,
+"share": 0.31
+},
+{
+"season": "1999-00",
+"name": "Eric Snow",
+"team": "PHI",
+"selection": "ORV",
+"points": 21,
+"max": 58,
+"share": 0.362
+},
+{
+"season": "1999-00",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 16,
+"max": 58,
+"share": 0.276
+},
+{
+"season": "1999-00",
+"name": "P.J. Brown",
+"team": "MIA",
+"selection": "ORV",
+"points": 14,
+"max": 58,
+"share": 0.241
+},
+{
+"season": "1999-00",
+"name": "Dikembe Mutombo",
+"team": "ATL",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1999-00",
+"name": "Theo Ratliff",
+"team": "PHI",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "1999-00",
+"name": "Bo Outlaw",
+"team": "ORL",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "1999-00",
+"name": "George Lynch",
+"team": "PHI",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "1999-00",
+"name": "Anthony Mason",
+"team": "CHH",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "1999-00",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "1999-00",
+"name": "Darrell Armstrong",
+"team": "ORL",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1999-00",
+"name": "Dale Davis",
+"team": "IND",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1999-00",
+"name": "Rasheed Wallace",
+"team": "POR",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "1999-00",
+"name": "Grant Hill",
+"team": "DET",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "1999-00",
+"name": "Michael Finley",
+"team": "DAL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1999-00",
+"name": "Kendall Gill",
+"team": "NJN",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1999-00",
+"name": "Dan Majerle",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1999-00",
+"name": "Charles Oakley",
+"team": "TOR",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1999-00",
+"name": "Latrell Sprewell",
+"team": "NYK",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1999-00",
+"name": "Kurt Thomas",
+"team": "NYK",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1999-00",
+"name": "Chris Webber",
+"team": "SAC",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1999-00",
+"name": "Jerome Williams",
+"team": "DET",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "1999-00",
+"name": "Greg Anthony",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1999-00",
+"name": "Mookie Blaylock",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1999-00",
+"name": "Horace Grant",
+"team": "SEA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1999-00",
+"name": "Allen Iverson",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1999-00",
+"name": "Ervin Johnson",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "1999-00",
+"name": "Tracy McGrady",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Dikembe Mutombo",
+"team": "TOT",
+"selection": "1st",
+"points": 43,
+"max": 58,
+"share": 0.741
+},
+{
+"season": "2000-01",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "1st",
+"points": 40,
+"max": 58,
+"share": 0.69
+},
+{
+"season": "2000-01",
+"name": "Jason Kidd",
+"team": "PHO",
+"selection": "1st",
+"points": 39,
+"max": 58,
+"share": 0.672
+},
+{
+"season": "2000-01",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 38,
+"max": 58,
+"share": 0.655
+},
+{
+"season": "2000-01",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "1st",
+"points": 24,
+"max": 58,
+"share": 0.414
+},
+{
+"season": "2000-01",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "2nd",
+"points": 26,
+"max": 58,
+"share": 0.448
+},
+{
+"season": "2000-01",
+"name": "Doug Christie",
+"team": "SAC",
+"selection": "2nd",
+"points": 20,
+"max": 58,
+"share": 0.345
+},
+{
+"season": "2000-01",
+"name": "Bruce Bowen",
+"team": "MIA",
+"selection": "2nd",
+"points": 18,
+"max": 58,
+"share": 0.31
+},
+{
+"season": "2000-01",
+"name": "Shaquille O'Neal",
+"team": "LAL",
+"selection": "2nd",
+"points": 17,
+"max": 58,
+"share": 0.293
+},
+{
+"season": "2000-01",
+"name": "P.J. Brown",
+"team": "CHH",
+"selection": "2nd",
+"points": 13,
+"max": 58,
+"share": 0.224
+},
+{
+"season": "2000-01",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "ORV",
+"points": 13,
+"max": 58,
+"share": 0.224
+},
+{
+"season": "2000-01",
+"name": "Allen Iverson",
+"team": "PHI",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "2000-01",
+"name": "Shawn Marion",
+"team": "PHO",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "2000-01",
+"name": "Eric Snow",
+"team": "PHI",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "2000-01",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "2000-01",
+"name": "Theo Ratliff",
+"team": "PHI",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "2000-01",
+"name": "George Lynch",
+"team": "PHI",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "2000-01",
+"name": "Michael Finley",
+"team": "DAL",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "2000-01",
+"name": "Brian Grant",
+"team": "MIA",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "2000-01",
+"name": "Anthony Mason",
+"team": "MIA",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "2000-01",
+"name": "Latrell Sprewell",
+"team": "NYK",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "2000-01",
+"name": "Scottie Pippen",
+"team": "POR",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "2000-01",
+"name": "Antonio Davis",
+"team": "TOR",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "2000-01",
+"name": "Bo Outlaw",
+"team": "ORL",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "2000-01",
+"name": "Horace Grant",
+"team": "LAL",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2000-01",
+"name": "Tracy McGrady",
+"team": "ORL",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2000-01",
+"name": "Ruben Patterson",
+"team": "SEA",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2000-01",
+"name": "Clifford Robinson",
+"team": "PHO",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2000-01",
+"name": "Rasheed Wallace",
+"team": "POR",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2000-01",
+"name": "Chris Webber",
+"team": "SAC",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2000-01",
+"name": "Travis Best",
+"team": "IND",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2000-01",
+"name": "Vince Carter",
+"team": "TOR",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2000-01",
+"name": "Bobby Jackson",
+"team": "SAC",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2000-01",
+"name": "Charles Oakley",
+"team": "TOR",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2000-01",
+"name": "Kurt Thomas",
+"team": "NYK",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2000-01",
+"name": "Ben Wallace",
+"team": "DET",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2000-01",
+"name": "David Wesley",
+"team": "CHH",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2000-01",
+"name": "Darrell Armstrong",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Shawn Bradley",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Marcus Camby",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Sam Cassell",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Dale Davis",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Steve Francis",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Tyrone Hill",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Allan Houston",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Ervin Johnson",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Eddie Jones",
+"team": "MIA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Andre Miller",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "Dirk Nowitzki",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2000-01",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Ben Wallace",
+"team": "DET",
+"selection": "1st",
+"points": 51,
+"max": 58,
+"share": 0.879
+},
+{
+"season": "2001-02",
+"name": "Gary Payton",
+"team": "SEA",
+"selection": "1st",
+"points": 47,
+"max": 58,
+"share": 0.81
+},
+{
+"season": "2001-02",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "1st",
+"points": 40,
+"max": 58,
+"share": 0.69
+},
+{
+"season": "2001-02",
+"name": "Jason Kidd",
+"team": "NJN",
+"selection": "1st",
+"points": 37,
+"max": 58,
+"share": 0.638
+},
+{
+"season": "2001-02",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "1st",
+"points": 27,
+"max": 58,
+"share": 0.466
+},
+{
+"season": "2001-02",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "2nd",
+"points": 32,
+"max": 58,
+"share": 0.552
+},
+{
+"season": "2001-02",
+"name": "Dikembe Mutombo",
+"team": "PHI",
+"selection": "2nd",
+"points": 27,
+"max": 58,
+"share": 0.466
+},
+{
+"season": "2001-02",
+"name": "Doug Christie",
+"team": "SAC",
+"selection": "2nd",
+"points": 25,
+"max": 58,
+"share": 0.431
+},
+{
+"season": "2001-02",
+"name": "Bruce Bowen",
+"team": "SAS",
+"selection": "2nd",
+"points": 21,
+"max": 58,
+"share": 0.362
+},
+{
+"season": "2001-02",
+"name": "Clifford Robinson",
+"team": "DET",
+"selection": "2nd",
+"points": 14,
+"max": 58,
+"share": 0.241
+},
+{
+"season": "2001-02",
+"name": "Shaquille O'Neal",
+"team": "LAL",
+"selection": "ORV",
+"points": 15,
+"max": 58,
+"share": 0.259
+},
+{
+"season": "2001-02",
+"name": "Eric Snow",
+"team": "PHI",
+"selection": "ORV",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "2001-02",
+"name": "Scottie Pippen",
+"team": "POR",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "2001-02",
+"name": "Tracy McGrady",
+"team": "ORL",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "2001-02",
+"name": "P.J. Brown",
+"team": "CHH",
+"selection": "ORV",
+"points": 7,
+"max": 58,
+"share": 0.121
+},
+{
+"season": "2001-02",
+"name": "Antonio Davis",
+"team": "TOR",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "2001-02",
+"name": "Kenyon Martin",
+"team": "NJN",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "2001-02",
+"name": "Karl Malone",
+"team": "UTA",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "2001-02",
+"name": "Metta World Peace",
+"team": "TOT",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "2001-02",
+"name": "Darrell Armstrong",
+"team": "ORL",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2001-02",
+"name": "Brian Grant",
+"team": "MIA",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2001-02",
+"name": "Alonzo Mourning",
+"team": "MIA",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2001-02",
+"name": "Jermaine O'Neal",
+"team": "IND",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2001-02",
+"name": "Kurt Thomas",
+"team": "NYK",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2001-02",
+"name": "Michael Finley",
+"team": "DAL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "Rick Fox",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "Horace Grant",
+"team": "ORL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "Robert Horry",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "Allen Iverson",
+"team": "PHI",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "Shawn Marion",
+"team": "PHO",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "Ruben Patterson",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "Chris Webber",
+"team": "SAC",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2001-02",
+"name": "Baron Davis",
+"team": "CHH",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Dale Davis",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Bobby Jackson",
+"team": "SAC",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Eddie Jones",
+"team": "MIA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Darius Miles",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Andre Miller",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Paul Pierce",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Malik Rose",
+"team": "SAS",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Latrell Sprewell",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "John Stockton",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2001-02",
+"name": "Jerome Williams",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Ben Wallace",
+"team": "DET",
+"selection": "1st",
+"points": 55,
+"max": 58,
+"share": 0.948
+},
+{
+"season": "2002-03",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "1st",
+"points": 47,
+"max": 58,
+"share": 0.81
+},
+{
+"season": "2002-03",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "1st",
+"points": 44,
+"max": 58,
+"share": 0.759
+},
+{
+"season": "2002-03",
+"name": "Doug Christie",
+"team": "SAC",
+"selection": "1st",
+"points": 38,
+"max": 58,
+"share": 0.655
+},
+{
+"season": "2002-03",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 35,
+"max": 58,
+"share": 0.603
+},
+{
+"season": "2002-03",
+"name": "Jason Kidd",
+"team": "NJN",
+"selection": "2nd",
+"points": 31,
+"max": 58,
+"share": 0.534
+},
+{
+"season": "2002-03",
+"name": "Metta World Peace",
+"team": "IND",
+"selection": "2nd",
+"points": 27,
+"max": 58,
+"share": 0.466
+},
+{
+"season": "2002-03",
+"name": "Bruce Bowen",
+"team": "SAS",
+"selection": "2nd",
+"points": 24,
+"max": 58,
+"share": 0.414
+},
+{
+"season": "2002-03",
+"name": "Eric Snow",
+"team": "PHI",
+"selection": "2nd",
+"points": 16,
+"max": 58,
+"share": 0.276
+},
+{
+"season": "2002-03",
+"name": "Shaquille O'Neal",
+"team": "LAL",
+"selection": "2nd",
+"points": 12,
+"max": 58,
+"share": 0.207
+},
+{
+"season": "2002-03",
+"name": "Gary Payton",
+"team": "TOT",
+"selection": "ORV",
+"points": 15,
+"max": 58,
+"share": 0.259
+},
+{
+"season": "2002-03",
+"name": "P.J. Brown",
+"team": "NOH",
+"selection": "ORV",
+"points": 11,
+"max": 58,
+"share": 0.19
+},
+{
+"season": "2002-03",
+"name": "Allen Iverson",
+"team": "PHI",
+"selection": "ORV",
+"points": 10,
+"max": 58,
+"share": 0.172
+},
+{
+"season": "2002-03",
+"name": "Scottie Pippen",
+"team": "POR",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "2002-03",
+"name": "Theo Ratliff",
+"team": "ATL",
+"selection": "ORV",
+"points": 8,
+"max": 58,
+"share": 0.138
+},
+{
+"season": "2002-03",
+"name": "Brian Grant",
+"team": "MIA",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "2002-03",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "2002-03",
+"name": "Clifford Robinson",
+"team": "DET",
+"selection": "ORV",
+"points": 6,
+"max": 58,
+"share": 0.103
+},
+{
+"season": "2002-03",
+"name": "Kenyon Martin",
+"team": "NJN",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "2002-03",
+"name": "Jermaine O'Neal",
+"team": "IND",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "2002-03",
+"name": "Shawn Marion",
+"team": "PHO",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "2002-03",
+"name": "Michael Jordan",
+"team": "WAS",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2002-03",
+"name": "Kurt Thomas",
+"team": "NYK",
+"selection": "ORV",
+"points": 3,
+"max": 58,
+"share": 0.052
+},
+{
+"season": "2002-03",
+"name": "Matt Harpring",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2002-03",
+"name": "Tracy McGrady",
+"team": "ORL",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2002-03",
+"name": "Chauncey Billups",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Keon Clark",
+"team": "SAC",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Dale Davis",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Nenê",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Bobby Jackson",
+"team": "SAC",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Jamaal Magloire",
+"team": "NOH",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Desmond Mason",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Yao Ming",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "David Robinson",
+"team": "SAS",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Amar'e Stoudemire",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Rasheed Wallace",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2002-03",
+"name": "Chris Webber",
+"team": "SAC",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Metta World Peace",
+"team": "IND",
+"selection": "1st",
+"points": 54,
+"max": 58,
+"share": 0.931
+},
+{
+"season": "2003-04",
+"name": "Ben Wallace",
+"team": "DET",
+"selection": "1st",
+"points": 48,
+"max": 58,
+"share": 0.828
+},
+{
+"season": "2003-04",
+"name": "Bruce Bowen",
+"team": "SAS",
+"selection": "1st",
+"points": 41,
+"max": 58,
+"share": 0.707
+},
+{
+"season": "2003-04",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "1st",
+"points": 40,
+"max": 58,
+"share": 0.69
+},
+{
+"season": "2003-04",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 31,
+"max": 58,
+"share": 0.534
+},
+{
+"season": "2003-04",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "2nd",
+"points": 36,
+"max": 58,
+"share": 0.621
+},
+{
+"season": "2003-04",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "2nd",
+"points": 33,
+"max": 58,
+"share": 0.569
+},
+{
+"season": "2003-04",
+"name": "Theo Ratliff",
+"team": "TOT",
+"selection": "2nd",
+"points": 28,
+"max": 58,
+"share": 0.483
+},
+{
+"season": "2003-04",
+"name": "Doug Christie",
+"team": "SAC",
+"selection": "2nd",
+"points": 25,
+"max": 58,
+"share": 0.431
+},
+{
+"season": "2003-04",
+"name": "Jason Kidd",
+"team": "NJN",
+"selection": "2nd",
+"points": 15,
+"max": 58,
+"share": 0.259
+},
+{
+"season": "2003-04",
+"name": "James Posey",
+"team": "MEM",
+"selection": "ORV",
+"points": 13,
+"max": 58,
+"share": 0.224
+},
+{
+"season": "2003-04",
+"name": "Eric Snow",
+"team": "PHI",
+"selection": "ORV",
+"points": 10,
+"max": 58,
+"share": 0.172
+},
+{
+"season": "2003-04",
+"name": "Jermaine O'Neal",
+"team": "IND",
+"selection": "ORV",
+"points": 9,
+"max": 58,
+"share": 0.155
+},
+{
+"season": "2003-04",
+"name": "Clifford Robinson",
+"team": "GSW",
+"selection": "ORV",
+"points": 7,
+"max": 58,
+"share": 0.121
+},
+{
+"season": "2003-04",
+"name": "Chauncey Billups",
+"team": "DET",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "2003-04",
+"name": "Baron Davis",
+"team": "NOH",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "2003-04",
+"name": "Kenyon Martin",
+"team": "NJN",
+"selection": "ORV",
+"points": 5,
+"max": 58,
+"share": 0.086
+},
+{
+"season": "2003-04",
+"name": "Shaquille O'Neal",
+"team": "LAL",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "2003-04",
+"name": "Gary Payton",
+"team": "LAL",
+"selection": "ORV",
+"points": 4,
+"max": 58,
+"share": 0.069
+},
+{
+"season": "2003-04",
+"name": "Steve Francis",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2003-04",
+"name": "Manu Ginóbili",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2003-04",
+"name": "Rasheed Wallace",
+"team": "TOT",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2003-04",
+"name": "Earl Watson",
+"team": "MEM",
+"selection": "ORV",
+"points": 2,
+"max": 58,
+"share": 0.034
+},
+{
+"season": "2003-04",
+"name": "Darrell Armstrong",
+"team": "NOH",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "P.J. Brown",
+"team": "NOH",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Marcus Camby",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Kelvin Cato",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Derek Fisher",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Brian Grant",
+"team": "MIA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Trenton Hassell",
+"team": "MIN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Richard Jefferson",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Joe Johnson",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Shawn Marion",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Andre Miller",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Greg Ostertag",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Mickaël Piétrus",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2003-04",
+"name": "Bob Sura",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 58,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Ben Wallace",
+"team": "DET",
+"selection": "1st",
+"points": 51,
+"max": 60,
+"share": 0.85
+},
+{
+"season": "2004-05",
+"name": "Bruce Bowen",
+"team": "SAS",
+"selection": "1st",
+"points": 48,
+"max": 60,
+"share": 0.8
+},
+{
+"season": "2004-05",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "1st",
+"points": 48,
+"max": 60,
+"share": 0.8
+},
+{
+"season": "2004-05",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "1st",
+"points": 39,
+"max": 60,
+"share": 0.65
+},
+{
+"season": "2004-05",
+"name": "Larry Hughes",
+"team": "WAS",
+"selection": "1st",
+"points": 22,
+"max": 60,
+"share": 0.367
+},
+{
+"season": "2004-05",
+"name": "Marcus Camby",
+"team": "DEN",
+"selection": "2nd",
+"points": 21,
+"max": 60,
+"share": 0.35
+},
+{
+"season": "2004-05",
+"name": "Tayshaun Prince",
+"team": "DET",
+"selection": "2nd",
+"points": 21,
+"max": 60,
+"share": 0.35
+},
+{
+"season": "2004-05",
+"name": "Chauncey Billups",
+"team": "DET",
+"selection": "2nd",
+"points": 17,
+"max": 60,
+"share": 0.283
+},
+{
+"season": "2004-05",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "2nd",
+"points": 17,
+"max": 60,
+"share": 0.283
+},
+{
+"season": "2004-05",
+"name": "Jason Kidd",
+"team": "NJN",
+"selection": "2nd",
+"points": 16,
+"max": 60,
+"share": 0.267
+},
+{
+"season": "2004-05",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "2nd",
+"points": 16,
+"max": 60,
+"share": 0.267
+},
+{
+"season": "2004-05",
+"name": "Shaquille O'Neal",
+"team": "MIA",
+"selection": "ORV",
+"points": 16,
+"max": 60,
+"share": 0.267
+},
+{
+"season": "2004-05",
+"name": "Allen Iverson",
+"team": "PHI",
+"selection": "ORV",
+"points": 14,
+"max": 60,
+"share": 0.233
+},
+{
+"season": "2004-05",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "ORV",
+"points": 12,
+"max": 60,
+"share": 0.2
+},
+{
+"season": "2004-05",
+"name": "Manu Ginóbili",
+"team": "SAS",
+"selection": "ORV",
+"points": 9,
+"max": 60,
+"share": 0.15
+},
+{
+"season": "2004-05",
+"name": "Shawn Marion",
+"team": "PHO",
+"selection": "ORV",
+"points": 9,
+"max": 60,
+"share": 0.15
+},
+{
+"season": "2004-05",
+"name": "Rasheed Wallace",
+"team": "DET",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2004-05",
+"name": "Kenyon Martin",
+"team": "DEN",
+"selection": "ORV",
+"points": 6,
+"max": 60,
+"share": 0.1
+},
+{
+"season": "2004-05",
+"name": "Andre Iguodala",
+"team": "PHI",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2004-05",
+"name": "Tony Parker",
+"team": "SAS",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2004-05",
+"name": "Shane Battier",
+"team": "MEM",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2004-05",
+"name": "Andre Miller",
+"team": "DEN",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2004-05",
+"name": "Tyson Chandler",
+"team": "CHI",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2004-05",
+"name": "Trenton Hassell",
+"team": "MIN",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2004-05",
+"name": "Kirk Hinrich",
+"team": "CHI",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2004-05",
+"name": "Joe Johnson",
+"team": "PHO",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2004-05",
+"name": "Earl Watson",
+"team": "MEM",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2004-05",
+"name": "Udonis Haslem",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2004-05",
+"name": "Josh Howard",
+"team": "DAL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2004-05",
+"name": "Brevin Knight",
+"team": "CHA",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2004-05",
+"name": "Desmond Mason",
+"team": "MIL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2004-05",
+"name": "Tracy McGrady",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2004-05",
+"name": "Joel Przybilla",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2004-05",
+"name": "Gilbert Arenas",
+"team": "WAS",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "P.J. Brown",
+"team": "NOH",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Greg Buckner",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Vince Carter",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Jeff Foster",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Brendan Haywood",
+"team": "WAS",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Anthony Johnson",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Eddie Jones",
+"team": "MIA",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Andrés Nocioni",
+"team": "CHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Emeka Okafor",
+"team": "CHA",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Gary Payton",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Mickaël Piétrus",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Clifford Robinson",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Amar'e Stoudemire",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2004-05",
+"name": "Kurt Thomas",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Bruce Bowen",
+"team": "SAS",
+"selection": "1st",
+"points": 55,
+"max": 60,
+"share": 0.917
+},
+{
+"season": "2005-06",
+"name": "Ben Wallace",
+"team": "DET",
+"selection": "1st",
+"points": 54,
+"max": 60,
+"share": 0.9
+},
+{
+"season": "2005-06",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "1st",
+"points": 44,
+"max": 60,
+"share": 0.733
+},
+{
+"season": "2005-06",
+"name": "Metta World Peace",
+"team": "TOT",
+"selection": "1st",
+"points": 30,
+"max": 60,
+"share": 0.5
+},
+{
+"season": "2005-06",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 28,
+"max": 60,
+"share": 0.467
+},
+{
+"season": "2005-06",
+"name": "Jason Kidd",
+"team": "NJN",
+"selection": "1st",
+"points": 28,
+"max": 60,
+"share": 0.467
+},
+{
+"season": "2005-06",
+"name": "Chauncey Billups",
+"team": "DET",
+"selection": "2nd",
+"points": 23,
+"max": 60,
+"share": 0.383
+},
+{
+"season": "2005-06",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "2nd",
+"points": 23,
+"max": 60,
+"share": 0.383
+},
+{
+"season": "2005-06",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "2nd",
+"points": 18,
+"max": 60,
+"share": 0.3
+},
+{
+"season": "2005-06",
+"name": "Marcus Camby",
+"team": "DEN",
+"selection": "2nd",
+"points": 15,
+"max": 60,
+"share": 0.25
+},
+{
+"season": "2005-06",
+"name": "Tayshaun Prince",
+"team": "DET",
+"selection": "2nd",
+"points": 13,
+"max": 60,
+"share": 0.217
+},
+{
+"season": "2005-06",
+"name": "Rasheed Wallace",
+"team": "DET",
+"selection": "ORV",
+"points": 12,
+"max": 60,
+"share": 0.2
+},
+{
+"season": "2005-06",
+"name": "Shawn Marion",
+"team": "PHO",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2005-06",
+"name": "Gerald Wallace",
+"team": "CHA",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2005-06",
+"name": "Raja Bell",
+"team": "PHO",
+"selection": "ORV",
+"points": 9,
+"max": 60,
+"share": 0.15
+},
+{
+"season": "2005-06",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2005-06",
+"name": "Kirk Hinrich",
+"team": "CHI",
+"selection": "ORV",
+"points": 7,
+"max": 60,
+"share": 0.117
+},
+{
+"season": "2005-06",
+"name": "Alonzo Mourning",
+"team": "MIA",
+"selection": "ORV",
+"points": 7,
+"max": 60,
+"share": 0.117
+},
+{
+"season": "2005-06",
+"name": "Shane Battier",
+"team": "MEM",
+"selection": "ORV",
+"points": 6,
+"max": 60,
+"share": 0.1
+},
+{
+"season": "2005-06",
+"name": "Gilbert Arenas",
+"team": "WAS",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2005-06",
+"name": "Andre Iguodala",
+"team": "PHI",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2005-06",
+"name": "P.J. Brown",
+"team": "NOK",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "Manu Ginóbili",
+"team": "SAS",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "Dwight Howard",
+"team": "ORL",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "Josh Howard",
+"team": "DAL",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "LeBron James",
+"team": "CLE",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "Brevin Knight",
+"team": "CHA",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "Shaquille O'Neal",
+"team": "MIA",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "Tony Parker",
+"team": "SAS",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "Quinton Ross",
+"team": "LAC",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2005-06",
+"name": "Elton Brand",
+"team": "LAC",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2005-06",
+"name": "Allen Iverson",
+"team": "PHI",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2005-06",
+"name": "Eddie Jones",
+"team": "MEM",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2005-06",
+"name": "Jason Collins",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Boris Diaw",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Pau Gasol",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Trenton Hassell",
+"team": "MIN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Mike James",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Richard Jefferson",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Yao Ming",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Ruben Patterson",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Chris Paul",
+"team": "NOK",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2005-06",
+"name": "Jason Terry",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Bruce Bowen",
+"team": "SAS",
+"selection": "1st",
+"points": 42,
+"max": 60,
+"share": 0.7
+},
+{
+"season": "2006-07",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "1st",
+"points": 36,
+"max": 60,
+"share": 0.6
+},
+{
+"season": "2006-07",
+"name": "Marcus Camby",
+"team": "DEN",
+"selection": "1st",
+"points": 34,
+"max": 60,
+"share": 0.567
+},
+{
+"season": "2006-07",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 32,
+"max": 60,
+"share": 0.533
+},
+{
+"season": "2006-07",
+"name": "Raja Bell",
+"team": "PHO",
+"selection": "1st",
+"points": 25,
+"max": 60,
+"share": 0.417
+},
+{
+"season": "2006-07",
+"name": "Ben Wallace",
+"team": "CHI",
+"selection": "2nd",
+"points": 33,
+"max": 60,
+"share": 0.55
+},
+{
+"season": "2006-07",
+"name": "Jason Kidd",
+"team": "NJN",
+"selection": "2nd",
+"points": 23,
+"max": 60,
+"share": 0.383
+},
+{
+"season": "2006-07",
+"name": "Tayshaun Prince",
+"team": "DET",
+"selection": "2nd",
+"points": 21,
+"max": 60,
+"share": 0.35
+},
+{
+"season": "2006-07",
+"name": "Kevin Garnett",
+"team": "MIN",
+"selection": "2nd",
+"points": 20,
+"max": 60,
+"share": 0.333
+},
+{
+"season": "2006-07",
+"name": "Kirk Hinrich",
+"team": "CHI",
+"selection": "2nd",
+"points": 18,
+"max": 60,
+"share": 0.3
+},
+{
+"season": "2006-07",
+"name": "Shane Battier",
+"team": "HOU",
+"selection": "ORV",
+"points": 17,
+"max": 60,
+"share": 0.283
+},
+{
+"season": "2006-07",
+"name": "Shawn Marion",
+"team": "PHO",
+"selection": "ORV",
+"points": 15,
+"max": 60,
+"share": 0.25
+},
+{
+"season": "2006-07",
+"name": "Chauncey Billups",
+"team": "DET",
+"selection": "ORV",
+"points": 13,
+"max": 60,
+"share": 0.217
+},
+{
+"season": "2006-07",
+"name": "Metta World Peace",
+"team": "SAC",
+"selection": "ORV",
+"points": 12,
+"max": 60,
+"share": 0.2
+},
+{
+"season": "2006-07",
+"name": "Gerald Wallace",
+"team": "CHA",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2006-07",
+"name": "Alonzo Mourning",
+"team": "MIA",
+"selection": "ORV",
+"points": 9,
+"max": 60,
+"share": 0.15
+},
+{
+"season": "2006-07",
+"name": "Tyson Chandler",
+"team": "NOK",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2006-07",
+"name": "Devin Harris",
+"team": "DAL",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2006-07",
+"name": "Josh Howard",
+"team": "DAL",
+"selection": "ORV",
+"points": 7,
+"max": 60,
+"share": 0.117
+},
+{
+"season": "2006-07",
+"name": "Emeka Okafor",
+"team": "CHA",
+"selection": "ORV",
+"points": 6,
+"max": 60,
+"share": 0.1
+},
+{
+"season": "2006-07",
+"name": "Luol Deng",
+"team": "CHI",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2006-07",
+"name": "Dwight Howard",
+"team": "ORL",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2006-07",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2006-07",
+"name": "Rasheed Wallace",
+"team": "DET",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2006-07",
+"name": "Manu Ginóbili",
+"team": "SAS",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2006-07",
+"name": "Josh Smith",
+"team": "ATL",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2006-07",
+"name": "Richard Hamilton",
+"team": "DET",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2006-07",
+"name": "Andre Iguodala",
+"team": "PHI",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2006-07",
+"name": "Jermaine O'Neal",
+"team": "IND",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2006-07",
+"name": "Deron Williams",
+"team": "UTA",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2006-07",
+"name": "Elton Brand",
+"team": "LAC",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2006-07",
+"name": "Caron Butler",
+"team": "WAS",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2006-07",
+"name": "Trenton Hassell",
+"team": "MIN",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2006-07",
+"name": "Tony Parker",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2006-07",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2006-07",
+"name": "Gilbert Arenas",
+"team": "WAS",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Chris Bosh",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Chris Duhon",
+"team": "CHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Francisco Elson",
+"team": "SAS",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Udonis Haslem",
+"team": "MIA",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Allen Iverson",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Richard Jefferson",
+"team": "NJN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Andre Miller",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Chris Paul",
+"team": "NOK",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2006-07",
+"name": "Joel Przybilla",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 52,
+"max": 60,
+"share": 0.867
+},
+{
+"season": "2007-08",
+"name": "Kevin Garnett",
+"team": "BOS",
+"selection": "1st",
+"points": 52,
+"max": 60,
+"share": 0.867
+},
+{
+"season": "2007-08",
+"name": "Marcus Camby",
+"team": "DEN",
+"selection": "1st",
+"points": 37,
+"max": 60,
+"share": 0.617
+},
+{
+"season": "2007-08",
+"name": "Bruce Bowen",
+"team": "SAS",
+"selection": "1st",
+"points": 36,
+"max": 60,
+"share": 0.6
+},
+{
+"season": "2007-08",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "1st",
+"points": 33,
+"max": 60,
+"share": 0.55
+},
+{
+"season": "2007-08",
+"name": "Shane Battier",
+"team": "HOU",
+"selection": "2nd",
+"points": 29,
+"max": 60,
+"share": 0.483
+},
+{
+"season": "2007-08",
+"name": "Chris Paul",
+"team": "NOH",
+"selection": "2nd",
+"points": 26,
+"max": 60,
+"share": 0.433
+},
+{
+"season": "2007-08",
+"name": "Dwight Howard",
+"team": "ORL",
+"selection": "2nd",
+"points": 25,
+"max": 60,
+"share": 0.417
+},
+{
+"season": "2007-08",
+"name": "Tayshaun Prince",
+"team": "DET",
+"selection": "2nd",
+"points": 20,
+"max": 60,
+"share": 0.333
+},
+{
+"season": "2007-08",
+"name": "Raja Bell",
+"team": "PHO",
+"selection": "2nd",
+"points": 18,
+"max": 60,
+"share": 0.3
+},
+{
+"season": "2007-08",
+"name": "Chauncey Billups",
+"team": "DET",
+"selection": "ORV",
+"points": 14,
+"max": 60,
+"share": 0.233
+},
+{
+"season": "2007-08",
+"name": "Jason Kidd",
+"team": "TOT",
+"selection": "ORV",
+"points": 13,
+"max": 60,
+"share": 0.217
+},
+{
+"season": "2007-08",
+"name": "Rasheed Wallace",
+"team": "DET",
+"selection": "ORV",
+"points": 13,
+"max": 60,
+"share": 0.217
+},
+{
+"season": "2007-08",
+"name": "Rajon Rondo",
+"team": "BOS",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2007-08",
+"name": "Tyson Chandler",
+"team": "NOH",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2007-08",
+"name": "Josh Smith",
+"team": "ATL",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2007-08",
+"name": "Deron Williams",
+"team": "UTA",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2007-08",
+"name": "Metta World Peace",
+"team": "SAC",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2007-08",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "ORV",
+"points": 6,
+"max": 60,
+"share": 0.1
+},
+{
+"season": "2007-08",
+"name": "Derek Fisher",
+"team": "LAL",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2007-08",
+"name": "Manu Ginóbili",
+"team": "SAS",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2007-08",
+"name": "LeBron James",
+"team": "CLE",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2007-08",
+"name": "Samuel Dalembert",
+"team": "PHI",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2007-08",
+"name": "Kirk Hinrich",
+"team": "CHI",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2007-08",
+"name": "Andre Iguodala",
+"team": "PHI",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2007-08",
+"name": "Paul Pierce",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2007-08",
+"name": "Brandon Roy",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2007-08",
+"name": "Chris Bosh",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Ronnie Brewer",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Caron Butler",
+"team": "WAS",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Baron Davis",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Richard Hamilton",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Josh Howard",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Andre Miller",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Dikembe Mutombo",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2007-08",
+"name": "Andrés Nocioni",
+"team": "CHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2008-09",
+"name": "Dwight Howard",
+"team": "ORL",
+"selection": "1st",
+"points": 55,
+"max": 60,
+"share": 0.917
+},
+{
+"season": "2008-09",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 53,
+"max": 60,
+"share": 0.883
+},
+{
+"season": "2008-09",
+"name": "LeBron James",
+"team": "CLE",
+"selection": "1st",
+"points": 47,
+"max": 60,
+"share": 0.783
+},
+{
+"season": "2008-09",
+"name": "Chris Paul",
+"team": "NOH",
+"selection": "1st",
+"points": 36,
+"max": 60,
+"share": 0.6
+},
+{
+"season": "2008-09",
+"name": "Kevin Garnett",
+"team": "BOS",
+"selection": "1st",
+"points": 35,
+"max": 60,
+"share": 0.583
+},
+{
+"season": "2008-09",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "2nd",
+"points": 30,
+"max": 60,
+"share": 0.5
+},
+{
+"season": "2008-09",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "2nd",
+"points": 26,
+"max": 60,
+"share": 0.433
+},
+{
+"season": "2008-09",
+"name": "Rajon Rondo",
+"team": "BOS",
+"selection": "2nd",
+"points": 23,
+"max": 60,
+"share": 0.383
+},
+{
+"season": "2008-09",
+"name": "Shane Battier",
+"team": "HOU",
+"selection": "2nd",
+"points": 22,
+"max": 60,
+"share": 0.367
+},
+{
+"season": "2008-09",
+"name": "Metta World Peace",
+"team": "HOU",
+"selection": "2nd",
+"points": 22,
+"max": 60,
+"share": 0.367
+},
+{
+"season": "2008-09",
+"name": "Tayshaun Prince",
+"team": "DET",
+"selection": "ORV",
+"points": 15,
+"max": 60,
+"share": 0.25
+},
+{
+"season": "2008-09",
+"name": "Raja Bell",
+"team": "TOT",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2008-09",
+"name": "Joel Przybilla",
+"team": "POR",
+"selection": "ORV",
+"points": 7,
+"max": 60,
+"share": 0.117
+},
+{
+"season": "2008-09",
+"name": "Chauncey Billups",
+"team": "TOT",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2008-09",
+"name": "Ronnie Brewer",
+"team": "UTA",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2008-09",
+"name": "Andre Iguodala",
+"team": "PHI",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2008-09",
+"name": "Yao Ming",
+"team": "HOU",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2008-09",
+"name": "Emeka Okafor",
+"team": "CHA",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2008-09",
+"name": "Deron Williams",
+"team": "UTA",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2008-09",
+"name": "Kendrick Perkins",
+"team": "BOS",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2008-09",
+"name": "Samuel Dalembert",
+"team": "PHI",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2008-09",
+"name": "Derek Fisher",
+"team": "LAL",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2008-09",
+"name": "Udonis Haslem",
+"team": "MIA",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2008-09",
+"name": "Jason Kidd",
+"team": "DAL",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2008-09",
+"name": "Anderson Varejão",
+"team": "CLE",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2008-09",
+"name": "Trevor Ariza",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2008-09",
+"name": "Kirk Hinrich",
+"team": "CHI",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2008-09",
+"name": "Joe Johnson",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2008-09",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2008-09",
+"name": "David Lee",
+"team": "NYK",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2008-09",
+"name": "James Posey",
+"team": "NOH",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2008-09",
+"name": "J.R. Smith",
+"team": "DEN",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2008-09",
+"name": "Gerald Wallace",
+"team": "CHA",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2008-09",
+"name": "Chris Andersen",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2008-09",
+"name": "Pau Gasol",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2008-09",
+"name": "Nenê",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2008-09",
+"name": "Antonio McDyess",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2008-09",
+"name": "Andre Miller",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2008-09",
+"name": "Travis Outlaw",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2008-09",
+"name": "Brandon Roy",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2008-09",
+"name": "Rasheed Wallace",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Dwight Howard",
+"team": "ORL",
+"selection": "1st",
+"points": 57,
+"max": 60,
+"share": 0.95
+},
+{
+"season": "2009-10",
+"name": "Rajon Rondo",
+"team": "BOS",
+"selection": "1st",
+"points": 50,
+"max": 60,
+"share": 0.833
+},
+{
+"season": "2009-10",
+"name": "LeBron James",
+"team": "CLE",
+"selection": "1st",
+"points": 45,
+"max": 60,
+"share": 0.75
+},
+{
+"season": "2009-10",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 34,
+"max": 60,
+"share": 0.567
+},
+{
+"season": "2009-10",
+"name": "Gerald Wallace",
+"team": "CHA",
+"selection": "1st",
+"points": 30,
+"max": 60,
+"share": 0.5
+},
+{
+"season": "2009-10",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "2nd",
+"points": 21,
+"max": 60,
+"share": 0.35
+},
+{
+"season": "2009-10",
+"name": "Josh Smith",
+"team": "ATL",
+"selection": "2nd",
+"points": 20,
+"max": 60,
+"share": 0.333
+},
+{
+"season": "2009-10",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "2nd",
+"points": 20,
+"max": 60,
+"share": 0.333
+},
+{
+"season": "2009-10",
+"name": "Anderson Varejão",
+"team": "CLE",
+"selection": "2nd",
+"points": 15,
+"max": 60,
+"share": 0.25
+},
+{
+"season": "2009-10",
+"name": "Thabo Sefolosha",
+"team": "OKC",
+"selection": "2nd",
+"points": 14,
+"max": 60,
+"share": 0.233
+},
+{
+"season": "2009-10",
+"name": "Marcus Camby",
+"team": "TOT",
+"selection": "ORV",
+"points": 12,
+"max": 60,
+"share": 0.2
+},
+{
+"season": "2009-10",
+"name": "Jason Kidd",
+"team": "DAL",
+"selection": "ORV",
+"points": 12,
+"max": 60,
+"share": 0.2
+},
+{
+"season": "2009-10",
+"name": "Metta World Peace",
+"team": "LAL",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2009-10",
+"name": "Deron Williams",
+"team": "UTA",
+"selection": "ORV",
+"points": 10,
+"max": 60,
+"share": 0.167
+},
+{
+"season": "2009-10",
+"name": "Kirk Hinrich",
+"team": "CHI",
+"selection": "ORV",
+"points": 9,
+"max": 60,
+"share": 0.15
+},
+{
+"season": "2009-10",
+"name": "Andrew Bogut",
+"team": "MIL",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2009-10",
+"name": "Luc Mbah a Moute",
+"team": "MIL",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2009-10",
+"name": "Arron Afflalo",
+"team": "DEN",
+"selection": "ORV",
+"points": 6,
+"max": 60,
+"share": 0.1
+},
+{
+"season": "2009-10",
+"name": "Kevin Garnett",
+"team": "BOS",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2009-10",
+"name": "Kenyon Martin",
+"team": "DEN",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2009-10",
+"name": "Shane Battier",
+"team": "HOU",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2009-10",
+"name": "Grant Hill",
+"team": "PHO",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2009-10",
+"name": "Joakim Noah",
+"team": "CHI",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2009-10",
+"name": "Kendrick Perkins",
+"team": "BOS",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2009-10",
+"name": "Trevor Ariza",
+"team": "HOU",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2009-10",
+"name": "Andrei Kirilenko",
+"team": "UTA",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2009-10",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2009-10",
+"name": "Nicolas Batum",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2009-10",
+"name": "Manu Ginóbili",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2009-10",
+"name": "George Hill",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2009-10",
+"name": "Andre Iguodala",
+"team": "PHI",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2009-10",
+"name": "Joe Johnson",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2009-10",
+"name": "Jermaine O'Neal",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2009-10",
+"name": "Lamar Odom",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2009-10",
+"name": "Luis Scola",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2009-10",
+"name": "Chauncey Billups",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Caron Butler",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Jared Dudley",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Kevin Durant",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Raymond Felton",
+"team": "CHA",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Marc Gasol",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Pau Gasol",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Chuck Hayes",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Brendan Haywood",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Nenê",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Al Horford",
+"team": "ATL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Serge Ibaka",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Ersan İlyasova",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Stephen Jackson",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Chris Paul",
+"team": "NOH",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Tayshaun Prince",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2009-10",
+"name": "Earl Watson",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Dwight Howard",
+"team": "ORL",
+"selection": "1st",
+"points": 56,
+"max": 60,
+"share": 0.933
+},
+{
+"season": "2010-11",
+"name": "Rajon Rondo",
+"team": "BOS",
+"selection": "1st",
+"points": 39,
+"max": 60,
+"share": 0.65
+},
+{
+"season": "2010-11",
+"name": "LeBron James",
+"team": "MIA",
+"selection": "1st",
+"points": 38,
+"max": 60,
+"share": 0.633
+},
+{
+"season": "2010-11",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "1st",
+"points": 33,
+"max": 60,
+"share": 0.55
+},
+{
+"season": "2010-11",
+"name": "Kevin Garnett",
+"team": "BOS",
+"selection": "1st",
+"points": 33,
+"max": 60,
+"share": 0.55
+},
+{
+"season": "2010-11",
+"name": "Tony Allen",
+"team": "MEM",
+"selection": "2nd",
+"points": 23,
+"max": 60,
+"share": 0.383
+},
+{
+"season": "2010-11",
+"name": "Chris Paul",
+"team": "NOH",
+"selection": "2nd",
+"points": 18,
+"max": 60,
+"share": 0.3
+},
+{
+"season": "2010-11",
+"name": "Tyson Chandler",
+"team": "DAL",
+"selection": "2nd",
+"points": 17,
+"max": 60,
+"share": 0.283
+},
+{
+"season": "2010-11",
+"name": "Andre Iguodala",
+"team": "PHI",
+"selection": "2nd",
+"points": 15,
+"max": 60,
+"share": 0.25
+},
+{
+"season": "2010-11",
+"name": "Joakim Noah",
+"team": "CHI",
+"selection": "2nd",
+"points": 15,
+"max": 60,
+"share": 0.25
+},
+{
+"season": "2010-11",
+"name": "Derrick Rose",
+"team": "CHI",
+"selection": "ORV",
+"points": 14,
+"max": 60,
+"share": 0.233
+},
+{
+"season": "2010-11",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "ORV",
+"points": 13,
+"max": 60,
+"share": 0.217
+},
+{
+"season": "2010-11",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 13,
+"max": 60,
+"share": 0.217
+},
+{
+"season": "2010-11",
+"name": "Luol Deng",
+"team": "CHI",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2010-11",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2010-11",
+"name": "Grant Hill",
+"team": "PHO",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2010-11",
+"name": "Gerald Wallace",
+"team": "TOT",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2010-11",
+"name": "Chuck Hayes",
+"team": "HOU",
+"selection": "ORV",
+"points": 10,
+"max": 60,
+"share": 0.167
+},
+{
+"season": "2010-11",
+"name": "Al Horford",
+"team": "ATL",
+"selection": "ORV",
+"points": 7,
+"max": 60,
+"share": 0.117
+},
+{
+"season": "2010-11",
+"name": "Josh Smith",
+"team": "ATL",
+"selection": "ORV",
+"points": 7,
+"max": 60,
+"share": 0.117
+},
+{
+"season": "2010-11",
+"name": "Metta World Peace",
+"team": "LAL",
+"selection": "ORV",
+"points": 7,
+"max": 60,
+"share": 0.117
+},
+{
+"season": "2010-11",
+"name": "Serge Ibaka",
+"team": "OKC",
+"selection": "ORV",
+"points": 6,
+"max": 60,
+"share": 0.1
+},
+{
+"season": "2010-11",
+"name": "Shane Battier",
+"team": "TOT",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2010-11",
+"name": "Thabo Sefolosha",
+"team": "OKC",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2010-11",
+"name": "Wesley Matthews",
+"team": "POR",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2010-11",
+"name": "Nicolas Batum",
+"team": "POR",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2010-11",
+"name": "Kendrick Perkins",
+"team": "TOT",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2010-11",
+"name": "Keith Bogans",
+"team": "CHI",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2010-11",
+"name": "Manu Ginóbili",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2010-11",
+"name": "Joe Johnson",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2010-11",
+"name": "Kyle Lowry",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2010-11",
+"name": "Luc Mbah a Moute",
+"team": "MIL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2010-11",
+"name": "Lamar Odom",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2010-11",
+"name": "Arron Afflalo",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Andrew Bogut",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Ronnie Brewer",
+"team": "CHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Andrew Bynum",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Nenê",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Kirk Hinrich",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Jrue Holiday",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Shawn Marion",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2010-11",
+"name": "Tayshaun Prince",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2011-12",
+"name": "LeBron James",
+"team": "MIA",
+"selection": "1st",
+"points": 53,
+"max": 60,
+"share": 0.883
+},
+{
+"season": "2011-12",
+"name": "Serge Ibaka",
+"team": "OKC",
+"selection": "1st",
+"points": 47,
+"max": 60,
+"share": 0.783
+},
+{
+"season": "2011-12",
+"name": "Dwight Howard",
+"team": "ORL",
+"selection": "1st",
+"points": 41,
+"max": 60,
+"share": 0.683
+},
+{
+"season": "2011-12",
+"name": "Chris Paul",
+"team": "LAC",
+"selection": "1st",
+"points": 35,
+"max": 60,
+"share": 0.583
+},
+{
+"season": "2011-12",
+"name": "Tony Allen",
+"team": "MEM",
+"selection": "1st",
+"points": 33,
+"max": 60,
+"share": 0.55
+},
+{
+"season": "2011-12",
+"name": "Tyson Chandler",
+"team": "NYK",
+"selection": "2nd",
+"points": 36,
+"max": 60,
+"share": 0.6
+},
+{
+"season": "2011-12",
+"name": "Rajon Rondo",
+"team": "BOS",
+"selection": "2nd",
+"points": 29,
+"max": 60,
+"share": 0.483
+},
+{
+"season": "2011-12",
+"name": "Kevin Garnett",
+"team": "BOS",
+"selection": "2nd",
+"points": 26,
+"max": 60,
+"share": 0.433
+},
+{
+"season": "2011-12",
+"name": "Luol Deng",
+"team": "CHI",
+"selection": "2nd",
+"points": 20,
+"max": 60,
+"share": 0.333
+},
+{
+"season": "2011-12",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "2nd",
+"points": 17,
+"max": 60,
+"share": 0.283
+},
+{
+"season": "2011-12",
+"name": "Andre Iguodala",
+"team": "PHI",
+"selection": "ORV",
+"points": 19,
+"max": 60,
+"share": 0.317
+},
+{
+"season": "2011-12",
+"name": "Joakim Noah",
+"team": "CHI",
+"selection": "ORV",
+"points": 14,
+"max": 60,
+"share": 0.233
+},
+{
+"season": "2011-12",
+"name": "Iman Shumpert",
+"team": "NYK",
+"selection": "ORV",
+"points": 13,
+"max": 60,
+"share": 0.217
+},
+{
+"season": "2011-12",
+"name": "Paul George",
+"team": "IND",
+"selection": "ORV",
+"points": 10,
+"max": 60,
+"share": 0.167
+},
+{
+"season": "2011-12",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 9,
+"max": 60,
+"share": 0.15
+},
+{
+"season": "2011-12",
+"name": "Josh Smith",
+"team": "ATL",
+"selection": "ORV",
+"points": 8,
+"max": 60,
+"share": 0.133
+},
+{
+"season": "2011-12",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2011-12",
+"name": "Grant Hill",
+"team": "PHO",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2011-12",
+"name": "Thabo Sefolosha",
+"team": "OKC",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2011-12",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "ORV",
+"points": 5,
+"max": 60,
+"share": 0.083
+},
+{
+"season": "2011-12",
+"name": "Avery Bradley",
+"team": "BOS",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2011-12",
+"name": "Marc Gasol",
+"team": "MEM",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2011-12",
+"name": "Shawn Marion",
+"team": "DAL",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2011-12",
+"name": "Metta World Peace",
+"team": "LAL",
+"selection": "ORV",
+"points": 3,
+"max": 60,
+"share": 0.05
+},
+{
+"season": "2011-12",
+"name": "Mike Conley",
+"team": "MEM",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2011-12",
+"name": "Joe Johnson",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2011-12",
+"name": "Carlos Boozer",
+"team": "CHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2011-12",
+"name": "Jrue Holiday",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2011-12",
+"name": "Luc Mbah a Moute",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2011-12",
+"name": "Derrick Rose",
+"team": "CHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2012-13",
+"name": "Tony Allen",
+"team": "MEM",
+"selection": "1st",
+"points": 53,
+"max": 60,
+"share": 0.883
+},
+{
+"season": "2012-13",
+"name": "LeBron James",
+"team": "MIA",
+"selection": "1st",
+"points": 52,
+"max": 60,
+"share": 0.867
+},
+{
+"season": "2012-13",
+"name": "Serge Ibaka",
+"team": "OKC",
+"selection": "1st",
+"points": 46,
+"max": 60,
+"share": 0.767
+},
+{
+"season": "2012-13",
+"name": "Chris Paul",
+"team": "LAC",
+"selection": "1st",
+"points": 37,
+"max": 60,
+"share": 0.617
+},
+{
+"season": "2012-13",
+"name": "Tyson Chandler",
+"team": "NYK",
+"selection": "1st",
+"points": 24,
+"max": 60,
+"share": 0.4
+},
+{
+"season": "2012-13",
+"name": "Joakim Noah",
+"team": "CHI",
+"selection": "1st",
+"points": 24,
+"max": 60,
+"share": 0.4
+},
+{
+"season": "2012-13",
+"name": "Paul George",
+"team": "IND",
+"selection": "2nd",
+"points": 27,
+"max": 60,
+"share": 0.45
+},
+{
+"season": "2012-13",
+"name": "Avery Bradley",
+"team": "BOS",
+"selection": "2nd",
+"points": 25,
+"max": 60,
+"share": 0.417
+},
+{
+"season": "2012-13",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "2nd",
+"points": 20,
+"max": 60,
+"share": 0.333
+},
+{
+"season": "2012-13",
+"name": "Mike Conley",
+"team": "MEM",
+"selection": "2nd",
+"points": 19,
+"max": 60,
+"share": 0.317
+},
+{
+"season": "2012-13",
+"name": "Marc Gasol",
+"team": "MEM",
+"selection": "2nd",
+"points": 12,
+"max": 60,
+"share": 0.2
+},
+{
+"season": "2012-13",
+"name": "Andre Iguodala",
+"team": "DEN",
+"selection": "ORV",
+"points": 16,
+"max": 60,
+"share": 0.267
+},
+{
+"season": "2012-13",
+"name": "Larry Sanders",
+"team": "MIL",
+"selection": "ORV",
+"points": 16,
+"max": 60,
+"share": 0.267
+},
+{
+"season": "2012-13",
+"name": "Thabo Sefolosha",
+"team": "OKC",
+"selection": "ORV",
+"points": 15,
+"max": 60,
+"share": 0.25
+},
+{
+"season": "2012-13",
+"name": "Luol Deng",
+"team": "CHI",
+"selection": "ORV",
+"points": 11,
+"max": 60,
+"share": 0.183
+},
+{
+"season": "2012-13",
+"name": "Dwight Howard",
+"team": "LAL",
+"selection": "ORV",
+"points": 9,
+"max": 60,
+"share": 0.15
+},
+{
+"season": "2012-13",
+"name": "Kobe Bryant",
+"team": "LAL",
+"selection": "ORV",
+"points": 6,
+"max": 60,
+"share": 0.1
+},
+{
+"season": "2012-13",
+"name": "Roy Hibbert",
+"team": "IND",
+"selection": "ORV",
+"points": 6,
+"max": 60,
+"share": 0.1
+},
+{
+"season": "2012-13",
+"name": "Kenneth Faried",
+"team": "DEN",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2012-13",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 4,
+"max": 60,
+"share": 0.067
+},
+{
+"season": "2012-13",
+"name": "Shane Battier",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "Nicolas Batum",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "Corey Brewer",
+"team": "DEN",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "George Hill",
+"team": "IND",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "Mike James",
+"team": "DAL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "Kawhi Leonard",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "Tony Parker",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "Metta World Peace",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 60,
+"share": 0.033
+},
+{
+"season": "2012-13",
+"name": "Eric Bledsoe",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2012-13",
+"name": "Kevin Durant",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2012-13",
+"name": "Jrue Holiday",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2012-13",
+"name": "Andrei Kirilenko",
+"team": "MIN",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2012-13",
+"name": "Iman Shumpert",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2012-13",
+"name": "David West",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 60,
+"share": 0.017
+},
+{
+"season": "2013-14",
+"name": "Joakim Noah",
+"team": "CHI",
+"selection": "1st",
+"points": 223,
+"max": 246,
+"share": 0.907
+},
+{
+"season": "2013-14",
+"name": "Paul George",
+"team": "IND",
+"selection": "1st",
+"points": 161,
+"max": 246,
+"share": 0.654
+},
+{
+"season": "2013-14",
+"name": "Chris Paul",
+"team": "LAC",
+"selection": "1st",
+"points": 156,
+"max": 246,
+"share": 0.634
+},
+{
+"season": "2013-14",
+"name": "Serge Ibaka",
+"team": "OKC",
+"selection": "1st",
+"points": 152,
+"max": 246,
+"share": 0.618
+},
+{
+"season": "2013-14",
+"name": "Andre Iguodala",
+"team": "GSW",
+"selection": "1st",
+"points": 148,
+"max": 246,
+"share": 0.602
+},
+{
+"season": "2013-14",
+"name": "LeBron James",
+"team": "MIA",
+"selection": "2nd",
+"points": 134,
+"max": 246,
+"share": 0.545
+},
+{
+"season": "2013-14",
+"name": "Patrick Beverley",
+"team": "HOU",
+"selection": "2nd",
+"points": 112,
+"max": 246,
+"share": 0.455
+},
+{
+"season": "2013-14",
+"name": "Jimmy Butler",
+"team": "CHI",
+"selection": "2nd",
+"points": 103,
+"max": 246,
+"share": 0.419
+},
+{
+"season": "2013-14",
+"name": "Kawhi Leonard",
+"team": "SAS",
+"selection": "2nd",
+"points": 89,
+"max": 246,
+"share": 0.362
+},
+{
+"season": "2013-14",
+"name": "Roy Hibbert",
+"team": "IND",
+"selection": "2nd",
+"points": 76,
+"max": 246,
+"share": 0.309
+},
+{
+"season": "2013-14",
+"name": "DeAndre Jordan",
+"team": "LAC",
+"selection": "ORV",
+"points": 63,
+"max": 246,
+"share": 0.256
+},
+{
+"season": "2013-14",
+"name": "Anthony Davis",
+"team": "NOP",
+"selection": "ORV",
+"points": 62,
+"max": 246,
+"share": 0.252
+},
+{
+"season": "2013-14",
+"name": "Tony Allen",
+"team": "MEM",
+"selection": "ORV",
+"points": 60,
+"max": 246,
+"share": 0.244
+},
+{
+"season": "2013-14",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "ORV",
+"points": 45,
+"max": 246,
+"share": 0.183
+},
+{
+"season": "2013-14",
+"name": "Dwight Howard",
+"team": "HOU",
+"selection": "ORV",
+"points": 26,
+"max": 246,
+"share": 0.106
+},
+{
+"season": "2013-14",
+"name": "Mike Conley",
+"team": "MEM",
+"selection": "ORV",
+"points": 21,
+"max": 246,
+"share": 0.085
+},
+{
+"season": "2013-14",
+"name": "Taj Gibson",
+"team": "CHI",
+"selection": "ORV",
+"points": 21,
+"max": 246,
+"share": 0.085
+},
+{
+"season": "2013-14",
+"name": "Ricky Rubio",
+"team": "MIN",
+"selection": "ORV",
+"points": 19,
+"max": 246,
+"share": 0.077
+},
+{
+"season": "2013-14",
+"name": "Lance Stephenson",
+"team": "IND",
+"selection": "ORV",
+"points": 14,
+"max": 246,
+"share": 0.057
+},
+{
+"season": "2013-14",
+"name": "P.J. Tucker",
+"team": "PHO",
+"selection": "ORV",
+"points": 13,
+"max": 246,
+"share": 0.053
+},
+{
+"season": "2013-14",
+"name": "Kevin Durant",
+"team": "OKC",
+"selection": "ORV",
+"points": 10,
+"max": 246,
+"share": 0.041
+},
+{
+"season": "2013-14",
+"name": "Kyle Lowry",
+"team": "TOR",
+"selection": "ORV",
+"points": 10,
+"max": 246,
+"share": 0.041
+},
+{
+"season": "2013-14",
+"name": "Eric Bledsoe",
+"team": "PHO",
+"selection": "ORV",
+"points": 9,
+"max": 246,
+"share": 0.037
+},
+{
+"season": "2013-14",
+"name": "Marc Gasol",
+"team": "MEM",
+"selection": "ORV",
+"points": 8,
+"max": 246,
+"share": 0.033
+},
+{
+"season": "2013-14",
+"name": "Thabo Sefolosha",
+"team": "OKC",
+"selection": "ORV",
+"points": 8,
+"max": 246,
+"share": 0.033
+},
+{
+"season": "2013-14",
+"name": "John Wall",
+"team": "WAS",
+"selection": "ORV",
+"points": 8,
+"max": 246,
+"share": 0.033
+},
+{
+"season": "2013-14",
+"name": "Kirk Hinrich",
+"team": "CHI",
+"selection": "ORV",
+"points": 7,
+"max": 246,
+"share": 0.028
+},
+{
+"season": "2013-14",
+"name": "Trevor Ariza",
+"team": "WAS",
+"selection": "ORV",
+"points": 5,
+"max": 246,
+"share": 0.02
+},
+{
+"season": "2013-14",
+"name": "Avery Bradley",
+"team": "BOS",
+"selection": "ORV",
+"points": 5,
+"max": 246,
+"share": 0.02
+},
+{
+"season": "2013-14",
+"name": "Klay Thompson",
+"team": "GSW",
+"selection": "ORV",
+"points": 5,
+"max": 246,
+"share": 0.02
+},
+{
+"season": "2013-14",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 5,
+"max": 246,
+"share": 0.02
+},
+{
+"season": "2013-14",
+"name": "Andrew Bogut",
+"team": "GSW",
+"selection": "ORV",
+"points": 4,
+"max": 246,
+"share": 0.016
+},
+{
+"season": "2013-14",
+"name": "Chris Bosh",
+"team": "MIA",
+"selection": "ORV",
+"points": 4,
+"max": 246,
+"share": 0.016
+},
+{
+"season": "2013-14",
+"name": "Luol Deng",
+"team": "TOT",
+"selection": "ORV",
+"points": 4,
+"max": 246,
+"share": 0.016
+},
+{
+"season": "2013-14",
+"name": "Wesley Matthews",
+"team": "POR",
+"selection": "ORV",
+"points": 4,
+"max": 246,
+"share": 0.016
+},
+{
+"season": "2013-14",
+"name": "Tony Parker",
+"team": "SAS",
+"selection": "ORV",
+"points": 4,
+"max": 246,
+"share": 0.016
+},
+{
+"season": "2013-14",
+"name": "Nicolas Batum",
+"team": "POR",
+"selection": "ORV",
+"points": 3,
+"max": 246,
+"share": 0.012
+},
+{
+"season": "2013-14",
+"name": "Stephen Curry",
+"team": "GSW",
+"selection": "ORV",
+"points": 3,
+"max": 246,
+"share": 0.012
+},
+{
+"season": "2013-14",
+"name": "Danny Green",
+"team": "SAS",
+"selection": "ORV",
+"points": 3,
+"max": 246,
+"share": 0.012
+},
+{
+"season": "2013-14",
+"name": "Michael Kidd-Gilchrist",
+"team": "CHA",
+"selection": "ORV",
+"points": 3,
+"max": 246,
+"share": 0.012
+},
+{
+"season": "2013-14",
+"name": "Shaun Livingston",
+"team": "BRK",
+"selection": "ORV",
+"points": 3,
+"max": 246,
+"share": 0.012
+},
+{
+"season": "2013-14",
+"name": "Victor Oladipo",
+"team": "ORL",
+"selection": "ORV",
+"points": 3,
+"max": 246,
+"share": 0.012
+},
+{
+"season": "2013-14",
+"name": "Matt Barnes",
+"team": "LAC",
+"selection": "ORV",
+"points": 2,
+"max": 246,
+"share": 0.008
+},
+{
+"season": "2013-14",
+"name": "DeMarre Carroll",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 246,
+"share": 0.008
+},
+{
+"season": "2013-14",
+"name": "James Harden",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 246,
+"share": 0.008
+},
+{
+"season": "2013-14",
+"name": "George Hill",
+"team": "IND",
+"selection": "ORV",
+"points": 2,
+"max": 246,
+"share": 0.008
+},
+{
+"season": "2013-14",
+"name": "Jeff Teague",
+"team": "ATL",
+"selection": "ORV",
+"points": 2,
+"max": 246,
+"share": 0.008
+},
+{
+"season": "2013-14",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 246,
+"share": 0.008
+},
+{
+"season": "2013-14",
+"name": "Kemba Walker",
+"team": "CHA",
+"selection": "ORV",
+"points": 2,
+"max": 246,
+"share": 0.008
+},
+{
+"season": "2013-14",
+"name": "David West",
+"team": "IND",
+"selection": "ORV",
+"points": 2,
+"max": 246,
+"share": 0.008
+},
+{
+"season": "2013-14",
+"name": "Arron Afflalo",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Corey Brewer",
+"team": "MIN",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Michael Carter-Williams",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Darren Collison",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "DeMar DeRozan",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Andre Drummond",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Monta Ellis",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Danny Granger",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Reggie Jackson",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "David Lee",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Paul Millsap",
+"team": "ATL",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2013-14",
+"name": "Rajon Rondo",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 246,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Kawhi Leonard",
+"team": "SAS",
+"selection": "1st",
+"points": 242,
+"max": 258,
+"share": 0.938
+},
+{
+"season": "2014-15",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "1st",
+"points": 229,
+"max": 258,
+"share": 0.888
+},
+{
+"season": "2014-15",
+"name": "Tony Allen",
+"team": "MEM",
+"selection": "1st",
+"points": 207,
+"max": 258,
+"share": 0.802
+},
+{
+"season": "2014-15",
+"name": "DeAndre Jordan",
+"team": "LAC",
+"selection": "1st",
+"points": 187,
+"max": 258,
+"share": 0.725
+},
+{
+"season": "2014-15",
+"name": "Chris Paul",
+"team": "LAC",
+"selection": "1st",
+"points": 170,
+"max": 258,
+"share": 0.659
+},
+{
+"season": "2014-15",
+"name": "Anthony Davis",
+"team": "NOP",
+"selection": "2nd",
+"points": 155,
+"max": 258,
+"share": 0.601
+},
+{
+"season": "2014-15",
+"name": "Jimmy Butler",
+"team": "CHI",
+"selection": "2nd",
+"points": 132,
+"max": 258,
+"share": 0.512
+},
+{
+"season": "2014-15",
+"name": "Andrew Bogut",
+"team": "GSW",
+"selection": "2nd",
+"points": 102,
+"max": 258,
+"share": 0.395
+},
+{
+"season": "2014-15",
+"name": "John Wall",
+"team": "WAS",
+"selection": "2nd",
+"points": 67,
+"max": 258,
+"share": 0.26
+},
+{
+"season": "2014-15",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "2nd",
+"points": 64,
+"max": 258,
+"share": 0.248
+},
+{
+"season": "2014-15",
+"name": "Rudy Gobert",
+"team": "UTA",
+"selection": "ORV",
+"points": 54,
+"max": 258,
+"share": 0.209
+},
+{
+"season": "2014-15",
+"name": "LeBron James",
+"team": "CLE",
+"selection": "ORV",
+"points": 47,
+"max": 258,
+"share": 0.182
+},
+{
+"season": "2014-15",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 35,
+"max": 258,
+"share": 0.136
+},
+{
+"season": "2014-15",
+"name": "Avery Bradley",
+"team": "BOS",
+"selection": "ORV",
+"points": 26,
+"max": 258,
+"share": 0.101
+},
+{
+"season": "2014-15",
+"name": "Michael Kidd-Gilchrist",
+"team": "CHO",
+"selection": "ORV",
+"points": 21,
+"max": 258,
+"share": 0.081
+},
+{
+"season": "2014-15",
+"name": "Klay Thompson",
+"team": "GSW",
+"selection": "ORV",
+"points": 19,
+"max": 258,
+"share": 0.074
+},
+{
+"season": "2014-15",
+"name": "Marc Gasol",
+"team": "MEM",
+"selection": "ORV",
+"points": 18,
+"max": 258,
+"share": 0.07
+},
+{
+"season": "2014-15",
+"name": "Danny Green",
+"team": "SAS",
+"selection": "ORV",
+"points": 18,
+"max": 258,
+"share": 0.07
+},
+{
+"season": "2014-15",
+"name": "Trevor Ariza",
+"team": "HOU",
+"selection": "ORV",
+"points": 17,
+"max": 258,
+"share": 0.066
+},
+{
+"season": "2014-15",
+"name": "Stephen Curry",
+"team": "GSW",
+"selection": "ORV",
+"points": 14,
+"max": 258,
+"share": 0.054
+},
+{
+"season": "2014-15",
+"name": "DeMarre Carroll",
+"team": "ATL",
+"selection": "ORV",
+"points": 11,
+"max": 258,
+"share": 0.043
+},
+{
+"season": "2014-15",
+"name": "Patrick Beverley",
+"team": "HOU",
+"selection": "ORV",
+"points": 10,
+"max": 258,
+"share": 0.039
+},
+{
+"season": "2014-15",
+"name": "Khris Middleton",
+"team": "MIL",
+"selection": "ORV",
+"points": 9,
+"max": 258,
+"share": 0.035
+},
+{
+"season": "2014-15",
+"name": "Serge Ibaka",
+"team": "OKC",
+"selection": "ORV",
+"points": 8,
+"max": 258,
+"share": 0.031
+},
+{
+"season": "2014-15",
+"name": "Andre Iguodala",
+"team": "GSW",
+"selection": "ORV",
+"points": 8,
+"max": 258,
+"share": 0.031
+},
+{
+"season": "2014-15",
+"name": "Paul Millsap",
+"team": "ATL",
+"selection": "ORV",
+"points": 8,
+"max": 258,
+"share": 0.031
+},
+{
+"season": "2014-15",
+"name": "Jeff Teague",
+"team": "ATL",
+"selection": "ORV",
+"points": 7,
+"max": 258,
+"share": 0.027
+},
+{
+"season": "2014-15",
+"name": "Mike Conley",
+"team": "MEM",
+"selection": "ORV",
+"points": 6,
+"max": 258,
+"share": 0.023
+},
+{
+"season": "2014-15",
+"name": "Joakim Noah",
+"team": "CHI",
+"selection": "ORV",
+"points": 6,
+"max": 258,
+"share": 0.023
+},
+{
+"season": "2014-15",
+"name": "Nerlens Noel",
+"team": "PHI",
+"selection": "ORV",
+"points": 5,
+"max": 258,
+"share": 0.019
+},
+{
+"season": "2014-15",
+"name": "P.J. Tucker",
+"team": "PHO",
+"selection": "ORV",
+"points": 4,
+"max": 258,
+"share": 0.016
+},
+{
+"season": "2014-15",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "ORV",
+"points": 3,
+"max": 258,
+"share": 0.012
+},
+{
+"season": "2014-15",
+"name": "Pau Gasol",
+"team": "CHI",
+"selection": "ORV",
+"points": 3,
+"max": 258,
+"share": 0.012
+},
+{
+"season": "2014-15",
+"name": "Wesley Matthews",
+"team": "POR",
+"selection": "ORV",
+"points": 3,
+"max": 258,
+"share": 0.012
+},
+{
+"season": "2014-15",
+"name": "James Harden",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 258,
+"share": 0.008
+},
+{
+"season": "2014-15",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 258,
+"share": 0.008
+},
+{
+"season": "2014-15",
+"name": "Hassan Whiteside",
+"team": "MIA",
+"selection": "ORV",
+"points": 2,
+"max": 258,
+"share": 0.008
+},
+{
+"season": "2014-15",
+"name": "Eric Bledsoe",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "DeMarcus Cousins",
+"team": "SAC",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Andre Drummond",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Manu Ginóbili",
+"team": "SAS",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Blake Griffin",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "George Hill",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Al Horford",
+"team": "ATL",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Victor Oladipo",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Zaza Pachulia",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Elfrid Payton",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Zach Randolph",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Rajon Rondo",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Iman Shumpert",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2014-15",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "ORV",
+"points": 1,
+"max": 258,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Kawhi Leonard",
+"team": "SAS",
+"selection": "1st",
+"points": 260,
+"max": 260,
+"share": 1.0
+},
+{
+"season": "2015-16",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "1st",
+"points": 251,
+"max": 260,
+"share": 0.965
+},
+{
+"season": "2015-16",
+"name": "Avery Bradley",
+"team": "BOS",
+"selection": "1st",
+"points": 149,
+"max": 260,
+"share": 0.573
+},
+{
+"season": "2015-16",
+"name": "Chris Paul",
+"team": "LAC",
+"selection": "1st",
+"points": 148,
+"max": 260,
+"share": 0.569
+},
+{
+"season": "2015-16",
+"name": "DeAndre Jordan",
+"team": "LAC",
+"selection": "1st",
+"points": 137,
+"max": 260,
+"share": 0.527
+},
+{
+"season": "2015-16",
+"name": "Hassan Whiteside",
+"team": "MIA",
+"selection": "2nd",
+"points": 126,
+"max": 260,
+"share": 0.485
+},
+{
+"season": "2015-16",
+"name": "Tony Allen",
+"team": "MEM",
+"selection": "2nd",
+"points": 121,
+"max": 260,
+"share": 0.465
+},
+{
+"season": "2015-16",
+"name": "Paul Millsap",
+"team": "ATL",
+"selection": "2nd",
+"points": 97,
+"max": 260,
+"share": 0.373
+},
+{
+"season": "2015-16",
+"name": "Jimmy Butler",
+"team": "CHI",
+"selection": "2nd",
+"points": 62,
+"max": 260,
+"share": 0.238
+},
+{
+"season": "2015-16",
+"name": "Paul George",
+"team": "IND",
+"selection": "2nd",
+"points": 48,
+"max": 260,
+"share": 0.185
+},
+{
+"season": "2015-16",
+"name": "Rudy Gobert",
+"team": "UTA",
+"selection": "ORV",
+"points": 64,
+"max": 260,
+"share": 0.246
+},
+{
+"season": "2015-16",
+"name": "Klay Thompson",
+"team": "GSW",
+"selection": "ORV",
+"points": 49,
+"max": 260,
+"share": 0.188
+},
+{
+"season": "2015-16",
+"name": "Jae Crowder",
+"team": "BOS",
+"selection": "ORV",
+"points": 47,
+"max": 260,
+"share": 0.181
+},
+{
+"season": "2015-16",
+"name": "LeBron James",
+"team": "CLE",
+"selection": "ORV",
+"points": 43,
+"max": 260,
+"share": 0.165
+},
+{
+"season": "2015-16",
+"name": "Kyle Lowry",
+"team": "TOR",
+"selection": "ORV",
+"points": 43,
+"max": 260,
+"share": 0.165
+},
+{
+"season": "2015-16",
+"name": "Danny Green",
+"team": "SAS",
+"selection": "ORV",
+"points": 39,
+"max": 260,
+"share": 0.15
+},
+{
+"season": "2015-16",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 35,
+"max": 260,
+"share": 0.135
+},
+{
+"season": "2015-16",
+"name": "Tim Duncan",
+"team": "SAS",
+"selection": "ORV",
+"points": 33,
+"max": 260,
+"share": 0.127
+},
+{
+"season": "2015-16",
+"name": "Ricky Rubio",
+"team": "MIN",
+"selection": "ORV",
+"points": 30,
+"max": 260,
+"share": 0.115
+},
+{
+"season": "2015-16",
+"name": "Kentavious Caldwell-Pope",
+"team": "DET",
+"selection": "ORV",
+"points": 27,
+"max": 260,
+"share": 0.104
+},
+{
+"season": "2015-16",
+"name": "Anthony Davis",
+"team": "NOP",
+"selection": "ORV",
+"points": 24,
+"max": 260,
+"share": 0.092
+},
+{
+"season": "2015-16",
+"name": "Andre Drummond",
+"team": "DET",
+"selection": "ORV",
+"points": 14,
+"max": 260,
+"share": 0.054
+},
+{
+"season": "2015-16",
+"name": "Serge Ibaka",
+"team": "OKC",
+"selection": "ORV",
+"points": 14,
+"max": 260,
+"share": 0.054
+},
+{
+"season": "2015-16",
+"name": "Stephen Curry",
+"team": "GSW",
+"selection": "ORV",
+"points": 13,
+"max": 260,
+"share": 0.05
+},
+{
+"season": "2015-16",
+"name": "Andre Iguodala",
+"team": "GSW",
+"selection": "ORV",
+"points": 13,
+"max": 260,
+"share": 0.05
+},
+{
+"season": "2015-16",
+"name": "Patrick Beverley",
+"team": "HOU",
+"selection": "ORV",
+"points": 11,
+"max": 260,
+"share": 0.042
+},
+{
+"season": "2015-16",
+"name": "Al Horford",
+"team": "ATL",
+"selection": "ORV",
+"points": 7,
+"max": 260,
+"share": 0.027
+},
+{
+"season": "2015-16",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "ORV",
+"points": 7,
+"max": 260,
+"share": 0.027
+},
+{
+"season": "2015-16",
+"name": "John Wall",
+"team": "WAS",
+"selection": "ORV",
+"points": 6,
+"max": 260,
+"share": 0.023
+},
+{
+"season": "2015-16",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "ORV",
+"points": 3,
+"max": 260,
+"share": 0.012
+},
+{
+"season": "2015-16",
+"name": "Trevor Ariza",
+"team": "HOU",
+"selection": "ORV",
+"points": 3,
+"max": 260,
+"share": 0.012
+},
+{
+"season": "2015-16",
+"name": "Kent Bazemore",
+"team": "ATL",
+"selection": "ORV",
+"points": 3,
+"max": 260,
+"share": 0.012
+},
+{
+"season": "2015-16",
+"name": "Andrew Bogut",
+"team": "GSW",
+"selection": "ORV",
+"points": 3,
+"max": 260,
+"share": 0.012
+},
+{
+"season": "2015-16",
+"name": "DeMarcus Cousins",
+"team": "SAC",
+"selection": "ORV",
+"points": 3,
+"max": 260,
+"share": 0.012
+},
+{
+"season": "2015-16",
+"name": "Nicolas Batum",
+"team": "CHO",
+"selection": "ORV",
+"points": 2,
+"max": 260,
+"share": 0.008
+},
+{
+"season": "2015-16",
+"name": "Victor Oladipo",
+"team": "ORL",
+"selection": "ORV",
+"points": 2,
+"max": 260,
+"share": 0.008
+},
+{
+"season": "2015-16",
+"name": "LaMarcus Aldridge",
+"team": "SAS",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Harrison Barnes",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Bismack Biyombo",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Mike Conley",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Kevin Durant",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Derrick Favors",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "George Hill",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Wesley Matthews",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Luc Mbah a Moute",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Kristaps Porziņģis",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Andre Roberson",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Mike Scott",
+"team": "ATL",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2015-16",
+"name": "Dwyane Wade",
+"team": "MIA",
+"selection": "ORV",
+"points": 1,
+"max": 260,
+"share": 0.004
+},
+{
+"season": "2016-17",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "1st",
+"points": 198,
+"max": 200,
+"share": 0.99
+},
+{
+"season": "2016-17",
+"name": "Rudy Gobert",
+"team": "UTA",
+"selection": "1st",
+"points": 196,
+"max": 200,
+"share": 0.98
+},
+{
+"season": "2016-17",
+"name": "Kawhi Leonard",
+"team": "SAS",
+"selection": "1st",
+"points": 192,
+"max": 200,
+"share": 0.96
+},
+{
+"season": "2016-17",
+"name": "Chris Paul",
+"team": "LAC",
+"selection": "1st",
+"points": 140,
+"max": 200,
+"share": 0.7
+},
+{
+"season": "2016-17",
+"name": "Patrick Beverley",
+"team": "HOU",
+"selection": "1st",
+"points": 110,
+"max": 200,
+"share": 0.55
+},
+{
+"season": "2016-17",
+"name": "Tony Allen",
+"team": "MEM",
+"selection": "2nd",
+"points": 80,
+"max": 200,
+"share": 0.4
+},
+{
+"season": "2016-17",
+"name": "Danny Green",
+"team": "SAS",
+"selection": "2nd",
+"points": 68,
+"max": 200,
+"share": 0.34
+},
+{
+"season": "2016-17",
+"name": "Anthony Davis",
+"team": "NOP",
+"selection": "2nd",
+"points": 58,
+"max": 200,
+"share": 0.29
+},
+{
+"season": "2016-17",
+"name": "Andre Roberson",
+"team": "OKC",
+"selection": "2nd",
+"points": 53,
+"max": 200,
+"share": 0.265
+},
+{
+"season": "2016-17",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "2nd",
+"points": 35,
+"max": 200,
+"share": 0.175
+},
+{
+"season": "2016-17",
+"name": "Avery Bradley",
+"team": "BOS",
+"selection": "ORV",
+"points": 46,
+"max": 200,
+"share": 0.23
+},
+{
+"season": "2016-17",
+"name": "Klay Thompson",
+"team": "GSW",
+"selection": "ORV",
+"points": 45,
+"max": 200,
+"share": 0.225
+},
+{
+"season": "2016-17",
+"name": "John Wall",
+"team": "WAS",
+"selection": "ORV",
+"points": 38,
+"max": 200,
+"share": 0.19
+},
+{
+"season": "2016-17",
+"name": "DeAndre Jordan",
+"team": "LAC",
+"selection": "ORV",
+"points": 35,
+"max": 200,
+"share": 0.175
+},
+{
+"season": "2016-17",
+"name": "Paul Millsap",
+"team": "ATL",
+"selection": "ORV",
+"points": 35,
+"max": 200,
+"share": 0.175
+},
+{
+"season": "2016-17",
+"name": "Hassan Whiteside",
+"team": "MIA",
+"selection": "ORV",
+"points": 25,
+"max": 200,
+"share": 0.125
+},
+{
+"season": "2016-17",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "ORV",
+"points": 21,
+"max": 200,
+"share": 0.105
+},
+{
+"season": "2016-17",
+"name": "Jimmy Butler",
+"team": "CHI",
+"selection": "ORV",
+"points": 18,
+"max": 200,
+"share": 0.09
+},
+{
+"season": "2016-17",
+"name": "LeBron James",
+"team": "CLE",
+"selection": "ORV",
+"points": 12,
+"max": 200,
+"share": 0.06
+},
+{
+"season": "2016-17",
+"name": "Robert Covington",
+"team": "PHI",
+"selection": "ORV",
+"points": 11,
+"max": 200,
+"share": 0.055
+},
+{
+"season": "2016-17",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 10,
+"max": 200,
+"share": 0.05
+},
+{
+"season": "2016-17",
+"name": "Paul George",
+"team": "IND",
+"selection": "ORV",
+"points": 7,
+"max": 200,
+"share": 0.035
+},
+{
+"season": "2016-17",
+"name": "Kevin Durant",
+"team": "GSW",
+"selection": "ORV",
+"points": 6,
+"max": 200,
+"share": 0.03
+},
+{
+"season": "2016-17",
+"name": "Dwight Howard",
+"team": "ATL",
+"selection": "ORV",
+"points": 6,
+"max": 200,
+"share": 0.03
+},
+{
+"season": "2016-17",
+"name": "Mike Conley",
+"team": "MEM",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2016-17",
+"name": "Jae Crowder",
+"team": "BOS",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2016-17",
+"name": "Jrue Holiday",
+"team": "NOP",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2016-17",
+"name": "Wesley Matthews",
+"team": "DAL",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2016-17",
+"name": "Stephen Curry",
+"team": "GSW",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2016-17",
+"name": "Andre Iguodala",
+"team": "GSW",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2016-17",
+"name": "Michael Kidd-Gilchrist",
+"team": "CHO",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2016-17",
+"name": "Ricky Rubio",
+"team": "MIN",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2016-17",
+"name": "P.J. Tucker",
+"team": "TOT",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2016-17",
+"name": "Trevor Ariza",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2016-17",
+"name": "Nicolas Batum",
+"team": "CHO",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2016-17",
+"name": "Marc Gasol",
+"team": "MEM",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2016-17",
+"name": "Eric Gordon",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2016-17",
+"name": "Karl-Anthony Towns",
+"team": "MIN",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2016-17",
+"name": "Steven Adams",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "LaMarcus Aldridge",
+"team": "SAS",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "Al-Farouq Aminu",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "Kentavious Caldwell-Pope",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "George Hill",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "Serge Ibaka",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "Damian Lillard",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "Luc Mbah a Moute",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "Austin Rivers",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "Isaiah Thomas",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2016-17",
+"name": "Cody Zeller",
+"team": "CHO",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "Rudy Gobert",
+"team": "UTA",
+"selection": "1st",
+"points": 192,
+"max": 200,
+"share": 0.96
+},
+{
+"season": "2017-18",
+"name": "Anthony Davis",
+"team": "NOP",
+"selection": "1st",
+"points": 163,
+"max": 200,
+"share": 0.815
+},
+{
+"season": "2017-18",
+"name": "Victor Oladipo",
+"team": "IND",
+"selection": "1st",
+"points": 136,
+"max": 200,
+"share": 0.68
+},
+{
+"season": "2017-18",
+"name": "Jrue Holiday",
+"team": "NOP",
+"selection": "1st",
+"points": 105,
+"max": 200,
+"share": 0.525
+},
+{
+"season": "2017-18",
+"name": "Robert Covington",
+"team": "PHI",
+"selection": "1st",
+"points": 90,
+"max": 200,
+"share": 0.45
+},
+{
+"season": "2017-18",
+"name": "Joel Embiid",
+"team": "PHI",
+"selection": "2nd",
+"points": 90,
+"max": 200,
+"share": 0.45
+},
+{
+"season": "2017-18",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "2nd",
+"points": 86,
+"max": 200,
+"share": 0.43
+},
+{
+"season": "2017-18",
+"name": "Al Horford",
+"team": "BOS",
+"selection": "2nd",
+"points": 85,
+"max": 200,
+"share": 0.425
+},
+{
+"season": "2017-18",
+"name": "Dejounte Murray",
+"team": "SAS",
+"selection": "2nd",
+"points": 80,
+"max": 200,
+"share": 0.4
+},
+{
+"season": "2017-18",
+"name": "Jimmy Butler",
+"team": "MIN",
+"selection": "2nd",
+"points": 79,
+"max": 200,
+"share": 0.395
+},
+{
+"season": "2017-18",
+"name": "Chris Paul",
+"team": "HOU",
+"selection": "ORV",
+"points": 74,
+"max": 200,
+"share": 0.37
+},
+{
+"season": "2017-18",
+"name": "Paul George",
+"team": "OKC",
+"selection": "ORV",
+"points": 69,
+"max": 200,
+"share": 0.345
+},
+{
+"season": "2017-18",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "ORV",
+"points": 43,
+"max": 200,
+"share": 0.215
+},
+{
+"season": "2017-18",
+"name": "Kevin Durant",
+"team": "GSW",
+"selection": "ORV",
+"points": 31,
+"max": 200,
+"share": 0.155
+},
+{
+"season": "2017-18",
+"name": "Klay Thompson",
+"team": "GSW",
+"selection": "ORV",
+"points": 24,
+"max": 200,
+"share": 0.12
+},
+{
+"season": "2017-18",
+"name": "Josh Richardson",
+"team": "MIA",
+"selection": "ORV",
+"points": 22,
+"max": 200,
+"share": 0.11
+},
+{
+"season": "2017-18",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "ORV",
+"points": 18,
+"max": 200,
+"share": 0.09
+},
+{
+"season": "2017-18",
+"name": "Andre Roberson",
+"team": "OKC",
+"selection": "ORV",
+"points": 17,
+"max": 200,
+"share": 0.085
+},
+{
+"season": "2017-18",
+"name": "Jaylen Brown",
+"team": "BOS",
+"selection": "ORV",
+"points": 16,
+"max": 200,
+"share": 0.08
+},
+{
+"season": "2017-18",
+"name": "Ben Simmons",
+"team": "PHI",
+"selection": "ORV",
+"points": 16,
+"max": 200,
+"share": 0.08
+},
+{
+"season": "2017-18",
+"name": "P.J. Tucker",
+"team": "HOU",
+"selection": "ORV",
+"points": 13,
+"max": 200,
+"share": 0.065
+},
+{
+"season": "2017-18",
+"name": "Kyle Lowry",
+"team": "TOR",
+"selection": "ORV",
+"points": 7,
+"max": 200,
+"share": 0.035
+},
+{
+"season": "2017-18",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 7,
+"max": 200,
+"share": 0.035
+},
+{
+"season": "2017-18",
+"name": "Danny Green",
+"team": "SAS",
+"selection": "ORV",
+"points": 6,
+"max": 200,
+"share": 0.03
+},
+{
+"season": "2017-18",
+"name": "Luc Mbah a Moute",
+"team": "HOU",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2017-18",
+"name": "Ricky Rubio",
+"team": "UTA",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2017-18",
+"name": "Andre Drummond",
+"team": "DET",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2017-18",
+"name": "Gary Harris",
+"team": "DEN",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2017-18",
+"name": "LaMarcus Aldridge",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2017-18",
+"name": "Al-Farouq Aminu",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2017-18",
+"name": "Avery Bradley",
+"team": "TOT",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2017-18",
+"name": "Steven Adams",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "Will Barton",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "Eric Bledsoe",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "Ed Davis",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "Derrick Favors",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "LeBron James",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "DeAndre Jordan",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "Damian Lillard",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "Donovan Mitchell",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2017-18",
+"name": "Fred VanVleet",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Rudy Gobert",
+"team": "UTA",
+"selection": "1st",
+"points": 196,
+"max": 200,
+"share": 0.98
+},
+{
+"season": "2018-19",
+"name": "Paul George",
+"team": "OKC",
+"selection": "1st",
+"points": 195,
+"max": 200,
+"share": 0.975
+},
+{
+"season": "2018-19",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "1st",
+"points": 193,
+"max": 200,
+"share": 0.965
+},
+{
+"season": "2018-19",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "1st",
+"points": 145,
+"max": 200,
+"share": 0.725
+},
+{
+"season": "2018-19",
+"name": "Eric Bledsoe",
+"team": "MIL",
+"selection": "1st",
+"points": 100,
+"max": 200,
+"share": 0.5
+},
+{
+"season": "2018-19",
+"name": "Jrue Holiday",
+"team": "NOP",
+"selection": "2nd",
+"points": 90,
+"max": 200,
+"share": 0.45
+},
+{
+"season": "2018-19",
+"name": "Klay Thompson",
+"team": "GSW",
+"selection": "2nd",
+"points": 82,
+"max": 200,
+"share": 0.41
+},
+{
+"season": "2018-19",
+"name": "Joel Embiid",
+"team": "PHI",
+"selection": "2nd",
+"points": 80,
+"max": 200,
+"share": 0.4
+},
+{
+"season": "2018-19",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "2nd",
+"points": 61,
+"max": 200,
+"share": 0.305
+},
+{
+"season": "2018-19",
+"name": "Kawhi Leonard",
+"team": "TOR",
+"selection": "2nd",
+"points": 39,
+"max": 200,
+"share": 0.195
+},
+{
+"season": "2018-19",
+"name": "Danny Green",
+"team": "TOR",
+"selection": "ORV",
+"points": 66,
+"max": 200,
+"share": 0.33
+},
+{
+"season": "2018-19",
+"name": "Patrick Beverley",
+"team": "LAC",
+"selection": "ORV",
+"points": 48,
+"max": 200,
+"share": 0.24
+},
+{
+"season": "2018-19",
+"name": "Myles Turner",
+"team": "IND",
+"selection": "ORV",
+"points": 39,
+"max": 200,
+"share": 0.195
+},
+{
+"season": "2018-19",
+"name": "P.J. Tucker",
+"team": "HOU",
+"selection": "ORV",
+"points": 38,
+"max": 200,
+"share": 0.19
+},
+{
+"season": "2018-19",
+"name": "Pascal Siakam",
+"team": "TOR",
+"selection": "ORV",
+"points": 24,
+"max": 200,
+"share": 0.12
+},
+{
+"season": "2018-19",
+"name": "Derrick White",
+"team": "SAS",
+"selection": "ORV",
+"points": 15,
+"max": 200,
+"share": 0.075
+},
+{
+"season": "2018-19",
+"name": "Jimmy Butler",
+"team": "TOT",
+"selection": "ORV",
+"points": 9,
+"max": 200,
+"share": 0.045
+},
+{
+"season": "2018-19",
+"name": "Russell Westbrook",
+"team": "OKC",
+"selection": "ORV",
+"points": 9,
+"max": 200,
+"share": 0.045
+},
+{
+"season": "2018-19",
+"name": "Chris Paul",
+"team": "HOU",
+"selection": "ORV",
+"points": 7,
+"max": 200,
+"share": 0.035
+},
+{
+"season": "2018-19",
+"name": "Robert Covington",
+"team": "TOT",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2018-19",
+"name": "Paul Millsap",
+"team": "DEN",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2018-19",
+"name": "Kevin Durant",
+"team": "GSW",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2018-19",
+"name": "James Harden",
+"team": "HOU",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2018-19",
+"name": "Al Horford",
+"team": "BOS",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2018-19",
+"name": "Malcolm Brogdon",
+"team": "MIL",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2018-19",
+"name": "Kyle Lowry",
+"team": "TOR",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2018-19",
+"name": "Josh Richardson",
+"team": "MIA",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2018-19",
+"name": "Stephen Curry",
+"team": "GSW",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2018-19",
+"name": "Anthony Davis",
+"team": "NOP",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2018-19",
+"name": "Derrick Favors",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2018-19",
+"name": "Joe Ingles",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2018-19",
+"name": "Donovan Mitchell",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2018-19",
+"name": "Ben Simmons",
+"team": "PHI",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2018-19",
+"name": "Thaddeus Young",
+"team": "IND",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2018-19",
+"name": "Bam Adebayo",
+"team": "MIA",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Kyle Anderson",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Bradley Beal",
+"team": "WAS",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Jordan Bell",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Jaylen Brown",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Mike Conley",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Ed Davis",
+"team": "BRK",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Andre Drummond",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Terrance Ferguson",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "De'Aaron Fox",
+"team": "SAC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Shai Gilgeous-Alexander",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Gary Harris",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Andre Iguodala",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Kyrie Irving",
+"team": "BOS",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Nikola Jokić",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Damian Lillard",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Brook Lopez",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Khris Middleton",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2018-19",
+"name": "Ricky Rubio",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "1st",
+"points": 195,
+"max": 200,
+"share": 0.975
+},
+{
+"season": "2019-20",
+"name": "Anthony Davis",
+"team": "LAL",
+"selection": "1st",
+"points": 187,
+"max": 200,
+"share": 0.935
+},
+{
+"season": "2019-20",
+"name": "Ben Simmons",
+"team": "PHI",
+"selection": "1st",
+"points": 185,
+"max": 200,
+"share": 0.925
+},
+{
+"season": "2019-20",
+"name": "Rudy Gobert",
+"team": "UTA",
+"selection": "1st",
+"points": 180,
+"max": 200,
+"share": 0.9
+},
+{
+"season": "2019-20",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "1st",
+"points": 152,
+"max": 200,
+"share": 0.76
+},
+{
+"season": "2019-20",
+"name": "Kawhi Leonard",
+"team": "LAC",
+"selection": "2nd",
+"points": 128,
+"max": 200,
+"share": 0.64
+},
+{
+"season": "2019-20",
+"name": "Brook Lopez",
+"team": "MIL",
+"selection": "2nd",
+"points": 67,
+"max": 200,
+"share": 0.335
+},
+{
+"season": "2019-20",
+"name": "Bam Adebayo",
+"team": "MIA",
+"selection": "2nd",
+"points": 61,
+"max": 200,
+"share": 0.305
+},
+{
+"season": "2019-20",
+"name": "Patrick Beverley",
+"team": "LAC",
+"selection": "2nd",
+"points": 60,
+"max": 200,
+"share": 0.3
+},
+{
+"season": "2019-20",
+"name": "Eric Bledsoe",
+"team": "MIL",
+"selection": "2nd",
+"points": 59,
+"max": 200,
+"share": 0.295
+},
+{
+"season": "2019-20",
+"name": "Kris Dunn",
+"team": "CHI",
+"selection": "ORV",
+"points": 31,
+"max": 200,
+"share": 0.155
+},
+{
+"season": "2019-20",
+"name": "P.J. Tucker",
+"team": "HOU",
+"selection": "ORV",
+"points": 29,
+"max": 200,
+"share": 0.145
+},
+{
+"season": "2019-20",
+"name": "Jimmy Butler",
+"team": "MIA",
+"selection": "ORV",
+"points": 28,
+"max": 200,
+"share": 0.14
+},
+{
+"season": "2019-20",
+"name": "Kyle Lowry",
+"team": "TOR",
+"selection": "ORV",
+"points": 23,
+"max": 200,
+"share": 0.115
+},
+{
+"season": "2019-20",
+"name": "Jayson Tatum",
+"team": "BOS",
+"selection": "ORV",
+"points": 20,
+"max": 200,
+"share": 0.1
+},
+{
+"season": "2019-20",
+"name": "Jrue Holiday",
+"team": "NOP",
+"selection": "ORV",
+"points": 18,
+"max": 200,
+"share": 0.09
+},
+{
+"season": "2019-20",
+"name": "Chris Paul",
+"team": "OKC",
+"selection": "ORV",
+"points": 13,
+"max": 200,
+"share": 0.065
+},
+{
+"season": "2019-20",
+"name": "Joel Embiid",
+"team": "PHI",
+"selection": "ORV",
+"points": 11,
+"max": 200,
+"share": 0.055
+},
+{
+"season": "2019-20",
+"name": "Pascal Siakam",
+"team": "TOR",
+"selection": "ORV",
+"points": 10,
+"max": 200,
+"share": 0.05
+},
+{
+"season": "2019-20",
+"name": "LeBron James",
+"team": "LAL",
+"selection": "ORV",
+"points": 7,
+"max": 200,
+"share": 0.035
+},
+{
+"season": "2019-20",
+"name": "Myles Turner",
+"team": "IND",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2019-20",
+"name": "Paul George",
+"team": "LAC",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2019-20",
+"name": "OG Anunoby",
+"team": "TOR",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "Jaylen Brown",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "Donte DiVincenzo",
+"team": "MIL",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "Luka Dončić",
+"team": "DAL",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "Andre Drummond",
+"team": "TOT",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "James Harden",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "Dejounte Murray",
+"team": "SAS",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "Fred VanVleet",
+"team": "TOR",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "Hassan Whiteside",
+"team": "POR",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2019-20",
+"name": "Steven Adams",
+"team": "OKC",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Jarrett Allen",
+"team": "BRK",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Aron Baynes",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Avery Bradley",
+"team": "LAL",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Jonathan Isaac",
+"team": "ORL",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Damian Lillard",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Khris Middleton",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Kristaps Porziņģis",
+"team": "DAL",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Matisse Thybulle",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2019-20",
+"name": "Russell Westbrook",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2020-21",
+"name": "Rudy Gobert",
+"team": "UTA",
+"selection": "1st",
+"points": 200,
+"max": 200,
+"share": 1.0
+},
+{
+"season": "2020-21",
+"name": "Ben Simmons",
+"team": "PHI",
+"selection": "1st",
+"points": 200,
+"max": 200,
+"share": 1.0
+},
+{
+"season": "2020-21",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "1st",
+"points": 176,
+"max": 200,
+"share": 0.88
+},
+{
+"season": "2020-21",
+"name": "Jrue Holiday",
+"team": "MIL",
+"selection": "1st",
+"points": 157,
+"max": 200,
+"share": 0.785
+},
+{
+"season": "2020-21",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "1st",
+"points": 135,
+"max": 200,
+"share": 0.675
+},
+{
+"season": "2020-21",
+"name": "Bam Adebayo",
+"team": "MIA",
+"selection": "2nd",
+"points": 111,
+"max": 200,
+"share": 0.555
+},
+{
+"season": "2020-21",
+"name": "Jimmy Butler",
+"team": "MIA",
+"selection": "2nd",
+"points": 111,
+"max": 200,
+"share": 0.555
+},
+{
+"season": "2020-21",
+"name": "Joel Embiid",
+"team": "PHI",
+"selection": "2nd",
+"points": 87,
+"max": 200,
+"share": 0.435
+},
+{
+"season": "2020-21",
+"name": "Matisse Thybulle",
+"team": "PHI",
+"selection": "2nd",
+"points": 63,
+"max": 200,
+"share": 0.315
+},
+{
+"season": "2020-21",
+"name": "Kawhi Leonard",
+"team": "LAC",
+"selection": "2nd",
+"points": 43,
+"max": 200,
+"share": 0.215
+},
+{
+"season": "2020-21",
+"name": "Mikal Bridges",
+"team": "PHO",
+"selection": "ORV",
+"points": 39,
+"max": 200,
+"share": 0.195
+},
+{
+"season": "2020-21",
+"name": "Clint Capela",
+"team": "ATL",
+"selection": "ORV",
+"points": 36,
+"max": 200,
+"share": 0.18
+},
+{
+"season": "2020-21",
+"name": "Myles Turner",
+"team": "IND",
+"selection": "ORV",
+"points": 24,
+"max": 200,
+"share": 0.12
+},
+{
+"season": "2020-21",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "ORV",
+"points": 22,
+"max": 200,
+"share": 0.11
+},
+{
+"season": "2020-21",
+"name": "Luguentz Dort",
+"team": "OKC",
+"selection": "ORV",
+"points": 17,
+"max": 200,
+"share": 0.085
+},
+{
+"season": "2020-21",
+"name": "Chris Paul",
+"team": "PHO",
+"selection": "ORV",
+"points": 14,
+"max": 200,
+"share": 0.07
+},
+{
+"season": "2020-21",
+"name": "Paul George",
+"team": "LAC",
+"selection": "ORV",
+"points": 11,
+"max": 200,
+"share": 0.055
+},
+{
+"season": "2020-21",
+"name": "Alex Caruso",
+"team": "LAL",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2020-21",
+"name": "Dejounte Murray",
+"team": "SAS",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2020-21",
+"name": "Kentavious Caldwell-Pope",
+"team": "LAL",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2020-21",
+"name": "T.J. McConnell",
+"team": "IND",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2020-21",
+"name": "Julius Randle",
+"team": "NYK",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2020-21",
+"name": "Dennis Schröder",
+"team": "LAL",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2020-21",
+"name": "OG Anunoby",
+"team": "TOR",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2020-21",
+"name": "Dillon Brooks",
+"team": "MEM",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2020-21",
+"name": "Danny Green",
+"team": "PHI",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2020-21",
+"name": "Fred VanVleet",
+"team": "TOR",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2020-21",
+"name": "Jaylen Brown",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2020-21",
+"name": "Mike Conley",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2020-21",
+"name": "Anthony Davis",
+"team": "LAL",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2020-21",
+"name": "Royce O'Neale",
+"team": "UTA",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2020-21",
+"name": "Robert Covington",
+"team": "POR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2020-21",
+"name": "Jae Crowder",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2020-21",
+"name": "Donovan Mitchell",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2020-21",
+"name": "Nerlens Noel",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2020-21",
+"name": "Daniel Theis",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2020-21",
+"name": "Russell Westbrook",
+"team": "WAS",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2020-21",
+"name": "Andrew Wiggins",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2020-21",
+"name": "Christian Wood",
+"team": "HOU",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2021-22",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "1st",
+"points": 198,
+"max": 200,
+"share": 0.99
+},
+{
+"season": "2021-22",
+"name": "Mikal Bridges",
+"team": "PHO",
+"selection": "1st",
+"points": 193,
+"max": 200,
+"share": 0.965
+},
+{
+"season": "2021-22",
+"name": "Rudy Gobert",
+"team": "UTA",
+"selection": "1st",
+"points": 171,
+"max": 200,
+"share": 0.855
+},
+{
+"season": "2021-22",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "1st",
+"points": 156,
+"max": 200,
+"share": 0.78
+},
+{
+"season": "2021-22",
+"name": "Jaren Jackson Jr.",
+"team": "MEM",
+"selection": "1st",
+"points": 153,
+"max": 200,
+"share": 0.765
+},
+{
+"season": "2021-22",
+"name": "Bam Adebayo",
+"team": "MIA",
+"selection": "2nd",
+"points": 152,
+"max": 200,
+"share": 0.76
+},
+{
+"season": "2021-22",
+"name": "Jrue Holiday",
+"team": "MIL",
+"selection": "2nd",
+"points": 89,
+"max": 200,
+"share": 0.445
+},
+{
+"season": "2021-22",
+"name": "Matisse Thybulle",
+"team": "PHI",
+"selection": "2nd",
+"points": 87,
+"max": 200,
+"share": 0.435
+},
+{
+"season": "2021-22",
+"name": "Robert Williams",
+"team": "BOS",
+"selection": "2nd",
+"points": 70,
+"max": 200,
+"share": 0.35
+},
+{
+"season": "2021-22",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "2nd",
+"points": 34,
+"max": 200,
+"share": 0.17
+},
+{
+"season": "2021-22",
+"name": "Fred VanVleet",
+"team": "TOR",
+"selection": "ORV",
+"points": 41,
+"max": 200,
+"share": 0.205
+},
+{
+"season": "2021-22",
+"name": "Joel Embiid",
+"team": "PHI",
+"selection": "ORV",
+"points": 33,
+"max": 200,
+"share": 0.165
+},
+{
+"season": "2021-22",
+"name": "Dejounte Murray",
+"team": "SAS",
+"selection": "ORV",
+"points": 24,
+"max": 200,
+"share": 0.12
+},
+{
+"season": "2021-22",
+"name": "Chris Paul",
+"team": "PHO",
+"selection": "ORV",
+"points": 21,
+"max": 200,
+"share": 0.105
+},
+{
+"season": "2021-22",
+"name": "Evan Mobley",
+"team": "CLE",
+"selection": "ORV",
+"points": 13,
+"max": 200,
+"share": 0.065
+},
+{
+"season": "2021-22",
+"name": "Herbert Jones",
+"team": "NOP",
+"selection": "ORV",
+"points": 10,
+"max": 200,
+"share": 0.05
+},
+{
+"season": "2021-22",
+"name": "Patrick Beverley",
+"team": "MIN",
+"selection": "ORV",
+"points": 9,
+"max": 200,
+"share": 0.045
+},
+{
+"season": "2021-22",
+"name": "Dorian Finney-Smith",
+"team": "DAL",
+"selection": "ORV",
+"points": 7,
+"max": 200,
+"share": 0.035
+},
+{
+"season": "2021-22",
+"name": "Kyle Lowry",
+"team": "MIA",
+"selection": "ORV",
+"points": 6,
+"max": 200,
+"share": 0.03
+},
+{
+"season": "2021-22",
+"name": "Jimmy Butler",
+"team": "MIA",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2021-22",
+"name": "Alex Caruso",
+"team": "CHI",
+"selection": "ORV",
+"points": 5,
+"max": 200,
+"share": 0.025
+},
+{
+"season": "2021-22",
+"name": "Jayson Tatum",
+"team": "BOS",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2021-22",
+"name": "Gary Payton II",
+"team": "GSW",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2021-22",
+"name": "Derrick White",
+"team": "TOT",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2021-22",
+"name": "Scottie Barnes",
+"team": "TOR",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2021-22",
+"name": "Jaylen Brown",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2021-22",
+"name": "Al Horford",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2021-22",
+"name": "Jarrett Allen",
+"team": "CLE",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2021-22",
+"name": "OG Anunoby",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2021-22",
+"name": "Deandre Ayton",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2021-22",
+"name": "Desmond Bane",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2021-22",
+"name": "Devin Booker",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2021-22",
+"name": "Ayo Dosunmu",
+"team": "CHI",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2021-22",
+"name": "Kevin Durant",
+"team": "BRK",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "Jaren Jackson Jr.",
+"team": "MEM",
+"selection": "1st",
+"points": 195,
+"max": 200,
+"share": 0.975
+},
+{
+"season": "2022-23",
+"name": "Jrue Holiday",
+"team": "MIL",
+"selection": "1st",
+"points": 192,
+"max": 200,
+"share": 0.96
+},
+{
+"season": "2022-23",
+"name": "Brook Lopez",
+"team": "MIL",
+"selection": "1st",
+"points": 181,
+"max": 200,
+"share": 0.905
+},
+{
+"season": "2022-23",
+"name": "Evan Mobley",
+"team": "CLE",
+"selection": "1st",
+"points": 132,
+"max": 200,
+"share": 0.66
+},
+{
+"season": "2022-23",
+"name": "Alex Caruso",
+"team": "CHI",
+"selection": "1st",
+"points": 125,
+"max": 200,
+"share": 0.625
+},
+{
+"season": "2022-23",
+"name": "Derrick White",
+"team": "BOS",
+"selection": "2nd",
+"points": 99,
+"max": 200,
+"share": 0.495
+},
+{
+"season": "2022-23",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "2nd",
+"points": 89,
+"max": 200,
+"share": 0.445
+},
+{
+"season": "2022-23",
+"name": "OG Anunoby",
+"team": "TOR",
+"selection": "2nd",
+"points": 81,
+"max": 200,
+"share": 0.405
+},
+{
+"season": "2022-23",
+"name": "Dillon Brooks",
+"team": "MEM",
+"selection": "2nd",
+"points": 54,
+"max": 200,
+"share": 0.27
+},
+{
+"season": "2022-23",
+"name": "Bam Adebayo",
+"team": "MIA",
+"selection": "2nd",
+"points": 53,
+"max": 200,
+"share": 0.265
+},
+{
+"season": "2022-23",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "ORV",
+"points": 60,
+"max": 200,
+"share": 0.3
+},
+{
+"season": "2022-23",
+"name": "Jaden McDaniels",
+"team": "MIN",
+"selection": "ORV",
+"points": 40,
+"max": 200,
+"share": 0.2
+},
+{
+"season": "2022-23",
+"name": "Marcus Smart",
+"team": "BOS",
+"selection": "ORV",
+"points": 35,
+"max": 200,
+"share": 0.175
+},
+{
+"season": "2022-23",
+"name": "Mikal Bridges",
+"team": "TOT",
+"selection": "ORV",
+"points": 33,
+"max": 200,
+"share": 0.165
+},
+{
+"season": "2022-23",
+"name": "Nic Claxton",
+"team": "BRK",
+"selection": "ORV",
+"points": 25,
+"max": 200,
+"share": 0.125
+},
+{
+"season": "2022-23",
+"name": "Jimmy Butler",
+"team": "MIA",
+"selection": "ORV",
+"points": 23,
+"max": 200,
+"share": 0.115
+},
+{
+"season": "2022-23",
+"name": "Joel Embiid",
+"team": "PHI",
+"selection": "ORV",
+"points": 15,
+"max": 200,
+"share": 0.075
+},
+{
+"season": "2022-23",
+"name": "Herbert Jones",
+"team": "NOP",
+"selection": "ORV",
+"points": 15,
+"max": 200,
+"share": 0.075
+},
+{
+"season": "2022-23",
+"name": "Anthony Davis",
+"team": "LAL",
+"selection": "ORV",
+"points": 9,
+"max": 200,
+"share": 0.045
+},
+{
+"season": "2022-23",
+"name": "Luguentz Dort",
+"team": "OKC",
+"selection": "ORV",
+"points": 9,
+"max": 200,
+"share": 0.045
+},
+{
+"season": "2022-23",
+"name": "Jaylen Brown",
+"team": "BOS",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2022-23",
+"name": "Anthony Edwards",
+"team": "MIN",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2022-23",
+"name": "Matisse Thybulle",
+"team": "TOT",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2022-23",
+"name": "Jarrett Allen",
+"team": "CLE",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2022-23",
+"name": "Shai Gilgeous-Alexander",
+"team": "OKC",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2022-23",
+"name": "Dejounte Murray",
+"team": "ATL",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2022-23",
+"name": "Paul George",
+"team": "LAC",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2022-23",
+"name": "Tyrese Haliburton",
+"team": "IND",
+"selection": "ORV",
+"points": 2,
+"max": 200,
+"share": 0.01
+},
+{
+"season": "2022-23",
+"name": "Desmond Bane",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "Scottie Barnes",
+"team": "TOR",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "Patrick Beverley",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "Kevin Durant",
+"team": "TOT",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "Aaron Gordon",
+"team": "DEN",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "Walker Kessler",
+"team": "UTA",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "De'Anthony Melton",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "Chris Paul",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "P.J. Tucker",
+"team": "PHI",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2022-23",
+"name": "Delon Wright",
+"team": "WAS",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2023-24",
+"name": "Rudy Gobert",
+"team": "MIN",
+"selection": "1st",
+"points": 198,
+"max": 198,
+"share": 1.0
+},
+{
+"season": "2023-24",
+"name": "Victor Wembanyama",
+"team": "SAS",
+"selection": "1st",
+"points": 184,
+"max": 198,
+"share": 0.929
+},
+{
+"season": "2023-24",
+"name": "Bam Adebayo",
+"team": "MIA",
+"selection": "1st",
+"points": 168,
+"max": 198,
+"share": 0.848
+},
+{
+"season": "2023-24",
+"name": "Herbert Jones",
+"team": "NOP",
+"selection": "1st",
+"points": 159,
+"max": 198,
+"share": 0.803
+},
+{
+"season": "2023-24",
+"name": "Anthony Davis",
+"team": "LAL",
+"selection": "1st",
+"points": 151,
+"max": 198,
+"share": 0.763
+},
+{
+"season": "2023-24",
+"name": "Alex Caruso",
+"team": "CHI",
+"selection": "2nd",
+"points": 130,
+"max": 198,
+"share": 0.657
+},
+{
+"season": "2023-24",
+"name": "Jalen Suggs",
+"team": "ORL",
+"selection": "2nd",
+"points": 99,
+"max": 198,
+"share": 0.5
+},
+{
+"season": "2023-24",
+"name": "Derrick White",
+"team": "BOS",
+"selection": "2nd",
+"points": 98,
+"max": 198,
+"share": 0.495
+},
+{
+"season": "2023-24",
+"name": "Jaden McDaniels",
+"team": "MIN",
+"selection": "2nd",
+"points": 66,
+"max": 198,
+"share": 0.333
+},
+{
+"season": "2023-24",
+"name": "Jrue Holiday",
+"team": "BOS",
+"selection": "2nd",
+"points": 36,
+"max": 198,
+"share": 0.182
+},
+{
+"season": "2023-24",
+"name": "Luguentz Dort",
+"team": "OKC",
+"selection": "ORV",
+"points": 34,
+"max": 198,
+"share": 0.172
+},
+{
+"season": "2023-24",
+"name": "Kawhi Leonard",
+"team": "LAC",
+"selection": "ORV",
+"points": 29,
+"max": 198,
+"share": 0.146
+},
+{
+"season": "2023-24",
+"name": "Chet Holmgren",
+"team": "OKC",
+"selection": "ORV",
+"points": 21,
+"max": 198,
+"share": 0.106
+},
+{
+"season": "2023-24",
+"name": "Jarrett Allen",
+"team": "CLE",
+"selection": "ORV",
+"points": 20,
+"max": 198,
+"share": 0.101
+},
+{
+"season": "2023-24",
+"name": "Shai Gilgeous-Alexander",
+"team": "OKC",
+"selection": "ORV",
+"points": 19,
+"max": 198,
+"share": 0.096
+},
+{
+"season": "2023-24",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "ORV",
+"points": 15,
+"max": 198,
+"share": 0.076
+},
+{
+"season": "2023-24",
+"name": "Kentavious Caldwell-Pope",
+"team": "DEN",
+"selection": "ORV",
+"points": 11,
+"max": 198,
+"share": 0.056
+},
+{
+"season": "2023-24",
+"name": "Brook Lopez",
+"team": "MIL",
+"selection": "ORV",
+"points": 8,
+"max": 198,
+"share": 0.04
+},
+{
+"season": "2023-24",
+"name": "Jaylen Brown",
+"team": "BOS",
+"selection": "ORV",
+"points": 7,
+"max": 198,
+"share": 0.035
+},
+{
+"season": "2023-24",
+"name": "Aaron Gordon",
+"team": "DEN",
+"selection": "ORV",
+"points": 6,
+"max": 198,
+"share": 0.03
+},
+{
+"season": "2023-24",
+"name": "Anthony Edwards",
+"team": "MIN",
+"selection": "ORV",
+"points": 4,
+"max": 198,
+"share": 0.02
+},
+{
+"season": "2023-24",
+"name": "Domantas Sabonis",
+"team": "SAC",
+"selection": "ORV",
+"points": 4,
+"max": 198,
+"share": 0.02
+},
+{
+"season": "2023-24",
+"name": "De'Aaron Fox",
+"team": "SAC",
+"selection": "ORV",
+"points": 3,
+"max": 198,
+"share": 0.015
+},
+{
+"season": "2023-24",
+"name": "Josh Hart",
+"team": "NYK",
+"selection": "ORV",
+"points": 3,
+"max": 198,
+"share": 0.015
+},
+{
+"season": "2023-24",
+"name": "Dillon Brooks",
+"team": "HOU",
+"selection": "ORV",
+"points": 2,
+"max": 198,
+"share": 0.01
+},
+{
+"season": "2023-24",
+"name": "Jayson Tatum",
+"team": "BOS",
+"selection": "ORV",
+"points": 2,
+"max": 198,
+"share": 0.01
+},
+{
+"season": "2023-24",
+"name": "Kevin Durant",
+"team": "PHO",
+"selection": "ORV",
+"points": 1,
+"max": 198,
+"share": 0.005
+},
+{
+"season": "2023-24",
+"name": "Paul George",
+"team": "LAC",
+"selection": "ORV",
+"points": 1,
+"max": 198,
+"share": 0.005
+},
+{
+"season": "2023-24",
+"name": "Jaren Jackson Jr.",
+"team": "MEM",
+"selection": "ORV",
+"points": 1,
+"max": 198,
+"share": 0.005
+},
+{
+"season": "2023-24",
+"name": "Dejounte Murray",
+"team": "ATL",
+"selection": "ORV",
+"points": 1,
+"max": 198,
+"share": 0.005
+},
+{
+"season": "2023-24",
+"name": "Aaron Nesmith",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 198,
+"share": 0.005
+},
+{
+"season": "2023-24",
+"name": "Brandin Podziemski",
+"team": "GSW",
+"selection": "ORV",
+"points": 1,
+"max": 198,
+"share": 0.005
+},
+{
+"season": "2023-24",
+"name": "Bobby Portis",
+"team": "MIL",
+"selection": "ORV",
+"points": 1,
+"max": 198,
+"share": 0.005
+},
+{
+"season": "2023-24",
+"name": "Myles Turner",
+"team": "IND",
+"selection": "ORV",
+"points": 1,
+"max": 198,
+"share": 0.005
+},
+{
+"season": "2024-25",
+"name": "Evan Mobley",
+"team": "CLE",
+"selection": "1st",
+"points": 199,
+"max": 200,
+"share": 0.995
+},
+{
+"season": "2024-25",
+"name": "Dyson Daniels",
+"team": "ATL",
+"selection": "1st",
+"points": 191,
+"max": 200,
+"share": 0.955
+},
+{
+"season": "2024-25",
+"name": "Luguentz Dort",
+"team": "OKC",
+"selection": "1st",
+"points": 180,
+"max": 200,
+"share": 0.9
+},
+{
+"season": "2024-25",
+"name": "Draymond Green",
+"team": "GSW",
+"selection": "1st",
+"points": 179,
+"max": 200,
+"share": 0.895
+},
+{
+"season": "2024-25",
+"name": "Amen Thompson",
+"team": "HOU",
+"selection": "1st",
+"points": 171,
+"max": 200,
+"share": 0.855
+},
+{
+"season": "2024-25",
+"name": "Ivica Zubac",
+"team": "LAC",
+"selection": "2nd",
+"points": 114,
+"max": 200,
+"share": 0.57
+},
+{
+"season": "2024-25",
+"name": "Jaren Jackson Jr.",
+"team": "MEM",
+"selection": "2nd",
+"points": 107,
+"max": 200,
+"share": 0.535
+},
+{
+"season": "2024-25",
+"name": "Jalen Williams",
+"team": "OKC",
+"selection": "2nd",
+"points": 79,
+"max": 200,
+"share": 0.395
+},
+{
+"season": "2024-25",
+"name": "Toumani Camara",
+"team": "POR",
+"selection": "2nd",
+"points": 74,
+"max": 200,
+"share": 0.37
+},
+{
+"season": "2024-25",
+"name": "Rudy Gobert",
+"team": "MIN",
+"selection": "2nd",
+"points": 65,
+"max": 200,
+"share": 0.325
+},
+{
+"season": "2024-25",
+"name": "OG Anunoby",
+"team": "NYK",
+"selection": "ORV",
+"points": 49,
+"max": 200,
+"share": 0.245
+},
+{
+"season": "2024-25",
+"name": "Bam Adebayo",
+"team": "MIA",
+"selection": "ORV",
+"points": 18,
+"max": 200,
+"share": 0.09
+},
+{
+"season": "2024-25",
+"name": "Derrick White",
+"team": "BOS",
+"selection": "ORV",
+"points": 15,
+"max": 200,
+"share": 0.075
+},
+{
+"season": "2024-25",
+"name": "Giannis Antetokounmpo",
+"team": "MIL",
+"selection": "ORV",
+"points": 12,
+"max": 200,
+"share": 0.06
+},
+{
+"season": "2024-25",
+"name": "Shai Gilgeous-Alexander",
+"team": "OKC",
+"selection": "ORV",
+"points": 12,
+"max": 200,
+"share": 0.06
+},
+{
+"season": "2024-25",
+"name": "Jaden McDaniels",
+"team": "MIN",
+"selection": "ORV",
+"points": 10,
+"max": 200,
+"share": 0.05
+},
+{
+"season": "2024-25",
+"name": "Dillon Brooks",
+"team": "HOU",
+"selection": "ORV",
+"points": 7,
+"max": 200,
+"share": 0.035
+},
+{
+"season": "2024-25",
+"name": "Jarrett Allen",
+"team": "CLE",
+"selection": "ORV",
+"points": 4,
+"max": 200,
+"share": 0.02
+},
+{
+"season": "2024-25",
+"name": "Anthony Edwards",
+"team": "MIN",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2024-25",
+"name": "Brook Lopez",
+"team": "MIL",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2024-25",
+"name": "Myles Turner",
+"team": "IND",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2024-25",
+"name": "Cason Wallace",
+"team": "OKC",
+"selection": "ORV",
+"points": 3,
+"max": 200,
+"share": 0.015
+},
+{
+"season": "2024-25",
+"name": "Jalen Duren",
+"team": "DET",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+},
+{
+"season": "2024-25",
+"name": "Josh Hart",
+"team": "NYK",
+"selection": "ORV",
+"points": 1,
+"max": 200,
+"share": 0.005
+}
+]

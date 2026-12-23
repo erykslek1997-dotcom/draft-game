@@ -3,7 +3,7 @@
 :root .nt .m2-cols { display: grid; gap: 8px 40px; margin-top: 20px; }
 :root .nt .m2-col-today, :root .nt .m2-col-play { min-width: 0; }
 :root .nt .m2-col-play .m2-play { margin-top: 20px; }
-@media (min-width: 1000px) {
+@media (min-width: 1025px) {
   :root .nt .m2 { max-width: 1120px; }
   :root .nt .m2-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   :root .nt .m2-col-play { order: -1; }
@@ -11,16 +11,16 @@
 }
 
 :root .nt .m2-hero { position: relative; overflow: hidden; margin-top: 8px; min-height: 290px; padding: 16px 16px 72px; border-radius: 3px; background: var(--card) var(--paper-tx); color: var(--cink); }
-:root .nt .m2-hero-k { display: block; max-width: 60%; font: 700 11px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: #A3282F; }
-:root .nt .m2-hero .m2-hero-t { display: block; position: relative; z-index: 1; max-width: 62%; margin: 6px 0 4px; font: 400 38px/0.94 var(--head); letter-spacing: 0.01em; filter: url(#pb-worn); }
+:root .nt .m2-hero-k { display: block; max-width: 60%; font: 700 12px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: #A3282F; }
+:root .nt .m2-hero .m2-hero-t { display: block; position: relative; z-index: 1; max-width: 62%; margin: 6px 0 4px; font: 400 40px/0.94 var(--head); letter-spacing: 0.01em; filter: url(#pb-worn); }
 :root .nt .m2-hero p { position: relative; z-index: 1; max-width: 50%; margin: 0; font: 400 13px/1.4 var(--type); color: var(--cink2); }
 :root .nt .m2-hero-c { position: absolute; top: 14px; right: 16px; z-index: 2; display: grid; justify-items: end; text-align: right; }
 :root .nt .m2-hero-c b { font: 400 46px/0.9 var(--head); }
-:root .nt .m2-hero-c span { font: 700 10px var(--cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cink2); }
-:root .nt .m2-hero-c em { margin-top: 8px; font: 500 11px var(--num); font-style: normal; color: #A3282F; }
+:root .nt .m2-hero-c span { font: 700 12px var(--cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cink2); }
+:root .nt .m2-hero-c em { margin-top: 8px; font: 500 12px var(--num); font-style: normal; color: #A3282F; }
 :root .nt .m2-hero-tags { position: relative; z-index: 1; display: flex; gap: 6px; margin-top: 12px; }
 :root .nt .m2-hero-tags span { padding: 3px 7px; border: 1.5px solid var(--cink); border-radius: 2px; font: 700 12px var(--num); color: var(--cink); }
-:root .nt .m2-hero .m2-hero-go { position: absolute; left: 16px; bottom: 16px; z-index: 2; padding: 10px 20px; border: 0; border-radius: 3px; background: var(--cink); color: var(--card); font: 800 17px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+:root .nt .m2-hero .m2-hero-go { position: absolute; left: 16px; bottom: 16px; z-index: 2; padding: 10px 20px; border: 0; border-radius: 3px; background: var(--cink); color: var(--card); font: 800 18px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
 :root .nt .m2-hero .m2-hero-go:hover { background: #000; }
 :root .nt .m2-hero .m2-hero-go:disabled { cursor: default; background: var(--cink2); }
 :root .nt .m2-hero-ph { position: absolute; right: 0; bottom: 0; width: 42%; height: 170px; overflow: hidden; border-top-left-radius: 3px; background: color-mix(in srgb, #A3282F 22%, #E2DBCB); }
@@ -33,8 +33,8 @@
 :root .nt .m2-chips .m2-d b { font-size: 16px; }
 @media (max-width: 600px) {
   :root .nt .m2-hero .m2-hero-t { font-size: 34px; }
-  :root .nt .m2-hero-word { font-size: 72px; }
-  :root .nt .m2-chips .m2-d span { font-size: 11.5px; }
+  :root .nt .m2-hero-word { font-size: 64px; }
+  :root .nt .m2-chips .m2-d span { font-size: 12px; }
 }
 
 /* 2026-12-03 (Eryk: "z telefonu trzeba zjechać, żeby zobaczyć tryby"): on a phone the Today card
@@ -46,9 +46,9 @@
   :root .nt .m2-hero p, :root .nt .m2-hero-tags { display: none; }
   :root .nt .m2-hero-c b { font-size: 34px; }
   :root .nt .m2-hero-c em { margin-top: 4px; }
-  :root .nt .m2-hero .m2-hero-go { left: 14px; bottom: 12px; padding: 8px 16px; font-size: 15px; }
+  :root .nt .m2-hero .m2-hero-go { left: 14px; bottom: 12px; padding: 8px 16px; font-size: 14px; }
   :root .nt .m2-hero-ph { width: 38%; height: 110px; }
-  :root .nt .m2-hero-word { font-size: 60px; }
+  :root .nt .m2-hero-word { font-size: 64px; }
   :root .nt .m2-chips { margin-top: 8px; }
   :root .nt .m2-chips .m2-d { padding: 6px 8px; }
   :root .nt .m2-col-play .m2-play { margin-top: 14px; }
@@ -93,7 +93,7 @@
 :root .nt .m2-modes li.m2-li .m2-row { flex: 1; min-width: 0; grid-template-columns: 28px 52px minmax(0, 1fr); }
 :root .nt .m2-modes li.m2-li .m2-n[hidden], :root .nt .m2-modes li.m2-li .m2-n:empty { display: none; }
 :root .nt .m2-modes li.m2-li .m2-row::after, :root .nt .m2-modes li.m2-li .m2-go { display: none; }
-:root .nt .m2-q { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule2); background: none; color: var(--ink3); font: 700 15px/1 var(--cond); cursor: pointer; display: grid; place-items: center; }
+:root .nt .m2-q { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule2); background: none; color: var(--ink3); font: 700 14px/1 var(--cond); cursor: pointer; display: grid; place-items: center; }
 :root .nt .m2-q:hover { color: var(--ink); border-color: var(--ink); }
 /* 2026-12-04 (Eryk): one big card a bit smaller, two medium ones instead of two small chips */
 :root .nt .m2-hero { min-height: 240px; }
@@ -123,7 +123,7 @@
 :root .nt .ce-id input:focus { outline: none; border-bottom-color: var(--ink); }
 :root .nt .ce-code { font: 600 12px var(--num); letter-spacing: 0.1em; color: var(--ink3); }
 :root .nt .ce-acts { display: flex; flex-wrap: wrap; gap: 6px; }
-:root .nt .ce-acts button, :root .nt .ce-chips button, :root .nt .ce-roles button, :root .nt .ce-warn button { font: 700 11.5px/1 var(--cond); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink2); background: none; border: 1px solid var(--rule2); border-radius: 999px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+:root .nt .ce-acts button, :root .nt .ce-chips button, :root .nt .ce-roles button, :root .nt .ce-warn button { font: 700 12px/1 var(--cond); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink2); background: none; border: 1px solid var(--rule2); border-radius: 999px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
 :root .nt .ce-acts button:hover, :root .nt .ce-chips button:hover, :root .nt .ce-roles button:hover { color: var(--ink); border-color: var(--ink); }
 :root .nt .ce-chips button[aria-pressed='true'], :root .nt .ce-roles button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 :root .nt .ce-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--rule2); }
@@ -137,7 +137,7 @@
 :root .nt .ce-tile:hover { background: var(--surf); }
 :root .nt .ce-tile.on { border-color: var(--gold); background: var(--surf); }
 :root .nt .ce-colors { display: grid; gap: 10px; }
-:root .nt .ce-lab { font: 700 11px var(--cond); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink3); }
+:root .nt .ce-lab { font: 700 12px var(--cond); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink3); }
 :root .nt .ce-kits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 :root .nt .ce-kit { display: flex; height: 26px; padding: 0; border: 1px solid var(--rule2); border-radius: 4px; overflow: hidden; cursor: pointer; background: none; }
 :root .nt .ce-kit i { flex: 1; }
@@ -151,10 +151,10 @@
 :root .nt .ce-pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 5px; }
 :root .nt .ce-sw { aspect-ratio: 1; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 4px; cursor: pointer; padding: 0; }
 :root .nt .ce-sw.on { outline: 2px solid var(--gold); outline-offset: 1px; }
-:root .nt .ce-sw.auto { grid-column: span 2; aspect-ratio: auto; font: 700 10px var(--cond); text-transform: uppercase; color: var(--ink2); background: none; border-color: var(--rule2); }
+:root .nt .ce-sw.auto { grid-column: span 2; aspect-ratio: auto; font: 700 12px var(--cond); text-transform: uppercase; color: var(--ink2); background: none; border-color: var(--rule2); }
 :root .nt .ce-own { position: relative; display: grid; place-items: center; font: 700 16px var(--cond); color: var(--ink2); background: conic-gradient(#d64545, #f2c230, #2e7d4f, #17a2b8, #1f57a8, #7b5cc0, #d64545); }
 :root .nt .ce-own input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-:root .nt .ce-warn { margin: 0; font-size: 12.5px; color: #f0b25a; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+:root .nt .ce-warn { margin: 0; font-size: 12px; color: #f0b25a; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 @media (max-width: 600px) {
   :root .nt .ce-kits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   :root .nt .ce-big { width: 88px; height: 88px; }
@@ -181,24 +181,11 @@
 :root .nt .m2-col-today > .m2-tl + * { margin-top: 10px; }
 :root .nt .m2-modes.m2-tiles { margin-top: 10px; grid-auto-rows: minmax(118px, 1fr); }
 :root .nt .m2-modes.m2-tiles li.m2-li { border-color: var(--rule); }
-@media (max-width: 720px) { :root .nt .m2-modes.m2-tiles .m2-tline { -webkit-line-clamp: 3; } }
-@media (min-width: 721px) {
+@media (max-width: 600px) { :root .nt .m2-modes.m2-tiles .m2-tline { -webkit-line-clamp: 3; } }
+@media (min-width: 601px) {
   /* the testing line and the quiet sync bar hang under the column so the tiles end where the daily cards end */
   :root .nt .m2-col-today { position: relative; }
   :root .nt .m2-col-today > .m2-note { position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; }
 }
-@media (min-width: 721px) { :root .nt .m2-col-today > .m2-chips { margin-bottom: 0; } }
-@media (max-width: 720px) { :root .nt .m2-modes.m2-tiles { grid-auto-rows: minmax(140px, auto); } :root .nt .m2-modes.m2-tiles li.m2-li .m2-row { padding-top: 52px; } }
-
-/* 2026-12-23 (Eryk): level bar in the desktop masthead */
-:root .nt .m2-lvl { display: none; }
-@media (min-width: 900px) {
-  :root .nt .m2-lvl { display: grid; gap: 5px; width: 200px; margin-right: 18px; padding: 6px 8px; border: 0; background: none; color: var(--ink); cursor: pointer; border-radius: 4px; text-align: left; font-style: normal; }
-  :root .nt .m2-lvl:hover { background: var(--surf); }
-  :root .nt .m2-lvl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 700 13px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; }
-  :root .nt .m2-lvl-top strong { font: inherit; }
-  :root .nt .m2-lvl-top span { color: var(--ink2); font: 700 12px/1 var(--cond); font-style: normal; }
-  :root .nt .m2-lvl-bar { display: block; height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
-  :root .nt .m2-lvl-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
-  :root .nt .m2-lvl-xp { font: 500 11px/1 var(--num, var(--sans)); color: var(--ink3); font-style: normal; }
-}
+@media (min-width: 601px) { :root .nt .m2-col-today > .m2-chips { margin-bottom: 0; } }
+@media (max-width: 600px) { :root .nt .m2-modes.m2-tiles { grid-auto-rows: minmax(140px, auto); } :root .nt .m2-modes.m2-tiles li.m2-li .m2-row { padding-top: 52px; } }

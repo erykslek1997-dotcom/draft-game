@@ -13,7 +13,7 @@ import { maxSustainableMinutes } from './durability';
 import { allocateMinutes, BENCH_MINUTES_CAP, SIXTH_MAN_MINUTES_CAP } from './minuteAllocation';
 import { STARTER_STANDARD_TAL, isJustifiedRoleStarter, isStopperOnlyStarter } from './starterStandard';
 import { overallTierForSpan, effectiveTalent, spacesTheFloor } from './grades';
-import { computeOffensiveTalent } from './talent';
+import { computeOffensiveTalent, computeDefensiveTalent } from './talent';
 import { tierContextWithSixthMan } from './sixthMan';
 import { cardTierMinutesCap, minuteProfileForSpan, playableMinutesCap, MINUTES_CAP_TOLERANCE, OVERRUN_BANDS } from './rotationRoleMinutes';
 import { teamSpacingValue } from './midrangeGravity';
@@ -666,7 +666,9 @@ const AUTO_ASSIGN_ROTATION_CACHE_CAP = 20000;
 function cloneRotation(rotation: Rotation): Rotation {
   const slots = {} as Record<Position, SlotAssignment[]>;
   for (const slot of STARTER_SLOTS) slots[slot] = rotation.slots[slot].map((a) => ({ ...a }));
-  return { slots };
+  // 2026-12-10 (speed: the AI draft 13% slower with ROT_DEPTH): the chart read off these minutes travels with the copy, so the
+  // rotation score does not rebuild it on every team score.
+  return rotation.depthChart ? { slots, depthChart: rotation.depthChart } : { slots };
 }
 
 /**
@@ -834,6 +836,7 @@ const BASIC_MIN_STINT = 4;
 const BASIC_FOLD_MAX = 44;
 
 export function autoAssignRotation(roster: PlayerSpan[]): Rotation {
+  const pairs = pairRotation(roster); if (pairs) return pairs;
   const cacheKey = roster.map((p) => p.id).join('|');
   const cached = autoAssignRotationCache.get(cacheKey);
   if (cached) return cloneRotation(cached);
@@ -1248,6 +1251,8 @@ export function allAssignments(team: Team): ResolvedSlotAssignment[] {
 /** On (`ROT_RANK=0` off): series 0.5654 → 0.5657, SRS / prior unchanged, pairs 53 → 51 (Curry–Stockton, Shaq–Robinson at the
  * line). Applied where a rotation is built (`autoAssignRotation`, the CPU's `structuredRotation`), so the minutes shown are these;
  * a rotation the player set by hand is left alone. */
+/** 2026-12-12 (`MIN_TABLE`, the user): the Team tab sets minutes per player (MinutesTable) instead of the depth chart. */
+export const MIN_TABLE = (envVar('MIN_TABLE') ?? '1') === '1';
 export const ROT_RANK = (envVar('ROT_RANK') ?? '1') === '1';
 const ROT_CONSOL = (envVar('ROT_CONSOL') ?? '1') === '1'; // series 0.5821 -> 0.5823; split reserves 20 -> 17 in 160 teams
 const ROT_FLEX = Number(envVar('ROT_FLEX') ?? '1'); // series 0.5757 -> 0.5821; TAL 75+ reserves under 12 min 78 -> 26 (10 drafts)
@@ -1255,10 +1260,24 @@ const ROT_SLOTCUT = (envVar('ROT_SLOTCUT') ?? '1') === '1'; // top-3 players und
 const ROT_ALL = Number(envVar('ROT_ALL') ?? '60'); // zero-minute players over 3 FGA 10 -> 0 in 10 drafts; judges unchanged
 // The real top-nine profile, 1997-2026 (scripts/_minReal9.ts): sums to 240.
 // 2026-12-04: a tenth (`BENCH` 5) plays the real tenth man's share, ~12 (the profile is rescaled to 240).
+// 2026-12-11 (`ROT_DEF_K`, measurement; the user: Tampa — Lillard (D 43) 30 minutes, Gobert (D 92) 30, both TAL 81): the minutes
+// rank reads TAL plus `ROT_DEF_K` per 10 points of D-TAL over 60 (under it, less).
+const ROT_DEF_K = Number(envVar('ROT_DEF_K') ?? '1');
+const rankKey = (p: PlayerSpan) => effectiveTalent(p) + (ROT_DEF_K ? (ROT_DEF_K * (computeDefensiveTalent(p) - 60)) / 10 : 0);
 const RANK_PROFILE = [39.8, 36.1, 32.6, 29.4, 26.3, 23.3, 20.3, 17.5, 14.7, 12.0];
 /** A built rotation's minutes by rank (`byRank`), whole minutes, every slot 48. */
 export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation {
   if (!ROT_RANK) return rotation;
+  if (DC && DC_AUTO) {
+    // 2026-12-10 (`DC_AUTO`, the user: "depth chart ma być łatwiejszy dla gracza, bardziej realistyczny dla symulacji, ale
+    // automat powinien dobrze przypisywać minuty"): the automat keeps the built rotation's minutes (DC on cost the judges
+    // 0.005 of series fit); its depth chart is only read off them for the card.
+    const built = rankMinutesBuilt(roster, rotation);
+    // The chart keeps the built rotation's designated starters (each slot's first entry), which the team score reads.
+    const chart = depthChartFromRotation(roster, built);
+    const shown = Object.fromEntries(STARTER_SLOTS.map((s) => [s, { starter: chart[s]?.starter, backup: chart[s]?.backup, rotation: chart[s]?.rotation ?? chart[s]?.emergency }])) as Rotation['depthChart'];
+    return { ...built, depthChart: shown };
+  }
   if (DC) {
     // 2026-12-09 (`DC_POST`, on; real teams: Gobert 34 -> 14 behind a built-rotation "starter" Towns): the chart is read off
     // the finished rank-profile rotation, where the slot's starter is the one with the most minutes there.
@@ -1270,7 +1289,7 @@ export function rankMinutes(roster: PlayerSpan[], rotation: Rotation): Rotation 
   }
   return rankMinutesBuilt(roster, rotation);
 }
-function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
+export function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
   const listed = STARTER_SLOTS.flatMap((slot) => resolve(roster, rotation.slots[slot] ?? [], slot));
   // 2026-12-03 (`ROT_ALL`, measurement; the user: Camby, 8 FGA, at 0 minutes as a third centre): a rostered player the
   // built rotation left out, at TAL `ROT_ALL`+, joins at his own position so the rank profile gives him the ninth man's share.
@@ -1288,6 +1307,20 @@ function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
     for (const slot of STARTER_SLOTS) if (!listed.some((r) => r.player.id === p.id && r.slot === slot) && isRealPositionFit(p, slot)) listed.push({ slot, player: p, minutes: 1 });
   }
   const rows = byRank(listed);
+  // 2026-12-10 (`ROT_ZERO_FIT`; testRotationInvariants: Blake Griffin, PF, 20 minutes at SF while the SF starter Iguodala played
+  // 19 — the rank profile gave Griffin (82) more minutes than Iguodala (79) and the only slot left was one he can't play): the
+  // minutes at a slot a player can't play move to the teammates who play it, up to their durability.
+  if (ROT_ZERO_FIT) {
+    const total = (id: string) => rows.filter((x) => x.player.id === id).reduce((a, x) => a + x.minutes, 0);
+    for (const r of rows.filter((x) => x.minutes > 0 && positionFitMultiplier(x.player, x.slot) <= 0 && !isForcedStarSlot(x.player, x.slot))) {
+      for (const to of rows.filter((x) => x.slot === r.slot && x !== r && positionFitMultiplier(x.player, x.slot) > 0).sort((a, b) => positionFitMultiplier(b.player, b.slot) - positionFitMultiplier(a.player, a.slot))) {
+        if (r.minutes <= 0) break;
+        const room = maxSustainableMinutes(to.player, MAX_MINUTES_PER_PLAYER) - total(to.player.id);
+        const move = Math.max(0, Math.min(room, r.minutes));
+        to.minutes += move; r.minutes -= move;
+      }
+    }
+  }
   // Last word on short stints (the user: "Hot Rod 8 zamiast Hot Rod 7, Middleton 1"): whatever is still under `MIN_STINT`
   // goes to the teammate at that slot with the most room under his durability, whatever his card ceiling.
   const tot = (id: string) => rows.filter((x) => x.player.id === id).reduce((a, x) => a + x.minutes, 0);
@@ -1316,8 +1349,23 @@ function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
     for (const a of slots[slot] ?? []) {
       while (a.minutes > 0 && whole(a.playerId) > dur(a.playerId)) {
         const to = (slots[slot] ?? []).filter((x) => x !== a && x.minutes > 0 && whole(x.playerId) < dur(x.playerId)).sort((x, y) => (dur(y.playerId) - whole(y.playerId)) - (dur(x.playerId) - whole(x.playerId)))[0];
-        if (!to) break;
-        a.minutes -= 1; to.minutes += 1;
+        if (to) { a.minutes -= 1; to.minutes += 1; continue; }
+        // 2026-12-10 (testRotationInvariants: Middleton 42 of 40, the only SF, beside Johnson and Butler at 40 each while Hill,
+        // a PG with room, can't play SF): a chain — a slot-mate at his durability gives a minute at another slot he plays to a
+        // teammate with room there, and takes this one.
+        let chained = false;
+        for (const mate of (slots[slot] ?? []).filter((x) => x !== a && x.minutes > 0)) {
+          for (const other of STARTER_SLOTS) {
+            if (other === slot) continue;
+            const own = (slots[other] ?? []).find((x) => x.playerId === mate.playerId && x.minutes > 0);
+            if (!own) continue;
+            const relief = (slots[other] ?? []).find((x) => x !== own && whole(x.playerId) < dur(x.playerId) && x.playerId !== a.playerId);
+            if (!relief) continue;
+            own.minutes -= 1; relief.minutes += 1; mate.minutes += 1; a.minutes -= 1; chained = true; break;
+          }
+          if (chained) break;
+        }
+        if (!chained) break;
       }
     }
   }
@@ -1340,8 +1388,27 @@ function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
       }
     }
   }
+  // 2026-12-16 (`ROT_SLOTRANK`; the user's Long Beach: Bill Russell, TAL 87, at 0 minutes while Divac, 77, backed up Robinson): in a
+  // slot, a player ranked `gap`+ higher (`rankKey`) with fewer minutes there than one ranked lower takes that one's minutes in it.
+  if (ROT_SLOTRANK > 0) for (const sl of STARTER_SLOTS) {
+    const list = slots[sl] ?? [];
+    const key = (id: string) => { const p = roster.find((x) => x.id === id); return p ? rankKey(p) : 0; };
+    const listed = new Set(list.map((x) => x.playerId));
+    // A rostered player with no minutes anywhere who plays this slot is a candidate too.
+    const idle = roster.filter((p) => !listed.has(p.id) && !STARTER_SLOTS.some((t) => (slots[t] ?? []).some((x) => x.playerId === p.id && x.minutes > 0)) && (p.primaryPosition === sl || positionFitMultiplier(p, sl) > 0));
+    for (const p of idle) list.push({ playerId: p.id, minutes: 0 });
+    for (const lo of [...list].sort((a, b) => key(a.playerId) - key(b.playerId))) {
+      if (lo.minutes <= 0) continue;
+      const total = (id: string) => STARTER_SLOTS.reduce((sum, t) => sum + ((slots[t] ?? []).find((x) => x.playerId === id)?.minutes ?? 0), 0) + (list.find((x) => x.playerId === id && !(slots[sl] ?? []).includes(x))?.minutes ?? 0);
+      const hi = list.filter((x) => x !== lo && x.playerId !== lo.playerId && key(x.playerId) >= key(lo.playerId) + ROT_SLOTRANK && x.minutes < lo.minutes && total(x.playerId) + lo.minutes - x.minutes <= MAX_MINUTES_PER_PLAYER).sort((a, b) => key(b.playerId) - key(a.playerId))[0];
+      if (!hi) continue;
+      const t = hi.minutes; hi.minutes = lo.minutes; lo.minutes = t;
+    }
+    slots[sl] = list.filter((x) => x.minutes > 0 || list.indexOf(x) < (rotation.slots[sl] ?? []).length);
+  }
   return { ...rotation, slots };
 }
+const ROT_SLOTRANK = Number(envVar('ROT_SLOTRANK') ?? '5');
 /**
  * 2026-12-09 (`DC`, measurement; the user: "zamiast minut gracz podaje startera, głównego zmiennika i awaryjnego"): a depth
  * chart lists, per slot, a starter, a main backup and an emergency backup (who plays only in foul trouble, 0 minutes in
@@ -1349,10 +1416,12 @@ function rankMinutesBuilt(roster: PlayerSpan[], rotation: Rotation): Rotation {
  * only over the chart's starters and main backups — no `ROT_ALL` / `ROT_FLEX` listing and no new stints elsewhere.
  * Off by default until measured.
  */
-export const DC = (envVar('DC') ?? '0') === '1';
+export const DC = (envVar('DC') ?? '1') === '1';
 export const DC_MAX_SLOTS = 2;
 const DC_MIN = Number(envVar('DC_MIN') ?? '0');
 const DC_FLEX = Number(envVar('DC_FLEX') ?? '2');
+export const DC_MAX_ALL = Number(envVar('DC_MAX_ALL') ?? '3');
+export const DC_AUTO = (envVar('DC_AUTO') ?? '1') === '1';
 const DC_POST = (envVar('DC_POST') ?? '0') === '1';
 const DC_TIER = (envVar('DC_TIER') ?? '1') === '1';
 /** 2026-12-09 (`DC_ROLES` 3, the user's option c): a third playing role per slot, the rotation player (short minutes). */
@@ -1362,6 +1431,10 @@ export type DepthChart = Record<Position, DepthChartEntry>;
 /** The chart a built rotation implies: each slot's first listed player starts, the one with the most minutes after him
  * backs up (a player already at `DC_MAX_SLOTS` slots is passed over), the best remaining player who can play it is the
  * emergency backup. */
+const POS_ORDER: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+function positionDistance(p: PlayerSpan, slot: Position): number {
+  return Math.min(...[p.primaryPosition, ...(p.secondaryPositions ?? [])].map((pos) => Math.abs(POS_ORDER.indexOf(pos as Position) - POS_ORDER.indexOf(slot))));
+}
 export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation): DepthChart {
   const chart = {} as DepthChart;
   const count = new Map<string, number>();
@@ -1388,7 +1461,14 @@ export function depthChartFromRotation(roster: PlayerSpan[], rotation: Rotation)
   const tal = (id: string) => effectiveTalent(roster.find((p) => p.id === id)!);
   for (const slot of STARTER_SLOTS) {
     const taken = new Set([chart[slot].starter, chart[slot].backup, chart[slot].rotation]);
-    const em = roster.filter((p) => !taken.has(p.id) && (count.get(p.id) ?? 0) < DC_MAX_SLOTS && positionFitMultiplier(p, slot) > 0).sort((a, b) => tal(b.id) - tal(a.id))[0]?.id;
+    // 2026-12-09 (the user: every team should fill all three roles): the emergency role does not count toward the
+    // two-slot limit, and a slot with no one who fits takes the closest fit on the roster.
+    // 2026-12-10 (the user: "jeden gracz maksymalnie na 3 pozycjach"): emergency included, three positions at most.
+    const free = roster.filter((p) => !taken.has(p.id) && (count.get(p.id) ?? 0) < DC_MAX_ALL);
+    const em = (free.filter((p) => positionFitMultiplier(p, slot) > 0).sort((a, b) => tal(b.id) - tal(a.id))[0]
+      // 2026-12-11 (the user: Curry as the emergency C): with no one who fits, the nearest position on the floor (a PF for a
+      // C, a SG for a PG), then talent — not the best player at any position.
+      ?? free.sort((a, b) => positionDistance(a, slot) - positionDistance(b, slot) || tal(b.id) - tal(a.id))[0])?.id;
     chart[slot].emergency = em; inc(em);
   }
   return chart;
@@ -1443,14 +1523,22 @@ export function rankMinutesStrict(roster: PlayerSpan[], rotation: Rotation): Rot
   }
   return { slots };
 }
+const PO_PROF = Number(envVar('PO_PROF') ?? '0.6');
+const ROT_ZERO_FIT = (envVar('ROT_ZERO_FIT') ?? '1') === '1';
+const ROT_PROF_N = Number(envVar('ROT_PROF_N') ?? '8');
 function byRank(rows: ResolvedSlotAssignment[], strict = false, roleTier?: Map<string, number>): ResolvedSlotAssignment[] {
   // Every player the rotation lists takes part (a zero-minute row starts from one minute), so the ninth man plays his share.
   const out = rows.map((r) => ({ ...r, minutes: r.minutes > 0 ? r.minutes : 1 }));
   const live = [...new Set(out.map((r) => r.player))];
   if (live.length < 5) return out;
   // Depth chart: starters first, then main backups, then rotation players, each by TAL.
-  const ranked = [...live].sort((a, b) => (roleTier ? (roleTier.get(a.id) ?? 9) - (roleTier.get(b.id) ?? 9) : 0) || effectiveTalent(b) - effectiveTalent(a));
-  const prof = RANK_PROFILE.slice(0, ranked.length);
+  const ranked = [...live].sort((a, b) => (roleTier ? (roleTier.get(a.id) ?? 9) - (roleTier.get(b.id) ?? 9) : 0) || rankKey(b) - rankKey(a));
+  // 2026-12-10 (`ROT_PROF_N`, measurement; the user: Kawhi 2015-17 under Paul George — with Kawhi the built rotation listed
+  // Portis as a ninth man, the profile spread over nine ranks and every starter lost 3-6 minutes): ranks past `ROT_PROF_N`
+  // start at zero and take only what the others' ceilings leave (0 = off).
+  // 2026-12-10 (`PO_PROF`, measurement; the user: aim at 0.60 on real playoff series — a playoff rotation is shorter and the
+  // stars play more): the rank profile raised to the power 1 + `PO_PROF`, the top ranks taking a bigger share (0 = as before).
+  const prof = RANK_PROFILE.slice(0, ranked.length).map((v, i) => (ROT_PROF_N && i >= ROT_PROF_N ? 0.001 : PO_PROF ? Math.pow(v, 1 + PO_PROF) : v));
   const k = 240 / prof.reduce((a, b) => a + b, 0);
   const target = new Map(ranked.map((p, i) => [p.id, (prof[i] ?? 0) * k]));
   // The game's own per-player ceilings (card tier, durability) hold: what a capped player can't take goes to the rest by share.
@@ -1611,4 +1699,150 @@ export function benchWithMinutes(team: Team): { player: PlayerSpan; minutes: num
   return team.roster
     .filter((p) => !primaryIds.has(p.id))
     .map((p) => ({ player: p, minutes: totalMinutesForPlayer(team.rotation, p.id) }));
+}
+
+/**
+ * 2026-12-16 (`PO_SIM`; the user approved playoff tightening): a rotation shortened the way playoff rotations are — each player's
+ * minutes in all go by minutes^`power`, back to 240, nobody past `cap` (as the series judge's real teams); his slots scale with
+ * him and each slot is brought back to 48 (a few rounds of both, iterative proportional fitting).
+ */
+export function playoffRotation(rotation: Rotation, power: number, cap: number): Rotation {
+  const cells = (Object.entries(rotation.slots) as [Position, Rotation['slots'][Position]][]).flatMap(([slot, list]) => list.filter((x) => x.minutes > 0).map((x) => ({ slot, x: { ...x } })));
+  const total = new Map<string, number>();
+  for (const c of cells) total.set(c.x.playerId, (total.get(c.x.playerId) ?? 0) + c.x.minutes);
+  const ids = [...total.keys()];
+  const w = ids.map((id) => Math.pow(total.get(id)!, power));
+  const target = new Map<string, number>();
+  const capped = new Set<string>();
+  for (let it = 0; it < 10; it++) {
+    const free = 240 - capped.size * cap;
+    const ws = ids.reduce((a, id, i) => a + (capped.has(id) ? 0 : w[i]), 0) || 1;
+    let changed = false;
+    ids.forEach((id, i) => {
+      const t = capped.has(id) ? cap : (free * w[i]) / ws;
+      if (!capped.has(id) && t > cap) { capped.add(id); changed = true; }
+      target.set(id, Math.min(cap, t));
+    });
+    if (!changed) break;
+  }
+  for (let it = 0; it < 30; it++) {
+    const now = new Map<string, number>();
+    for (const c of cells) now.set(c.x.playerId, (now.get(c.x.playerId) ?? 0) + c.x.minutes);
+    for (const c of cells) c.x.minutes *= target.get(c.x.playerId)! / (now.get(c.x.playerId) || 1);
+    const slotSum = new Map<Position, number>();
+    for (const c of cells) slotSum.set(c.slot, (slotSum.get(c.slot) ?? 0) + c.x.minutes);
+    for (const c of cells) c.x.minutes *= 48 / (slotSum.get(c.slot) || 48);
+  }
+  const slots = Object.fromEntries((Object.keys(rotation.slots) as Position[]).map((s) => [s, [] as Rotation['slots'][Position]])) as Rotation['slots'];
+  for (const c of cells) slots[c.slot].push(c.x);
+  for (const list of Object.values(slots)) {
+    let acc = 0;
+    for (const x of list) { x.minutes = Math.round(x.minutes); acc += x.minutes; }
+    const top = [...list].sort((a, b) => b.minutes - a.minutes)[0];
+    if (top) top.minutes += 48 - acc;
+    list.sort((a, b) => b.minutes - a.minutes);
+  }
+  return { ...rotation, slots: Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, v.filter((x) => x.minutes > 0)])) as Rotation['slots'] };
+}
+
+/**
+ * 2026-12-16 (the user's league optimisation: Portland's Bosh at 48 minutes, the only natural centre): a built rotation where a
+ * player runs past `cap` gives the excess, slot by slot, to the teammate under the cap who can play there (fit > 0) and has the
+ * most room; slot totals hold. Applied to the CPU's rotation (`aiRotation`).
+ */
+export function capRotation(roster: PlayerSpan[], rotation: Rotation, cap = MAX_MINUTES_PER_PLAYER): Rotation {
+  const slots = Object.fromEntries(Object.entries(rotation.slots).map(([k, l]) => [k, (l ?? []).map((x) => ({ ...x }))])) as Rotation['slots'];
+  const total = () => { const t = new Map<string, number>(); for (const l of Object.values(slots)) for (const x of l ?? []) t.set(x.playerId, (t.get(x.playerId) ?? 0) + x.minutes); return t; };
+  const can = (p: PlayerSpan, sl: Position) => p.primaryPosition === sl || positionFitMultiplier(p, sl) > 0;
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    const t = total();
+    for (const sl of STARTER_SLOTS) for (const x of slots[sl] ?? []) {
+      let over = (t.get(x.playerId) ?? 0) - cap;
+      if (over <= 0.5) continue;
+      const ORDER5: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+      const dist = (p: PlayerSpan) => Math.abs(ORDER5.indexOf(p.primaryPosition as Position) - ORDER5.indexOf(sl));
+      const fit = roster.filter((p) => p.id !== x.playerId && can(p, sl) && (t.get(p.id) ?? 0) < cap).sort((a, b) => (t.get(a.id) ?? 0) - (t.get(b.id) ?? 0) || effectiveTalent(b) - effectiveTalent(a));
+      // Nobody else can play the slot (one natural centre): the nearest position covers it in an emergency — the team score
+      // charges him for playing out of position, instead of the lone big playing 48.
+      const emergency = fit.length ? [] : roster.filter((p) => p.id !== x.playerId && dist(p) === 1 && (t.get(p.id) ?? 0) < cap).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+      const helpers = [...fit, ...emergency];
+      for (const h of helpers) {
+        if (over <= 0.5) break;
+        const give = Math.min(over, x.minutes, cap - (t.get(h.id) ?? 0));
+        if (give <= 0) continue;
+        x.minutes -= give; over -= give;
+        const row = (slots[sl] ?? []).find((e) => e.playerId === h.id);
+        if (row) row.minutes += give; else (slots[sl] ??= []).push({ playerId: h.id, minutes: give });
+        t.set(x.playerId, (t.get(x.playerId) ?? 0) - give); t.set(h.id, (t.get(h.id) ?? 0) + give);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  // Minutes laid where a player cannot play (Embiid 25 at PG beside a bench point guard on 0): they go to the best player who can
+  // play there and has room under the cap; the displaced player then takes as many back at a slot he plays, from the weakest
+  // player there.
+  {
+    const t = total();
+    for (const sl of STARTER_SLOTS) for (const x of [...(slots[sl] ?? [])]) {
+      const px = roster.find((p) => p.id === x.playerId);
+      if (!px || x.minutes <= 0 || can(px, sl)) continue;
+      const take = roster.filter((p) => p.id !== px.id && can(p, sl) && (t.get(p.id) ?? 0) < cap).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+      for (const h of take) {
+        if (x.minutes <= 0) break;
+        const give = Math.min(x.minutes, cap - (t.get(h.id) ?? 0));
+        if (give <= 0) continue;
+        x.minutes -= give;
+        const row = (slots[sl] ?? []).find((e) => e.playerId === h.id);
+        if (row) row.minutes += give; else (slots[sl] ??= []).push({ playerId: h.id, minutes: give });
+        t.set(h.id, (t.get(h.id) ?? 0) + give); t.set(px.id, (t.get(px.id) ?? 0) - give);
+        // px takes `give` back at his own slots from the weakest player there
+        let back = give;
+        for (const own of STARTER_SLOTS.filter((o) => can(px, o))) {
+          const weak = (slots[own] ?? []).filter((e) => e.playerId !== px.id && e.minutes > 0).map((e) => ({ e, p: roster.find((q) => q.id === e.playerId)! })).filter((w) => w.p && effectiveTalent(w.p) < effectiveTalent(px)).sort((a, b) => effectiveTalent(a.p) - effectiveTalent(b.p));
+          for (const w of weak) {
+            if (back <= 0) break;
+            const m = Math.min(back, w.e.minutes);
+            w.e.minutes -= m; back -= m;
+            const mine = (slots[own] ?? []).find((e) => e.playerId === px.id);
+            if (mine) mine.minutes += m; else (slots[own] ??= []).push({ playerId: px.id, minutes: m });
+            t.set(px.id, (t.get(px.id) ?? 0) + m); t.set(w.p.id, (t.get(w.p.id) ?? 0) - m);
+          }
+          if (back <= 0) break;
+        }
+      }
+    }
+  }
+  for (const sl of STARTER_SLOTS) {
+    const l = slots[sl] ?? [];
+    let acc = 0; for (const x of l) { x.minutes = Math.round(x.minutes); acc += x.minutes; }
+    const top = [...l].sort((a, b) => b.minutes - a.minutes)[0]; if (top) top.minutes += 48 - acc;
+    slots[sl] = l.filter((x) => x.minutes > 0).sort((a, b) => b.minutes - a.minutes);
+  }
+  return { ...rotation, slots };
+}
+
+/**
+ * 2026-12-22 (`ROT_PAIRS`, domyślnie włączone — pomysł użytkownika): rotacja w parach PG/PG, SG/SG, SF/SF, PF/PF, C/C.
+ * Każda pozycja: lepszy z dwóch gra 34 minuty, drugi 14. Gracz trafia na swoją główną pozycję; gdy jest tam już dwóch,
+ * na pozycję, którą umie zagrać (kompetencja 0.6+), a w ostateczności na najbliższą wolną. Tylko dla 10-osobowych składów.
+ */
+export const ROT_PAIRS = (envVar('ROT_PAIRS') ?? '1') === '1';
+export const PAIR_MINUTES = { starter: Number(envVar('ROT_PAIR_START') ?? '34'), backup: Number(envVar('ROT_PAIR_BENCH') ?? '14') };
+export function pairRotation(roster: PlayerSpan[]): Rotation | null {
+  if (!ROT_PAIRS || roster.length !== 10) return null;
+  const at = Object.fromEntries(STARTER_SLOTS.map((s) => [s, [] as PlayerSpan[]])) as Record<Position, PlayerSpan[]>;
+  const sorted = [...roster].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  const rest: PlayerSpan[] = [];
+  for (const p of sorted) { if (at[p.primaryPosition] && at[p.primaryPosition].length < 2) at[p.primaryPosition].push(p); else rest.push(p); }
+  for (const p of rest) {
+    const open = STARTER_SLOTS.filter((s) => at[s].length < 2).sort((a, b) => positionCompetenceScore(p, b) - positionCompetenceScore(p, a));
+    at[open[0]].push(p);
+  }
+  const slots = Object.fromEntries(STARTER_SLOTS.map((s) => {
+    const [a, b] = [...at[s]].sort((x, y) => effectiveTalent(y) * positionCompetenceScore(y, s) - effectiveTalent(x) * positionCompetenceScore(x, s));
+    return [s, [{ playerId: a.id, minutes: PAIR_MINUTES.starter }, { playerId: b.id, minutes: PAIR_MINUTES.backup }]];
+  })) as Rotation['slots'];
+  return { slots };
 }

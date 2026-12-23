@@ -6,7 +6,8 @@ import { draftPool } from '../src/data/draftPool';
 import { normalizePlayerName, type PlayerSpan } from '../src/data/schema';
 import { spanEndYears } from '../src/engine/era';
 import { autoAssignRotation } from '../src/engine/rotation';
-import { scoreTeam } from '../src/engine/scoring';
+import { realRotation } from './lib/realRotation';
+import { scoreTeam, spacingLeagueCost, leagueSpacingMedian, SPC_REL, REL_ON, relFeatures, relMedians, relCost } from '../src/engine/scoring';
 import { computeTalent } from '../src/engine/talent';
 import { projectMatchup } from '../src/engine/matchup';
 import { buildMatchupCache } from '../src/engine/seasonSimulation';
@@ -49,10 +50,15 @@ const roster = readFileSync(resolve(import.meta.dirname, '../src/data/raw/player
   return m ? { name: m[2].replace(/^"|"$/g, ''), end: Number(m[3]), team: m[4].replace(/^"|"$/g, ''), minutes: Number(m[6]) } : null;
 }).filter((r): r is NonNullable<typeof r> => r !== null);
 const byTeam = Object.groupBy(roster, (r) => `${r.end}|${r.team}`);
-const teamOf = (r: PlayerSpan[], id: string): Team => ({ id, name: id, draftSlot: 1, isHuman: false, roster: r, rotation: autoAssignRotation(r) });
+// 2026-12-11 (`JUDGE_REAL=1`; the user: the judges should read the teams' real minutes): the eight's real season minutes laid on the floor.
+const JUDGE_REAL = (process.env.JUDGE_REAL ?? '1') === '1';
+// 2026-12-16 (the user: "puść sędziego playoffów"): the playoff series are judged on the game's playoff rotations (PO_SIM 2, cap 44);
+// `JUDGE_PO=1` reads the season minutes as before.
+const JUDGE_PO = { power: Number(process.env.JUDGE_PO ?? '2'), cap: Number(process.env.JUDGE_PO_CAP ?? '44') };
+const teamOf = (r: PlayerSpan[], id: string, mins?: number[], teamMins?: number): Team => ({ id, name: id, draftSlot: 1, isHuman: false, roster: r, rotation: JUDGE_REAL && mins ? realRotation(r, mins, teamMins, JUDGE_PO) : autoAssignRotation(r) });
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
-type Row = { team: Team; label: string; end: number; srs: number; ovr: number; off: number; def: number; tal: number; spans: PlayerSpan[]; minShare: number[] };
+type Row = { spc?: number; rel?: any; team: Team; label: string; end: number; srs: number; ovr: number; off: number; def: number; tal: number; spans: PlayerSpan[]; minShare: number[] };
 const rows: Row[] = [];
 let skipped = 0;
 for (const [tsIndex, ts] of (teamSeasons as { season: string; team: string; srs: number }[]).entries()) {
@@ -66,8 +72,17 @@ for (const [tsIndex, ts] of (teamSeasons as { season: string; team: string; srs:
     continue;
   }
   const total = all.reduce((s, r) => s + r.minutes, 0);
-  const b = scoreTeam(teamOf(spans as PlayerSpan[], `${end}-${ts.team}`));
-  rows.push({ team: teamOf(spans as PlayerSpan[], `${end}-${ts.team}`), label: `${ts.season} ${ts.team}`, end, srs: ts.srs, ovr: b.overallExact, off: b.offenseScore, def: b.defenseScore, tal: b.talentScore, spans: spans as PlayerSpan[], minShare: top.map((r) => r.minutes / total) });
+  const b = scoreTeam(teamOf(spans as PlayerSpan[], `${end}-${ts.team}`, top.map((x) => x.minutes), all.reduce((s2, x) => s2 + x.minutes, 0)));
+  rows.push({ team: teamOf(spans as PlayerSpan[], `${end}-${ts.team}`, top.map((x) => x.minutes), all.reduce((s2, x) => s2 + x.minutes, 0)), label: `${ts.season} ${ts.team}`, end, srs: ts.srs, ovr: b.overallExact, spc: b.spacingScore, rel: REL_ON ? relFeatures(teamOf(spans as PlayerSpan[], `${end}-${ts.team}`, top.map((x) => x.minutes), all.reduce((s2, x) => s2 + x.minutes, 0))) : undefined, off: b.offenseScore, def: b.defenseScore, tal: b.talentScore, spans: spans as PlayerSpan[], minShare: top.map((r) => r.minutes / total) });
+}
+// 2026-12-11 (`SPC_REL`): spacing against the season's median.
+if (SPC_REL) for (const e of new Set(rows.map((r: any) => r.end))) {
+  const L = rows.filter((r: any) => r.end === e) as any[]; const med = leagueSpacingMedian(L.map((r) => r.spc));
+  for (const r of L) r.ovr -= spacingLeagueCost(r.spc, med);
+}
+if (REL_ON) for (const e of new Set(rows.map((r: any) => r.end))) {
+  const L = rows.filter((r: any) => r.end === e) as any[]; const fs = L.map((r) => r.rel); const med = relMedians(fs);
+  L.forEach((r, i) => { r.ovr -= relCost(fs[i], med); });
 }
 const corr = (xs: number[], ys: number[]) => {
   const mx = mean(xs), my = mean(ys);

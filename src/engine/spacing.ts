@@ -1,8 +1,11 @@
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
+import { PB2_SPC, pb2Remap } from './pb2Inputs';
 import { envVar } from './env';
 import { pullUpLevel, selfCreatorLevel } from './skills';
 import { normalizePlayerName } from '../data/schema';
-import { eraScaledThreePA, positionAdjustedTsBaseline, spanEndYears } from './era';
+import { eraScaledThreePA, positionAdjustedTsBaseline, spanEndYears, eraBaseline, LEAGUE_PACE_BASELINE } from './era';
+import { realSpan } from './realAdvancedLookup';
+const SPC_POSS = (envVar('SPC_POSS') ?? '0') === '1';
 import { players } from '../data/players';
 import { draftPool } from '../data/draftPool';
 import { preZoneShootingSkill, onPreZoneHandList } from './preZoneShooting';
@@ -394,7 +397,13 @@ function rawSpacingBreakdown(span: PlayerSpan, selfCreationOverride?: number): S
   // 2026-11-27 (the user: Bird's 2.7 threes in 1986 read as 21.6 today, "przesada"): `SPC_ERA_POW` damps the era
   // multiplier (league 3PA now / then) — 0.5 = its square root, about the same rank in today's league (Bird 2.7 -> ~7.6). 1 = as before.
   const damped = fullScale >= 1 ? Math.pow(fullScale, SPC_ERA_POW) : fullScale;
-  const scaledThreePA = span.box.threePA * (damped >= 1 ? 1 + ERA_VOLUME_SHARE * (damped - 1) : damped);
+  // 2026-12-09 (`SPC_POSS`, measurement; the user: Manu 2006-08 at 73 beside Dirk's 84 on the same accuracy — "scaled to
+  // era per possessions"): attempts read per 34 minutes (a reserve's short minutes don't count against him, up to 1.4x)
+  // and per today's pace (his era's pace against today's, 0.85-1.15x) before the era scale.
+  const mpg = SPC_POSS ? realSpan(span)?.mpg : undefined;
+  const perMin = mpg && mpg > 0 ? Math.max(1, Math.min(1.4, 34 / mpg)) : 1;
+  const perPace = SPC_POSS ? Math.max(0.85, Math.min(1.15, LEAGUE_PACE_BASELINE / eraBaseline(span.spanLabel).pace)) : 1;
+  const scaledThreePA = span.box.threePA * perMin * perPace * (damped >= 1 ? 1 + ERA_VOLUME_SHARE * (damped - 1) : damped);
   const selfCreation = selfCreationOverride ?? selfCreationRate(span);
 
   const accuracyBar =
@@ -573,8 +582,16 @@ export function spacingBreakdown(span: PlayerSpan, selfCreationOverride?: number
 }
 
 /** SPACING on the 0-100 scale the other judge metrics use. */
-export function computeSpacing(span: PlayerSpan): number {
+function computeSpacingV1(span: PlayerSpan): number {
   return Math.round((spacingBreakdown(span).points / MAX_SPACING_POINTS) * 100);
+}
+// 2026-12-22 (`PB2_SPC=1`): spacing z Primeball 2.0 (pb2Inputs.ts) zamiast spacingu 1.0 — ranking 2.0, skala 1.0.
+const pb2SpcCache = new Map<string, number>();
+export function computeSpacing(span: PlayerSpan): number {
+  const own = computeSpacingV1(span);
+  if (!PB2_SPC) return own;
+  const hit = pb2SpcCache.get(span.id); if (hit !== undefined) return hit;
+  const v = Math.max(0, pb2Remap('spacing', span, own, computeSpacingV1)); pb2SpcCache.set(span.id, v); return v;
 }
 
 export function spacingTier(span: PlayerSpan): SpacingTier {
