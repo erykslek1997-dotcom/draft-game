@@ -334,7 +334,7 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
 
 ## Sesja nocna — plan na 2026-12-23+ (START 2026-12-23 wieczorem na sygnał Eryka; tylko gałąź, bez publikacji)
 
-1. [x] **Trzy ekrany sezonu (gotowe na gałęzi 2026-12-23, nieopublikowane; makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
+1. [x] **Trzy ekrany sezonu (opublikowane 2026-12-23 na GitHub Pages; makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
    `docs/mockups/season-2026-12-23/build.py`.
    - Liderzy ligi (`SeasonView.tsx`, `ldr-grid`): punkty, zbiórki, asysty jako plakaty z twarzą lidera; sześć mniejszych kategorii;
      jedna linia na gracza, twarz, pasek do lidera; Twoi gracze w kolorze Twojej drużyny.
@@ -358,7 +358,8 @@ tę samą `id`, ale inną pozycję (Durant 2012-14 SF / PF, Kemp 1992-94 PF / C)
 pierwsza. Do tego 8 par okien o tym samym nazwisku i latach (dwóch Eddiech Johnsonów, George'ów Johnsonów, Charlesów Jonesów). Różnice 1–4 punkty.
 Naprawa: jedna wersja gracza dla całego silnika; zmieni kilka ocen, więc testy i przypięte wybory AI trzeba wtedy przejrzeć.
 
-Poza nocą (wdrożenie w grze): transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py`, plan: rodzaj akcji z danych NBA.com
+Poza nocą (wdrożenie w grze): transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py` (31 zagrywek, wznowienia, ball movement).
+Eryk 2026-12-23: podstawowy mecz = największe akcje z Q1–Q3 + ostatnie 5 minut w całości („Highlights”, ok. 6 min przy 2×), „Full game” obok. Plan: rodzaj akcji z danych NBA.com
 (`raw/nbaStats/playtypes_player_offense.csv`), 2–4 zagrywki na rodzaj, tylko obraz i opis; zacząć od pick and rolla w makiecie.
 
 ## Sesja nocna (Eryk 2026-11-05: „zrób to w nocy, powiem ci kiedy”)
