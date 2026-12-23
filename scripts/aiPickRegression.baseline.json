@@ -111,8 +111,8 @@
       "chris paul",
       "jayson tatum"
     ],
-    "expectedPickId": "harden-17-19",
-    "expectedPickLabel": "James Harden | 2017-19"
+    "expectedPickId": "mcgratr01-2002-2003",
+    "expectedPickLabel": "Tracy McGrady | 2001-03"
   },
   {
     "seed": 7,
@@ -212,8 +212,8 @@
       "anfernee hardaway",
       "kevin love"
     ],
-    "expectedPickId": "portete01-1990-1991",
-    "expectedPickLabel": "Terry Porter | 1989-91"
+    "expectedPickId": "mcgratr01-2002-2003",
+    "expectedPickLabel": "Tracy McGrady | 2001-03"
   },
   {
     "seed": 7,
@@ -357,8 +357,8 @@
       "mark price",
       "vince carter"
     ],
-    "expectedPickId": "holidjr01-2022-2023",
-    "expectedPickLabel": "Jrue Holiday | 2021-23"
+    "expectedPickId": "irvinky01-2018-2019",
+    "expectedPickLabel": "Kyrie Irving | 2017-19"
   },
   {
     "seed": 42,
@@ -472,8 +472,8 @@
       "chris paul",
       "dirk nowitzki"
     ],
-    "expectedPickId": "stockton-93-95",
-    "expectedPickLabel": "John Stockton | 1993-95"
+    "expectedPickId": "tatumja01-cw-2022-2023",
+    "expectedPickLabel": "Jayson Tatum | 2021-23"
   },
   {
     "seed": 42,
@@ -573,8 +573,8 @@
       "ron artest",
       "vince carter"
     ],
-    "expectedPickId": "mournal01-1999-2000",
-    "expectedPickLabel": "Alonzo Mourning | 1998-00"
+    "expectedPickId": "moncrsi01-1984-1985",
+    "expectedPickLabel": "Sidney Moncrief | 1983-85"
   },
   {
     "seed": 42,
@@ -641,8 +641,8 @@
       "toni kukoc",
       "andre iguodala"
     ],
-    "expectedPickId": "hardaan01-1995-1996",
-    "expectedPickLabel": "Anfernee Hardaway | 1994-96"
+    "expectedPickId": "jonesed02-2000-2001",
+    "expectedPickLabel": "Eddie Jones | 1999-01"
   },
   {
     "seed": 42,
@@ -878,8 +878,8 @@
       "manu ginobili",
       "victor wembanyama"
     ],
-    "expectedPickId": "georgpa01-2013-2014",
-    "expectedPickLabel": "Paul George | 2012-14"
+    "expectedPickId": "draymond-15-17",
+    "expectedPickLabel": "Draymond Green | 2015-17"
   },
   {
     "seed": 123456,
@@ -1002,8 +1002,8 @@
       "grant hill",
       "ron artest"
     ],
-    "expectedPickId": "jonesed02-2000-2001",
-    "expectedPickLabel": "Eddie Jones | 1999-01"
+    "expectedPickId": "klay-14-16",
+    "expectedPickLabel": "Klay Thompson | 2014-16"
   },
   {
     "seed": 123456,

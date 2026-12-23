@@ -14,7 +14,18 @@ function check(condition: unknown, message: string): asserts condition {
   console.log(`PASS: ${message}`);
 }
 
+/**
+ * 2026-12-23 (PRIME remapped from Primeball 2.0, #554): his 2.0 seasons put LeBron's 2008-10 on top. The user: "niech
+ * zostanie 08-10 na ten moment" — for now the test holds that window, the older order stays in the data.
+ */
+const FOR_NOW: Readonly<Record<string, string>> = { 'LeBron James': '2008-10' };
+
 for (const [name, order] of Object.entries(USER_WINDOW_ORDER)) {
+  if (FOR_NOW[name]) {
+    const held = peakDraftPool.find((s) => normalizePlayerName(s.playerName) === normalizePlayerName(name));
+    check(held?.spanLabel === FOR_NOW[name], `${name}: the draft offers ${FOR_NOW[name]} for now`);
+    continue;
+  }
   const spans = draftPool.filter((s) => normalizePlayerName(s.playerName) === normalizePlayerName(name));
   const tal = (label: string) => effectiveTalent(spans.find((s) => s.spanLabel === label)!);
   check(order.every((label) => spans.some((s) => s.spanLabel === label)), `${name}: every listed window is in the pool`);

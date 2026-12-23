@@ -1,12 +1,46 @@
 import { useState, type ReactNode } from 'react';
 import { updateSettings, useSettings, type DraftSpeed, type Settings } from '../settings';
 import { deckSoundsMuted, setDeckSoundsMuted } from '../components/deckSounds';
+import { PHOTO_CREDITS } from '../data/photoCredits';
+import { headshotUrl } from '../data/headshots';
 import { Btn, Dialog } from './ui';
+
+/** Settings → Photo credits: who took the Wikimedia Commons photos, the license, the source and what we changed. */
+function PhotoCredits({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog title="Photo credits" onClose={onClose}>
+      <p className="lead">These player photos come from Wikimedia Commons. Each was cropped, resized and had its background removed.</p>
+      <ul className="phc">
+        {PHOTO_CREDITS.map((c) => (
+          <li key={c.player}>
+            <img src={headshotUrl(c.player) ?? undefined} alt="" />
+            <div>
+              <b>{c.player}</b>
+              <span>“{c.title}”</span>
+              <span>Photo: {c.author}</span>
+              <span>
+                <a href={c.licenseUrl} target="_blank" rel="noreferrer">
+                  {c.license}
+                </a>{' '}
+                ·{' '}
+                <a href={c.source} target="_blank" rel="noreferrer">
+                  Source
+                </a>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="phc-n">Our edited versions keep the same license as the original photo. The photographers and players do not endorse this game.</p>
+    </Dialog>
+  );
+}
 
 /** Settings (mockup `alltime.html#settings`): draft speed, vibration, motion and the table sound. */
 export function NightSettings({ onClose }: { onClose: () => void }) {
   const s = useSettings();
   const [muted, setMuted] = useState(deckSoundsMuted);
+  const [credits, setCredits] = useState(false);
   const opt = <K extends keyof Settings>(key: K, value: Settings[K], label: string) => (
     <button key={String(value)} type="button" role="radio" aria-checked={s[key] === value} className={s[key] === value ? 'on' : undefined} onClick={() => updateSettings({ [key]: value } as Partial<Settings>)}>
       {label}
@@ -17,6 +51,7 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
     ['fast', 'Fast'],
     ['instant', 'Instant'],
   ];
+  if (credits) return <PhotoCredits onClose={() => setCredits(false)} />;
   return (
     <Dialog title="Settings" onClose={onClose}>
       <div className="set-r">
@@ -86,6 +121,10 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
           <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
         </p>
       </div>
+      <button type="button" className="phc-row" onClick={() => setCredits(true)}>
+        <b>Photo credits</b>
+        <span aria-hidden>›</span>
+      </button>
     </Dialog>
   );
 }

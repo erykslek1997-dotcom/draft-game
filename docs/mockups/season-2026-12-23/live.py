@@ -1,0 +1,9 @@
+import json,base64
+# Live game stage, moving mock-up (2026-12-23). Run: python3 live.py -> live.html
+import os
+os.chdir(os.path.dirname(os.path.abspath(__file__)));D='';R='../../../'
+ids=json.load(open(R+'src/data/headshotIds.json'))
+N=dict(lil='Damian Lillard',dre='Clyde Drexler',pie='Paul Pierce',hor='Al Horford',dun='Tim Duncan',par='Tony Parker',car='Vince Carter',mar='Scottie Pippen',mob='Evan Mobley',sha="Shaquille O'Neal")
+F={k:'data:image/png;base64,'+base64.b64encode(open(R+f'public/headshots/{ids[n]}.png','rb').read()).decode() for k,n in N.items()}
+print({k:len(v) for k,v in F.items()})
+open(D+'live.html','w').write(open('live.src.html').read().replace('__FACES__',json.dumps(F)))

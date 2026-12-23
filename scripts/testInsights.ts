@@ -225,8 +225,9 @@ check(
 // Nick Collison falls 16 -> 10, under the 12-minute meaningful line — seven meaningful players, so the dead ninth slot now
 // reads as hurting the rotation. Same day, with ROT_FLEX Collison plays 19 (his PF minutes too): eight meaningful players
 // again and the dead ninth slot is acceptable. Re-measured directly.
-// 2026-12-22 (pairs 34/14, the user: re-pin): every one of the ten plays at least 14 minutes, so there is no dead slot left.
-check(ROT_PAIRS ? movementCoverage.players.every((p) => p.minutes >= 14) && !detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active : detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'cheap dead ninth slot is acceptable behind eight meaningful players (pairs: none is dead)');
+// 2026-12-22 (pairs, the user: re-pin): every one of the ten plays, so there is no dead slot left.
+// 2026-12-23 (minutes by the PRIME gap, the user: "zmień próg"): a star's backup plays 10, so at least 10 (was 14).
+check(ROT_PAIRS ? movementCoverage.players.every((p) => p.minutes >= 10) && !detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active : detector('DEAD_NINTH_SLOT_ACCEPTABLE', movementCoverage).active, 'cheap dead ninth slot is acceptable behind eight meaningful players (pairs: none is dead)');
 check(!detector('DEAD_SLOT_HURTS_ROTATION', movementCoverage).active, 'acceptable dead ninth slot does not also fire the harmful detector');
 
 const viableTwoBigTeam = team('team-model-two-big', [

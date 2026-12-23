@@ -109,7 +109,7 @@ const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel', { ti
     { title: 'Draft', body: `16 teams take turns, ${DISPLAY_ROSTER_SIZE} rounds — one player each round, two at every position. You control one team; the rest are CPU.` },
     { title: 'PRIME', body: 'Every player’s number is his PRIME: how good his prime was, in today’s game. 90 is a star, 100 the all-time few.' },
     { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${DISPLAY_CAP_LIMIT} caps, so the best player isn't always the pick that fits.` },
-    { title: 'Pairs', body: 'Each position is a pair: the starter plays 34 minutes, his backup 14. The Team tab shows your pairs from the first pick.' },
+    { title: 'Pairs', body: 'Two players share each position’s 48 minutes. Each point of PRIME between them is a minute more for the better one, from 24–24 up to 38–10. A star barely needs a backup; two alike split it.' },
     { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
     { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
   ],
@@ -372,7 +372,7 @@ function App() {
           howItWorks={[
             ['Each round', '1 player'],
             ['Order', 'Snake'],
-            ['Roster', DISPLAY_BENCH_SLOT_COUNT === 5 ? '2 per position · 34/14 min' : `5 + ${DISPLAY_BENCH_SLOT_COUNT} bench`],
+            ['Roster', DISPLAY_BENCH_SLOT_COUNT === 5 ? '2 per position' : `5 + ${DISPLAY_BENCH_SLOT_COUNT} bench`],
             ['PRIME', "each player's prime, in today's game"],
             ['Rivals', '15 CPU GMs'],
             ['Then', 'Season + playoffs'],

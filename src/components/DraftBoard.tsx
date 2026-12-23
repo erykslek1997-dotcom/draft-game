@@ -1292,7 +1292,7 @@ export default function DraftBoard({
         <>
           <Prompt eb="Your team" title={teamLabel(humanTeam)}>
             {state.complete
-              ? pairMode ? 'Five pairs: each starter plays 34 minutes, his partner 14. Tap ⇄ to swap who starts.' : `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
+              ? pairMode ? 'Five pairs, 48 minutes each: the bigger the PRIME gap, the more the better one plays, up to 38. Tap ⇄ to swap who starts.' : `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
               : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. Set minutes as you go; the season opens when all ten are in.`}
           </Prompt>
           {chosenRosterOverCap && (
