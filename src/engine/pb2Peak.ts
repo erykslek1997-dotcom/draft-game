@@ -16,6 +16,13 @@ export function pb2SpanScore(span: PlayerSpan): number | null {
   let v = 0, any = false; for (const y of spanEndYears(span.spanLabel)) if (s[y] !== undefined) { v += s[y] + 0.1 * (lg[y] ?? 0); any = true; }
   return any ? v : null;
 }
+/** Mean 2.0 value (stats + 0.1 × LEGACY) over the span's seasons that 2.0 covers, and how many it covers. */
+export function pb2SpanMean(span: PlayerSpan): { mean: number; n: number } | null {
+  const s = S[normalizePlayerName(span.playerName)]; if (!s) return null;
+  const lg = LS[normalizePlayerName(span.playerName)] ?? {};
+  let v = 0, n = 0; for (const y of spanEndYears(span.spanLabel)) if (s[y] !== undefined) { v += s[y] + 0.1 * (lg[y] ?? 0); n++; }
+  return n ? { mean: v / n, n } : null;
+}
 let peaks: Map<string, PlayerSpan> | null = null;
 /** The 2.0 peak span of this player, or null when 2.0 has none. */
 export function pb2PeakSpan(name: string): PlayerSpan | null {

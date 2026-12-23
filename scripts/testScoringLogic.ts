@@ -92,8 +92,10 @@ const breakdown = scoreTeam(fullRoster);
 // 2026-11-26: the weights audit (2026-11-24, scoring.ts `WM_DEFAULT`): talent x1.5, bench x1, rotation 0,
 // fit x0.5, offense x1.5, defense x0.75, each normalised within its bucket — this test still carried the
 // pre-audit split and only passed by rounding.
-const qT = 0.271 * 1.5, qB = 0.17 * 1, qR = 0;
-const fF = 0.18 * 0.5, fO = 0.13 * 1.5, fD = 0.21 * 0.75;
+// 2026-12-23: the weights since moved (scoring.ts `WM_DEFAULT`: talent x1.5, bench x2, fit x0.12, offense x2.25, defense x1.5);
+// the test still carried the 2026-11-26 split and passed only while the terms it leaves out happened to cancel the gap.
+const qT = 0.271 * 1.5, qB = 0.17 * 2, qR = 0;
+const fF = 0.18 * 0.12, fO = 0.13 * 2.25, fD = 0.21 * 1.5;
 const qualitySum = qT + qB + qR;
 const fitSum = fF + fO + fD;
 const recomputedOverall = Math.round(
