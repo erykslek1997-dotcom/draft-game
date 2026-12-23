@@ -325,6 +325,8 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 }
 
 /* React glue: what the mockups wrote as <a>/<span> is a <button> in the game */
+/* Windows over a mode's own screen: only fixed boxes inside, so no height of its own. */
+.nt.dlg-host { min-height: 0; }
 .nt {
   .game.solo { grid-template-columns: minmax(0, 1fr); }
   .links .lk { color: var(--ink2); font-size: 14px; text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }

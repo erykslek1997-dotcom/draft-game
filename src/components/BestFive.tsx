@@ -380,11 +380,12 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   }
 
   const links = { onMenu: onBack, onHowTo: () => setDialog('howto'), onSettings: () => setDialog('settings') };
-  const dialogs = (
-    <>
+  // Inside `.nt`, where the dialog's styles live; outside it the window lay unseen under the page.
+  const dialogs = dialog && (
+    <div className="nt dlg-host">
       {dialog === 'howto' && <NightHowTo lead={daily ? 'Daily Draw Five · one board for everyone, one try.' : 'Draw Five · five cards a position, one cap, against the AI.'} rules={howToRules(Boolean(daily))} onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <NightSettings onClose={() => setDialog(null)} />}
-    </>
+    </div>
   );
 
   const title = daily ? 'Daily Draw Five' : 'Draw Five';

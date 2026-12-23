@@ -271,12 +271,12 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
     onHowTo: () => setDialog('howto'),
     onSettings: () => setDialog('settings'),
   };
-  const dialogs = (
-    <>
+  const dialogs = dialog && (
+    <div className="nt dlg-host">
       {dialog === 'settings' && <NightSettings onClose={closeDialog} />}
       {dialog === 'howto' && <NightHowTo lead={`Mini Draft · ${TEAM_COUNT} teams, ${QUICK_ROUNDS} rounds, starters only.`} rules={howToRules(state.capLimit)} onClose={closeDialog} />}
       {dialog === 'leave' && <NightConfirm title="Leave the draft?" lead={mp ? 'The room drafts on: the CPU picks for your team. You can come back with the room’s link.' : 'Mini Drafts aren’t saved: leaving ends this one.'} yes="Back to menu" no="Keep drafting" onYes={onExit} onNo={closeDialog} />}
-    </>
+    </div>
   );
 
   let screen;
