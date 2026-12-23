@@ -1885,6 +1885,7 @@ const TAL_NUDGE_ENV = new Map((envVar('TAL_NUDGE') ?? '').split(',').filter(Bool
 // w 1.0 miejsca 5–14 mają ten sam sufit (96–97), więc kwantyle wprost spłaszczyłyby czołówkę; poniżej 300. miejsca kwantyle
 // (liniowo między sąsiednimi miejscami). Prawie remis w 2.0 (Duncan 4.529, Hakeem 4.526) zostaje prawie remisem w grze.
 import pb2Raw from '../data/pb2Talent.json';
+import { USER_WINDOW_ORDER } from '../data/userTierCalibration';
 import { pb2PeakSpan, pb2SpanMean } from './pb2Peak';
 const PB2 = (envVar('PB2') ?? '1') === '1'; // 2026-12-22: domyślnie włączone (zgoda użytkownika); PB2=0 przywraca talent 1.0
 let pb2Map: Map<string, { m: number; slope: number }> | null = null; const pb2Best = new Map<string, number>();
@@ -1926,7 +1927,8 @@ function pb2Talent(span: PlayerSpan, own: number): number | null {
   // sezonami w 2.0), inaczej różnica względem najlepszego okna gracza w 1.0 (Kareem przed 1974); nigdy powyżej szczytu. Wcześniej różnica w 1.0 przenosiła kalibrację pojedynczych okien
   // (Duncan 2001-03 o 10 nad sąsiednimi) i okna spoza danych 2.0 (Hayes 1973-75, Siakam, Kareem 1975-77) wyskakiwały nad szczyt.
   const peak = pb2PeakSpan(span.playerName); const w = pb2SpanMean(span), p = peak ? pb2SpanMean(peak) : null;
-  const off = peak && peak.id === span.id ? 0 : w && p && w.n >= 2 ? e.slope * (w.mean - p.mean) : own - (pb2Best.get(k) ?? own);
+  // A player whose windows the user ordered by hand (USER_WINDOW_ORDER, LeBron): his 1.0 shape stays — the best window gets the 2.0 value.
+  const off = USER_WINDOW_ORDER[span.playerName] ? own - (pb2Best.get(k) ?? own) : peak && peak.id === span.id ? 0 : w && p && w.n >= 2 ? e.slope * (w.mean - p.mean) : own - (pb2Best.get(k) ?? own);
   return e.m + Math.min(0, off);
 }
 export function effectiveTalent(span: PlayerSpan): number {
