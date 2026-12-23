@@ -9,23 +9,23 @@ h0:[[0,[12,20]],[.62,[30,13]],[.74,[33,9]],[1.05,[32,10]],[1.35,[16,24]],[1.65,R
 f0:[[-216,0,9]],f1:[[-200,0,.34],[-184,.56,9]]};
 const TAKE=(x,y,w,low=0)=>({w,al:.6,ball:[],px:[[0,x],[.5,x-1],[y,x-4],[y+.2,x+1],[2.4,x]],c:[[0,.2],[.5,.3+low*.2],[y,.3+low*.25],[y+.2,.34],[2,.15]],a:[[0,-.04],[.5,-.1-low*.08],[y,-.14-low*.1],[y+.2,.02],[2,0]],tw:[[0,-.75],[2.4,-.75]],
 h0:[[0,[-12,20]],[.35,[-19,10+low*9]],[y,[-27,9+low*13]],[y+.18,[-15,14+low*3]],[2.4,[-14,16]]],h1:[[0,[-8,21]],[.35,[-15,9+low*9]],[y,[-23,8+low*13]],[y+.18,[-10,14+low*3]],[2.4,[-9,16]]],f0:[[x-9,0,9]],f1:[[x+8,0,9]]});
-MV.push({g:'Podania',n:'Chest pass',w:'par',T:2.2,d:'Piłka do klatki, krok w stronę partnera i wypchnięcie obiema rękami. Ręce zostają proste, a kciuki idą w dół.',cam:[[0,-146]],z:1.16,
+MV.push({g:'Podania',ok:1,n:'Chest pass',w:'par',T:2.2,d:'Piłka do klatki, krok w stronę partnera i wypchnięcie obiema rękami. Ręce zostają proste, a kciuki idą w dół.',cam:[[0,-146]],z:1.16,
 ...CHEST,ball:[['two',0,.62],['pass',.62,.92,2],['foe',.92,9]],foe:TAKE(-88,.92,'car')});
-MV.push({g:'Podania',n:'Bounce pass',w:'par',T:2.2,d:'Niżej na nogach, pchnięcie w dół i do przodu. Piłka odbija się bliżej partnera i sama wchodzi mu w ręce na wysokości pasa.',cam:[[0,-146]],z:1.16,
+MV.push({g:'Podania',ok:1,n:'Bounce pass',w:'par',T:2.2,d:'Niżej na nogach, pchnięcie w dół i do przodu. Piłka odbija się bliżej partnera i sama wchodzi mu w ręce na wysokości pasa.',cam:[[0,-146]],z:1.16,
 ...CHEST,c:[[0,.24],[.34,.46],[.62,.44],[1,.36],[1.6,.06]],a:[[0,.08],[.36,.1],[.62,.34],[1,.3],[1.6,0]],b:[[0,[16,13]],[.2,[15,15]],[.44,[11,17]],[.62,[30,22]]],w0:[[-.1,62],[.44,50],[.6,-15],[.7,-60],[1.05,-62]],w1:[[-.1,55],[.44,45],[.6,-12],[.7,-55],[1.05,-58]],
 h0:[[0,[12,20]],[.62,[27,28]],[.74,[30,26]],[1.05,[29,26]],[1.35,[14,28]],[1.65,REST0]],h1:[[0,[18,20]],[.62,[33,28]],[.74,[34,25]],[1.05,[33,25]],[1.35,[19,28]],[1.65,REST1]],
 ball:[['two',0,.62],['pass',.62,1.08,0,-142],['foe',1.08,9]],foe:TAKE(-86,1.08,'sha',1)});
-MV.push({g:'Podania',n:'Overhead pass',w:'sha',T:2.4,d:'Po zbiórce: piłka wysoko nad głową, poza zasięgiem obrońcy. Krok i mocny rzut z nadgarstków, daleko i płasko.',cam:[[0,-146]],z:1.0,
+MV.push({g:'Podania',ok:1,n:'Overhead pass',w:'sha',T:2.4,d:'Po zbiórce: piłka wysoko nad głową, poza zasięgiem obrońcy. Krok i mocny rzut z nadgarstków, daleko i płasko.',cam:[[0,-146]],z:1.0,
 px:[[0,-216],[.42,-217],[.7,-204],[1.2,-203],[2.4,-204]],c:[[0,.2],[.42,.28],[.7,.2],[1.6,.05]],a:[[0,0],[.44,-.14],[.7,.2],[1.1,.16],[1.6,0]],tw:[[0,.6],[.7,.7],[2.4,.6]],
 h0:[[0,[12,4]],[.24,[6,-30]],[.46,[-3,-31]],[.68,[27,-25]],[.84,[34,-12]],[1.15,[33,-8]],[1.45,[22,18]],[1.75,REST0]],h1:[[0,[19,4]],[.24,[14,-30]],[.46,[6,-32]],[.68,[34,-24]],[.84,[39,-11]],[1.15,[38,-8]],[1.45,[26,18]],[1.75,REST1]],
 f0:[[-226,0,9]],f1:[[-206,0,.42],[-190,.64,9]],ball:[['two',0,.68],['pass',.68,1.14,9],['foe',1.14,9]],foe:TAKE(-68,1.14,'par')});
 {const oop=MV.find((m)=>m.n=='Alley-oop');
-MV.push({g:'Podania',n:'Lob pass',w:'mar',T:2.3,d:'Miękko i wysoko, z nóg i z palców, nad obroną. Piłka czeka przy obręczy, a partner dopiero do niej wyskakuje.',cam:[[0,-214],[.5,-206],[1.14,-84],[1.5,-70],[2.3,-70]],z:1.04,
+MV.push({g:'Podania',ok:1,n:'Lob pass',w:'mar',T:2.3,d:'Miękko i wysoko, z nóg i z palców, nad obroną. Piłka czeka przy obręczy, a partner dopiero do niej wyskakuje.',cam:[[0,-214],[.5,-206],[1.14,-84],[1.5,-70],[2.3,-70]],z:1.04,
 px:[[0,-266],[.2,-265],[.44,-259],[2.3,-260]],c:[[0,.3],[.2,.46],[.44,.02],[.8,.02],[1.3,.1]],a:[[0,.06],[.2,.1],[.44,-.04],[.9,-.02],[1.4,0]],tw:[[0,.8],[2.3,.75]],heel:[[0,0],[.26,0],[.44,.9],[.8,.7],[1.1,0]],
 b:[[0,[17,14]],[.2,[18,20]],[.34,[24,2]],[.44,[27,-22]]],w0:[[-.1,75],[.2,80],[.42,85],[.54,40],[1,30]],w1:[[-.1,70],[.2,75],[.42,80],[.54,45],[1,35]],
 h0:[[0,[13,20]],[.44,[24,-11]],[.58,[26,-24]],[.95,[25,-23]],[1.3,[19,8]],[1.6,REST0]],h1:[[0,[19,20]],[.44,[30,-11]],[.58,[31,-23]],[.95,[30,-22]],[1.3,[23,8]],[1.6,REST1]],
 f0:[[-274,0,9]],f1:[[-252,0,9]],ball:[['two',0,.44],['pass',.44,1.14,40],['foe',1.14,9]],foe:{...oop,al:.75}})}
-MV.push({g:'Podania',n:'Catch',w:'lil',T:2.3,d:'Ręce gotowe wcześniej, wychodzą piłce na spotkanie i cofają się razem z nią. Krok-krok i od razu ugięte nogi, gotowy do rzutu.',cam:[[0,-146]],z:1.16,
+MV.push({g:'Podania',ok:1,n:'Catch',w:'lil',T:2.3,d:'Ręce gotowe wcześniej, wychodzą piłce na spotkanie i cofają się razem z nią. Krok-krok i od razu ugięte nogi, gotowy do rzutu.',cam:[[0,-146]],z:1.16,
 px:[[0,-216],[.6,-212],[.92,-201],[1.18,-195],[2.3,-195]],c:[[0,.2],[.6,.3],[.92,.26],[1.2,.6],[1.6,.5],[2.3,.48]],a:[[0,.06],[.6,.1],[.92,.16],[1.2,.08],[2.3,.08]],tw:[[0,.75],[2.3,.8]],
 h0:[[0,[8,24]],[.4,[18,6]],[.7,[22,4]],[.92,[31,8]],[1.16,[15,15]],[1.45,[16,19]],[2.3,[16,18]]],h1:[[0,[14,23]],[.4,[24,5]],[.7,[27,3]],[.92,[35,7]],[1.16,[21,15]],[1.45,[22,19]],[2.3,[22,18]]],
 f0:[[-226,0,.68],[-206,.9,9]],f1:[[-206,0,.94],[-187,1.16,9]],ball:[['foe',0,.62],['back',.62,.92,2],['two',.92,9]],foe:{...mirror(CHEST,-292),w:'dre',al:.6,ball:[]}});

@@ -90,4 +90,4 @@ f0:[[-226,-1,.02],[null,.17,.31],[-106,.54,.68],{t:.98,x:13,y:19},{t:1.2,x:10,y:
 ball:[['in',.3,1.14,-330,64,38],['two',1.14,1.24],['h0',1.24,1.36],['net',1.36,2.3]]}
 ];
 // what comes next, in this order
-const NEXT={'Obrona':['Pozycja i krok dostawny','Ręka do rzutu','Blok','Blok z pogoni','Przechwyt','Zasłona i zderzenie'],'Deska':['Zastawienie','Zbiórka','Dobitka'],'Ruch':['Bieg','Sprint','Bieg tyłem','Hamowanie','Stanie'],'Reakcje':['Po trójce','Po wsadzie','Po pudle','Przybicie piątki']};
+const NEXT={'Deska':['Zastawienie','Zbiórka','Dobitka'],'Ruch':['Bieg','Sprint','Bieg tyłem','Hamowanie','Stanie'],'Reakcje':['Po trójce','Po wsadzie','Po pudle','Przybicie piątki']};
