@@ -202,3 +202,49 @@
   .nt .pjoker .pc-jk { font-size: 11px; } .nt .pjoker .pc-jk b { font-size: 14px; }
   .nt .d5-read-row { grid-template-columns: 150px minmax(0, 1fr); }
 }
+
+/* The small card (PrimeMini): a slot, a results five, a rival's five. Sized by its own width. */
+.nt {
+  .pmini { container-type: inline-size; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: var(--card); color: var(--cink); box-shadow: inset 0 0 0 1px var(--cline); text-align: left; display: flex; align-self: stretch; }
+  .pmini.gold { box-shadow: inset 0 0 0 2px var(--gold); }
+  .pmini.ring { box-shadow: 0 0 0 2px var(--gold); }
+  .pm-in { flex: 1; min-width: 0; padding: 5px; display: flex; flex-direction: column; gap: 5px; }
+  .pm-lab { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: center; padding: 3px 7px 4px; border: 2px solid var(--team); border-radius: 3px; background: #FBF8F1; }
+  .pmini.gold .pm-lab { border-color: #C99A2E; }
+  .pm-meta { font: 600 12px/1.25 var(--num); color: var(--cink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pm-meta em { font-style: normal; }
+  .pm-meta i { font: 800 13px var(--cond); color: var(--cgold); }
+  .pm-pr { grid-row: 1 / 3; grid-column: 2; font: 400 28px/1 var(--head); color: var(--cink); }
+  .pmini.gold .pm-pr { color: #9A7415; }
+  .pm-nm { min-width: 0; font: 700 18px/1.15 var(--cond); overflow: hidden; }
+  .pm-nm .pm-s { display: none; }
+  .pm-win { flex: 1; min-height: 64px; position: relative; overflow: hidden; border-radius: 2px; display: flex; align-items: flex-end; justify-content: center; background: radial-gradient(120% 90% at 50% 25%, color-mix(in srgb, var(--team) 80%, #fff), var(--team) 60%, color-mix(in srgb, var(--team) 60%, #000)); }
+  .pm-win .face-btn { display: flex; align-items: flex-end; height: 64px; }
+  .pm-win img { display: block; height: 64px; width: auto; max-width: 100%; object-fit: contain; object-position: center bottom; }
+  .pm-win .ini { align-self: center; font: 800 24px var(--cond); color: rgba(255, 255, 255, 0.85); }
+  .pmini .pc-rep { list-style: none; margin: 0; padding: 1px 0 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+  .pmini .pc-rep li { display: flex; flex-direction: column; align-items: center; }
+  .pmini .pc-rep li + li { border-left: 1px solid var(--cline); }
+  .pmini .pc-rep b { font: 400 17px/1 var(--head); }
+  .pmini .pc-rep b.hi { color: var(--cgold); } .pmini .pc-rep b.lo { color: #9A9282; }
+  .pmini .pc-rep span { margin-top: 2px; font: 700 10px var(--cond); letter-spacing: 0.06em; color: var(--cink2); }
+  .pm-bar { display: flex; align-items: baseline; justify-content: center; gap: 4px; padding: 3px 0 4px; border-radius: 2px; background: var(--cink); color: var(--card); }
+  .pm-bar b { font: 600 15px/1.2 var(--num); }
+  .pm-bar span { font: 700 10px var(--cond); letter-spacing: 0.1em; opacity: 0.85; }
+  /* the row's empty slots take the cards' height */
+  .slots .slot, .slots.compact .slot { height: auto; min-height: 158px; }
+  .slots.compact .slot { min-height: 104px; }
+  @container (max-width: 130px) {
+    .pm-in { padding: 3px; gap: 3px; }
+    .pm-lab { padding: 1px 4px 2px; border-width: 1.5px; column-gap: 2px; }
+    .pm-meta em { display: none; }
+    .pm-pr { grid-row: 1; font-size: 18px; }
+    .pm-nm { grid-column: 1 / 3; font-size: 13px; text-align: center; }
+    .pm-nm .pm-l { display: none; } .pm-nm .pm-s { display: block; }
+    .pm-win { min-height: 44px; } .pm-win .face-btn, .pm-win img { height: 44px; }
+    .pmini .pc-rep, .pm-bar span { display: none; }
+    .pm-bar { padding: 1px 0 2px; } .pm-bar b { font-size: 13px; }
+  }
+}
+/* an empty row stands as tall as a filled one, so the first pick doesn't push the page down */
+@media (min-width: 601px) { .nt .slots.compact .slot { min-height: 156px; } }

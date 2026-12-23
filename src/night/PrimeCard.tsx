@@ -1,11 +1,12 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import type { PlayerSpan } from '../data/schema';
+import type { PlayerSpan, Position } from '../data/schema';
 import { headshotUrl } from '../data/headshots';
 import { isBombMasked, maskName, maskYears } from '../components/bombMask';
 import { primeOf } from '../engine/prime';
 import { defenseRatingGrade, offenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
-import { fmtCaps, cx } from './frame';
-import { spanBand } from './ui';
+import { initialAndSurname } from '../data/nicknames';
+import { FitName, cx, fmtCaps } from './frame';
+import { NFace, fitForms, phoneSlotForms, spanBand } from './ui';
 
 /**
  * The Draw Five card (2026-12-23, the user's pick from the card canvas, "najlepsza wersja"): a
@@ -67,7 +68,7 @@ export function PrimeCard({
         </div>
         <div className="pc-lab-r">
           <span>PRIME</span>
-          <b>{prime}</b>
+          <b>{masked ? '?' : prime}</b>
         </div>
       </div>
       <div className="pc-win">{src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className="pc-ini">{masked ? '?' : initials(span.playerName)}</span>}</div>
@@ -96,7 +97,7 @@ export function PrimeCard({
     </>
   );
   const style = { '--team': band.color } as CSSProperties;
-  const className = cx('card', 'pcard', prime >= 95 && 'gold', cls);
+  const className = cx('card', 'pcard', !masked && prime >= 95 && 'gold', cls);
   return onClick ? (
     <button type="button" className={className} style={style} onClick={onClick} title={title}>
       {inner}
@@ -138,5 +139,93 @@ export function PrimeJoker({ price, pos, blocked, chosen, onPick }: { price: num
         <span>CAPS</span>
       </div>
     </button>
+  );
+}
+
+/**
+ * The same card, small (2026-12-23, the user: one card everywhere): a slot of your five, a results
+ * five, a rival's five. A wide one adds the years and, with `letters`, the scouting report; a phone's
+ * keeps the position, PRIME, the face, the name and the price.
+ */
+export function PrimeMini({
+  span,
+  pos,
+  mark,
+  land,
+  letters,
+  openable,
+  onClick,
+  title,
+}: {
+  span: PlayerSpan;
+  pos: string;
+  /** He's in the best five too: a gold ring and a tick. */
+  mark?: boolean;
+  /** Just landed in the slot. */
+  land?: boolean;
+  letters?: boolean;
+  /** A tap on the face opens his card. */
+  openable?: boolean;
+  onClick?: () => void;
+  title?: string;
+}) {
+  const masked = isBombMasked(span.playerName);
+  const prime = primeOf(span);
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag
+      {...(onClick ? { type: 'button' as const, onClick } : {})}
+      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring')}
+      style={{ '--team': spanBand(span).color } as CSSProperties}
+      title={title ?? maskName(span.playerName)}
+    >
+      <div className="pm-in">
+        <div className="pm-lab">
+          <span className="pm-meta">
+            {mark && <i aria-label="matches the best five">✓ </i>}
+            {pos}
+            <em> · {maskYears(span.playerName, span.spanLabel)}</em>
+          </span>
+          <span className="pm-pr" title="PRIME">
+            {masked ? '?' : prime}
+          </span>
+          <span className="pm-nm">
+            <FitName className="pm-l" forms={fitForms(span.playerName, (shown) => [initialAndSurname(shown)])} />
+            <FitName className="pm-s" forms={fitForms(span.playerName, phoneSlotForms)} />
+          </span>
+        </div>
+        <div className="pm-win">
+          <NFace name={span.playerName} span={openable ? span : undefined} />
+        </div>
+        {letters && !masked && (
+          <ul className="pc-rep">
+            {LETTERS.map(({ key, grade }) => {
+              const g = grade(span);
+              return (
+                <li key={key}>
+                  <b className={letterTone(g)}>{g}</b>
+                  <span>{key}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="pm-bar">
+          <b>{fmtCaps(span.fga)}</b>
+          <span>CAPS</span>
+        </div>
+      </div>
+    </Tag>
+  );
+}
+
+/** A slot of your five: filled (the small card), the active one (red), an empty one. */
+export function Slot({ pos, span, state, small, land }: { pos: Position; span?: PlayerSpan; state?: 'active' | 'empty'; small?: ReactNode; land?: boolean }) {
+  if (span) return <PrimeMini span={span} pos={pos} land={land} />;
+  return (
+    <div className={cx('slot', state === 'active' ? 'active' : 'empty')}>
+      {pos}
+      {small != null && <small>{small}</small>}
+    </div>
   );
 }

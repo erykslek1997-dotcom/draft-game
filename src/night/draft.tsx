@@ -6,7 +6,8 @@ import { hadThreePointLine, NOT_YET } from '../components/eraNotes';
 import { styleRoles } from '../components/cardRoles';
 import { maskName, maskYears } from '../components/bombMask';
 export { LeagueMark, NightLottery, leagueColors, snakePicks } from './league';
-import { CapI, H3, NFace, SLOTS, Slot, TagChips, fmtCaps, gradeTone } from './ui';
+import { CapI, H3, NFace, SLOTS, TagChips, fmtCaps, gradeTone } from './ui';
+import { Slot } from './PrimeCard';
 
 /**
  * The draft pieces the Mini and the All-Time Draft share (mockups `mini.html`, `alltime.html`,

@@ -5,7 +5,8 @@ import { teamLabel } from '../engine/teamNames';
 import { teamsForSpan } from '../engine/spanTeams';
 import { maskName, maskYears } from '../components/bombMask';
 import { LeagueMark, snakePicks } from './league';
-import { CapI, H3, NFace, SLOTS, Slot, TagChips, fmtCaps, gradeTone, shortName, spanBand } from './ui';
+import { CapI, H3, NFace, SLOTS, TagChips, fmtCaps, gradeTone, shortName, spanBand } from './ui';
+import { Slot } from './PrimeCard';
 
 /**
  * The All-Time Draft's own pieces (mockup `alltime.html`): the full draft board as a grid of

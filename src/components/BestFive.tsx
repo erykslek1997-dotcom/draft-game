@@ -12,7 +12,7 @@ import { markStepDone } from './pathProgress';
 import { maskName } from './bombMask';
 import { reducedMotion } from '../settings';
 import { primeOf } from '../engine/prime';
-import { PrimeCard, PrimeJoker } from '../night/PrimeCard';
+import { PrimeCard, PrimeJoker, PrimeMini, Slot } from '../night/PrimeCard';
 import {
   dailyBoard,
   lineupShots,
@@ -53,14 +53,11 @@ import {
   NightGame,
   Prompt,
   SLOT_NAME,
-  Slot,
   SubNote,
   Tally,
   buzz,
   dayLabel,
   fmtCaps,
-  shortName,
-  spanBand,
   useStepScroll,
   PhoneDock,
   scrollToSection,
@@ -1508,12 +1505,13 @@ function BestFiveResult({
         <H3 note={`${hits.length} of 5 match the best`}>Starting five</H3>
         <div className="cmp">
           <span className="rl">You</span>
-          {STARTER_SLOTS.map((s) => (
-            <MiniCard key={s} pos={s} span={lineup[s]} hit={hits.includes(s)} />
-          ))}
+          {STARTER_SLOTS.map((s) => {
+            const p = lineup[s];
+            return p ? <PrimeMini key={s} pos={s} span={p} mark={hits.includes(s)} letters openable /> : <div key={s} />;
+          })}
           <span className="rl">Best</span>
           {STARTER_SLOTS.map((s) => (
-            <MiniCard key={s} pos={s} span={targets.optimalFive[s]} hit={hits.includes(s)} />
+            <PrimeMini key={s} pos={s} span={targets.optimalFive[s]} mark={hits.includes(s)} letters openable />
           ))}
         </div>
       </section>
@@ -1571,30 +1569,6 @@ function BestFiveResult({
         </Btn>
       </div>
     </NightGame>
-  );
-}
-
-function MiniCard({ pos, span, hit }: { pos: Position; span?: PlayerSpan; hit: boolean }) {
-  if (!span) return <div />;
-  const band = spanBand(span);
-  return (
-    <div className={`mini${hit ? ' hit' : ''}`} style={{ '--team': band.color, '--team-ink': band.ink } as CSSProperties}>
-      <div className="top">
-        <span>{band.code}</span>
-        {/* 2026-12-23 (the user: the ✓ sat on the cap): the match mark rides the band, by the position */}
-        <span>{hit && <span className="ck" aria-label="matches the best five">✓ </span>}{pos}</span>
-      </div>
-      <div className="bd">
-        <NFace name={span.playerName} span={span} />
-        <div style={{ minWidth: 0 }}>
-          <b>{shortName(span.playerName)}</b>
-          <span className="s">
-            {span.spanLabel} · <CapI />
-            {fmtCaps(span.fga)}
-          </span>
-        </div>
-      </div>
-    </div>
   );
 }
 

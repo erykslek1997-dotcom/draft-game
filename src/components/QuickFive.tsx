@@ -57,7 +57,6 @@ import {
   Kv,
   Mast,
   NightGame,
-  RosterCard,
   NightVoices,
   Prompt,
   SLOTS,
@@ -73,7 +72,7 @@ import {
 } from '../night/ui';
 import { CapsBar, FiveSlots, LeagueMark, LoadMore, NightLottery, Notice, PickLog, PlayerTable, PosTabs, snakePicks, type NightRow, type TickerRow } from '../night/draft';
 import { BoardGrid } from '../night/alltime';
-import { cardRoles } from './cardRoles';
+import { PrimeMini } from '../night/PrimeCard';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 import { ShareNight, type PosterData } from '../night/Share';
 
@@ -1208,7 +1207,7 @@ function QuickResults({
         <div className="five-row">
           {STARTER_SLOTS.map((slot) => {
             const p = human.lineup[slot];
-            return p ? <RosterCard key={slot} span={p} slot={slot} foot={cardRoles(p).join(' · ') || ' '} /> : <div key={slot} className="slot empty">{slot}</div>;
+            return p ? <PrimeMini key={slot} span={p} pos={slot} letters openable /> : <div key={slot} className="slot empty">{slot}</div>;
           })}
         </div>
       </section>
@@ -1245,7 +1244,7 @@ function QuickResults({
                         <div className="five-row">
                           {STARTER_SLOTS.map((slot) => {
                             const p = r.lineup[slot];
-                            return p ? <RosterCard key={slot} span={p} slot={slot} foot={cardRoles(p).join(' · ') || ' '} /> : <div key={slot} className="slot empty">{slot}</div>;
+                            return p ? <PrimeMini key={slot} span={p} pos={slot} letters openable /> : <div key={slot} className="slot empty">{slot}</div>;
                           })}
                         </div>
                         {profile(r, false)}
