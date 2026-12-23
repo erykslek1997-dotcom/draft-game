@@ -14,16 +14,17 @@
 .jr.scrub h2 { color: var(--red); }
 .jr p { margin: 0 0 18px; font-size: 16px; line-height: 1.5; font-style: italic; color: var(--ink2); }
 .jr p b { font-style: normal; color: var(--ink); }
-.jr-dim { position: fixed; inset: 0; background: rgba(5, 6, 9, 0.96); backdrop-filter: blur(6px); z-index: 5; }
+.jr-dim { position: fixed; inset: 0; background: rgba(5, 6, 9, 0.96); z-index: 5; }
 @media (max-width: 600px) { .jr h2 { font-size: 48px; } .jr { top: 30px; } }
 }
 
 /* React glue for Draw Five */
 .nt {
   .hand-c { display: flex; min-width: 0; }
-  .hand-c > .card { flex: 1; }
+  .hand-f { position: relative; display: flex; flex: 1; min-width: 0; }
+  .hand-f > .card { flex: 1; }
   .hand .card { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.22s ease; }
-  .hand-c:hover > button.card:not(:disabled):not(.dim):not(.you-took), .hand button.card:not(:disabled):not(.dim):focus-visible { box-shadow: 0 0 0 2px var(--red); transform: translateY(-6px); outline: 0; }
+  .hand-c:hover > .hand-f > button.card:not(:disabled):not(.dim):not(.you-took), .hand button.card:not(:disabled):not(.dim):focus-visible { box-shadow: 0 0 0 2px var(--red); transform: translateY(-6px); outline: 0; }
   .card.joker:disabled { opacity: 0.35; }
   /* over the deck's column, so a card in the air passes in front of its lines and note */
   .dealt { position: relative; z-index: 1; display: flex; min-width: 0; }
@@ -37,10 +38,10 @@
   .ai-c > .card { flex: 1; }
   .ai-hand.think .ai-c > .card { animation: ai-look 1.55s ease-in-out both; animation-delay: calc(var(--i) * 300ms); }
   .ai-c .card.dim { animation: ai-dim 0.5s ease-out both; opacity: 1; }
-  .ai-c .card.ai-took { animation: ai-took 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+  .ai-c .card.ai-took { box-shadow: 0 0 0 2px var(--red); animation: ai-took 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
   .ai-c .took { animation: ai-tag 0.45s ease-out both; animation-delay: 0.2s; }
   .ai-think::after { content: '…'; display: inline-block; width: 1.2em; text-align: left; animation: ai-dots 1s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
-  .hand .card.you-took, .hand-c:hover > .card.you-took { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-8px); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.28s ease; }
+  .hand .card.you-took, .hand-c:hover > .hand-f > .card.you-took { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-8px); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.28s ease; }
   .hand .card.dim:not(.over) { transition: opacity 0.35s ease; }
   
   
@@ -56,7 +57,7 @@
 /* keyframes cannot nest inside .nt */
 @keyframes ai-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes ai-dim { to { opacity: 0.35; } }
-@keyframes ai-took { from { box-shadow: none; transform: none; } to { box-shadow: 0 0 0 2px var(--red); transform: translateY(-6px); } }
+@keyframes ai-took { from { transform: none; } to { transform: translateY(-6px); } }
 @keyframes ai-tag { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ai-look { 0%, 100% { transform: none; } 35% { transform: translateY(-4px); } }
 @keyframes ai-dots { from { width: 0; } to { width: 1.2em; } }
@@ -84,7 +85,7 @@
   .card .foot .vs { white-space: nowrap; color: var(--cink2); }
   .card .foot .vs.hi { color: var(--cred); }
   .card .foot .vs.lo { color: var(--cgreen); }
-  .hand .card.chosen, .hand-c:hover > .card.chosen { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-8px); }
+  .hand .card.chosen, .hand-c:hover > .hand-f > .card.chosen { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-8px); }
   .d5-confirm { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border: 1.5px solid var(--gold); border-radius: 3px; background: var(--surf2, var(--bg)); animation: ai-in 0.25s ease-out both; }
   .d5-confirm .btn { flex: none; width: auto; padding-inline: 28px; }
   .d5-confirm p { margin: 0; font-size: 16px; font-style: italic; color: var(--ink2); }
@@ -227,8 +228,13 @@
 @media (max-width: 600px) { .nt .slots.compact + .bench { gap: 6px; margin-top: 6px; } .nt .bench .b.empty { min-height: 62px; } }
 /* the reveal (`reveal.ts`): backs over the cards, gold light for a PRIME 95+ */
 .nt {
-  .hand.rv .hand-c { position: relative; will-change: transform; }
-  .rv-back, .rv-shine, .rv-flash, .rv-ring { position: absolute; inset: 0; pointer-events: none; border-radius: 3px; }
+  /* the slot the card lands in, as the face-down table showed it */
+  .hand.rv .hand-c { position: relative; }
+  .hand.rv .hand-c::before { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; border: 1.5px dashed var(--rule3); border-radius: 3px; font: 800 40px var(--cond); color: var(--rule3); }
+  .hand.rv .hand-f { will-change: transform, opacity; }
+  .rv-back, .rv-shade, .rv-shine, .rv-flash, .rv-ring, .rv-lift { position: absolute; inset: 0; pointer-events: none; border-radius: 3px; }
+  .rv-lift { z-index: -1; opacity: 0; box-shadow: 0 18px 34px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.45); }
+  .rv-shade { background: linear-gradient(90deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35)); opacity: 0; }
   .rv-back { display: grid; }
   .rv-back .back { width: auto; height: auto; box-shadow: none; overflow: hidden; position: relative; }
   .rv-back .mark { transform: none !important; }
