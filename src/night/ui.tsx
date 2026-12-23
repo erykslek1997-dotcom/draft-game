@@ -132,11 +132,11 @@ const shortYears = (label: string) => label.replace(/^(\d\d)(\d\d)-(\d\d)$/, '$2
  * the slot; the starter's team colour is the row's edge.
  */
 /** 2026-12-09 (`DC`, the user: "nie powinno pokazywać minut"): with the depth chart on, a row reads its role, not its minutes. */
-function minLabel(minutes: number, benchIndex: number): string {
-  if (!DC) return `${Math.round(minutes)}m`;
+function minLabel(minutes: number, benchIndex: number, roles = DC): string {
+  if (!roles) return `${Math.round(minutes)}m`;
   return benchIndex < 0 ? 'starter' : benchIndex === 0 ? 'backup' : 'emergency';
 }
-export function RosterList({ rows, compact }: { rows: { slot: string; starter?: { span: PlayerSpan; minutes: number }; bench: { span: PlayerSpan; minutes: number }[] }[]; compact?: boolean }) {
+export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; rows: { slot: string; starter?: { span: PlayerSpan; minutes: number }; bench: { span: PlayerSpan; minutes: number }[] }[]; compact?: boolean }) {
   // 2026-10-29 (the user: a rival's roster inside the standings "looks squeezed"; option b): a rival
   // reads as one line a slot — small face, surname, years and minutes, his bench as text after it.
   if (compact)
@@ -151,7 +151,7 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
                   <NFace name={starter.span.playerName} span={starter.span} />
                 </span>
                 <span className="rc-main">
-                  <b>{maskName(starter.span.playerName)}</b> <span className="rc-meta">{shortYears(maskYears(starter.span.playerName, starter.span.spanLabel))} · {minLabel(starter.minutes, -1)}</span>
+                  <b>{maskName(starter.span.playerName)}</b> <span className="rc-meta">{shortYears(maskYears(starter.span.playerName, starter.span.spanLabel))} · {minLabel(starter.minutes, -1, roles)}</span>
                 </span>
                 <span className="rc-bench">
                   {bench.map((b) => (
@@ -161,7 +161,7 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
                         <NFace name={b.span.playerName} span={b.span} />
                       </span>
                       <span className="rc-bt">
-                        <span className="rc-bn">{maskName(b.span.playerName)}</span> <span className="rc-meta">{shortYears(maskYears(b.span.playerName, b.span.spanLabel))} · {minLabel(b.minutes, bench.indexOf(b))}</span>
+                        <span className="rc-bn">{maskName(b.span.playerName)}</span> <span className="rc-meta">{shortYears(maskYears(b.span.playerName, b.span.spanLabel))} · {minLabel(b.minutes, bench.indexOf(b), roles)}</span>
                       </span>
                     </span>
                   ))}
@@ -188,7 +188,7 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
                 <span className="rl-main">
                   <FitShortName as="b" name={starter.span.playerName} />
                   <span>
-                    {maskYears(starter.span.playerName, starter.span.spanLabel)} · {minLabel(starter.minutes, -1)}
+                    {maskYears(starter.span.playerName, starter.span.spanLabel)} · {minLabel(starter.minutes, -1, roles)}
                   </span>
                 </span>
               </span>
@@ -202,7 +202,7 @@ export function RosterList({ rows, compact }: { rows: { slot: string; starter?: 
                       <span className="rl-main">
                         <FitShortName as="b" name={b.span.playerName} />
                         <span>
-                          {maskYears(b.span.playerName, b.span.spanLabel)} · {minLabel(b.minutes, bench.indexOf(b))}
+                          {maskYears(b.span.playerName, b.span.spanLabel)} · {minLabel(b.minutes, bench.indexOf(b), roles)}
                         </span>
                       </span>
                     </span>

@@ -1,7 +1,7 @@
 import { BRAND, BRAND_SLUG } from '../brand';
 import { powerRanking } from '../engine/powerRanking';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DC, rankMinutes } from '../engine/rotation';
+import { DC, ROT_PAIRS, rankMinutes } from '../engine/rotation';
 import { recordDraft } from '../online/career';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
@@ -1125,7 +1125,10 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // Your roster by slot: the starter on the card, who comes in for him underneath.
   // 2026-12-09 (the user: "to powinno być widoczne na tym wyglądzie"): with the depth chart on, the roster shows the
   // chart itself — starter, backup, emergency — not the engine's stints.
-  const heroChart = DC ? heroTeam.rotation?.depthChart : undefined;
+  // 2026-12-23 (the user: the results still showed starter · backup · emergency): in the pair rotation (34/14) the roster
+  // reads its pairs and minutes, not the old depth chart.
+  const pairMode = ROT_PAIRS && heroTeam.roster.length === 10;
+  const heroChart = DC && !pairMode ? heroTeam.rotation?.depthChart : undefined;
   const chartRows = heroChart
     ? STARTER_SLOTS.map((slot) => {
         const pick = (id?: string) => heroTeam.roster.find((p) => p.id === id);
@@ -1136,7 +1139,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     : null;
   const bySlot = STARTER_SLOTS.map((slot) => {
     // With the depth chart on, the engine's zero-minute stints are not roles (the user: "0m" rows).
-    const rows = heroAssignments.filter((x) => x.slot === slot && (!DC || x.minutes > 0));
+    const rows = heroAssignments.filter((x) => x.slot === slot && (!DC || pairMode || x.minutes > 0));
     const starter = rows.find((x) => heroStarterKeys.has(`${x.slot}|${x.player.id}`)) ?? rows[0];
     const others = rows.filter((x) => x !== starter).sort((x, y) => y.minutes - x.minutes);
     return { slot, starter, others };
@@ -1446,8 +1449,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         </p>
       )}
       <section>
-        <H3 note={DC ? 'starter · backup · emergency' : 'starter · bench minutes'}>Your roster</H3>
+        <H3 note={pairMode ? 'starter 34 · bench 14' : DC ? 'starter · backup · emergency' : 'starter · bench minutes'}>Your roster</H3>
         <RosterList
+          roles={!pairMode}
           rows={(chartRows ?? bySlot).map(({ slot, starter, others }) => ({
             slot,
             starter: starter ? { span: starter.player, minutes: starter.minutes } : undefined,
@@ -1541,7 +1545,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
                             who did not play. */}
                         {(() => {
                           const shown = displayTeam(team);
-                          const chart = DC ? (shown.rotation?.depthChart ?? (shown.rotation ? rankMinutes(shown.roster, shown.rotation).depthChart : undefined)) : undefined;
+                          const chart = DC && !(ROT_PAIRS && shown.roster.length === 10) ? (shown.rotation?.depthChart ?? (shown.rotation ? rankMinutes(shown.roster, shown.rotation).depthChart : undefined)) : undefined;
                           const rows = allAssignments(shown);
                           const startKeys = new Set(primaryStarters(shown).map((x) => `${x.slot}|${x.player.id}`));
                           const playing = new Set(rows.filter((r) => r.minutes > 0).map((r) => r.player.id));
@@ -1549,6 +1553,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
                           return (
                             <>
                               <RosterList
+                                roles={!(ROT_PAIRS && shown.roster.length === 10)}
                                 rows={STARTER_SLOTS.map((slot) => {
                                   // 2026-12-09 (the user: Baron Davis read "emergency" behind Wall, but the chart starts him):
                                   // with the depth chart on, a rival's roster is its chart, not its minutes.
