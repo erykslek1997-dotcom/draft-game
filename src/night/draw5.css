@@ -60,7 +60,7 @@
   .lk-inline { color: var(--ink2); font-size: 14px; text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }
   .slot.filled .sb .capi { width: 0.95em; height: 0.95em; }
 }
-@media (prefers-reduced-motion: reduce) { .nt .ai-c, .nt .ai-c .card, .nt .ai-c .took, .nt .ai-think::after { animation-duration: 1ms; animation-delay: 0ms; } }
+:root[data-motion="reduced"] .nt .ai-c, :root[data-motion="reduced"] .nt .ai-c .card, :root[data-motion="reduced"] .nt .ai-c .took, :root[data-motion="reduced"] .nt .ai-think::after { animation-duration: 1ms; animation-delay: 0ms; }
 
 /* keyframes cannot nest inside .nt */
 @keyframes ai-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
@@ -109,7 +109,7 @@
   .nt .d5-confirm p, .nt .d5-confirm p b { font-size: 14px; }
   .nt .ai-last { font-size: 13px; padding: 6px 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .nt .d5-confirm, .nt .ai-last { animation: none; } }
+:root[data-motion="reduced"] .nt .d5-confirm, :root[data-motion="reduced"] .nt .ai-last { animation: none; }
 
 /* The Draw Five card (2026-12-23, the card canvas, "najlepsza wersja"): the graded label with PRIME
    as the grade, the photo on the team's colour, the scouting letters, the price on one bar for all. */

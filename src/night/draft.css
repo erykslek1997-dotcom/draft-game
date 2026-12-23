@@ -11,7 +11,7 @@
 .lot .ball { animation: lot-ball 0.85s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 .lot .lot-note { animation: lot-in 0.5s 0.7s both; }
 .lot .order16 li { animation: lot-in 0.45s cubic-bezier(0.2, 0.8, 0.25, 1) both; animation-delay: calc(950ms + var(--i, 0) * 75ms); }
-@media (prefers-reduced-motion: reduce) { .lot .ball, .lot .lot-note, .lot .order16 li { animation: none; } }
+:root[data-motion="reduced"] .lot .ball, :root[data-motion="reduced"] .lot .lot-note, :root[data-motion="reduced"] .lot .order16 li { animation: none; }
 .ball { width: 220px; height: 220px; border-radius: 50%; background: var(--card); color: var(--cink); display: grid; place-items: center; text-align: center; box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--you); }
 .ball b { display: block; font: 800 120px/0.9 var(--cond); }
 .ball span { display: block; font: 700 12px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cink2); }
@@ -319,7 +319,7 @@
 @keyframes plist-leave { from { opacity: 1; } to { opacity: 0; } }
 .nt .plist tr.leaving td { animation: plist-leave 0.9s ease-in forwards; }
 .nt .plist tr.leaving .draft { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .nt .plist tr.leaving td { animation: none; opacity: 0.3; } }
+:root[data-motion="reduced"] .nt .plist tr.leaving td { animation: none; opacity: 0.3; }
 
 /* 2026-11-25 (UX review, Primeball plan 1 + 2a) */
 /* the column names stay in view while the list scrolls (the page scrolls, so top: 0 holds) */
