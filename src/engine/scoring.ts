@@ -2485,14 +2485,15 @@ const BENCH_FLOOR = {
   ref: 41,
   minBench: 3,
 };
-const BENCH_FLOOR_MIN = Number(envVar('BENCH_FLOOR_MIN') ?? '0');
+// 2026-12-23 (the user: "tak", a star's backup at 10 minutes): how far a reserve sits under the rest of the bench counts by
+// his minutes, in full from 14 on. Real teams the same (SRS r 0.887, forecast 0.704; without the term 0.885 / 0.699); a weak
+// backup behind a gold card costs 3.6 wins instead of 4.1. 0 = whatever he plays.
+const BENCH_FLOOR_MIN = Number(envVar('BENCH_FLOOR_MIN') ?? '14');
 export function weakestReserveTalent(team: Team): number | null {
   const bench = benchWithMinutes(team);
   if (bench.length < BENCH_FLOOR.minBench) return null;
   const talent = bench.map(({ player }) => displayTalentForSpan(tierContextWithSixthMan(player)));
   if (!BENCH_FLOOR_MIN) return Math.min(...talent);
-  // Measurement (2026-12-23, the user: a star's backup at 10 minutes): how far a reserve sits under the rest of the
-  // bench counts by his minutes, in full from `BENCH_FLOOR_MIN` on.
   return Math.min(...talent.map((t, i) => {
     const rest = talent.filter((_, j) => j !== i);
     const mean = rest.reduce((x, y) => x + y, 0) / rest.length;
