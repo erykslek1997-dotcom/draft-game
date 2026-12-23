@@ -212,8 +212,8 @@
       "kyle lowry",
       "derrick white"
     ],
-    "expectedPickId": "iguodan01-cw-2013-2014",
-    "expectedPickLabel": "Andre Iguodala | 2012-14"
+    "expectedPickId": "loveke01-2014-2015",
+    "expectedPickLabel": "Kevin Love | 2013-15"
   },
   {
     "seed": 7,
@@ -718,8 +718,8 @@
       "maurice cheeks",
       "donovan mitchell"
     ],
-    "expectedPickId": "barkley-92-94",
-    "expectedPickLabel": "Charles Barkley | 1992-94"
+    "expectedPickId": "webbech01-2000-2001",
+    "expectedPickLabel": "Chris Webber | 1999-01"
   },
   {
     "seed": 123456,
@@ -1079,7 +1079,7 @@
       "jason kidd",
       "toni kukoc"
     ],
-    "expectedPickId": "irvinky01-2018-2019",
-    "expectedPickLabel": "Kyrie Irving | 2017-19"
+    "expectedPickId": "lillada01-2018-2019",
+    "expectedPickLabel": "Damian Lillard | 2017-19"
   }
 ]
