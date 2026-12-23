@@ -34,14 +34,16 @@ for (const r of POROWS) poGames[nrm(r.name) + '|' + end(r.season)] = { n: r.name
 for (const k in POG) { const [n, y] = k.split('|'); if (+y >= OD) poGames[nrm(n) + '|' + y] = { n: POG[k].n, g: POG[k].g }; }
 for (const k in poGames) { const y = +k.split('|')[1], ro = role[k]; if (ro && poGames[k].g) add(poGames[k].n, y, 'PO', poGames[k].g / 4 * ro); }
 // 2026-12-22 (użytkownik: „Malone w playoffs znikał, AD przeciwnie”): poziom gry w play-offach.
-// 2026-12-23: nie sama różnica BPM względem sezonu — gracze z wysokim BPM w sezonie zawsze tracą w play-offach (trudniejsi rywale;
-// spadek rośnie z poziomem: Δ ≈ A + B × BPM sezonu, B ≈ −0.15, ważone minutami). Liczy się odchylenie od tego oczekiwania,
-// ściągnięte przy małej liczbie minut i obcięte do ±3 (tyle co MVP): KPO × (Δ − oczekiwane) × min/(min+300).
-const PR = POROWS.filter(r => r.bpmDeltaVsRs != null && r.minutes); const rsOf = r => r.bpm - r.bpmDeltaVsRs;
-const sw = PR.reduce((s, r) => s + r.minutes, 0), mx = PR.reduce((s, r) => s + rsOf(r) * r.minutes, 0) / sw, my = PR.reduce((s, r) => s + r.bpmDeltaVsRs * r.minutes, 0) / sw;
-const B = PR.reduce((s, r) => s + r.minutes * (rsOf(r) - mx) * (r.bpmDeltaVsRs - my), 0) / PR.reduce((s, r) => s + r.minutes * (rsOf(r) - mx) ** 2, 0), A = my - B * mx;
+// 2026-12-23 (użytkownik: „w 04 KG ma BPM na poziomie Howarda, a jeden dostaje −3, drugi +3”): liczy się POZIOM gry w play-offach
+// (BPM w play-offach), nie zmiana względem własnego sezonu — ten sam poziom = ta sama ocena. Punkt odniesienia: średnie BPM w
+// play-offach graczy tej samej roli w drużynie (1. strzelec / 2. / reszta; ważone minutami), żeby sam udział rezerwowego nie był karą.
+// Ściągnięte przy małej liczbie minut i obcięte do ±3 (tyle co MVP): KPO × (BPM − średnia roli) × min/(min+300).
+const PR = POROWS.filter(r => r.bpm != null && r.minutes && role[nrm(r.name) + '|' + end(r.season)]);
+const BASE = {}; for (const r of PR) { const ro = role[nrm(r.name) + '|' + end(r.season)]; const b = (BASE[ro] ??= [0, 0]); b[0] += r.bpm * r.minutes; b[1] += r.minutes; }
 const KCAP = +(process.argv.find(a => a.startsWith('pocap='))?.slice(6) ?? 3);
-for (const r of PR) add(r.name, end(r.season), 'POGRA', Math.max(-KCAP, Math.min(KCAP, KPO * (r.bpmDeltaVsRs - (A + B * rsOf(r))) * r.minutes / (r.minutes + 300))));
+for (const r of PR) { const ro = role[nrm(r.name) + '|' + end(r.season)]; const base = BASE[ro][0] / BASE[ro][1];
+  add(r.name, end(r.season), 'POGRA', Math.max(-KCAP, Math.min(KCAP, KPO * (r.bpm - base) * r.minutes / (r.minutes + 300)))); }
+if (process.env.DBG) console.log('baseline by role', Object.fromEntries(Object.entries(BASE).map(([k, v]) => [k, +(v[0] / v[1]).toFixed(2)])));
 if (process.env.DBG) { const k = nrm(process.env.DBG); console.log(JSON.stringify(P[k]?.y)); }
 const out = {}; const rows = [];
 for (const k in P) { const ys = P[k].y; const tot = y => Object.values(ys[y] ?? {}).reduce((a, b) => a + b, 0); let best = 0, by = 0;
