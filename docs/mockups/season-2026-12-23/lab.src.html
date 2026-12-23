@@ -1,0 +1,30 @@
+<title>Animation lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0B0D11;--ink:#ECE6D7;--ink2:#A9A395;--card:#F4EFE3;--cink:#1E1C18;--gold:#E5C06A;--head:Anton,Impact,sans-serif;--cond:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}body{background:var(--bg);color:var(--ink);font:600 17px/1.35 var(--cond);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 28px}
+main{max-width:1060px;margin:auto;display:grid;gap:14px;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);align-items:start}
+.st{position:relative;border-radius:4px;overflow:hidden;background:#14151A}canvas{display:block;width:100%;aspect-ratio:1/1;max-height:62vh}
+h1{margin:0;font:400 clamp(26px,5vw,38px)/1.1 var(--head);text-transform:uppercase}h2{margin:16px 0 8px;font:700 18px/1 var(--cond);padding-bottom:8px;border-bottom:1.5px solid var(--ink)}h2:first-child{margin-top:0}
+.t{position:absolute;left:12px;top:10px;background:var(--card);color:var(--cink);border-radius:3px;padding:4px 11px;font:700 18px/1.25 var(--cond)}.t b{color:#A32B22;margin-right:6px}
+.c{padding:10px 0;display:grid;gap:10px}.r{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+button,select{min-height:44px;border:1.5px solid #5b574d;border-radius:3px;background:var(--bg);color:var(--ink);font:700 17px var(--cond);cursor:pointer;padding:0 8px}button.on{background:var(--card);color:var(--cink);border-color:var(--card)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--gold);height:32px}
+.l{display:grid;grid-template-columns:1fr 1fr;gap:8px}.l button{text-align:left;padding:6px 10px;line-height:1.15}.l b{color:var(--gold);margin-right:7px}.l button.on b{color:#A32B22}
+p{margin:0;color:var(--ink2);max-width:60ch}.q{font-size:16px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);gap:0}main>section:first-child{display:contents}.st{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;border-radius:0 0 4px 4px;box-shadow:0 0 0 8px var(--bg)}canvas{max-height:46vh}#m h2:first-child{margin-top:12px}}
+</style>
+<main><section><div class="st"><canvas id="c" role="img" aria-label="Zawodnik wykonujący wybrany ruch"></canvas><div class="t" id="n"></div></div>
+<div class="c"><input type="range" id="s" min="0" max="1000" value="0" aria-label="Przewijanie ruchu"><div class="r"><button id="p">Pauza</button><button data-x="1">1:1</button><button data-x=".5">1/2</button><button data-x=".25">1/4</button></div>
+<div class="r" style="grid-template-columns:1fr 1fr"><select id="w" aria-label="Zawodnik"></select><button id="g">Ślad ruchu</button></div><p id="d"></p></div></section>
+<section id="m"></section></main>
+<script>
+{
+const F=__FACES__,$=(i)=>document.getElementById(i),mix=(a,b,t)=>a+(b-a)*t,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=(x)=>x*x*(3-2*x);
+const RIM=121,RED='#A32B22',PINK='#C94473';
+const WHO={lil:['Lillard',74,.98,0,PINK],dre:['Drexler',79,1,22,PINK],pie:['Pierce',79,1.08,34,PINK],hor:['Horford',81,1.1,42,PINK],dun:['Duncan',83,1.1,21,PINK],par:['Parker',74,.94,9,RED],car:['Carter',78,1,15,RED],mar:['Pippen',80,.98,33,RED],mob:['Mobley',83,.94,4,RED],sha:['Shaq',85,1.36,34,RED]};
+const kOf=(i)=>.88+(WHO[i][1]-74)*.0215;
+__MOVES__
+__RIG__
+</script>
