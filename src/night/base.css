@@ -255,7 +255,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .mini b { display: block; font: 700 16px/1.05 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini span.s { font: 500 12px var(--num); color: var(--cink2); }
 .mini.hit { box-shadow: 0 0 0 2px var(--gold); }
-.mini .ck { margin-left: auto; font: 800 16px var(--cond); color: var(--cgold); }
+.mini .ck { font: 800 14px var(--cond); color: inherit; }
 .streak { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 4px; }
 .streak div { text-align: center; padding: 6px 0; border-left: 1px solid var(--rule); }
 .streak div:first-child { border-left: 0; }
@@ -315,7 +315,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .mini .bd { flex-direction: column; gap: 4px; padding: 6px 4px; text-align: center; }
   .mini b { font-size: 12px; }
   .mini span.s { display: none; }
-  .mini .ck { margin: 0; }
   .feed .ln { grid-template-columns: 38px 26px minmax(0, 1fr) auto; font-size: 14px; }
   .recap p { flex-wrap: wrap; font-size: 14px; }
 }
@@ -664,3 +663,5 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .card .prm, .nt .slot .prm, .nt .pk2 .prm { color: var(--cink); text-shadow: none; }
 .nt .card .prm.p3, .nt .card .prm.p4, .nt .slot .prm.p3, .nt .slot .prm.p4, .nt .pk2 .prm.p3, .nt .pk2 .prm.p4 { color: var(--cgold); }
 .nt .card .prm.goat, .nt .slot .prm.goat, .nt .pk2 .prm.goat { color: var(--cred); }
+/* 2026-12-23: the scorer's game total after his play, set apart from the play itself. */
+.nt .feed .ln .pstat { color: var(--ink3); font: 500 12px var(--num); white-space: nowrap; }

@@ -1408,7 +1408,8 @@ function MiniCard({ pos, span, hit }: { pos: Position; span?: PlayerSpan; hit: b
     <div className={`mini${hit ? ' hit' : ''}`} style={{ '--team': band.color, '--team-ink': band.ink } as CSSProperties}>
       <div className="top">
         <span>{band.code}</span>
-        <span>{pos}</span>
+        {/* 2026-12-23 (the user: the ✓ sat on the cap): the match mark rides the band, by the position */}
+        <span>{hit && <span className="ck" aria-label="matches the best five">✓ </span>}{pos}</span>
       </div>
       <div className="bd">
         <NFace name={span.playerName} span={span} />
@@ -1419,7 +1420,6 @@ function MiniCard({ pos, span, hit }: { pos: Position; span?: PlayerSpan; hit: b
             {fmtCaps(span.fga)}
           </span>
         </div>
-        {hit && <span className="ck">✓</span>}
       </div>
     </div>
   );
