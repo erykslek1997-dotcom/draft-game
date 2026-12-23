@@ -631,7 +631,8 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pairs .pr-pos { font: 800 28px var(--cond); color: var(--gold); }
 .pairs .pr-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; background: var(--card); color: var(--cink); border-radius: 4px; padding: 8px 12px; min-width: 0; }
 .pairs .pr-card.second { background: #1a1a1f; color: var(--ink); border: 1px solid var(--rule); }
-.pairs .pr-face { width: 40px; height: 40px; border-radius: 50%; }
+/* 2026-12-23 (Eryk: „twarze są ściśnięte”): zdjęcia NBA są szersze niż wysokie — przycięte, nie ściśnięte */
+.pairs .pr-face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: top; }
 .pairs .pr-nm { min-width: 0; display: flex; flex-direction: column; }
 .pairs .pr-nm b { font: 700 19px/1.1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pairs .pr-nm small { font: 500 12px var(--num); color: var(--cink2); }
