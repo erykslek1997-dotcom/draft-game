@@ -84,3 +84,29 @@
   .small-prof .profile td { padding-top: 6px; padding-bottom: 6px; }
 }
 @media (max-width: 600px) { .nt .hero2 { grid-template-columns: 1fr; } .nt .hero2 h2 { font-size: 40px; } .nt .hero2 .hn { text-align: left; } }
+
+/* The pick screen (playtest 2026-12-23): every card says its PRIME and its price against the
+   average a player can cost; a tap picks it out, the preview says what's left, a second tap drafts. */
+.nt {
+  .card .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--cline); font: 600 13px var(--num); color: var(--cink2); }
+  .card.joker .foot { border-top-color: rgba(30, 28, 24, 0.25); color: var(--cink); }
+  .card .foot .vs { white-space: nowrap; color: var(--cink2); }
+  .card .foot .vs.hi { color: var(--cred); }
+  .card .foot .vs.lo { color: var(--cgreen); }
+  .hand .card.chosen, .hand-c:hover > .card.chosen { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-8px); }
+  .d5-confirm { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border: 1.5px solid var(--gold); border-radius: 3px; background: var(--surf2, var(--bg)); animation: ai-in 0.25s ease-out both; }
+  .d5-confirm .btn { flex: none; width: auto; padding-inline: 28px; }
+  .d5-confirm p { margin: 0; font-size: 16px; font-style: italic; color: var(--ink2); }
+  .d5-confirm p b { font: normal 600 16px var(--num); color: var(--ink); }
+  .ai-last { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 12px; border-left: 3px solid var(--red); background: var(--surf2, transparent); font-size: 15px; color: var(--ink2); animation: ai-in 0.35s ease-out both; }
+  .ai-last b { color: var(--ink); }
+  .ai-last img, .ai-last .ini { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; font-size: 12px; display: grid; place-items: center; background: var(--surf2); }
+}
+@media (max-width: 600px) {
+  .nt .card .foot { flex-direction: column; align-items: center; gap: 0; padding: 3px 4px; font-size: 12px; }
+  .nt .d5-confirm { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 30; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; background: var(--bg); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); }
+  .nt .d5-confirm .btn { width: 100%; }
+  .nt .d5-confirm p, .nt .d5-confirm p b { font-size: 14px; }
+  .nt .ai-last { font-size: 13px; padding: 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .nt .d5-confirm, .nt .ai-last { animation: none; } }

@@ -264,6 +264,7 @@ export function NCard({
   bandLabel,
   pos,
   jokerBand,
+  foot,
 }: {
   span: PlayerSpan;
   cls?: string;
@@ -279,6 +280,8 @@ export function NCard({
   pos?: string;
   /** A turned-over Joker: the band reads "JOKER · team" in gold. */
   jokerBand?: boolean;
+  /** A line between the style and the stats (Draw Five: his PRIME and his price against the average). */
+  foot?: ReactNode;
 }) {
   const band = spanBand(span);
   const roles = styleRoles(span);
@@ -296,6 +299,7 @@ export function NCard({
         {pos ?? span.primaryPosition} · {maskYears(span.playerName, span.spanLabel)}
       </div>
       <div className="roles">{roles.length ? roles.join(' · ') : ' '}</div>
+      {foot && <div className="foot">{foot}</div>}
       {over ? (
         <div className="over">{over}</div>
       ) : (

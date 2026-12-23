@@ -11,6 +11,7 @@ import { STARTER_SLOTS } from '../engine/positions';
 import { markStepDone } from './pathProgress';
 import { maskName } from './bombMask';
 import { reducedMotion } from '../settings';
+import { primeClass, primeOf } from '../engine/prime';
 import {
   dailyBoard,
   lineupShots,
@@ -100,6 +101,7 @@ const AXES: { key: keyof Pick<LineupScore, 'talent' | 'offense' | 'defense' | 's
 ];
 
 const WORD = ['no', 'one', 'two', 'three', 'four', 'five'];
+const PLAYED_KEY = 'primeball.d5played';
 const NTH = ['next', '3rd', '4th', '5th'];
 /**
  * One tempo for the table (2026-10-22, playtest: "AI bardzo szybko dostaje karty i pickuje, tempo
@@ -113,10 +115,11 @@ const TEMPO = {
   flight: 1100,
   /** The AI looking at its hand. */
   think: 1550,
-  /** A taken card held up before the table moves on (yours and the AI's). */
-  take: 1800,
+  /** A taken card held up before the table moves on (yours and the AI's). Playtest 2026-12-23:
+   * "po wyborze nie widać co wybrało AI" — held longer, and its pick stays named above your next deal. */
+  take: 2300,
   /** Your card lifting before the next deal. */
-  pick: 780,
+  pick: 900,
 };
 
 /**
@@ -196,6 +199,17 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     savedDaily ? resultFor(savedDaily, pool, shotsCap) : null,
   );
   const [dialog, setDialog] = useState<'howto' | 'settings' | null>(null);
+  // Playtest 2026-12-23 ("z bomby wybieram SGA bez zastanowienia"): a tap picks a card out, the
+  // preview says what is left after him, and a second tap (or the Draft button) takes him.
+  const [chosen, setChosen] = useState<string | null>(null);
+  // "How it works" stays open until the first finished game.
+  const [veteran] = useState(() => {
+    try {
+      return localStorage.getItem(PLAYED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const aiPhase = aiTurn?.phase ?? null;
   // A phone brings each step to the top: your deal, the AI's turn, the lineup to lock in.
@@ -244,6 +258,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
 
   function pick(slot: Position, span: PlayerSpan) {
     if (taking || lineup[slot] || overBy(slot, span) > 1e-9) return;
+    setChosen(null);
     deckSfx.pick();
     buzz();
     if (reducedMotion()) {
@@ -255,6 +270,14 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
       setTaking(null);
       commitPick(slot, span);
     }, TEMPO.pick);
+  }
+
+  /** The first tap on a card: pick him out, with the preview of what's left after him. */
+  function choose(id: string) {
+    if (taking) return;
+    deckSfx.flip();
+    buzz(8);
+    setChosen(id);
   }
 
   function commitPick(slot: Position, span: PlayerSpan) {
@@ -295,6 +318,11 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
 
   function submit() {
     if (!complete || overCap) return;
+    try {
+      localStorage.setItem(PLAYED_KEY, '1');
+    } catch {
+      /* private window: the help just stays open */
+    }
     const next = resultFor(lineup, pool, shotsCap);
     setResult(next);
     const m = matchFor(lineup, aiLineup);
@@ -321,6 +349,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     setJokerReveal(null);
     setLog([]);
     setLanded(null);
+    setChosen(null);
     setMatch(null);
     setStage('draft');
     setActiveSlot(order[0]);
@@ -428,6 +457,8 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   const pickNo = Math.min(5, filledCount + 1);
   const left = shotsCap - shotsUsed;
   const spotsLeft = 5 - filledCount;
+  /** What a player can cost on average and still leave the rest of the five room. */
+  const avg = spotsLeft > 0 ? left / spotsLeft : 0;
   const openSlots = order.filter((s) => !lineup[s]);
   const hand = activeSlot ? dealOf(activeSlot) : [];
   const handBlocked = activeSlot ? hand.filter((c) => !(jokerAt(activeSlot)?.card.id === c.id) && overBy(activeSlot, c) > 1e-9) : [];
@@ -460,7 +491,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
       <SubNote>
         {filledCount === 0 ? (
           <>
-            <b className="g">{fmtCaps(shotsCap)} caps</b> for five spots
+            <b className="g">{fmtCaps(shotsCap)} caps</b> for five spots · <b>{fmtCaps(avg)}</b> a player
           </>
         ) : complete ? (
           <>
@@ -469,6 +500,11 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         ) : (
           <>
             <b>{fmtCaps(left)} caps</b> left for {spotsLeft === 1 ? openSlots[0] : spotsLeft <= 2 ? openSlots.join(' and ') : `${WORD[spotsLeft]} spots`}
+            {spotsLeft > 1 && (
+              <>
+                {' '}· <b>{fmtCaps(avg)}</b> a player
+              </>
+            )}
           </>
         )}
       </SubNote>
@@ -509,13 +545,13 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
             <H3>The draft so far</H3>
             <EmptyNote>No picks yet. You draw first, then the AI drafts from its own deal: same deck, same cap.</EmptyNote>
           </section>
-          <section>
+          {!veteran && <section>
             <H3>How it works</H3>
             <Kv k="Positions" v="PG → C" />
             <Kv k="Cards a spot" v={DEAL_SIZE} />
             <Kv k="Picks" v="Final" />
             <Kv k="Then" v="Live game" />
-          </section>
+          </section>}
         </>
       ) : null}
       {logShown.length > 0 && <DraftLog rows={logShown.slice(-6)} />}
@@ -573,11 +609,11 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
       filledCount === 0 ? (
         daily ? (
           <>
-            Today starts at {activeSlot}. <b>{fmtCaps(shotsCap)} caps</b>, one try.
+            Today starts at {activeSlot}. <b>{fmtCaps(shotsCap)} caps</b> for five: about <b>{fmtCaps(avg)}</b> a player. One try.
           </>
         ) : (
           <>
-            {WORD[hand.length][0].toUpperCase() + WORD[hand.length].slice(1)} cards off the deck. <b>{fmtCaps(shotsCap)} caps</b> for five spots.
+            {WORD[hand.length][0].toUpperCase() + WORD[hand.length].slice(1)} cards off the deck. <b>{fmtCaps(shotsCap)} caps</b> for five spots: about <b>{fmtCaps(avg)}</b> a player.
           </>
         )
       ) : jokerHere ? (
@@ -586,7 +622,14 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         </>
       ) : (
         <>
-          <b>{fmtCaps(left)} caps</b> for {WORD[spotsLeft]} {spotsLeft === 1 ? 'spot' : 'spots'}.
+          <b>{fmtCaps(left)} caps</b> for {WORD[spotsLeft]} {spotsLeft === 1 ? 'spot' : 'spots'}
+          {spotsLeft > 1 ? (
+            <>
+              : about <b>{fmtCaps(avg)}</b> a player.
+            </>
+          ) : (
+            '.'
+          )}
           {handBlocked.length > 0 && freshSlot !== activeSlot && <> {handBlocked.map((c) => maskName(c.playerName).split(' ').slice(-1)[0]).join(' and ')} won’t fit.</>}
         </>
       );
@@ -609,13 +652,24 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           const over = overBy(activeSlot, span);
           const blocked = over > 1e-9;
           const j = jokerAt(activeSlot);
-          if (j?.card.id === span.id) return <JokerCard price={j.price} pos={activeSlot} blocked={blocked} onPick={() => pick(activeSlot, span)} />;
+          const tap = () => (chosen === span.id ? pick(activeSlot, span) : choose(span.id));
+          if (j?.card.id === span.id) return <JokerCard price={j.price} pos={activeSlot} blocked={blocked} chosen={chosen === span.id} vsAvg={j.price - avg} onPick={tap} />;
+          const d = span.fga - avg;
+          const prime = primeOf(span);
           return (
             <NCard
               span={span}
-              cls={taking ? (taking.id === span.id ? 'you-took' : 'dim') : blocked ? 'dim over' : undefined}
+              cls={taking ? (taking.id === span.id ? 'you-took' : 'dim') : blocked ? 'dim over' : chosen === span.id ? 'chosen' : undefined}
               over={blocked ? `Over the cap by ${over.toFixed(1)}` : undefined}
-              onClick={blocked ? undefined : () => pick(activeSlot, span)}
+              foot={
+                blocked ? undefined : (
+                  <>
+                    <span className={primeClass(prime)}>PRIME {prime}</span>
+                    <VsAvg d={d} />
+                  </>
+                )
+              }
+              onClick={blocked ? undefined : tap}
               title={blocked ? `${maskName(span.playerName)} would leave no room under the cap` : `Draft ${maskName(span.playerName)}`}
             />
           );
@@ -633,6 +687,32 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   }
 
   const newAi = aiTurn?.took ?? [...log].reverse().find((l) => l.who === 'AI')?.span.id;
+  // The AI's last pick stays named over your next deal, so it can't slip by.
+  const lastAi = !daily && !aiTurn ? [...log].reverse().find((l) => l.who === 'AI') : undefined;
+  // The card you picked out, and the preview of the five after him.
+  const chosenCard = activeSlot && !aiTurn && !taking && chosen ? hand.find((c) => c.id === chosen) : undefined;
+  const chosenJoker = Boolean(chosenCard && jokerHere?.card.id === chosenCard.id);
+  const chosenCost = chosenCard ? (chosenJoker ? jokerHere!.price : chosenCard.fga) : 0;
+  const chosenName = chosenCard ? (chosenJoker ? 'the Joker' : maskName(chosenCard.playerName)) : '';
+  const afterLeft = left - chosenCost;
+  const confirm =
+    chosenCard && activeSlot ? (
+      <div className="d5-confirm" role="status">
+        <p>
+          After {chosenJoker ? 'the Joker' : chosenName.split(' ').slice(-1)[0]}:{' '}
+          {spotsLeft > 1 ? (
+            <>
+              <b>{fmtCaps(afterLeft)}</b> for {WORD[spotsLeft - 1]} · <b>{fmtCaps(afterLeft / (spotsLeft - 1))}</b> each
+            </>
+          ) : (
+            <>
+              <b>{fmtCaps(afterLeft)}</b> caps to spare
+            </>
+          )}
+        </p>
+        <Btn onClick={() => pick(activeSlot, chosenCard)}>Draft {chosenName}</Btn>
+      </div>
+    ) : null;
   const jokerModal = jokerReveal?.took ? (
     <JokerModal
       joker={jokerReveal.joker}
@@ -669,14 +749,25 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
             The {jokerReveal.joker.slot} Joker was <b>{maskName(jokerReveal.joker.span.playerName)}</b> {jokerReveal.joker.span.spanLabel}, {jokerReveal.joker.legend ? 'a legend. He got away.' : 'a scrub. Good dodge.'}
           </p>
         )}
+        {lastAi && (
+          <p className="ai-last" key={lastAi.span.id}>
+            <NFace name={lastAi.span.playerName} span={lastAi.span} />
+            <span>
+              AI took <b>{maskName(lastAi.span.playerName)}</b> · {lastAi.span.primaryPosition} · {fmtCaps(lastAi.span.fga)} caps
+            </span>
+          </p>
+        )}
         <div id="d5-hand">{promptEl}</div>
         {table}
+        {confirm}
         {/* The phone's bottom bar (UI audit 2026-11-13): the hand, your five, and Submit under the thumb. */}
         <PhoneDock
           tabs={[
             { label: 'Cards', on: !complete, onClick: () => scrollToSection('d5-hand') },
             { label: `Your five ${filledCount}/5`, onClick: () => scrollToSection('d5-five') },
-            { label: complete ? '▶ Submit' : `Submit · ${spotsLeft} to go`, go: complete && !overCap && !aiTurn, onClick: () => complete && !overCap && !aiTurn && submit() },
+            chosenCard && activeSlot
+              ? { label: `Draft ${chosenJoker ? 'Joker' : chosenName.split(' ').slice(-1)[0]}`, go: true, onClick: () => pick(activeSlot, chosenCard) }
+              : { label: complete ? '▶ Submit' : `Submit · ${spotsLeft} to go`, go: complete && !overCap && !aiTurn, onClick: () => complete && !overCap && !aiTurn && submit() },
           ]}
         />
       </NightGame>
@@ -817,9 +908,9 @@ function TaleOfTheTape({ yours, theirs, theirLabel }: { yours: Lineup; theirs: L
 }
 
 /** The face-down Joker: gold card, "?" — legend or scrub. */
-function JokerCard({ price, pos, blocked, onPick }: { price: number; pos: Position; blocked: boolean; onPick: () => void }) {
+function JokerCard({ price, pos, blocked, chosen, vsAvg, onPick }: { price: number; pos: Position; blocked: boolean; chosen?: boolean; vsAvg?: number; onPick: () => void }) {
   return (
-    <button type="button" className={`card joker${blocked ? ' dim' : ''}`} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
+    <button type="button" className={`card joker${blocked ? ' dim' : ''}${chosen ? ' chosen' : ''}`} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
       <div className="top">
         <span>JOKER</span>
         <span className="cost">{fmtCaps(price)}</span>
@@ -830,6 +921,12 @@ function JokerCard({ price, pos, blocked, onPick }: { price: number; pos: Positi
       <div className="roles" style={{ color: 'var(--cgold3)' }}>
         You find out when you pick him.
       </div>
+      {vsAvg !== undefined && !blocked && (
+        <div className="foot">
+          <span>PRIME ?</span>
+          <VsAvg d={vsAvg} />
+        </div>
+      )}
       <div className="st">
         <div>
           <b>50%</b>
@@ -865,6 +962,16 @@ function JokerModal({ joker, next, onNext }: { joker: DailyJoker; next: Position
         <Btn onClick={onNext}>{next ? `Next pick · ${next}` : 'See your five'}</Btn>
       </div>
     </>
+  );
+}
+
+/** A card's price against the average a player can cost: red well over it, green under it. */
+function VsAvg({ d }: { d: number }) {
+  return (
+    <span className={`vs${d > 3 ? ' hi' : d < 0 ? ' lo' : ''}`}>
+      {d >= 0 ? '+' : '−'}
+      {Math.abs(d).toFixed(1)} vs avg
+    </span>
   );
 }
 
@@ -978,7 +1085,7 @@ function DeckHand({
           <div>
             <CardBack />
           </div>
-          <p className="hand-deal-t">Tap a card to keep it</p>
+          <p className="hand-deal-t">Tap a card to see what's left, again to draft him</p>
         </div>
         {cards.map((c) => (
           <div key={c.id} className="hand-c">
