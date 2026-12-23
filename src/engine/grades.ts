@@ -1888,7 +1888,7 @@ import pb2Raw from '../data/pb2Talent.json';
 import { pb2PeakSpan, pb2SpanMean } from './pb2Peak';
 const PB2 = (envVar('PB2') ?? '1') === '1'; // 2026-12-22: domyślnie włączone (zgoda użytkownika); PB2=0 przywraca talent 1.0
 let pb2Map: Map<string, { m: number; slope: number }> | null = null; const pb2Best = new Map<string, number>();
-const PB2_FIT_TOP = 300;
+const PB2_FIT_TOP = 300; const PB2_TOP_K = 0.45;
 function cubicFit(x: number[], y: number[]): (v: number) => number {
   const A = Array.from({ length: 4 }, () => new Array<number>(5).fill(0));
   for (let i = 0; i < x.length; i++) { const p = [1, x[i], x[i] ** 2, x[i] ** 3]; for (let r = 0; r < 4; r++) { for (let c = 0; c < 4; c++) A[r][c] += p[r] * p[c]; A[r][4] += p[r] * y[i]; } }
@@ -1903,7 +1903,11 @@ function pb2Talent(span: PlayerSpan, own: number): number | null {
     const raw = Object.entries(pb2Raw as Record<string, number>).map(([n, v]) => [normalizePlayerName(n), v] as const).filter(([k]) => best.has(k)).sort((a, b) => b[1] - a[1]);
     const v1 = raw.map(([k]) => best.get(k)!).sort((a, b) => b - a); const xs = raw.map(([, v]) => v);
     const J = Math.min(PB2_FIT_TOP, raw.length) - 1; const f = cubicFit(xs.slice(0, J + 1), v1.slice(0, J + 1)); const fJ = f(xs[J]);
+    // 2026-12-23 (użytkownik: „Jordan i LeBron są zbyt mocni w porównaniu do reszty POD GRĘ”): powyżej 3. gracza 2.0 nadwyżka
+    // krzywej × PB2_TOP_K (0.45) — Jordan 107 → ~101, LeBron 105 → ~100 (dalej GOAT 100+), 3. miejsce bez zmian (96).
+    const x3 = xs[Math.min(2, xs.length - 1)], f3 = f(x3);
     const at = (x: number): number => {
+      if (x > x3) return f3 + PB2_TOP_K * (f(x) - f3);
       if (x >= xs[J]) return f(x);
       for (let i = J + 1; i < xs.length; i++) if (x >= xs[i]) { const [x0, y0, x1, y1] = [xs[i - 1], i - 1 === J ? fJ : v1[i - 1], xs[i], v1[i]]; return Math.min(fJ, x0 === x1 ? y0 : y1 + ((x - x1) * (y0 - y1)) / (x0 - x1)); }
       return v1[v1.length - 1];
