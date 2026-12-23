@@ -32,7 +32,7 @@ h0:[[0,[12,24]],[.3,[13,28]],[.6,[12,24]],[1,[15,20]],[1.67,[27,-38]],[2.3,[27,-
 w0:[[.9,75],[1.36,98],[1.59,112],[1.68,60],[1.77,-35],[2.3,-42]],w1:[[.9,70],[1.65,72],[1.85,80],[2.22,76]],
 f0:[[-144,0,9]],f1:[[-153,0,9]],heel:[[0,0],[1.36,0],[1.6,1],[2.2,.9],[2.5,0]],
 ball:[['two',0,.12],['dr',.12,.6,'two','two',-134],['two',.6,1.67],['shot',1.67,2.5,56]]},
-{g:'Rzuty',n:'Hook',w:'sha',T:2.6,d:'Bokiem do kosza. Krok lewą nogą, prawe kolano w górę. Lewe ramię odgradza obrońcę, prosta prawa ręka zatacza szeroki łuk i wypuszcza piłkę w najwyższym punkcie.',
+{g:'Rzuty',n:'Hook',ok:1,w:'sha',T:2.6,d:'Bokiem do kosza. Krok lewą nogą, prawe kolano w górę. Lewe ramię odgradza obrońcę, prosta prawa ręka zatacza szeroki łuk i wypuszcza piłkę w najwyższym punkcie.',
 px:[[0,-92],[.34,-88],[.66,-68],[.84,-60],[1.36,-50],[2.5,-50]],air:[.84,1.36,19],
 c:[[0,.2],[.34,.32],[.62,.32],[.72,.46],[.84,0],[1.36,.05],[1.48,.4],[1.9,.04]],a:[[0,.1],[.34,.02],[.62,-.14],[.84,-.12],[1.1,.1],[1.36,.08],[1.9,0]],tw:[[0,.05],[.3,.1],[.62,.2],[1.1,.16],[1.5,.2],[2.2,.4]],
 h0:[[0,[-2,18]],[.34,[-2,20]],[.48,[-5,22]],[.6,[-24,24]],[.71,[-41,16]],[.82,[-48,0]],[.93,[-46,-18]],[1.03,[-31,-31]],[1.12,[-15,-35]],[1.42,[-14,-34]],[1.6,[-39,-19]],[1.78,[-43,6]],[2.1,[-17,30]]],h1:[[0,[6,17]],[.34,[6,19]],[.48,[5,20]],[.62,[24,11]],[.78,[34,3]],[1.12,[35,5]],[1.4,[32,14]],[1.8,[20,29]]],
@@ -90,4 +90,4 @@ f0:[[-226,-1,.02],[null,.17,.31],[-106,.54,.68],{t:.98,x:13,y:19},{t:1.2,x:10,y:
 ball:[['in',.3,1.14,-330,64,38],['two',1.14,1.24],['h0',1.24,1.36],['net',1.36,2.3]]}
 ];
 // what comes next, in this order
-const NEXT={'Podania':['Z klatki','Kozłem','Znad głowy','Lob','Chwyt piłki'],'Obrona':['Pozycja i krok dostawny','Ręka do rzutu','Blok','Blok z pogoni','Przechwyt','Zasłona i zderzenie'],'Deska':['Zastawienie','Zbiórka','Dobitka'],'Ruch':['Bieg','Sprint','Bieg tyłem','Hamowanie','Stanie'],'Reakcje':['Po trójce','Po wsadzie','Po pudle','Przybicie piątki']};
+const NEXT={'Obrona':['Pozycja i krok dostawny','Ręka do rzutu','Blok','Blok z pogoni','Przechwyt','Zasłona i zderzenie'],'Deska':['Zastawienie','Zbiórka','Dobitka'],'Ruch':['Bieg','Sprint','Bieg tyłem','Hamowanie','Stanie'],'Reakcje':['Po trójce','Po wsadzie','Po pudle','Przybicie piątki']};
