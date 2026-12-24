@@ -162,7 +162,7 @@ export default function MultiMini({
       >
         {allTime ? (
           <Prompt eb="All-Time Draft · online" title="The full draft, with friends">
-            16 teams, 10 rounds, the years you choose. A minute a pick, two minutes after the draft for the rotation, then one season for the whole room. No Desk calls online.
+            16 teams, 10 rounds, the years you choose. A minute a pick, another minute after the draft for the rotation, then one season for the whole room. No Desk calls online.
           </Prompt>
         ) : duel ? (
           <Prompt eb="Duel · test mode" title="One on one">
@@ -388,7 +388,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
     };
     return (
       <RoomDockContext.Provider value={dock}>
-        {!live.live && <div className="mp-busy">Live link busy (server full): the draft updates every few seconds.</div>}
+        {!live.live && <div className="mp-busy">No live link right now: the draft catches up every few seconds.</div>}
         <GameShell mode="player" commissionerMode={false} mp={allTimeMp} onExit={onExit} />
         {chatBox}
       </RoomDockContext.Provider>
@@ -397,7 +397,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
   if (mp) {
     return (
       <RoomDockContext.Provider value={dock}>
-        {!live.live && <div className="mp-busy">Live link busy (server full): the draft updates every few seconds.</div>}
+        {!live.live && <div className="mp-busy">No live link right now: the draft catches up every few seconds.</div>}
         <QuickFive mp={mp} onExit={onExit} />
         {chatBox}
       </RoomDockContext.Provider>
@@ -530,11 +530,14 @@ function RoomChat({
   }, [open, lines.length]);
   if (!open)
     return (
-      <button type="button" className="mp-chat-fab" onClick={() => setOpen(true)} aria-label="Open the room chat">
-        Chat{unread > 0 && <b>{unread}</b>}
-      </button>
+      <div className="nt mp-chatbox">
+        <button type="button" className="mp-chat-fab" onClick={() => setOpen(true)} aria-label="Open the room chat">
+          Chat{unread > 0 && <b>{unread}</b>}
+        </button>
+      </div>
     );
   return (
+    <div className="nt mp-chatbox">
     <section className="mp-chat" aria-label="Room chat">
       <header>
         <span>Room chat</span>
@@ -562,6 +565,7 @@ function RoomChat({
         </button>
       </form>
     </section>
+    </div>
   );
 }
 

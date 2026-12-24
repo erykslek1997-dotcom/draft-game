@@ -303,7 +303,7 @@ export function MiniTournamentView({
           <div key={r} className={cx('mt-rd', r === shown && !finished && 'now', played && 'done')}>
             <button type="button" className="rdh" onClick={() => played && setOpenRound(openRound === r ? null : r)}>
               <b>{MINI_ROUNDS[r]}</b>
-              <span>{r === shown && !finished ? (alive ? 'tonight' : 'now') : played ? `${t.rounds[r].length} ${t.rounds[r].length === 1 ? 'game' : 'games'} ${open ? '▾' : '▸'}` : 'to come'}</span>
+              <span>{r === shown && !finished ? (alive ? 'tonight' : 'now') : played ? `${t.rounds[r].length} ${t.rounds[r].length === 1 ? 'game' : 'games'} ${open ? '▾' : '▸'}` : finished ? '1 game' : 'to come'}</span>
             </button>
             {open && <div className={cx('mt-sbw', t.rounds[r].length === 1 && 'one')}>{t.rounds[r].map(gameEl)}</div>}
           </div>
