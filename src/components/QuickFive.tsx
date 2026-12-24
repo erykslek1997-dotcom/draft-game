@@ -671,9 +671,10 @@ function QuickDraftBoard({
         <BoardGrid teams={state.teams} rounds={QUICK_ROUNDS} picks={picksMap} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} windows={[[0, QUICK_ROUNDS]]} onHide={() => onBoard(false)} gmOf={gmOf ? (t) => gmOf(state.teams.indexOf(t)) : undefined} />
         <PhoneDock
           tabs={[
-            { label: canPick ? 'Your pick' : 'Players', go: canPick, onClick: () => onBoard(false) },
+            // 2026-12-24 (the user, "3. Ok"): the same tabs as the All-Time Draft: DRAFT (YOUR PICK), BOARD, TEAM n/N.
+            { label: canPick ? 'Your pick' : 'Draft', go: canPick, onClick: () => onBoard(false) },
             { label: 'Board', on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
-            ...(gmOf ? [] : [{ label: 'Menu', onClick: links.onMenu }]),
+            { label: `Team ${humanTeam.roster.length}/${QUICK_ROUNDS}`, onClick: () => { onBoard(false); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
           ]}
         />
       </NightGame>
@@ -792,9 +793,9 @@ function QuickDraftBoard({
       {/* The phone's bottom bar (2026-11-12) instead of the board button mid-list. */}
       <PhoneDock
         tabs={[
-          { label: canPick ? 'Your pick' : 'Players', on: true, onClick: () => scrollToSection('mp-list') },
+          { label: canPick ? 'Your pick' : 'Draft', on: true, onClick: () => scrollToSection('mp-list') },
           { label: 'Board', onClick: () => onBoard(true) },
-          ...(gmOf ? [] : [{ label: 'Menu', onClick: links.onMenu }]),
+          { label: `Team ${humanTeam.roster.length}/${QUICK_ROUNDS}`, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
         ]}
       />
     </NightGame>
@@ -1477,8 +1478,8 @@ function DuelBoard({
       <div className="phone-only">{picksLog}</div>
       <PhoneDock
         tabs={[
-          { label: canPick ? 'Your pick' : 'Players', on: true, go: canPick, onClick: () => scrollToSection('mp-list') },
-          { label: `Picks ${state.history.length}/${total}`, onClick: () => scrollToSection('mp-picks') },
+          { label: canPick ? 'Your pick' : 'Draft', on: true, go: canPick, onClick: () => scrollToSection('mp-list') },
+          { label: `Board ${state.history.length}/${total}`, onClick: () => scrollToSection('mp-picks') },
         ]}
       />
     </NightGame>
