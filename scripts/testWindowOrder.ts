@@ -15,10 +15,10 @@ function check(condition: unknown, message: string): asserts condition {
 }
 
 /**
- * 2026-12-23 (PRIME remapped from Primeball 2.0, #554): his 2.0 seasons put LeBron's 2008-10 on top. The user: "niech
- * zostanie 08-10 na ten moment" — for now the test holds that window, the older order stays in the data.
+ * Players whose default window is held for now, whatever the user's older order in the data says.
+ * LeBron: 2012-14 (the user, 2026-12-24; from 2026-12-23 it was 2008-10).
  */
-const FOR_NOW: Readonly<Record<string, string>> = { 'LeBron James': '2008-10' };
+const FOR_NOW: Readonly<Record<string, string>> = { 'LeBron James': '2012-14' };
 
 for (const [name, order] of Object.entries(USER_WINDOW_ORDER)) {
   if (FOR_NOW[name]) {
