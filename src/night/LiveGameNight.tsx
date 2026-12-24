@@ -287,7 +287,8 @@ export default function LiveGameNight({
   }, [running, shown, speed, total, game.moments]);
 
   const done = shown >= total;
-  const watching = drawn && !done;
+  // the winners are still celebrating when the score is already final
+  const watching = drawn;
   const finishedOnce = useRef(false);
   useEffect(() => {
     if (!done || finishedOnce.current) return;
@@ -447,6 +448,7 @@ export default function LiveGameNight({
   }
   const skip = () => {
     setRunning(false);
+    setDrawn(false);
     setShown(total);
   };
 
@@ -945,6 +947,7 @@ export default function LiveGameNight({
         quarterOf={periodLabel}
         clockOf={(left, quarter) => quarterClock({ ...game.moments[0], left, quarter }, game.gameSeconds)}
         onShown={setShown}
+        onOver={() => setDrawn(false)}
         onText={() => {
           setDrawn(false);
           setRunning(true);
@@ -972,7 +975,7 @@ export default function LiveGameNight({
               {teamStats}
             </section>
             {asideExtra}
-            <Actions links={links}>{done && endActions}</Actions>
+            <Actions links={links}>{done && !watching && endActions}</Actions>
           </>
         }
       >
@@ -984,7 +987,7 @@ export default function LiveGameNight({
             {controls('stackb')}
           </section>
         )}
-        {done && <div className="phone-only stackb">{endActions}</div>}
+        {done && !watching && <div className="phone-only stackb">{endActions}</div>}
         <div className="split">
           <section>
             <H3 note={done ? 'newest first' : `${periodLabel(liveQuarter)} · newest first`}>Play-by-play</H3>
@@ -1076,12 +1079,12 @@ export default function LiveGameNight({
             ))}
           </section>
           {asideExtra}
-          <Actions links={links}>{done && endActions}</Actions>
+          <Actions links={links}>{done && !watching && endActions}</Actions>
         </>
       }
     >
       {watching ? broadcastEl : prompt}
-      {done && <div className="phone-only stackb">{endActions}</div>}
+      {done && !watching && <div className="phone-only stackb">{endActions}</div>}
       <div className="split live-split">
         <section>
           <div className="tabs2" role="tablist">

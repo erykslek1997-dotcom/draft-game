@@ -22,6 +22,8 @@ export interface ReelView {
   horn(final: boolean): void;
   /** The game is over: draw the winners. */
   joy(): void;
+  /** They have been seen, there is nothing more to show. */
+  over(): void;
 }
 
 /** Plays the highlights one after another: the clock and the score run on to a play, the stage draws
@@ -49,13 +51,14 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
   const end = () => {
     if (over) return;
     over = true;
+    view.shown(total);
     view.horn(true);
     view.joy();
     stage.run(!paused);
   };
   const leave = () => {
     stage.run(false);
-    view.shown(total);
+    view.over();
   };
   /** The clock and the score run on until the first `n` moments are out. */
   const runOn = (n: number, note: string, then: () => void) => {

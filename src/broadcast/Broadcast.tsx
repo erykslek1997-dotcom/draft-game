@@ -42,6 +42,7 @@ export default function Broadcast({
   quarterOf,
   clockOf,
   onShown,
+  onOver,
   onText,
 }: {
   game: LiveGameResult;
@@ -55,6 +56,8 @@ export default function Broadcast({
   /** The game clock as a quarter's clock. */
   clockOf: (left: number, quarter: number) => string;
   onShown: (n: number) => void;
+  /** The last buzzer and what came after it have been seen. The final moment is out a little before. */
+  onOver: () => void;
   /** Leave for the text play-by-play. */
   onText: () => void;
 }) {
@@ -74,10 +77,10 @@ export default function Broadcast({
   const [say, setSay] = useState({ text: '', big: false, miss: false });
   const [ahead, setAhead] = useState<{ title: string; note: string } | null>({ title: stakes?.title ?? 'Highlights', note: stakes?.note ?? 'The biggest plays of the game' });
   const [big, setBig] = useState(Boolean(stakes));
-  const out = useRef(onShown);
+  const out = useRef({ onShown, onOver });
   useEffect(() => {
-    out.current = onShown;
-  }, [onShown]);
+    out.current = { onShown, onOver };
+  }, [onShown, onOver]);
 
   useEffect(() => {
     const plain = silhouette();
@@ -149,7 +152,8 @@ export default function Broadcast({
           setAhead(null);
           show.joy({ s: won ? 'b' : 'a', hero: SIDES[won][place], say: [text, won !== you], men: cast.men(floor), title: Boolean(stakes?.trophy) });
         },
-        shown: (n) => out.current(n),
+        shown: (n) => out.current.onShown(n),
+        over: () => out.current.onOver(),
         scored: (side) => {
           const e = (side ? scoreB : scoreA).current;
           if (!e) return;
