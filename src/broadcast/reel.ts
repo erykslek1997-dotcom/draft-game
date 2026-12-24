@@ -51,6 +51,12 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
   const end = () => {
     if (over) return;
     over = true;
+    // the last play may have been skipped before its ball went in
+    const last = moments[total - 1];
+    board = [...game.final];
+    now = { left: last.left, quarter: last.quarter };
+    view.score(board);
+    view.clock(last.left, last.quarter);
     view.shown(total);
     view.horn(true);
     view.joy();
@@ -162,7 +168,11 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
       if (play && !seen && t < last - 1.7) stage.skip();
       else {
         if (!seen) stage.run(false);
-        show(at + 1, false);
+        // after the last play every tap would only put the end off again
+        if (at + 1 >= plan.length && plan[at] && plan[at].i + 1 >= total) {
+          stop();
+          end();
+        } else show(at + 1, false);
       }
     },
     jump(k: number) {
