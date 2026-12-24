@@ -1440,15 +1440,22 @@ function DuelBoard({
       <FiveSlots title="You" note={`${fmtCaps(usedOf(me))} / ${fmtCaps(state.capLimit)} caps`} lineup={meLineup} sel={on === 'ALL' ? null : on} onSlot={(p) => setOn(p)} emptyLabel={(p) => (p === on ? `showing ${counts[p]} ▾` : TAP_TO_SHOW)} compact />
       <FiveSlots title={rival} note={`${fmtCaps(usedOf(them))} / ${fmtCaps(state.capLimit)} caps`} lineup={themLineup} emptyLabel={() => ' '} compact />
       {canPick ? (
-        <Prompt eb={`On the clock · Pick ${overall}${clockPart}`} title="Your pick" now className="ph-keep">
-          Up to <b>{fmtCaps(budget.maxThisPick)} caps</b> on this one and still fill the five.
-        </Prompt>
+        <ClockBar
+          eb={`On the clock · Pick ${overall} of ${total}${clockPart}`}
+          title="Your pick"
+          capsK="Caps left · max"
+          caps={
+            <>
+              {fmtCaps(state.capLimit - usedOf(me))} <i>· {fmtCaps(budget.maxThisPick)}</i>
+            </>
+          }
+        />
       ) : state.complete ? (
         <Prompt eb="Draft over" title="The fives are in" />
       ) : (
-        <Prompt eb={`On the clock · Pick ${overall}${clockPart}`} title={`${rival} is picking`}>
+        <ClockBar ai eb={`On the clock · Pick ${overall} of ${total}${clockPart}`} title={`${rival} is picking`} capsK={`${rival} caps left`} caps={fmtCaps(state.capLimit - usedOf(them))}>
           {peekLine ? <span className="mp-peek">{peekLine}</span> : 'The list stays open while they think.'}
-        </Prompt>
+        </ClockBar>
       )}
       <section id="mp-list">
         <PosTabs counts={counts} have={have} on={on} onPick={setOn} search={search} onSearch={setSearch} />
