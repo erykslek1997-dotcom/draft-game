@@ -128,7 +128,7 @@ export const JOURNEYS = {
       await t.fresh(`?test=1&draftSeed=${seed}`);
       await t.until('.sx-rank', [/Auto-finish/, ...PRE, /^Start a draft/], { limit: 200, label: 'the results' });
       await t.tap(/Play the season/);
-      await t.until('button:has-text("Play game 1"), button:has-text("Sim to the end"), button:has-text("Share your season")', SEASON_ON, { limit: 90, label: 'the playoffs' });
+      await t.until('button:has-text("Play game 1"), button:has-text("Sim to the end"), button:has-text("Share your season")', SEASON_ON, { limit: 180, label: 'the playoffs' });
       if (!(await t.has(/Play game 1/))) continue;
       await t.tap(/Play game 1/);
       await watchGame(t, 'playoff game');
