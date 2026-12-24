@@ -1647,15 +1647,20 @@ export default function DraftBoard({
             next={humanUpcoming[1] ? { pick: humanUpcoming[1].pick, away: humanUpcoming[1].pick - overall } : null}
           />
         ) : youOnClock ? (
-          <Prompt eb={`On the clock · Round ${round} · Pick ${overall}${online ? ` · ${fmtClock(online.clock)}` : ''}`} title="Your pick" now className="ph-keep yours">
-            {/* 2026-10-22, the playtest ("może jednak bez tej podpowiedzi"): no advice on who to take,
-                only the hard limit — what this pick may cost and still leave enough for the rest. */}
-            {/* 2026-11-05, the playtest ("dałbym ile mamy caps albo jakoś to zaznaczyć"): what's left, and
-                the list marks in red whoever this pick can't afford */}
-            {/* 2026-11-25 (UX review): the short form; the over-budget caps still show in red in the list */}
-            <b>{fmtCaps(humanBudget.capLeft)} caps left</b> · max {fmtCaps(humanBudget.maxThisPick)} this pick.{!open.length && ' Your five is set; this one is for the bench.'}
-            {/* 2026-12-22: the five pair slots above show what's open at each position. */}
-          </Prompt>
+          // 2026-12-24: the daily and the online room get the same bar as Mini, Draw Five and the Duel. The hard limit only,
+          // no advice on who to take (2026-10-22, the playtest); the list marks in red whoever this pick can't afford.
+          <ClockBar
+            eb={`Round ${round} · Pick ${overall}${online ? ` · ${fmtClock(online.clock)}` : ''}`}
+            title="Your pick"
+            capsK="Caps left · max"
+            caps={
+              <>
+                {fmtCaps(humanBudget.capLeft)} <i>· {fmtCaps(humanBudget.maxThisPick)}</i>
+              </>
+            }
+          >
+            {!open.length && 'Your five is set; this one is for the bench.'}
+          </ClockBar>
         ) : studying ? (
           <div className="study">
             <Prompt eb="Before the clock" title="Study the board" className="ph-keep">

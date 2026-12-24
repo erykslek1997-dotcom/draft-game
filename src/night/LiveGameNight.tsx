@@ -427,7 +427,10 @@ export default function LiveGameNight({
   const headline = useMemo(() => {
     if (done) {
       const margin = Math.abs(game.final[0] - game.final[1]);
-      const title = won ? `${short[you]} win` : `${short[them]} win`;
+      // A rival who is one person or the Machine wins; a team win.
+      const one = short[them] === 'Machine' || names[them] === short[them];
+      const rival = short[them] === 'Machine' ? 'The Machine' : short[them];
+      const title = won ? `${short[you]} win` : `${rival} ${one ? 'wins' : 'win'}`;
       // Your side's best line, said once (playtest 2026-10-22: "Pippen did what he could. Pippen: 23
       // points…", and "They were the better team" read wrong when you play as the second side).
       const lines = Object.entries(game.box[you]);
@@ -436,7 +439,7 @@ export default function LiveGameNight({
       // The engine's recap speaks for side 0; keep it when it says something the line below doesn't
       // (who got hunted on defense), else say it plainly from your side.
       if (you === 0 && !game.recap.includes(game.star.name)) return { eb: 'Final', title, line: <>{game.recap} {maskName(starLabel)}: {stat}.</>, margin };
-      const line = won ? `${maskName(starLabel)} led the way: ${stat}.` : `The ${short[them]} were the better team. ${maskName(starLabel)} did what he could: ${stat}.`;
+      const line = won ? `${maskName(starLabel)} led the way: ${stat}.` : `${one ? `${rival} was` : `The ${short[them]} were`} the better team. ${maskName(starLabel)} did what he could: ${stat}.`;
       return { eb: 'Final', title, line: <>{line}</>, margin };
     }
     const at = `Live · ${periodLabel(now?.quarter ?? 0)} · ${quarterClock(now, game.gameSeconds)}`;
@@ -608,7 +611,7 @@ export default function LiveGameNight({
   );
 
   const quarterTable = (
-    <table className="box">
+    <table className="box by-q">
       <tbody>
         <tr>
           <th>Team</th>
