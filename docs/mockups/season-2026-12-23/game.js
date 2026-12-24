@@ -2,8 +2,10 @@
 // It only draws. Which play, who is in which place and what is said comes from outside (src/broadcast/highlights.ts).
 // one play: the sheet q.n run by side q.s, with these men in the attackers' and the defenders' places
 function sheetOf(q){const B=Q.find((x)=>x.n==q.n),other=(s)=>s=='a'?'b':'a',turn=B.s!=q.s,l={...B,...q,o:B.s,raw:1};if(q.next===null)delete l.next;else if(B.next)l.next={...B.next,s:turn?other(B.next.s):B.next.s,o:B.next.s,...(q.next||{}),raw:1};return[l,{at:q.at,df:q.df,fd:q.fd,r:q.r,o:B.s}]}
-const build=(q,prev)=>{const [l,o]=sheetOf(q);return prev?follow(prev.play,prev.t,l,{...o,keep:1}):both(l,o)};
-return{Q,DIR,WHO,build,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
+// the ten on the floor: q.men puts others in the ten places, for good (rotations)
+const dress=(men)=>{for(const id in men){const [n,h,w,num,url]=men[id];WHO[id]=[n,h,w,num,colours[TEAM0[id]]];if(typeof Image!='undefined')wear(id,url)}};
+const build=(q,prev)=>{if(q.men)dress(q.men);const [l,o]=sheetOf(q);return prev?follow(prev.play,prev.t,l,{...o,keep:1}):both(l,o)};
+return{Q,DIR,WHO,build,load,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
 export function createStage(o){
 // iPhones before iOS 16 have no rounded boxes on a canvas: plain ones there
 const CP=CanvasRenderingContext2D.prototype;if(!CP.roundRect)CP.roundRect=CP.rect;
@@ -30,7 +32,9 @@ let sl=1;for(const w of PL.slow)if(t>=w[0]&&t<w[1])sl=w[2];S.tg=CALM?1:sl;const 
 let raf=0,tm=1;const frame=(n)=>{raf=requestAnimationFrame(frame);const dt=Math.min(.04,(n-(last||n))/1000);last=n;if(!S.run||!PL)return;tm+=((S.tg||1)-tm)*Math.min(1,dt*9);let left=dt*S.x*tm;while(left>0){const h=Math.min(.04,left);step(h);left-=h}draw(dt)};
 LAB.FACES.on=()=>draw(0);raf=requestAnimationFrame(frame);const ro=new ResizeObserver(()=>{tvc.w=0;draw(0)});ro.observe(root);
 return{lab:LAB,
+// photos needed later on
+preload(urls){urls.forEach(LAB.load)},
 // from and to: the game clock when the play starts and when the ball goes in. flow: it grows out of the play before it
-play(q,{from,to,flow}={}){const was=PL,t=S.st;PL=LAB.build(q,flow&&was?{play:was,t}:null);PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onClock?.(S.clock);spots();draw(0)},
+play(q,{from,to,flow}={}){const was=PL,t=S.st;PL=LAB.build(q,flow&&was?{play:was,t}:null);for(const id of ALL)P[id][0]=LAB.WHO[id][0];PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onClock?.(S.clock);spots();draw(0)},
 run(b){S.run=b;if(b)last=0},speed(x){S.x=x},skip(){if(PL&&!S.over)S.st<PL.last-1.6?S.st=PL.last-1.6:0},get state(){return{t:S.st,over:S.over,play:PL,S}},tick(dt){step(dt);draw(dt)},
 destroy(){cancelAnimationFrame(raf);ro.disconnect();root.textContent=''}}}

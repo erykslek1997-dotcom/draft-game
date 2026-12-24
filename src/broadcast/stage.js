@@ -351,7 +351,10 @@ const along=(P,t)=>{const n=P.length-1,l=(a,b,q)=>q[1]+(b[1]-a[1])/(b[0]-a[0])*(
 for(const m of MV.flatMap((m)=>[m,m.foe,m.foe2].filter(Boolean)))for(const f of [m.f0,m.f1])for(const q of f)if(Array.isArray(q)&&q[0]===null)q[0]=along(m.px,(q[1]+q[2])/2)-5;
 // older photos are square and close: put into the same frame as the others
 const framed=(im)=>{if(im.width!=im.height)return im;const c=document.createElement('canvas');c.width=320;c.height=234;c.getContext('2d').drawImage(im,60,-10,200,200);return c};
-for(const id in WHO){const im=new Image();im.onload=()=>{const pic=framed(im),k=pic.width/160,mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d',{willReadFrequently:true})]},[c,x]=mk();c.width=pic.width;c.height=pic.height;x.beginPath();if(pic!=im)x.ellipse(80*k,43*k,29*k,41*k,0,0,7);else{x.ellipse(80*k,40*k,34*k,41*k,0,0,7);x.rect(44*k,0,72*k,42*k)}x.clip();x.drawImage(pic,0,0);const d=x.getImageData(68*k,50*k,24*k,12*k).data;let r=0,q=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];q+=d[i+1];b+=d[i+2];n++}SKIN[id]=n?[r/n,q/n,b/n]:[150,104,72];
+// a head is drawn once from the photo and kept by its address: another man can take the place, and the first one can come back
+const WEAR={},PICS={},put=(id)=>{const f=PICS[WEAR[id]]||[];SKIN[id]=f[0];HEAD[id]=f[1];BACK[id]=f[2]};
+const wear=(id,url)=>{if(WEAR[id]!=url){WEAR[id]=url;load(url);put(id)}};
+function load(url){if(!url||PICS[url])return;PICS[url]=[];const id=0,SKIN=[],HEAD=[],BACK=[],im=new Image();im.onload=()=>{const pic=framed(im),k=pic.width/160,mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d',{willReadFrequently:true})]},[c,x]=mk();c.width=pic.width;c.height=pic.height;x.beginPath();if(pic!=im)x.ellipse(80*k,43*k,29*k,41*k,0,0,7);else{x.ellipse(80*k,40*k,34*k,41*k,0,0,7);x.rect(44*k,0,72*k,42*k)}x.clip();x.drawImage(pic,0,0);const d=x.getImageData(68*k,50*k,24*k,12*k).data;let r=0,q=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];q+=d[i+1];b+=d[i+2];n++}SKIN[id]=n?[r/n,q/n,b/n]:[150,104,72];
 // a grey dummy instead of a photo: the plain head, if there is one
 if(F.plain&&n&&im.src!=F.plain){let e=0;for(let i=0;i<d.length;i+=4)e+=Math.abs(d[i]-r/n)+Math.abs(d[i]-d[i+2])*.2;if(e/n<4){im.src=F.plain;return}}
 // a black and white photo: his skin gets a colour as light as the photo, and so does his face
@@ -360,7 +363,8 @@ if(F.plain&&n&&im.src!=F.plain){let e=0;for(let i=0;i<d.length;i+=4)e+=Math.abs(
 const [t,z]=mk();t.width=c.width;t.height=c.height;z.drawImage(c,0,0);z.globalCompositeOperation='source-in';z.fillStyle='#FFF8EA';z.fillRect(0,0,t.width,t.height);const [o,y]=mk();o.width=80*k;o.height=92*k;for(let i=0;i<14;i++)y.drawImage(t,-40*k+Math.cos(i*.45)*2.4*k,4*k+Math.sin(i*.45)*2.4*k);y.drawImage(c,-40*k,4*k);HEAD[id]=o;
 const [e,w]=mk();e.width=c.width;e.height=c.height;const row=(y)=>{const d=x.getImageData(62*k,y*k,36*k,2*k).data,q=[0,0,0];let n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){for(let j=0;j<3;j++)q[j]+=d[i+j];n++}return n?q.map((v)=>v/n):null},lum=(q)=>q[0]*.3+q[1]*.6+q[2]*.1,sk=SKIN[id];let hair=null;for(let y=1;y<14&&!hair;y++)hair=row(y);hair=hair&&lum(hair)<lum(sk)*.62?hair:sk.map((v)=>v*.88);
 w.drawImage(c,0,0);w.globalCompositeOperation='source-atop';for(let y=0;y<84;y+=2){const q=row(y),band=q&&y>6&&y<30&&Math.min(...q)>150;w.fillStyle=rgb(band?q:y<58?hair:sk.map((v)=>v*.84));w.fillRect(0,y*k,e.width,2*k+1)}w.fillStyle='rgba(0,0,0,.16)';w.beginPath();w.ellipse(52*k,44*k,18*k,44*k,0,0,7);w.fill();
-const [bo,by]=mk();bo.width=o.width;bo.height=o.height;for(let i=0;i<14;i++)by.drawImage(t,-40*k+Math.cos(i*.45)*2.4*k,4*k+Math.sin(i*.45)*2.4*k);by.drawImage(e,-40*k,4*k);BACK[id]=bo;FACES.on?.()};if(F[id]){im.onerror=()=>{if(F.plain&&im.src!=F.plain)im.src=F.plain};im.src=F[id]}}
+const [bo,by]=mk();bo.width=o.width;bo.height=o.height;for(let i=0;i<14;i++)by.drawImage(t,-40*k+Math.cos(i*.45)*2.4*k,4*k+Math.sin(i*.45)*2.4*k);by.drawImage(e,-40*k,4*k);BACK[id]=bo;PICS[url]=[SKIN[id],HEAD[id],BACK[id]];for(const w in WEAR)if(WEAR[w]==url)put(w);FACES.on?.()};im.onerror=()=>{if(F.plain&&im.src!=F.plain)im.src=F.plain};im.src=url}
+for(const id in WHO)wear(id,F[id]);
 function rgb(c,m=1){return `rgb(${c.map((x)=>x*m|0)})`}const hex=(h,m)=>rgb([1,3,5].map((i)=>parseInt(h.slice(i,i+2),16)),m);
 // how high he is: thrown up, held by the rim, let go
 const G=(m,id,t)=>{const k=kOf(id),h=(A)=>{if(A[2]!='rim')return A[2];const s=(m.hit-A[0])/(A[1]-A[0]);return(RIM+5+(m.hi||0)*.3-80*k)/(4*s*(1-s))},up=(A,t)=>{const s=(t-A[0])/(A[1]-A[0]);return s<=0||s>=1?0:4*h(A)*s*(1-s)};if(m.air2&&t<=m.air2[1])return up(m.air2,t);if(!m.air)return 0;if(m.hang&&t>m.hang[0]){const z0=up(m.air,m.hang[0]),z1=RIM-89*k,b=Math.min(1,(t-m.hang[0])/.1),z=mix(z0,Math.min(z0,z1),ease(b));if(t<m.hang[1])return z;const g=8*h(m.air)/(m.air[1]-m.air[0])**2;return Math.max(0,z-g*(t-m.hang[1])**2/2)}return up(m.air,t)};
@@ -785,8 +789,10 @@ from('Isolation',{n:'Jab and go',pts:2,log:'Drive one on one',w:'At the rim, una
 // It only draws. Which play, who is in which place and what is said comes from outside (src/broadcast/highlights.ts).
 // one play: the sheet q.n run by side q.s, with these men in the attackers' and the defenders' places
 function sheetOf(q){const B=Q.find((x)=>x.n==q.n),other=(s)=>s=='a'?'b':'a',turn=B.s!=q.s,l={...B,...q,o:B.s,raw:1};if(q.next===null)delete l.next;else if(B.next)l.next={...B.next,s:turn?other(B.next.s):B.next.s,o:B.next.s,...(q.next||{}),raw:1};return[l,{at:q.at,df:q.df,fd:q.fd,r:q.r,o:B.s}]}
-const build=(q,prev)=>{const [l,o]=sheetOf(q);return prev?follow(prev.play,prev.t,l,{...o,keep:1}):both(l,o)};
-return{Q,DIR,WHO,build,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
+// the ten on the floor: q.men puts others in the ten places, for good (rotations)
+const dress=(men)=>{for(const id in men){const [n,h,w,num,url]=men[id];WHO[id]=[n,h,w,num,colours[TEAM0[id]]];if(typeof Image!='undefined')wear(id,url)}};
+const build=(q,prev)=>{if(q.men)dress(q.men);const [l,o]=sheetOf(q);return prev?follow(prev.play,prev.t,l,{...o,keep:1}):both(l,o)};
+return{Q,DIR,WHO,build,load,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
 export function createStage(o){
 // iPhones before iOS 16 have no rounded boxes on a canvas: plain ones there
 const CP=CanvasRenderingContext2D.prototype;if(!CP.roundRect)CP.roundRect=CP.rect;
@@ -858,7 +864,9 @@ let sl=1;for(const w of PL.slow)if(t>=w[0]&&t<w[1])sl=w[2];S.tg=CALM?1:sl;const 
 let raf=0,tm=1;const frame=(n)=>{raf=requestAnimationFrame(frame);const dt=Math.min(.04,(n-(last||n))/1000);last=n;if(!S.run||!PL)return;tm+=((S.tg||1)-tm)*Math.min(1,dt*9);let left=dt*S.x*tm;while(left>0){const h=Math.min(.04,left);step(h);left-=h}draw(dt)};
 LAB.FACES.on=()=>draw(0);raf=requestAnimationFrame(frame);const ro=new ResizeObserver(()=>{tvc.w=0;draw(0)});ro.observe(root);
 return{lab:LAB,
+// photos needed later on
+preload(urls){urls.forEach(LAB.load)},
 // from and to: the game clock when the play starts and when the ball goes in. flow: it grows out of the play before it
-play(q,{from,to,flow}={}){const was=PL,t=S.st;PL=LAB.build(q,flow&&was?{play:was,t}:null);PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onClock?.(S.clock);spots();draw(0)},
+play(q,{from,to,flow}={}){const was=PL,t=S.st;PL=LAB.build(q,flow&&was?{play:was,t}:null);for(const id of ALL)P[id][0]=LAB.WHO[id][0];PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onClock?.(S.clock);spots();draw(0)},
 run(b){S.run=b;if(b)last=0},speed(x){S.x=x},skip(){if(PL&&!S.over)S.st<PL.last-1.6?S.st=PL.last-1.6:0},get state(){return{t:S.st,over:S.over,play:PL,S}},tick(dt){step(dt);draw(dt)},
 destroy(){cancelAnimationFrame(raf);ro.disconnect();root.textContent=''}}}

@@ -1,11 +1,12 @@
 import type { GameMoment, LiveGameResult } from '../engine/liveGame';
-import type { BuiltPlay, Lab, ManId, PlaySpec } from './stage';
+import { floors, sameFloor, type Floor } from './floor';
+import type { BuiltPlay, Lab, Man, ManId, PlaySpec } from './stage';
 
 /**
  * 2026-12-24: which plays of a finished game are shown in the drawn broadcast, and how. The game is
  * the engine's: this file only reads its moments. It picks the biggest plays of the first three
  * quarters and of the last five minutes, finds a drawn play that ends the same way (who scores, who
- * passes, who blocks, who gets the ball), and puts the game's own ten men in its places. A moment no
+ * passes, who blocks, who gets the ball), and puts the ten men on the floor at that moment in its places. A moment no
  * drawn play can tell truthfully is not shown; the score still moves past it.
  */
 export const SIDES: [ManId[], ManId[]] = [
@@ -14,7 +15,7 @@ export const SIDES: [ManId[], ManId[]] = [
 ];
 
 export type Kind = 'three' | 'corner' | 'mid' | 'hook' | 'floater' | 'layup' | 'dunk' | 'lob' | 'putback' | 'block' | 'steal' | 'ft' | 'miss3' | 'miss2';
-/** What one moment says happened. `side` has the ball; players are places 0–4 (PG–C) in their fives. */
+/** What one moment says happened. `side` has the ball; players are their places in the team's roster. */
 export interface Happened {
   i: number;
   kind: Kind;
@@ -64,11 +65,11 @@ function read(game: LiveGameResult, i: number): Happened | null {
   if (!p || p.quiet) return null;
   const prev: GameMoment | undefined = game.moments[i - 1];
   const me = starts(p.text, game.labels[p.side]);
-  if (me < 0 || game.labels[0].length !== 5 || game.labels[1].length !== 5) return null;
+  if (me < 0) return null;
   const rest = p.text.slice(game.labels[p.side][me].length + 1);
   const other = (1 - p.side) as 0 | 1;
   const more = (side: 0 | 1, k: number, key: 'reb' | 'fga' | 'pts' | 'fgm') => m.lines[side][k][key] - (prev?.lines[side][k][key] ?? 0);
-  const who = (side: 0 | 1, key: 'reb' | 'fga') => [0, 1, 2, 3, 4].filter((k) => more(side, k, key) > 0);
+  const who = (side: 0 | 1, key: 'reb' | 'fga') => game.labels[side].flatMap((_, k) => (more(side, k, key) > 0 ? [k] : []));
   const pts = m.score[p.side] - (prev?.score[p.side] ?? 0);
   const base = { i, side: p.side, by: me, assist: null, stop: null, reb: null, missBy: null, pts, brk: /on the break/.test(rest), late: /beats the (buzzer|shot clock)|at the buzzer/.test(rest), made: 0 };
   const them = (word: string) => (rest.startsWith(word) ? starts(`${rest.slice(word.length)} `, game.labels[other]) : -1);
@@ -167,7 +168,7 @@ export function drawn(play: BuiltPlay): { ev: BuiltPlay['ev'][number][1]; by: Ma
   return { ev, by, passer: last ? (last[3] as ManId) : null, stop: ev.t === 'BLOCK' ? (ev.hot ?? null) : null, reb: ev.reb ?? play.got ?? null, missBy: clank ? clank[1].by : null, made: real.filter((e) => e[1].pts).length };
 }
 
-/** Does the drawn play tell what the game says? */
+/** Does the drawn play tell what the game says? `w` by places on the floor (`onFloor`). */
 export function truthful(w: Happened, play: BuiltPlay): string | null {
   const d = drawn(play);
   const off = SIDES[w.side];
@@ -276,10 +277,28 @@ const PER_QUARTER = 3;
 const LAST = { seconds: 300, plays: 6 };
 const OVERTIME = 3;
 
-export function planHighlights(game: LiveGameResult, lab: Lab, o: { heights: number[][]; words: (i: number) => string }): Highlight[] {
+/** The same moment with the men by their place on the floor (0–4, PG–C): what the drawing works with.
+ * `null` when somebody it names was not out there. */
+export function onFloor(w: Happened, floor: Floor): Happened | null {
+  const at = (side: 0 | 1, k: number | null) => (k === null ? null : floor[side].indexOf(k));
+  const other = (1 - w.side) as 0 | 1;
+  const reb = w.reb && { side: w.reb.side, k: at(w.reb.side, w.reb.k)! };
+  const x = { ...w, by: at(w.side, w.by)!, assist: at(w.side, w.assist), stop: at(other, w.stop), reb, missBy: at(w.side, w.missBy) };
+  return x.by < 0 || (x.assist ?? 0) < 0 || (x.stop ?? 0) < 0 || (reb?.k ?? 0) < 0 || (x.missBy ?? 0) < 0 ? null : x;
+}
+
+export function planHighlights(
+  game: LiveGameResult,
+  lab: Lab,
+  /** `heights` by the place in the roster; `men` puts a five each in the stage's ten places. */
+  o: { heights: number[][]; words: (i: number) => string; men: (floor: Floor) => Record<ManId, Man> },
+): Highlight[] {
+  const floor = floors(game);
   const all = game.moments.flatMap((_, i) => {
     const w = happened(game, i);
-    return w ? [{ w, r: rate(game, w) }] : [];
+    const five = floor[i];
+    const seat = w && five && onFloor(w, five);
+    return seat ? [{ w, seat, r: rate(game, w) }] : [];
   });
   const used = new Map<string, number>();
   const groups: { of: typeof all; n: number }[] = [];
@@ -300,8 +319,12 @@ export function planHighlights(game: LiveGameResult, lab: Lab, o: { heights: num
       });
       const [x] = rest.splice(b, 1);
       if (x.r <= 0) break;
-      const spec = specs(x.w, lab, used, o.words(x.w.i), o.heights).find((s) => !truthful(x.w, lab.build({ ...s, quick: 1 })));
-      if (!spec) continue;
+      const five = floor[x.w.i]!;
+      const men = o.men(five);
+      const heights = five.map((l, side) => l.map((k) => o.heights[side][k]));
+      const found = specs(x.seat, lab, used, o.words(x.w.i), heights).find((s) => !truthful(x.seat, lab.build({ ...s, men, quick: 1 })));
+      if (!found) continue;
+      const spec = { ...found, men };
       used.set(spec.n, (used.get(spec.n) ?? 0) + 1);
       picked.push({ w: x.w, spec });
     }
@@ -312,6 +335,6 @@ export function planHighlights(game: LiveGameResult, lab: Lab, o: { heights: num
     const p = out[k - 1]?.w;
     // the ball changed hands and nothing happened in between: the next play can grow out of this one
     const lost = p && (p.kind === 'block' || p.kind === 'steal' || (p.kind.startsWith('miss') && p.reb?.side !== p.side) || p.pts > 0);
-    return { i: w.i, what: w, spec, flow: Boolean(p && w.i === p.i + 1 && w.side !== p.side && lost && w.kind !== 'ft' && game.moments[w.i].quarter === game.moments[p.i].quarter) };
+    return { i: w.i, what: w, spec, flow: Boolean(p && sameFloor(floor[p.i], floor[w.i]) && w.i === p.i + 1 && w.side !== p.side && lost && w.kind !== 'ft' && game.moments[w.i].quarter === game.moments[p.i].quarter) };
   });
 }

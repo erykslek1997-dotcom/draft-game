@@ -6,9 +6,10 @@ import type { LiveGameResult } from '../engine/liveGame';
 import { reducedMotion } from '../settings';
 import { callOf } from './calls';
 import { castOf, silhouette } from './cast';
+import { floors } from './floor';
 import { planHighlights, type Highlight } from './highlights';
 import { createReel } from './reel';
-import { createStage, type ManId, type Stage } from './stage';
+import { createStage, type Stage } from './stage';
 import './broadcast.css';
 
 /**
@@ -17,11 +18,13 @@ import './broadcast.css';
  * `onShown` tells the page how many of the game's moments are out, so the feed, the box score and the
  * quarter table under the stage always say the same as the picture.
  */
-const COLOURS = { a: '#C94473', b: '#A32B22' };
+const YOURS = '#C94473';
+const THEIRS = '#A32B22';
 
 export default function Broadcast({
   game,
   short,
+  you,
   from = 0,
   quarterOf,
   clockOf,
@@ -30,6 +33,8 @@ export default function Broadcast({
 }: {
   game: LiveGameResult;
   short: [string, string];
+  /** The user's side: his shirts are the pink ones in every mode. */
+  you: 0 | 1;
   /** Start with the first play at or after this moment. */
   from?: number;
   quarterOf: (quarter: number) => string;
@@ -39,6 +44,7 @@ export default function Broadcast({
   /** Leave for the text play-by-play. */
   onText: () => void;
 }) {
+  const colours = you === 1 ? { a: THEIRS, b: YOURS } : { a: YOURS, b: THEIRS };
   const court = useRef<HTMLDivElement>(null);
   const clockEl = useRef<HTMLElement>(null);
   const scoreA = useRef<HTMLElement>(null);
@@ -57,17 +63,19 @@ export default function Broadcast({
   }, [onShown]);
 
   useEffect(() => {
-    const cast = castOf(game, { height: getHeightInches, weight: getBodyWeightLbs, mask: maskName });
-    const faces = { plain: silhouette(), ...Object.fromEntries(Object.entries(cast.spans).map(([id, s]) => [id, (!isBombMasked(s.playerName) && headshotUrl(s.playerName)) || silhouette()])) } as Record<ManId | 'plain', string>;
+    const plain = silhouette();
+    const photo = (name: string) => (!isBombMasked(name) && headshotUrl(name)) || plain;
+    const cast = castOf(game, { height: getHeightInches, weight: getBodyWeightLbs, mask: maskName, photo });
+    const tip = floors(game).find((f) => f) ?? [[0, 1, 2, 3, 4], [0, 1, 2, 3, 4]];
     // the clock and the score change many times a second: written straight into the page
     const write = (e: HTMLElement | null, t: string) => {
       if (e && e.textContent !== t) e.textContent = t;
     };
     const show = createStage({
       root: court.current!,
-      cast: cast.men,
-      faces,
-      colours: COLOURS,
+      cast: cast.men(tip),
+      faces: { plain },
+      colours,
       calm: reducedMotion(),
       onClock: (s) => reel.current?.clock(s),
       onSay: (text, big, miss) => setSay({ text, big, miss }),
@@ -75,7 +83,8 @@ export default function Broadcast({
       onDone: () => reel.current?.done(),
     });
     stage.current = show;
-    const plan = planHighlights(game, show.lab, { heights: cast.heights, words: (i) => callOf(game, i, short, cast.names) });
+    const plan = planHighlights(game, show.lab, { heights: cast.heights, men: cast.men, words: (i) => callOf(game, i, short, cast.names) });
+    show.preload([...new Set(plan.flatMap((h) => Object.values(h.spec.men!).map((m) => m[4]!)))]);
     setList(plan);
     const at = clockOf;
     const r = createReel(
@@ -130,12 +139,12 @@ export default function Broadcast({
   return (
     <section className="bc" aria-label="Highlights">
       <div className="bc-bug">
-        <span className="bc-tm" style={{ background: COLOURS.a }}>
+        <span className="bc-tm" style={{ background: colours.a }}>
           <em>{short[0]}</em>
           <b ref={scoreA}>0</b>
         </span>
         <i ref={clockEl} />
-        <span className="bc-tm r" style={{ background: COLOURS.b }}>
+        <span className="bc-tm r" style={{ background: colours.b }}>
           <em>{short[1]}</em>
           <b ref={scoreB}>0</b>
         </span>

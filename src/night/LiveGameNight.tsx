@@ -219,7 +219,7 @@ export default function LiveGameNight({
   /** One line before tip-off on what came before (the series' last game). */
   intro?: string;
   asideExtra?: ReactNode;
-  /** The game can be watched as drawn highlights (five on five only, `src/broadcast`). */
+  /** The game can be watched as drawn highlights (`src/broadcast`). */
   highlights?: boolean;
 }) {
   const total = game.moments.length;
@@ -970,6 +970,7 @@ export default function LiveGameNight({
             <Broadcast
               game={game}
               short={short}
+              you={you}
               quarterOf={periodLabel}
               clockOf={(left, quarter) => quarterClock({ ...game.moments[0], left, quarter }, game.gameSeconds)}
               onShown={setShown}
