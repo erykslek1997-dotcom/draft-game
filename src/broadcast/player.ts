@@ -27,7 +27,7 @@ export function createPlayer(lab: Lab, yours: 'a' | 'b', more = 0) {
       master = ac.createGain();
       master.gain.value = LOUD;
       master.connect(ac.destination);
-      hall = createHall(ac, master);
+      hall = createHall(ac, master, (make, n) => window.setTimeout(make, 250 * n));
     }
     return { hall, t: ac.currentTime + 0.005, playing: ac.state === 'running' };
   };

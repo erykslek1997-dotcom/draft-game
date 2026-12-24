@@ -89,7 +89,8 @@ const claps = (rate: number, n: number) => {
   return out;
 };
 
-export function createHall(ac: BaseAudioContext, out: AudioNode): Hall {
+/** `later` puts off the slow parts, so that a phone does not stand still while a game opens. */
+export function createHall(ac: BaseAudioContext, out: AudioNode, later: (make: () => void, n: number) => void = (make) => make()): Hall {
   const noise = loop(ac, ac.sampleRate, (_, n) => {
     const d = new Float32Array(n);
     for (let i = 0; i < n; i++) d[i] = rnd();
@@ -160,13 +161,20 @@ export function createHall(ac: BaseAudioContext, out: AudioNode): Hall {
   const bed = ac.createGain();
   bed.gain.value = 0;
   bed.connect(limit);
-  const talk = loop(ac, CROWD_RATE, voices);
-  const hands = loop(ac, CROWD_RATE, claps);
+  let talk = noise;
+  let hands = noise;
+  let gone = false;
   const s = ac.createBufferSource();
-  s.buffer = talk;
   s.loop = true;
   s.connect(bed);
-  s.start();
+  later(() => {
+    if (gone) return;
+    s.buffer = talk = loop(ac, CROWD_RATE, voices);
+    s.start();
+  }, 1);
+  later(() => {
+    hands = loop(ac, CROWD_RATE, claps);
+  }, 2);
 
   return {
     cue({ k, v }, t) {
@@ -244,7 +252,8 @@ export function createHall(ac: BaseAudioContext, out: AudioNode): Hall {
       b.connect(g).connect(dry);
     },
     close() {
-      s.stop();
+      gone = true;
+      if (s.buffer) s.stop();
       limit.disconnect();
     },
   };
