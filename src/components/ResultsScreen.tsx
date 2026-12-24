@@ -1414,6 +1414,23 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           {seasonVerdictLine ? ` ${seasonVerdictLine}` : ''}
         </p>
       </RankHero>
+      {/* 2026-12-24: the aside's buttons don't show on a phone, so Share and Challenge had no way in there */}
+      <section className="phone-only">
+        <div className={online && !daily ? undefined : 'btn2'}>
+          <Btn kind="line" onClick={() => setShareOpen(true)}>
+            Share
+          </Btn>
+          {daily ? (
+            <Btn kind="line" onClick={copyDailyResult}>
+              {dailyCopied ? '✓ Copied' : 'Copy result'}
+            </Btn>
+          ) : online ? null : (
+            <Btn kind="line" onClick={challengeFriend}>
+              {linkCopied ? '✓ Copied' : 'Challenge'}
+            </Btn>
+          )}
+        </div>
+      </section>
       {yourSeason}
       {quote && (
         <p className="host">
@@ -1565,6 +1582,18 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           </tbody>
         </table>
       </section>
+      {!daily && onRematch && (
+        <section className="phone-only">
+          <div className="btn2">
+            <Btn kind="line" onClick={() => onRematch()}>
+              New draft
+            </Btn>
+            <Btn kind="line" onClick={() => onRematch(draftSeed)}>
+              Rematch
+            </Btn>
+          </div>
+        </section>
+      )}
       <PhoneDock
         tabs={[
           { label: 'Result', on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },

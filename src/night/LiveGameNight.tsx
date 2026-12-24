@@ -725,7 +725,8 @@ export default function LiveGameNight({
             <tbody>
               <tr>
                 <th>
-                  {periodName} · {short[0]} {qScore[0]}, {short[1]} {qScore[1]}
+                  {periodName}
+                  <span className="th-score"> · {short[0]} {qScore[0]}, {short[1]} {qScore[1]}</span>
                 </th>
                 <th>MIN</th>
                 <th>PTS</th>

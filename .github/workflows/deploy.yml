@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      skip:
+        description: Publish without playing the game first
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,9 +43,73 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: built-game
+          path: dist
+          retention-days: 1
+
+  # 2026-12-24: the built game is played in every mode on a phone and a desktop (e2e/play.mjs) before it goes
+  # live. If anything breaks, nothing is published and the version before it stays. The log says what and where;
+  # the pictures are in the run's artifacts. To publish anyway: run this workflow by hand with "skip" ticked.
+  play:
+    needs: build
+    if: ${{ !inputs.skip }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: short, journeys: menu drawfive duel, at_once: 2 }
+          - { name: mini, journeys: mini dailies challenge, at_once: 2 }
+          - { name: all-time-phone, journeys: 'alltime:phone', at_once: 1 }
+          - { name: all-time-desk, journeys: 'alltime:desk', at_once: 1 }
+    env:
+      BASE_PATH: ${{ vars.BASE_PATH }}
+      GAME_URL: http://localhost:4173${{ vars.BASE_PATH || '/draft-game/' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: built-game
+          path: dist
+      - name: Play
+        run: |
+          npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          for i in $(seq 30); do curl -sf -o /dev/null "$GAME_URL" && break; sleep 1; done
+          node e2e/play.mjs ${{ matrix.journeys }}
+        env:
+          # the same boards every time, so the pictures can be compared with the last version's
+          SEED: 1
+          AT_ONCE: ${{ matrix.at_once }}
+      - name: Compare with the live version
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LAST=$(gh api "repos/${{ github.repository }}/actions/workflows/deploy.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
+          gh run download "$LAST" --repo "${{ github.repository }}" -n "screens-${{ matrix.name }}" -D e2e/last || true
+          node e2e/compare.mjs e2e/last e2e/out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.name }}
+          path: e2e/out
+          retention-days: 30
 
   deploy:
-    needs: build
+    needs: [build, play]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.play.result == 'success' || needs.play.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

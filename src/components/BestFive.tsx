@@ -422,7 +422,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
                 <H3>{daily ? 'Today' : 'Your number'}</H3>
                 {daily && streak && <Kv k="Streak" v={`${streak.current} ${streak.current === 1 ? 'day' : 'days'}`} gold />}
                 <Kv k="Your five" v={result.score.composite} />
-                {!daily && <Kv k="AI five" v={scoreLineup(aiLineup).composite} />}
+                {!daily && <Kv k="The Machine’s five" v={scoreLineup(aiLineup).composite} />}
                 {daily ? <Kv k="Jokers taken" v={`${jokers.filter((j) => lineup[j.slot]?.id === j.card.id).length} of ${jokers.length}`} /> : <Kv k="Caps used" v={`${fmtCaps(shotsUsed)} / ${fmtCaps(shotsCap)}`} />}
               </section>
             ),
@@ -623,7 +623,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           <>The Machine draws {drew}.</>
         ) : aiTurn.phase === 'think' ? (
           <>
-            The AI drew {drew}. <span className="ai-think">Thinking</span>
+            The Machine drew {drew}. <span className="ai-think">Thinking</span>
           </>
         ) : (
           <>
@@ -642,7 +642,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           auto
           joker={false}
           daily={false}
-          note="The AI draws from the same deck, under the same cap."
+          note="The Machine draws from the same deck, under the same cap."
           onDone={() => setAiTurn((a) => a && { ...a, phase: 'think' })}
           renderCard={(c) => <PrimeCard span={c} />}
         />
@@ -801,7 +801,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           <p className="ai-last" key={lastAi.span.id}>
             <NFace name={lastAi.span.playerName} span={lastAi.span} />
             <span>
-              AI took <b>{maskName(lastAi.span.playerName)}</b> · {lastAi.span.primaryPosition} · {fmtCaps(lastAi.span.fga)} caps
+              The Machine took <b>{maskName(lastAi.span.playerName)}</b> · {lastAi.span.primaryPosition} · {fmtCaps(lastAi.span.fga)} caps
             </span>
           </p>
         )}
@@ -1468,7 +1468,7 @@ function BestFiveResult({
         <section>
           <H3>Your number</H3>
           <Kv k="Your five" v={score.composite} />
-          {aiScore != null && <Kv k="AI five" v={aiScore} />}
+          {aiScore != null && <Kv k="The Machine’s five" v={aiScore} />}
           <Kv k="Caps used" v={`${fmtCaps(yourShots)} / ${fmtCaps(shotsCap)}`} />
           <Kv k="Matches the best" v={`${hits.length} of 5`} />
           {challenge?.vs != null && <Kv k={`Friend’s five · ${challengeVerdict(score.composite, challenge.vs) === 'won' ? 'you win' : challengeVerdict(score.composite, challenge.vs) === 'lost' ? 'they win' : 'tied'}`} v={challenge.vs} />}

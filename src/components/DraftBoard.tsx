@@ -1472,7 +1472,7 @@ export default function DraftBoard({
           // (playtest 1: a dead button took the room).
           <PhoneDock
             tabs={[
-              ...(!state.complete ? [{ label: 'Draft', onClick: () => setActiveTab('draft') }] : []),
+              ...(!state.complete ? [{ label: youOnClock ? 'Your pick' : 'Draft', go: youOnClock, onClick: () => { setBoardShown(false); setActiveTab('draft'); } }] : []),
               // 2026-11-25 (UX review): the same tabs as on the draft (Draft · Board · Team), so the bar doesn't change under the thumb
               ...(!state.complete ? [{ label: 'Board', onClick: () => { setBoardShown(true); setActiveTab('draft'); } }] : []),
               { label: `Team ${humanTeam.roster.length}/${ROSTER_SIZE}`, on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },

@@ -562,6 +562,10 @@
     position: fixed; left: 0; right: 0; bottom: var(--vv-bottom, 0px); margin: 0; width: auto; max-width: none; box-sizing: border-box;
   }
   .nt main:has(> .btn.phone-only:not(.off), > .btn2.phone-only, > .stackb.phone-only, > div.phone-only:has(> .btn:not(.off))) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* two buttons one over the other are taller than a pair: the last lines of the page were under them (2026-12-24) */
+  .nt main:has(> .stackb.phone-only > .btn + .btn) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  /* the box score's score line: the score is already on top of the screen, and the column is narrow */
+  .nt .lbx .th-score { display: none; }
 }
 @media (max-width: 600px) {
   /* a fixed bar's content must not be wider than the screen: in a mobile browser that widened the
@@ -585,4 +589,17 @@
   .nt .nsel-b { min-height: 44px; box-sizing: border-box; padding: 4px 12px; }
   :root .nt .m2-q { position: relative; }
   :root .nt .m2-q::after { content: ''; position: absolute; inset: -9px; }
+}
+/* 2026-12-24, found by e2e/play.mjs: on a 360 px phone the Duel's score line ran together and past the edge.
+   Its words give way before the numbers do. */
+@media (max-width: 600px) {
+  .nt .tally .t .k { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt .tally .t b { flex: none; }
+}
+@media (max-width: 380px) {
+  .nt .tally { gap: 10px; }
+  .nt .tally .t .k { letter-spacing: 0; }
+  .nt .clockbar .pb-eb { letter-spacing: 0.02em; }
+  /* a button in the bottom pair may take two lines here */
+  .nt main:has(> .btn2.phone-only) { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
