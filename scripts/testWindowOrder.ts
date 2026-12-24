@@ -2,7 +2,7 @@ import { normalizePlayerName } from '../src/data/schema';
 import { draftPool } from '../src/data/draftPool';
 import { USER_WINDOW_ORDER } from '../src/data/userTierCalibration';
 import { effectiveTalent } from '../src/engine/grades';
-import { peakDraftPool } from '../src/engine/peakDraftPool';
+import { allTimePeakPool, peakDraftPool } from '../src/engine/peakDraftPool';
 
 /**
  * The user's own order of a player's best windows (`USER_WINDOW_ORDER`): the listed windows read
@@ -14,18 +14,7 @@ function check(condition: unknown, message: string): asserts condition {
   console.log(`PASS: ${message}`);
 }
 
-/**
- * Players whose default window is held for now, whatever the user's older order in the data says.
- * LeBron: 2012-14 (the user, 2026-12-24; from 2026-12-23 it was 2008-10).
- */
-const FOR_NOW: Readonly<Record<string, string>> = { 'LeBron James': '2012-14' };
-
 for (const [name, order] of Object.entries(USER_WINDOW_ORDER)) {
-  if (FOR_NOW[name]) {
-    const held = peakDraftPool.find((s) => normalizePlayerName(s.playerName) === normalizePlayerName(name));
-    check(held?.spanLabel === FOR_NOW[name], `${name}: the draft offers ${FOR_NOW[name]} for now`);
-    continue;
-  }
   const spans = draftPool.filter((s) => normalizePlayerName(s.playerName) === normalizePlayerName(name));
   const tal = (label: string) => effectiveTalent(spans.find((s) => s.spanLabel === label)!);
   check(order.every((label) => spans.some((s) => s.spanLabel === label)), `${name}: every listed window is in the pool`);
@@ -33,6 +22,9 @@ for (const [name, order] of Object.entries(USER_WINDOW_ORDER)) {
   const last = tal(order[order.length - 1]);
   const others = spans.filter((s) => !order.includes(s.spanLabel));
   check(others.every((s) => effectiveTalent(s) < last), `${name}: his other ${others.length} windows read below ${order[order.length - 1]}`);
-  const peak = peakDraftPool.find((s) => normalizePlayerName(s.playerName) === normalizePlayerName(name));
-  check(peak?.spanLabel === order[0], `${name}: the draft offers ${order[0]} by default`);
+  // Both pools (2026-12-24, the user: "tak, LeBron 2012-14"; All-Time had taken Primeball 2.0's 2008-10 for a day).
+  for (const [mode, pool] of [['Mini', peakDraftPool], ['All-Time', allTimePeakPool]] as const) {
+    const peak = pool.find((s) => normalizePlayerName(s.playerName) === normalizePlayerName(name));
+    check(peak?.spanLabel === order[0], `${name}: ${mode} offers ${order[0]} by default`);
+  }
 }

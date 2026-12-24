@@ -166,7 +166,7 @@ export default function MultiMini({
           </Prompt>
         ) : duel ? (
           <Prompt eb="Duel · test mode" title="One on one">
-            Two GMs, one cap, a board of 40 players. Snake draft, five picks each, then your fives play one game.
+            Two GMs, one cap, a board of 90 players. Snake draft, five picks each, then your fives play one game.
           </Prompt>
         ) : (
           <Prompt eb="Mini Draft · multiplayer" title="Draft against your friends">

@@ -278,7 +278,12 @@
 @media (max-width: 600px) {
   /* Stats: the Leaders | Players line right under the two tabs, the pickers in one row below it */
   .nt .ptabs:has(> .pt-more) { border-bottom: 0; }
-  .nt .ptabs > .pt-more { border-top: 1.5px solid var(--rule2); padding-top: 8px; margin: 0 0 4px; flex-wrap: nowrap; gap: 6px; align-items: baseline; overflow-x: auto; scrollbar-width: none; }
+  .nt .ptabs > .pt-more { border-top: 1.5px solid var(--rule2); padding-top: 8px; margin: 0 0 10px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+  /* two to a row, not one scrolling strip: the strip cut the open list off, so a tap looked dead (2026-12-24, the user) */
+  .nt .ptabs > .pt-more > .nsel { margin-right: 0; }
+  .nt .ptabs > .pt-more .nsel-b { width: 100%; justify-content: space-between; }
+  .nt .ptabs > .pt-more .nsel-o { min-height: 44px; }
+  .nt .ptabs > .pt-more > .nsel:nth-child(4n) .nsel-l { left: auto; right: 0; }
   .nt .pt-more > span { font-size: 12px; }
   .nt .pt-more select { margin-right: 6px; font-size: 14px; }
   /* the draft list: the caps on the right edge */
@@ -322,7 +327,13 @@
 @media (max-width: 600px) {
   /* Stats › Players: every column is there, the box scrolls (the old rule hid everything past the sixth) */
   .nt .sbox.stats td:nth-child(n+7), .nt .sbox.stats th:nth-child(n+7) { display: table-cell; }
-  .nt .sbox.stats th:first-child { width: auto; min-width: 150px; }
+  .nt .sbox.stats th:first-child { width: auto; min-width: 112px; }
+  /* room to read (2026-12-24, the user: "brakuje oddechu w tej tabeli") */
+  .nt .sbox.stats td { padding-top: 13px; padding-bottom: 13px; }
+  .nt .sbox.stats th { padding-bottom: 10px; }
+  .nt .sbox.stats td:not(:first-child), .nt .sbox.stats th:not(:first-child) { padding-left: 16px; }
+  .nt .sbox.stats td:first-child, .nt .sbox.stats th:first-child { padding-left: 8px; }
+  .nt .sbox.stats td:last-child, .nt .sbox.stats th:last-child { padding-right: 16px; }
   /* Overview standings: low rows, so the table and the button fit together */
   .nt .stand2 td { padding-top: 4px; padding-bottom: 4px; }
   .nt .stand2 td.nm { font-size: 16px; }
@@ -475,15 +486,9 @@
 /* the share window on a phone: as tall as the card and its buttons, held at the bottom, not a full
    screen with half of it empty (2026-10-29, "dużo empty space") */
 @media (max-width: 600px) {
-  .nt .modal.sharem2 { top: auto; bottom: 0; height: auto; max-height: 100dvh; border-radius: 14px 14px 0 0; padding-top: 12px; }
+  /* over the bottom tabs, which hid Save image (2026-12-24) */
+  .nt .modal.sharem2 { z-index: 41; top: auto; bottom: 0; height: auto; max-height: 100dvh; border-radius: 14px 14px 0 0; padding-top: 12px; }
 }
-
-/* the poster's bench (2026-10-29: "tragiczne są te ryje", the empty columns beside it): a low row
-   across the card — a small round face, the name and its line beside it, three to a row */
-.po-bench .po-bp { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
-
-/* the poster's bench line (2026-10-29): the name and position, then points and minutes, so nothing
-   runs into the next cell */
 
 /* "Your team · his years" (2026-10-29, playtest 4: "nie jest równo"): the head of the player card —
    a 64px face, the name, his position and years under it — set evenly under the eyebrow */
@@ -521,49 +526,6 @@
   .nt .r3x { width: 26px; height: 26px; font-size: 14px; }
 }
 
-/* the season card's verdict (2026-10-29, the user: where the season ended was hidden in a small red
-   kicker and the last cell of the strip): a dark band under the name, the round big, the series beside */
-.po-verdict { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin: 8px 0 12px; padding: 9px 12px 8px; background: var(--cink); color: var(--card); border-radius: 3px; }
-.po-verdict b { font: 800 30px/1 var(--cond); text-transform: uppercase; white-space: nowrap; }
-.po-verdict span { font: 600 12px var(--num); white-space: nowrap; opacity: 0.85; }
-.champ-p .po-verdict { background: var(--cgold2); color: var(--cink); }
-.story .po-verdict { margin: 4px 0 6px; padding: 6px 9px 5px; }
-.story .po-verdict b { font-size: 20px; }
-.story .po-verdict span { font-size: 9px; }
-
-/* the bench (2026-10-29, "ławka źle wygląda"): no faces, one row of equal cells across the card,
-   ruled like the strip under it — the name and position, then points and minutes */
-.poster .po-bench { display: block; }
-.poster .po-bench > .po-bl { display: block; margin-bottom: 5px; }
-.poster .po-bench .po-bp { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px 0; }
-/* four or five on the bench: a smaller line so the minutes fit */
-.poster .po-bp.many .po-b3 { padding: 0 6px; }
-.poster .po-bp.many .po-b3:first-child { padding-left: 0; }
-.poster .po-bp.many .po-b3 b { font-size: 15px; }
-.poster .po-bp.many .po-b3 em { font-size: 10px; }
-.poster .po-b3 { min-width: 0; padding: 0 8px; }
-.poster .po-b3:first-child { padding-left: 0; }
-.poster .po-b3 + .po-b3 { border-left: 1px solid var(--cline); }
-.poster .po-b3 b { display: block; font: 800 16px/1.05 var(--cond); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.poster .po-b3 b small { font: 700 9px var(--sans); color: var(--cink2); margin-left: 4px; }
-.poster .po-b3 em { display: block; margin-top: 3px; font: 500 12px var(--num); font-style: normal; color: var(--cink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* the strip takes as many equal cells as it is given (the season's lost its Result to the band) */
-.poster .po-strip, .story .po-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-
-/* the five a little lower and the bench's faces back (2026-10-29, the user: "lekko ściąć te karty S5
-   i gdzieś twarze ławkowiczów"): each bench cell leads with a small tile like the five's, the team's
-   colour behind the face, then the name and its line */
-.poster.ig .po-ph { max-height: 118px; }
-.poster .po-b3 { display: flex; align-items: center; gap: 7px; }
-.poster .po-b3 > span:last-child { min-width: 0; }
-.poster .po-bt { flex: none; width: 46px; height: 52px; display: grid; place-items: end center; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--team) 26%, var(--cface)); box-shadow: inset 0 -3px 0 var(--team); }
-.poster .po-bt img { width: 46px; height: 46px; object-fit: cover; margin-bottom: -3px; }
-.poster .po-bp.many .po-bt { width: 40px; height: 46px; }
-.poster .po-bp.many .po-bt img { width: 40px; height: 40px; }
-/* points and minutes on two short lines, so neither is cut */
-.poster .po-b3 em { margin-top: 1px; }
-.poster .po-b3 b + em { margin-top: 3px; }
-
 /* 2026-11-05, the playtest ("ten widok nie jest zły, ale za dużo", mockup makieta-sklad): two lines a
    player on a phone — name and tier, then the years and the four grades on one line (the awards
    were tried by the tier and dropped, the user: "ukryjmy tego accolades"; they're in the profile). */
@@ -600,6 +562,10 @@
     position: fixed; left: 0; right: 0; bottom: var(--vv-bottom, 0px); margin: 0; width: auto; max-width: none; box-sizing: border-box;
   }
   .nt main:has(> .btn.phone-only:not(.off), > .btn2.phone-only, > .stackb.phone-only, > div.phone-only:has(> .btn:not(.off))) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* two buttons one over the other are taller than a pair: the last lines of the page were under them (2026-12-24) */
+  .nt main:has(> .stackb.phone-only > .btn + .btn) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  /* the box score's score line: the score is already on top of the screen, and the column is narrow */
+  .nt .lbx .th-score { display: none; }
 }
 @media (max-width: 600px) {
   /* a fixed bar's content must not be wider than the screen: in a mobile browser that widened the
@@ -623,4 +589,38 @@
   .nt .nsel-b { min-height: 44px; box-sizing: border-box; padding: 4px 12px; }
   :root .nt .m2-q { position: relative; }
   :root .nt .m2-q::after { content: ''; position: absolute; inset: -9px; }
+}
+/* 2026-12-24, found by e2e/play.mjs: on a 360 px phone the Duel's score line ran together and past the edge.
+   Its words give way before the numbers do. */
+@media (max-width: 600px) {
+  .nt .tally .t .k { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nt .tally .t b { flex: none; }
+}
+@media (max-width: 380px) {
+  .nt .tally { gap: 10px; }
+  .nt .tally .t .k { letter-spacing: 0; }
+  .nt .clockbar .pb-eb { letter-spacing: 0.02em; }
+  /* a button in the bottom pair may take two lines here */
+  .nt main:has(> .btn2.phone-only) { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+}
+
+/* 2026-12-24 (the user: "sprawdź wszystkie odstępy na każdym ekranie"): measured on every screen.
+   A window's first line sits 14px under its title, whichever window it is. */
+:root .nt .dlg-head + :is(.howto-tabs, .lead, .ce) { margin-top: 14px; }
+.nt .dlg-head + .set-r { padding-top: 8px; }
+.nt .sprof { padding-top: 0; }
+@media (max-width: 600px) {
+  /* the column's own sections keep the same distance as the page's */
+  .nt aside > section.keep:not(.snav) { margin-top: 16px; }
+  .nt .split, .nt .sd-left > .split, .nt .stack, .nt .sd-left { gap: 16px; }
+  .nt .sd-left { margin-top: 16px; }
+  .nt .feed .more-btn.ph-full { padding-bottom: 0; }
+  .nt .tally { min-height: 34px; box-sizing: border-box; }
+  /* the gear and the crest's name line up with the page's edge and with each other */
+  :root .nt .m2-mast.f3-bar span { float: none; margin-top: 0; }
+  :root .nt .m2-mast.f3-bar .m2-icons { margin: 0 -1px 0 0; flex: 0 1 auto; min-width: 0; }
+  :root .nt .m2-mast.f3-bar .m2-you { flex: 0 1 auto; min-width: 0; padding-right: 0; }
+  :root .nt .m2-mast.f3-bar .m2-you-name { max-width: 100%; }
+  :root .nt .m2-mast.f3-bar .m2-you > svg, :root .nt .m2-mast.f3-bar .m2-ic:last-of-type { flex: none; }
+  :root .nt .m2-mast.f3-bar::after { display: none; }
 }

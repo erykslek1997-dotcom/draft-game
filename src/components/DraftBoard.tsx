@@ -41,7 +41,7 @@ import { BOMB_MIN_MINUTES } from '../engine/dailyBomb';
 import { PlayerPeekModal } from './PlayerPeekModal';
 import { CallSheet, CallWindow, PhoneChip, WarRoomBanner } from './PhoneDesk';
 import { CALLS_PER_DRAFT, EMPTY_CALL_LOG, callOptions, logCall, placeCall, type CallId, type CallLog, type CallResult } from '../engine/deskCalls';
-import { NSelect, Actions, Btn, CapBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
+import { NSelect, Actions, Btn, CapBar, ClockBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
 import { CapsBar, LoadMore, Notice, PickLog, PlayerTable, PosTabs, type NightRow } from '../night/draft';
 import { BoardGrid, NineSlots, StretchTable } from '../night/alltime';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
@@ -831,6 +831,22 @@ export default function DraftBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPick, state.complete, hasGhosts]);
 
+  // "Show players that fit" lists only the players this pick can take (a daily's rule can bury
+  // them under rows it blocks); any change to the filters, or the next pick, ends that view.
+  const [fitView, setFitView] = useState<string | null>(null);
+  const viewKey = (t: Position | 'ALL', lo: string, hi: string) => `${state.history.length}|${t}|${lo}|${hi}`;
+  const fitOnly = canPick && fitView === viewKey(on, fgaMin, fgaMax) && !search && !roleFilter;
+  // 2026-12-24 (the user: "w daily po prostu powinni być pokazani tylko dostępni"): a daily lists, counts and finds only
+  // the players you can take: the ones this pick allows, or on a rival's pick the ones your next one would.
+  const dailyOpen = useCallback(
+    (g: { spans: PlayerSpan[] }) => {
+      if (!state.dailyDay || state.commissionerMode || state.complete) return true;
+      if (canPick) return g.spans.some((sp) => isPickLegal(state, sp.id));
+      const { maxThisPick } = pickBudget(state, humanTeam);
+      return g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp));
+    },
+    [state, canPick, humanTeam],
+  );
   const { groups, totalMatched } = useMemo(() => {
     const q = search.toLowerCase();
     const matched = enrichedGroups
@@ -839,6 +855,8 @@ export default function DraftBoard({
       .filter((g) => g.playerName.toLowerCase().includes(q))
       .filter((g) => matchesRoleFilter(g.bestTalentSpan, roleFilter))
       .filter((g) => !warRoomSet || warRoomSet.has(normalizePlayerName(g.playerName)))
+      .filter((g) => !fitOnly || g.spans.some((s) => isPickLegal(state, s.id)))
+      .filter((g) => ghosts.has(normalizePlayerName(g.playerName)) || dailyOpen(g))
       .sort((a, b) => {
         // Onoffsky's War Room: no order, no numbers — just grouped by position.
         if (warRoomSet) {
@@ -884,7 +902,7 @@ export default function DraftBoard({
       });
     return { groups: matched.slice(0, DRAFT_LIST_LIMIT), totalMatched: matched.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet]);
+  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet, fitOnly, dailyOpen, state]);
   // Position tab counts: everyone still on the board for the search, role and caps shown.
   const counts = useMemo(() => {
     const c: Record<Position, number> = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 };
@@ -892,11 +910,11 @@ export default function DraftBoard({
     for (const g of enrichedGroups) {
       if (state.draftedIds.has(g.spans[0].id)) continue;
       if (q && !g.playerName.toLowerCase().includes(q)) continue;
-      if (!matchesRoleFilter(g.bestTalentSpan, roleFilter)) continue;
+      if (!matchesRoleFilter(g.bestTalentSpan, roleFilter) || !dailyOpen(g)) continue;
       c[careerPosition(g)] += 1;
     }
     return c;
-  }, [enrichedGroups, state.draftedIds, search, roleFilter]);
+  }, [enrichedGroups, state.draftedIds, search, roleFilter, dailyOpen]);
   const humanPicksAway = useMemo(() => {
     const start = state.round * TEAM_COUNT + state.pickInRound;
     for (let k = start; k < TEAM_COUNT * ROUNDS; k++) {
@@ -924,8 +942,9 @@ export default function DraftBoard({
   const anyVisibleLegal = useMemo(
     () =>
       !canPick ||
+      hasGhosts || // the players just taken are still folding away, often the whole first ten
       groups.slice(0, visibleCount).some((g) => g.spans.some((s) => isPickLegal(state, s.id))),
-    [canPick, groups, visibleCount, state],
+    [canPick, hasGhosts, groups, visibleCount, state],
   );
   // The human's own budget (the strip and the "Only what I can afford" switch read it on CPU turns too).
   const humanBudget = useMemo(() => pickBudget(state, humanTeam), [state, humanTeam]);
@@ -950,11 +969,22 @@ export default function DraftBoard({
     const span = canPick && isPickLegal(state, best.id) ? best : cardSpanFor(group);
     return [{ name, span, legal: canPick && isPickLegal(state, span.id) }];
   });
+  // QA 2026-12-24: this set the caps to the max rounded down (2.8 → 0–2), which hid the players at
+  // 2.1–2.8, and a forced last pick (the cheapest player left, over the max) never showed at all:
+  // the draft sat on "None of these fit". It now opens the range and the position of the players
+  // you can actually draft.
   function showAffordable() {
+    const legal = allGroups.filter((g) => !state.draftedIds.has(g.spans[0].id) && g.spans.some((s) => isPickLegal(state, s.id)));
+    const fgas = legal.flatMap((g) => g.spans.filter((s) => isPickLegal(state, s.id)).map((s) => s.fga));
+    const positions = new Set(legal.map(careerPosition));
     setSearch('');
-    setTab('ALL');
+    setRoleFilter(null);
+    const t = positions.size === 1 ? [...positions][0] : 'ALL';
+    const hi = String(Math.max(1, Math.ceil(fgas.length ? Math.max(...fgas) : humanBudget.maxThisPick)));
+    setTab(t);
     setFgaMin('0');
-    setFgaMax(String(Math.max(1, Math.floor(humanBudget.maxThisPick))));
+    setFgaMax(hi);
+    setFitView(viewKey(t, '0', hi));
   }
 
   // A short buzz when you come on the clock (settings: Vibration).
@@ -1455,7 +1485,7 @@ export default function DraftBoard({
           // (playtest 1: a dead button took the room).
           <PhoneDock
             tabs={[
-              ...(!state.complete ? [{ label: 'Draft', onClick: () => setActiveTab('draft') }] : []),
+              ...(!state.complete ? [{ label: youOnClock ? 'Your pick' : 'Draft', go: youOnClock, onClick: () => { setBoardShown(false); setActiveTab('draft'); } }] : []),
               // 2026-11-25 (UX review): the same tabs as on the draft (Draft · Board · Team), so the bar doesn't change under the thumb
               ...(!state.complete ? [{ label: 'Board', onClick: () => { setBoardShown(true); setActiveTab('draft'); } }] : []),
               { label: `Team ${humanTeam.roster.length}/${ROSTER_SIZE}`, on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
@@ -1630,15 +1660,20 @@ export default function DraftBoard({
             next={humanUpcoming[1] ? { pick: humanUpcoming[1].pick, away: humanUpcoming[1].pick - overall } : null}
           />
         ) : youOnClock ? (
-          <Prompt eb={`On the clock · Round ${round} · Pick ${overall}${online ? ` · ${fmtClock(online.clock)}` : ''}`} title="Your pick" now className="ph-keep yours">
-            {/* 2026-10-22, the playtest ("może jednak bez tej podpowiedzi"): no advice on who to take,
-                only the hard limit — what this pick may cost and still leave enough for the rest. */}
-            {/* 2026-11-05, the playtest ("dałbym ile mamy caps albo jakoś to zaznaczyć"): what's left, and
-                the list marks in red whoever this pick can't afford */}
-            {/* 2026-11-25 (UX review): the short form; the over-budget caps still show in red in the list */}
-            <b>{fmtCaps(humanBudget.capLeft)} caps left</b> · max {fmtCaps(humanBudget.maxThisPick)} this pick.{!open.length && ' Your five is set; this one is for the bench.'}
-            {/* 2026-12-22: the five pair slots above show what's open at each position. */}
-          </Prompt>
+          // 2026-12-24: the daily and the online room get the same bar as Mini, Draw Five and the Duel. The hard limit only,
+          // no advice on who to take (2026-10-22, the playtest); the list marks in red whoever this pick can't afford.
+          <ClockBar
+            eb={`Round ${round} · Pick ${overall}${online ? ` · ${fmtClock(online.clock)}` : ''}`}
+            title="Your pick"
+            capsK="Caps left · max"
+            caps={
+              <>
+                {fmtCaps(humanBudget.capLeft)} <i>· {fmtCaps(humanBudget.maxThisPick)}</i>
+              </>
+            }
+          >
+            {!open.length && 'Your five is set; this one is for the bench.'}
+          </ClockBar>
         ) : studying ? (
           <div className="study">
             <Prompt eb="Before the clock" title="Study the board" className="ph-keep">
@@ -1647,11 +1682,13 @@ export default function DraftBoard({
             {onStartClock && <Btn onClick={onStartClock}>Start the clock</Btn>}
           </div>
         ) : (
-          <Prompt eb={`On the clock · Pick ${overall}${online?.pickerName && !online.pickerAway ? ` · ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} now>
+          // 2026-12-24 (the user, "1. Ok" on the consistency audit): someone else's pick in the same grey bar as Draw Five,
+          // Mini and the Duel, with your caps beside it.
+          <ClockBar ai eb={`On the clock · Pick ${overall}${online?.pickerName && !online.pickerAway ? ` · ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(humanBudget.capLeft)}>
             {online && (online.pickerName ? <b>{online.pickerName}{online.pickerAway ? ' (away, the CPU picks)' : ''} is picking. </b> : 'A CPU GM is picking. ')}
             {online?.peekLine && <span className="mp-peek">{online.peekLine} </span>}
             {humanPicksAway === 1 ? 'Your pick is next.' : humanPicksAway ? `Your pick in ${humanPicksAway} picks.` : 'Your ten are in.'} The list stays open while they think.
-          </Prompt>
+          </ClockBar>
         )}
         {state.complete && (
           <div className="btn2" style={{ maxWidth: 360, marginBottom: 24 }}>

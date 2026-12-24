@@ -30,6 +30,7 @@ import { deskLedger } from './deskLedger';
 import { allStarCount } from '../engine/allStarLookup';
 import { effectiveTalent } from '../engine/grades';
 import { primeOf } from '../engine/prime';
+import { RankHero } from '../night/seasonPieces';
 import { teamCodes, teamLabel, teamNickname } from '../engine/teamNames';
 import { markStepDone } from './pathProgress';
 import { nextDraftTip } from './ResultsScreen';
@@ -355,7 +356,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
           buzz();
           setState((s) => makeQuickPick(s, id));
         }}
-        rival="CPU"
+        rival="The Machine"
         links={links}
       />
     );
@@ -364,7 +365,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
       <DuelResults
         state={state}
         codeOf={codeOf}
-        rival="CPU"
+        rival="The Machine"
         links={links}
         onExit={onExit} onAgain={() => {
           setState(newDuel());
@@ -503,7 +504,7 @@ function QuickDraftBoard({
   links: { onMenu: () => void; onHowTo: () => void; onSettings: () => void };
 }) {
   const TEAM_COUNT = state.teams.length;
-  const budget = useMemo(() => quickPickBudget(state), [state]);
+  const budget = useMemo(() => quickPickBudget(state, humanTeam), [state, humanTeam]);
   // Your Big Board, kept per draft like the All-Time's.
   const bbKey = `draftverse.bigboard.mini.${state.seed}`;
   const [bigBoard, setBigBoard] = useState<string[]>(() => {
@@ -537,21 +538,36 @@ function QuickDraftBoard({
   const [visible, setVisible] = useState(VISIBLE_STEP);
   useEffect(() => setVisible(VISIBLE_STEP), [on, search, caps]);
 
-  const available = useMemo(() => allEnrichedOnce.filter((e) => !state.draftedIds.has(e.span.id) && (!state.pool || state.pool.has(e.span.id))), [state.draftedIds, state.pool]);
+  // 2026-12-24 (the user: "w daily po prostu powinni być pokazani tylko dostępni"): a daily lists only the players you
+  // can take: the ones this pick allows, or on a rival's pick the ones your next one would.
+  const available = useMemo(() => {
+    const left = allEnrichedOnce.filter((e) => !state.draftedIds.has(e.span.id) && (!state.pool || state.pool.has(e.span.id)));
+    if (!daily || state.complete) return left;
+    return left.filter((e) => {
+      const span = quickDailyAlternative(state, e.span.id) ?? e.span;
+      return canPick ? isQuickPickLegal(state, span.id) : span.fga <= budget.maxThisPick && !isQuickRuleBlocked(state, span.id);
+    });
+  }, [state, daily, canPick, budget]);
   const counts = useMemo(() => {
     const c = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 } as Record<Position, number>;
     for (const e of available) c[e.span.primaryPosition] += 1;
     return c;
   }, [available]);
+  // "Show players that fit" lists only the players this pick can take; any change to the filters,
+  // or the next pick, ends that view.
+  const [fitView, setFitView] = useState<string | null>(null);
+  const viewKey = (t: Position | 'ALL', c: [number, number]) => `${state.draftedIds.size}|${t}|${c[0]}|${c[1]}`;
+  const fitOnly = canPick && !search && fitView === viewKey(on, caps);
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     const [lo, hi] = caps;
     return available
+      .filter((e) => !fitOnly || isQuickPickLegal(state, (daily ? quickDailyAlternative(state, e.span.id) : null)?.id ?? e.span.id))
       .filter((e) => on === 'ALL' || e.span.primaryPosition === on)
       .filter((e) => !q || e.span.playerName.toLowerCase().includes(q))
       .filter((e) => e.span.fga >= lo && (hi >= CAPS_TOP || e.span.fga <= hi))
       .sort((a, b) => b.tal - a.tal || allStarCount(b.span.playerName) - allStarCount(a.span.playerName));
-  }, [available, on, search, caps]);
+  }, [available, on, search, caps, fitOnly, state, daily]);
   const shown = filtered.slice(0, visible);
   // Live for the room: what you browse on the clock (the tab, the caps filter, your latest star).
   const [eyeing, setEyeing] = useState<string | undefined>(undefined);
@@ -662,12 +678,13 @@ function QuickDraftBoard({
   if (boardOpen) {
     return (
       <NightGame aside={aside(<Btn onClick={() => onBoard(false)}>{canPick ? 'Back to your pick' : 'Back to the draft'}</Btn>)}>
-        <BoardGrid teams={state.teams} rounds={QUICK_ROUNDS} picks={picksMap} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} windows={[[0, QUICK_ROUNDS]]} onHide={() => onBoard(false)} gmOf={gmOf ? (t) => gmOf(state.teams.indexOf(t)) : undefined} />
+        <BoardGrid teams={state.teams} rounds={QUICK_ROUNDS} picks={picksMap} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => onBoard(false)} gmOf={gmOf ? (t) => gmOf(state.teams.indexOf(t)) : undefined} />
         <PhoneDock
           tabs={[
-            { label: canPick ? 'Your pick' : 'Players', go: canPick, onClick: () => onBoard(false) },
+            // 2026-12-24 (the user, "3. Ok"): the same tabs as the All-Time Draft: DRAFT (YOUR PICK), BOARD, TEAM n/N.
+            { label: canPick ? 'Your pick' : 'Draft', go: canPick, onClick: () => onBoard(false) },
             { label: 'Board', on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
-            ...(gmOf ? [] : [{ label: 'Menu', onClick: links.onMenu }]),
+            { label: `Team ${humanTeam.roster.length}/${QUICK_ROUNDS}`, onClick: () => { onBoard(false); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
           ]}
         />
       </NightGame>
@@ -731,7 +748,7 @@ function QuickDraftBoard({
       />
       {canPick ? (
         <ClockBar
-          eb={`On the clock · Round ${round} · Pick ${overall}${clock !== undefined ? ` · ${fmtClock(clock)}` : ''}`}
+          eb={`Round ${round} · Pick ${overall}${clock !== undefined ? ` · ${fmtClock(clock)}` : ''}`}
           title="Your pick"
           capsK="Caps left · max"
           caps={
@@ -761,9 +778,16 @@ function QuickDraftBoard({
           <Notice
             action="Show players that fit"
             onAction={() => {
+              // QA 2026-12-24: the max rounded down hid players just under it, and a forced last
+              // pick over the max never showed; this opens the range and position you can draft.
+              const legal = available.filter((e) => isQuickPickLegal(state, (daily ? quickDailyAlternative(state, e.span.id) : null)?.id ?? e.span.id));
+              const positions = new Set(legal.map((e) => e.span.primaryPosition));
               setSearch('');
-              setTab('ALL');
-              setCaps([0, Math.max(1, Math.floor(maxPick))]);
+              const t = positions.size === 1 ? [...positions][0] : 'ALL';
+              const c: [number, number] = [0, Math.max(1, Math.ceil(legal.length ? Math.max(...legal.map((e) => e.span.fga)) : maxPick))];
+              setTab(t);
+              setCaps(c);
+              setFitView(viewKey(t, c));
             }}
           >
             <b>None of these fit this pick.</b> It can cost up to {fmtCaps(maxPick)} caps.
@@ -779,9 +803,9 @@ function QuickDraftBoard({
       {/* The phone's bottom bar (2026-11-12) instead of the board button mid-list. */}
       <PhoneDock
         tabs={[
-          { label: canPick ? 'Your pick' : 'Players', on: true, onClick: () => scrollToSection('mp-list') },
+          { label: canPick ? 'Your pick' : 'Draft', on: true, onClick: () => scrollToSection('mp-list') },
           { label: 'Board', onClick: () => onBoard(true) },
-          ...(gmOf ? [] : [{ label: 'Menu', onClick: links.onMenu }]),
+          { label: `Team ${humanTeam.roster.length}/${QUICK_ROUNDS}`, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
         ]}
       />
     </NightGame>
@@ -855,6 +879,7 @@ function QuickResults({
   const human = ranked[humanRank - 1];
   const best = ranked[0];
   const tier = resultTier(humanRank, TEAM_COUNT);
+  const star = STARTER_SLOTS.map((slot) => human.lineup[slot]).filter((x): x is PlayerSpan => !!x).sort((x, y) => primeOf(y) - primeOf(x))[0];
   const [careerId] = useState(() => fixedCareerId ?? newDraftId('mini'));
   useEffect(() => {
     // The Duel is a test mode: no career entry yet.
@@ -904,7 +929,6 @@ function QuickResults({
     .filter((h) => h.teamId === human.team.id)
     .map((h) => ({ ...h, span: human.team.roster.find((p) => p.id === h.playerId) }));
   const streak = daily ? dailyDraftStreak('mini', daily.day) : 0;
-  const strongest = [...AXIS_KEYS].filter((k) => k !== 'spacing').sort((a, b) => (human.score[b] as number) - (human.score[a] as number))[0];
 
   async function challengeFriend() {
     if (await copyLink(modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team)))) {
@@ -913,46 +937,41 @@ function QuickResults({
     }
   }
   const poster: PosterData = {
-    daily: Boolean(daily),
-    mode: daily ? 'Mini Draft · daily' : 'Mini Draft',
+    mode: daily ? 'Daily Mini Draft' : 'Mini Draft',
     date: daily ? new Date(`${daily.day}T12:00:00`) : new Date(),
-    kick: `Final standings · ${ordinal(humanRank)} of ${TEAM_COUNT}`,
+    team: human.team.name,
+    big: { over: teamNickname(teamLabel(human.team)), value: ordinal(humanRank), under: `of ${TEAM_COUNT}` },
+    eb: `Final standings, ${teamLabel(human.team)}`,
     head: tier.label,
-    line: `${teamLabel(human.team)}. ${tier.line}${humanRank > 1 ? ` ${weakest.label} kept them ${behind} behind the best.` : ''}`,
+    line: tier.line,
     five: five.map((span) => ({ span, num: Math.round(span.fga * 10) / 10 })),
     unit: 'caps',
-    prof: AXIS_KEYS.map((k) => ({ label: AXIS_LABEL[k], value: Math.round(human.score[k] as number), tone: k === weakest.key ? 'lo' : k === strongest ? 'hi' : undefined })),
+    prof: AXIS_KEYS.map((k) => ({ label: AXIS_LABEL[k], value: Math.round(human.score[k] as number) })),
     strip: [
-      ['Place', ordinal(humanRank)],
       ['Score', human.score.composite],
       ['Best', best.score.composite],
       ['Caps', fmtCaps(capsUsed)],
     ],
-    foot: daily ? 'One board for everyone today' : `Same ${TEAM_COUNT} teams, your turn · challenge link`,
+    foot: daily ? 'One board for everyone today.' : `Same ${TEAM_COUNT} teams. Your turn.`,
   };
   // 2026-10-28 (mockup mini-tournament-share.html C/D): once the tournament is played the poster
   // leads with it — the round you went out in, your road, then the draft's grade and profile.
   if (tourneyResult) {
     const r = tourneyResult;
-    poster.kick = `Tournament · #${r.seed} seed`;
+    poster.big = { over: teamNickname(teamLabel(human.team)), value: `${r.wins}–${r.losses}`, under: `#${r.seed} seed` };
+    poster.eb = `Tournament, ${teamLabel(human.team)}`;
     poster.head = r.out === null ? 'Cut down the nets' : `Out in the ${MINI_ROUNDS[r.out]}`;
-    poster.line =
-      r.out === null
-        ? `${teamLabel(human.team)}. Four wins from the #${r.seed} seed.`
-        : `${teamLabel(human.team)}. ${r.wins === 0 ? 'One and done' : r.wins === 1 ? 'One win' : `${r.wins} wins`} as the #${r.seed} seed${r.games.length ? `, then the ${r.games[r.games.length - 1].opp}` : ''}.`;
+    poster.line = r.out === null ? `Four wins from the #${r.seed} seed.` : r.games.length ? `Lost to the ${r.games[r.games.length - 1].opp}.` : undefined;
     poster.champ = r.out === null;
-    poster.ig = true;
     poster.road = MINI_ROUNDS.map((_round, i) => {
       const g = r.games.find((x) => x.round === i);
       const short = ['R16', 'Elite 8', 'Final 4', 'Final'][i];
-      return g ? { label: short, result: g.won ? 'W' : 'L', line: `#${g.oppSeed} · ${g.score[0]}–${g.score[1]}` } : { label: short, result: '—', line: i === MINI_ROUNDS.length - 1 ? `${r.championName} won` : '' };
+      return g ? { label: short, result: g.won ? 'W' : 'L', line: `#${g.oppSeed}, ${g.score[0]}–${g.score[1]}` } : { label: short, result: '—', line: i === MINI_ROUNDS.length - 1 ? `${r.championName} won` : '' };
     });
-    poster.draft = [`The draft · ${ordinal(humanRank)} of ${TEAM_COUNT}`, `Score ${human.score.composite} · best ${best.score.composite}`];
     poster.strip = [
-      ['Seed', `#${r.seed}`],
-      ['Record', `${r.wins}–${r.losses}`],
+      ['Draft', `${ordinal(humanRank)} of ${TEAM_COUNT}`],
+      ['Score', human.score.composite],
       ['Caps', fmtCaps(capsUsed)],
-      ['Champion', r.championCode],
     ];
   }
 
@@ -1145,44 +1164,44 @@ function QuickResults({
 
   return (
     <NightGame aside={aside} overlay={shareOpen ? <ShareNight d={poster} link={daily ? undefined : modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team))} fileName={teamLabel(human.team)} onClose={() => setShareOpen(false)} /> : undefined}>
-      <div className="headline">
-        <span className="eb">{daily ? `Daily · ${daily.title}` : 'Final standings'}</span>
-        <b>{teamLabel(human.team)}</b>
-        <i>
-          {QUICK_ROUNDS} rounds · {TEAM_COUNT * QUICK_ROUNDS} picks
-        </i>
-      </div>
-      <div className="verdict vmini">
-        <div className="place">
-          <b>
-            {humanRank}
-            <sup>{ordinal(humanRank).slice(String(humanRank).length)}</sup>
-          </b>
-          <span>of {TEAM_COUNT}</span>
-        </div>
-        <div className="tier">
-          <span className="eb">The verdict</span>
-          <h2>{tier.label}</h2>
-          <p>
-            {tier.line}
-            {humanRank > 3 && ` ${weakest.label} kept you out of the top three.`}
-          </p>
-        </div>
-        <div className="nums">
-          <div className="you">
-            <span>Your team</span>
-            <b>{human.score.composite}</b>
+      <RankHero
+        team={{ name: human.team.name, nick: teamNickname(teamLabel(human.team)) }}
+        rank={humanRank}
+        suffix={ordinal(humanRank).slice(String(humanRank).length)}
+        field={TEAM_COUNT}
+        star={star}
+        eb={`${daily ? `Daily, ${daily.title}` : 'Final standings'}, ${teamLabel(human.team)}`}
+        title={tier.label}
+        nums={[
+          { k: 'Your team', v: human.score.composite, you: true },
+          { k: 'Best', v: best.score.composite },
+          { k: 'Behind', v: behind > 0 ? behind : '—' },
+        ]}
+      >
+        <p>
+          {tier.line}
+          {humanRank > 3 && (humanRank <= 8 ? ` ${weakest.label} kept you out of the top three.` : ` ${weakest.label} held you back the most.`)}
+        </p>
+      </RankHero>
+      {/* 2026-12-24: the aside's buttons don't show on a phone, so Share and Challenge had no way in there */}
+      {!tourneyGate && (
+        <section className="phone-only">
+          <div className="btn2">
+            <Btn kind="line" onClick={() => setShareOpen(true)}>
+              Share
+            </Btn>
+            {daily ? (
+              <Btn kind="line" onClick={copyDailyResult}>
+                {dailyCopied ? '✓ Copied' : 'Copy result'}
+              </Btn>
+            ) : (
+              <Btn kind="line" onClick={challengeFriend}>
+                {linkCopied ? '✓ Copied' : 'Challenge'}
+              </Btn>
+            )}
           </div>
-          <div>
-            <span>Best</span>
-            <b>{best.score.composite}</b>
-          </div>
-          <div>
-            <span>Behind</span>
-            <b>{behind > 0 ? behind : '—'}</b>
-          </div>
-        </div>
-      </div>
+        </section>
+      )}
       {/* A room's players and their fives as the draft's cards (playtest 2026-11-12: "spójniej"). */}
       {tourneyGate &&
         ranked.map((r, i) =>
@@ -1252,18 +1271,17 @@ function QuickResults({
           </tbody>
         </table>
       </section>
-      {daily ? (
-        <Btn kind="line" className="phone-only" onClick={copyDailyResult}>
-          {dailyCopied ? '✓ Copied' : 'Copy result'}
-        </Btn>
-      ) : (
-        <>
-          {!tourneyGate && (
-            <Btn kind="line" className="phone-only" onClick={onNewDraft}>
+      {!daily && !tourneyGate && (
+        <section className="phone-only">
+          <div className="btn2">
+            <Btn kind="line" onClick={onNewDraft}>
               New draft
             </Btn>
-          )}
-        </>
+            <Btn kind="line" onClick={onRematch}>
+              Rematch
+            </Btn>
+          </div>
+        </section>
       )}
       {daily && <EmptyNote>Same players, same order for everyone today.</EmptyNote>}
       {daily && <DailyLeaderboard mode="mini" day={daily.day} testing={daily.testing} />}
@@ -1429,7 +1447,7 @@ function DuelBoard({
             mid={clock === undefined ? fmtCaps(state.capLimit - usedOf(them)) : clockText}
             ai={`${state.history.length}/${total}`}
             youK="Caps left"
-            midK={clock === undefined ? `${rival} left` : canPick ? 'Your clock' : `${rival}’s clock`}
+            midK={clock === undefined ? `${rival.replace(/^The /, '')} left` : canPick ? 'Your clock' : `${rival}’s clock`}
             aiK="Picks"
           />
           {picksLog}
@@ -1440,15 +1458,22 @@ function DuelBoard({
       <FiveSlots title="You" note={`${fmtCaps(usedOf(me))} / ${fmtCaps(state.capLimit)} caps`} lineup={meLineup} sel={on === 'ALL' ? null : on} onSlot={(p) => setOn(p)} emptyLabel={(p) => (p === on ? `showing ${counts[p]} ▾` : TAP_TO_SHOW)} compact />
       <FiveSlots title={rival} note={`${fmtCaps(usedOf(them))} / ${fmtCaps(state.capLimit)} caps`} lineup={themLineup} emptyLabel={() => ' '} compact />
       {canPick ? (
-        <Prompt eb={`On the clock · Pick ${overall}${clockPart}`} title="Your pick" now className="ph-keep">
-          Up to <b>{fmtCaps(budget.maxThisPick)} caps</b> on this one and still fill the five.
-        </Prompt>
+        <ClockBar
+          eb={`On the clock · Pick ${overall} of ${total}${clockPart}`}
+          title="Your pick"
+          capsK="Caps left · max"
+          caps={
+            <>
+              {fmtCaps(state.capLimit - usedOf(me))} <i>· {fmtCaps(budget.maxThisPick)}</i>
+            </>
+          }
+        />
       ) : state.complete ? (
         <Prompt eb="Draft over" title="The fives are in" />
       ) : (
-        <Prompt eb={`On the clock · Pick ${overall}${clockPart}`} title={`${rival} is picking`}>
+        <ClockBar ai eb={`On the clock · Pick ${overall} of ${total}${clockPart}`} title={`${rival} is picking`} capsK={`${rival} caps left`} caps={fmtCaps(state.capLimit - usedOf(them))}>
           {peekLine ? <span className="mp-peek">{peekLine}</span> : 'The list stays open while they think.'}
-        </Prompt>
+        </ClockBar>
       )}
       <section id="mp-list">
         <PosTabs counts={counts} have={have} on={on} onPick={setOn} search={search} onSearch={setSearch} />
@@ -1457,8 +1482,8 @@ function DuelBoard({
       <div className="phone-only">{picksLog}</div>
       <PhoneDock
         tabs={[
-          { label: canPick ? 'Your pick' : 'Players', on: true, go: canPick, onClick: () => scrollToSection('mp-list') },
-          { label: `Picks ${state.history.length}/${total}`, onClick: () => scrollToSection('mp-picks') },
+          { label: canPick ? 'Your pick' : 'Draft', on: true, go: canPick, onClick: () => scrollToSection('mp-list') },
+          { label: `Board ${state.history.length}/${total}`, onClick: () => scrollToSection('mp-picks') },
         ]}
       />
     </NightGame>
@@ -1533,8 +1558,8 @@ function DuelResults({
         <LiveGameNight
           game={game}
           variant="full"
-          sides={{ names: [a.name, b.name], short: [nick(a), nick(b)], codes: [codeOf(a), codeOf(b)], you: b.isHuman ? 1 : 0 }}
-          mast={{ title: 'Duel', sub: `Final · ${game.final[0] > game.final[1] ? nick(a) : nick(b)} win`, liveSub: 'Live · one game decides it', preSub: 'Tip-off' }}
+          sides={{ names: [nick(a), nick(b)], short: [nick(a), nick(b)], codes: [codeOf(a), codeOf(b)], you: b.isHuman ? 1 : 0 }}
+          mast={{ title: 'Duel', sub: `Final · ${game.final[0] > game.final[1] ? nick(a) : nick(b)} ${game.final[b.isHuman ? 1 : 0] > game.final[b.isHuman ? 0 : 1] ? 'win' : 'wins'}`, liveSub: 'Live · one game decides it', preSub: 'Tip-off' }}
           autoStart
           pregame={{ eb: 'Duel · tonight', now: true, title: `You vs ${rival}`, line: 'Your five against theirs. One game.' }}
           links={{ onMenu: links.onMenu }}

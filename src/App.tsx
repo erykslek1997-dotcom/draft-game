@@ -1,6 +1,6 @@
 import { trackEvent } from './online/telemetry';
 import { ModeIntro, introSkipped } from './night/ModeIntro';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import './night/index.css';
 import { BRAND } from './brand';
@@ -119,8 +119,8 @@ const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel', { ti
     { title: 'The deck', body: 'Draw four cards for each position. Tap a card to see what’s left after him, tap again to draft him; the next position comes up.' },
     { title: 'Caps', body: 'Every player costs caps — his shots per game in those years. Your five have to fit under the board’s cap; every card shows his price against the average a player can cost.' },
     { title: 'PRIME', body: 'The number on each card: how good his prime was, in today’s game.' },
-    { title: 'Grading', body: 'Your five gets a Team rating — starpower, offense, defense, spacing, fit — next to the AI’s five and the best five on the board.' },
-    { title: 'Against the AI', body: 'The AI drafts its own five from the same deck under the same cap — then the two fives play a live game.' },
+    { title: 'Grading', body: 'Your five gets a Team rating — starpower, offense, defense, spacing, fit — next to the Machine’s five and the best five on the board.' },
+    { title: 'Against the Machine', body: 'The Machine drafts its own five from the same deck under the same cap — then the two fives play a live game.' },
   ],
   quickfive: [
     { title: 'Draft', body: `16 teams take turns, 5 rounds — one starter each round, no bench. You control one team; the rest are CPU.` },
@@ -278,6 +278,44 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
+  // 2026-12-24 (pre-launch QA): the phone's Back button in a game left the site, and a Mini Draft with it. A game is
+  // one step in the history: Back from the All-Time Draft (saved) goes to the menu; from anything else it asks first.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const skipPop = useRef(false);
+  const [backAsk, setBackAsk] = useState(false);
+  const toMenu = useCallback(() => {
+    setRoomCode(null);
+    setDailyOffset(0);
+    setBackAsk(false);
+    setView('intro');
+  }, []);
+  useEffect(() => {
+    const inGame = view !== 'intro';
+    const marked = (window.history.state as { pbGame?: boolean } | null)?.pbGame === true;
+    if (inGame && !marked) window.history.pushState({ ...(window.history.state ?? {}), pbGame: true }, '');
+    else if (!inGame && marked) {
+      skipPop.current = true;
+      window.history.back();
+    }
+  }, [view]);
+  useEffect(() => {
+    const onPop = () => {
+      if (skipPop.current) {
+        skipPop.current = false;
+        return;
+      }
+      if (viewRef.current === 'intro') return;
+      if (viewRef.current === 'game') {
+        toMenu();
+        return;
+      }
+      window.history.pushState({ ...(window.history.state ?? {}), pbGame: true }, '');
+      setBackAsk(true);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [toMenu]);
   // 2026-09-24: start downloading the player data as soon as the menu is up — by the time the
   // player has read the modes and picked a team name, most or all of it is already here.
   useEffect(() => {
@@ -296,6 +334,16 @@ function App() {
   return (
     <div className="app-shell">
       <CapsInfoHost />
+      {backAsk && (
+        <NightConfirm
+          title="Back to the menu?"
+          lead={view === 'multi' || view === 'duel' || view === 'alltimeOnline' ? 'The room plays on: the CPU picks for your team. You can come back with the room’s link.' : 'A game in progress here isn’t saved.'}
+          yes="Back to menu"
+          no="Keep playing"
+          onYes={toMenu}
+          onNo={() => setBackAsk(false)}
+        />
+      )}
       {/* 2026-08-16, user's own report: the intro screen's big "All-Time Draft" title and the
           in-draft shell's own "All-Time Draft" wordmark (DraftBoard.tsx's `.at-wordmark`) both
           rendered at once once a draft started, since this header used to show on every view

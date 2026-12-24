@@ -3,290 +3,176 @@ import type { PlayerSpan } from '../data/schema';
 import { BRAND, BRAND_MARK } from '../brand';
 import { copyLink, shareFilename, useSaveCardImage } from '../components/shareSave';
 import { maskName, maskYears } from '../components/bombMask';
-import { Btn, CapI, NFace, lastName, spanBand } from './ui';
+import { primeOf } from '../engine/prime';
+import { teamNickname } from '../engine/teamNames';
+import { teamPanel } from './seasonPieces';
+import { Btn, CapI, NFace, bandStyle, cx, lastName } from './ui';
 
 /**
- * The share poster of every mode (mockups `alltime.html#shareAll` / `#shareStory`): a printed
- * page — masthead, a kicker and a headline, the five with a number each, the bench, the team
- * profile, a strip of four numbers and the challenge line. Post (square-ish) or Story (9:16).
+ * The share poster of every mode. 2026-12-24 (the user: "grafiki do udostępniania wyników do poprawy"): the results'
+ * front page (`RankHero`) as a picture — your place or score on your team's colour, your best player, how it ended,
+ * the five, the bench, the profile and a strip of numbers. One layout, two sizes: a post (4:5, saved 1080×1350) and a
+ * story (9:16, 1080×1920). The old paper poster saved as black text on black: its texture was an SVG filter, which
+ * html-to-image drops. So here only plain colours, gradients and pictures (styles in `share.css`).
  */
 export interface PosterPlayer {
   span: PlayerSpan;
   /** His number on the poster: caps or points a game. */
   num: number;
-  /** Minutes a game, when the poster shows them (the season card). */
-  min?: number;
 }
 
 export interface PosterData {
   mode: string;
-  /** "Tuesday, October 21" on the post, "Oct 21" on the story. */
   date: Date;
-  kick: string;
+  /** Your league team's full name: the colour of the big tile. None in Draw Five (win green, loss red). */
+  team?: string;
+  won?: boolean;
+  /** The big tile: "5th" / "of 16", "53–29" / "the season". */
+  big: { over?: string; value: string; under?: string };
+  /** The band under it: a small line, how it ended, and the detail. */
+  eb: string;
   head: string;
-  line: string;
-  /** Where the season ended, as a band under the name (2026-10-29, the user: "ważna informacja czyli
-   * gdzie skończyliśmy jest ukryta"): "Out in the semifinals" and "1–4 to the Gators". */
-  verdict?: [string, string?];
+  line?: string;
   five: PosterPlayer[];
   unit: 'caps' | 'ppg';
   bench?: PosterPlayer[];
-  /** Five profile numbers; `lo` is the weak one (red), `hi` the best (green). */
-  prof: { label: string; value: number; tone?: 'lo' | 'hi' }[];
+  /** Five profile numbers. The highest is marked green and the lowest red: on a picture without the field beside it,
+   * a mark on a 76 next to a plain 46 read as a mistake. */
+  prof: { label: string; value: number }[];
   strip: [string, ReactNode][];
   foot: string;
-  storyFoot?: string;
   champ?: boolean;
-  /** A daily's poster says "Daily" in the masthead; any other just the brand. */
-  daily?: boolean;
   /** The daily Draw Five hides your five until tomorrow. */
   hidden?: boolean;
-  extra?: [string, ReactNode];
-  /** The season poster's draft grade over the profile (playtest 2026-10-22, mockup MC5 B):
-   * "The draft · 3rd of 16" and "Rating 87 · best 90". */
-  draft?: [string, string];
-  /** The Mini tournament's road, a cell a round (2026-10-28, mockup mini-tournament-share.html C):
-   * "R16 · W · #12 · 104–97". */
+  /** The Mini tournament's road, a cell a round: "R16 · W · #12 · 104–97". */
   road?: { label: string; result: 'W' | 'L' | '—'; line: string }[];
-  /** An Instagram post's 4:5 frame (2026-10-28, the user: only the posters whose content fills it —
-   * the Mini tournament and the All-Time season). */
-  ig?: boolean;
 }
 
-function Road({ road }: { road?: PosterData['road'] }) {
-  if (!road?.length) return null;
-  return (
-    <div className="po-road">
-      {road.map((r) => (
-        <div key={r.label} className={r.result === 'W' ? 'w' : r.result === 'L' ? 'l' : undefined}>
-          <span>{r.label}</span>
-          <b>{r.result}</b>
-          <em>{r.line}</em>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-const longDate = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const shortDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
-function numLabel(n: number, unit: 'caps' | 'ppg', small = false) {
-  const v = n.toFixed(1);
-  return unit === 'caps' ? (
-    <>
-      <CapI />
-      {v}
-    </>
-  ) : (
-    <>
-      {v}
-      {small ? <small> ppg</small> : ' ppg'}
-    </>
-  );
-}
-
-function DraftProfile({ d }: { d: PosterData }) {
-  if (!d.draft) return <Profile prof={d.prof} />;
-  return (
-    <div className="po-draft">
-      <div className="pd-k">
-        <span>{d.draft[0]}</span>
-        <span>{d.draft[1]}</span>
-      </div>
-      <Profile prof={d.prof} />
-    </div>
-  );
-}
-
-function Profile({ prof }: { prof: PosterData['prof'] }) {
-  return (
-    <div className="po-prof">
-      {prof.map((p) => (
-        <div key={p.label} className={`pp${p.tone ? ` ${p.tone}` : ''}`}>
-          <span>{p.label}</span>
-          <b>
-            {/* red and green always with a sign (the rule; playtest 2026-10-22). The sign follows the
-                number (2026-11-25, the user: values must line up under their labels), so every value
-                starts at the label's left edge with or without one. */}
-            {p.value}
-            {p.tone && <em className="pp-s">{p.tone === 'lo' ? '▼' : '▲'}</em>}
-            {p.tone === 'lo' ? <span className="visually-hidden"> weak</span> : p.tone === 'hi' ? <span className="visually-hidden"> best</span> : null}
-          </b>
-          <i>
-            <u style={{ width: `${Math.max(0, Math.min(100, p.value))}%` }} />
-          </i>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const SLOT_ORDER = ['PG', 'SG', 'SF', 'PF', 'C'];
-const teamVar = (span: PlayerSpan) => ({ '--team': spanBand(span).color }) as CSSProperties;
 
-function Poster({ d }: { d: PosterData }) {
-  return (
-    <div className={`poster${d.champ ? ' champ-p' : ''}${d.ig ? ' ig' : ''}`}>
-      <div className="po-mast">
-        <span>{d.daily ? `${BRAND} Daily` : BRAND}</span>
-        <b>{longDate(d.date)}</b>
-        <span>{d.mode}</span>
-      </div>
-      <div className="po-head">
-        {d.kick && <span className="po-kick">{d.kick}</span>}
-        <h2>{d.head}</h2>
-        {d.line && <p>{d.line}</p>}
-      </div>
-      {d.verdict && (
-        <div className="po-verdict">
-          <b>{d.verdict[0]}</b>
-          {d.verdict[1] && <span>{d.verdict[1]}</span>}
-        </div>
-      )}
-      <div className="po-five">
-        {d.hidden
-          ? SLOT_ORDER.map((ps) => (
-              <div key={ps} className="po-p">
-                <div className="po-ph pback">
-                  <span>?</span>
-                </div>
-                <b>{ps}</b>
-                <small>shown tomorrow</small>
-              </div>
-            ))
-          : d.five.map(({ span, num, min }) => (
-              <div key={span.id} className="po-p" style={teamVar(span)}>
-                <div className="po-ph">
-                  <NFace name={span.playerName} />
-                </div>
-                <b>{lastName(span.playerName)}</b>
-                <small>
-                  {span.primaryPosition} · {maskYears(span.playerName, span.spanLabel)}
-                </small>
-                <em>{numLabel(num, d.unit)}</em>
-                {/* minutes alone: the position is already on the line above (2026-11-25, the user: too much text) */}
-                {min != null && <span className="po-m">{Math.round(min)} min</span>}
-              </div>
-            ))}
-      </div>
-      {d.bench && d.bench.length > 0 && (
-        <div className="po-bench">
-          <span className="po-bl">Bench</span>
-          <div className={`po-bp${d.bench.length > 3 ? ' many' : ''}`} style={{ '--n': Math.min(4, d.bench.length) } as CSSProperties}>
-            {d.bench.slice(0, 8).map(({ span, num, min }) => (
-              <div key={span.id} className="po-b3" style={teamVar(span)}>
-                <span className="po-bt">
-                  <NFace name={span.playerName} />
-                </span>
-                <span>
-                  <b>
-                    {lastName(span.playerName)}
-                    <small>{span.primaryPosition.split('/')[0]}</small>
-                  </b>
-                  <em>{numLabel(num, d.unit)}</em>
-                  {min != null && <em>{Math.round(min)} min</em>}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      <Road road={d.road} />
-      <DraftProfile d={d} />
-      <div className="po-strip">
-        {d.strip.map(([k, v]) => (
-          <div key={k}>
-            <span>{k}</span>
-            <b>{v}</b>
-          </div>
-        ))}
-      </div>
-      <div className="po-foot">
-        <span className="mark">{BRAND_MARK}</span>
-        <span>{d.foot}</span>
-      </div>
-    </div>
+function Num({ n, unit }: { n: number; unit: PosterData['unit'] }) {
+  return unit === 'caps' ? (
+    <em>
+      <CapI />
+      {n.toFixed(1)}
+    </em>
+  ) : (
+    <em>
+      {n.toFixed(1)}
+      <small>ppg</small>
+    </em>
   );
 }
 
-function Story({ d }: { d: PosterData }) {
+function Poster({ d, story }: { d: PosterData; story: boolean }) {
+  // the face: your best player (never a mystery one, whose name is still hidden)
+  const star = d.hidden ? undefined : d.five.map((x) => x.span).filter((sp) => maskName(sp.playerName) === sp.playerName).sort((x, y) => primeOf(y) - primeOf(x))[0];
+  const tile = d.team ? teamPanel(d.team) : ({ '--tc': d.won === false ? '#8E2A30' : '#24683A', '--ti': '#FFFFFF' } as CSSProperties);
+  const bench = d.hidden ? [] : (d.bench ?? []).slice(0, 5);
+  // a post with a bench or a road has no room for the profile and keeps the big tile whole; the story shows all of it
+  const full = story || (bench.length === 0 && !d.road);
+  const top = Math.max(...d.prof.map((p) => p.value));
+  const low = Math.min(...d.prof.map((p) => p.value));
+  const prof = d.prof.map((p) => ({ ...p, tone: top === low ? undefined : p.value === top ? 'hi' : p.value === low ? 'lo' : undefined }));
   return (
-    <div className={`story${d.champ ? ' champ-p' : ''}`}>
-      <div className="po-mast">
-        <span>{d.daily ? `${BRAND} Daily` : BRAND}</span>
-        <b>{shortDate(d.date)}</b>
-        <span>{d.mode}</span>
+    <div className={cx('shx', story && 'tall', d.champ && 'gold')}>
+      <div className="shx-m">
+        <span className="shx-mark">{BRAND_MARK}</span>
+        <b>{BRAND}</b>
+        <span>
+          {d.mode}, {shortDate(d.date)}
+        </span>
       </div>
-      <div className="po-head">
-        {d.kick && <span className="po-kick">{d.kick}</span>}
-        <h2>{d.head}</h2>
+      <div className="shx-h">
+        <div className="shx-t" style={tile}>
+          {d.big.over && <span>{d.big.over}</span>}
+          <b className={d.big.value.length > 5 ? 's' : d.big.value.length > 4 ? 'm' : undefined}>{d.big.value}</b>
+          {d.big.under && <span>{d.big.under}</span>}
+        </div>
+        {star ? (
+          <div className="shx-star" style={bandStyle(star)}>
+            <NFace name={star.playerName} />
+          </div>
+        ) : (
+          <div className="shx-star shx-back">
+            <span>?</span>
+          </div>
+        )}
+      </div>
+      <div className="shx-s">
+        <small>{d.eb}</small>
+        <h2 className={d.head.length > 24 ? 's' : undefined}>{d.head}</h2>
         {d.line && <p>{d.line}</p>}
       </div>
-      {d.verdict && (
-        <div className="po-verdict">
-          <b>{d.verdict[0]}</b>
-          {d.verdict[1] && <span>{d.verdict[1]}</span>}
-        </div>
-      )}
-      <div className="st-sec">Starting five</div>
-      <div className="st-rows">
+      <div className="shx-5">
         {d.hidden
           ? SLOT_ORDER.map((ps) => (
-              <div key={ps} className="st-r">
-                <div className="st-f pback">
+              <div key={ps} className="shx-p">
+                <div className="shx-f shx-back">
                   <span>?</span>
                 </div>
-                <div className="st-n">
+                <div className="shx-c">
                   <b>{ps}</b>
-                  <small>shown tomorrow</small>
+                  <small>tomorrow</small>
                 </div>
-                <em>—</em>
               </div>
             ))
           : d.five.map(({ span, num }) => (
-              <div key={span.id} className="st-r" style={teamVar(span)}>
-                <div className="st-f">
+              <div key={span.id} className="shx-p" style={bandStyle(span)}>
+                <div className="shx-f">
                   <NFace name={span.playerName} />
                 </div>
-                <div className="st-n">
-                  <b>{maskName(span.playerName)}</b>
-                  <small>
-                    {span.primaryPosition} · {maskYears(span.playerName, span.spanLabel)}
-                  </small>
+                <div className="shx-c">
+                  <b>{lastName(span.playerName)}</b>
+                  <small>{maskYears(span.playerName, span.spanLabel)}</small>
+                  <Num n={num} unit={d.unit} />
                 </div>
-                <em>{numLabel(num, d.unit, true)}</em>
               </div>
             ))}
       </div>
-      {d.bench && d.bench.length > 0 && (
-        <>
-          <div className="st-sec">Bench</div>
-          <div className="st-bench">
-            {d.bench.map(({ span, num }) => (
-              <div key={span.id}>
+      {bench.length > 0 && (
+        <div className={cx('shx-b', bench.length > 4 && 'many')}>
+          {bench.map(({ span, num }) => (
+            <div key={span.id} style={bandStyle(span)}>
+              <span className="shx-r">
+                <NFace name={span.playerName} />
+              </span>
+              <span>
                 <b>{lastName(span.playerName)}</b>
-                <small>{numLabel(num, d.unit)}</small>
-              </div>
-            ))}
-          </div>
-        </>
+                <Num n={num} unit={d.unit} />
+              </span>
+            </div>
+          ))}
+        </div>
       )}
       {d.road && (
-        <>
-          <div className="st-sec">The tournament</div>
-          <Road road={d.road} />
-        </>
+        <div className="shx-road">
+          {d.road.map((r) => (
+            <div key={r.label} className={r.result === 'W' ? 'w' : r.result === 'L' ? 'l' : undefined}>
+              <span>{r.label}</span>
+              <b>{r.result}</b>
+              <small>{r.line}</small>
+            </div>
+          ))}
+        </div>
       )}
-      <div className="st-sec">{d.draft ? 'The draft' : 'Team profile'}</div>
-      <DraftProfile d={d} />
-      {d.extra && (
-        <>
-          <div className="st-sec">{d.extra[0]}</div>
-          <div className="st-extra">{d.extra[1]}</div>
-        </>
+      {full && (
+        <div className="shx-prof">
+          {prof.map((p) => (
+            <div key={p.label} className={p.tone}>
+              <span>{p.label}</span>
+              <b>
+                {p.value}
+                {/* red and green always with a sign (the rule; playtest 2026-10-22) */}
+                {p.tone && <i>{p.tone === 'lo' ? '▼' : '▲'}</i>}
+                {p.tone && <span className="visually-hidden">{p.tone === 'lo' ? ' weak' : ' best'}</span>}
+              </b>
+            </div>
+          ))}
+        </div>
       )}
-      <div className="po-strip">
+      <div className="shx-n">
         {d.strip.map(([k, v]) => (
           <div key={k}>
             <span>{k}</span>
@@ -294,41 +180,115 @@ function Story({ d }: { d: PosterData }) {
           </div>
         ))}
       </div>
-      <div className="po-foot">
-        <span className="mark">{BRAND_MARK}</span>
-        <span>{d.storyFoot ?? d.foot}</span>
-      </div>
+      {(story || !d.road) && <div className="shx-foot">{d.foot}</div>}
     </div>
   );
 }
 
-/** The card is laid out at its own width (`CARD_WIDTH`) and scaled down as one picture where the
- * window is narrower (2026-10-29, playtest 13: on a phone the 4:5 post squeezed its five and the
- * bench slid over them). The saved image is taken from the unscaled card, so it matches. */
-const CARD_WIDTH = 512;
-function FitCard({ children }: { children: ReactNode }) {
+export interface DuelSide {
+  name: string;
+  overall: number;
+  rank: number;
+  fieldSize: number;
+  starters: { position: string; name: string }[];
+  /** The seven scores in `DUEL_SCORES` order; an older challenge link has none. */
+  scores?: number[];
+}
+export const DUEL_SCORES = ['Talent', 'Bench', 'Offense', 'Defense', 'Spacing', 'Fit', 'Rotation'];
+
+/** Two drafts of one board as a post: both ratings on the teams' colours, the fives slot by slot, the seven scores.
+ * 2026-12-24: in place of a second look drawn by hand on a canvas (`shareCardImage.ts`). */
+export function DuelCard({ you, friend }: { you: DuelSide; friend: DuelSide }) {
+  const sides = [you, friend];
+  const won = you.overall === friend.overall ? null : you.overall > friend.overall ? you : friend;
+  const scored = you.scores && friend.scores;
+  const man = (side: DuelSide, ps: string) => side.starters.find((x) => x.position === ps)?.name;
+  return (
+    <div className="shx">
+      <div className="shx-m">
+        <span className="shx-mark">{BRAND_MARK}</span>
+        <b>{BRAND}</b>
+        <span>All-Time Draft challenge</span>
+      </div>
+      <div className="shx-h">
+        {sides.map((x, i) => (
+          <div key={i} className="shx-t" style={teamPanel(x.name)}>
+            <span>{teamNickname(x.name)}</span>
+            <b>{x.overall}</b>
+            <span>
+              {x.rank === 1 ? 'Best' : `No. ${x.rank}`} of {x.fieldSize}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="shx-s">
+        <small>Same board, two drafts</small>
+        <h2 className={won && teamNickname(won.name).length > 14 ? 's' : undefined}>{won ? `${teamNickname(won.name)} win` : 'A tie'}</h2>
+      </div>
+      <div className="shx-vs">
+        {SLOT_ORDER.map((ps) => (
+          <div key={ps}>
+            {sides.map((x, i) => {
+              const name = man(x, ps);
+              return (
+                <span key={i} className={i ? 'r' : undefined}>
+                  <span className="shx-r" style={{ '--team': 'var(--tc)', ...teamPanel(x.name) } as CSSProperties}>
+                    {name && <NFace name={name} />}
+                  </span>
+                  <b>{name ? lastName(name) : '—'}</b>
+                </span>
+              );
+            })}
+            <i>{ps}</i>
+          </div>
+        ))}
+      </div>
+      {scored && (
+        <div className="shx-sc">
+          {DUEL_SCORES.map((l) => (
+            <span key={l}>{l}</span>
+          ))}
+          {sides.map((x, i) =>
+            x.scores!.map((v, k) => (
+              <b key={`${i}${k}`} style={teamPanel(x.name)} className={v > sides[1 - i].scores![k] ? 'w' : undefined}>
+                {v}
+              </b>
+            )),
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The card is laid out at its own size and scaled down as one picture to the room there is, in width and in height
+ * (2026-10-29, playtest 13; a story's height too since 2026-12-24). The saved image is taken from the unscaled card. */
+const CARD_WIDTH = 540;
+const CARD_HEIGHT = { post: 675, story: 960 };
+/** The window's own rows around the card: Post / Story, the buttons, the padding. */
+const AROUND = 210;
+function FitCard({ height, children }: { height: number; children: ReactNode }) {
   const outer = useRef<HTMLDivElement>(null);
-  const inner = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState({ scale: 1, height: 0 });
+  const [fit, setFit] = useState({ scale: 1, left: 0 });
   useLayoutEffect(() => {
     const o = outer.current;
-    const i = inner.current;
-    if (!o || !i) return;
+    if (!o) return;
     const measure = () => {
-      const scale = Math.min(1, o.clientWidth / CARD_WIDTH);
-      setFit({ scale, height: i.offsetHeight * scale });
+      const scale = Math.min(1, o.clientWidth / CARD_WIDTH, Math.max(300, window.innerHeight - AROUND) / height);
+      setFit({ scale, left: Math.max(0, (o.clientWidth - CARD_WIDTH * scale) / 2) });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(o);
-    ro.observe(i);
-    return () => ro.disconnect();
-  }, []);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [height]);
   return (
-    <div ref={outer} className="fit-card" style={{ height: fit.height || undefined }}>
-      <div ref={inner} style={{ width: CARD_WIDTH, transform: `scale(${fit.scale})`, transformOrigin: 'top left' }}>
-        {children}
-      </div>
+    <div ref={outer} className="fit-card" style={{ height: height * fit.scale }}>
+      <div style={{ width: CARD_WIDTH, marginLeft: fit.left, transform: `scale(${fit.scale})`, transformOrigin: 'top left' }}>{children}</div>
     </div>
   );
 }
@@ -360,9 +320,9 @@ export function ShareNight({ d, link, fileName, onClose }: { d: PosterData; link
             ✕
           </button>
         </div>
-        <FitCard>
-          <div ref={ref} className={kind === 'story' ? 'story-wrap' : 'po-fixed'}>
-            {kind === 'post' ? <Poster d={d} /> : <Story d={d} />}
+        <FitCard height={CARD_HEIGHT[kind]}>
+          <div ref={ref}>
+            <Poster d={d} story={kind === 'story'} />
           </div>
         </FitCard>
         <div className="btn2" style={{ marginTop: 14 }}>

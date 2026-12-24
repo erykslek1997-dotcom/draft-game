@@ -329,8 +329,7 @@ export interface QuickPickBudget {
   maxThisPick: number;
 }
 
-export function quickPickBudget(state: QuickDraftState): QuickPickBudget {
-  const team = state.teams[currentTeamIndex(state)];
+export function quickPickBudget(state: QuickDraftState, team: Team = state.teams[currentTeamIndex(state)]): QuickPickBudget {
   const capLeft = state.capLimit - totalFga(team.roster.map((p) => p.fga));
   const slotsLeft = Math.max(0, QUICK_ROSTER_SIZE - team.roster.length);
   const slotsAfter = Math.max(0, slotsLeft - 1);

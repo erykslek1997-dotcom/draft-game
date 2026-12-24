@@ -20,6 +20,15 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript><p style="padding: 40px 20px; font: 20px/1.4 sans-serif; color: #ece6d7">Primeball needs JavaScript. Turn it on in your browser and reload.</p></noscript>
+    <!-- 2026-12-24: the game's own file didn't arrive or run (no connection, a very old browser): say so instead of an empty page -->
+    <script>
+      window.addEventListener('error', function (e) {
+        var root = document.getElementById('root');
+        if (root.childElementCount || (e.target !== window && e.target.type !== 'module')) return;
+        root.innerHTML = '<div style="text-align:left;padding:40px 20px;font:20px/1.4 sans-serif;color:#ece6d7"><p>The game didn\u2019t start. Check your connection and reload. If it still doesn\u2019t, update your browser.</p><button type="button" style="padding:14px 24px;font:inherit" onclick="location.reload()">Reload</button></div>';
+      }, true);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

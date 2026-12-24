@@ -167,7 +167,7 @@ export function rememberRoom(code: string | null): void {
   const url = new URL(window.location.href);
   if (code) url.searchParams.set('room', code);
   else url.searchParams.delete('room');
-  window.history.replaceState(null, '', url);
+  window.history.replaceState(window.history.state, '', url);
 }
 export function roomFromUrl(): string | null {
   const fromUrl = new URLSearchParams(window.location.search).get('room');

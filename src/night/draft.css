@@ -12,6 +12,19 @@
 .lot .lot-note { animation: lot-in 0.5s 0.7s both; }
 .lot .order16 li { animation: lot-in 0.45s cubic-bezier(0.2, 0.8, 0.25, 1) both; animation-delay: calc(950ms + var(--i, 0) * 75ms); }
 :root[data-motion="reduced"] .lot .ball, :root[data-motion="reduced"] .lot .lot-note, :root[data-motion="reduced"] .lot .order16 li { animation: none; }
+.lot .lot-note .lot-sep { font-style: normal; }
+.lot .lot-note .lot-rd { display: none; }
+/* 2026-12-24 (the user, phone: "po prawej zostało wolne miejsce"): your picks stand beside the ball, round by round */
+@media (max-width: 600px) {
+  .lot > div:first-child { display: flex; align-items: center; gap: 18px; }
+  .lot > div:first-child .ball { flex: none; }
+  .lot .lot-note { flex: 1; min-width: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: auto repeat(5, auto); gap: 2px 14px; }
+  .lot .lot-note .lot-k { grid-column: 1 / -1; grid-row: 1; font: 700 12px var(--cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); margin-bottom: 4px; }
+  .lot .lot-note .lot-sep { display: none; }
+  .lot .lot-note > span:not(.lot-k) { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--rule); padding: 3px 0; }
+  .lot .lot-note .lot-rd { display: inline; font: 400 12px var(--sans); font-style: normal; color: var(--ink3); }
+  .lot .lot-note b { font: 600 16px var(--num); color: var(--ink); }
+}
 .ball { width: 220px; height: 220px; border-radius: 50%; background: var(--card); color: var(--cink); display: grid; place-items: center; text-align: center; box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--you); }
 .ball b { display: block; font: 800 120px/0.9 var(--cond); }
 .ball span { display: block; font: 700 12px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cink2); }
@@ -238,7 +251,6 @@
 /* 2026-11-05, the playtest ("ROUND 5 PICK XX można mocniej zaznaczyć", "jakoś to zaznaczyć żeby nie
    przesuwać do góry"): your own turn reads at a glance — the round and pick on a red tag — and a
    player this pick can't afford shows his caps in red, still legible in a dimmed row. */
-.nt .prompt.yours .eb.now { display: inline-block; padding: 4px 9px 3px; border-radius: 3px; background: var(--red); color: #fff; font-size: 14px; letter-spacing: 0.08em; }
 .nt .plist td.cap.over { color: var(--red); }
 
 /* 2026-11-06, the playtest ("pasek na dole jest nie przylepiony"): a row's hidden Draft button kept its

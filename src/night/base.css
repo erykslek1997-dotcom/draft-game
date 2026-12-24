@@ -41,11 +41,11 @@ main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 i.note, .it { font-style: italic; }
 
 /* masthead + tally */
-.mast { border-bottom: 1.5px solid var(--rule2); padding: 12px 0 8px; }
+.mast { border-bottom: 1.5px solid var(--rule2); padding: 0 0 8px; }
 .mast b { display: block; font: 800 34px/1 var(--cond); letter-spacing: 0.02em; text-transform: uppercase; }
 .mast b.daily { color: var(--gold); }
 .mast small { display: block; margin-top: 6px; font: italic 500 14px var(--sans); color: var(--ink2); }
-.tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; margin-top: -12px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.tally { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-between; column-gap: 12px; align-items: end; margin-top: -12px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
 /* 2026-10-22 (playtest): one size and one baseline for all three numbers — the cap/seed in the
    middle used to be smaller and float higher. */
 .t .k { display: block; font: 700 12px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); margin-bottom: 6px; white-space: nowrap; }
@@ -73,10 +73,10 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 /* the draft log + kv */
 .log { width: 100%; border-collapse: collapse; }
 .log td { padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
-.log td.n { width: 26px; color: var(--ink3); font-family: var(--num); font-size: 12px; }
-.log td.w { width: 36px; font-size: 12px; font-weight: 700; color: var(--ink3); }
+.log td.n { width: 26px; padding-right: 6px; color: var(--ink3); font-family: var(--num); font-size: 12px; }
+.log td.w { white-space: nowrap; width: 36px; padding-right: 10px; font-size: 12px; font-weight: 700; color: var(--ink3); }
 .log tr.a td.p { color: var(--ink2); }
-.log td.c { text-align: right; font: 600 13px var(--num); color: var(--ink2); }
+.log td.c { padding-left: 10px; text-align: right; font: 600 13px var(--num); color: var(--ink2); }
 .log tr.latest td { color: var(--ink); }
 .log tr.latest td.n { box-shadow: inset 3px 0 0 var(--red); padding-left: 8px; }
 .kv { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink2); }
@@ -373,6 +373,9 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 /* a crest that opens the team's window (playtest 2026-10-22) */
 .nt .team-btn { display: contents; cursor: pointer; }
 .nt .team-btn > .tm { cursor: pointer; }
+/* a standings row that opens its team (2026-12-24) */
+.nt .opens { cursor: pointer; }
+@media (hover: hover) { .nt .opens:not(.you):hover { background: rgba(255, 255, 255, 0.04); } }
 .nt .team-btn:hover > .tm { outline: 1.5px solid var(--ink3); outline-offset: 1px; }
 .nt .team-btn:focus-visible > .tm { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -469,7 +472,8 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .xbody { min-width: 0; }
 .nt .xhead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .nt .xhead b { font: 700 14px var(--sans); color: var(--ink); white-space: nowrap; }
-.nt .xhead span { font: 400 13px var(--sans); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt .xhead span, .nt .xhead small { font: 400 13px var(--sans); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt .xhead small { flex: none; }
 .nt .xfeed .xpost p { margin: 2px 0 0; padding: 0; border: 0; font: 400 14px/1.42 var(--sans); color: var(--ink); }
 .nt .xact { display: flex; gap: 28px; margin-top: 8px; font: 400 12px var(--sans); color: var(--ink3); }
 .nt .xact .liked { color: #F91880; }
@@ -493,8 +497,8 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nsel-b { display: inline-flex; align-items: center; gap: 8px; background: var(--surf); color: var(--ink); border: 1px solid var(--rule3); border-radius: 3px; padding: 4px 10px; font: 600 13px var(--sans); cursor: pointer; }
 .nsel-b i { font-style: normal; color: var(--ink3); font-size: 12px; }
 .nsel.open .nsel-b, .nsel-b:hover { border-color: var(--ink2); }
-.nsel-l { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; display: flex; flex-direction: column; background: var(--surf2); border: 1px solid var(--rule3); border-radius: 3px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); padding: 4px 0; }
-.nsel-o { text-align: left; white-space: nowrap; background: none; border: 0; color: var(--ink2); font: 500 13px var(--sans); padding: 6px 12px; cursor: pointer; }
+.nsel-l { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; display: flex; flex-direction: column; background: var(--surf2); border: 1px solid var(--rule3); border-radius: 3px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); padding: 4px 0; max-height: min(60vh, 380px); overflow-y: auto; }
+.nsel-o { flex: none; text-align: left; white-space: nowrap; background: none; border: 0; color: var(--ink2); font: 500 13px var(--sans); padding: 6px 12px; cursor: pointer; }
 .nsel-o.hv { background: var(--you-tint); color: var(--ink); }
 .nsel-o.on { color: var(--ink); font-weight: 700; }
 /* 2026-11-11 (the user: animations "płynniej i wolniej"): what used to pop in now eases in — a pick
@@ -558,7 +562,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .scg-score { margin-left: auto; font: 600 28px/1 var(--num); letter-spacing: -0.03em; color: var(--ink); }
 .scg.good .scg-score { color: var(--green); }
 .scg.weak .scg-score { color: var(--red); }
-.scg-grade { min-width: 26px; text-align: center; font: 700 13px/1 var(--num); padding: 4px 5px; border: 1px solid var(--rule3); border-radius: 3px; color: var(--ink2); }
+.scg-grade { flex: none; min-width: 26px; text-align: center; font: 700 13px/1 var(--num); padding: 4px 5px; border: 1px solid var(--rule3); border-radius: 3px; color: var(--ink2); }
 .scg .bar { position: relative; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
 .scg .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink2); }
 .scg-meter { margin: 12px 0 6px; }
@@ -576,14 +580,12 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .scg-row.info .k, .scg-row.info .n { color: var(--ink4); }
 .scg-row.info .g { font: italic 500 12px var(--sans); }
 .scg-row.info .bar i { background: var(--ink4); }
-@media (min-width: 1025px) { .sgroups { grid-template-columns: 1fr 1fr; align-items: start; } }
-/* 2026-12-22 (the user: "obok your pick zostaje dużo wolnego miejsca"): on a wide screen the budget sits to the right of the
-   heading instead of under it, so the player list starts higher. */
 @media (min-width: 1025px) {
-  .prompt.yours { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; align-items: end; }
-  .prompt.yours .eb { grid-column: 1; grid-row: 1; }
-  .prompt.yours h2 { grid-column: 1; grid-row: 2; margin-bottom: 0; }
-  .prompt.yours p { grid-column: 2; grid-row: 1 / span 2; text-align: right; align-self: end; padding-bottom: 4px; }
+  .sgroups { grid-template-columns: 1fr 1fr; align-items: start; }
+  /* two cards in a row: the longest name with its tag still ends inside the card */
+  .scg-head { gap: 6px; }
+  .scg-name { font-size: 18px; letter-spacing: 0.02em; }
+  .scg-tag { letter-spacing: 0; padding: 3px 5px; white-space: nowrap; }
 }
 /* 2026-12-22: the on-the-clock scoreboard (PickBar.tsx, mock-up A2) */
 .pickbar { border: 1.5px solid var(--red); border-radius: 6px; overflow: hidden; background: #141418; }
@@ -616,11 +618,12 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .pickbar .pb-next { margin-left: 0; }
 }
 /* 2026-12-22: the team screen as five pairs (PairRotation.tsx, the user's mock-up) */
+.box.by-q :is(td, th):last-child { min-width: 28px; }
 .pairs { display: flex; flex-direction: column; gap: 10px; }
 .pairs .pr-head, .pairs .pr-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); gap: 10px; align-items: center; }
 .pairs .pr-head span { font: 700 12px var(--cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); }
 .pairs .pr-pos { font: 800 28px var(--cond); color: var(--gold); }
-.pairs .pr-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; background: var(--card); color: var(--cink); border-radius: 4px; padding: 8px 12px; min-width: 0; }
+.pairs .pr-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto auto; gap: 8px; min-height: 58px; align-items: center; background: var(--card); color: var(--cink); border-radius: 4px; padding: 8px 12px; min-width: 0; }
 .pairs .pr-card.second { background: #1a1a1f; color: var(--ink); border: 1px solid var(--rule); }
 /* 2026-12-23 (Eryk: „twarze są ściśnięte”): zdjęcia NBA są szersze niż wysokie — przycięte, nie ściśnięte */
 .pairs .pr-face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: top; }
@@ -628,7 +631,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pairs .pr-nm b { font: 700 19px/1.1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pairs .pr-nm small { font: 500 12px var(--num); color: var(--cink2); }
 .pairs .pr-card.second .pr-nm small { color: var(--ink2); }
-.pairs .pr-gr { display: flex; gap: 6px; font: 700 13px var(--num); }
+.pairs .pr-gr { display: flex; gap: 3px; font: 700 13px var(--num); }
 .pairs .pr-gr i { font-style: normal; min-width: 18px; text-align: center; }
 .pairs .pr-cap { font: 700 14px var(--num); color: #8a6a1c; }
 .pairs .pr-min { min-width: 52px; padding-left: 10px; border-left: 1px solid var(--cline); text-align: right; font: 700 17px var(--cond); white-space: nowrap; }

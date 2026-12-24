@@ -806,33 +806,27 @@ function SeasonBody({
   // The draft's grade on the season poster (playtest 2026-10-22: "o ocenę draftu"; mockup MC5 B).
   const yv = views.get(you.id);
   const draftRows = yv ? ([['Talent', Math.round(talentOnDefenseScale(yv.talent))], ['Offense', yv.offense], ['Defense', yv.defense], ['Spacing', yv.spacing], ['Fit', yv.fit]] as const) : [];
-  const lowRow = [...draftRows].sort((x, y) => x[1] - y[1])[0];
-  const highRow = [...draftRows].sort((x, y) => y[1] - x[1])[0];
-  const draftProf: PosterData['prof'] = draftRows.map(([label, v]) => ({ label, value: Math.round(v), tone: label === lowRow?.[0] ? 'lo' : label === highRow?.[0] ? 'hi' : undefined }));
+  const draftProf = draftRows.map(([label, v]) => ({ label, value: Math.round(v) }));
   const poster: PosterData = {
-    mode: 'All-Time Draft · season',
+    mode: 'All-Time season',
     date: new Date(),
-    kick: '',
-    head: you.name,
-    line: '',
-    verdict: verdict ?? undefined,
+    team: you.name,
+    big: { over: mascot(you), value: `${record.wins}–${record.losses}`, under: `${ord(rank)} seed` },
+    eb: you.name,
+    head: verdict?.[0] ?? 'The regular season',
+    line: verdict?.[1],
     five: [...roster.slice(0, 5)]
       .sort((a, b) => POS_ORDER.indexOf(a.span.primaryPosition.split('/')[0]) - POS_ORDER.indexOf(b.span.primaryPosition.split('/')[0]))
-      .map((l) => ({ span: l.span, num: Math.round(per(l, 'pts') * 10) / 10, min: per(l, 'min') })),
-    bench: roster.slice(5).map((l) => ({ span: l.span, num: Math.round(per(l, 'pts') * 10) / 10, min: per(l, 'min') })),
+      .map((l) => ({ span: l.span, num: Math.round(per(l, 'pts') * 10) / 10 })),
+    bench: roster.slice(5).map((l) => ({ span: l.span, num: Math.round(per(l, 'pts') * 10) / 10 })),
     unit: 'ppg',
     prof: draftProf,
-    ig: true,
-    draft: ['The draft', `Rating ${yv?.overall ?? '—'} · best ${Math.max(...[...views.values()].map((v) => v.overall))}`],
-    // The draft's place takes the strip's last cell (2026-10-29, the user: "draft 2nd of 16 jest
-    // ukryte"); the result moved up to the band.
     strip: [
-      ['Season', `${record.wins}–${record.losses}`],
-      ['Seed', ord(rank)],
       ['Playoffs', yourRuns.length ? `${poW}–${poL}` : '—'],
       ['Draft', `${ord(yv?.rank ?? 0)} of ${teams.length}`],
+      ['Team rating', yv?.overall ?? '—'],
     ],
-    foot: yourAwards.slice(0, 3).join(' · ') || 'The same draft always plays the same season',
+    foot: yourAwards.slice(0, 3).join(', ') || `${teams.length} teams, 82 games.`,
     champ: champ === you.id,
   };
   const overlay = (
@@ -1082,6 +1076,7 @@ function Overview({
 }
 
 function FullStandings({ season, byId, youId, views, mark }: { season: LiveSeasonResult; byId: Map<string, Team>; youId: string; views: ReturnType<typeof engineTeamViews>; mark: (id: string) => ReactNode }) {
+  const open = useContext(TeamContext);
   return (
     <>
       <Prompt eb="Regular season · final" title="Standings">
@@ -1109,7 +1104,7 @@ function FullStandings({ season, byId, youId, views, mark }: { season: LiveSeaso
               const proj = views.get(r.teamId)?.expectedWins ?? r.wins;
               const vs = Math.round(r.wins - proj);
               return (
-                <tr key={r.teamId} className={cx(r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut')}>
+                <tr key={r.teamId} className={cx(r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut', open && 'opens')} onClick={open ? () => open(r.teamId) : undefined}>
                   <td className="rk">{i + 1}</td>
                   <td className="tmc">{mark(r.teamId)}</td>
                   <td className="nm">{byId.get(r.teamId)?.name}</td>
@@ -1236,7 +1231,7 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
             note,
             rows: [...lines]
               .sort((a, b) => value(b) - value(a))
-              .slice(0, 5)
+              .slice(0, 20)
               .map((l) => ({
                 key: `${l.teamId}${l.span.id}`,
                 span: l.span,
@@ -1409,7 +1404,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
       ) : stars.length === 2 && (
         <section className="asg-sec">
           <H3 note={`${a.allStars.length} All-Stars · the two best captain a side and pick in turns`}>All-Star Game</H3>
-          <div className="asg">
+          <div className={cx('asg', stars.some((side) => lastName(side.captain.span.playerName).length > 10) && 'long')}>
             {stars.map((side, k) => (
               <Fragment key={side.captain.span.id}>
               {k === 1 && <span className="asg-vs">vs</span>}
@@ -2064,16 +2059,16 @@ function Finale({
       <section>
         <h3>
           Your team
-          <span className="sw">
-            <button type="button" className={phase === 'season' ? 'on' : undefined} onClick={() => setPhase('season')}>
-              Season
-            </button>
-            {yourRuns.length > 0 && (
+          {yourRuns.length > 0 && (
+            <span className="sw">
+              <button type="button" className={phase === 'season' ? 'on' : undefined} onClick={() => setPhase('season')}>
+                Season
+              </button>
               <button type="button" className={phase === 'playoffs' ? 'on' : undefined} onClick={() => setPhase('playoffs')}>
                 Playoffs
               </button>
-            )}
-          </span>
+            </span>
+          )}
         </h3>
         <SeasonTable lines={lines} />
       </section>

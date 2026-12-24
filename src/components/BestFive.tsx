@@ -385,13 +385,13 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   // Inside `.nt`, where the dialog's styles live; outside it the window lay unseen under the page.
   const dialogs = dialog && (
     <div className="nt dlg-host">
-      {dialog === 'howto' && <NightHowTo lead={daily ? 'Daily Draw Five · one board for everyone, one try.' : 'Draw Five · five cards a position, one cap, against the AI.'} rules={howToRules(Boolean(daily))} onClose={() => setDialog(null)} />}
+      {dialog === 'howto' && <NightHowTo lead={daily ? 'Daily Draw Five · one board for everyone, one try.' : 'Draw Five · five cards a position, one cap, against the Machine.'} rules={howToRules(Boolean(daily))} onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <NightSettings onClose={() => setDialog(null)} />}
     </div>
   );
 
   const title = daily ? 'Daily Draw Five' : 'Draw Five';
-  const oppShort = meta?.opponent.short ?? 'AI';
+  const oppShort = meta?.opponent.short ?? 'Machine';
 
   /* ------------------------------ the game ------------------------------ */
   if (stage === 'game' && match && result) {
@@ -402,13 +402,13 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           game={match}
           variant="d5"
           highlights
-          sides={{ names: ['You', opp ? opp.short : 'AI · Pro'], short: ['You', opp ? opp.short.replace(/^’\d\d |^'\d\d /, '') : 'AI'], codes: ['YOU', opp ? (opp.short.split(' ').slice(-1)[0] ?? 'OPP').slice(0, 3).toUpperCase() : 'AI'], you: 0 }}
+          sides={{ names: ['You', opp ? opp.short : 'The Machine · Pro'], short: ['You', opp ? opp.short.replace(/^’\d\d |^'\d\d /, '') : 'Machine'], codes: ['YOU', opp ? (opp.short.split(' ').slice(-1)[0] ?? 'OPP').slice(0, 3).toUpperCase() : 'MCH'], you: 0 }}
           mast={{
             title,
             daily: Boolean(daily),
-            sub: daily ? `${dayLabel(daily)} · final` : 'Final · against the AI (Pro)',
-            liveSub: daily ? `${dayLabel(daily)} · game of the day` : 'Live · you vs the AI (Pro)',
-            preSub: daily ? `${dayLabel(daily)} · game of the day` : 'Tip-off · you vs the AI (Pro)',
+            sub: daily ? `${dayLabel(daily)} · final` : 'Final · against the Machine (Pro)',
+            liveSub: daily ? `${dayLabel(daily)} · game of the day` : 'Live · you vs the Machine (Pro)',
+            preSub: daily ? `${dayLabel(daily)} · game of the day` : 'Tip-off · you vs the Machine (Pro)',
           }}
           autoStart
           links={links}
@@ -423,7 +423,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
                 <H3>{daily ? 'Today' : 'Your number'}</H3>
                 {daily && streak && <Kv k="Streak" v={`${streak.current} ${streak.current === 1 ? 'day' : 'days'}`} gold />}
                 <Kv k="Your five" v={result.score.composite} />
-                {!daily && <Kv k="AI five" v={scoreLineup(aiLineup).composite} />}
+                {!daily && <Kv k="The Machine’s five" v={scoreLineup(aiLineup).composite} />}
                 {daily ? <Kv k="Jokers taken" v={`${jokers.filter((j) => lineup[j.slot]?.id === j.card.id).length} of ${jokers.length}`} /> : <Kv k="Caps used" v={`${fmtCaps(shotsUsed)} / ${fmtCaps(shotsCap)}`} />}
               </section>
             ),
@@ -485,7 +485,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           className="d5"
           aside={
             <>
-              <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)} · one board for everyone` : 'Against the AI (Pro)'} />
+              <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)} · one board for everyone` : 'Against the Machine (Pro)'} />
               <Actions links={links} />
             </>
           }
@@ -533,11 +533,11 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
 
   const aside = (
     <>
-      <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)} · ${filledCount === 0 ? 'one board for everyone' : complete ? 'five set' : `pick ${pickNo} of 5`}` : `${complete ? 'Five set' : `Pick ${pickNo} of 5`} · against the AI (Pro)`} />
+      <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)} · ${filledCount === 0 ? 'one board for everyone' : complete ? 'five set' : `pick ${pickNo} of 5`}` : `${complete ? 'Five set' : `Pick ${pickNo} of 5`} · against the Machine (Pro)`} />
       {daily ? (
         <Tally you={fmtCaps(shotsUsed)} mid={fmtCaps(shotsCap)} ai={<OppName short={oppShort} />} aiK="Tonight" name />
       ) : (
-        <Tally you={shotsUsed.toFixed(1)} mid={fmtCaps(shotsCap)} ai={aiUsed.toFixed(1)} />
+        <Tally you={shotsUsed.toFixed(1)} mid={fmtCaps(shotsCap)} ai={aiUsed.toFixed(1)} aiK="Machine" />
       )}
       <CapBar used={shotsUsed} cap={shotsCap} />
       <SubNote>
@@ -595,7 +595,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         <>
           <section>
             <H3>The draft so far</H3>
-            <EmptyNote>No picks yet. You draw first, then the AI drafts from its own deal: same deck, same cap.</EmptyNote>
+            <EmptyNote>No picks yet. You draw first, then the Machine drafts from its own deal: same deck, same cap.</EmptyNote>
           </section>
           {!veteran && <section>
             <H3>How it works</H3>
@@ -619,16 +619,16 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     const drew = WORD[aiTurn.hand.length] ?? aiTurn.hand.length;
     const aiLeft = shotsCap - aiUsed;
     promptEl = (
-      <ClockBar ai eb={`AI on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="AI caps left" caps={fmtCaps(aiLeft)}>
+      <ClockBar ai eb={`The Machine on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="Machine caps left" caps={fmtCaps(aiLeft)}>
         {aiTurn.phase === 'deal' ? (
-          <>The AI draws {drew}.</>
+          <>The Machine draws {drew}.</>
         ) : aiTurn.phase === 'think' ? (
           <>
-            The AI drew {drew}. <span className="ai-think">Thinking</span>
+            The Machine drew {drew}. <span className="ai-think">Thinking</span>
           </>
         ) : (
           <>
-            The AI drew {drew}. It takes <b className="w">{took ? maskName(took.playerName) : ''}</b>.
+            The Machine drew {drew}. It takes <b className="w">{took ? maskName(took.playerName) : ''}</b>.
           </>
         )}
       </ClockBar>
@@ -643,7 +643,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           auto
           joker={false}
           daily={false}
-          note="The AI draws from the same deck, under the same cap."
+          note="The Machine draws from the same deck, under the same cap."
           onDone={() => setAiTurn((a) => a && { ...a, phase: 'think' })}
           renderCard={(c) => <PrimeCard span={c} />}
         />
@@ -651,7 +651,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         <button type="button" className={`hand ai-hand ${aiTurn.phase}${aiTurn.hand.length >= 5 ? ' n5' : ''}`} style={{ '--n': aiTurn.hand.length } as CSSProperties} onClick={nextAiPhase} aria-label="Next">
           {aiTurn.hand.map((c, i) => (
             <span key={c.id} style={{ '--i': i } as CSSProperties} className="ai-c">
-              <PrimeCard span={c} cls={aiTurn.phase === 'take' ? (c.id === aiTurn.took ? 'sel ai-took' : 'dim') : undefined} took={aiTurn.phase === 'take' && c.id === aiTurn.took ? 'AI takes' : undefined} />
+              <PrimeCard span={c} cls={aiTurn.phase === 'take' ? (c.id === aiTurn.took ? 'sel ai-took' : 'dim') : undefined} took={aiTurn.phase === 'take' && c.id === aiTurn.took ? 'Machine takes' : undefined} />
             </span>
           ))}
         </button>
@@ -728,11 +728,11 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   } else {
     promptEl = (
       <Prompt eb="Five set" title="Lock it in">
-        Picks are final. Your five plays {meta ? `the ${meta.opponent.short}` : 'the AI'} live.
+        Picks are final. Your five plays {meta ? `the ${meta.opponent.short}` : 'the Machine'} live.
       </Prompt>
     );
     const them = meta ? legends : aiLineup;
-    table = them ? <TaleOfTheTape yours={lineup} theirs={them} theirLabel={meta ? meta.opponent.short : 'AI'} /> : null;
+    table = them ? <TaleOfTheTape yours={lineup} theirs={them} theirLabel={meta ? meta.opponent.short : 'Machine'} /> : null;
   }
 
   const newAi = aiTurn?.took ?? [...log].reverse().find((l) => l.who === 'AI')?.span.id;
@@ -776,7 +776,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         {daily && meta ? (
           <OppRow title={`Game of the day · ${meta.opponent.name}`} note={filledCount === 0 ? 'they play your five after the last pick' : 'after the last pick'} lineup={legends ?? {}} legends />
         ) : (
-          <OppRow title="AI · Pro" lineup={aiShown} nextPos={aiTurn ? null : activeSlot} newId={aiHidden ? undefined : newAi} />
+          <OppRow title="The Machine · Pro" lineup={aiShown} nextPos={aiTurn ? null : activeSlot} newId={aiHidden ? undefined : newAi} />
         )}
         <section id="d5-five">
           <H3 note={`${filledCount} of 5`}>Your five</H3>
@@ -802,7 +802,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
           <p className="ai-last" key={lastAi.span.id}>
             <NFace name={lastAi.span.playerName} span={lastAi.span} />
             <span>
-              AI took <b>{maskName(lastAi.span.playerName)}</b> · {lastAi.span.primaryPosition} · {fmtCaps(lastAi.span.fga)} caps
+              The Machine took <b>{maskName(lastAi.span.playerName)}</b> · {lastAi.span.primaryPosition} · {fmtCaps(lastAi.span.fga)} caps
             </span>
           </p>
         )}
@@ -844,7 +844,7 @@ function pregameLine(match: LiveGameResult, opp: LegendFive | undefined): string
   const m = match.expectedMargin;
   const lead = Math.round(Math.abs(m));
   if (lead < 1) return 'The engine has it even. Every matchup counts.';
-  return m > 0 ? `The engine has you by ${lead === 1 ? 'a point' : `${lead}`}.` : `The engine has the AI by ${lead === 1 ? 'a point' : `${lead}`}.`;
+  return m > 0 ? `The engine has you by ${lead === 1 ? 'a point' : `${lead}`}.` : `The engine has the Machine by ${lead === 1 ? 'a point' : `${lead}`}.`;
 }
 
 function howToRules(daily: boolean): [string, ReactNode][] {
@@ -856,7 +856,7 @@ function howToRules(daily: boolean): [string, ReactNode][] {
         Every player costs caps <CapI />, his shots a game in those years. Your five have to fit under the board’s cap; each card shows his price against the average a player can cost, and his PRIME.
       </>,
     ],
-    ['Grading', 'Your five gets a Team rating on starpower, offense, defense, spacing and fit, next to the best five on the board (and the AI’s five).'],
+    ['Grading', 'Your five gets a Team rating on starpower, offense, defense, spacing and fit, next to the best five on the board (and the Machine’s five).'],
   ];
   return daily
     ? [
@@ -865,7 +865,7 @@ function howToRules(daily: boolean): [string, ReactNode][] {
         ['Jokers', `Five cards a position. In ${JOKERS_MIN} to ${JOKERS_MAX} rounds one card is a face-down Joker at the position’s middle price: even odds a legend or a scrub. You find out when you pick him.`],
         ['Game of the day', 'Your five then plays a legendary team, live.'],
       ]
-    : [...base, ['Against the AI', 'The AI drafts its own five from the same deck under the same cap: each position it gets the cards that didn’t come to you. Then the two fives play a live game.']];
+    : [...base, ['Against the Machine', 'The Machine drafts its own five from the same deck under the same cap: each position it gets the cards that didn’t come to you. Then the two fives play a live game.']];
 }
 
 /** The aside's log of the draft so far. */
@@ -878,7 +878,7 @@ function DraftLog({ rows }: { rows: { n: number; who: 'You' | 'AI'; span: Player
           {rows.map((r, i) => (
             <tr key={`${r.n}-${r.who}`} className={`${r.who === 'AI' ? 'a' : 'y'}${i === rows.length - 1 ? ' latest' : ''}`}>
               <td className="n">{r.n}</td>
-              <td className="w">{r.who}</td>
+              <td className="w">{r.who === 'AI' ? 'Machine' : r.who}</td>
               <td className="p">
                 {maskName(r.span.playerName)}, {r.span.primaryPosition}
               </td>
@@ -1278,6 +1278,13 @@ function topScorers(match: LiveGameResult): string {
     .join(' · ');
 }
 
+/** Your two best scorers, for your poster: "Brand 27 points, Barry 12." */
+function yourScorers(match: LiveGameResult): string {
+  const lines = match.moments[match.moments.length - 1]?.lines[0] ?? [];
+  const [a, b] = lines.map((l, k) => ({ name: maskName(match.labels[0][k]), pts: l.pts })).sort((x, y) => y.pts - x.pts);
+  return a ? `${a.name} ${a.pts} points${b ? `, ${b.name} ${b.pts}` : ''}.` : '';
+}
+
 function BestFiveResult({
   title,
   lineup,
@@ -1325,7 +1332,7 @@ function BestFiveResult({
   const { score, targets, grade } = result;
   const explain = useMemo(() => explainResult(lineup, pool, targets, shotsCap), [lineup, pool, targets, shotsCap]);
   const yourShots = useMemo(() => lineupShots(lineup), [lineup]);
-  const opp = opponent?.short ?? 'AI';
+  const opp = opponent?.short ?? 'Machine';
   const won = match ? match.final[0] > match.final[1] : null;
   const margin = match ? Math.abs(match.final[0] - match.final[1]) : 0;
   const hits = STARTER_SLOTS.filter((s) => lineup[s]?.id === targets.optimalFive[s].id);
@@ -1338,10 +1345,10 @@ function BestFiveResult({
       ? score.composite >= aiScore
         ? won
           ? `Your five rated higher, ${score.composite} to ${aiScore}, and played like it.`
-          : `Your five rated higher, ${score.composite} to ${aiScore}. The AI had the night.`
+          : `Your five rated higher, ${score.composite} to ${aiScore}. The Machine had the night.`
         : won
-          ? `The AI’s five rated higher, ${aiScore} to ${score.composite}. You won anyway.`
-          : `The AI’s five rated higher, ${aiScore} to ${score.composite}, and it showed.`
+          ? `The Machine’s five rated higher, ${aiScore} to ${score.composite}. You won anyway.`
+          : `The Machine’s five rated higher, ${aiScore} to ${score.composite}, and it showed.`
       : null;
   const headline = match ? (won ? `You beat the ${opp} ${scoreLine}` : `The ${opp} beat you ${match.final[1]}–${match.final[0]}`) : 'Your five is in';
 
@@ -1368,23 +1375,25 @@ function BestFiveResult({
 
   const strongest = [...AXES].filter((a) => a.key !== 'spacing').sort((a, b) => score[b.key] - score[a.key])[0];
   const poster: PosterData = {
-    daily: Boolean(daily),
-    mode: daily ? 'Draw Five · daily' : 'Draw Five',
+    mode: daily ? 'Daily Draw Five' : 'Draw Five',
     date: daily ? new Date(`${daily}T12:00:00`) : new Date(),
-    kick: match ? (daily ? `Game of the day · ${won ? 'beat' : 'lost to'} the ${opp} ${match.final[0]}–${match.final[1]}` : `Final · ${won ? 'beat' : 'lost to'} the AI ${match.final[0]}–${match.final[1]}`) : 'Final',
-    head: vsAiLine ? (won ? 'Win' : 'Loss') : GRADE_LABEL[grade],
-    line: `${vsAiLine ?? GRADE_BLURB[grade]}${match ? ` ${topScorers(match)}.` : ''}`,
+    won: match ? Boolean(won) : undefined,
+    big: match ? { over: won ? 'Win' : 'Loss', value: `${match.final[0]}–${match.final[1]}` } : { over: 'Your five', value: String(score.composite), under: `best ${targets.optimal}` },
+    eb: daily ? 'Game of the day' : 'Final',
+    head: match ? `${won ? 'Beat' : 'Lost to'} the ${daily ? opp : 'Machine'}` : GRADE_LABEL[grade],
+    // the daily keeps your five secret till tomorrow, so its scorers too
+    line: match && !daily ? yourScorers(match) : GRADE_BLURB[grade],
     five: STARTER_SLOTS.flatMap((s) => (lineup[s] ? [{ span: lineup[s]!, num: Math.round(lineup[s]!.fga * 10) / 10 }] : [])),
     unit: 'caps',
     hidden: Boolean(daily),
-    prof: AXES.map(({ key, label }) => ({ label, value: Math.round(score[key]), tone: key === explain.weakest.axis && !explain.weakestIsBoardLimit ? 'lo' : key === strongest.key ? 'hi' : undefined })),
+    prof: AXES.map(({ key, label }) => ({ label, value: Math.round(score[key]) })),
     strip: [
       ['Your five', score.composite],
-      aiScore != null ? ['AI five', aiScore] : ['Matches the best', `${hits.length} of 5`],
+      aiScore != null ? ['Machine five', aiScore] : ['Matches the best', `${hits.length} of 5`],
       ['Best', targets.optimal],
       daily ? ['Streak', `🔥 ${streak?.current ?? 1}`] : ['Caps', `${fmtCaps(yourShots)}`],
     ],
-    foot: daily ? 'One board for everyone today · your five stays hidden till tomorrow' : `Beat my ${score.composite} on the same deck · challenge link`,
+    foot: daily ? 'One board for everyone today. My five stays hidden till tomorrow.' : `Beat my ${score.composite} on the same deck.`,
   };
 
   const filmLines: { glyph: '+' | '−' | '!'; body: ReactNode }[] = [];
@@ -1434,9 +1443,9 @@ function BestFiveResult({
   const youWin = won === null ? null : won;
   const aside = (
     <>
-      <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)} · final` : 'Final · against the AI (Pro)'} />
+      <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)} · final` : 'Final · against the Machine (Pro)'} />
       {match ? (
-        <Tally you={match.final[0]} mid="Final" ai={match.final[1]} midK="Q4 0:00" aiK={daily ? opp : 'AI'} plain />
+        <Tally you={match.final[0]} mid="Final" ai={match.final[1]} midK="Q4 0:00" aiK={daily ? opp : 'Machine'} plain />
       ) : (
         <Tally you={score.composite} mid={targets.par} ai={targets.optimal} youK="Your five" midK="Big names" aiK="Best" plain />
       )}
@@ -1460,7 +1469,7 @@ function BestFiveResult({
         <section>
           <H3>Your number</H3>
           <Kv k="Your five" v={score.composite} />
-          {aiScore != null && <Kv k="AI five" v={aiScore} />}
+          {aiScore != null && <Kv k="The Machine’s five" v={aiScore} />}
           <Kv k="Caps used" v={`${fmtCaps(yourShots)} / ${fmtCaps(shotsCap)}`} />
           <Kv k="Matches the best" v={`${hits.length} of 5`} />
           {challenge?.vs != null && <Kv k={`Friend’s five · ${challengeVerdict(score.composite, challenge.vs) === 'won' ? 'you win' : challengeVerdict(score.composite, challenge.vs) === 'lost' ? 'they win' : 'tied'}`} v={challenge.vs} />}
@@ -1541,7 +1550,7 @@ function BestFiveResult({
           </div>
           {aiScore != null && (
             <div>
-              <span>AI five</span>
+              <span>Machine five</span>
               <b>{aiScore}</b>
             </div>
           )}
