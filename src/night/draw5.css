@@ -475,3 +475,22 @@
   .nt .pg-pair { margin-top: 12px; }
   .nt .pg-pl b { font-size: 17px; }
 }
+
+/* 2026-12-24: the pick wears the All-Time Draft's bar (`PickBar`, base.css); the AI's turn the same in grey */
+.nt .d5bar { margin: 0; }
+.nt .d5bar .pb-top { flex-wrap: nowrap; }
+.nt .d5bar .pb-clock { flex: none; min-width: 280px; }
+.nt .d5bar .pb-caps { flex: 1; border-right: 0; }
+.nt .d5bar .pb-foot { margin: 0; display: block; font-style: italic; }
+.nt .d5bar .pb-foot b { font-style: normal; color: var(--gold); }
+.nt .d5bar .pb-foot b.w { color: var(--ink); }
+.nt .d5bar.ai { border-color: var(--rule3); }
+.nt .d5bar.ai .pb-clock { background: #2A2B31; color: var(--ink); }
+.nt .d5bar.ai .pb-v { color: var(--ink); }
+@media (max-width: 600px) {
+  .nt .d5bar .pb-clock { flex: 1 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 12px; }
+  .nt .d5bar .pb-title { font-size: 26px; }
+  .nt .d5bar .pb-caps { flex: none; padding: 6px 12px; text-align: right; }
+  .nt .d5bar .pb-v { font-size: 20px; }
+  .nt .d5bar .pb-foot { padding: 6px 12px; font-size: 13px; }
+}
