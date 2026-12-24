@@ -41,14 +41,23 @@ const DIR={
 'After a basket':{cut:3,fin:'jump',v:1.5,brk:1},
 'Free throws':{cut:0,fin:'ft',at:{0:{3:[358,112],0:[190,336]}},da:{0:{2:[358,146],3:[358,78]}}},'Free throws 2':{cut:0,fin:'ft'}};
 const TEAM={a:['lil','dre','pie','hor','dun'],b:['par','car','mar','mob','sha']};
+// after the screen the two defenders may trade men; what is said then instead of the sheet's words
+const SWITCH={'Roll to the rim':[],'Pull-up three':['Big man on him now...'],'Pull-up jumper':['Big man on him now...'],'Pick and pop':['Little man on the big man...','Look at the mismatch!'],'Elbow jumper':['Little man on the big man...','Look at the mismatch!'],'Kick to the corner':['He takes the big man off the dribble...']};
+// a big man who has to guard a shooter stays this far off: from there he goes up with the shot
+const CLOSE=108;
 const PX=(n,part)=>{const m=MVN(n);return part?m[part]:m},hyp=Math.hypot;
 function direct(q0,o={}){if(!DIR[q0.n])return null;const R={...DIR[q0.n]},q={...q0};const VV=(R.v||1.2)*(o.r?1+.06*Math.sin(o.r*7.1):1),at=o.at||TEAM[q.s],df=o.df||TEAM[q.s=='a'?'b':'a'],ids=[...at,...df],sd=q.s,cut=R.cut,side=(x)=>sd=='b'!=!!o.fd?500-x:x,own=(p,free)=>[48-p[1],free?side(p[0]):cl(side(p[0]),26,474)],BR2=R.brk||o.bring,name=(id)=>WHO[id][0],was0=[...TEAM[q.o||q.s],...TEAM[(q.o||q.s)=='a'?'b':'a']],
 // the sheets are written with names; somebody else in that role gets his own name
 NM=Object.fromEntries(was0.map((id,j)=>[BASE[id],name(ids[j])])),RE=new RegExp('\\b('+Object.keys(NM).join('|')+')\\b','g'),tx=(t)=>{if(t&&o.fd)t=t.replace(/\b(turns|goes|the) (left|right)\b(?! at)/g,(_,a,b)=>a+(b=='left'?' right':' left'));return t&&t.replace(RE,(n)=>NM[n])},rnd=(i)=>{const x=Math.sin((o.r||0)*12.9898+i*78.233)*43758.5453;return (x-Math.floor(x))*2-1};
 // the sheet's words, with the names of the men who really play it. What the game itself says (raw) already has them
-const K=q.k.map((k)=>[k[0],k[1],k[2],tx(k[3]),...k.slice(4)]),last=K.length-1;if(!q.raw)q.big=tx(q.big),q.log=tx(R.log||q.log),q.w=tx(q.w);
+const K=q.k.map((k)=>[k[0],k[1],k[2],tx(k[3]),...k.slice(4)]),last=K.length-1,sw0=(R.screens||[])[0],
+trade=o.r&&SWITCH[q.n]&&q.blk==null&&rnd(41)>-.1&&WHO[df[sw0[1]]][1]-WHO[df[sw0[2]]][1]>=4?{i:sw0[0],m:sw0[1],v:sw0[2]}:null,
+// who guards man j at mark i, and whom defender j has
+guards=(i,j)=>trade&&i>trade.i&&(j==trade.m||j==trade.v)?trade.m+trade.v-j+5:j+5,guarded=(i,j)=>guards(i,j-5)-5;
+if(trade){K[trade.i][3]=['They switch it.','Switch!'][+(rnd(42)>0)];SWITCH[q.n].forEach((t,i)=>{const k=K[trade.i+1+i];if(k&&k[3])k[3]=t})}
+if(!q.raw)q.big=tx(q.big),q.log=tx(R.log||q.log),q.w=tx(q.w);
 // everybody's place at every mark. A defender without one of his own stands between his man and the rim
-const pos=K.map((k,i)=>{const P=at.map((_,j)=>{const p=own(R.at?.[i]?.[j]||k[1][j],j==q.oob&&k[2]==j);return j==q.sh||q.brk||j==q.oob&&k[2]==j?p:[p[0],Math.min(p[1],446)]}),h=k[2];df.forEach((_,j)=>{const s=R.da?.[i]?.[j]||(k[4]||{})[j];if(s){P[j+5]=own(s);return}const [x,d]=P[j],dx=-x,dd=250-d,l=hyp(dx,dd)||1,g=h==j?42:cl(l*.34,38,66),near=cl((95-l)/40,0,1);P[j+5]=[mix(x+dx/l*g,x+34,near),mix(d+dd/l*g,d+(d<250?26:-26),near)]});return P});
+const pos=K.map((k,i)=>{const P=at.map((_,j)=>{const p=own(R.at?.[i]?.[j]||k[1][j],j==q.oob&&k[2]==j);return j==q.sh||q.brk||j==q.oob&&k[2]==j?p:[p[0],Math.min(p[1],446)]}),h=k[2];df.forEach((_,j)=>{const m=guarded(i,j+5),s=m==j&&(R.da?.[i]?.[j]||(k[4]||{})[j]);if(s){P[j+5]=own(s);return}const [x,d]=P[m],dx=-x,dd=250-d,l=hyp(dx,dd)||1,g=h==m?(m==j||R.fin!='pull'?42:CLOSE):cl(l*.34,38,66),near=cl((95-l)/40,0,1);P[j+5]=[mix(x+dx/l*g,x+34,near),mix(d+dd/l*g,d+(d<250?26:-26),near)]});return P});
 // who throws it in stays outside until the ball is gone
 if(q.oob!=null)for(let i=1;i<K.length&&K[i-1][2]==q.oob;i++)pos[i][q.oob]=[...pos[0][q.oob]];
 const holder=(i)=>K[i][2],scr=R.screens||[];
@@ -57,7 +66,7 @@ for(const [i,m,v,soft] of scr){if(soft)continue;const s=pos[i][m];pos[i][v+5]=[s
 // nobody stands on anybody
 pos.forEach((P,i)=>{const s=scr.find((x)=>x[0]==i),fix=new Set([holder(i),...(s?[s[1],s[2]+5]:[])]);for(let n=0;n<12;n++)for(let a=0;a<10;a++)for(let b=a+1;b<10;b++){const p=P[a],r=P[b],dx=r[0]-p[0],dd=r[1]-p[1],m=hyp(dx/36,dd/30);if(m>=1)continue;const wa=fix.has(a)?(fix.has(b)?.5:0):fix.has(b)?1:.5,l=hyp(dx,dd)||1,o=(1-m)*20;p[0]-=dx/l*o*wa;p[1]-=(dd||1)/l*o*wa;r[0]+=dx/l*o*(1-wa);r[1]+=(dd||1)/l*o*(1-wa)}});
 // nor between the camera and the man with the ball
-if(!R.post&&R.fin!='ft')pos.forEach((P,i)=>{const h=P[holder(i)];if(q.oob===holder(i))return;P.forEach((p,j)=>{const x=p[0]-h[0],d=p[1]-h[1];if(j==holder(i)||d<=4||d>64||Math.abs(x)>=32)return;p[0]=h[0]+(x<0&&j!=holder(i)+5?-32:32)})});
+if(!R.post&&R.fin!='ft')pos.forEach((P,i)=>{const h=P[holder(i)];if(q.oob===holder(i))return;P.forEach((p,j)=>{const x=p[0]-h[0],d=p[1]-h[1];if(j==holder(i)||d<=4||d>64||Math.abs(x)>=32)return;p[0]=h[0]+(x<0&&j!=guards(i,holder(i))?-32:32)})});
 // and the rim is clear on the camera's side when somebody goes up there
 if('cut lob power'.includes(R.fin))pos.forEach((P,i)=>{if(i>=cut)P.forEach((p,j)=>{if(j!=(q.sh??4)&&j!=holder(i)&&p[0]>-96&&p[1]>240&&p[1]<336){p[0]=-108;p[1]=Math.max(p[1],286)}})});
 // the same play never begins quite the same: everybody but the man with the ball starts a step or two away
@@ -83,7 +92,7 @@ ids.forEach((_,j)=>{const s=S[j],d=hyp(pos[0][j][0]-s.p[0],pos[0][j][1]-s.p[1]);
 if(tb-since>1.4)say.push([since+.1,name(at[h])+[' brings it up.',' walks it up.',' pushes it ahead.'][Math.round(tb*10)%3]]);mark[0]=tb}
 let hs=holder(0);
 for(let i=1;i<=cut;i++){const P=pos[i],sc=scr.find((x)=>x[0]==i),was=scr.find((x)=>x[0]==i-1),h0=holder(i-1),h1=holder(i),sw=h0!=h1,hand=R.hand==i,way=[],pre=ids.map(()=>0),post=ids.map(()=>0);
-if(sc){pre[sc[1]]=.2;pre[sc[2]+5]=.45;post[sc[1]]=1.2;post[sc[2]+5]=1.1}if(sw&&hand)pre[h0]=.3,post[h0]=.5;else if(sw){pre[h0]=.4;post[h0]=.42;pre[h1]=.1;post[h1]=.6}
+if(sc){pre[sc[1]]=.2;pre[sc[2]+5]=.45;post[sc[1]]=1.2;post[sc[2]+5]=1.1}if(trade&&i==cut&&R.fin=='pull')pre[guards(i,sh0)]=.34;if(sw&&hand)pre[h0]=.3,post[h0]=.5;else if(sw){pre[h0]=.4;post[h0]=.42;pre[h1]=.1;post[h1]=.6}
 // the man with the ball goes round the screen
 if(was&&was[2]==h0&&!was[3]){const s=pos[i-1][was[1]],up=P[h0][1]>=s[1]?1:-1,c=mark[i-1]+.55;way[h0]=[[c,s[0]-60,s[1]+up*20],[c+.48,s[0]+2,s[1]+up*36]]}
 let t=mark[i-1]+.5;ids.forEach((_,j)=>{let d=hyp(P[j][0]-S[j].p[0],P[j][1]-S[j].p[1]);if(way[j]){const g=way[j][1];t=Math.max(t,g[0]+hyp(P[j][0]-g[1],P[j][1]-g[2])/vel(j,i)+pre[j],g[0]+.3+pre[j])}if(d<9)return;t=Math.max(t,S[j].t+pre[j]+d/vel(j,i))});
@@ -115,11 +124,11 @@ const score=(t)=>({s:q.s,by:at[sh],pts:q.pts,log:q.log,w:q.w}),done=(t,o={})=>{e
 if(R.fin=='jump'||R.fin=='pull'){let rel,p;const J=PX('Jump shot');if(R.fin=='jump'){const A=S[h].p,B=pos[R.far?last:Math.min(last,cut+1)][sh],t=Math.max(E+.25,S[sh].t+hyp(B[0]-S[sh].p[0],B[1]-S[sh].p[1])/(135*VV)-.05,S[h].t+.42);goTo(sh,B,t-.02,{v:135*VV});keep(h,since,t);const f=pass(h,sh,t,A,B);const g=t+f;rel=g+.8;p=B;S[h].t=t+.42;ball.push(['two',g,rel,at[sh]]);lit.push([t-.1,[at[h],at[sh]]],[g,[at[sh]]]);S[sh].t=g+.26;say.push([t+.02,K[cut+1]?.[3]||(q.w.includes('extra')?'One more... ':'Out to ')+name(at[sh])+'!'])}
 else{const g=E+.04;keep(h,since,g+.02);ball.push(['two',g+.02,g+.72,at[sh]]);rel=g+.72;p=S[sh].p;S[sh].t=g+.05;lit.push([E,[at[sh]]])}
 const f=.78+hyp(p[0],p[1]-250)/620,j=rel-.62;hit=rel+f;push(sh,{t:j+.06,t1:j+1.5,k:'shot',t0:j,p});S[sh]={t:j+1.55,p};ball.push(['shot',rel,hit,at[sh],q.pts?RIMX:[-10,250,129],64]);
-const L0=hyp(p[0],p[1]-250)||1,ux=Math.abs(p[0])/L0,g=sh+5,C=PX('Contest'),x1=p[0]+62*Math.max(.8,ux),d1=p[1]+(250-p[1])/L0*52*Math.min(1,1.25*(1-ux*ux));if(!R.open){const a=S[g],x0=key(C.px,.05)+x1+105,to=[x0,mix(a.p[1],d1,.6)],t0=rel-1.12+cl(a.t+hyp(to[0]-a.p[0],to[1]-a.p[1])/165-(rel-1.07),0,.4),b=t0+.05;goTo(g,to,b,{v:150,slow:.9});clip(g,'Contest',t0,.05,2.2,{dx:x1+105,D:[[b,to[1]],[b+.8,d1],[b+3,d1]]});S[g].p=[x1,d1]}
+const L0=hyp(p[0],p[1]-250)||1,ux=Math.abs(p[0])/L0,g=guards(last,sh),C=PX('Contest'),x1=p[0]+62*Math.max(.8,ux),d1=p[1]+(250-p[1])/L0*52*Math.min(1,1.25*(1-ux*ux));if(!R.open||trade&&g!=sh+5){const a=S[g],x0=key(C.px,.05)+x1+105,to=[x0,mix(a.p[1],d1,.6)],t0=rel-1.12+cl(a.t+hyp(to[0]-a.p[0],to[1]-a.p[1])/165-(rel-1.07),0,.4),b=t0+.05;goTo(g,to,b,{v:150,slow:.9});clip(g,'Contest',t0,.05,2.2,{dx:x1+105,D:[[b,to[1]],[b+.8,d1],[b+3,d1]]});S[g].p=[x1,d1]}
 const jn=JOY3(at[sh]),M=PX(jn);if(q.pts){push(sh,{t:hit-.06,t1:hit-.06+M.T-.5,k:'clip',n:jn,t0:hit-.56,from:.5,to:M.T,p,still:1});S[sh].t=hit+2.4;ball.push(['net',hit,99,RIMX]);done(hit)}else{const A=PX('After a miss');push(sh,{t:hit-.05,t1:hit+1.7,k:'clip',n:'After a miss',t0:hit-.7,from:.65,to:2.4,p,still:1});S[sh].t=hit+1.7;missed(hit)}cam1=-112}
 if(R.fin=='lob'){const back0=S[h].p[0]>0,A=PX('Alley-oop'),x0=key(A.px,.02),D1=mix(S[sh].p[1],250,.5),s=S[sh],C=Math.max(E+.3,s.t+hyp(x0-s.p[0],D1-s.p[1])/165);goTo(sh,[x0,D1],C+.02,{v:165});clip(sh,'Alley-oop',C,.02,2.2,{dx:0,D:[[C+.02,D1],[C+1.1,250],[C+4,250]]});S[sh].p=[key(A.px,2.2),250];const rel=C+.44,up=C+1.14;hit=C+1.36;keep(h,since,rel);push(h,{t:C+.04,t1:rel+.7,k:'clip',n:'Lob pass',t0:C,from:.04,to:1.14,p:S[h].p,flip:back0});S[h].t=rel+.7;ball.push(['pass',rel,up,at[h],at[sh],44],['two',up,C+1.24,at[sh]],['h0',C+1.24,hit,at[sh]],['net',hit,99,RIMX]);lit.push([E,[at[h],at[sh]]],[rel,[at[sh]]]);done(hit,{t:'SLAM'});out=1.7;say.push([rel,name(at[h])+' throws it up...']);R.slowAt=[up-.1,hit+.1,.45];const jn=HASH(at[sh],4)%3?'Thanks for the pass':JOYD(at[sh]),M=PX(jn),x=S[sh].p[0];push(sh,{t:C+2.2,t1:C+4.2,k:'clip',n:jn,t0:C+1.5,from:.7,to:2.8,dx:x-key(M.px,.7),D:250});S[sh].t=C+4.2;
 // his man was up at the ball and turns too late
-const g=S[sh+5];goTo(sh+5,[g.p[1]>220?-116:-86,g.p[1]*.4+250*.6+18],Math.max(g.t+.6,C+1.2),{v:140,slow:1});cam1=-98}
+const G=guards(last,sh),g=S[G];goTo(G,[g.p[1]>220?-116:-86,g.p[1]*.4+250*.6+18],Math.max(g.t+.6,C+1.2),{v:140,slow:1});cam1=-98}
 if(R.fin=='power'){const M=PX('Two-hand power dunk'),B=[key(M.px,0),250],t=Math.max(E+.45,S[h].t+.4,S[sh].t+hyp(B[0]-S[sh].p[0],B[1]-S[sh].p[1])/110);goTo(sh,B,t-.05,{v:110});keep(h,since,t);const f=pass(h,sh,t,S[h].p,B,'Overhead pass'),g=t+f,C=g+.42;S[h].t=t+.42;S[sh].t=g+.26;ball.push(['two',g,C+1.2,at[sh]],['net',C+1.2,99,RIMX]);hit=C+1.2;push(sh,{t:C,t1:C+2.4,k:'clip',n:'Two-hand power dunk',t0:C,from:0,to:2.4,dx:0,D:250});S[sh]={t:C+2.4,p:[-40,250]};lit.push([t-.1,[at[h],at[sh]]],[g,[at[sh]]]);done(hit,{t:'SLAM'});R.slowAt=[C+1.02,hit+.1,.5];say.push([t+.02,'In to '+name(at[sh])+'...']);
 goTo(R.screens?5:sh+5,[-52,218],t+.3,{v:100});cam1=-96}
 // the same floater when nobody gets to it
@@ -181,17 +190,19 @@ around=(j,g)=>{let L=[g];for(const [x,y] of his(j))L=L.flatMap((g)=>x>=g.b||y<=g
 holes=ids.map((_,j)=>gaps.filter((g)=>g[0]==j&&!g[4]&&g[1]<late).map(([,a,b,p])=>{const end=!acts[j].some((x)=>x.k!='dr'&&x.k!='rest'&&x.t>=a-.01&&x.t<hit+.3);return{a:Math.max(a,.02),b:end?late:b-.06,stop:b,p:[...p],home:[...p],end}}).flatMap((g)=>around(j,g)).filter((g)=>!(j==sh&&g.a>E-.3&&!g.own)&&!(R.post&&(j==sh||j==sh+5)))),
 go=(j,w,g)=>{w.b=g.stop;trips[j].push(w);trips[j].sort((x,y)=>x.t0-y.t0);push(j,{t:w.t0,t1:w.t1,k:'go',from:w.a,to:w.c,v:1,soft:1,ball:g.own});if(w.t2!=null){push(j,{t:w.t2,t1:w.t3,k:'go',from:w.c,to:w.a,v:1,soft:1,ball:g.own});g.a=w.t3}else{g.a=w.t1;g.p=w.c}},
 // the same trip for his defender, a moment later
-shadow=(w,j)=>{const g=holes[j].find((g)=>g.a<=w.t0+.16&&g.b>=(w.t3??w.t1)+.1);if(!g||w.t2==null&&!g.end)return null;const o=guard(w.a),c=hyp(o[0]-g.p[0],o[1]-g.p[1])<30||w.t2==null?guard(w.c):[g.p[0]+w.c[0]-w.a[0],g.p[1]+w.c[1]-w.a[1]],v={g,a:g.p,c,t0:Math.max(w.t0+.07,g.a)};v.t1=v.t0+Math.max(w.t1-w.t0,hyp(c[0]-g.p[0],c[1]-g.p[1])/165);if(w.t2!=null){v.t2=Math.max(v.t1+.03,w.t2+.05);v.t3=v.t2+v.t1-v.t0;if(v.t3>g.b+.02)return null}return v};
+shadow=(w,j)=>{const g=holes[j]?.find((g)=>g.a<=w.t0+.16&&g.b>=(w.t3??w.t1)+.1);if(!g||w.t2==null&&!g.end)return null;const o=guard(w.a),c=hyp(o[0]-g.p[0],o[1]-g.p[1])<30||w.t2==null?guard(w.c):[g.p[0]+w.c[0]-w.a[0],g.p[1]+w.c[1]-w.a[1]],v={g,a:g.p,c,t0:Math.max(w.t0+.07,g.a)};v.t1=v.t0+Math.max(w.t1-w.t0,hyp(c[0]-g.p[0],c[1]-g.p[1])/165);if(w.t2!=null){v.t2=Math.max(v.t1+.03,w.t2+.05);v.t3=v.t2+v.t1-v.t0;if(v.t3>g.b+.02)return null}return v};
 // no room for more than a step: whichever way is open
 const ROUND=[0,1,2,3,4,5,6,7].map((i)=>[Math.cos(i*.785),Math.sin(i*.785),1]);
+// the man a defender has at t, and the other way round
+const when=(t)=>trade&&t>mark[trade.i]+.6?last:0,dOf=(j,t)=>guards(when(t),j),mOf=(d,t)=>guarded(when(t),d);
 let n=0;const r1=(i)=>Math.abs(rnd(i)),plan=(j,g,t,V,L,most,follow)=>{let best=null;L.forEach(([x,d,f],i)=>{for(const z of [1,.62,.36]){const l=most*f*z;if(l<17)continue;const T1=Math.max(g.end?.54:cl((g.b-t-.06)/2,.4,.54),l/V),w={t0:t,t1:t+T1,a:g.p,c:[g.p[0]+x*l,g.p[1]+d*l]};if(!g.end){w.t2=w.t1+Math.min(.1+r1(n+i)*.3,Math.max(.03,g.b-t-2*T1));w.t3=w.t2+T1;if(w.t3>g.b+.01)continue}
-const v=follow&&shadow(w,j+5),k=v&&free(j+5,v,j,w)&&free(j,w,j+5,v)||free(j,w,-1);if(!k)continue;// the floor stays wide: near his own spot, away from the other four
+const y=dOf(j,t),v=follow&&shadow(w,y),k=v&&free(y,v,j,w)&&free(j,w,y,v)||free(j,w,-1);if(!k)continue;// the floor stays wide: near his own spot, away from the other four
 let wide=0;if(j<5){let m=220;for(let o=0;o<5;o++)if(o!=j){const q=spot(o,w.t1);m=Math.min(m,hyp(q[0]-w.c[0],q[1]-w.c[1]))}const away=hyp(w.c[0]-g.home[0],w.c[1]-g.home[1]);wide=(w.t2==null?m/110:m/260)-(w.t2==null?Math.max(0,away-45)/22:0)}
 const val=k*.35+l/90+r1(n*7+i)*.7+(v?.5:0)+wide;if(!best||val>best.val)best={val,w,v}}});return best};
 for(let j=0;j<5;j++)for(const g of holes[j]){let t=g.a+.05+((j*3)%5)*.09;while(g.b-t>(g.end?.5:.8)&&n<200){n++;const p=g.p,V=(g.own?70:104)+rnd(n)*12,room=g.b-t,r=hyp(p[0],p[1]-250)||1,x=-p[0]/r,d=(250-p[1])/r,up=p[1]<250?1:-1;let b=plan(j,g,t,V,g.own?[[0,1,.5],[0,-1,.5],[x,d,.5],[-x,-d,.4]]:r>165?[[x,d,1],[-d,x,.85],[d,-x,.85],[x*.7-d*.7,d*.7+x*.7,.9],[x*.7+d*.7,d*.7-x*.7,.9],[-x,-d,.45]]:[[-.25,up,1],[-1,0,.8],[-.8,-up*.6,.8],[-.7,.7,.8],[-.7,-.7,.8],[0,-up,.6]],g.end?cl(room*V*.8,26,96):cl((room-.14)*.5*V,26,92),1);
-b=b||plan(j,g,t,76,ROUND,30,1);if(!b){t+=.2;continue}go(j,b.w,g);if(b.v&&free(j+5,b.v,j,b.w))go(j+5,b.v,b.v.g);t=g.a+.05+r1(n+3)*.2}}
+b=b||plan(j,g,t,76,ROUND,30,1);if(!b){t+=.2;continue}go(j,b.w,g);const y=dOf(j,b.w.t0);if(b.v&&free(y,b.v,j,b.w))go(y,b.v,b.v.g);t=g.a+.05+r1(n+3)*.2}}
 // what is left to the defenders: back to a man who got away, a step to the ball
-for(let j=5;j<10;j++){const m=j-5,L=gaps.filter((g)=>g[0]==j);for(const g0 of holes[j]){const mine=trips[j].filter((w)=>w.t0>=0&&w.b==g0.stop),free0=gaps.find((g)=>g[0]==j&&g[2]==g0.stop);let t=Math.max(free0[1],.02)+.1,p=[...free0[3]];for(let i=0;i<=mine.length;i++){const w=mine[i],last=!w,to=last?g0.b:w.t0-.05,g={a:t,b:to,stop:g0.stop,p,end:0};while(g.b-t>.75&&n<400){n++;const h=hold(t),b=h>=0?spot(h,t):[-150,250],dx=b[0]-g.p[0],dd=b[1]-g.p[1],l=hyp(dx,dd)||1,r=hyp(g.p[0],g.p[1]-250)||1,M=guard(spot(m,t+.4)),off=hyp(M[0]-g.p[0],M[1]-g.p[1]);let B=null;
+for(let j=5;j<10;j++){for(const g0 of holes[j]){const mine=trips[j].filter((w)=>w.t0>=0&&w.b==g0.stop),free0=gaps.find((g)=>g[0]==j&&g[2]==g0.stop);let t=Math.max(free0[1],.02)+.1,p=[...free0[3]];for(let i=0;i<=mine.length;i++){const w=mine[i],last=!w,to=last?g0.b:w.t0-.05,g={a:t,b:to,stop:g0.stop,p,end:0};while(g.b-t>.75&&n<400){n++;const m=mOf(j,t),h=hold(t),b=h>=0?spot(h,t):[-150,250],dx=b[0]-g.p[0],dd=b[1]-g.p[1],l=hyp(dx,dd)||1,r=hyp(g.p[0],g.p[1]-250)||1,M=guard(spot(m,t+.4)),off=hyp(M[0]-g.p[0],M[1]-g.p[1]);let B=null;
 if(last&&g0.end&&h!=m&&off>24){const w1={t0:t,t1:t+Math.max(.54,off/104),a:g.p,c:M};if(free(j,w1,-1))B={w:w1}}
 B=B||plan(j,g,t,76,h==m?[[0,1,20],[0,-1,20],[-1,0,15]].map(([x,d,z])=>[x,d,z/44]):[[dx/l,dd/l,1],[dx/l*.6-g.p[0]/r*.6,dd/l*.6+(250-g.p[1])/r*.6,.9],[-dd/l,dx/l,.7],[dd/l,-dx/l,.7]],Math.min(44,(g.b-t-.1)*38),0);
 B=B||plan(j,g,t,76,ROUND,30,0);if(!B){t+=.2;continue}go(j,B.w,g);t=g.a+.06+r1(n+5)*.22}if(w){t=(w.t3??w.t1)+.05;p=w.t2==null?w.c:w.a}}}}
