@@ -831,6 +831,11 @@ export default function DraftBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPick, state.complete, hasGhosts]);
 
+  // "Show players that fit" lists only the players this pick can take (a daily's rule can bury
+  // them under rows it blocks); any change to the filters, or the next pick, ends that view.
+  const [fitView, setFitView] = useState<string | null>(null);
+  const viewKey = (t: Position | 'ALL', lo: string, hi: string) => `${state.history.length}|${t}|${lo}|${hi}`;
+  const fitOnly = canPick && fitView === viewKey(on, fgaMin, fgaMax) && !search && !roleFilter;
   const { groups, totalMatched } = useMemo(() => {
     const q = search.toLowerCase();
     const matched = enrichedGroups
@@ -839,6 +844,7 @@ export default function DraftBoard({
       .filter((g) => g.playerName.toLowerCase().includes(q))
       .filter((g) => matchesRoleFilter(g.bestTalentSpan, roleFilter))
       .filter((g) => !warRoomSet || warRoomSet.has(normalizePlayerName(g.playerName)))
+      .filter((g) => !fitOnly || g.spans.some((s) => isPickLegal(state, s.id)))
       .sort((a, b) => {
         // Onoffsky's War Room: no order, no numbers — just grouped by position.
         if (warRoomSet) {
@@ -884,7 +890,7 @@ export default function DraftBoard({
       });
     return { groups: matched.slice(0, DRAFT_LIST_LIMIT), totalMatched: matched.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet]);
+  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet, fitOnly, state]);
   // Position tab counts: everyone still on the board for the search, role and caps shown.
   const counts = useMemo(() => {
     const c: Record<Position, number> = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 };
@@ -950,11 +956,22 @@ export default function DraftBoard({
     const span = canPick && isPickLegal(state, best.id) ? best : cardSpanFor(group);
     return [{ name, span, legal: canPick && isPickLegal(state, span.id) }];
   });
+  // QA 2026-12-24: this set the caps to the max rounded down (2.8 → 0–2), which hid the players at
+  // 2.1–2.8, and a forced last pick (the cheapest player left, over the max) never showed at all:
+  // the draft sat on "None of these fit". It now opens the range and the position of the players
+  // you can actually draft.
   function showAffordable() {
+    const legal = allGroups.filter((g) => !state.draftedIds.has(g.spans[0].id) && g.spans.some((s) => isPickLegal(state, s.id)));
+    const fgas = legal.flatMap((g) => g.spans.filter((s) => isPickLegal(state, s.id)).map((s) => s.fga));
+    const positions = new Set(legal.map(careerPosition));
     setSearch('');
-    setTab('ALL');
+    setRoleFilter(null);
+    const t = positions.size === 1 ? [...positions][0] : 'ALL';
+    const hi = String(Math.max(1, Math.ceil(fgas.length ? Math.max(...fgas) : humanBudget.maxThisPick)));
+    setTab(t);
     setFgaMin('0');
-    setFgaMax(String(Math.max(1, Math.floor(humanBudget.maxThisPick))));
+    setFgaMax(hi);
+    setFitView(viewKey(t, '0', hi));
   }
 
   // A short buzz when you come on the clock (settings: Vibration).
