@@ -394,9 +394,8 @@ export function NightVoices({ voices, cast, fold }: { voices: { who: string; kin
             <div className="xbody">
               <div className="xhead">
                 <b>{name}</b>
-                <span>
-                  {handleOf(name)} · {ages[i] > 0 ? `${ages[i]}m` : 'now'}
-                </span>
+                <span>{handleOf(name)}</span>
+                <small>· {ages[i] > 0 ? `${ages[i]}m` : 'now'}</small>
               </div>
               <p>{v.text}</p>
               <div className="xact" aria-hidden="true">

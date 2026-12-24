@@ -669,7 +669,7 @@ function QuickDraftBoard({
   if (boardOpen) {
     return (
       <NightGame aside={aside(<Btn onClick={() => onBoard(false)}>{canPick ? 'Back to your pick' : 'Back to the draft'}</Btn>)}>
-        <BoardGrid teams={state.teams} rounds={QUICK_ROUNDS} picks={picksMap} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} windows={[[0, QUICK_ROUNDS]]} onHide={() => onBoard(false)} gmOf={gmOf ? (t) => gmOf(state.teams.indexOf(t)) : undefined} />
+        <BoardGrid teams={state.teams} rounds={QUICK_ROUNDS} picks={picksMap} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => onBoard(false)} gmOf={gmOf ? (t) => gmOf(state.teams.indexOf(t)) : undefined} />
         <PhoneDock
           tabs={[
             // 2026-12-24 (the user, "3. Ok"): the same tabs as the All-Time Draft: DRAFT (YOUR PICK), BOARD, TEAM n/N.
@@ -1174,6 +1174,25 @@ function QuickResults({
           {humanRank > 3 && (humanRank <= 8 ? ` ${weakest.label} kept you out of the top three.` : ` ${weakest.label} held you back the most.`)}
         </p>
       </RankHero>
+      {/* 2026-12-24: the aside's buttons don't show on a phone, so Share and Challenge had no way in there */}
+      {!tourneyGate && (
+        <section className="phone-only">
+          <div className="btn2">
+            <Btn kind="line" onClick={() => setShareOpen(true)}>
+              Share
+            </Btn>
+            {daily ? (
+              <Btn kind="line" onClick={copyDailyResult}>
+                {dailyCopied ? '✓ Copied' : 'Copy result'}
+              </Btn>
+            ) : (
+              <Btn kind="line" onClick={challengeFriend}>
+                {linkCopied ? '✓ Copied' : 'Challenge'}
+              </Btn>
+            )}
+          </div>
+        </section>
+      )}
       {/* A room's players and their fives as the draft's cards (playtest 2026-11-12: "spójniej"). */}
       {tourneyGate &&
         ranked.map((r, i) =>
@@ -1243,18 +1262,17 @@ function QuickResults({
           </tbody>
         </table>
       </section>
-      {daily ? (
-        <Btn kind="line" className="phone-only" onClick={copyDailyResult}>
-          {dailyCopied ? '✓ Copied' : 'Copy result'}
-        </Btn>
-      ) : (
-        <>
-          {!tourneyGate && (
-            <Btn kind="line" className="phone-only" onClick={onNewDraft}>
+      {!daily && !tourneyGate && (
+        <section className="phone-only">
+          <div className="btn2">
+            <Btn kind="line" onClick={onNewDraft}>
               New draft
             </Btn>
-          )}
-        </>
+            <Btn kind="line" onClick={onRematch}>
+              Rematch
+            </Btn>
+          </div>
+        </section>
       )}
       {daily && <EmptyNote>Same players, same order for everyone today.</EmptyNote>}
       {daily && <DailyLeaderboard mode="mini" day={daily.day} testing={daily.testing} />}

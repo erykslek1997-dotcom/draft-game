@@ -86,7 +86,7 @@
 .bg-cell.filled { background: var(--card); color: var(--cink); }
 .bg-cell.filled img, .bg-cell.filled .ini { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--cface); display: grid; place-items: center; font: 700 12px var(--cond); font-style: normal; color: var(--cink2); }
 .bg-cell.filled small { font: 700 12px var(--sans); color: var(--cink2); letter-spacing: 0.06em; }
-.bg-cell.filled b { font: 700 13px/1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 2px; }
+.bg-cell.filled b { font: 700 13px/1.25 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 2px; }
 .bg-cell.filled.you { box-shadow: 0 0 0 2px var(--you); }
 .bg-cell.empty { border: 1px dashed var(--rule); font: 500 12px var(--num); color: var(--ink4); }
 .bg-cell.empty.you { border-color: var(--ink3); color: var(--ink2); }

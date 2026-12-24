@@ -73,10 +73,10 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 /* the draft log + kv */
 .log { width: 100%; border-collapse: collapse; }
 .log td { padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
-.log td.n { width: 26px; color: var(--ink3); font-family: var(--num); font-size: 12px; }
-.log td.w { width: 36px; font-size: 12px; font-weight: 700; color: var(--ink3); }
+.log td.n { width: 26px; padding-right: 6px; color: var(--ink3); font-family: var(--num); font-size: 12px; }
+.log td.w { width: 36px; padding-right: 10px; font-size: 12px; font-weight: 700; color: var(--ink3); }
 .log tr.a td.p { color: var(--ink2); }
-.log td.c { text-align: right; font: 600 13px var(--num); color: var(--ink2); }
+.log td.c { padding-left: 10px; text-align: right; font: 600 13px var(--num); color: var(--ink2); }
 .log tr.latest td { color: var(--ink); }
 .log tr.latest td.n { box-shadow: inset 3px 0 0 var(--red); padding-left: 8px; }
 .kv { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink2); }
@@ -472,7 +472,8 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .xbody { min-width: 0; }
 .nt .xhead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .nt .xhead b { font: 700 14px var(--sans); color: var(--ink); white-space: nowrap; }
-.nt .xhead span { font: 400 13px var(--sans); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt .xhead span, .nt .xhead small { font: 400 13px var(--sans); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt .xhead small { flex: none; }
 .nt .xfeed .xpost p { margin: 2px 0 0; padding: 0; border: 0; font: 400 14px/1.42 var(--sans); color: var(--ink); }
 .nt .xact { display: flex; gap: 28px; margin-top: 8px; font: 400 12px var(--sans); color: var(--ink3); }
 .nt .xact .liked { color: #F91880; }

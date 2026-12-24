@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Team } from '../engine/types';
 import { teamLabel } from '../engine/teamNames';
@@ -17,10 +17,7 @@ import { PrimeMini, Slot } from './PrimeCard';
 
 // 2026-11-13, the playtest ("płynny scroll zamiast przełącznika 1–4 / 5–9"): every round in one
 // window that scrolls, kept on the round being drafted.
-const WINDOWS: Array<[number, number]> = [[0, 9]];
-
-/** The draft board (mockup `#board`): the sixteen teams across in draft order, four rounds at a
- * time, a face in every pick made, the pick on the clock in red, your column marked. */
+/** The draft board (mockup `#board`): the sixteen teams across in draft order, every round, a face in every pick made, the pick on the clock in red, your column marked. */
 export function BoardGrid({
   teams,
   rounds,
@@ -29,15 +26,12 @@ export function BoardGrid({
   round,
   codeOf,
   onHide,
-  windows = WINDOWS,
   gmOf,
 }: {
   /** Multiplayer: the player running a team (by its draft slot), shown over its column. */
   gmOf?: (t: Team) => string | undefined;
   teams: Team[];
   rounds: number;
-  /** Round windows the board pages between; one window (the Mini's five rounds) shows no toggle. */
-  windows?: Array<[number, number]>;
   /** pick number (1-based) → the span taken there. */
   picks: Map<number, PlayerSpan>;
   /** The pick on the clock, or null once the draft is done. */
@@ -47,11 +41,6 @@ export function BoardGrid({
   onHide?: () => void;
 }) {
   const order = [...teams].sort((a, b) => a.draftSlot - b.draftSlot);
-  const auto = windows.findIndex(([a, b]) => round >= a && round < b);
-  const [win, setWin] = useState<number | null>(null);
-  const w = Math.min(win ?? Math.max(0, auto), windows.length - 1);
-  const [from, to] = windows[w];
-  const other = windows.length > 1 ? windows[1 - w] : null;
   const cols = { '--cols': order.length } as CSSProperties;
   const rowsRef = useRef<HTMLDivElement>(null);
   // The round on the clock slides into view (one round above it stays in sight).
@@ -65,15 +54,7 @@ export function BoardGrid({
       <h3>
         Draft board
         <span>
-          rounds {from + 1}–{Math.min(to, rounds)}
-          {other && (
-            <>
-              {' · '}
-              <button type="button" className="lk-inline" onClick={() => setWin(1 - w)}>
-                rounds {other[0] + 1}–{Math.min(other[1], rounds)} ▾
-              </button>
-            </>
-          )}
+          rounds 1–{rounds}
           {onHide && (
             <>
               {' · '}
@@ -95,7 +76,7 @@ export function BoardGrid({
           ))}
         </div>
         <div className="bg-rows" ref={rowsRef}>
-        {Array.from({ length: Math.min(to, rounds) - from }, (_, k) => from + k).map((r) => (
+        {Array.from({ length: rounds }, (_, k) => k).map((r) => (
           <div key={r} className="bg-row" style={cols} data-r={r}>
             <span className="bg-rl">
               R{r + 1}
