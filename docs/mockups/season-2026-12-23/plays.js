@@ -69,6 +69,7 @@ pos.forEach((P,i)=>{const s=scr.find((x)=>x[0]==i),fix=new Set([holder(i),...(s?
 if(!R.post&&R.fin!='ft')pos.forEach((P,i)=>{const h=P[holder(i)];if(q.oob===holder(i))return;P.forEach((p,j)=>{const x=p[0]-h[0],d=p[1]-h[1];if(j==holder(i)||d<=4||d>64||Math.abs(x)>=32)return;p[0]=h[0]+(x<0&&j!=guards(i,holder(i))?-32:32)})});
 // and the rim is clear on the camera's side when somebody goes up there
 if('cut lob power'.includes(R.fin))pos.forEach((P,i)=>{if(i>=cut)P.forEach((p,j)=>{if(j!=(q.sh??4)&&j!=holder(i)&&p[0]>-96&&p[1]>240&&p[1]<336){p[0]=-108;p[1]=Math.max(p[1],286)}})});
+if(R.fin=='solo'&&!R.brk)pos.forEach((P,i)=>{if(i>=cut)P.forEach((p,j)=>{if(j!=(q.sh??4)&&p[0]>-150&&p[1]>240&&p[1]<322)p[1]=cl(480-p[1],168,226)})});
 // the same play never begins quite the same: everybody but the man with the ball starts a step or two away
 if(o.r&&R.fin!='ft'&&!q.dead)for(let j=0;j<5;j++){if(j==holder(0)||scr.some((s)=>s[0]==1&&(s[1]==j||s[2]==j)))continue;const p=pos[0][j],x=rnd(j)*20,d=rnd(j+9)*18;for(const k of [j,j+5]){pos[0][k][0]+=x;pos[0][k][1]=cl(pos[0][k][1]+d,26,474)}}
 if(o.from&&!o.bring)ids.forEach((id,j)=>pos[0][j]=o.from[id]);

@@ -571,6 +571,7 @@ pos.forEach((P,i)=>{const s=scr.find((x)=>x[0]==i),fix=new Set([holder(i),...(s?
 if(!R.post&&R.fin!='ft')pos.forEach((P,i)=>{const h=P[holder(i)];if(q.oob===holder(i))return;P.forEach((p,j)=>{const x=p[0]-h[0],d=p[1]-h[1];if(j==holder(i)||d<=4||d>64||Math.abs(x)>=32)return;p[0]=h[0]+(x<0&&j!=guards(i,holder(i))?-32:32)})});
 // and the rim is clear on the camera's side when somebody goes up there
 if('cut lob power'.includes(R.fin))pos.forEach((P,i)=>{if(i>=cut)P.forEach((p,j)=>{if(j!=(q.sh??4)&&j!=holder(i)&&p[0]>-96&&p[1]>240&&p[1]<336){p[0]=-108;p[1]=Math.max(p[1],286)}})});
+if(R.fin=='solo'&&!R.brk)pos.forEach((P,i)=>{if(i>=cut)P.forEach((p,j)=>{if(j!=(q.sh??4)&&p[0]>-150&&p[1]>240&&p[1]<322)p[1]=cl(480-p[1],168,226)})});
 // the same play never begins quite the same: everybody but the man with the ball starts a step or two away
 if(o.r&&R.fin!='ft'&&!q.dead)for(let j=0;j<5;j++){if(j==holder(0)||scr.some((s)=>s[0]==1&&(s[1]==j||s[2]==j)))continue;const p=pos[0][j],x=rnd(j)*20,d=rnd(j+9)*18;for(const k of [j,j+5]){pos[0][k][0]+=x;pos[0][k][1]=cl(pos[0][k][1]+d,26,474)}}
 if(o.from&&!o.bring)ids.forEach((id,j)=>pos[0][j]=o.from[id]);
@@ -772,6 +773,8 @@ from('Pull-up three',{n:'Pull-up jumper',pts:2,w:'18 feet, unassisted'},{at:{2:{
 from('Pick and pop',{n:'Elbow jumper',pts:2,w:'17 feet, assist Lillard'},{at:{2:{3:[212,268]},3:{3:[184,222]},4:{3:[178,212]}},da:{4:{3:[222,166]}}},{3:'He’s open at the elbow!'});
 from('Good defense',{n:'Floater',pts:2,blk:null,reb:null,w:'9 feet, unassisted'},{da:{2:{4:[214,96]}}},{0:'Parker calls Shaq up to screen.',2:'Duncan drops back...',3:'He floats it up...'});
 from('Block at the rim',{n:'Drive',pts:2,blk:null,reb:null,w:'At the rim, unassisted'},{fin:'solo',mv:'Layup'},{});
+from('Good defense',{n:'Off the screen',pts:2,blk:null,reb:null,log:'Drive off the screen',w:'At the rim, unassisted'},{fin:'solo',mv:'Layup',da:{2:{4:[214,96]}}},{0:'Parker calls Shaq up to screen.',2:'He turns the corner!'});
+from('Isolation',{n:'Jab and go',pts:2,log:'Drive one on one',w:'At the rim, unassisted'},{fin:'solo',mv:'Layup'},{1:'One jab... and he’s gone!'});
 {const q=Q.find((x)=>x.n=='Jumped the pass').next;Q.push({...q,g:3,n:'Breakaway',k:q.k.map((k)=>[...k])});DIR.Breakaway={...DIR['Jumped the pass 2']};Q[Q.length-1].k[1][3]='Nobody can catch him.'}
 {const q=Q.find((x)=>x.n=='Stripped in the post').next;Q.push({...q,g:3,n:'Corner on the break',k:q.k.map((k)=>[...k])});DIR['Corner on the break']={...DIR['Stripped in the post 2']}}}
 // The stage of the real game: the same floor, figures and plays as in the mock-up, with the game's own ten men.
