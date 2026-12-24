@@ -355,7 +355,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
           buzz();
           setState((s) => makeQuickPick(s, id));
         }}
-        rival="CPU"
+        rival="The Machine"
         links={links}
       />
     );
@@ -364,7 +364,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
       <DuelResults
         state={state}
         codeOf={codeOf}
-        rival="CPU"
+        rival="The Machine"
         links={links}
         onExit={onExit} onAgain={() => {
           setState(newDuel());

@@ -306,7 +306,7 @@ function ChallengeDuel({
   }
   return (
     <Dialog title={won ? 'You win the duel' : won === false ? 'Your friend wins this one' : 'A tie'} onClose={onClose}>
-      <p className="lead">Same 16-team board, same AI, two different drafts.</p>
+      <p className="lead">Same 16-team board, same CPU GMs, two different drafts.</p>
       <table className="stand2 duel-t">
         <thead>
           <tr>

@@ -156,7 +156,7 @@ export function Tally({
   ai,
   youK = 'You',
   midK = 'Cap',
-  aiK = 'AI',
+  aiK = 'Machine',
   clock,
   name,
   plain,
