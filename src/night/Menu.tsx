@@ -300,7 +300,7 @@ export function NightMenu({
                   </div>
                   <div className="f3-foot">
                     <span className="f3-facts">
-                      {allTime.day.cap} <i>caps</i> · 9 <i>rds</i>
+                      {allTime.day.cap} <i>caps</i> · 10 <i>rds</i>
                     </span>
                     <button type="button" className="f3-go" onClick={() => allTime.open && onDailyDraft(allTime.day)} disabled={!allTime.open}>
                       {allTime.played ? `✓ ${ordinal(allTime.played.place)} of ${allTime.played.field}` : allTime.inProgress ? `Continue · ${allTime.inProgress.humanPicks}/${allTime.inProgress.rosterSize}` : 'Tip off →'}

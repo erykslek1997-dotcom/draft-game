@@ -14,6 +14,7 @@ import { reducedMotion } from '../settings';
 import { primeOf } from '../engine/prime';
 import { PrimeCard, PrimeJoker, PrimeMini, Slot } from '../night/PrimeCard';
 import { revealHand } from '../night/reveal';
+import { headshotUrl } from '../data/headshots';
 import { DrawFiveIntro } from '../night/DrawFiveIntro';
 import {
   dailyBoard,
@@ -45,6 +46,7 @@ import {
   Actions,
   Btn,
   CapBar,
+  ClockBar,
   CapI,
   CardBack,
   EmptyNote,
@@ -614,8 +616,9 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   if (aiTurn) {
     const took = aiTurn.hand.find((c) => c.id === aiTurn.took);
     const drew = WORD[aiTurn.hand.length] ?? aiTurn.hand.length;
+    const aiLeft = shotsCap - aiUsed;
     promptEl = (
-      <Prompt eb={`AI on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} now>
+      <ClockBar ai eb={`AI on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="AI caps left" caps={fmtCaps(aiLeft)}>
         {aiTurn.phase === 'deal' ? (
           <>The AI draws {drew}.</>
         ) : aiTurn.phase === 'think' ? (
@@ -627,7 +630,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
             The AI drew {drew}. It takes <b className="w">{took ? maskName(took.playerName) : ''}</b>.
           </>
         )}
-      </Prompt>
+      </ClockBar>
     );
     table =
       aiTurn.phase === 'deal' ? (
@@ -654,39 +657,44 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
       );
   } else if (activeSlot) {
     const n = order.indexOf(activeSlot) + 1;
-    const firstLine =
-      filledCount === 0 ? (
-        daily ? (
-          <>
-            Today starts at {activeSlot}. <b>{fmtCaps(shotsCap)} caps</b> for five: about <b>{fmtCaps(avg)}</b> a player. One try.
-          </>
-        ) : (
-          <>
-            {WORD[hand.length][0].toUpperCase() + WORD[hand.length].slice(1)} cards off the deck. <b>{fmtCaps(shotsCap)} caps</b> for five spots: about <b>{fmtCaps(avg)}</b> a player.
-          </>
-        )
-      ) : jokerHere ? (
+    // the caps sit in the bar; the line under it says only what the numbers can't
+    const cards = WORD[hand.length][0].toUpperCase() + WORD[hand.length].slice(1);
+    const blockedLine = handBlocked.length > 0 && freshSlot !== activeSlot ? `${handBlocked.map((c) => maskName(c.playerName).split(' ').slice(-1)[0]).join(' and ')} won’t fit.` : null;
+    const hintLine = hint && freshSlot !== activeSlot ? DEAL_HINT[hint.need](hint.have) : null;
+    const lines = [
+      filledCount === 0 ? (daily ? `Today starts at ${activeSlot}. One try.` : `${cards} cards off the deck.`) : null,
+      jokerHere && filledCount > 0 ? (
         <>
-          {WORD[hand.length][0].toUpperCase() + WORD[hand.length].slice(1)} cards. One of them is a <b>Joker</b>.
+          {cards} cards. One of them is a <b>Joker</b>.
         </>
-      ) : (
-        <>
-          <b>{fmtCaps(left)} caps</b> for {WORD[spotsLeft]} {spotsLeft === 1 ? 'spot' : 'spots'}
-          {spotsLeft > 1 ? (
+      ) : null,
+      blockedLine,
+      hintLine,
+    ].filter((l) => l != null);
+    promptEl = (
+      <ClockBar
+        eb={`On the clock · Pick ${n}`}
+        title={SLOT_NAME[activeSlot]}
+        capsK={spotsLeft > 1 ? 'Caps left · a player' : 'Caps left'}
+        caps={
+          spotsLeft > 1 ? (
             <>
-              : about <b>{fmtCaps(avg)}</b> a player.
+              {fmtCaps(left)} <i>· {fmtCaps(avg)}</i>
             </>
           ) : (
-            '.'
-          )}
-          {handBlocked.length > 0 && freshSlot !== activeSlot && <> {handBlocked.map((c) => maskName(c.playerName).split(' ').slice(-1)[0]).join(' and ')} won’t fit.</>}
-        </>
-      );
-    promptEl = (
-      <Prompt eb={`On the clock · Pick ${n}`} title={SLOT_NAME[activeSlot]} now>
-        {firstLine}
-        {hint && freshSlot !== activeSlot && <> {DEAL_HINT[hint.need](hint.have)}</>}
-      </Prompt>
+            fmtCaps(left)
+          )
+        }
+      >
+        {lines.length > 0
+          ? lines.map((l, i) => (
+              <span key={i}>
+                {i > 0 && ' '}
+                {l}
+              </span>
+            ))
+          : null}
+      </ClockBar>
     );
     table = (
       <DeckHand
@@ -1058,6 +1066,21 @@ function DeckHand({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [settled, setSettled] = useState(!fresh);
+  // The photos load and decode while the cards still lie face down, so none arrives mid-flight
+  // (2026-12-23, the user on Android: "przycina / szarpie").
+  const photos = useRef<HTMLImageElement[]>([]);
+  useEffect(() => {
+    if (!fresh) return;
+    photos.current = cards.flatMap((c) => {
+      const src = c.id === jokerId ? null : headshotUrl(c.playerName);
+      if (!src) return [];
+      const img = new Image();
+      img.src = src;
+      img.decode?.().catch(() => undefined);
+      return [img];
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Your own hand is revealed (`night/reveal.ts`); the AI's is dealt as before.
   const [reveal, setReveal] = useState<DOMRect | null>(null);
   const handEl = useRef<HTMLDivElement>(null);
@@ -1066,7 +1089,7 @@ function DeckHand({
   done.current = onDone;
   useLayoutEffect(() => {
     if (!reveal || !handEl.current) return;
-    const cells = [...handEl.current.querySelectorAll<HTMLElement>('.hand-c')];
+    const cells = [...handEl.current.querySelectorAll<HTMLElement>('.hand-f')];
     // A phone brings the whole hand above its bottom bar first, so no card turns out of sight.
     const box = handEl.current.getBoundingClientRect();
     const hidden = Math.min(box.bottom + 72 - window.innerHeight, box.top - 56);
@@ -1074,8 +1097,9 @@ function DeckHand({
     const deck = handEl.current.querySelector<HTMLElement>('.hand-deal .back');
     const run = revealHand(
       cells.map((el, i) => ({ el, prime: cards[i].id === jokerId ? null : primeOf(cards[i]) })),
-      // the phone's deck stays over the hand; on a computer it goes, so its last place stands in
+      // the deck stays beside the hand (over it on a phone); its last place stands in if it's hidden
       () => (deck?.offsetParent ? deck.getBoundingClientRect() : reveal),
+      deck?.offsetParent ? deck : null,
       () => {
         revealing.current = null;
         setReveal(null);
@@ -1133,19 +1157,24 @@ function DeckHand({
         </div>
         {cards.map((c) => (
           <div key={c.id} className="hand-c">
-            {renderCard(c)}
-            {reveal && (
-              <>
-                <span className="rv-back" aria-hidden>
-                  <CardBack />
-                </span>
-                <span className="rv-shine" aria-hidden>
-                  <i />
-                </span>
-                <span className="rv-flash" aria-hidden />
-                <span className="rv-ring" aria-hidden />
-              </>
-            )}
+            {/* the card and its reveal layers move together; the cell stays put as the empty slot */}
+            <div className="hand-f">
+              {renderCard(c)}
+              {reveal && (
+                <>
+                  <span className="rv-lift" aria-hidden />
+                  <span className="rv-back" aria-hidden>
+                    <CardBack />
+                  </span>
+                  <span className="rv-shade" aria-hidden />
+                  <span className="rv-shine" aria-hidden>
+                    <i />
+                  </span>
+                  <span className="rv-flash" aria-hidden />
+                  <span className="rv-ring" aria-hidden />
+                </>
+              )}
+            </div>
           </div>
         ))}
       </div>
