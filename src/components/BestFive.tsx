@@ -615,8 +615,9 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   if (aiTurn) {
     const took = aiTurn.hand.find((c) => c.id === aiTurn.took);
     const drew = WORD[aiTurn.hand.length] ?? aiTurn.hand.length;
+    const aiLeft = shotsCap - aiUsed;
     promptEl = (
-      <Prompt eb={`AI on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} now>
+      <DrawBar ai eb={`AI on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="AI caps left" caps={fmtCaps(aiLeft)}>
         {aiTurn.phase === 'deal' ? (
           <>The AI draws {drew}.</>
         ) : aiTurn.phase === 'think' ? (
@@ -628,7 +629,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
             The AI drew {drew}. It takes <b className="w">{took ? maskName(took.playerName) : ''}</b>.
           </>
         )}
-      </Prompt>
+      </DrawBar>
     );
     table =
       aiTurn.phase === 'deal' ? (
@@ -655,39 +656,44 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
       );
   } else if (activeSlot) {
     const n = order.indexOf(activeSlot) + 1;
-    const firstLine =
-      filledCount === 0 ? (
-        daily ? (
-          <>
-            Today starts at {activeSlot}. <b>{fmtCaps(shotsCap)} caps</b> for five: about <b>{fmtCaps(avg)}</b> a player. One try.
-          </>
-        ) : (
-          <>
-            {WORD[hand.length][0].toUpperCase() + WORD[hand.length].slice(1)} cards off the deck. <b>{fmtCaps(shotsCap)} caps</b> for five spots: about <b>{fmtCaps(avg)}</b> a player.
-          </>
-        )
-      ) : jokerHere ? (
+    // the caps sit in the bar; the line under it says only what the numbers can't
+    const cards = WORD[hand.length][0].toUpperCase() + WORD[hand.length].slice(1);
+    const blockedLine = handBlocked.length > 0 && freshSlot !== activeSlot ? `${handBlocked.map((c) => maskName(c.playerName).split(' ').slice(-1)[0]).join(' and ')} won’t fit.` : null;
+    const hintLine = hint && freshSlot !== activeSlot ? DEAL_HINT[hint.need](hint.have) : null;
+    const lines = [
+      filledCount === 0 ? (daily ? `Today starts at ${activeSlot}. One try.` : `${cards} cards off the deck.`) : null,
+      jokerHere && filledCount > 0 ? (
         <>
-          {WORD[hand.length][0].toUpperCase() + WORD[hand.length].slice(1)} cards. One of them is a <b>Joker</b>.
+          {cards} cards. One of them is a <b>Joker</b>.
         </>
-      ) : (
-        <>
-          <b>{fmtCaps(left)} caps</b> for {WORD[spotsLeft]} {spotsLeft === 1 ? 'spot' : 'spots'}
-          {spotsLeft > 1 ? (
+      ) : null,
+      blockedLine,
+      hintLine,
+    ].filter((l) => l != null);
+    promptEl = (
+      <DrawBar
+        eb={`On the clock · Pick ${n}`}
+        title={SLOT_NAME[activeSlot]}
+        capsK={spotsLeft > 1 ? 'Caps left · a player' : 'Caps left'}
+        caps={
+          spotsLeft > 1 ? (
             <>
-              : about <b>{fmtCaps(avg)}</b> a player.
+              {fmtCaps(left)} <i>· {fmtCaps(avg)}</i>
             </>
           ) : (
-            '.'
-          )}
-          {handBlocked.length > 0 && freshSlot !== activeSlot && <> {handBlocked.map((c) => maskName(c.playerName).split(' ').slice(-1)[0]).join(' and ')} won’t fit.</>}
-        </>
-      );
-    promptEl = (
-      <Prompt eb={`On the clock · Pick ${n}`} title={SLOT_NAME[activeSlot]} now>
-        {firstLine}
-        {hint && freshSlot !== activeSlot && <> {DEAL_HINT[hint.need](hint.have)}</>}
-      </Prompt>
+            fmtCaps(left)
+          )
+        }
+      >
+        {lines.length > 0
+          ? lines.map((l, i) => (
+              <span key={i}>
+                {i > 0 && ' '}
+                {l}
+              </span>
+            ))
+          : null}
+      </DrawBar>
     );
     table = (
       <DeckHand
@@ -969,6 +975,29 @@ function JokerModal({ joker, next, onNext }: { joker: DailyJoker; next: Position
         <Btn onClick={onNext}>{next ? `Next pick · ${next}` : 'See your five'}</Btn>
       </div>
     </>
+  );
+}
+
+/**
+ * 2026-12-24 (the user on the phone's "On the clock · Point guard" heading: "jak w drafcie all-time"): the pick
+ * in the All-Time Draft's bar (`PickBar`): the red band with the pick and the position, the caps beside it,
+ * and one line under them. The AI's turn wears the same bar in grey.
+ */
+function DrawBar({ eb, title, capsK, caps, ai, children }: { eb: string; title: string; capsK: string; caps: ReactNode; ai?: boolean; children?: ReactNode }) {
+  return (
+    <section className={`pickbar d5bar${ai ? ' ai' : ''}`} aria-label={`${eb}: ${title}`}>
+      <div className="pb-top">
+        <div className="pb-clock">
+          <span className="pb-eb">{eb}</span>
+          <span className="pb-title">{title}</span>
+        </div>
+        <div className="pb-caps">
+          <span className="pb-k">{capsK}</span>
+          <span className="pb-v">{caps}</span>
+        </div>
+      </div>
+      {children != null && <p className="pb-foot">{children}</p>}
+    </section>
   );
 }
 
