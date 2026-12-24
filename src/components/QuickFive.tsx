@@ -504,7 +504,7 @@ function QuickDraftBoard({
   links: { onMenu: () => void; onHowTo: () => void; onSettings: () => void };
 }) {
   const TEAM_COUNT = state.teams.length;
-  const budget = useMemo(() => quickPickBudget(state), [state]);
+  const budget = useMemo(() => quickPickBudget(state, humanTeam), [state, humanTeam]);
   // Your Big Board, kept per draft like the All-Time's.
   const bbKey = `draftverse.bigboard.mini.${state.seed}`;
   const [bigBoard, setBigBoard] = useState<string[]>(() => {
@@ -538,7 +538,16 @@ function QuickDraftBoard({
   const [visible, setVisible] = useState(VISIBLE_STEP);
   useEffect(() => setVisible(VISIBLE_STEP), [on, search, caps]);
 
-  const available = useMemo(() => allEnrichedOnce.filter((e) => !state.draftedIds.has(e.span.id) && (!state.pool || state.pool.has(e.span.id))), [state.draftedIds, state.pool]);
+  // 2026-12-24 (the user: "w daily po prostu powinni być pokazani tylko dostępni"): a daily lists only the players you
+  // can take: the ones this pick allows, or on a rival's pick the ones your next one would.
+  const available = useMemo(() => {
+    const left = allEnrichedOnce.filter((e) => !state.draftedIds.has(e.span.id) && (!state.pool || state.pool.has(e.span.id)));
+    if (!daily || state.complete) return left;
+    return left.filter((e) => {
+      const span = quickDailyAlternative(state, e.span.id) ?? e.span;
+      return canPick ? isQuickPickLegal(state, span.id) : span.fga <= budget.maxThisPick && !isQuickRuleBlocked(state, span.id);
+    });
+  }, [state, daily, canPick, budget]);
   const counts = useMemo(() => {
     const c = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 } as Record<Position, number>;
     for (const e of available) c[e.span.primaryPosition] += 1;
@@ -739,7 +748,7 @@ function QuickDraftBoard({
       />
       {canPick ? (
         <ClockBar
-          eb={`On the clock · Round ${round} · Pick ${overall}${clock !== undefined ? ` · ${fmtClock(clock)}` : ''}`}
+          eb={`Round ${round} · Pick ${overall}${clock !== undefined ? ` · ${fmtClock(clock)}` : ''}`}
           title="Your pick"
           capsK="Caps left · max"
           caps={
