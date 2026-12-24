@@ -603,3 +603,24 @@
   /* a button in the bottom pair may take two lines here */
   .nt main:has(> .btn2.phone-only) { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
+
+/* 2026-12-24 (the user: "sprawdź wszystkie odstępy na każdym ekranie"): measured on every screen.
+   A window's first line sits 14px under its title, whichever window it is. */
+:root .nt .dlg-head + :is(.howto-tabs, .lead, .ce) { margin-top: 14px; }
+.nt .dlg-head + .set-r { padding-top: 8px; }
+.nt .sprof { padding-top: 0; }
+@media (max-width: 600px) {
+  /* the column's own sections keep the same distance as the page's */
+  .nt aside > section.keep:not(.snav) { margin-top: 16px; }
+  .nt .split, .nt .sd-left > .split, .nt .stack, .nt .sd-left { gap: 16px; }
+  .nt .sd-left { margin-top: 16px; }
+  .nt .feed .more-btn.ph-full { padding-bottom: 0; }
+  .nt .tally { min-height: 34px; box-sizing: border-box; }
+  /* the gear and the crest's name line up with the page's edge and with each other */
+  :root .nt .m2-mast.f3-bar span { float: none; margin-top: 0; }
+  :root .nt .m2-mast.f3-bar .m2-icons { margin: 0 -1px 0 0; flex: 0 1 auto; min-width: 0; }
+  :root .nt .m2-mast.f3-bar .m2-you { flex: 0 1 auto; min-width: 0; padding-right: 0; }
+  :root .nt .m2-mast.f3-bar .m2-you-name { max-width: 100%; }
+  :root .nt .m2-mast.f3-bar .m2-you > svg, :root .nt .m2-mast.f3-bar .m2-ic:last-of-type { flex: none; }
+  :root .nt .m2-mast.f3-bar::after { display: none; }
+}

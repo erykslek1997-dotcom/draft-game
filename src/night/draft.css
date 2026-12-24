@@ -251,7 +251,6 @@
 /* 2026-11-05, the playtest ("ROUND 5 PICK XX można mocniej zaznaczyć", "jakoś to zaznaczyć żeby nie
    przesuwać do góry"): your own turn reads at a glance — the round and pick on a red tag — and a
    player this pick can't afford shows his caps in red, still legible in a dimmed row. */
-.nt .prompt.yours .eb.now { display: inline-block; padding: 4px 9px 3px; border-radius: 3px; background: var(--red); color: #fff; font-size: 14px; letter-spacing: 0.08em; }
 .nt .plist td.cap.over { color: var(--red); }
 
 /* 2026-11-06, the playtest ("pasek na dole jest nie przylepiony"): a row's hidden Draft button kept its

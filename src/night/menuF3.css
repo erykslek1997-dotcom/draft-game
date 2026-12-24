@@ -57,7 +57,7 @@
 :root .nt .f3-meta { font: 400 12px var(--num); color: var(--ink2); }
 :root .nt .f3-main-go { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 :root .nt .f3-start { min-height: 44px; padding: 0 22px; background: var(--ink); color: var(--bg); border: 0; border-radius: 2px; font: 700 15px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
-:root .nt .f3-modes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+:root .nt .f3-modes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 :root .nt .f3-modes li { position: relative; }
 :root .nt .f3-row { width: 100%; min-height: 72px; padding: 10px 52px 10px 14px; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; background: var(--surf); border: 1px solid var(--rule); border-radius: 3px; color: var(--ink); text-align: left; cursor: pointer; }
 :root .nt .f3-row:hover { border-color: var(--ink3); }

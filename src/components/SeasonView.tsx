@@ -2059,16 +2059,16 @@ function Finale({
       <section>
         <h3>
           Your team
-          <span className="sw">
-            <button type="button" className={phase === 'season' ? 'on' : undefined} onClick={() => setPhase('season')}>
-              Season
-            </button>
-            {yourRuns.length > 0 && (
+          {yourRuns.length > 0 && (
+            <span className="sw">
+              <button type="button" className={phase === 'season' ? 'on' : undefined} onClick={() => setPhase('season')}>
+                Season
+              </button>
               <button type="button" className={phase === 'playoffs' ? 'on' : undefined} onClick={() => setPhase('playoffs')}>
                 Playoffs
               </button>
-            )}
-          </span>
+            </span>
+          )}
         </h3>
         <SeasonTable lines={lines} />
       </section>

@@ -12,7 +12,7 @@
   .sx-fc.l { width: 62px; height: 62px; border-radius: 3px; } .sx-fc.l .ini { font-size: 24px; }
 
   /* ── the leaders ── */
-  .sx-ldr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 16px; margin-top: 6px; }
+  .sx-ldr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
   .sx-ldr > section { min-width: 0; }
   .sx-po { position: relative; height: 216px; border-radius: 4px; overflow: hidden; color: var(--team-ink, #fff); margin-bottom: 4px; }
   .sx-po .sx-k { position: absolute; z-index: 1; left: 14px; top: 10px; font: 700 21px/1.1 var(--cond); }
@@ -41,7 +41,7 @@
   .sx-hd .sx-w .tm { flex: none; }
   .sx-hd .sx-v { font: 400 36px/1 var(--head); }
 
-  .sx-foot { margin: 14px 0 0; font: 600 15px/1.3 var(--cond); color: var(--ink3); }
+  .sx-foot { margin: 0; font: 600 15px/1.3 var(--cond); color: var(--ink3); }
 
   /* ── the night: the front page ── */
   .sx-hero { display: grid; grid-template-columns: 138px 180px minmax(0, 1fr) 120px; height: 214px; border-radius: 4px; overflow: hidden; background: var(--card); color: var(--cink); }
@@ -195,7 +195,7 @@
   .nt .sx-say { padding: 10px 14px; } .nt .sx-say h2 { font-size: 34px; }
 }
 @media (max-width: 600px) {
-  .nt .sx-ldr { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .nt .sx-ldr { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .nt .np .pn { text-align: center; }
   .nt .aw-grid { gap: 6px; }
   .nt .sx-two { grid-template-columns: minmax(0, 1fr); }

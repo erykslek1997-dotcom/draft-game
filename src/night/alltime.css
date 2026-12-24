@@ -418,7 +418,7 @@ h3 .sw a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .mvp-r .trd.up { color: var(--green); } .mvp-r .trd.down { color: var(--red); }
 .mvp-r.you .trd.up { color: var(--cgreen); } .mvp-r.you .trd.down { color: var(--cred); }
 @media (max-width: 600px) { .mvp-r { grid-template-columns: 18px 40px minmax(0, 1fr) auto; gap: 10px; padding: 10px 4px; } .mvp-r img { width: 40px; height: 40px; } }
-.stack { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 
 /* small windows: settings, how to play, leave; loading */
 .dlg { position: fixed; z-index: 6; left: 50%; top: 60px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); max-height: calc(100vh - 100px); overflow: auto; background: var(--bg); border-top: 5px double var(--rule2); padding: 18px 24px 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
@@ -579,7 +579,7 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 .hunt i { font: 800 18px/1 var(--cond); font-style: normal; color: var(--red); text-align: center; }
 .hunt p { margin: 0; font-size: 14px; color: var(--ink2); }
 .hunt b { color: var(--ink); font-weight: 600; }
-.court { display: block; width: 100%; max-width: 420px; }
+.court { display: block; width: 100%; max-width: 440px; }
 .court-l { margin: 6px 0 0; font-size: 14px; color: var(--ink2); }
 .court-l b { color: var(--ink); font-weight: 600; }
 .feed .call { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--rule); border-left: 3px solid var(--ink4); font: 700 14px var(--cond); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); }
@@ -920,7 +920,6 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 .mt-nm.s { margin-top: 2px; font: 500 12px var(--num); text-transform: none; color: var(--ink3); }
 .mt-odds { display: flex; height: 7px; border-radius: 4px; overflow: hidden; margin-top: 10px; }
 .mt-odds u { flex: 1; }
-.mt-road { margin-top: 4px; }
 .mt-rs { position: relative; display: flex; gap: 12px; align-items: center; padding: 7px 0; }
 .mt-rs i { z-index: 1; flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 800 12px var(--num); font-style: normal; border: 1.5px solid var(--rule); color: var(--ink3); background: var(--bg); }
 .mt-rs:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: 33px; bottom: -7px; width: 2px; background: var(--rule); }
@@ -963,6 +962,7 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
   .mt-tree { display: none; }
   .mt-stack { display: block; }
   .mt-rd { border-top: 1px solid var(--rule); padding: 10px 0; }
+  .mt-rd:first-child { border-top: 0; padding-top: 4px; }
   .mt-rd .rdh { display: flex; width: 100%; justify-content: space-between; align-items: baseline; background: none; border: 0; padding: 0; margin-bottom: 8px; color: inherit; cursor: pointer; }
   .mt-rd .rdh b { font: 800 16px var(--cond); text-transform: uppercase; letter-spacing: 0.04em; }
   .mt-rd .rdh span { font-size: 12px; color: var(--ink3); }
@@ -1002,7 +1002,7 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 .nt .dlg.calls .cs-row.off .cs-go { border: 0; padding: 6px 0; font-weight: 500; color: var(--ink3); }
 /* 2026-10-29: the card's other years as even rows — years, box line (award as a small chip after
    it), tier, cost with its coin inline, the caret; the open row's details under a rule. */
-.nt .pk2-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.nt .pk2-list { display: flex; flex-direction: column; }
 .nt .pk2-li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto auto 14px; align-items: center; gap: 10px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: inherit; text-align: left; cursor: pointer; }
 .nt .pk2-li .y { font: 700 18px var(--cond); color: var(--ink); white-space: nowrap; }
 .nt .pk2-li .bx { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font: 500 14px var(--num); color: var(--ink2); }
@@ -1025,8 +1025,8 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 
 /* 2026-10-30: your score details in the left column of the results (ResultsScreen `.sd-left`) —
    offense and defense stacked, not side by side. */
-.sd-left { margin-top: 28px; display: flex; flex-direction: column; gap: 20px; }
-.sd-left > .split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.sd-left { margin-top: 24px; display: flex; flex-direction: column; gap: 24px; }
+.sd-left > .split { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 
 /* 2026-11-05, the playtest: the rival comparison's numbers in the bars' colours */
 .eg-v em { font-style: normal; color: var(--red); font-weight: 700; }

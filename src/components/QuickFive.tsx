@@ -1438,7 +1438,7 @@ function DuelBoard({
             mid={clock === undefined ? fmtCaps(state.capLimit - usedOf(them)) : clockText}
             ai={`${state.history.length}/${total}`}
             youK="Caps left"
-            midK={clock === undefined ? `${rival} left` : canPick ? 'Your clock' : `${rival}’s clock`}
+            midK={clock === undefined ? `${rival.replace(/^The /, '')} left` : canPick ? 'Your clock' : `${rival}’s clock`}
             aiK="Picks"
           />
           {picksLog}
@@ -1549,8 +1549,8 @@ function DuelResults({
         <LiveGameNight
           game={game}
           variant="full"
-          sides={{ names: [a.name, b.name], short: [nick(a), nick(b)], codes: [codeOf(a), codeOf(b)], you: b.isHuman ? 1 : 0 }}
-          mast={{ title: 'Duel', sub: `Final · ${game.final[0] > game.final[1] ? nick(a) : nick(b)} win`, liveSub: 'Live · one game decides it', preSub: 'Tip-off' }}
+          sides={{ names: [nick(a), nick(b)], short: [nick(a), nick(b)], codes: [codeOf(a), codeOf(b)], you: b.isHuman ? 1 : 0 }}
+          mast={{ title: 'Duel', sub: `Final · ${game.final[0] > game.final[1] ? nick(a) : nick(b)} ${game.final[b.isHuman ? 1 : 0] > game.final[b.isHuman ? 0 : 1] ? 'win' : 'wins'}`, liveSub: 'Live · one game decides it', preSub: 'Tip-off' }}
           autoStart
           pregame={{ eb: 'Duel · tonight', now: true, title: `You vs ${rival}`, line: 'Your five against theirs. One game.' }}
           links={{ onMenu: links.onMenu }}
