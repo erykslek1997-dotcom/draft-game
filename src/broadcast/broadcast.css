@@ -34,7 +34,8 @@
   .nt main > .bc { margin: 0 -16px; }
   .nt .bc-bug, .nt .bc-call { border-radius: 0; }
   .nt .bc-tm { padding: 5px 12px; }
-  .nt .bc-bug em { font-size: 18px; }
+  /* a long name gets smaller letters, never dots: --n is how many letters it has */
+  .nt .bc-bug em { font-size: max(11px, min(18px, calc((50vw - 128px) * 2.05 / var(--n, 8)))); }
   .nt .bc-bug b { font-size: 26px; }
   .nt .bc-bug > i { font-size: 15px; padding: 0 6px; }
   .nt .bc-ctl, .nt .bc-parts { margin-left: 16px; margin-right: 16px; }

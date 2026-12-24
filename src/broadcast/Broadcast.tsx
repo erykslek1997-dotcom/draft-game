@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isBombMasked, maskName } from '../components/bombMask';
 import { headshotUrl } from '../data/headshots';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
@@ -140,12 +140,12 @@ export default function Broadcast({
     <section className="bc" aria-label="Highlights">
       <div className="bc-bug">
         <span className="bc-tm" style={{ background: colours.a }}>
-          <em>{short[0]}</em>
+          <em style={{ '--n': short[0].length } as CSSProperties}>{short[0]}</em>
           <b ref={scoreA}>0</b>
         </span>
         <i ref={clockEl} />
         <span className="bc-tm r" style={{ background: colours.b }}>
-          <em>{short[1]}</em>
+          <em style={{ '--n': short[1].length } as CSSProperties}>{short[1]}</em>
           <b ref={scoreB}>0</b>
         </span>
       </div>
@@ -180,7 +180,7 @@ export default function Broadcast({
           </button>
         ))}
         <button type="button" onClick={onText}>
-          Play-by-play
+          Text only
         </button>
       </div>
     </section>

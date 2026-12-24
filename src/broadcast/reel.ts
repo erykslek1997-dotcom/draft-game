@@ -108,13 +108,16 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
     },
     hit() {
       const h = plan[at];
-      if (!h) return;
+      // a play somebody has already jumped away from no longer counts
+      if (!h || finishRun) return;
       board = moments[h.i].score;
       view.score(board);
       if (h.what.pts > 0) view.scored(h.what.side);
       view.shown(h.i + 1);
     },
-    done: () => show(at + 1, false),
+    done: () => {
+      if (!finishRun) show(at + 1, false);
+    },
     clock: (left: number) => {
       if (at >= 0 && !finishRun) view.clock(left, now.quarter);
     },
@@ -124,10 +127,14 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
       const { t, over: seen, play } = stage.state;
       const last = (play as (BuiltPlay & { last?: number }) | null)?.last ?? 0;
       if (play && !seen && t < last - 1.7) stage.skip();
-      else show(at + 1, false);
+      else {
+        if (!seen) stage.run(false);
+        show(at + 1, false);
+      }
     },
     jump(k: number) {
       stop();
+      stage.run(false);
       const h = plan[k];
       const q = moments[h.i].quarter;
       // the score runs again from the start of that part of the game

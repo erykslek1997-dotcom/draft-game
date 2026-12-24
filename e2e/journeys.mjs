@@ -1,9 +1,22 @@
 /** The ways through the game. `t` is play.mjs's hand: at (a named screen), tap, until, open, share. */
 const PRE = [/^Skip$/, /Draw the lottery/, /Start the draft/];
-/** Your pick: the third player offered (not always the best one), or the filter when nobody fits. */
-const DRAFT = [['button.draft', 2], /Show players that fit/, ...PRE];
-/** A live game: tip off, key moments, to the final. */
-const GAME = [/^Skip to final/, /^Tip-off/];
+/** Your pick: the third player offered (not always the best one; PICK=0 takes the best), or the filter when nobody fits. */
+const DRAFT = [['button.draft', Number(process.env.PICK ?? 2)], /Show players that fit/, ...PRE];
+/** A live game: the drawn highlights, a few plays of them, then the text to the final. */
+const watchGame = async (t, name) => {
+  await t.at(`${name}, before`);
+  await t.tap(/^Highlights/);
+  await t.tap(/^Skip ›/);
+  await t.until('.bc-call.big, .bc-call.miss', [], { limit: 45, label: 'a play in the highlights' });
+  await t.at(`${name}, highlights`);
+  await t.tap(/^(Last 5:00|Q4)/);
+  await t.until('.bc-call.big, .bc-call.miss', [], { limit: 45, label: 'a late play in the highlights' });
+  await t.at(`${name}, last minutes`);
+  await t.tap(/^Text only/);
+  await t.at(`${name}, live`);
+  await t.tap(/^Skip to final/);
+  await t.at(`${name}, final`);
+};
 const DRAW = [/^Next/, /^Draft [A-Z]/, ['.card.pcard', 1], /^(Draw|Deal) /, /^(▶ )?Submit(?!.* to go)/];
 
 const start = (t, mode) => t.tap(mode);
@@ -36,10 +49,8 @@ export const JOURNEYS = {
     await t.at('draw five pre-game');
     await t.until('.card.pcard', DRAW);
     await t.at('draw five cards');
-    await t.until('button:has-text("Tip-off")', DRAW, { limit: 90, label: 'the game against the Machine' });
-    await t.at('draw five before the game');
-    await t.until('button:has-text("See the result")', GAME, { label: 'the final' });
-    await t.at('draw five final');
+    await t.until('button:has-text("Play-by-play")', DRAW, { limit: 90, label: 'the game against the Machine' });
+    await watchGame(t, 'draw five game');
     await t.tap(/^See the result/);
     await t.until('button:has-text("Share")', [], { label: 'the result' });
     await t.at('draw five result');
@@ -58,11 +69,7 @@ export const JOURNEYS = {
     await t.tap(/^▶ (The )?tournament/i);
     await t.at('mini tournament');
     await t.tap(/^▶ Play the Round of 16/);
-    await t.at('mini game, before');
-    await t.tap(/^Tip-off/);
-    await t.at('mini game, live');
-    await t.tap(/^Skip to final/);
-    await t.at('mini game, final');
+    await watchGame(t, 'mini game');
     for (const tab of [/^Box score/, /^Team stats/]) { await t.tap(tab); await t.at(`mini ${tab.source.slice(1)}`); }
     await t.tap(/^Back to the bracket/);
     await t.at('mini tournament, after a game');
@@ -82,12 +89,23 @@ export const JOURNEYS = {
     await t.tap(/Play the season/);
     await t.until('button:has-text("Skip to the end of the season"), button:has-text("Skip to the ")', [], { label: 'the season', limit: 60 });
     await t.at('season under way');
+    await t.tap(/^Watch (the next game|it$)/, 30000);
+    await watchGame(t, 'season game');
+    await t.tap(/^Back to the (season|calendar)/);
     await t.until('button:has-text("final standings")', [/^Skip to the (end|break)/, /^No more month breaks/, /^Back to the season/, /^(Play|On) (on|with|to)/, /^▶|^Continue|^Resume/, /^Play [A-Z]/], { label: 'the end of the season' });
     await t.at('season over');
     await t.tap(/final standings/i);
     await t.at('season overview');
     for (const tab of ['Standings', 'Stats', 'Awards', 'Playoffs']) if (await t.has(new RegExp(`^${tab}`))) { await t.tap(new RegExp(`^${tab}`)); await t.at(`season ${tab}`); }
-    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Overview/], { label: 'the end of the playoffs' });
+    const PO = [/On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Overview/];
+    await t.until('button:has-text("Play game 1"), button:has-text("Sim to the end"), button:has-text("Share your season")', PO, { label: 'the playoffs' });
+    if (await t.has(/Play game 1/)) {
+      await t.tap(/Play game 1/);
+      await watchGame(t, 'playoff game');
+      await t.tap(/^Back to the series/);
+      await t.at('playoff series');
+    }
+    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /^Sim the (rest|series)/, /^On to the/, /^Lift the trophy/, /^Watch the rest/, /On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Overview/], { label: 'the end of the playoffs' });
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
   },
@@ -99,9 +117,7 @@ export const JOURNEYS = {
     await t.until('button:has-text("Play the game")', DRAFT, { label: 'both fives' });
     await t.at('duel fives');
     await t.tap(/Play the game/);
-    await t.at('duel, before the game');
-    await t.until('button:has-text("Watch again")', GAME, { label: 'the final' });
-    await t.at('duel final');
+    await watchGame(t, 'duel game');
     for (const tab of [/^Box score/, /^Team stats/]) { await t.tap(tab); await t.at(`duel ${tab.source.slice(1)}`); }
   },
   /** The day's three drafts: each opens and takes its first pick. */

@@ -199,7 +199,6 @@ export default function LiveGameNight({
   onPlayer,
   intro,
   asideExtra,
-  highlights = false,
 }: {
   game: LiveGameResult;
   sides: LiveSides;
@@ -219,8 +218,6 @@ export default function LiveGameNight({
   /** One line before tip-off on what came before (the series' last game). */
   intro?: string;
   asideExtra?: ReactNode;
-  /** The game can be watched as drawn highlights (`src/broadcast`). */
-  highlights?: boolean;
 }) {
   const total = game.moments.length;
   // Reduced motion (the setting or the phone's own) used to jump straight to the final — the
@@ -230,8 +227,8 @@ export default function LiveGameNight({
   // the drawn highlights are on; they say how many moments are out (`setShown`)
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
-    if (highlights) void loadBroadcast().catch(() => undefined);
-  }, [highlights]);
+    void loadBroadcast().catch(() => undefined);
+  }, []);
   // 2026-12-23 (the user: "1/8 powinna być podstawowa"): ⅛ by default, then the speed you last chose.
   const [speed, setSpeedState] = useState<Speed>(() => {
     try {
@@ -583,8 +580,8 @@ export default function LiveGameNight({
   const endActions = (
     <>
       {doneSlot}
-      <Btn kind="line" onClick={highlights ? startHighlights : () => start(0)}>
-        {highlights ? 'Highlights' : 'Watch again'}
+      <Btn kind="line" onClick={startHighlights}>
+        Highlights
       </Btn>
     </>
   );
@@ -871,15 +868,10 @@ export default function LiveGameNight({
             {pregame?.tally ? <Tally you={pregame.tally[0]} mid="Tip-off" ai={pregame.tally[1]} youK={short[0]} midK="Q1" aiK={short[1]} plain /> : tallyEl}
             {pregame?.aside}
             <Actions links={links}>
-              {highlights && <Btn onClick={startHighlights}>Highlights</Btn>}
-              <Btn kind={highlights ? 'line' : undefined} onClick={() => start(0)}>
-                {highlights ? 'Play-by-play' : 'Tip-off'}
+              <Btn onClick={startHighlights}>Highlights</Btn>
+              <Btn kind="line" onClick={() => start(0)}>
+                Play-by-play
               </Btn>
-              {!highlights && keyMomentIdx > 0 && (
-                <Btn kind="line" onClick={() => start(keyMomentIdx)}>
-                  Key moments
-                </Btn>
-              )}
             </Actions>
           </>
         }
@@ -921,15 +913,10 @@ export default function LiveGameNight({
         </section>
         {/* 2026-12-23: one bar for both; pinned each on its own, "Key moments" covered "Tip-off" on a phone */}
         <div className="btn2 phone-only">
-          {highlights && <Btn onClick={startHighlights}>Highlights</Btn>}
-          <Btn kind={highlights ? 'line' : undefined} onClick={() => start(0)}>
-            {highlights ? 'Play-by-play' : 'Tip-off'}
+          <Btn onClick={startHighlights}>Highlights</Btn>
+          <Btn kind="line" onClick={() => start(0)}>
+            Play-by-play
           </Btn>
-          {!highlights && keyMomentIdx > 0 && (
-            <Btn kind="line" onClick={() => start(keyMomentIdx)}>
-              Key moments
-            </Btn>
-          )}
         </div>
       </NightGame>
     );
@@ -940,6 +927,23 @@ export default function LiveGameNight({
     <Prompt eb={headline.eb} title={headline.title} now={!done}>
       {headline.line}
     </Prompt>
+  );
+
+  const broadcastEl = (
+    <Suspense fallback={<div className="bc-wait" />}>
+      <Broadcast
+        game={game}
+        short={short}
+        you={you}
+        quarterOf={periodLabel}
+        clockOf={(left, quarter) => quarterClock({ ...game.moments[0], left, quarter }, game.gameSeconds)}
+        onShown={setShown}
+        onText={() => {
+          setDrawn(false);
+          setRunning(true);
+        }}
+      />
+    </Suspense>
   );
 
   if (variant === 'd5') {
@@ -965,24 +969,7 @@ export default function LiveGameNight({
           </>
         }
       >
-        {watching ? (
-          <Suspense fallback={<div className="bc-wait" />}>
-            <Broadcast
-              game={game}
-              short={short}
-              you={you}
-              quarterOf={periodLabel}
-              clockOf={(left, quarter) => quarterClock({ ...game.moments[0], left, quarter }, game.gameSeconds)}
-              onShown={setShown}
-              onText={() => {
-                setDrawn(false);
-                setRunning(true);
-              }}
-            />
-          </Suspense>
-        ) : (
-          prompt
-        )}
+        {watching ? broadcastEl : prompt}
         {!done && !watching && (
           <section className="phone-only">
             <H3>Broadcast</H3>
@@ -1050,19 +1037,19 @@ export default function LiveGameNight({
       aside={
         <>
           <Mast title={mast.title} sub={done ? mast.sub : (mast.liveSub ?? mast.sub)} daily={mast.daily} />
-          {tallyEl}
+          {!watching && tallyEl}
           {/* the quarters right under the score (playtest 2026-10-22), not at the foot of the court */}
-          <section className="keep">
+          <section className={watching ? undefined : 'keep'}>
             <H3>Score by quarter</H3>
             {quarterTable}
           </section>
           {!done && (
-            <section className="keep">
+            <section className={watching ? undefined : 'keep'}>
               <H3>Win probability</H3>
               {wpEl}
             </section>
           )}
-          {!done && (
+          {!done && !watching && (
             <section className="keep live-aside">
               <H3>Speed</H3>
               {speedsEl}
@@ -1086,7 +1073,7 @@ export default function LiveGameNight({
         </>
       }
     >
-      {prompt}
+      {watching ? broadcastEl : prompt}
       {done && <div className="phone-only stackb">{endActions}</div>}
       <div className="split live-split">
         <section>
@@ -1108,16 +1095,25 @@ export default function LiveGameNight({
           {tab === 'teams' && teamStats}
         </section>
         <div className="stack">
-          <section>
-            <H3 note={lastShot ? `${maskName(lastShot.label)} · ${lastShot.time}` : undefined}>Last basket</H3>
-            {court}
-            {lastShot && (
-              <p className="court-l">
-                <b>{maskName(lastShot.label)}</b> {lastShot.text} · +{lastShot.pts}
-                {lastShot.line ? ` · ${lastShot.line.fgm} of ${lastShot.line.fga} tonight` : ''}
-              </p>
-            )}
-          </section>
+          {/* on a phone the court comes first while the highlights run, and the quarters after it */}
+          {watching && (
+            <section className="phone-only">
+              <H3>Score by quarter</H3>
+              {quarterTable}
+            </section>
+          )}
+          {!watching && (
+            <section>
+              <H3 note={lastShot ? `${maskName(lastShot.label)} · ${lastShot.time}` : undefined}>Last basket</H3>
+              {court}
+              {lastShot && (
+                <p className="court-l">
+                  <b>{maskName(lastShot.label)}</b> {lastShot.text} · +{lastShot.pts}
+                  {lastShot.line ? ` · ${lastShot.line.fgm} of ${lastShot.line.fga} tonight` : ''}
+                </p>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </NightGame>
