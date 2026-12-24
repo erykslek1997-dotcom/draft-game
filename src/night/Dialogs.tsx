@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { updateSettings, useSettings, type DraftSpeed, type Settings } from '../settings';
-import { deckSoundsMuted, setDeckSoundsMuted } from '../components/deckSounds';
+import { setSoundMuted, soundMuted } from '../audio/context';
 import { PHOTO_CREDITS } from '../data/photoCredits';
 import { headshotUrl } from '../data/headshots';
 import { Btn, Dialog } from './frame';
@@ -43,7 +43,7 @@ function PhotoCredits({ onClose }: { onClose: () => void }) {
 /** Settings (mockup `alltime.html#settings`): draft speed, vibration, motion and the table sound. */
 export function NightSettings({ onClose }: { onClose: () => void }) {
   const s = useSettings();
-  const [muted, setMuted] = useState(deckSoundsMuted);
+  const [muted, setMuted] = useState(soundMuted);
   const [credits, setCredits] = useState(false);
   const opt = <K extends keyof Settings>(key: K, value: Settings[K], label: string) => (
     <button key={String(value)} type="button" role="radio" aria-checked={s[key] === value} className={s[key] === value ? 'on' : undefined} onClick={() => updateSettings({ [key]: value } as Partial<Settings>)}>
@@ -104,7 +104,7 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
               aria-checked={muted === m}
               className={muted === m ? 'on' : undefined}
               onClick={() => {
-                setDeckSoundsMuted(m);
+                setSoundMuted(m);
                 setMuted(m);
               }}
             >
@@ -112,7 +112,7 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        <p>The deck of Draw Five: shuffle, deal and flip.</p>
+        <p>The deck of Draw Five and the hall in the highlights.</p>
       </div>
       <div className="set-r">
         <b>Share anonymous game data</b>

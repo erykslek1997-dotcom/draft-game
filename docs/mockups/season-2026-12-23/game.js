@@ -23,7 +23,7 @@ const hit=(e)=>{if(e.clank){tvc.sag=.36;tvc.hs=PL.end;return}tvc.hs=e.s;const H=
 const real=()=>PL.ev.filter((e)=>!e[1].clank),lastHit=()=>PL.last;
 function draw(dt){if(!PL)return;if(!tvc.w||++tvc.n>30){tvc.n=0;tvc.w=cv.clientWidth;tvc.h=cv.clientHeight}const W1=tvc.w,H1=tvc.h,r=Math.min(tvc.q,devicePixelRatio||1);if(!W1)return;if(dt>0)tvc.ms+=(Math.min(40,dt*1000)-tvc.ms)*.02;if(tvc.ms>23&&tvc.q>1){tvc.q=tvc.q>1.5?1.5:1;tvc.ms=16}if(cv.width!=Math.round(W1*r)||cv.height!=Math.round(H1*r)){cv.width=Math.round(W1*r);cv.height=Math.round(H1*r)}g.setTransform(r,0,0,r,0,0);playTv(dt,W1,H1)}
 function spots(){for(const id in PL.men){const [x,d]=PL.men[id].spot(S.st);R[id]=[d,X0+x]}}
-function step(dt){const t0=S.st,t=S.st=t0+dt;if(S.over){if(t>PL.T+.9)S.st=PL.T+.9;spots();return}
+function step(dt){const t0=S.st,t=S.st=t0+dt;o.onStep?.(t0,t);if(S.over){if(t>PL.T+.9)S.st=PL.T+.9;spots();return}
 if(t<PL.last){S.clock=Math.max(S.to,S.clock-dt*S.ck);o.onClock?.(S.clock)}
 let n=-1;while(n<PL.say.length-1&&t>=PL.say[n+1][0])n++;if(n!=S.sn&&n>=0){S.sn=n;o.onSay?.(PL.say[n][1],!!PL.say[n][2],!!PL.say[n][3])}
 let l=PL.lit[0];for(const x of PL.lit)if(t>=x[0])l=x;ON.clear();for(const id of l[1])ON.add(id);
@@ -35,6 +35,6 @@ return{lab:LAB,
 // photos needed later on
 preload(urls){urls.forEach(LAB.load)},
 // from and to: the game clock when the play starts and when the ball goes in. flow: it grows out of the play before it
-play(q,{from,to,flow}={}){const was=PL,t=S.st;PL=LAB.build(q,flow&&was?{play:was,t}:null);for(const id of ALL)P[id][0]=LAB.WHO[id][0];PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onClock?.(S.clock);spots();draw(0)},
+play(q,{from,to,flow}={}){const was=PL,t=S.st;PL=LAB.build(q,flow&&was?{play:was,t}:null);for(const id of ALL)P[id][0]=LAB.WHO[id][0];PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onPlay?.(PL);o.onClock?.(S.clock);spots();draw(0)},
 run(b){S.run=b;if(b)last=0},speed(x){S.x=x},skip(){if(PL&&!S.over)S.st<PL.last-1.6?S.st=PL.last-1.6:0},get state(){return{t:S.st,over:S.over,play:PL,S}},tick(dt){step(dt);draw(dt)},
 destroy(){cancelAnimationFrame(raf);ro.disconnect();root.textContent=''}}}

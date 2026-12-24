@@ -22,9 +22,10 @@
 .nt .bc-call.big { background: var(--gold); }
 .nt .bc-call.big p { font-size: clamp(24px, 3vw, 32px); font-weight: 800; line-height: 1.05; text-transform: uppercase; }
 .nt .bc-call.miss { background: #CFC8B8; }
-.nt .bc-ctl { display: grid; grid-template-columns: 1.4fr 1.2fr 0.7fr; gap: 10px; margin-top: 12px; }
+.nt .bc-ctl { display: grid; grid-template-columns: 1.4fr 1.2fr 0.7fr 0.7fr; gap: 10px; margin-top: 12px; }
 .nt .bc-ctl button { min-height: 44px; border: 1.5px solid var(--rule3); border-radius: 3px; font: 700 17px/1 var(--cond); text-align: center; }
 .nt .bc-ctl button.main, .nt .bc-ctl button.on { background: var(--card); color: var(--cink); border-color: var(--card); }
+.nt .bc-ctl .snd { display: grid; place-content: center; }
 .nt .bc-parts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; }
 .nt .bc-parts button { min-height: 44px; font: 700 17px/1 var(--cond); color: var(--ink3); }
 .nt .bc-parts button:last-child { margin-left: auto; color: var(--ink2); }

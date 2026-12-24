@@ -2,10 +2,9 @@
  * 2026-09-30, the user ("dźwięki tak"): Draw Five's table sounds — the shuffle, each card dealt and
  * turned over, a pick, and the two Joker reveals. Synthesized with Web Audio like the lottery drum's
  * (lotteryDrum.ts), no files. The audio context starts on the first sound, which always follows a
- * click, so browsers let it play. Muted state is remembered in this browser.
+ * click, so browsers let it play. The context and the mute are the whole game's (`audio/context.ts`).
  */
-
-const MUTE_KEY = 'draftverse.drawMuted';
+import { wakeAudio } from '../audio/context';
 
 interface Audio {
   ac: AudioContext;
@@ -14,48 +13,20 @@ interface Audio {
 }
 
 let audio: Audio | null = null;
-let muted = readMuted();
-
-function readMuted(): boolean {
-  try {
-    return window.localStorage.getItem(MUTE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function deckSoundsMuted(): boolean {
-  return muted;
-}
-
-export function setDeckSoundsMuted(value: boolean): void {
-  muted = value;
-  try {
-    window.localStorage.setItem(MUTE_KEY, value ? '1' : '0');
-  } catch {
-    // storage blocked: the choice lasts for this visit
-  }
-}
 
 function ctx(): Audio | null {
-  if (muted) return null;
+  const ac = wakeAudio();
+  if (!ac) return null;
   if (audio) return audio;
-  try {
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return null;
-    const ac = new Ctor();
-    const master = ac.createGain();
-    master.gain.value = 0.7;
-    master.connect(ac.destination);
-    const len = ac.sampleRate;
-    const noise = ac.createBuffer(1, len, ac.sampleRate);
-    const d = noise.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    audio = { ac, master, noise };
-    return audio;
-  } catch {
-    return null;
-  }
+  const master = ac.createGain();
+  master.gain.value = 0.7;
+  master.connect(ac.destination);
+  const len = ac.sampleRate;
+  const noise = ac.createBuffer(1, len, ac.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  audio = { ac, master, noise };
+  return audio;
 }
 
 function tone(freq: number, dur: number, type: OscillatorType, vol: number, delay = 0, slideTo?: number): void {

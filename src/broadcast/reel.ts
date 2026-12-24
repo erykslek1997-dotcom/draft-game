@@ -16,6 +16,10 @@ export interface ReelView {
   /** So many of the game's moments are out. */
   shown(n: number): void;
   scored(side: 0 | 1): void;
+  /** What the play was about has just happened. */
+  hit(h: Highlight): void;
+  /** A quarter ran out while the clock ran on, or the game is over. */
+  horn(final: boolean): void;
 }
 
 /** Plays the highlights one after another: the clock and the score run on to a play, the stage draws
@@ -41,6 +45,7 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
     if (over) return;
     over = true;
     stage.run(false);
+    view.horn(true);
     view.shown(total);
   };
   /** The clock and the score run on until the first `n` moments are out. */
@@ -51,6 +56,7 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
     const long = steps.length > 2 ? RUN_MS : SHORT_RUN_MS;
     view.ahead({ left: m.left, quarter: m.quarter, note });
     let gone = 0;
+    let quarter = now.quarter;
     let last = performance.now();
     finishRun = () => {
       stop();
@@ -70,6 +76,8 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
       if (x) {
         view.score(x.score);
         view.clock(x.left, x.quarter);
+        if (x.quarter !== quarter && gone > 0) view.horn(false);
+        quarter = x.quarter;
       }
       raf = requestAnimationFrame(frame);
     };
@@ -114,6 +122,7 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
       view.score(board);
       if (h.what.pts > 0) view.scored(h.what.side);
       view.shown(h.i + 1);
+      view.hit(h);
     },
     done: () => {
       if (!finishRun) show(at + 1, false);

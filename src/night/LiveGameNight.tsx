@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
+import { wakeAudio } from '../audio/context';
 import type { PlayerSpan } from '../data/schema';
 import { pregameOdds, type BoxLineStats, type GameMoment, type LiveGameResult } from '../engine/liveGame';
 import { gameCalls, sayPlay } from '../engine/gameCalls';
@@ -429,6 +430,8 @@ export default function LiveGameNight({
   const won = game.final[you] > game.final[them];
 
   function startHighlights() {
+    // inside the click: a browser plays nothing that was not started in one
+    wakeAudio();
     setRunning(false);
     setShown(0);
     setDrawn(true);

@@ -16,6 +16,7 @@ import { BOMB_NAME, maskName, setBombMask } from '../src/components/bombMask';
 import { callOf } from '../src/broadcast/calls';
 import { castOf } from '../src/broadcast/cast';
 import { floors } from '../src/broadcast/floor';
+import { soundtrack } from '../src/broadcast/soundtrack';
 import { SIDES, drawn, happened, onFloor, planHighlights, truthful } from '../src/broadcast/highlights';
 
 const fake = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : fake), apply: () => fake, set: () => true }) as never;
@@ -90,6 +91,8 @@ const WRITTEN: Record<string, string> = { lil: 'Lillard', dre: 'Drexler', pie: '
 const NAMES = new RegExp(`\\b(${Object.values(WRITTEN).join('|')})\\b`, 'g');
 let plays = 0;
 let flows = 0;
+const cueMs: number[] = [];
+const sounds: Record<string, number> = {};
 let subs = 0;
 let unseen = 0;
 let overtime = 0;
@@ -199,6 +202,19 @@ for (let s = S0; s < S0 + N; s++) {
       lines += said.length;
       if (said.length && !said.includes(should)) fail(`${at}: should say "${should}", says "${said[0]}"`);
     }
+    // the sounds: one for every thing seen, when it is seen
+    const c0 = performance.now();
+    const cues = soundtrack(P, lab);
+    cueMs.push(performance.now() - c0);
+    const near = (t: number, ks: string[]) => cues.filter((c) => ks.includes(c.k) && Math.abs(c.t - t) < 0.03).length;
+    for (const [t, e] of P.ev) {
+      const want = e.clank ? ['rim'] : e.stl ? ['steal'] : e.t === 'BLOCK' ? ['block'] : e.pts ? ['swish', 'slam'] : null;
+      if (want && near(t, want) !== 1) fail(`${at}: ${near(t, want)} × ${want.join('/')} at ${t.toFixed(2)}`);
+    }
+    const thuds = cues.filter((c) => c.k === 'bounce').map((c) => c.t);
+    if (thuds.some((t, j) => j && t - thuds[j - 1] < 0.12)) fail(`${at}: two bounces at once`);
+    if (cues.some((c) => !Number.isFinite(c.t) || c.t < 0 || !(c.v > 0))) fail(`${at}: a sound out of time`);
+    for (const c of cues) sounds[c.k] = (sounds[c.k] ?? 0) + 1;
     prev = { play: P, t: P.out };
   });
   const end = game.moments[game.moments.length - 1];
@@ -220,5 +236,6 @@ console.log('lines with names', lines, 'men checked in the box score', counted, 
 console.log('happened', seen);
 console.log('shown', kinds);
 console.log('sheets', sheets);
+console.log('sounds', sounds, 'ms, usual and slowest', cueMs.sort((a, b) => a - b)[cueMs.length >> 1].toFixed(1), cueMs[cueMs.length - 1].toFixed(1));
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);

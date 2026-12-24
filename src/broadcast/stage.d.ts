@@ -60,12 +60,14 @@ export interface BuiltPlay {
   out: number;
   T: number;
   end: 'a' | 'b';
-  men: Record<ManId, { spot(t: number): [number, number] }>;
+  men: Record<ManId, { spot(t: number): [number, number]; pose(t: number): { beat?: { u: number } | null } }>;
 }
 export interface Lab {
   Q: Sheet[];
   WHO: Record<ManId, [name: string, height: number, width: number, number: string, colour: string]>;
   DIR: Record<string, { cut: number; fin: string; brk?: number }>;
+  /** How high the ball is so long after it went through the net. */
+  dropAt(seconds: number): number;
   build(q: PlaySpec, prev?: { play: BuiltPlay; t: number } | null): BuiltPlay;
 }
 export function createLab(cast: Record<ManId, Man>, faces: Partial<Record<ManId | 'plain', string>>, colours: { a: string; b: string }): Lab;
@@ -90,6 +92,9 @@ export function createStage(o: {
   calm: boolean;
   onClock?: (seconds: number) => void;
   onSay?: (text: string, big: boolean, miss: boolean) => void;
+  /** A new play is on, and how far it has come: from `t0` to `t`. */
+  onPlay?: (play: BuiltPlay) => void;
+  onStep?: (t0: number, t: number) => void;
   onHit?: () => void;
   onDone?: () => void;
 }): Stage;

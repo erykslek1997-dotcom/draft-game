@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { onSoundMuted, setSoundMuted, soundMuted, wakeAudio } from '../audio/context';
 import { isBombMasked, maskName } from '../components/bombMask';
 import { headshotUrl } from '../data/headshots';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
@@ -7,7 +8,8 @@ import { reducedMotion } from '../settings';
 import { callOf } from './calls';
 import { castOf, silhouette } from './cast';
 import { floors } from './floor';
-import { planHighlights, type Highlight } from './highlights';
+import { planHighlights, type Highlight, type Kind } from './highlights';
+import { createPlayer } from './player';
 import { createReel } from './reel';
 import { createStage, type Stage } from './stage';
 import './broadcast.css';
@@ -20,6 +22,8 @@ import './broadcast.css';
  */
 const YOURS = '#C94473';
 const THEIRS = '#A32B22';
+/** How the hall takes a play, 1 for a dunk. */
+const LOUDNESS: Record<Kind, number> = { dunk: 1, lob: 1.1, three: 0.8, corner: 0.8, block: 0.9, steal: 0.7, putback: 0.8, floater: 0.6, hook: 0.6, mid: 0.6, layup: 0.6, ft: 0.4, miss3: 0.4, miss2: 0.4 };
 
 export default function Broadcast({
   game,
@@ -51,6 +55,8 @@ export default function Broadcast({
   const scoreB = useRef<HTMLElement>(null);
   const stage = useRef<Stage | null>(null);
   const reel = useRef<ReturnType<typeof createReel> | null>(null);
+  const sound = useRef<ReturnType<typeof createPlayer> | null>(null);
+  const muted = useSyncExternalStore(onSoundMuted, soundMuted);
   const [list, setList] = useState<Highlight[]>([]);
   const [k, setK] = useState(-1);
   const [run, setRun] = useState(true);
@@ -80,9 +86,14 @@ export default function Broadcast({
       onClock: (s) => reel.current?.clock(s),
       onSay: (text, big, miss) => setSay({ text, big, miss }),
       onHit: () => reel.current?.hit(),
+      onPlay: (p) => sound.current?.onPlay(p),
+      onStep: (t0, t) => sound.current?.onStep(t0, t),
       onDone: () => reel.current?.done(),
     });
     stage.current = show;
+    const hall = createPlayer(show.lab, you === 1 ? 'b' : 'a');
+    sound.current = hall;
+    hall.run(true);
     const plan = planHighlights(game, show.lab, { heights: cast.heights, men: cast.men, words: (i) => callOf(game, i, short, cast.names) });
     show.preload([...new Set(plan.flatMap((h) => Object.values(h.spec.men!).map((m) => m[4]!)))]);
     setList(plan);
@@ -98,10 +109,21 @@ export default function Broadcast({
         },
         clock: (left, q) => write(clockEl.current, `${quarterOf(q)} ${at(left, q)}`),
         ahead: (x) => {
-          if (x) setSay({ text: '', big: false, miss: false });
+          if (x) {
+            setSay({ text: '', big: false, miss: false });
+            hall.between();
+          }
           setAhead(x && { title: `${quarterOf(x.quarter)} · ${at(x.left, x.quarter)}`, note: x.note });
         },
         playing: setK,
+        hit: ({ what: w, i }) => {
+          const stop = w.kind === 'block' || w.kind === 'steal' || w.kind.startsWith('miss');
+          const end = game.moments[i];
+          // the last two minutes of a close game are louder
+          const late = end.quarter >= 3 && end.left <= 120 && Math.abs(end.score[0] - end.score[1]) <= 6 ? 0.25 : 0;
+          hall.react((stop ? 1 - w.side : w.side) === 0 ? 'a' : 'b', LOUDNESS[w.kind] * (w.kind === 'ft' ? w.made / 2 : 1) + late);
+        },
+        horn: (final) => hall.horn(final, game.final[you] > game.final[1 - you]),
         shown: (n) => out.current(n),
         scored: (side) => {
           const e = (side ? scoreB : scoreA).current;
@@ -122,6 +144,8 @@ export default function Broadcast({
     return () => {
       r.destroy();
       show.destroy();
+      hall.destroy();
+      sound.current = null;
       reel.current = null;
       stage.current = null;
     };
@@ -129,7 +153,10 @@ export default function Broadcast({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game]);
 
-  useEffect(() => reel.current?.pause(!run), [run]);
+  useEffect(() => {
+    reel.current?.pause(!run);
+    sound.current?.run(run);
+  }, [run]);
   useEffect(() => stage.current?.speed(fast ? 2 : 1), [fast]);
 
   // where the parts of the game begin in the list
@@ -162,7 +189,7 @@ export default function Broadcast({
         <p aria-live="polite">{say.text}</p>
       </div>
       <div className="bc-ctl">
-        <button type="button" className="main" onClick={() => setRun((r) => !r)}>
+        <button type="button" className="main" onClick={() => { wakeAudio(); setRun((r) => !r); }}>
           {run ? 'Pause' : 'Play'}
         </button>
         <button type="button" onClick={() => { setRun(true); reel.current?.skip(); }}>
@@ -170,6 +197,12 @@ export default function Broadcast({
         </button>
         <button type="button" className={fast ? 'on' : undefined} aria-pressed={fast} onClick={() => setFast((f) => !f)}>
           2×
+        </button>
+        <button type="button" className="snd" aria-pressed={!muted} aria-label={muted ? 'Turn the sound on' : 'Turn the sound off'} onClick={() => setSoundMuted(!muted)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 9.5v5h3.5L12 18.5v-13l-4.5 4z" fill="currentColor" />
+            {muted ? <path d="M16 9.5l5 5m0-5l-5 5" /> : <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}
+          </svg>
         </button>
       </div>
       <div className="bc-parts" role="group" aria-label="Part of the game">
