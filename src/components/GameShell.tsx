@@ -24,7 +24,7 @@ import {
 } from '../engine/draft';
 import { effectiveTalent } from '../engine/grades';
 import { aiWorkerClient } from './aiWorkerClient';
-import { autoAssignRotation } from '../engine/rotation';
+import { roomRotation } from '../engine/rotation';
 import { playerAutoRotation } from '../engine/rotationSearch';
 import { spanOptionsFor } from '../engine/spanOptimizer';
 import { aiRotation, finalizeAiRoster } from '../engine/finalizeAiRoster';
@@ -148,13 +148,18 @@ export const ROTATION_WINDOW_S = 60;
 const BACKUP_DELAY_MS = 4000;
 
 
-/** A friend's final team on every screen: what they sent, or (out of time) their drafted roster, auto rotation. */
+/** How long after the rotation clock a screen waits for the teams still on their way, so all start from the same ones, s. */
+const FINALS_GRACE_S = 6;
+
+/** A friend's final team on every screen: what they sent, or (out of time) their drafted roster, auto rotation — the same
+ * one their own screen makes. 2026-12-24 (e2e/online.mjs: every screen of a room played its own season): the season's
+ * seed reads the rotation as it is written, and the database hands its positions back in another order. */
 function friendTeam(t: Team, f: MpFinal | undefined): Team {
   if (f) {
     const roster = f.roster.map((id, i) => spanOptionsFor(t.roster[i]?.playerName ?? '').find((o) => o.id === id) ?? t.roster[i]).filter(Boolean) as PlayerSpan[];
-    if (roster.length === t.roster.length) return { ...t, roster, rotation: f.rotation };
+    if (roster.length === t.roster.length) return { ...t, roster, rotation: roomRotation(f.rotation) };
   }
-  return { ...t, rotation: autoAssignRotation(t.roster) };
+  return { ...t, rotation: roomRotation(playerAutoRotation(t.roster)) };
 }
 
 /**
@@ -637,6 +642,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   const draftDoneAt = useRef<number | null>(null);
   if (mp && draftState.complete && draftDoneAt.current === null) draftDoneAt.current = mp.lastPickAt;
   const rotationLeft = mp && draftDoneAt.current !== null ? Math.max(0, Math.ceil((draftDoneAt.current + ROTATION_WINDOW_S * 1000 - mp.now()) / 1000)) : null;
+  const graceOver = mp !== undefined && draftDoneAt.current !== null && mp.now() > draftDoneAt.current + (ROTATION_WINDOW_S + FINALS_GRACE_S) * 1000;
   const friendSlots = mp ? [...mp.names.keys()].filter((i) => i !== mp.mySlot) : [];
   const waitingFor = mp ? friendSlots.filter((i) => !mp.finals.has(i) && mp.here.has(i)).map((i) => mp.names.get(i)!) : [];
   useEffect(() => {
@@ -644,9 +650,14 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     const human = draftState.teams.find((t) => t.isHuman)!;
     const timeUp = rotationLeft === 0;
     if (!mySubmitted && !timeUp) return;
-    if (waitingFor.length > 0 && !timeUp) return;
-    const mine = mySubmitted ?? { roster: human.roster, rotation: playerAutoRotation(human.roster) };
-    if (!mySubmitted) mp.sendFinal({ roster: mine.roster.map((p) => p.id), rotation: mine.rotation });
+    if (!mySubmitted) {
+      const auto = { roster: human.roster, rotation: playerAutoRotation(human.roster) };
+      mp.sendFinal({ roster: auto.roster.map((p) => p.id), rotation: auto.rotation });
+      setMySubmitted(auto);
+      return;
+    }
+    if (waitingFor.length > 0 && !graceOver) return;
+    const mine = { roster: mySubmitted.roster, rotation: roomRotation(mySubmitted.rotation) };
     const teams = draftState.teams.map((t, i) => {
       if (t.isHuman) return { ...t, roster: mine.roster, rotation: mine.rotation };
       if (t.gm) return friendTeam(t, mp.finals.get(i));
@@ -657,7 +668,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     setFinalTeams(teams);
     setPhase('results');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mp, draftState, aiTeamsFinalized, mySubmitted, waitingFor.length, rotationLeft === 0, phase]);
+  }, [mp, draftState, aiTeamsFinalized, mySubmitted, waitingFor.length, rotationLeft === 0, graceOver, phase]);
 
   // Deliberately immediate, with no confirmation step: this is a testing convenience for
   // restarting a prototype draft quickly, and a confirm dialog would defeat that purpose.
@@ -773,21 +784,18 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
       )}
       {phase === 'draft' && mp && mySubmitted && (
         <NightGame
-          aside={
-            <>
-              <Mast title="All-Time Draft" sub="Your team is in" />
-              <section>
-                <H3>The room</H3>
-                {friendSlots.map((i) => (
-                  <Kv key={i} k={mp.names.get(i)} v={mp.finals.has(i) ? 'ready ✓' : mp.here.has(i) ? 'setting up…' : 'away · auto'} />
-                ))}
-              </section>
-            </>
-          }
+          aside={<Mast title="All-Time Draft" sub="Your team is in" />}
         >
           <Prompt eb={`Season tips off in ${Math.floor((rotationLeft ?? 0) / 60)}:${String((rotationLeft ?? 0) % 60).padStart(2, '0')}`} title="Waiting for the room" now>
             {waitingFor.length ? `${waitingFor.join(', ')} still setting the years and the rotation. Anyone out of time plays as drafted, auto rotation.` : 'Everyone is in.'}
           </Prompt>
+          {/* 2026-12-24: beside the title a phone never showed it, and the wait was an empty screen. */}
+          <section>
+            <H3>The room</H3>
+            {friendSlots.map((i) => (
+              <Kv key={i} k={mp.names.get(i)} v={mp.finals.has(i) ? 'ready ✓' : mp.here.has(i) ? 'setting up…' : 'away · auto'} />
+            ))}
+          </section>
         </NightGame>
       )}
       {phase === 'draft' && !(mp && mySubmitted) && (
