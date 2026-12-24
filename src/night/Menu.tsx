@@ -1,5 +1,5 @@
 import { AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
@@ -116,6 +116,17 @@ export function NightMenu({
 }) {
   const [, setSynced] = useState(0);
   const [dialog, setDialog] = useState<'settings' | 'howto' | 'you' | null>(null);
+  // 2026-12-24 (the user, phone: "po wciśnięciu przycisku na dole nic się nie zmienia"): the tab bar marks where you are
+  // (HOME stayed lit whatever you tapped) and follows the scroll.
+  const [tab, setTab] = useState<'home' | 'daily' | 'play'>('home');
+  useEffect(() => {
+    const onScroll = () => {
+      const play = document.getElementById('f3-play')?.getBoundingClientRect().top ?? Infinity;
+      setTab(play <= window.innerHeight * 0.35 ? 'play' : window.scrollY < 8 ? 'home' : 'daily');
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [howToMode, setHowToMode] = useState<MenuMode>('bestfive');
   const today = localDayKey();
   const { account } = useAccount();
@@ -425,13 +436,13 @@ export function NightMenu({
             </div>
             {/* the phone's tab bar (menu F3 phone) */}
             <nav className="f3-tabs" aria-label="Menu">
-              <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+              <button type="button" className={tab === 'home' ? 'on' : undefined} aria-current={tab === 'home' || undefined} onClick={() => { setTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                 Home
               </button>
-              <button type="button" onClick={() => goTo('f3-today')}>
+              <button type="button" className={tab === 'daily' ? 'on' : undefined} aria-current={tab === 'daily' || undefined} onClick={() => { setTab('daily'); goTo('f3-today'); }}>
                 Daily
               </button>
-              <button type="button" onClick={() => goTo('f3-play')}>
+              <button type="button" className={tab === 'play' ? 'on' : undefined} aria-current={tab === 'play' || undefined} onClick={() => { setTab('play'); goTo('f3-play'); }}>
                 Play
               </button>
               <button type="button" onClick={() => setDialog('you')}>

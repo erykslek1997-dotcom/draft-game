@@ -100,7 +100,10 @@
   :root .nt .m2.f3 { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   :root .nt .f3-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 1px solid var(--rule); }
   :root .nt .f3-tabs button { flex: 1; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: none; border: 0; color: var(--ink2); font: 700 13px var(--cond); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
-  :root .nt .f3-tabs button:first-child { color: var(--ink); box-shadow: inset 0 2px 0 var(--gold); }
+  :root .nt .f3-tabs button.on { color: var(--ink); box-shadow: inset 0 2px 0 var(--gold); }
+  /* the modes can scroll up to the top of the screen, so PLAY lands on them (the menu is short on a tall phone) */
+  :root .nt .f3-play { min-height: calc(100svh - 80px - env(safe-area-inset-bottom)); scroll-margin-top: 8px; }
+  :root .nt .f3-today { scroll-margin-top: 8px; }
 }
 /* the legal line fills the room under the modes, its foot level with the dailies' strip (the user, 2026-12-23) */
 :root .nt .f3-legal { margin: auto 0 0; padding-top: 16px; }
