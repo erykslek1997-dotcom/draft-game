@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { autoAssignRotation, roomRotation } from '../src/engine/rotation';
+import { seasonSeed } from '../src/engine/liveSeason';
 import { applyQuickServerPick, createQuickMultiplayerDraft, resolveQuickAutoPick, type QuickDraftState } from '../src/engine/quickDraft';
 
 // Two friends in a room: each screen marks its own team as the human one, both replay the same log.
@@ -46,3 +48,14 @@ assert.equal(d1.history.length, 10);
 assert.deepEqual(d1.history.map((h) => h.teamId), ['t0', 't1', 't1', 't0', 't0', 't1', 't1', 't0', 't0', 't1'], 'snake 1-2-2-1');
 assert.deepEqual(d1.history, d2.history);
 console.log('duel replay ok');
+
+// An All-Time room plays one season: the rotation comes back from the database with its positions reordered.
+{
+  const roster = a.teams[0].roster;
+  const sent = autoAssignRotation(roster);
+  const back = { ...sent, slots: Object.fromEntries(Object.entries(sent.slots).sort(([x], [y]) => x.length - y.length || x.localeCompare(y))) as typeof sent.slots };
+  const team = (rotation: typeof sent) => [{ ...a.teams[0], rotation }] as never;
+  assert.notEqual(seasonSeed(team(sent)), seasonSeed(team(back)), 'the season reads the order');
+  assert.equal(seasonSeed(team(roomRotation(sent))), seasonSeed(team(roomRotation(back))), 'every screen of a room plays the same season');
+  console.log('one season a room ok');
+}

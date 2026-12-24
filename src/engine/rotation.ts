@@ -1857,3 +1857,8 @@ export function pairRotation(roster: PlayerSpan[]): Rotation | null {
   })) as Rotation['slots'];
   return { slots };
 }
+
+/** A room's rotation with its positions in the one order every screen uses (the database returns them in its own). */
+export function roomRotation(r: Rotation): Rotation {
+  return { ...r, slots: Object.fromEntries(STARTER_SLOTS.map((p) => [p, r.slots[p] ?? []])) as Rotation['slots'] };
+}
