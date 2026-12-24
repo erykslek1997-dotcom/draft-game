@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { pregameOdds, type BoxLineStats, type GameMoment, type LiveGameResult } from '../engine/liveGame';
 import { gameCalls, sayPlay } from '../engine/gameCalls';
@@ -17,6 +17,15 @@ import { Actions, Btn, FitName, H3, Mast, NightGame, Prompt, Tally, buzz, fitFor
  * Pace (2026-10-14, the user: "ważne żeby wyważyć czas trwania"): about 12 s a quarter for the first
  * three, the fourth slower, a close finish about a second a play, a blowout's fourth fast.
  */
+/** The drawn highlights: their own chunk, loaded only when somebody watches them. */
+const loadBroadcast = () => import('../broadcast/Broadcast');
+/** When the chunk can't be loaded the text play-by-play takes over. */
+function NoBroadcast({ onText }: { onText: () => void }) {
+  useEffect(onText, [onText]);
+  return null;
+}
+const Broadcast = lazy((): Promise<{ default: ComponentType<ComponentProps<typeof import('../broadcast/Broadcast').default>> }> => loadBroadcast().catch(() => ({ default: NoBroadcast })));
+
 // 2026-11-11 (the user: animations "płynniej i wolniej"): ~25% calmer throughout.
 const PACE = { early: 320, fourth: 520, blowout: 210, clutchPlay: 1800, clutchQuiet: 620, quarterBreak: 3000 };
 const CLUTCH = { seconds: 120, margin: 8 };
@@ -190,6 +199,7 @@ export default function LiveGameNight({
   onPlayer,
   intro,
   asideExtra,
+  highlights = false,
 }: {
   game: LiveGameResult;
   sides: LiveSides;
@@ -209,12 +219,19 @@ export default function LiveGameNight({
   /** One line before tip-off on what came before (the series' last game). */
   intro?: string;
   asideExtra?: ReactNode;
+  /** The game can be watched as drawn highlights (five on five only, `src/broadcast`). */
+  highlights?: boolean;
 }) {
   const total = game.moments.length;
   // Reduced motion (the setting or the phone's own) used to jump straight to the final — the
   // user pressed Play and saw the score (2026-11-12). The game is a text feed; it plays either way.
   const [shown, setShown] = useState(autoStart ? (autoPlay ? 0 : -1) : total);
   const [running, setRunning] = useState(autoStart && autoPlay);
+  // the drawn highlights are on; they say how many moments are out (`setShown`)
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (highlights) void loadBroadcast().catch(() => undefined);
+  }, [highlights]);
   // 2026-12-23 (the user: "1/8 powinna być podstawowa"): ⅛ by default, then the speed you last chose.
   const [speed, setSpeedState] = useState<Speed>(() => {
     try {
@@ -269,6 +286,7 @@ export default function LiveGameNight({
   }, [running, shown, speed, total, game.moments]);
 
   const done = shown >= total;
+  const watching = drawn && !done;
   const finishedOnce = useRef(false);
   useEffect(() => {
     if (!done || finishedOnce.current) return;
@@ -413,7 +431,13 @@ export default function LiveGameNight({
   const wp: [number, number] = [p0, 100 - p0];
   const won = game.final[you] > game.final[them];
 
+  function startHighlights() {
+    setRunning(false);
+    setShown(0);
+    setDrawn(true);
+  }
   function start(from = 0) {
+    setDrawn(false);
     setShown(from);
     setSpeed(1);
     setRunning(true);
@@ -510,6 +534,8 @@ export default function LiveGameNight({
   }, [game, upto, period, lines]);
 
   const liveQuarter = now?.quarter ?? 0;
+  // overtime gets its column when it comes, not from the first minute
+  const cols = done ? periods : Math.max(4, liveQuarter + 1);
   const periodName = period === 'game' ? 'Game' : periodLabel(period);
 
   /* ---------- pieces ---------- */
@@ -554,8 +580,8 @@ export default function LiveGameNight({
   const endActions = (
     <>
       {doneSlot}
-      <Btn kind="line" onClick={() => start(0)}>
-        Watch again
+      <Btn kind="line" onClick={highlights ? startHighlights : () => start(0)}>
+        {highlights ? 'Highlights' : 'Watch again'}
       </Btn>
     </>
   );
@@ -612,7 +638,7 @@ export default function LiveGameNight({
       <tbody>
         <tr>
           <th>Team</th>
-          {Array.from({ length: periods }, (_, q) => (
+          {Array.from({ length: cols }, (_, q) => (
             <th key={q}>{periodLabel(q)}</th>
           ))}
           <th>T</th>
@@ -620,7 +646,7 @@ export default function LiveGameNight({
         {([0, 1] as const).map((side) => (
           <tr key={side}>
             <td>{variant === 'd5' ? names[side] : short[side]}</td>
-            {quarters[side].map((v, q) => (
+            {quarters[side].slice(0, cols).map((v, q) => (
               <td key={q}>{done || q <= liveQuarter ? (shown < 0 ? '' : v) : ''}</td>
             ))}
             <td className={score[side] > score[1 - side] ? 'hi' : undefined}>{shown < 0 ? '' : score[side]}</td>
@@ -692,7 +718,7 @@ export default function LiveGameNight({
   const fullBox = (
     <>
       <div className="seg" role="group" aria-label="Period and team">
-        {(['game', ...Array.from({ length: periods }, (_, q) => q)] as ('game' | number)[]).map((q) => {
+        {(['game', ...Array.from({ length: cols }, (_, q) => q)] as ('game' | number)[]).map((q) => {
           const played = q === 'game' || periodBox.quartersPlayed[q];
           return (
             <button key={String(q)} type="button" className={period === q ? 'on' : undefined} disabled={!played} onClick={() => setPeriod(q)}>
@@ -841,8 +867,11 @@ export default function LiveGameNight({
             {pregame?.tally ? <Tally you={pregame.tally[0]} mid="Tip-off" ai={pregame.tally[1]} youK={short[0]} midK="Q1" aiK={short[1]} plain /> : tallyEl}
             {pregame?.aside}
             <Actions links={links}>
-              <Btn onClick={() => start(0)}>Tip-off</Btn>
-              {keyMomentIdx > 0 && (
+              {highlights && <Btn onClick={startHighlights}>Highlights</Btn>}
+              <Btn kind={highlights ? 'line' : undefined} onClick={() => start(0)}>
+                {highlights ? 'Play-by-play' : 'Tip-off'}
+              </Btn>
+              {!highlights && keyMomentIdx > 0 && (
                 <Btn kind="line" onClick={() => start(keyMomentIdx)}>
                   Key moments
                 </Btn>
@@ -888,8 +917,11 @@ export default function LiveGameNight({
         </section>
         {/* 2026-12-23: one bar for both; pinned each on its own, "Key moments" covered "Tip-off" on a phone */}
         <div className="btn2 phone-only">
-          <Btn onClick={() => start(0)}>Tip-off</Btn>
-          {keyMomentIdx > 0 && (
+          {highlights && <Btn onClick={startHighlights}>Highlights</Btn>}
+          <Btn kind={highlights ? 'line' : undefined} onClick={() => start(0)}>
+            {highlights ? 'Play-by-play' : 'Tip-off'}
+          </Btn>
+          {!highlights && keyMomentIdx > 0 && (
             <Btn kind="line" onClick={() => start(keyMomentIdx)}>
               Key moments
             </Btn>
@@ -912,8 +944,8 @@ export default function LiveGameNight({
         aside={
           <>
             <Mast title={mast.title} sub={done ? mast.sub : (mast.liveSub ?? mast.sub)} daily={mast.daily} />
-            {tallyEl}
-            {!done && (
+            {!watching && tallyEl}
+            {!done && !watching && (
               <section>
                 <H3>Broadcast</H3>
                 {speedsEl}
@@ -929,8 +961,24 @@ export default function LiveGameNight({
           </>
         }
       >
-        {prompt}
-        {!done && (
+        {watching ? (
+          <Suspense fallback={<div className="bc-wait" />}>
+            <Broadcast
+              game={game}
+              short={short}
+              quarterOf={periodLabel}
+              clockOf={(left, quarter) => quarterClock({ ...game.moments[0], left, quarter }, game.gameSeconds)}
+              onShown={setShown}
+              onText={() => {
+                setDrawn(false);
+                setRunning(true);
+              }}
+            />
+          </Suspense>
+        ) : (
+          prompt
+        )}
+        {!done && !watching && (
           <section className="phone-only">
             <H3>Broadcast</H3>
             {speedsEl}

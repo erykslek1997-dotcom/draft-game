@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState } from 'react';
+import { isBombMasked, maskName } from '../components/bombMask';
+import { headshotUrl } from '../data/headshots';
+import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
+import type { LiveGameResult } from '../engine/liveGame';
+import { reducedMotion } from '../settings';
+import { callOf } from './calls';
+import { castOf, silhouette } from './cast';
+import { planHighlights, type Highlight } from './highlights';
+import { createReel } from './reel';
+import { createStage, type ManId, type Stage } from './stage';
+import './broadcast.css';
+
+/**
+ * 2026-12-24: the drawn highlights of a five-on-five game. The result is already the engine's; this
+ * shows its biggest plays (`highlights.ts`) and runs the clock and the score forward between them.
+ * `onShown` tells the page how many of the game's moments are out, so the feed, the box score and the
+ * quarter table under the stage always say the same as the picture.
+ */
+const COLOURS = { a: '#C94473', b: '#A32B22' };
+
+export default function Broadcast({
+  game,
+  short,
+  from = 0,
+  quarterOf,
+  clockOf,
+  onShown,
+  onText,
+}: {
+  game: LiveGameResult;
+  short: [string, string];
+  /** Start with the first play at or after this moment. */
+  from?: number;
+  quarterOf: (quarter: number) => string;
+  /** The game clock as a quarter's clock. */
+  clockOf: (left: number, quarter: number) => string;
+  onShown: (n: number) => void;
+  /** Leave for the text play-by-play. */
+  onText: () => void;
+}) {
+  const court = useRef<HTMLDivElement>(null);
+  const clockEl = useRef<HTMLElement>(null);
+  const scoreA = useRef<HTMLElement>(null);
+  const scoreB = useRef<HTMLElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const reel = useRef<ReturnType<typeof createReel> | null>(null);
+  const [list, setList] = useState<Highlight[]>([]);
+  const [k, setK] = useState(-1);
+  const [run, setRun] = useState(true);
+  const [fast, setFast] = useState(false);
+  const [say, setSay] = useState({ text: '', big: false, miss: false });
+  const [ahead, setAhead] = useState<{ title: string; note: string } | null>({ title: 'Highlights', note: 'The biggest plays of the game' });
+  const out = useRef(onShown);
+  useEffect(() => {
+    out.current = onShown;
+  }, [onShown]);
+
+  useEffect(() => {
+    const cast = castOf(game, { height: getHeightInches, weight: getBodyWeightLbs, mask: maskName });
+    const faces = { plain: silhouette(), ...Object.fromEntries(Object.entries(cast.spans).map(([id, s]) => [id, (!isBombMasked(s.playerName) && headshotUrl(s.playerName)) || silhouette()])) } as Record<ManId | 'plain', string>;
+    // the clock and the score change many times a second: written straight into the page
+    const write = (e: HTMLElement | null, t: string) => {
+      if (e && e.textContent !== t) e.textContent = t;
+    };
+    const show = createStage({
+      root: court.current!,
+      cast: cast.men,
+      faces,
+      colours: COLOURS,
+      calm: reducedMotion(),
+      onClock: (s) => reel.current?.clock(s),
+      onSay: (text, big, miss) => setSay({ text, big, miss }),
+      onHit: () => reel.current?.hit(),
+      onDone: () => reel.current?.done(),
+    });
+    stage.current = show;
+    const plan = planHighlights(game, show.lab, { heights: cast.heights, words: (i) => callOf(game, i, short, maskName) });
+    setList(plan);
+    const at = clockOf;
+    const r = createReel(
+      game,
+      plan,
+      show,
+      {
+        score: (s) => {
+          write(scoreA.current, String(s[0]));
+          write(scoreB.current, String(s[1]));
+        },
+        clock: (left, q) => write(clockEl.current, `${quarterOf(q)} ${at(left, q)}`),
+        ahead: (x) => {
+          if (x) setSay({ text: '', big: false, miss: false });
+          setAhead(x && { title: `${quarterOf(x.quarter)} · ${at(x.left, x.quarter)}`, note: x.note });
+        },
+        playing: setK,
+        shown: (n) => out.current(n),
+        scored: (side) => {
+          const e = (side ? scoreB : scoreA).current;
+          if (!e) return;
+          e.classList.remove('hit');
+          void e.offsetWidth;
+          e.classList.add('hit');
+        },
+      },
+      (s) => {
+        const lead = s[0] - s[1];
+        const who = short[lead > 0 ? 0 : 1];
+        return lead === 0 ? 'All square' : `${who} ${/s$|^You$/.test(who) ? 'lead' : 'leads'} by ${Math.abs(lead)}`;
+      },
+    );
+    reel.current = r;
+    r.start(from);
+    return () => {
+      r.destroy();
+      show.destroy();
+      reel.current = null;
+      stage.current = null;
+    };
+    // one stage per game: everything else it reads is fixed for the game
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game]);
+
+  useEffect(() => reel.current?.pause(!run), [run]);
+  useEffect(() => stage.current?.speed(fast ? 2 : 1), [fast]);
+
+  // where the parts of the game begin in the list
+  const parts = Array.from({ length: Math.max(4, game.quarters[0].length) }, (_, q) => ({ q, at: list.findIndex((h) => game.moments[h.i].quarter === q) }));
+  const here = k >= 0 && list[k] ? game.moments[list[k].i].quarter : 0;
+
+  return (
+    <section className="bc" aria-label="Highlights">
+      <div className="bc-bug">
+        <span className="bc-tm" style={{ background: COLOURS.a }}>
+          <em>{short[0]}</em>
+          <b ref={scoreA}>0</b>
+        </span>
+        <i ref={clockEl} />
+        <span className="bc-tm r" style={{ background: COLOURS.b }}>
+          <em>{short[1]}</em>
+          <b ref={scoreB}>0</b>
+        </span>
+      </div>
+      <div className="bc-court">
+        <div className="bc-stage" ref={court} role="img" aria-label={`${short[0]} against ${short[1]}, the plays drawn on the court`} />
+        {ahead && (
+          <div className="bc-ahead">
+            <b>{ahead.title}</b>
+            <span>{ahead.note}</span>
+          </div>
+        )}
+      </div>
+      <div className={`bc-call${say.big ? (say.miss ? ' miss' : ' big') : ''}`}>
+        <p aria-live="polite">{say.text}</p>
+      </div>
+      <div className="bc-ctl">
+        <button type="button" className="main" onClick={() => setRun((r) => !r)}>
+          {run ? 'Pause' : 'Play'}
+        </button>
+        <button type="button" onClick={() => { setRun(true); reel.current?.skip(); }}>
+          Skip ›
+        </button>
+        <button type="button" className={fast ? 'on' : undefined} aria-pressed={fast} onClick={() => setFast((f) => !f)}>
+          2×
+        </button>
+      </div>
+      <div className="bc-parts" role="group" aria-label="Part of the game">
+        {parts.map((p) => (
+          // overtime is not given away before it comes
+          p.q > Math.max(3, here) ? null : <button key={p.q} type="button" className={k >= 0 && p.q === here ? 'on' : undefined} disabled={p.at < 0} onClick={() => { setRun(true); reel.current?.jump(p.at); }}>
+            {p.q === 3 ? 'Last 5:00' : quarterOf(p.q)}
+          </button>
+        ))}
+        <button type="button" onClick={onText}>
+          Play-by-play
+        </button>
+      </div>
+    </section>
+  );
+}

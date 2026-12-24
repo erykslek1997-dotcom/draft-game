@@ -1,0 +1,86 @@
+/** The drawn broadcast (built from the mock-up by `docs/mockups/season-2026-12-23/game.py`). */
+export type ManId = 'lil' | 'dre' | 'pie' | 'hor' | 'dun' | 'par' | 'car' | 'mar' | 'mob' | 'sha';
+/** Name on the floor, height in inches, how broad he is (1 = usual), number on the shirt. */
+export type Man = [name: string, height: number, width: number, number: string];
+export interface Sheet {
+  n: string;
+  s: 'a' | 'b';
+  /** Marks: share of the play, the attackers' places, who has the ball, the words. */
+  k: [number, [number, number][], number, string, ...unknown[]][];
+  sh?: number;
+  pts?: number;
+  blk?: number | null;
+  reb?: number | null;
+  stl?: number;
+  to?: number;
+}
+/** One play to draw: which sheet, whose basket, and who stands in which of its places. */
+export interface PlaySpec {
+  n: string;
+  s: 'a' | 'b';
+  at: ManId[];
+  df: ManId[];
+  /** Mirrored across the floor, and a seed for the small differences at the start. */
+  fd?: number;
+  r?: number;
+  pts?: number;
+  big: string;
+  log?: string;
+  mv?: string;
+  /** A putback (1 a dunk, 4 a tip) and the place of the man who gets it. */
+  orb?: 1 | 4;
+  orbBy?: number;
+  /** The defender's place of the man who gets the rebound. */
+  getBy?: number;
+  miss?: string;
+  next?: { pts: number; big: string } | null;
+}
+export interface PlayEvent {
+  s: 'a' | 'b';
+  by: ManId;
+  pts: number;
+  t?: string;
+  hot?: ManId;
+  reb?: ManId;
+  clank?: string;
+  stl?: number;
+}
+export interface BuiltPlay {
+  ball: unknown[][];
+  ev: [number, PlayEvent][];
+  say: [number, string, ...unknown[]][];
+  got: ManId | null;
+  hit: number;
+  out: number;
+  T: number;
+  end: 'a' | 'b';
+  men: Record<ManId, { spot(t: number): [number, number] }>;
+}
+export interface Lab {
+  Q: Sheet[];
+  DIR: Record<string, { cut: number; fin: string; brk?: number }>;
+  build(q: PlaySpec, prev?: { play: BuiltPlay; t: number } | null): BuiltPlay;
+}
+export function createLab(cast: Record<ManId, Man>, faces: Partial<Record<ManId | 'plain', string>>, colours: { a: string; b: string }): Lab;
+export interface Stage {
+  lab: Lab;
+  play(q: PlaySpec, o?: { from: number; to: number; flow?: boolean }): void;
+  run(on: boolean): void;
+  speed(x: number): void;
+  /** On to the finish. */
+  skip(): void;
+  tick(dt: number): void;
+  readonly state: { t: number; over: boolean; play: BuiltPlay | null };
+  destroy(): void;
+}
+export function createStage(o: {
+  root: HTMLElement;
+  cast: Record<ManId, Man>;
+  faces: Partial<Record<ManId | 'plain', string>>;
+  colours: { a: string; b: string };
+  calm: boolean;
+  onClock?: (seconds: number) => void;
+  onSay?: (text: string, big: boolean, miss: boolean) => void;
+  onHit?: () => void;
+  onDone?: () => void;
+}): Stage;

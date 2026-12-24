@@ -401,6 +401,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         <LiveGameNight
           game={match}
           variant="d5"
+          highlights
           sides={{ names: ['You', opp ? opp.short : 'AI · Pro'], short: ['You', opp ? opp.short.replace(/^’\d\d |^'\d\d /, '') : 'AI'], codes: ['YOU', opp ? (opp.short.split(' ').slice(-1)[0] ?? 'OPP').slice(0, 3).toUpperCase() : 'AI'], you: 0 }}
           mast={{
             title,

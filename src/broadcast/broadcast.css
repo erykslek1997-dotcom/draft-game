@@ -1,0 +1,44 @@
+/* The drawn highlights (Broadcast.tsx), in the night edition's own colours and lettering. */
+.nt .bc { display: grid; gap: 0; min-width: 0; }
+/* a wide screen: the court is never so tall that the buttons under it fall off the screen */
+@media (min-width: 601px) { .nt .bc { width: 100%; max-width: max(420px, calc((100vh / var(--z, 1) - 268px) * 1.343)); } }
+.nt .bc-bug { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); border-radius: 4px 4px 0 0; overflow: hidden; }
+.nt .bc-tm { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; color: #fff; }
+.nt .bc-tm.r { flex-direction: row-reverse; }
+.nt .bc-bug em { font: 800 22px/1.1 var(--cond); font-style: normal; text-transform: uppercase; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nt .bc-bug b { font: 600 32px/1.1 var(--num); letter-spacing: -0.03em; }
+.nt .bc-bug b.hit { animation: bc-hit 0.6s; }
+@keyframes bc-hit { 30% { transform: scale(1.28); } }
+.nt .bc-bug > i { display: grid; place-content: center; min-width: 9.2ch; padding: 0 10px; background: var(--card); color: var(--cink); font: 600 17px/1 var(--num); font-style: normal; white-space: nowrap; }
+.nt .bc-court { position: relative; background: #14151A; overflow: hidden; }
+/* the court's shape without aspect-ratio, which iPhones before iOS 15 don't know */
+.nt .bc-court::before { content: ''; display: block; padding-top: 74.5%; }
+.nt .bc-stage { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.nt .bc-ahead { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-content: center; gap: 4px; text-align: center; padding: 16px; background: rgba(11, 13, 17, 0.8); color: var(--card); }
+.nt .bc-ahead b { font: 800 clamp(34px, 6vw, 56px)/1.05 var(--cond); text-transform: uppercase; letter-spacing: 0.02em; }
+.nt .bc-ahead span { font: 700 clamp(18px, 2.4vw, 22px)/1.3 var(--cond); color: var(--gold); }
+.nt .bc-call { display: grid; align-items: center; height: 76px; padding: 8px 16px; background: var(--card); color: var(--cink); border-radius: 0 0 4px 4px; }
+.nt .bc-call p { font: 600 clamp(18px, 2vw, 22px)/1.2 var(--cond); }
+.nt .bc-call.big { background: var(--gold); }
+.nt .bc-call.big p { font-size: clamp(24px, 3vw, 32px); font-weight: 800; line-height: 1.05; text-transform: uppercase; }
+.nt .bc-call.miss { background: #CFC8B8; }
+.nt .bc-ctl { display: grid; grid-template-columns: 1.4fr 1.2fr 0.7fr; gap: 10px; margin-top: 12px; }
+.nt .bc-ctl button { min-height: 44px; border: 1.5px solid var(--rule3); border-radius: 3px; font: 700 17px/1 var(--cond); text-align: center; }
+.nt .bc-ctl button.main, .nt .bc-ctl button.on { background: var(--card); color: var(--cink); border-color: var(--card); }
+.nt .bc-parts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; }
+.nt .bc-parts button { min-height: 44px; font: 700 17px/1 var(--cond); color: var(--ink3); }
+.nt .bc-parts button:last-child { margin-left: auto; color: var(--ink2); }
+.nt .bc-parts button.on { color: var(--gold); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.nt .bc-parts button:disabled { opacity: 0.4; }
+@media (max-width: 600px) {
+  .nt main > .bc { margin: 0 -16px; }
+  .nt .bc-bug, .nt .bc-call { border-radius: 0; }
+  .nt .bc-tm { padding: 5px 12px; }
+  .nt .bc-bug em { font-size: 18px; }
+  .nt .bc-bug b { font-size: 26px; }
+  .nt .bc-bug > i { font-size: 15px; padding: 0 6px; }
+  .nt .bc-ctl, .nt .bc-parts { margin-left: 16px; margin-right: 16px; }
+  .nt .bc-parts { gap: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .nt .bc-bug b.hit { animation: none; } }
+[data-motion='reduced'] .nt .bc-bug b.hit { animation: none; }
