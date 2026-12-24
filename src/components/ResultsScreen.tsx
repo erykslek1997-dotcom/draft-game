@@ -41,7 +41,7 @@ import { markStepDone } from './pathProgress';
 import { TEAM_EXPORT_FOR_TESTING } from './testingFlags';
 import AllMetrics, { RivalEdge } from './AllMetrics';
 import { teamMetricValues, type TeamMetricValues } from '../engine/teamMetrics';
-import { downloadDuelCard, type ShareCardStarter, type ShareRosterRow } from './shareCardImage';
+
 import { shortenName } from './ShotChip';
 import SeasonView, { seasonPlayed, type SeasonState } from './SeasonView';
 import { bestNight } from './SeasonCalendar';
@@ -58,7 +58,7 @@ import { dailyDraftResult, dailyDraftStreak, saveDailyDraftResult, saveDailyDraf
 import { DailyLeaderboard } from './DailyLeaderboard';
 import { dailyPoints, medianOf } from '../online/points';
 import { DAILY_REPLAY_FOR_TESTING } from './dailyProgress';
-import { copyLink } from './shareSave';
+import { copyLink, shareFilename, useSaveCardImage } from './shareSave';
 import { BombReveal } from './BombCards';
 import { maskText } from './bombMask';
 import { deskLedger } from './deskLedger';
@@ -70,7 +70,7 @@ import { LeagueMark } from '../night/league';
 import { RankHero, teamPanel } from '../night/seasonPieces';
 import { primeOf } from '../engine/prime';
 import { NightConfirm } from '../night/Dialogs';
-import { ShareNight, type PosterData } from '../night/Share';
+import { DUEL_SCORES, DuelCard, ShareNight, type PosterData } from '../night/Share';
 
 // 2026-09-14, user-reported live: shared scheduling helpers for both background-simulation
 // features below (Title Odds precision upgrade, the live season) — real work deferred until the
@@ -167,7 +167,7 @@ interface Props {
 /** See the `challenger` prop's own docstring on `Props` above for the full "no backend" story.
  * 2026-09-17, same-day follow-up (user's own ask: "krótkie porównanie składów + share" — a short
  * roster comparison, plus a share action, right on the popup): `starters` reuses the exact
- * `ShareCardStarter` shape the PNG share card already builds (`shareCardImage.ts`) — same 5-slot
+ * `ShareCardStarter` shape the PNG share card already builds — same 5-slot
  * starting five, just the position+name a real user cares about for a quick "who'd you take at
  * PG" glance, not the full 9-man roster/minutes breakdown that would bloat the shareable link. */
 export interface ChallengeChallenger {
@@ -188,6 +188,18 @@ export interface ChallengeChallenger {
    * PG/SG appears twice) — the same shape `results-hero-rotation`'s own `assignments` prop already
    * carries, just serializable. Optional: an older-format link falls back to `starters`-only. */
   rotation?: ChallengeRotationEntry[];
+}
+
+export interface ShareCardStarter {
+  position: string;
+  name: string;
+}
+interface ShareRosterRow {
+  position: string;
+  name: string;
+  fga: number;
+  minutes: number;
+  isStarter: boolean;
 }
 
 /** One contributor's minutes at one rotation slot — see `rotation`'s own docstring on
@@ -272,40 +284,18 @@ function ChallengeDuel({
   you,
   friend,
   scores,
-  rotation,
   onClose,
 }: {
-  you: { name: string; overall: number; rank: number; fieldSize: number };
+  you: { name: string; overall: number; rank: number; fieldSize: number; starters: ShareCardStarter[] };
   friend: ChallengeChallenger;
   scores: number[];
-  rotation: ResolvedSlotAssignment[];
   onClose: () => void;
 }) {
-  const [png, setPng] = useState<'idle' | 'building' | 'done' | 'error'>('idle');
+  const card = useRef<HTMLDivElement>(null);
+  const { saveState, saveImage } = useSaveCardImage(card, shareFilename(you.name, 'duel'), `${BRAND} duel`);
   const won = you.overall > friend.overall ? true : you.overall < friend.overall ? false : null;
-  const labels = ['Talent', 'Bench', 'Offense', 'Defense', 'Spacing', 'Fit', 'Rotation'];
+  const labels = DUEL_SCORES;
   const theirs = friend.scores ? [friend.scores.talent, friend.scores.benchDepth, friend.scores.offense, friend.scores.defense, friend.scores.spacing, friend.scores.fit, friend.scores.rotation] : null;
-  async function save() {
-    setPng('building');
-    try {
-      const keys = ['talent', 'benchDepth', 'offense', 'defense', 'spacing', 'fit', 'rotation'] as const;
-      const ok = await downloadDuelCard(
-        {
-          you: {
-            ...you,
-            rotation: rotation.map((x) => ({ slot: x.slot, name: x.player.playerName, minutes: Math.round(x.minutes) })),
-            scores: Object.fromEntries(keys.map((k, i) => [k, Math.round(scores[i])])) as Record<(typeof keys)[number], number>,
-          },
-          friend: { name: friend.name, overall: friend.overall, rank: friend.rank, fieldSize: friend.fieldSize, rotation: friend.rotation ?? [], scores: friend.scores },
-        },
-        `all-time-draft-duel-${you.name.replace(/\s+/g, '-').toLowerCase()}.png`,
-      );
-      setPng(ok ? 'done' : 'error');
-    } catch {
-      setPng('error');
-    }
-    setTimeout(() => setPng('idle'), 2000);
-  }
   return (
     <Dialog title={won ? 'You win the duel' : won === false ? 'Your friend wins this one' : 'A tie'} onClose={onClose}>
       <p className="lead">Same 16-team board, same CPU GMs, two different drafts.</p>
@@ -349,12 +339,18 @@ function ChallengeDuel({
         </tbody>
       </table>
       <div className="btn2" style={{ marginTop: 16 }}>
-        <Btn onClick={save} disabled={png === 'building'}>
-          {png === 'building' ? 'Building…' : png === 'done' ? '✓ Saved' : png === 'error' ? 'Failed, try again' : 'Save the duel card'}
+        <Btn onClick={saveImage} disabled={saveState === 'building'}>
+          {saveState === 'building' ? 'Saving…' : saveState === 'saved' ? '✓ Saved' : saveState === 'error' ? 'Try again' : 'Save the duel card'}
         </Btn>
         <Btn kind="line" onClick={onClose}>
           Back to the results
         </Btn>
+      </div>
+      {/* the card itself, laid out off screen for the saved image */}
+      <div className="shx-off" aria-hidden inert>
+        <div ref={card}>
+          <DuelCard you={{ ...you, scores: scores.map(Math.round) }} friend={{ ...friend, scores: theirs ?? undefined }} />
+        </div>
       </div>
     </Dialog>
   );
@@ -1103,8 +1099,6 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const groupGap = (r: (typeof groupRows)[number]) => r.value - (medianOf(fieldGroupScores[r.key]) ?? 0);
   const weakGroup = [...groupRows].sort((x, y) => groupGap(x) - groupGap(y))[0]?.key;
   const strongGroup = [...groupRows].sort((x, y) => groupGap(y) - groupGap(x))[0]?.key;
-  const weakest = [...prof].sort((x, y) => x.value - (fieldMedians[x.label === 'Bench' ? 'Bench Depth' : x.label] ?? 0) - (y.value - (fieldMedians[y.label === 'Bench' ? 'Bench Depth' : y.label] ?? 0)))[0];
-  const strongest = [...prof].sort((x, y) => y.value - (fieldMedians[y.label === 'Bench' ? 'Bench Depth' : y.label] ?? 0) - (x.value - (fieldMedians[x.label === 'Bench' ? 'Bench Depth' : x.label] ?? 0)))[0];
   // 2026-10-29 (playtest 5: "Two layers: Kawhi on the wing, Chet at the rim" as the headline, no
   // Shaq): the headline is the desk's first take that names one of the team's two best players;
   // with none, it says who they are.
@@ -1143,23 +1137,23 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const dnp = heroTeam.roster.filter((sp) => !playing.has(sp.id));
 
   const poster: PosterData = {
-    daily: Boolean(daily),
-    mode: daily ? (daily.mode === 'bomb' ? 'The Bomb · daily' : 'All-Time Draft · daily') : 'All-Time Draft',
+    mode: daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft',
     date: daily ? new Date(`${daily.day}T12:00:00`) : new Date(),
-    kick: `${tier.label} · ${ordinal(hero.rank)} of ${fieldSize}`,
-    head: teamLabel(hero.team),
-    line: `Rating ${hero.breakdown.overall} · best ${best} · title odds ${pct(titleOdds)}`,
+    team: hero.team.name,
+    big: { over: teamNickname(teamLabel(hero.team)), value: ordinal(hero.rank), under: `of ${fieldSize}` },
+    eb: `Power Ranking, ${teamLabel(hero.team)}`,
+    head: tier.label,
+    line: heroStyle.label ? `${heroStyle.label}.` : undefined,
     five: bySlot.flatMap((x) => (x.starter ? [{ span: x.starter.player, num: Math.round(x.starter.player.fga * 10) / 10 }] : [])),
     bench: heroTeam.roster.filter((sp) => !bySlot.some((x) => x.starter?.player.id === sp.id)).map((sp) => ({ span: sp, num: Math.round(sp.fga * 10) / 10 })),
     unit: 'caps',
-    prof: prof.slice(0, 5).map((r) => ({ label: r.label, value: Math.round(r.value), tone: r === weakest ? 'lo' : r === strongest ? 'hi' : undefined })),
+    prof: prof.slice(0, 5).map((r) => ({ label: r.label, value: Math.round(r.value) })),
     strip: [
-      ['Place', ordinal(hero.rank)],
       ['Team rating', hero.breakdown.overall],
       ['Best', best],
-      ['Title', pct(titleOdds)],
+      ['Title odds', pct(titleOdds)],
     ],
-    foot: daily ? 'One board for everyone today' : 'Same 16 teams, your turn · challenge link',
+    foot: daily ? 'One board for everyone today.' : `Same ${fieldSize} teams. Your turn.`,
   };
 
   const links = { onMenu: () => setExitOpen(true) };
@@ -1282,10 +1276,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       {shareOpen && <ShareNight d={poster} link={daily ? undefined : link} fileName={teamLabel(hero.team)} onClose={() => setShareOpen(false)} />}
       {duelOpen && challenger && (
         <ChallengeDuel
-          you={{ name: hero.team.name, overall: hero.breakdown.overall, rank: hero.rank, fieldSize }}
+          you={{ name: hero.team.name, overall: hero.breakdown.overall, rank: hero.rank, fieldSize, starters: heroStarters }}
           friend={challenger}
           scores={heroScores}
-          rotation={heroAssignments}
           onClose={() => setDuelOpen(false)}
         />
       )}
