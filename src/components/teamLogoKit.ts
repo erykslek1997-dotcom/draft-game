@@ -438,14 +438,89 @@ function seeded(name: string): () => number {
 }
 const pick = <T,>(xs: readonly T[], r: () => number): T => xs[Math.floor(r() * xs.length)];
 
+/**
+ * 2026-12-24 (the user: "generator logo ulepszenie"): the crest reads the name. "Warsaw Wolves" drew initials and "Night
+ * Owls" a narwhal; now a word of the name picks the symbol (the nickname, the last word, first) and a colour word or the
+ * symbol's own mood picks the kit. Words are matched without their plural ending.
+ */
+const NAME_SYMBOLS: Record<string, string> = {};
+const nameWords = (list: string) => list.split(' ');
+for (const [symbol, words] of Object.entries({
+  basketball: 'ball baller basketball dribbler bounce', hoop: 'hoop rim net bucket dunker dunk', swish: 'swish', shot: 'shooter jumper three',
+  court: 'court hardwood', trophy: 'champ champion cup title trophy', medal: 'medal medalist', laurel: 'laurel olympian victor',
+  jersey: 'jersey', sneaker: 'sneaker kick shoe sole', whistle: 'ref referee whistle', flag: 'patriot nation flag republic',
+  megaphone: 'noise hype loud', crown: 'king queen royal royalty crown monarch prince emperor duke baron',
+  wolf: 'wolf wolve wolfpack pack lobo timberwolf', bear: 'bear grizzly grizzlie cub bruin kodiak', lion: 'lion pride leo',
+  fox: 'fox foxe', bull: 'bull toro ox steer longhorn', ram: 'ram', horse: 'horse stallion mustang bronco colt mare pony',
+  eagle: 'eagle hawk falcon raptor bird osprey gull seagull pelican albatross', shark: 'shark', coyote: 'coyote', owl: 'owl', raccoon: 'raccoon bandit',
+  moose: 'moose', bison: 'bison buffalo', yak: 'yak', ibex: 'ibex goat', rooster: 'rooster chicken hen cock', walrus: 'walrus walruse',
+  yeti: 'yeti bigfoot sasquatch', jackrabbit: 'jackrabbit rabbit bunny bunnie hare', jackalope: 'jackalope', mole: 'mole',
+  otter: 'otter', sealion: 'seal sealion', manatee: 'manatee', armadillo: 'armadillo', narwhal: 'narwhal unicorn',
+  catfish: 'fish catfish', gator: 'gator alligator croc crocodile', wasp: 'wasp hornet bee yellowjacket stinger',
+  condor: 'condor vulture', crow: 'crow raven', flamingo: 'flamingo', squid: 'squid kraken octopus octopuse',
+  scorpion: 'scorpion', crawdad: 'crawdad crab lobster', snake: 'snake viper cobra python rattler serpent mamba anaconda',
+  paw: 'cat tiger panther cougar puma jaguar leopard lynx wildcat bobcat dog hound', claw: 'claw', fang: 'fang vampire',
+  horns: 'devil demon horn', antlers: 'deer stag buck elk reindeer', wing: 'angel wing', feather: 'feather', fin: 'dolphin fin',
+  sun: 'sun solar sunshine dawn', moon: 'moon lunar night midnight', planet: 'planet galaxy cosmo space cosmic', orbit: 'atom science',
+  comet: 'comet meteor', star: 'star allstar showtime superstar', cloud: 'cloud sky', storm: 'storm thunder hurricane cyclone',
+  tornado: 'tornado tornadoe twister whirlwind', snowflake: 'snow ice blizzard frost frozen freeze polar avalanche',
+  drop: 'rain drop', waves: 'wave surf tide splash ocean sea bay', flame: 'heat fire flame blaze inferno burn hot phoenix',
+  volcano: 'volcano volcanoe lava magma', mountain: 'mountain peak alp summit rockie', boulders: 'rock stone boulder granite',
+  tree: 'oak tree timber wood forest', pine: 'pine', palm: 'palm tropic', leaf: 'leaf leave maple', cactus: 'cactus cactuse desert',
+  sunflower: 'flower sunflower', grapes: 'grape wine vine',
+  skyline: 'city downtown metro tower skyline skyscraper', bridge: 'bridge', factory: 'industry worker steeler factory',
+  lighthouse: 'lighthouse keeper harbor harbour', wheel: 'wheel', gear: 'gear piston machine engine mechanic cog process',
+  anchor: 'anchor sailor navy mariner pirate', trident: 'trident neptune poseidon', key: 'key', hammer: 'hammer smith builder',
+  anvil: 'anvil iron steel forge', pickaxe: 'miner digger prospector', axes: 'axe lumberjack viking warrior',
+  torch: 'torch liberty', rocket: 'rocket jet astro launch', compass: 'explorer voyager navigator pioneer',
+  snowplow: 'plow plower', dice: 'dice gambler roller vegas', spade: 'ace spade card joker',
+  bolt: 'bolt lightning charger spark volt voltage power electric', target: 'target sniper archer', burst: 'blast boom bang',
+  gem: 'gem diamond jewel ruby rubie sapphire emerald', eye: 'eye spy',
+})) for (const w of nameWords(words)) NAME_SYMBOLS[w] = symbol;
+/** Colour words, and the moods some symbols bring, as kits (indexes in `CREST_KITS`). */
+const COLOR_WORDS: Record<string, number[]> = {
+  fire: [1, 4, 6], heat: [1, 4, 6], flame: [1, 4, 6], blaze: [1, 4], inferno: [4, 6], red: [1, 6, 11], crimson: [6, 1], scarlet: [1, 6],
+  ice: [7, 2], snow: [7, 13], frost: [7, 2], blizzard: [7, 2], polar: [7, 13], blue: [11, 2, 7], navy: [2, 13],
+  green: [0, 10], forest: [0, 10], emerald: [0, 10], gold: [15, 12, 2], golden: [15, 12, 2], yellow: [12, 9],
+  purple: [3, 14], violet: [3, 14], royal: [3, 14, 2], black: [15, 4], night: [15, 2, 14], midnight: [15, 2], shadow: [15, 4], dark: [15, 4],
+  orange: [4, 12], sun: [12, 4, 1], pink: [9], rose: [9], silver: [7, 13], white: [13, 7], brown: [8], desert: [8, 12],
+  ocean: [5, 7], sea: [5, 7], wave: [5, 7], tide: [5, 7],
+};
+const SYMBOL_MOOD: Record<string, number[]> = {
+  flame: [1, 4, 6], volcano: [4, 6, 1], snowflake: [7, 2], snowplow: [7, 13], waves: [5, 7], drop: [7, 5], sun: [12, 4], moon: [2, 15, 14],
+  cactus: [8, 12], coyote: [8, 12], palm: [5, 10], pine: [0, 10], tree: [0, 10], leaf: [0, 10, 6], crown: [3, 15, 14], gem: [3, 9, 14],
+  flamingo: [9], shark: [7, 5], narwhal: [7, 2], storm: [2, 14], tornado: [7, 13],
+};
+/** A word of a name, lower-case and without its plural ending: "Wolves" -> "wolve" (in the list), "Lions" -> "lion". */
+const singular = (w: string) => (w.length > 3 && w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+export function nameTheme(name: string): { symbol?: string; kits?: number[] } {
+  const words = name.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').split(/[\s-]+/).filter(Boolean);
+  const forms = (w: string) => [w, singular(w), w.replace(/s$/, '')];
+  let symbol: string | undefined;
+  for (const w of [...words].reverse()) {
+    const hit = forms(w).map((f) => NAME_SYMBOLS[f]).find(Boolean);
+    if (hit) { symbol = hit; break; }
+  }
+  let kits: number[] | undefined;
+  for (const w of words) {
+    const hit = forms(w).map((f) => COLOR_WORDS[f]).find(Boolean);
+    if (hit) { kits = hit; break; }
+  }
+  return { symbol, kits: kits ?? (symbol ? SYMBOL_MOOD[symbol] : undefined) };
+}
+
 /** A crest for any name: the same name always draws the same crest. Pool names keep their own. */
 export function generateCrest(name: string, rng?: () => number): FranchiseLogo {
   const pool = rng ? undefined : franchiseByName(name);
   if (pool) return { ...pool.logo };
   const r = rng ?? seeded(name.trim().toLowerCase());
-  const [field, accent, rim] = pick(CREST_KITS, r);
+  // A name's own crest follows its words; "Shuffle crest" (rng given) keeps the name's symbol and draws the rest.
+  const theme = rng ? { symbol: nameTheme(name).symbol } : nameTheme(name);
+  const [field, accent, rim] = 'kits' in theme && theme.kits ? CREST_KITS[pick(theme.kits, r)] : pick(CREST_KITS, r);
   const symbols = SYMBOL_GROUPS.filter((g) => g.id !== 'marks').flatMap((g) => g.symbols);
-  return { shape: pick(CREST_SHAPES, r), pattern: pick(CREST_PATTERNS, r), symbol: r() < 0.15 ? 'initials' : pick(symbols, r), field, accent, rim };
+  const shape = pick(CREST_SHAPES, r), pattern = pick(CREST_PATTERNS, r);
+  const symbol = theme.symbol ?? (r() < 0.15 ? 'initials' : pick(symbols, r));
+  return { shape, pattern, symbol, field, accent, rim };
 }
 export const randomPart = {
   shape: () => pick(CREST_SHAPES, Math.random),
