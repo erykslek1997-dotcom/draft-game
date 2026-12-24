@@ -46,6 +46,7 @@ import {
   Actions,
   Btn,
   CapBar,
+  ClockBar,
   CapI,
   CardBack,
   EmptyNote,
@@ -617,7 +618,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     const drew = WORD[aiTurn.hand.length] ?? aiTurn.hand.length;
     const aiLeft = shotsCap - aiUsed;
     promptEl = (
-      <DrawBar ai eb={`AI on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="AI caps left" caps={fmtCaps(aiLeft)}>
+      <ClockBar ai eb={`AI on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="AI caps left" caps={fmtCaps(aiLeft)}>
         {aiTurn.phase === 'deal' ? (
           <>The AI draws {drew}.</>
         ) : aiTurn.phase === 'think' ? (
@@ -629,7 +630,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
             The AI drew {drew}. It takes <b className="w">{took ? maskName(took.playerName) : ''}</b>.
           </>
         )}
-      </DrawBar>
+      </ClockBar>
     );
     table =
       aiTurn.phase === 'deal' ? (
@@ -671,7 +672,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
       hintLine,
     ].filter((l) => l != null);
     promptEl = (
-      <DrawBar
+      <ClockBar
         eb={`On the clock · Pick ${n}`}
         title={SLOT_NAME[activeSlot]}
         capsK={spotsLeft > 1 ? 'Caps left · a player' : 'Caps left'}
@@ -693,7 +694,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
               </span>
             ))
           : null}
-      </DrawBar>
+      </ClockBar>
     );
     table = (
       <DeckHand
@@ -975,29 +976,6 @@ function JokerModal({ joker, next, onNext }: { joker: DailyJoker; next: Position
         <Btn onClick={onNext}>{next ? `Next pick · ${next}` : 'See your five'}</Btn>
       </div>
     </>
-  );
-}
-
-/**
- * 2026-12-24 (the user on the phone's "On the clock · Point guard" heading: "jak w drafcie all-time"): the pick
- * in the All-Time Draft's bar (`PickBar`): the red band with the pick and the position, the caps beside it,
- * and one line under them. The AI's turn wears the same bar in grey.
- */
-function DrawBar({ eb, title, capsK, caps, ai, children }: { eb: string; title: string; capsK: string; caps: ReactNode; ai?: boolean; children?: ReactNode }) {
-  return (
-    <section className={`pickbar d5bar${ai ? ' ai' : ''}`} aria-label={`${eb}: ${title}`}>
-      <div className="pb-top">
-        <div className="pb-clock">
-          <span className="pb-eb">{eb}</span>
-          <span className="pb-title">{title}</span>
-        </div>
-        <div className="pb-caps">
-          <span className="pb-k">{capsK}</span>
-          <span className="pb-v">{caps}</span>
-        </div>
-      </div>
-      {children != null && <p className="pb-foot">{children}</p>}
-    </section>
   );
 }
 

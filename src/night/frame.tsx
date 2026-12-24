@@ -341,6 +341,29 @@ export function Prompt({ eb, title, children, now, tone, className }: { eb: Reac
   );
 }
 
+/**
+ * 2026-12-24 (the user on Draw Five's "On the clock · Point guard" heading: "jak w drafcie all-time", then "to samo w
+ * Mini Draft"): the pick in the All-Time Draft's bar (`PickBar`): the band with the pick and its title, the caps
+ * beside it, and one line under them. Red when it's your pick; grey while someone else picks.
+ */
+export function ClockBar({ eb, title, capsK, caps, ai, children }: { eb: string; title: ReactNode; capsK: string; caps: ReactNode; ai?: boolean; children?: ReactNode }) {
+  return (
+    <section className={cx('pickbar', 'clockbar', ai && 'ai')} aria-label={eb}>
+      <div className="pb-top">
+        <div className="pb-clock">
+          <span className="pb-eb">{eb}</span>
+          <span className="pb-title">{title}</span>
+        </div>
+        <div className="pb-caps">
+          <span className="pb-k">{capsK}</span>
+          <span className="pb-v">{caps}</span>
+        </div>
+      </div>
+      {children != null && children !== false && <p className="pb-foot">{children}</p>}
+    </section>
+  );
+}
+
 /** A modal over the screen: a dim layer and the dialog (`.dlg` in the mockups). */
 export function Dialog({ title, onClose, children, small, className }: { title: ReactNode; onClose?: () => void; children: ReactNode; small?: boolean; className?: string }) {
   useEffect(() => {
