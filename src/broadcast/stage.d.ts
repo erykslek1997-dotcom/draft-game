@@ -68,6 +68,8 @@ export interface Lab {
   DIR: Record<string, { cut: number; fin: string; brk?: number }>;
   /** How high the ball is so long after it went through the net. */
   dropAt(seconds: number): number;
+  /** Every photo asked for so far is in (or its stand-in). */
+  loaded(): boolean;
   joy(s: 'a' | 'b', hero: ManId, say: [text: string, miss: boolean], title: boolean): BuiltPlay;
   build(q: PlaySpec, prev?: { play: BuiltPlay; t: number } | null): BuiltPlay;
 }
@@ -84,11 +86,17 @@ export interface Stage {
   /** On to the finish. */
   skip(): void;
   tick(dt: number): void;
+  /** With `flat`: the picture, and one frame on in time; `look` false only counts the time. */
+  canvas: HTMLCanvasElement;
+  advance(dt: number, look?: boolean): void;
   readonly state: { t: number; over: boolean; play: BuiltPlay | null };
   destroy(): void;
 }
 export function createStage(o: {
-  root: HTMLElement;
+  /** Where it is drawn; none with `flat`. */
+  root?: HTMLElement;
+  /** Everything in one picture of w × h at r dots to the pixel, for a film. */
+  flat?: { w: number; h: number; r: number };
   cast: Record<ManId, Man>;
   faces: Partial<Record<ManId | 'plain', string>>;
   colours: { a: string; b: string };

@@ -21,6 +21,7 @@ const framed=(im)=>{if(im.width!=im.height)return im;const c=document.createElem
 // a head is drawn once from the photo and kept by its address: another man can take the place, and the first one can come back
 const WEAR={},PICS={},put=(id)=>{const f=PICS[WEAR[id]]||[];SKIN[id]=f[0];HEAD[id]=f[1];BACK[id]=f[2]};
 const wear=(id,url)=>{if(WEAR[id]!=url){WEAR[id]=url;load(url);put(id)}};
+const loaded=()=>Object.values(PICS).every((p)=>p.length);
 function load(url){if(!url||PICS[url])return;PICS[url]=[];const id=0,SKIN=[],HEAD=[],BACK=[],im=new Image();im.onload=()=>{const pic=framed(im),k=pic.width/160,mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d',{willReadFrequently:true})]},[c,x]=mk();c.width=pic.width;c.height=pic.height;x.beginPath();if(pic!=im)x.ellipse(80*k,43*k,29*k,41*k,0,0,7);else{x.ellipse(80*k,40*k,34*k,41*k,0,0,7);x.rect(44*k,0,72*k,42*k)}x.clip();x.drawImage(pic,0,0);const d=x.getImageData(68*k,50*k,24*k,12*k).data;let r=0,q=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];q+=d[i+1];b+=d[i+2];n++}SKIN[id]=n?[r/n,q/n,b/n]:[150,104,72];
 // a grey dummy instead of a photo: the plain head, if there is one
 if(F.plain&&n&&im.src!=F.plain){let e=0;for(let i=0;i<d.length;i+=4)e+=Math.abs(d[i]-r/n)+Math.abs(d[i]-d[i+2])*.2;if(e/n<4){im.src=F.plain;return}}

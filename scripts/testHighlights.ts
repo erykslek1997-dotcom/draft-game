@@ -17,6 +17,7 @@ import { callOf } from '../src/broadcast/calls';
 import { castOf } from '../src/broadcast/cast';
 import { floors } from '../src/broadcast/floor';
 import { soundtrack } from '../src/broadcast/soundtrack';
+import { bestPlay } from '../src/broadcast/clip';
 import { SIDES, drawn, happened, onFloor, planHighlights, truthful } from '../src/broadcast/highlights';
 
 const fake = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : fake), apply: () => fake, set: () => true }) as never;
@@ -92,6 +93,7 @@ const NAMES = new RegExp(`\\b(${Object.values(WRITTEN).join('|')})\\b`, 'g');
 let plays = 0;
 let flows = 0;
 const cueMs: number[] = [];
+const tops: Record<string, number> = {};
 const sounds: Record<string, number> = {};
 let subs = 0;
 let unseen = 0;
@@ -122,6 +124,9 @@ for (let s = S0; s < S0 + N; s++) {
   const t0 = performance.now();
   const list = planHighlights(game, lab, { heights: cast.heights, men: cast.men, words: (i) => callOf(game, i, ['You', 'AI'], cast.names) });
   const took = performance.now() - t0;
+  const top = bestPlay(game, list, (s % 2) as 0 | 1);
+  if (!top || /^(miss|ft)/.test(top.what.kind)) fail(`game ${s}: no play worth sending`);
+  else tops[top.what.kind] = (tops[top.what.kind] ?? 0) + 1;
   ms += took;
   worst = Math.max(worst, took);
   if (list.length < 9) fail(`game ${s}: only ${list.length} plays`);
@@ -236,6 +241,7 @@ console.log('lines with names', lines, 'men checked in the box score', counted, 
 console.log('happened', seen);
 console.log('shown', kinds);
 console.log('sheets', sheets);
+console.log('best play', tops);
 console.log('sounds', sounds, 'ms, usual and slowest', cueMs.sort((a, b) => a - b)[cueMs.length >> 1].toFixed(1), cueMs[cueMs.length - 1].toFixed(1));
 console.log(bad ? `FAIL ${bad}` : 'PASS');
 process.exit(bad ? 1 : 0);

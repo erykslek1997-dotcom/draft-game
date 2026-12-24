@@ -25,7 +25,12 @@ function NoBroadcast({ onText }: { onText: () => void }) {
   useEffect(onText, [onText]);
   return null;
 }
+function NoClip({ onClose }: { onClose: () => void }) {
+  useEffect(onClose, [onClose]);
+  return null;
+}
 const Broadcast = lazy((): Promise<{ default: ComponentType<ComponentProps<typeof import('../broadcast/Broadcast').default>> }> => loadBroadcast().catch(() => ({ default: NoBroadcast })));
+const ClipDialog = lazy((): Promise<{ default: ComponentType<ComponentProps<typeof import('../broadcast/ClipDialog').default>> }> => import('../broadcast/ClipDialog').catch(() => ({ default: NoClip })));
 
 // 2026-11-11 (the user: animations "płynniej i wolniej"): ~25% calmer throughout.
 const PACE = { early: 320, fourth: 520, blowout: 210, clutchPlay: 1800, clutchQuiet: 620, quarterBreak: 3000 };
@@ -230,6 +235,7 @@ export default function LiveGameNight({
   const [running, setRunning] = useState(autoStart && autoPlay);
   // the drawn highlights are on; they say how many moments are out (`setShown`)
   const [drawn, setDrawn] = useState(false);
+  const [clip, setClip] = useState(false);
   useEffect(() => {
     void loadBroadcast().catch(() => undefined);
   }, []);
@@ -591,6 +597,9 @@ export default function LiveGameNight({
       <Btn kind="line" onClick={startHighlights}>
         Highlights
       </Btn>
+      <Btn kind="line" onClick={() => setClip(true)}>
+        Share the best play
+      </Btn>
     </>
   );
 
@@ -937,6 +946,14 @@ export default function LiveGameNight({
     </Prompt>
   );
 
+  const clipEl = clip && (
+    <Suspense fallback={null}>
+      <ClipDialog
+        of={{ game, short, you, title: stakes?.title ?? (typeof mast.title === 'string' ? mast.title : ''), quarterOf: periodLabel, clockOf: (left, quarter) => quarterClock({ ...game.moments[0], left, quarter }, game.gameSeconds) }}
+        onClose={() => setClip(false)}
+      />
+    </Suspense>
+  );
   const broadcastEl = (
     <Suspense fallback={<div className="bc-wait" />}>
       <Broadcast
@@ -1037,6 +1054,7 @@ export default function LiveGameNight({
             </section>
           </div>
         </div>
+        {clipEl}
       </NightGame>
     );
   }
@@ -1126,6 +1144,7 @@ export default function LiveGameNight({
           )}
         </div>
       </div>
+      {clipEl}
     </NightGame>
   );
 }

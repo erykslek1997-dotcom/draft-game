@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { onSoundMuted, setSoundMuted, soundMuted, wakeAudio } from '../audio/context';
-import { isBombMasked, maskName } from '../components/bombMask';
-import { headshotUrl } from '../data/headshots';
-import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
 import type { LiveGameResult } from '../engine/liveGame';
 import { reducedMotion } from '../settings';
-import { callOf } from './calls';
-import { castOf, silhouette } from './cast';
 import { floors } from './floor';
-import { planHighlights, SIDES, type Highlight, type Kind } from './highlights';
+import { SIDES, type Highlight } from './highlights';
 import { createPlayer } from './player';
 import { createReel } from './reel';
+import { castFor, clutch, coloursFor, LOUDNESS, planFor } from './scene';
 import { createStage, type Stage } from './stage';
 import './broadcast.css';
 
@@ -20,10 +16,6 @@ import './broadcast.css';
  * `onShown` tells the page how many of the game's moments are out, so the feed, the box score and the
  * quarter table under the stage always say the same as the picture.
  */
-const YOURS = '#C94473';
-const THEIRS = '#A32B22';
-/** How the hall takes a play, 1 for a dunk. */
-const LOUDNESS: Record<Kind, number> = { dunk: 1, lob: 1.1, three: 0.8, corner: 0.8, block: 0.9, steal: 0.7, putback: 0.8, floater: 0.6, hook: 0.6, mid: 0.6, layup: 0.6, ft: 0.4, miss3: 0.4, miss2: 0.4 };
 
 /** A night bigger than the others: a Final, a Game 7. */
 export interface Stakes {
@@ -61,7 +53,7 @@ export default function Broadcast({
   /** Leave for the text play-by-play. */
   onText: () => void;
 }) {
-  const colours = you === 1 ? { a: THEIRS, b: YOURS } : { a: YOURS, b: THEIRS };
+  const colours = coloursFor(you);
   const court = useRef<HTMLDivElement>(null);
   const clockEl = useRef<HTMLElement>(null);
   const scoreA = useRef<HTMLElement>(null);
@@ -83,10 +75,7 @@ export default function Broadcast({
   }, [onShown, onOver]);
 
   useEffect(() => {
-    const plain = silhouette();
-    const photo = (name: string) => (!isBombMasked(name) && headshotUrl(name)) || plain;
-    const cast = castOf(game, { height: getHeightInches, weight: getBodyWeightLbs, mask: maskName, photo });
-    const tip = floors(game).find((f) => f) ?? [[0, 1, 2, 3, 4], [0, 1, 2, 3, 4]];
+    const { cast, tip, plain } = castFor(game);
     // the clock and the score change many times a second: written straight into the page
     const write = (e: HTMLElement | null, t: string) => {
       if (e && e.textContent !== t) e.textContent = t;
@@ -109,7 +98,7 @@ export default function Broadcast({
     sound.current = hall;
     hall.run(true);
     if (stakes) hall.intro();
-    const plan = planHighlights(game, show.lab, { heights: cast.heights, men: cast.men, words: (i) => callOf(game, i, short, cast.names) });
+    const plan = planFor(game, show.lab, cast, short);
     show.preload([...new Set(plan.flatMap((h) => Object.values(h.spec.men!).map((m) => m[4]!)))]);
     setList(plan);
     const at = clockOf;
@@ -134,9 +123,7 @@ export default function Broadcast({
         playing: setK,
         hit: ({ what: w, i }) => {
           const stop = w.kind === 'block' || w.kind === 'steal' || w.kind.startsWith('miss');
-          const end = game.moments[i];
-          // the last two minutes of a close game are louder
-          const late = end.quarter >= 3 && end.left <= 120 && Math.abs(end.score[0] - end.score[1]) <= 6 ? 0.25 : 0;
+          const late = clutch(game, i) ? 0.25 : 0;
           hall.react((stop ? 1 - w.side : w.side) === 0 ? 'a' : 'b', LOUDNESS[w.kind] * (w.kind === 'ft' ? w.made / 2 : 1) + late);
         },
         horn: (final) => hall.horn(final, game.final[you] > game.final[1 - you]),

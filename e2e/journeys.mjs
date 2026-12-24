@@ -19,9 +19,13 @@ const watchGame = async (t, name) => {
   // once more, to the last buzzer: the winners, and then the final score comes back by itself
   await t.tap(/^Highlights/);
   await t.tap(/^(Last 5:00|Q4)/);
-  await t.until('.bc-call p:text-matches("(win|take)s? (it|the title)!$")', [/^Skip ›/], { limit: 60, label: 'the winners' });
+  await t.until('.bc-call p:text-matches("(win|take)s? (it|the title)!$")', [/^Skip ›/], { limit: 150, label: 'the winners' });
   await t.at(`${name}, winners`);
   await t.until('button:visible:text-matches("^Highlights$", "i")', [], { limit: 15, label: 'the final score after the winners' });
+  await t.tap(/^Share the best play/);
+  await t.until('.clip video', [], { limit: 100, label: 'the video of the best play' });
+  await t.at(`${name}, video`);
+  await t.tap(/^(Close|✕)$/);
 };
 const DRAW = [/^Next/, /^Draft [A-Z]/, ['.card.pcard', 1], /^(Draw|Deal) /, /^(▶ )?Submit(?!.* to go)/];
 

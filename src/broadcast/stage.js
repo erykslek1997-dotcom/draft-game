@@ -354,6 +354,7 @@ const framed=(im)=>{if(im.width!=im.height)return im;const c=document.createElem
 // a head is drawn once from the photo and kept by its address: another man can take the place, and the first one can come back
 const WEAR={},PICS={},put=(id)=>{const f=PICS[WEAR[id]]||[];SKIN[id]=f[0];HEAD[id]=f[1];BACK[id]=f[2]};
 const wear=(id,url)=>{if(WEAR[id]!=url){WEAR[id]=url;load(url);put(id)}};
+const loaded=()=>Object.values(PICS).every((p)=>p.length);
 function load(url){if(!url||PICS[url])return;PICS[url]=[];const id=0,SKIN=[],HEAD=[],BACK=[],im=new Image();im.onload=()=>{const pic=framed(im),k=pic.width/160,mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d',{willReadFrequently:true})]},[c,x]=mk();c.width=pic.width;c.height=pic.height;x.beginPath();if(pic!=im)x.ellipse(80*k,43*k,29*k,41*k,0,0,7);else{x.ellipse(80*k,40*k,34*k,41*k,0,0,7);x.rect(44*k,0,72*k,42*k)}x.clip();x.drawImage(pic,0,0);const d=x.getImageData(68*k,50*k,24*k,12*k).data;let r=0,q=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];q+=d[i+1];b+=d[i+2];n++}SKIN[id]=n?[r/n,q/n,b/n]:[150,104,72];
 // a grey dummy instead of a photo: the plain head, if there is one
 if(F.plain&&n&&im.src!=F.plain){let e=0;for(let i=0;i<d.length;i+=4)e+=Math.abs(d[i]-r/n)+Math.abs(d[i]-d[i+2])*.2;if(e/n<4){im.src=F.plain;return}}
@@ -805,15 +806,16 @@ function sheetOf(q){const B=Q.find((x)=>x.n==q.n),other=(s)=>s=='a'?'b':'a',turn
 // the ten on the floor: q.men puts others in the ten places, for good (rotations)
 const dress=(men)=>{for(const id in men){const [n,h,w,num,url]=men[id];WHO[id]=[n,h,w,num,colours[TEAM0[id]]];if(typeof Image!='undefined')wear(id,url)}};
 const build=(q,prev)=>{if(q.men)dress(q.men);const [l,o]=sheetOf(q);return prev?follow(prev.play,prev.t,l,{...o,keep:1}):both(l,o)};
-return{Q,DIR,WHO,build,joy,dress,load,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
+return{Q,DIR,WHO,build,joy,dress,load,loaded,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
 export function createStage(o){
 // iPhones before iOS 16 have no rounded boxes on a canvas: plain ones there
 const CP=CanvasRenderingContext2D.prototype;if(!CP.roundRect)CP.roundRect=CP.rect;
-const {cast,colours,faces,calm,root}=o,LAB=createLab(cast,faces,colours);
-const make=(t,css)=>{const e=document.createElement(t);e.style.cssText=css;return e},HALL=make('div','position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#14151A'),EL={tc:make('canvas','position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;max-width:none'),tf:make('canvas','position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;max-width:none')},cv=make('canvas','position:absolute;left:0;top:0;width:100%;height:100%');HALL.append(EL.tc,EL.tf);root.append(HALL,cv);
+// o.flat: {w, h, r} draws everything into one picture of w × h at r dots to the pixel, and time moves only by advance()
+const {cast,colours,faces,calm,root,flat}=o,LAB=createLab(cast,faces,colours);
+const make=(t,css)=>{const e=document.createElement(t);e.style.cssText=css;return e},HALL=make('div','position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#14151A'),EL={tc:make('canvas','position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;max-width:none'),tf:make('canvas','position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;max-width:none')},cv=make('canvas','position:absolute;left:0;top:0;width:100%;height:100%');if(!flat){HALL.append(EL.tc,EL.tf);root.append(HALL,cv)}
 const $=(i)=>EL[i],mix=(a,b,t)=>a+(b-a)*t,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ALL=IDS,C=colours,CALM=calm,W=(sd,p)=>sd=='a'?p:[500-p[0],LEN-p[1]],hoop=(sd)=>W(sd,[250,48]);
 const P=Object.fromEntries(ALL.map((id)=>[id,[cast[id][0]]])),MAN=Object.fromEntries(ALL.map((id)=>[id,{}])),R={},FX=[],TR=[],ON=new Set(),nm=Object.fromEntries(ALL.map((id)=>[id,{classList:{contains:()=>ON.has(id)}}]));
-const S={q:null,run:false,x:1,shk:0,st:0,ring:null,ck:1,clock:0},tvc={ox:0,y:LEN/2,v:0,net:0,sag:0,b:null,hs:'',q:2,ms:16,w:0,h:0},SV={el:.42,wp:385,wd:520,tx:240,tz:52},RIM=121/Math.cos(SV.el);let g=cv.getContext('2d'),last=0,PL=null;
+const S={q:null,run:false,x:1,shk:0,st:0,ring:null,ck:1,clock:0,flat:!!flat},tvc={ox:0,y:LEN/2,v:0,net:0,sag:0,b:null,hs:'',q:2,ms:16,w:flat?.w||0,h:flat?.h||0},SV={el:.42,wp:385,wd:520,tx:240,tz:52},RIM=121/Math.cos(SV.el);let g=cv.getContext('2d'),last=0,PL=null;
 // the camera
 const K={};function aimcam(W1,H1,z){const H=S.fp||[250,48],o=H[1]<LEN/2?1:-1,e=mix(TVP.el,.27,z),D=1150,w=(LEN/2-tvc.y)/(LEN/2)*TVP.yaw*(1-z*.2),t=[mix(TVP.tx+tvc.ox,262,z),mix(tvc.y,H[1]+o*34,z),mix(TVP.tz,96,z)],ce=Math.cos(e),se=Math.sin(e);
 K.f=[-ce*Math.cos(w),-ce*Math.sin(w),-se];K.c=[t[0]-K.f[0]*D,t[1]-K.f[1]*D,t[2]-K.f[2]*D];const n=Math.hypot(K.f[0],K.f[1]);K.r=[K.f[1]/n,-K.f[0]/n,0];K.u=[K.r[1]*K.f[2],-K.r[0]*K.f[2],K.r[0]*K.f[1]-K.r[1]*K.f[0]];K.F=D*W1/(mix(W1<520?TVP.wp:TVP.wd,300,z));K.x=W1/2;K.y=H1/2;K.ce=ce}
@@ -824,7 +826,7 @@ const arc=(x,y,r,a,b,n=22)=>Array.from({length:n+1},(_,i)=>{const t=a+(b-a)*i/n;
 const three=[[30,0],[30,140],...arc(250,51.9,237,Math.PI-.3805,.3805,26),[470,140],[470,0]];
 // the floor and the stands are painted once; the camera only tilts the two pictures, which costs the phone next to nothing
 const TX=1.6,FX0=-58,FY0=-300,FW=700,FL=LEN+600;
-const paint=(id,w,h,f)=>{const c=$(id),k=c.getContext('2d');c.width=Math.round(w*TX);c.height=Math.round(h*TX);c.style.width=w+'px';c.style.height=h+'px';k.scale(TX,TX);f(k)};
+const paint=(id,w,h,f)=>{if(S.flat)return;const c=$(id),k=c.getContext('2d');c.width=Math.round(w*TX);c.height=Math.round(h*TX);c.style.width=w+'px';c.style.height=h+'px';k.scale(TX,TX);f(k)};
 paint('tf',FL,FW,(k)=>{const G=g;g=k;const p0=(l,z)=>{g.beginPath();l.forEach((p,i)=>i?g.lineTo(p[1]-FY0,p[0]-FX0):g.moveTo(p[1]-FY0,p[0]-FX0));if(z)g.closePath()},q0=(x0,y0,x1,y1,c)=>{g.fillStyle=c;g.fillRect(y0-FY0,x0-FX0,y1-y0,x1-x0)};
 q0(-58,-300,642,LEN+300,'#7E5930');q0(0,0,500,LEN,'#D0A169');for(let x=0;x<500;x+=40)q0(x,0,x+20,LEN,'#C89860');g.lineJoin='round';g.strokeStyle='#FFF8EA';g.lineWidth=3;
 for(const s of ['a','b']){const ln=(l,z)=>{p0(l.map((p)=>W(s,p)),z);g.stroke()};p0([[170,0],[330,0],[330,190],[170,190]].map((p)=>W(s,p)),1);g.fillStyle=C[s];g.globalAlpha=.88;g.fill();g.globalAlpha=1;g.stroke();ln(three);ln(arc(250,190,60,0,6.284,60));ln(arc(250,40,40,Math.PI,0,20))}
@@ -832,10 +834,10 @@ p0([[0,0],[500,0],[500,LEN],[0,LEN]],1);g.stroke();p0([[0,LEN/2],[500,LEN/2]]);g
 const CH=215;paint('tc',FL,CH,(k)=>{k.fillStyle='#14151A';k.fillRect(0,0,FL,CH);const c=['#3A3F4B','#2C303A','#4A3A3A','#5B4A3C','#7A2E4B','#6E241E','#8A8374'];let s=7;for(let r=5;r>=0;r--)for(let y=0;y<FL;y+=19){s=(s*16807)%2147483647;const x=y+(r%2)*9+s%5,z=CH-24-r*33+s%4;k.fillStyle=c[s%7];k.beginPath();k.arc(x,z,7.6,0,7);k.fill();k.beginPath();k.roundRect(x-10,z+7,20,30,5);k.fill()}});
 // a flat picture in the hall: its corner, where its right side and its bottom point
 const lay=(id,o,a,b)=>{const m=(v,w)=>{const d=w?v.map((x,i)=>x-K.c[i]):v,z=d[0]*K.f[0]+d[1]*K.f[1]+d[2]*K.f[2];return[K.x*z+K.F*(d[0]*K.r[0]+d[1]*K.r[1]),K.y*z-K.F*(d[0]*K.u[0]+d[1]*K.u[1]+d[2]*K.u[2]),z]},A=m(a),B=m(b),O=m(o,1),k=1/O[2],n=(l)=>[l[0]*k,l[1]*k,0,l[2]*k].map((x)=>x.toFixed(9)).join();$(id).style.transform=`matrix3d(${n(A)},${n(B)},0,0,1,0,${n(O)})`};
-function floorTv(W1,H1){g.clearRect(0,0,W1,H1);lay('tf',[FX0,FY0,0],[0,1,0],[1,0,0]);
+function floorTv(W1,H1){g.clearRect(0,0,W1,H1);if(S.flat)return flatHall(W1,H1);lay('tf',[FX0,FY0,0],[0,1,0],[1,0,0]);
 // the crowd: up on its feet after a big one
-const up=PL?.joy||S.shk>.02||tvc.net>0?Math.abs(Math.sin(last/1000*8))*9:0;lay('tc',[-216,FY0,150+up],[0,1,0],[.62,0,-.62]);
-path([[-58,-300,0],[-58,LEN+300,0],[-58,LEN+300,26],[-58,-300,26]],1);g.fillStyle='#0B0D11';g.fill();path([[-58,-300,26],[-58,LEN+300,26]]);g.strokeStyle='#E5C06A';g.lineWidth=1.5;g.stroke()}
+const up=PL?.joy||S.shk>.02||tvc.net>0?Math.abs(Math.sin(last/1000*8))*9:0;lay('tc',[-216,FY0,150+up],[0,1,0],[.62,0,-.62]);wall()}
+function wall(){path([[-58,-300,0],[-58,LEN+300,0],[-58,LEN+300,26],[-58,-300,26]],1);g.fillStyle='#0B0D11';g.fill();path([[-58,-300,26],[-58,LEN+300,26]]);g.strokeStyle='#E5C06A';g.lineWidth=1.5;g.stroke()}
 const oval=(x,y,r,c,w)=>{const q=pj(x,y),v=-K.f[2];g.beginPath();g.ellipse(q[0],q[1],r*q[2],r*q[2]*v,0,0,7);if(w){g.strokeStyle=c;g.lineWidth=w*q[2];g.stroke()}else{g.fillStyle=c;g.fill()}};
 // the runs on the floor
 function runs(){for(const [k,c,d] of [['t1','#1E1C18',[1,6]],['t2','#FFF8EA',[]]]){if(!S[k])continue;path(S[k].slice(1).split('L').map((x)=>x.split(' ').map(Number)));g.strokeStyle=c;g.lineCap='round';g.lineWidth=2.4;g.globalAlpha=.7;g.setLineDash(d);g.stroke();g.setLineDash([]);g.globalAlpha=1}}
@@ -845,6 +847,12 @@ const rim=(z,r,a,b)=>arc(250,48,r,a,b,10).map((q)=>[...q,z]),half=(z,r)=>(front?
 if(!front){ln([[250,-46,0],[250,-46,118],[250,30,RIM+16]],'#0B0D11',11*k);ln([[250,-46,0],[250,-46,118],[250,30,RIM+16]],'#2F333D',7*k);
 const b=[[214,34,RIM-6],[286,34,RIM-6],[286,34,RIM+44],[214,34,RIM+44]].map((q)=>p(...q));g.beginPath();b.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle='rgba(236,242,250,.5)';g.fill();g.strokeStyle='#FFF8EA';g.lineWidth=2.6*k;g.stroke();ln([[238,34,RIM+4],[238,34,RIM+22],[262,34,RIM+22],[262,34,RIM+4]],C[s],2*k)}
 const RZ=RIM-(tvc.sag>0&&s==(tvc.hs||S.q.s)?Math.abs(Math.sin(tvc.sag*8))*tvc.sag*9:0),sw=tvc.net>0?Math.sin(tvc.net*9)*tvc.net*7:0,top=half(RZ,10.5),bot=half(RZ-25-sw,6);g.globalAlpha=front?.95:.6;for(let i=0;i<top.length;i+=2){ln([top[i],bot[Math.min(i+2,bot.length-1)]],'#FFF8EA',1.1*k);ln([top[i],bot[Math.max(i-2,0)]],'#FFF8EA',1.1*k)}ln(bot,'#FFF8EA',1.1*k);g.globalAlpha=1;ln(top,'#E4572E',3.6*k)}
+// the same floor and the same stands drawn into the one picture, for a film: slower, but nothing outside of it is needed
+function flatHall(W1,H1){g.fillStyle='#14151A';g.fillRect(0,0,W1,H1);const up=PL?.joy||S.shk>.02||tvc.net>0?Math.abs(Math.sin(last/1000*8))*9:0,q0=(x0,y0,x1,y1,c)=>{path([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],1);g.fillStyle=c;g.fill()},ln=(l,z)=>{path(l,z);g.lineWidth=3*K.F/1150;g.stroke()};
+{const c=['#3A3F4B','#2C303A','#4A3A3A','#5B4A3C','#7A2E4B','#6E241E','#8A8374'];let s=7;for(let r=5;r>=0;r--)for(let y=0;y<FL;y+=19){s=(s*16807)%2147483647;const x=y+(r%2)*9+s%5,z=CH-24-r*33+s%4,at=(v)=>[-216+.62*v,FY0+x,150+up-.62*v],p=pj(...at(z));if(p[0]<-20||p[0]>W1+20||p[1]<-60)continue;const b=pj(...at(z+10)),v=(b[1]-p[1])/10;g.fillStyle=c[s%7];g.beginPath();g.ellipse(p[0],p[1],7.6*p[2],7.6*v,0,0,7);g.fill();g.beginPath();g.roundRect(p[0]-10*p[2],p[1]+7*v,20*p[2],30*v,4*p[2]);g.fill()}}
+q0(-58,-300,642,LEN+300,'#7E5930');q0(0,0,500,LEN,'#D0A169');for(let x=0;x<500;x+=40)q0(x,0,x+20,LEN,'#C89860');g.lineJoin='round';g.strokeStyle='#FFF8EA';
+for(const s of ['a','b']){const w=(l)=>l.map((p)=>W(s,p));path(w([[170,0],[330,0],[330,190],[170,190]]),1);g.fillStyle=C[s];g.globalAlpha=.88;g.fill();g.globalAlpha=1;ln(w([[170,0],[330,0],[330,190],[170,190]]),1);ln(w(three));ln(w(arc(250,190,60,0,6.284,60)));ln(w(arc(250,40,40,Math.PI,0,20)))}
+ln([[0,0],[500,0],[500,LEN],[0,LEN]],1);ln([[0,LEN/2],[500,LEN/2]]);ln(arc(250,LEN/2,60,0,6.284,60),1);wall()}
 // a point of a man's flat picture as a place in the hall
 const hall0=(id,t,how)=>{const M=PL.men[id],[x,d]=M.spot(t),b=LAB.inHand(PL,id,t,how),Q=pj(d,X0+x),tx=Q[0]+b[0]*Q[2],ty=Q[1]-b[1]*Q[2];let y=X0+x+b[0],z=b[1]/K.ce;for(let i=0;i<5;i++){const q=pj(d,y,z);y+=(tx-q[0])/(q[2]*K.r[1]);z+=(q[1]-ty)/(q[2]*K.u[2])}return[d,y,z]};
 function playTv(dt,W1,H1){const t=S.st||0,keep={...TVP};Object.assign(TVP,SV);{const w=LAB.key(PL.wide,t);TVP.wp*=w;TVP.wd*=w;if(PL.tilt){const y=LAB.key(PL.tilt,t);TVP.tx+=y*58;TVP.wp*=1+y*.07;TVP.wd*=1+y*.07}}tvc.y=X0+LAB.key(PL.cam,t);tvc.v=0;tvc.ox=0;aimcam(W1,H1,0);Object.assign(TVP,keep);tvc.sag=Math.max(0,(tvc.sag||0)-(S.run?dt*S.x*1.1:0));tvc.net=Math.max(0,(tvc.net||0)-(S.run?dt*1.6:0));S.shk*=Math.exp(-dt*5);if(S.shk>.01){const w=last/1000;K.x+=Math.sin(w*71)*5*S.shk;K.y+=Math.cos(w*59)*6*S.shk}floorTv(W1,H1);
@@ -863,12 +871,12 @@ items.sort((a,b)=>b[0]-a[0]).forEach((i)=>i[1]());TG.length=0;ALL.filter((id)=>n
 function paper1(t,W1,H1){for(let i=0;i<90;i++){const r=(k)=>{const x=Math.sin(i*k+k)*43758.5;return x-Math.floor(x)},v=.16+r(3.1)*.14,y=t*v-r(1.7)*.75;if(y<0||y>1.02)continue;const x=r(2.3)+Math.sin(t*1.6+i)*.02,q=Math.cos(t*(3+r(4.7)*4)+i);g.save();g.translate(x*W1,y*H1);g.rotate(r(5.3)*6+t*(r(6.1)-.5)*3);g.fillStyle=['#E5C06A','#FFF8EA',C[PL.end],'#E4572E'][i%4];g.fillRect(-3.4,-2.2*q,6.8,4.4*q);g.restore()}}
 function playFx(dt,W1,H1){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.a+=dt;if(f.a>f.l){FX.splice(i,1);continue}const w=pj(...f.p);if(f.burst){const k=f.a/f.l;g.strokeStyle='#FFF8EA';g.lineCap='round';g.globalAlpha=1-k;g.lineWidth=4;g.beginPath();for(let n=0;n<12;n++){const c=Math.cos(n*.524+.2),s=Math.sin(n*.524+.2),z=(n%2?1:1.35)*(22+k*40)*w[2];g.moveTo(w[0]+c*z*.55,w[1]+s*z*.55);g.lineTo(w[0]+c*z,w[1]+s*z)}g.stroke();g.globalAlpha=1;continue}
 const k=CALM?1:cl(f.a/.16,0,1),z=W1*f.z,sc=mix(2,1,1-(1-k)**3);g.save();g.translate(cl(w[0],z*1.3,W1-z*1.3),cl(w[1],z*1.1,H1-8));g.scale(sc,sc);g.globalAlpha=Math.min(k,cl((f.l-f.a)/.3,0,1));g.font=`800 ${z*1.12}px "Barlow Condensed",Impact,sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=z*.17;g.strokeStyle='#1E1C18';g.strokeText(f.t,0,0);g.fillStyle=f.c;g.fillText(f.t,0,0);g.restore()}}
-const TG=[];function tag(id,p,on){const q=pj(p[0]+7,p[1]),t=P[id][0],z=on?14:11;g.font=`700 ${z}px "Barlow Condensed","Arial Narrow",sans-serif`;const w=g.measureText(t).width+8,h=z+3,x=cl(q[0],w/2+2,cv.clientWidth-w/2-2);let y=Math.min(q[1]+3,cv.clientHeight-h-2);if(on){for(const t of TG)if(Math.abs(t[0]-x)<(t[2]+w)/2+2&&Math.abs(t[1]-y)<h+1)y=t[1]+h+2;if(y>cv.clientHeight-h){y=cv.clientHeight-h-2;}TG.push([x,y,w])}g.globalAlpha=on?1:.8;g.fillStyle='rgba(11,13,17,.86)';g.beginPath();g.roundRect(x-w/2,y,w,h,2);g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(t,x,y+z-1);g.globalAlpha=1}
+const TG=[];function tag(id,p,on){const q=pj(p[0]+7,p[1]),t=P[id][0],z=on?14:11;g.font=`700 ${z}px "Barlow Condensed","Arial Narrow",sans-serif`;const w=g.measureText(t).width+8,h=z+3,CW=cv.clientWidth||tvc.w,CHH=cv.clientHeight||tvc.h,x=cl(q[0],w/2+2,CW-w/2-2);let y=Math.min(q[1]+3,CHH-h-2);if(on){for(const t of TG)if(Math.abs(t[0]-x)<(t[2]+w)/2+2&&Math.abs(t[1]-y)<h+1)y=t[1]+h+2;if(y>CHH-h){y=CHH-h-2;}TG.push([x,y,w])}g.globalAlpha=on?1:.8;g.fillStyle='rgba(11,13,17,.86)';g.beginPath();g.roundRect(x-w/2,y,w,h,2);g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(t,x,y+z-1);g.globalAlpha=1}
 LAB.paper(cv);
 // something counted or was hit away
 const hit=(e)=>{if(e.clank){tvc.sag=.36;tvc.hs=PL.end;return}tvc.hs=e.s;const H=hoop(e.s);if(e.t=='BLOCK'){const b=tvc.b||[250,H[1],80];S.shk=CALM?0:1;FX.push({burst:1,p:[...b],a:0,l:.5},{t:(e.word||'BLOCK')+'!',c:'#fff',a:0,l:1.35,p:[b[0],b[1],b[2]+46],z:.12})}else{tvc.net=1;tvc.sag=e.t?1:0;if(e.t){S.shk=CALM?0:1;FX.push({burst:1,p:[H[0],H[1],RIM],a:0,l:.5},{t:e.t+'!',c:'#E5C06A',a:0,l:1.35,p:[H[0],H[1]+(e.s=='a'?92:-92),RIM+30],z:.12})}else FX.push({t:'+'+e.pts,c:'#FFF8EA',a:0,l:1.5,p:[H[0],H[1]+(e.s=='a'?50:-50),RIM+44],z:.1})}};
 const real=()=>PL.ev.filter((e)=>!e[1].clank),lastHit=()=>PL.last;
-function draw(dt){if(!PL)return;if(!tvc.w||++tvc.n>30){tvc.n=0;tvc.w=cv.clientWidth;tvc.h=cv.clientHeight}const W1=tvc.w,H1=tvc.h,r=Math.min(tvc.q,devicePixelRatio||1);if(!W1)return;if(dt>0)tvc.ms+=(Math.min(40,dt*1000)-tvc.ms)*.02;if(tvc.ms>23&&tvc.q>1){tvc.q=tvc.q>1.5?1.5:1;tvc.ms=16}if(cv.width!=Math.round(W1*r)||cv.height!=Math.round(H1*r)){cv.width=Math.round(W1*r);cv.height=Math.round(H1*r)}g.setTransform(r,0,0,r,0,0);playTv(dt,W1,H1)}
+function draw(dt){if(!PL)return;if(flat){cv.width=Math.round(flat.w*flat.r);cv.height=Math.round(flat.h*flat.r);g.setTransform(flat.r,0,0,flat.r,0,0);return playTv(dt,flat.w,flat.h)}if(!tvc.w||++tvc.n>30){tvc.n=0;tvc.w=cv.clientWidth;tvc.h=cv.clientHeight}const W1=tvc.w,H1=tvc.h,r=Math.min(tvc.q,devicePixelRatio||1);if(!W1)return;if(dt>0)tvc.ms+=(Math.min(40,dt*1000)-tvc.ms)*.02;if(tvc.ms>23&&tvc.q>1){tvc.q=tvc.q>1.5?1.5:1;tvc.ms=16}if(cv.width!=Math.round(W1*r)||cv.height!=Math.round(H1*r)){cv.width=Math.round(W1*r);cv.height=Math.round(H1*r)}g.setTransform(r,0,0,r,0,0);playTv(dt,W1,H1)}
 function spots(){for(const id in PL.men){const [x,d]=PL.men[id].spot(S.st);R[id]=[d,X0+x]}}
 function step(dt){const t0=S.st,t=S.st=t0+dt;o.onStep?.(t0,t);if(S.over){if(t>PL.T+.9)S.st=PL.T+.9;spots();return}
 if(t<PL.last){S.clock=Math.max(S.to,S.clock-dt*S.ck);o.onClock?.(S.clock)}
@@ -876,8 +884,8 @@ let n=-1;while(n<PL.say.length-1&&t>=PL.say[n+1][0])n++;if(n!=S.sn&&n>=0){S.sn=n
 let l=PL.lit[0];for(const x of PL.lit)if(t>=x[0])l=x;ON.clear();for(const id of l[1])ON.add(id);
 for(const [w,e] of PL.ev)if(t0<w&&t>=w){hit(e);if(!e.clank)o.onEvent?.(e)}if(t0<PL.last&&t>=PL.last){S.clock=S.to;o.onClock?.(S.clock);o.onHit?.()}
 let sl=1;for(const w of PL.slow)if(t>=w[0]&&t<w[1])sl=w[2];S.tg=CALM?1:sl;const rg=PL.rings.find((x)=>t>x[0]&&t<x[1]);S.ring=rg?rg[2]:null;spots();if(t>PL.out){S.over=true;o.onDone?.()}}
-let raf=0,tm=1;const frame=(n)=>{raf=requestAnimationFrame(frame);const dt=Math.min(.04,(n-(last||n))/1000);last=n;if(!S.run||!PL)return;tm+=((S.tg||1)-tm)*Math.min(1,dt*9);let left=dt*S.x*tm;while(left>0){const h=Math.min(.04,left);step(h);left-=h}draw(dt)};
-LAB.FACES.on=()=>draw(0);raf=requestAnimationFrame(frame);const ro=new ResizeObserver(()=>{tvc.w=0;draw(0)});ro.observe(root);
+let raf=0,tm=1;const frame=(n)=>{raf=requestAnimationFrame(frame);const dt=Math.min(.04,(n-(last||n))/1000);last=n;if(!S.run||!PL)return;go(dt);draw(dt)},go=(dt)=>{tm+=((S.tg||1)-tm)*Math.min(1,dt*9);let left=dt*S.x*tm;while(left>0){const h=Math.min(.04,left);step(h);left-=h}};
+let ro=null;if(!flat){LAB.FACES.on=()=>draw(0);raf=requestAnimationFrame(frame);ro=new ResizeObserver(()=>{tvc.w=0;draw(0)});ro.observe(root)}
 return{lab:LAB,
 // photos needed later on
 preload(urls){urls.forEach(LAB.load)},
@@ -887,4 +895,6 @@ joy({s,hero,say,men,title}){if(men)LAB.dress(men);this.on(LAB.joy(s,hero,say,tit
 play(q,{from,to,flow}={}){const was=PL,t=S.st;this.on(LAB.build(q,flow&&was?{play:was,t}:null),from,to)},
 on(p,from,to){PL=p;for(const id of ALL)P[id][0]=LAB.WHO[id][0];PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onPlay?.(PL);o.onClock?.(S.clock);spots();draw(0)},
 run(b){S.run=b;if(b)last=0},speed(x){S.x=x},skip(){if(PL&&!S.over)S.st<PL.last-1.6?S.st=PL.last-1.6:0},get state(){return{t:S.st,over:S.over,play:PL,S}},tick(dt){step(dt);draw(dt)},
-destroy(){cancelAnimationFrame(raf);ro.disconnect();root.textContent=''}}}
+// for a film: one frame on, slow motion and all. look = false only counts the time
+canvas:cv,advance(dt,look=true){last+=dt*1000;S.run=true;go(dt);if(look)draw(dt)},
+destroy(){cancelAnimationFrame(raf);ro?.disconnect();if(root)root.textContent=''}}}
