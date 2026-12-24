@@ -229,10 +229,12 @@ export function NightLottery({
             </div>
             {picks.length > 0 && (
               <p className="lot-note">
-                Your picks:{' '}
+                <span className="lot-k">Your picks:</span>{' '}
                 {picks.map((p, i) => (
                   <span key={i}>
-                    {i > 0 && ' · '}
+                    {i > 0 && <i className="lot-sep"> · </i>}
+                    {/* the round, on a phone only, where the picks stand in a grid beside the ball (2026-12-24) */}
+                    <em className="lot-rd">Rd {i + 1}</em>
                     <b>{p}</b>
                   </span>
                 ))}
