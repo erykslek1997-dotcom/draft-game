@@ -103,6 +103,7 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
     stage.run(!paused);
   };
   const show = (k: number, cut: boolean) => {
+    window.clearTimeout(timer);
     if (k >= plan.length) {
       const seen = plan.length ? plan[plan.length - 1].i + 1 : 0;
       if (seen >= total) timer = window.setTimeout(end, 900);
@@ -146,7 +147,11 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
     },
     /** On to the finish of this play, or to the next one. */
     skip() {
-      if (over) return leave();
+      // somebody tapping through the plays does not mean the winners as well
+      if (over) {
+        if (stage.state.t > 0.8) leave();
+        return;
+      }
       if (ready) return ready();
       if (finishRun) return finishRun();
       const { t, over: seen, play } = stage.state;

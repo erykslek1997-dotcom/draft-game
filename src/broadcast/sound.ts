@@ -18,10 +18,20 @@ export interface Hall {
 }
 
 const SECONDS = 4;
+/** The crowd has nothing above 8 kHz in it: half the usual rate, and half the work when a game opens. */
+const CROWD_RATE = 22050;
+
+/** Quick noise from -1 to 1; there are a few million of these. */
+let seed = 20261224;
+const rnd = () => {
+  seed ^= seed << 13;
+  seed ^= seed >>> 17;
+  seed ^= seed << 5;
+  return seed / 2147483648;
+};
 
 /** A stretch of noise that can go round and round: its end runs into its beginning. */
-function loop(ac: BaseAudioContext, make: (rate: number, n: number) => Float32Array): AudioBuffer {
-  const rate = ac.sampleRate;
+function loop(ac: BaseAudioContext, rate: number, make: (rate: number, n: number) => Float32Array): AudioBuffer {
   const n = SECONDS * rate;
   const fade = Math.floor(0.4 * rate);
   const raw = make(rate, n + fade);
@@ -40,19 +50,23 @@ function loop(ac: BaseAudioContext, make: (rate: number, n: number) => Float32Ar
 /** A lot of people talking: bands of noise around the pitch of voices, each coming and going. */
 const voices = (rate: number, n: number) => {
   const out = new Float32Array(n);
-  for (let k = 0; k < 14; k++) {
-    const f = 220 * 1.17 ** k;
-    const r = 0.985;
+  for (let k = 0; k < 11; k++) {
+    const f = 220 * 1.22 ** k;
+    const r = 0.97;
     const c = 2 * r * Math.cos((2 * Math.PI * f) / rate);
     const speed = 1.4 + ((k * 37) % 23) / 10;
     let a = 0;
     let b = 0;
     const loud = 1 / (1 + (f / 900) ** 2);
+    const rr = r * r;
+    let gain = 0;
     for (let i = 0; i < n; i++) {
-      const y = Math.random() * 2 - 1 + c * a - r * r * b;
+      // it swells slowly: often enough every 64 samples
+      if ((i & 63) === 0) gain = loud * (0.55 + 0.45 * Math.sin((i / rate) * speed * 2 * Math.PI + k * 1.9));
+      const y = rnd() + c * a - rr * b;
       b = a;
       a = y;
-      out[i] += y * loud * (0.55 + 0.45 * Math.sin((i / rate) * speed * 2 * Math.PI + k * 1.9));
+      out[i] += y * gain;
     }
   }
   return out;
@@ -64,15 +78,23 @@ const claps = (rate: number, n: number) => {
   const count = Math.floor((n / rate) * 420);
   for (let k = 0; k < count; k++) {
     const at = Math.floor(Math.random() * n);
-    const loud = 0.2 + Math.random() ** 3;
+    let loud = 0.2 + Math.random() ** 3;
     const long = Math.floor((0.004 + Math.random() * 0.009) * rate);
-    for (let i = 0; i < long * 4 && at + i < n; i++) out[at + i] += (Math.random() * 2 - 1) * loud * Math.exp(-i / long);
+    const fade = Math.exp(-1 / long);
+    for (let i = 0; i < long * 4 && at + i < n; i++) {
+      out[at + i] += rnd() * loud;
+      loud *= fade;
+    }
   }
   return out;
 };
 
 export function createHall(ac: BaseAudioContext, out: AudioNode): Hall {
-  const noise = loop(ac, (_, n) => Float32Array.from({ length: n }, () => Math.random() * 2 - 1));
+  const noise = loop(ac, ac.sampleRate, (_, n) => {
+    const d = new Float32Array(n);
+    for (let i = 0; i < n; i++) d[i] = rnd();
+    return d;
+  });
   // nothing gets louder than the phone can play
   const limit = ac.createDynamicsCompressor();
   limit.threshold.value = -10;
@@ -85,12 +107,15 @@ export function createHall(ac: BaseAudioContext, out: AudioNode): Hall {
   // the size of the room: what happens on the floor comes back from the stands
   const room = ac.createConvolver();
   const tail = ac.createBuffer(2, Math.floor(ac.sampleRate * 1.3), ac.sampleRate);
+  const fade = Math.exp(-1 / (0.3 * ac.sampleRate));
   for (let ch = 0; ch < 2; ch++) {
     const d = tail.getChannelData(ch);
+    let fall = 1;
     let low = 0;
     for (let i = 0; i < d.length; i++) {
-      low += (Math.random() * 2 - 1 - low) * 0.35;
-      d[i] = i < 0.012 * ac.sampleRate ? 0 : low * Math.exp(-i / (0.3 * ac.sampleRate));
+      low += (rnd() - low) * 0.35;
+      d[i] = i < 0.012 * ac.sampleRate ? 0 : low * fall;
+      fall *= fade;
     }
   }
   room.buffer = tail;
@@ -135,8 +160,8 @@ export function createHall(ac: BaseAudioContext, out: AudioNode): Hall {
   const bed = ac.createGain();
   bed.gain.value = 0;
   bed.connect(limit);
-  const talk = loop(ac, voices);
-  const hands = loop(ac, claps);
+  const talk = loop(ac, CROWD_RATE, voices);
+  const hands = loop(ac, CROWD_RATE, claps);
   const s = ac.createBufferSource();
   s.buffer = talk;
   s.loop = true;
