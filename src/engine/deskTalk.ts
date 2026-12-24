@@ -284,7 +284,7 @@ type Exchange = [string, string, string, string?];
 const PUSHBACK: Partial<Record<InsightCategory, { praise?: Exchange[]; concern?: Exchange[] }>> = {
   perimeter_defense: {
     praise: [
-      ['jert', '@{who} for the record, the 1989 Pistons held teams under 100 with less athletic guards than these. Context matters. You lack it.', 'They win, Mattheus. Context is rings.', 'footnote: Pistons rings 2. your rings 0'],
+      ['jert', '@{who} for the record, the 1990 Pistons held teams under 100 with less athletic guards than these. Context matters. You lack it.', 'They win, Mattheus. Context is rings.', 'footnote: Bad Boys rings 2. your rings 0'],
       ['binash', '@{who} cute. Michael Cooper would’ve locked up all three of these guys in one quarter. In short shorts.', 'Cooper was great. These are better. Watch the tape.', 'I OWN the tape'],
       ['zoran', '@{who} defense defense defense. in Europe we also pass the ball, you know', 'Pass it to the other team? Sure, Zoran.', 'I will not dignify this'],
       ['sosini', '@{who} imagine celebrating a charge in 2026 💀', 'They win. You post.', 'ratio + nobody asked'],
@@ -344,7 +344,7 @@ const PUSHBACK: Partial<Record<InsightCategory, { praise?: Exchange[]; concern?:
       ['natalie', '@{who} deep bench, love it. cheap too. someone here finally can count', 'Thank you. Rare.', 'don’t get used to it'],
       ['prab', '@{who} bench, bench, bench. Kobe didn’t need a bench. he needed the ball', 'Kobe had Fisher and Odom, my friend.', 'don’t you dare'],['lex', '@{who} lovely bench. where are the stars? oh. there aren’t any', 'Stars get hurt, Lex. Benches don’t.', 'benches don’t get banners either']],
     concern: [
-      ['jert', '@{who} for the record, the 1996 Bulls played 7 guys in the Finals. you don’t need a bench', 'Their 7 were good, Mattheus.', 'footnote: so are these'],
+      ['jert', '@{who} for the record, the 1996 Bulls leaned on 7 guys in the Finals. you don’t need a bench', 'Their 7 were good, Mattheus.', 'footnote: so are these'],
       ['bannerman', '@{who} the 2008 Celtics had Big Baby and Posey off the bench. that’s depth. this is a group chat', 'Exactly.', 'just saying. banners'],['lex', '@{who} stars play 40. who needs a bench. this take is unemployed', 'Everybody in February, Lex.', 'February is for losers']],
   },
   rotation: {
@@ -364,7 +364,7 @@ const PUSHBACK: Partial<Record<InsightCategory, { praise?: Exchange[]; concern?:
   },
   fga: {
     concern: [
-      ['prab', '@{who} stars cost money, Natalie. Kobe cost money', 'Kobe’s team had Pau, my friend.', 'don’t'],['lex', '@{who} stars cost money. deal with it, accountant', 'Nine stars don’t fit under 110 caps. That’s the rule.', 'rules are for role players']],
+      ['prab', '@{who} stars cost money, Natalie. Kobe cost money', 'Kobe’s team had Pau, my friend.', 'don’t'],['lex', '@{who} stars cost money. deal with it, accountant', 'Ten stars don’t fit under one cap. That’s the rule.', 'rules are for role players']],
   },
   fit: {
     concern: [
