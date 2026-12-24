@@ -99,7 +99,7 @@ export function DrawFiveIntro({
     <section className="d5i" style={band ? ({ '--opp': band.color, '--opp-ink': band.ink } as CSSProperties) : undefined}>
       <div className="d5i-goal">
         <h3>The goal</h3>
-        <h2>Beat {opponent ? `the ${opponent.short}` : 'the AI'}</h2>
+        <h2>Beat {opponent ? `the ${opponent.short}` : 'the Machine'}</h2>
         <div className="d5i-five">
           {theirs.length
             ? theirs.map((s) => (

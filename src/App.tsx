@@ -119,8 +119,8 @@ const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel', { ti
     { title: 'The deck', body: 'Draw four cards for each position. Tap a card to see what’s left after him, tap again to draft him; the next position comes up.' },
     { title: 'Caps', body: 'Every player costs caps — his shots per game in those years. Your five have to fit under the board’s cap; every card shows his price against the average a player can cost.' },
     { title: 'PRIME', body: 'The number on each card: how good his prime was, in today’s game.' },
-    { title: 'Grading', body: 'Your five gets a Team rating — starpower, offense, defense, spacing, fit — next to the AI’s five and the best five on the board.' },
-    { title: 'Against the AI', body: 'The AI drafts its own five from the same deck under the same cap — then the two fives play a live game.' },
+    { title: 'Grading', body: 'Your five gets a Team rating — starpower, offense, defense, spacing, fit — next to the Machine’s five and the best five on the board.' },
+    { title: 'Against the Machine', body: 'The Machine drafts its own five from the same deck under the same cap — then the two fives play a live game.' },
   ],
   quickfive: [
     { title: 'Draft', body: `16 teams take turns, 5 rounds — one starter each round, no bench. You control one team; the rest are CPU.` },

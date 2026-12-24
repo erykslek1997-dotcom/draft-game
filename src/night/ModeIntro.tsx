@@ -159,7 +159,7 @@ export function ModeIntro({
       </>
     ) : (
       <>
-        <h2>Beat the CPU</h2>
+        <h2>Beat the Machine</h2>
         <div className="pg-vs">
           <div className="you">
             <h4>You</h4>
@@ -171,7 +171,7 @@ export function ModeIntro({
           </div>
           <div className="vs">VS</div>
           <div className="them">
-            <h4>CPU</h4>
+            <h4>The Machine</h4>
             <div className="five">
               {[0, 1, 2, 3, 4].map((k) => (
                 <i key={k} />
