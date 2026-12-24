@@ -68,6 +68,7 @@ export interface Lab {
   DIR: Record<string, { cut: number; fin: string; brk?: number }>;
   /** How high the ball is so long after it went through the net. */
   dropAt(seconds: number): number;
+  joy(s: 'a' | 'b', hero: ManId, say: [text: string, miss: boolean], title: boolean): BuiltPlay;
   build(q: PlaySpec, prev?: { play: BuiltPlay; t: number } | null): BuiltPlay;
 }
 export function createLab(cast: Record<ManId, Man>, faces: Partial<Record<ManId | 'plain', string>>, colours: { a: string; b: string }): Lab;
@@ -76,6 +77,8 @@ export interface Stage {
   /** Photos of the men who come in later. */
   preload(urls: string[]): void;
   play(q: PlaySpec, o?: { from: number; to: number; flow?: boolean }): void;
+  /** After the last buzzer: the five of side `s` run to `hero` and jump, the others walk off. */
+  joy(o: { s: 'a' | 'b'; hero: ManId; say: [text: string, miss: boolean]; men?: Record<ManId, Man>; title: boolean }): void;
   run(on: boolean): void;
   speed(x: number): void;
   /** On to the finish. */

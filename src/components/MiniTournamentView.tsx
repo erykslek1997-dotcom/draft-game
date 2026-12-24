@@ -130,6 +130,7 @@ export function MiniTournamentView({
           pregame={{ eb: `${MINI_ROUNDS[watching.round]} · tonight`, now: true, title: `${nick(a)} vs ${nick(b)}`, line: 'One game. The loser goes home.' }}
           links={{ onMenu: links.onMenu }}
           done={done}
+          stakes={watching.round === MINI_ROUNDS.length - 1 ? { title: `The ${MINI_ROUNDS[watching.round]}`, note: 'One game for the title', trophy: true } : undefined}
         />
       );
     }

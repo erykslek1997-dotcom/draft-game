@@ -8,7 +8,7 @@ import { reducedMotion } from '../settings';
 import { callOf } from './calls';
 import { castOf, silhouette } from './cast';
 import { floors } from './floor';
-import { planHighlights, type Highlight, type Kind } from './highlights';
+import { planHighlights, SIDES, type Highlight, type Kind } from './highlights';
 import { createPlayer } from './player';
 import { createReel } from './reel';
 import { createStage, type Stage } from './stage';
@@ -25,11 +25,20 @@ const THEIRS = '#A32B22';
 /** How the hall takes a play, 1 for a dunk. */
 const LOUDNESS: Record<Kind, number> = { dunk: 1, lob: 1.1, three: 0.8, corner: 0.8, block: 0.9, steal: 0.7, putback: 0.8, floater: 0.6, hook: 0.6, mid: 0.6, layup: 0.6, ft: 0.4, miss3: 0.4, miss2: 0.4 };
 
+/** A night bigger than the others: a Final, a Game 7. */
+export interface Stakes {
+  title: string;
+  note: string;
+  /** The trophy goes to the winner of this very game. */
+  trophy?: boolean;
+}
+
 export default function Broadcast({
   game,
   short,
   you,
   from = 0,
+  stakes,
   quarterOf,
   clockOf,
   onShown,
@@ -37,10 +46,11 @@ export default function Broadcast({
 }: {
   game: LiveGameResult;
   short: [string, string];
-  /** The user's side: his shirts are the pink ones in every mode. */
+  /** The user's side: its shirts are the pink ones in every mode. */
   you: 0 | 1;
   /** Start with the first play at or after this moment. */
   from?: number;
+  stakes?: Stakes;
   quarterOf: (quarter: number) => string;
   /** The game clock as a quarter's clock. */
   clockOf: (left: number, quarter: number) => string;
@@ -62,7 +72,8 @@ export default function Broadcast({
   const [run, setRun] = useState(true);
   const [fast, setFast] = useState(false);
   const [say, setSay] = useState({ text: '', big: false, miss: false });
-  const [ahead, setAhead] = useState<{ title: string; note: string } | null>({ title: 'Highlights', note: 'The biggest plays of the game' });
+  const [ahead, setAhead] = useState<{ title: string; note: string } | null>({ title: stakes?.title ?? 'Highlights', note: stakes?.note ?? 'The biggest plays of the game' });
+  const [big, setBig] = useState(Boolean(stakes));
   const out = useRef(onShown);
   useEffect(() => {
     out.current = onShown;
@@ -91,9 +102,10 @@ export default function Broadcast({
       onDone: () => reel.current?.done(),
     });
     stage.current = show;
-    const hall = createPlayer(show.lab, you === 1 ? 'b' : 'a');
+    const hall = createPlayer(show.lab, you === 1 ? 'b' : 'a', stakes ? 0.35 : 0);
     sound.current = hall;
     hall.run(true);
+    if (stakes) hall.intro();
     const plan = planHighlights(game, show.lab, { heights: cast.heights, men: cast.men, words: (i) => callOf(game, i, short, cast.names) });
     show.preload([...new Set(plan.flatMap((h) => Object.values(h.spec.men!).map((m) => m[4]!)))]);
     setList(plan);
@@ -113,6 +125,7 @@ export default function Broadcast({
             setSay({ text: '', big: false, miss: false });
             hall.between();
           }
+          setBig(false);
           setAhead(x && { title: `${quarterOf(x.quarter)} · ${at(x.left, x.quarter)}`, note: x.note });
         },
         playing: setK,
@@ -124,6 +137,18 @@ export default function Broadcast({
           hall.react((stop ? 1 - w.side : w.side) === 0 ? 'a' : 'b', LOUDNESS[w.kind] * (w.kind === 'ft' ? w.made / 2 : 1) + late);
         },
         horn: (final) => hall.horn(final, game.final[you] > game.final[1 - you]),
+        joy: () => {
+          const won = game.final[0] > game.final[1] ? 0 : 1;
+          const floor = floors(game).findLast((f) => f) ?? tip;
+          const lines = game.moments[game.moments.length - 1].lines[won];
+          // the top scorer of the five who finished it
+          const place = floor[won].reduce((best, m, j) => (lines[m].pts > lines[floor[won][best]].pts ? j : best), 0);
+          const who = short[won];
+          const s = /s$|^You$/.test(who) ? '' : 's';
+          const text = stakes?.trophy ? `${who} take${s} the title!` : `${who} win${s} it!`;
+          setAhead(null);
+          show.joy({ s: won ? 'b' : 'a', hero: SIDES[won][place], say: [text, won !== you], men: cast.men(floor), title: Boolean(stakes?.trophy) });
+        },
         shown: (n) => out.current(n),
         scored: (side) => {
           const e = (side ? scoreB : scoreA).current;
@@ -140,7 +165,7 @@ export default function Broadcast({
       },
     );
     reel.current = r;
-    r.start(from);
+    r.start(from, stakes ? 2600 : 900);
     return () => {
       r.destroy();
       show.destroy();
@@ -179,7 +204,7 @@ export default function Broadcast({
       <div className="bc-court">
         <div className="bc-stage" ref={court} role="img" aria-label={`${short[0]} against ${short[1]}, the plays drawn on the court`} />
         {ahead && (
-          <div className="bc-ahead">
+          <div className={`bc-ahead${big ? ' stakes' : ''}`}>
             <b>{ahead.title}</b>
             <span>{ahead.note}</span>
           </div>

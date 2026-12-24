@@ -2192,6 +2192,13 @@ function Watch({
   const [fa, fb] = [wa + (won ? 1 : 0), wb + (won ? 0 : 1)];
   const after = Math.max(fa, fb) === 4 ? `${mascot(fa > fb ? a : b)} win the series ${Math.max(fa, fb)}–${Math.min(fa, fb)}` : seriesLine(fa, fb);
   const you: 0 | 1 = series.teamBId === youId ? 1 : 0;
+  const finals = series.roundLabel === 'Finals';
+  const stakes =
+    gameIndex === 6
+      ? { title: 'Game 7', note: finals ? 'Winner takes the title' : 'The loser goes home', trophy: finals }
+      : finals
+        ? { title: 'The Finals', note: `Game ${gameIndex + 1}${gameIndex ? ` · ${status}` : ''}`, trophy: Math.max(fa, fb) === 4 }
+        : undefined;
   const intro = previous
     ? `Game ${gameIndex}: ${mascot(previous.final[0] > previous.final[1] ? a : b)} won ${Math.max(...previous.final)}–${Math.min(...previous.final)} · ${previous.star.name} ${previous.star.line.pts} pts, ${previous.star.line.reb} reb, ${previous.star.line.ast} ast · ${status}`
     : `${series.roundLabel} · ${a?.name} (#${series.teamASeed}) vs ${b?.name} (#${series.teamBSeed})`;
@@ -2219,6 +2226,7 @@ function Watch({
         }}
         autoStart
         intro={intro}
+        stakes={stakes}
         pregame={{
           eb: `${series.roundLabel} · Game ${gameIndex + 1} tonight`,
           now: true,

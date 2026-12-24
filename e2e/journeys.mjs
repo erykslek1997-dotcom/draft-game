@@ -19,6 +19,9 @@ const watchGame = async (t, name) => {
 };
 const DRAW = [/^Next/, /^Draft [A-Z]/, ['.card.pcard', 1], /^(Draw|Deal) /, /^(▶ )?Submit(?!.* to go)/];
 
+/** Through the season without stopping, and into the playoffs. */
+const SEASON_ON = [/final standings/i, /On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Sim your game/, /^Skip to the (end|break)/, /^No more month breaks/, /^Back to the season/, /^(Play|On) (on|with|to)/, /^▶(?! Play game)|^Continue|^Resume/, /^Playoffs →/, /^Overview/];
+
 const start = (t, mode) => t.tap(mode);
 const draftScreens = async (t, name) => {
   await t.until('button.draft', PRE, { label: `${name}, your pick` });
@@ -97,7 +100,7 @@ export const JOURNEYS = {
     await t.tap(/final standings/i);
     await t.at('season overview');
     for (const tab of ['Standings', 'Stats', 'Awards', 'Playoffs']) if (await t.has(new RegExp(`^${tab}`))) { await t.tap(new RegExp(`^${tab}`)); await t.at(`season ${tab}`); }
-    const PO = [/On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Overview/];
+    const PO = [/On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Sim your game/, /^Playoffs →/, /^Playoffs →/, /^Overview/];
     await t.until('button:has-text("Play game 1"), button:has-text("Sim to the end"), button:has-text("Share your season")', PO, { label: 'the playoffs' });
     if (await t.has(/Play game 1/)) {
       await t.tap(/Play game 1/);
@@ -105,9 +108,25 @@ export const JOURNEYS = {
       await t.tap(/^Back to the series/);
       await t.at('playoff series');
     }
-    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /^Sim the (rest|series)/, /^On to the/, /^Lift the trophy/, /^Watch the rest/, /On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Overview/], { label: 'the end of the playoffs' });
+    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /^Sim the (rest|series)/, /^On to the/, /^Lift the trophy/, /^Watch the rest/, /On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Sim your game/, /^Playoffs →/, /^Overview/], { label: 'the end of the playoffs' });
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
+  },
+  /** A playoff game with the CPU's own draft for you: the first of these seasons that gets you there. */
+  async playoffs(t) {
+    for (const seed of ['4242', '7', '11', '23', '31', '42']) {
+      await t.fresh(`?test=1&draftSeed=${seed}`);
+      await t.until('.sx-rank', [/Auto-finish/, ...PRE, /^Start a draft/], { limit: 200, label: 'the results' });
+      await t.tap(/Play the season/);
+      await t.until('button:has-text("Play game 1"), button:has-text("Sim to the end"), button:has-text("Share your season")', SEASON_ON, { limit: 90, label: 'the playoffs' });
+      if (!(await t.has(/Play game 1/))) continue;
+      await t.tap(/Play game 1/);
+      await watchGame(t, 'playoff game');
+      await t.tap(/^Back to the series/);
+      await t.at('playoff series');
+      return;
+    }
+    throw new Error('no playoffs in six seasons');
   },
   async duel(t) {
     await start(t, /^1v1\s*Duel/);

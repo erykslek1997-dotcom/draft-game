@@ -9,8 +9,9 @@ const LEVEL = { idle: 0.3, build: 0.62, between: 0.2 };
 const LOUD = 0.85;
 
 /** Plays the sounds along with the picture. It follows the stage's own time, so a pause, 2× and slow
- * motion need nothing extra. `yours`: the end of the floor the user's five attacks; the hall is theirs. */
-export function createPlayer(lab: Lab, yours: 'a' | 'b') {
+ * motion need nothing extra. `yours`: the end of the floor the user's five attacks; the hall is theirs. `more`: how much
+ * louder the hall is tonight than on any other night. */
+export function createPlayer(lab: Lab, yours: 'a' | 'b', more = 0) {
   let hall: Hall | null = null;
   let master: GainNode | null = null;
   let cues: Cue[] = [];
@@ -34,7 +35,7 @@ export function createPlayer(lab: Lab, yours: 'a' | 'b') {
     if (to === level) return;
     level = to;
     const a = now();
-    if (a) a.hall.crowd(to, a.t, seconds);
+    if (a) a.hall.crowd(to * (1 + more), a.t, seconds);
   };
   const hush = () => {
     level = -1;
@@ -73,15 +74,23 @@ export function createPlayer(lab: Lab, yours: 'a' | 'b') {
     react(side: 'a' | 'b', big: number) {
       const a = now();
       if (!a?.playing) return;
-      if (side === yours) a.hall.roar(big, a.t);
+      if (side === yours) a.hall.roar(big + more / 2, a.t);
       else a.hall.groan(0.5 + big * 0.5, a.t);
+    },
+    /** The teams come out for a big one. */
+    intro() {
+      const a = now();
+      if (a?.playing) a.hall.roar(1, a.t + 0.2);
     },
     /** The end of a quarter, or of the game. */
     horn(final: boolean, won: boolean) {
       const a = now();
       if (!a?.playing) return;
       a.hall.horn(a.t);
-      if (final && won) a.hall.roar(1.25, a.t + 0.5);
+      if (final && won) {
+        a.hall.roar(1.25 + more / 2, a.t + 0.5);
+        a.hall.roar(0.9 + more / 2, a.t + 2.6);
+      }
       else if (final) a.hall.groan(0.9, a.t + 0.5);
     },
     run(running: boolean) {

@@ -785,6 +785,19 @@ from('Good defense',{n:'Off the screen',pts:2,blk:null,reb:null,log:'Drive off t
 from('Isolation',{n:'Jab and go',pts:2,log:'Drive one on one',w:'At the rim, unassisted'},{fin:'solo',mv:'Layup'},{1:'One jab... and he’s gone!'});
 {const q=Q.find((x)=>x.n=='Jumped the pass').next;Q.push({...q,g:3,n:'Breakaway',k:q.k.map((k)=>[...k])});DIR.Breakaway={...DIR['Jumped the pass 2']};Q[Q.length-1].k[1][3]='Nobody can catch him.'}
 {const q=Q.find((x)=>x.n=='Stripped in the post').next;Q.push({...q,g:3,n:'Corner on the break',k:q.k.map((k)=>[...k])});DIR['Corner on the break']={...DIR['Stripped in the post 2']}}}
+// ---- after the last buzzer: the five who won run to the middle and jump, the others walk off
+// one jump on the spot, both arms up. He stands on both feet before it and after it
+Man.prototype.hop=function(t,h=20,X=key(this.m.px,t),D=key(this.m.dp,t),face=.4,one=0){const L=.46,up=t+.12,dn=up+L,g=face<0?-1:1;
+this.keys('px',[[t,X],[dn+.14,X]]).keys('dp',[[t,D],[dn+.14,D]]).keys('c',[[t,.2],[up-.03,.5],[up+.08,.04],[dn-.04,.08],[dn+.08,.44]]).keys('a',[[t,.04*g],[up,.1*g],[dn,-.03*g]]).keys('tw',[[t,face],[dn+.14,face]]);
+this.keys('h0',[[t,[-14,2]],[up-.02,[-17,12]],[up+.14,[-14,-38]],[dn,[-13,-40]],[dn+.1,[-16,-26]]]).keys('h1',one?[[t,[16,8]],[up-.02,[20,14]],[up+.14,[24,-12]],[dn-.1,[19,-4]],[dn+.1,[21,8]]]:[[t,[16,2]],[up-.02,[18,12]],[up+.14,[17,-38]],[dn,[16,-40]],[dn+.1,[18,-26]]]);
+this.feat('air',up-.7,dn+.7,[up,dn,h]);[0,1].forEach((n)=>{const s=n?1:-1,l=this.m['f'+n].filter(Array.isArray).pop();if(l)l[2]=up;this.foot(n,[{t:up+L*.5,x:s*6,y:5},[X+s*10,dn,dn+9,D+(n?-2:2)]])});this.end=dn+.14;return this};
+// s: who won. hero: who the others run to. say: what is said. title: the trophy, with confetti
+const joy=(s,hero,say,title)=>{const T=title?6.4:4.6,C=FAR/2,men={},won=IDS.filter((id)=>TEAM0[id]==s),lost=IDS.filter((id)=>TEAM0[id]!=s);if(!won.includes(hero))hero=won[0];
+{const m=new Man(hero),x=C,d=286;m.run([[-.6,x-70,d-14],[.35,x,d]],{});let t=.42;while(t<T+.2){m.hop(t,24,x,d,.25);t+=.74}men[hero]=m}
+won.filter((id)=>id!=hero).forEach((id,i)=>{const [x0,d0,x1,d1,at]=[[-196,330,-44,300,.95],[186,322,46,298,1.05],[-150,176,-27,238,1.2],[172,170,33,240,1.35]][i],m=new Man(id);m.run([[-.7,C+x0,d0],[at,C+x1,d1]],{});const f=x1<0?.6:-.6;let t=at+.08,n=0;while(t<T+.2){m.hop(t,17+(i*5)%9,C+x1,d1,f,(i+n++)%3==0);t+=.68+.05*((i*7)%4)}men[id]=m});
+// nobody runs any more: one holds his head, the others go
+lost.forEach((id,i)=>{const [x0,d0,x1,d1]=[[-176,120,-330,76],[-214,392,-330,424],[176,398,322,430],[232,228,352,176],[128,84,262,52]][i],m=new Man(id);const g=x1<x0?-1:1;if(i==4){const M=MVN('After a miss');m.wait(-.6,.3,'rest',.6,C+x0,d0);m.clip(M,{t:-.3,from:.62,to:M.T,dx:C+x0-key(M.px,1.4),D:d0});m.wait(M.T-.25,T+1,'rest',.4)}else{m.wait(-.6,.3+i*.16,'rest',-.4*g,C+x0,d0);m.run([[.36+i*.16,C+x0,d0],[T+1,C+x1,d1]],{low:.05,lean:.24})}men[id]=m});
+const b=[C+120,150,BR];return{joy:title?2:1,men:Object.fromEntries(IDS.map((id)=>[id,new Track([-9,men[id]])])),ball:[['in',-1,99,b,b,0]],say:[[.05,say[0],1,say[1]]],ev:[],lit:[[0,[hero]]],slow:[],wide:[[0,1],[1.2,.86],[T,.82]],rings:[],cam:[[0,C-10],[T,C+8]],end:s,hit:0,out:T,T,from:0,got:null}};
 // The stage of the real game: the same floor, figures and plays as in the mock-up, with the game's own ten men.
 // It only draws. Which play, who is in which place and what is said comes from outside (src/broadcast/highlights.ts).
 // one play: the sheet q.n run by side q.s, with these men in the attackers' and the defenders' places
@@ -792,7 +805,7 @@ function sheetOf(q){const B=Q.find((x)=>x.n==q.n),other=(s)=>s=='a'?'b':'a',turn
 // the ten on the floor: q.men puts others in the ten places, for good (rotations)
 const dress=(men)=>{for(const id in men){const [n,h,w,num,url]=men[id];WHO[id]=[n,h,w,num,colours[TEAM0[id]]];if(typeof Image!='undefined')wear(id,url)}};
 const build=(q,prev)=>{if(q.men)dress(q.men);const [l,o]=sheetOf(q);return prev?follow(prev.play,prev.t,l,{...o,keep:1}):both(l,o)};
-return{Q,DIR,WHO,build,load,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
+return{Q,DIR,WHO,build,joy,dress,load,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
 export function createStage(o){
 // iPhones before iOS 16 have no rounded boxes on a canvas: plain ones there
 const CP=CanvasRenderingContext2D.prototype;if(!CP.roundRect)CP.roundRect=CP.rect;
@@ -821,7 +834,7 @@ const CH=215;paint('tc',FL,CH,(k)=>{k.fillStyle='#14151A';k.fillRect(0,0,FL,CH);
 const lay=(id,o,a,b)=>{const m=(v,w)=>{const d=w?v.map((x,i)=>x-K.c[i]):v,z=d[0]*K.f[0]+d[1]*K.f[1]+d[2]*K.f[2];return[K.x*z+K.F*(d[0]*K.r[0]+d[1]*K.r[1]),K.y*z-K.F*(d[0]*K.u[0]+d[1]*K.u[1]+d[2]*K.u[2]),z]},A=m(a),B=m(b),O=m(o,1),k=1/O[2],n=(l)=>[l[0]*k,l[1]*k,0,l[2]*k].map((x)=>x.toFixed(9)).join();$(id).style.transform=`matrix3d(${n(A)},${n(B)},0,0,1,0,${n(O)})`};
 function floorTv(W1,H1){g.clearRect(0,0,W1,H1);lay('tf',[FX0,FY0,0],[0,1,0],[1,0,0]);
 // the crowd: up on its feet after a big one
-const up=S.shk>.02||tvc.net>0?Math.abs(Math.sin(last/1000*8))*9:0;lay('tc',[-216,FY0,150+up],[0,1,0],[.62,0,-.62]);
+const up=PL?.joy||S.shk>.02||tvc.net>0?Math.abs(Math.sin(last/1000*8))*9:0;lay('tc',[-216,FY0,150+up],[0,1,0],[.62,0,-.62]);
 path([[-58,-300,0],[-58,LEN+300,0],[-58,LEN+300,26],[-58,-300,26]],1);g.fillStyle='#0B0D11';g.fill();path([[-58,-300,26],[-58,LEN+300,26]]);g.strokeStyle='#E5C06A';g.lineWidth=1.5;g.stroke()}
 const oval=(x,y,r,c,w)=>{const q=pj(x,y),v=-K.f[2];g.beginPath();g.ellipse(q[0],q[1],r*q[2],r*q[2]*v,0,0,7);if(w){g.strokeStyle=c;g.lineWidth=w*q[2];g.stroke()}else{g.fillStyle=c;g.fill()}};
 // the runs on the floor
@@ -845,7 +858,9 @@ items.push([Q[3],()=>{const c=mine?LAB.inHand(PL,id,t,s[0]):null,x=c&&c[2],B=p.b
 if(bt&&!back){const n=B.u<.5?B.from:B.to;if(n==(p.tw>=0?0:1)||Math.abs(p.tw)<.6){g.translate(0,-p.z);g.scale(p.k,p.k);g.lineCap='round';const h=LAB.palm(p,n,LAB.reachOf(p,n)),q=LAB.rgb(LAB.SKIN[id]||[150,104,72]);LAB.line(h,4.6*p.w**.5,q);LAB.fan(p,n,h,q)}}LAB.FLIP.on=0;g.restore()}])}
 {const d=pj(...hoop('b'))[3];items.push([d+9,()=>basket('b',0)],[d-9,()=>basket('b',1)]);const e=pj(...hoop('a'))[3];if(tvc.y<LEN*.55)items.push([e+9,()=>basket('a',0)],[e-9,()=>basket('a',1)])}
 if(!hands){const q=pj(...b),w=(id)=>MAN[id].q[3]-1;items.push([u<.25&&PL.men[s[3]]?Math.min(q[3],w(s[3])):u>.7&&PL.men[s[4]]?Math.min(q[3],w(s[4])):q[3],()=>{if(TR.length>2){g.beginPath();TR.forEach((p,i)=>{const w=pj(...p);i?g.lineTo(w[0],w[1]):g.moveTo(w[0],w[1])});g.strokeStyle='#FFF8EA';g.lineWidth=2.2;g.setLineDash([2,6]);g.lineCap='round';g.stroke();g.setLineDash([])}g.save();g.translate(q[0],q[1]);g.scale(q[2],q[2]);bz(0,0);g.restore()}])}
-items.sort((a,b)=>b[0]-a[0]).forEach((i)=>i[1]());TG.length=0;ALL.filter((id)=>nm[id].classList.contains('on')).sort((a,b)=>R[a][0]-R[b][0]).forEach((id)=>tag(id,R[id],1));playFx(dt,W1,H1)}
+items.sort((a,b)=>b[0]-a[0]).forEach((i)=>i[1]());TG.length=0;ALL.filter((id)=>nm[id].classList.contains('on')).sort((a,b)=>R[a][0]-R[b][0]).forEach((id)=>tag(id,R[id],1));playFx(dt,W1,H1);if(PL.joy>1)paper1(t,W1,H1)}
+// the paper that comes down when a title is won: where each piece is depends only on the time
+function paper1(t,W1,H1){for(let i=0;i<90;i++){const r=(k)=>{const x=Math.sin(i*k+k)*43758.5;return x-Math.floor(x)},v=.16+r(3.1)*.14,y=t*v-r(1.7)*.75;if(y<0||y>1.02)continue;const x=r(2.3)+Math.sin(t*1.6+i)*.02,q=Math.cos(t*(3+r(4.7)*4)+i);g.save();g.translate(x*W1,y*H1);g.rotate(r(5.3)*6+t*(r(6.1)-.5)*3);g.fillStyle=['#E5C06A','#FFF8EA',C[PL.end],'#E4572E'][i%4];g.fillRect(-3.4,-2.2*q,6.8,4.4*q);g.restore()}}
 function playFx(dt,W1,H1){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.a+=dt;if(f.a>f.l){FX.splice(i,1);continue}const w=pj(...f.p);if(f.burst){const k=f.a/f.l;g.strokeStyle='#FFF8EA';g.lineCap='round';g.globalAlpha=1-k;g.lineWidth=4;g.beginPath();for(let n=0;n<12;n++){const c=Math.cos(n*.524+.2),s=Math.sin(n*.524+.2),z=(n%2?1:1.35)*(22+k*40)*w[2];g.moveTo(w[0]+c*z*.55,w[1]+s*z*.55);g.lineTo(w[0]+c*z,w[1]+s*z)}g.stroke();g.globalAlpha=1;continue}
 const k=CALM?1:cl(f.a/.16,0,1),z=W1*f.z,sc=mix(2,1,1-(1-k)**3);g.save();g.translate(cl(w[0],z*1.3,W1-z*1.3),cl(w[1],z*1.1,H1-8));g.scale(sc,sc);g.globalAlpha=Math.min(k,cl((f.l-f.a)/.3,0,1));g.font=`800 ${z*1.12}px "Barlow Condensed",Impact,sans-serif`;g.textAlign='center';g.lineJoin='round';g.lineWidth=z*.17;g.strokeStyle='#1E1C18';g.strokeText(f.t,0,0);g.fillStyle=f.c;g.fillText(f.t,0,0);g.restore()}}
 const TG=[];function tag(id,p,on){const q=pj(p[0]+7,p[1]),t=P[id][0],z=on?14:11;g.font=`700 ${z}px "Barlow Condensed","Arial Narrow",sans-serif`;const w=g.measureText(t).width+8,h=z+3,x=cl(q[0],w/2+2,cv.clientWidth-w/2-2);let y=Math.min(q[1]+3,cv.clientHeight-h-2);if(on){for(const t of TG)if(Math.abs(t[0]-x)<(t[2]+w)/2+2&&Math.abs(t[1]-y)<h+1)y=t[1]+h+2;if(y>cv.clientHeight-h){y=cv.clientHeight-h-2;}TG.push([x,y,w])}g.globalAlpha=on?1:.8;g.fillStyle='rgba(11,13,17,.86)';g.beginPath();g.roundRect(x-w/2,y,w,h,2);g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(t,x,y+z-1);g.globalAlpha=1}
@@ -866,7 +881,10 @@ LAB.FACES.on=()=>draw(0);raf=requestAnimationFrame(frame);const ro=new ResizeObs
 return{lab:LAB,
 // photos needed later on
 preload(urls){urls.forEach(LAB.load)},
+// after the buzzer: the five of side s are happy, everybody else goes home
+joy({s,hero,say,men,title}){if(men)LAB.dress(men);this.on(LAB.joy(s,hero,say,title&&!CALM),0,0)},
 // from and to: the game clock when the play starts and when the ball goes in. flow: it grows out of the play before it
-play(q,{from,to,flow}={}){const was=PL,t=S.st;PL=LAB.build(q,flow&&was?{play:was,t}:null);for(const id of ALL)P[id][0]=LAB.WHO[id][0];PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onPlay?.(PL);o.onClock?.(S.clock);spots();draw(0)},
+play(q,{from,to,flow}={}){const was=PL,t=S.st;this.on(LAB.build(q,flow&&was?{play:was,t}:null),from,to)},
+on(p,from,to){PL=p;for(const id of ALL)P[id][0]=LAB.WHO[id][0];PL.last=Math.max(...PL.ev.filter((e)=>!e[1].clank).map((e)=>e[0]),PL.hit||0);S.q={s:PL.end};S.st=PL.from||0;S.sn=-1;S.over=false;S.tg=1;tm=1;FX.length=TR.length=0;tvc.hs='';S.clock=from||0;S.to=to??0;S.ck=Math.max(0,(S.clock-S.to)/Math.max(.5,PL.last-S.st));o.onPlay?.(PL);o.onClock?.(S.clock);spots();draw(0)},
 run(b){S.run=b;if(b)last=0},speed(x){S.x=x},skip(){if(PL&&!S.over)S.st<PL.last-1.6?S.st=PL.last-1.6:0},get state(){return{t:S.st,over:S.over,play:PL,S}},tick(dt){step(dt);draw(dt)},
 destroy(){cancelAnimationFrame(raf);ro.disconnect();root.textContent=''}}}

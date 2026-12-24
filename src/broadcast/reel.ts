@@ -20,6 +20,8 @@ export interface ReelView {
   hit(h: Highlight): void;
   /** A quarter ran out while the clock ran on, or the game is over. */
   horn(final: boolean): void;
+  /** The game is over: draw the winners. */
+  joy(): void;
 }
 
 /** Plays the highlights one after another: the clock and the score run on to a play, the stage draws
@@ -32,6 +34,8 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
   let timer = 0;
   let paused = false;
   let over = false;
+  // the first play stands on the floor and waits
+  let ready: (() => void) | null = null;
   let now = { left: game.gameSeconds, quarter: 0 };
   let board: [number, number] = [0, 0];
   let finishRun: (() => void) | null = null;
@@ -40,12 +44,17 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
     cancelAnimationFrame(raf);
     window.clearTimeout(timer);
     finishRun = null;
+    ready = null;
   };
   const end = () => {
     if (over) return;
     over = true;
-    stage.run(false);
     view.horn(true);
+    view.joy();
+    stage.run(!paused);
+  };
+  const leave = () => {
+    stage.run(false);
     view.shown(total);
   };
   /** The clock and the score run on until the first `n` moments are out. */
@@ -107,17 +116,21 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
 
   return {
     /** The floor with the first play waiting on it, then the reel from the first play at or after `from`. */
-    start(from: number) {
+    start(from: number, wait = 900) {
       const k = Math.max(0, plan.findIndex((h) => h.i >= from));
       if (!plan.length) return runOn(total, 'To the final buzzer', end);
       stage.play(plan[k].spec, { from: 0, to: 0 });
       view.clock(game.gameSeconds, 0);
-      timer = window.setTimeout(() => show(k, true), 900);
+      ready = () => {
+        stop();
+        show(k, true);
+      };
+      timer = window.setTimeout(ready, wait);
     },
     hit() {
       const h = plan[at];
       // a play somebody has already jumped away from no longer counts
-      if (!h || finishRun) return;
+      if (!h || finishRun || over) return;
       board = moments[h.i].score;
       view.score(board);
       if (h.what.pts > 0) view.scored(h.what.side);
@@ -125,13 +138,16 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
       view.hit(h);
     },
     done: () => {
-      if (!finishRun) show(at + 1, false);
+      if (over) leave();
+      else if (!finishRun) show(at + 1, false);
     },
     clock: (left: number) => {
-      if (at >= 0 && !finishRun) view.clock(left, now.quarter);
+      if (at >= 0 && !finishRun && !over) view.clock(left, now.quarter);
     },
     /** On to the finish of this play, or to the next one. */
     skip() {
+      if (over) return leave();
+      if (ready) return ready();
       if (finishRun) return finishRun();
       const { t, over: seen, play } = stage.state;
       const last = (play as (BuiltPlay & { last?: number }) | null)?.last ?? 0;
@@ -143,6 +159,7 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
     },
     jump(k: number) {
       stop();
+      over = false;
       stage.run(false);
       const h = plan[k];
       const q = moments[h.i].quarter;
@@ -155,7 +172,7 @@ export function createReel(game: LiveGameResult, plan: Highlight[], stage: Stage
     },
     pause(on: boolean) {
       paused = on;
-      stage.run(!on && !finishRun && at >= 0);
+      stage.run(!on && !finishRun && (at >= 0 || over));
     },
     destroy: stop,
   };

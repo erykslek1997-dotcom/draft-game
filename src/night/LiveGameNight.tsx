@@ -200,6 +200,7 @@ export default function LiveGameNight({
   onPlayer,
   intro,
   asideExtra,
+  stakes,
 }: {
   game: LiveGameResult;
   sides: LiveSides;
@@ -219,6 +220,8 @@ export default function LiveGameNight({
   /** One line before tip-off on what came before (the series' last game). */
   intro?: string;
   asideExtra?: ReactNode;
+  /** A Final or a Game 7: the highlights open with it and the hall is louder. */
+  stakes?: ComponentProps<typeof Broadcast>['stakes'];
 }) {
   const total = game.moments.length;
   // Reduced motion (the setting or the phone's own) used to jump straight to the final — the
@@ -938,6 +941,7 @@ export default function LiveGameNight({
         game={game}
         short={short}
         you={you}
+        stakes={stakes}
         quarterOf={periodLabel}
         clockOf={(left, quarter) => quarterClock({ ...game.moments[0], left, quarter }, game.gameSeconds)}
         onShown={setShown}

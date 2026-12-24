@@ -18,7 +18,7 @@ const CH=215;paint('tc',FL,CH,(k)=>{k.fillStyle='#14151A';k.fillRect(0,0,FL,CH);
 const lay=(id,o,a,b)=>{const m=(v,w)=>{const d=w?v.map((x,i)=>x-K.c[i]):v,z=d[0]*K.f[0]+d[1]*K.f[1]+d[2]*K.f[2];return[K.x*z+K.F*(d[0]*K.r[0]+d[1]*K.r[1]),K.y*z-K.F*(d[0]*K.u[0]+d[1]*K.u[1]+d[2]*K.u[2]),z]},A=m(a),B=m(b),O=m(o,1),k=1/O[2],n=(l)=>[l[0]*k,l[1]*k,0,l[2]*k].map((x)=>x.toFixed(9)).join();$(id).style.transform=`matrix3d(${n(A)},${n(B)},0,0,1,0,${n(O)})`};
 function floorTv(W1,H1){g.clearRect(0,0,W1,H1);lay('tf',[FX0,FY0,0],[0,1,0],[1,0,0]);
 // the crowd: up on its feet after a big one
-const up=S.shk>.02||tvc.net>0?Math.abs(Math.sin(last/1000*8))*9:0;lay('tc',[-216,FY0,150+up],[0,1,0],[.62,0,-.62]);
+const up=PL?.joy||S.shk>.02||tvc.net>0?Math.abs(Math.sin(last/1000*8))*9:0;lay('tc',[-216,FY0,150+up],[0,1,0],[.62,0,-.62]);
 path([[-58,-300,0],[-58,LEN+300,0],[-58,LEN+300,26],[-58,-300,26]],1);g.fillStyle='#0B0D11';g.fill();path([[-58,-300,26],[-58,LEN+300,26]]);g.strokeStyle='#E5C06A';g.lineWidth=1.5;g.stroke()}
 const oval=(x,y,r,c,w)=>{const q=pj(x,y),v=-K.f[2];g.beginPath();g.ellipse(q[0],q[1],r*q[2],r*q[2]*v,0,0,7);if(w){g.strokeStyle=c;g.lineWidth=w*q[2];g.stroke()}else{g.fillStyle=c;g.fill()}};
 // the runs on the floor
