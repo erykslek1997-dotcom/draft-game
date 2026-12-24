@@ -414,6 +414,51 @@ export function isHumanRosterImpossible(state: DraftState): boolean {
   return uniqueRemaining < slotsStillNeeded;
 }
 
+/** Per position (POS_PAIRS): each available player's cheapest window at that primary position, cheapest first. */
+const posLookupCache = new WeakMap<DraftState, Map<Position, { name: string; fga: number }[]>>();
+function cheapestByPosition(state: DraftState): Map<Position, { name: string; fga: number }[]> {
+  let cached = posLookupCache.get(state);
+  if (!cached) {
+    const per = new Map<Position, Map<string, number>>();
+    for (const p of availablePlayers(state)) {
+      const m = per.get(p.primaryPosition) ?? new Map<string, number>();
+      const key = normalizePlayerName(p.playerName);
+      if (!(m.get(key)! <= p.fga)) m.set(key, p.fga);
+      per.set(p.primaryPosition, m);
+    }
+    cached = new Map([...per].map(([pos, m]) => [pos, [...m].map(([name, fga]) => ({ name, fga })).sort((a, b) => a.fga - b.fga)]));
+    posLookupCache.set(state, cached);
+  }
+  return cached;
+}
+
+/**
+ * QA 2026-12-24: with two players at every position (`POS_PAIRS`, 2026-12-22) the slots left are
+ * the positions left, but the reserve still set aside the cheapest players of any position — a
+ * team could spend into a last pick at SG whose cheapest SG cost more than was left, and the
+ * forced pick (tier 3 of `isPickLegal`) took it over the cap (3 of 4 simulated "best player
+ * left" drafts ended 0.1–0.9 over). What filling the open positions — after `picked`, if
+ * given — costs at the cheapest: Infinity when a position can't be filled. Null when the rule is off.
+ */
+function positionReserve(state: DraftState, team: Team, picked?: PlayerSpan): number | null {
+  if (!POS_PAIRS || state.dailyDay) return null;
+  const roster = [...team.roster, ...(reservedBomb(state, team) ? [reservedBomb(state, team)!] : []), ...(picked ? [picked] : [])];
+  const lookup = cheapestByPosition(state);
+  const skip = picked ? normalizePlayerName(picked.playerName) : undefined;
+  let sum = 0;
+  for (const pos of ['PG', 'SG', 'SF', 'PF', 'C'] as Position[]) {
+    let need = 2 - roster.filter((p) => p.primaryPosition === pos).length;
+    if (need <= 0) continue;
+    for (const e of lookup.get(pos) ?? []) {
+      if (e.name === skip) continue;
+      sum += e.fga;
+      if (--need === 0) break;
+    }
+    if (need > 0) return Infinity;
+  }
+  return sum;
+}
+
 function getCheapestLookup(state: DraftState): CheapestLookup {
   let cached = lookupCache.get(state);
   if (!cached) {
@@ -469,7 +514,9 @@ function strictPickLegal(state: DraftState, playerId: string): boolean {
 
   const capRemainingAfterPick = draftCapLimit(state) - totalFga([...currentFgas, player.fga]);
   const lookup = getCheapestLookup(state);
-  return canFillFromLookup(lookup, slotsLeftAfterPick, capRemainingAfterPick, normalizePlayerName(player.playerName));
+  if (!canFillFromLookup(lookup, slotsLeftAfterPick, capRemainingAfterPick, normalizePlayerName(player.playerName))) return false;
+  const byPosition = positionReserve(state, team, player);
+  return byPosition === null || byPosition <= capRemainingAfterPick - MARGIN_PER_CONTENDING_TEAM * (TEAM_COUNT - 1) * slotsLeftAfterPick + 1e-9;
 }
 
 /**
@@ -537,6 +584,14 @@ export function pickBudget(state: DraftState, team: Team = state.teams[currentTe
   if (slotsAfter > 0) {
     const { sorted } = getCheapestLookup(state);
     for (let i = 0; i < slotsAfter && i < sorted.length; i++) reserved += sorted[i].fga;
+    // With the position pairs, the cheapest way to fill what's left after a pick at one of the
+    // open positions (the pick goes where it leaves the least to set aside).
+    if (positionReserve(state, team) !== null) {
+      const roster = [...team.roster, ...(reservedBomb(state, team) ? [reservedBomb(state, team)!] : [])];
+      const open = (['PG', 'SG', 'SF', 'PF', 'C'] as Position[]).filter((pos) => roster.filter((p) => p.primaryPosition === pos).length < 2);
+      const byPos = open.map((pos) => positionReserve(state, team, { primaryPosition: pos, playerName: '' } as PlayerSpan)!);
+      if (byPos.length) reserved = Math.max(reserved, Math.min(...byPos));
+    }
     reserved += MARGIN_PER_CONTENDING_TEAM * (TEAM_COUNT - 1) * slotsAfter;
   }
   const round1 = (n: number) => Math.round(n * 10) / 10;

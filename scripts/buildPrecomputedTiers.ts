@@ -8,14 +8,14 @@ import { resolve } from 'node:path';
 import { draftPool } from '../src/data/draftPool';
 import { computeDefensiveTalent } from '../src/engine/defensiveTalent';
 import { effectiveTalent, liveSThresholds } from '../src/engine/grades';
-import { defenseRating, offenseRating } from '../src/engine/ratingScale';
-import { computeOffensiveTalent } from '../src/engine/talent';
+import { defenseRating, offenseRating, playmakingRating, reboundingRating, shootingGrade } from '../src/engine/ratingScale';
+import { computeOffensiveTalent, computeUncappedOffensiveTalent } from '../src/engine/talent';
 import { tierContextWithSixthMan } from '../src/engine/sixthMan';
 import { contextFromRow, toPrecomputedRow, type PrecomputedTierRow, type PrecomputedTiersFile } from '../src/engine/precomputedTiers';
 
 const t0 = Date.now();
 const rows: PrecomputedTierRow[] = draftPool.map((span) =>
-  toPrecomputedRow(span, tierContextWithSixthMan(span), effectiveTalent(span), { offense: offenseRating(span), defense: defenseRating(span) }, computeDefensiveTalent(span), computeOffensiveTalent(span)),
+  toPrecomputedRow(span, tierContextWithSixthMan(span), effectiveTalent(span), { offense: offenseRating(span), defense: defenseRating(span) }, computeDefensiveTalent(span), computeOffensiveTalent(span), computeUncappedOffensiveTalent(span), { shooting: shootingGrade(span), playmaking: playmakingRating(span), rebounding: reboundingRating(span) }),
 );
 const out = resolve(import.meta.dirname, '../src/data/precomputedTiers.json');
 // Round-trip guard: every row must rebuild exactly the live context the engine would compute

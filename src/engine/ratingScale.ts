@@ -7,7 +7,7 @@ import { teamSpacingValue } from './midrangeGravity';
 import { realSpan } from './realAdvancedLookup';
 import { eraBaseline, LEAGUE_PACE_BASELINE } from './era';
 import { astPctForSpan } from './ballHandling';
-import { precomputedRating } from './precomputedTiers';
+import { precomputedMetricRating, precomputedRating, precomputedShootingGrade } from './precomputedTiers';
 import { modernBox } from './modernBox';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 
@@ -198,6 +198,9 @@ const METRIC_ANCHORS: [number, number][] = [[0, FLOOR_RATING], [0.5, RATING_MEDI
 let metricPools: Map<string, number[]> | null = null;
 const metricCache = new Map<string, number>();
 function metricRating(span: PlayerSpan, metric: Metric): number {
+  // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
+  const pre = precomputedMetricRating(span.id, metric);
+  if (pre !== undefined) return pre;
   const key = `${span.id}|${metric}`;
   const hit = metricCache.get(key);
   if (hit !== undefined) return hit;
@@ -229,6 +232,9 @@ export const reboundingRatingGrade = (span: PlayerSpan): Grade => ratingGrade(re
  * better of the two shows (Garnett 2004-06: threes F, the engine's 36 a C).
  */
 export function shootingGrade(span: PlayerSpan): Grade {
+  // Production builds ship this precomputed (precomputedTiers.ts) — same letter, no start-up cost.
+  const pre = precomputedShootingGrade(span.id);
+  if (pre !== undefined) return pre as Grade;
   const threes = spacingGrade(computeSpacing(span), span);
   const engine = spacingGrade(teamSpacingValue(span));
   return gradeRank(engine) > gradeRank(threes) ? engine : threes;

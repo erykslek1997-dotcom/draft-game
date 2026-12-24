@@ -543,15 +543,21 @@ function QuickDraftBoard({
     for (const e of available) c[e.span.primaryPosition] += 1;
     return c;
   }, [available]);
+  // "Show players that fit" lists only the players this pick can take; any change to the filters,
+  // or the next pick, ends that view.
+  const [fitView, setFitView] = useState<string | null>(null);
+  const viewKey = (t: Position | 'ALL', c: [number, number]) => `${state.draftedIds.size}|${t}|${c[0]}|${c[1]}`;
+  const fitOnly = canPick && !search && fitView === viewKey(on, caps);
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     const [lo, hi] = caps;
     return available
+      .filter((e) => !fitOnly || isQuickPickLegal(state, (daily ? quickDailyAlternative(state, e.span.id) : null)?.id ?? e.span.id))
       .filter((e) => on === 'ALL' || e.span.primaryPosition === on)
       .filter((e) => !q || e.span.playerName.toLowerCase().includes(q))
       .filter((e) => e.span.fga >= lo && (hi >= CAPS_TOP || e.span.fga <= hi))
       .sort((a, b) => b.tal - a.tal || allStarCount(b.span.playerName) - allStarCount(a.span.playerName));
-  }, [available, on, search, caps]);
+  }, [available, on, search, caps, fitOnly, state, daily]);
   const shown = filtered.slice(0, visible);
   // Live for the room: what you browse on the clock (the tab, the caps filter, your latest star).
   const [eyeing, setEyeing] = useState<string | undefined>(undefined);
@@ -761,9 +767,16 @@ function QuickDraftBoard({
           <Notice
             action="Show players that fit"
             onAction={() => {
+              // QA 2026-12-24: the max rounded down hid players just under it, and a forced last
+              // pick over the max never showed; this opens the range and position you can draft.
+              const legal = available.filter((e) => isQuickPickLegal(state, (daily ? quickDailyAlternative(state, e.span.id) : null)?.id ?? e.span.id));
+              const positions = new Set(legal.map((e) => e.span.primaryPosition));
               setSearch('');
-              setTab('ALL');
-              setCaps([0, Math.max(1, Math.floor(maxPick))]);
+              const t = positions.size === 1 ? [...positions][0] : 'ALL';
+              const c: [number, number] = [0, Math.max(1, Math.ceil(legal.length ? Math.max(...legal.map((e) => e.span.fga)) : maxPick))];
+              setTab(t);
+              setCaps(c);
+              setFitView(viewKey(t, c));
             }}
           >
             <b>None of these fit this pick.</b> It can cost up to {fmtCaps(maxPick)} caps.
@@ -1440,15 +1453,22 @@ function DuelBoard({
       <FiveSlots title="You" note={`${fmtCaps(usedOf(me))} / ${fmtCaps(state.capLimit)} caps`} lineup={meLineup} sel={on === 'ALL' ? null : on} onSlot={(p) => setOn(p)} emptyLabel={(p) => (p === on ? `showing ${counts[p]} ▾` : TAP_TO_SHOW)} compact />
       <FiveSlots title={rival} note={`${fmtCaps(usedOf(them))} / ${fmtCaps(state.capLimit)} caps`} lineup={themLineup} emptyLabel={() => ' '} compact />
       {canPick ? (
-        <Prompt eb={`On the clock · Pick ${overall}${clockPart}`} title="Your pick" now className="ph-keep">
-          Up to <b>{fmtCaps(budget.maxThisPick)} caps</b> on this one and still fill the five.
-        </Prompt>
+        <ClockBar
+          eb={`On the clock · Pick ${overall} of ${total}${clockPart}`}
+          title="Your pick"
+          capsK="Caps left · max"
+          caps={
+            <>
+              {fmtCaps(state.capLimit - usedOf(me))} <i>· {fmtCaps(budget.maxThisPick)}</i>
+            </>
+          }
+        />
       ) : state.complete ? (
         <Prompt eb="Draft over" title="The fives are in" />
       ) : (
-        <Prompt eb={`On the clock · Pick ${overall}${clockPart}`} title={`${rival} is picking`}>
+        <ClockBar ai eb={`On the clock · Pick ${overall} of ${total}${clockPart}`} title={`${rival} is picking`} capsK={`${rival} caps left`} caps={fmtCaps(state.capLimit - usedOf(them))}>
           {peekLine ? <span className="mp-peek">{peekLine}</span> : 'The list stays open while they think.'}
-        </Prompt>
+        </ClockBar>
       )}
       <section id="mp-list">
         <PosTabs counts={counts} have={have} on={on} onPick={setOn} search={search} onSearch={setSearch} />

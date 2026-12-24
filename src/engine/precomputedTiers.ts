@@ -49,9 +49,17 @@ export type PrecomputedTierRow = [
   defensiveTalent: number,
   // The same for the O-TAL: the first list of the draft asks for it for every player's shooting letter.
   offensiveTalent: number,
+  // 2026-12-24 (the load times again, Draw Five on a phone): the uncapped O-TAL the team scores read
+  // (`teamOffensiveTalent`); the first board's search asked for it pool-wide, ~3 s of k-NN on a phone.
+  offensiveTalentUncapped: number,
+  // The card's other three letters' sources (ratingScale.ts): each reads a pool-wide spread the first
+  // time a card shows, ~1.5 s on a phone before the first hand could draw.
+  shootingGrade: string,
+  playmakingRating: number,
+  reboundingRating: number,
 ];
 
-export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effective: number, ratings: { offense: number; defense: number }, defensiveTalent: number, offensiveTalent: number): PrecomputedTierRow {
+export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effective: number, ratings: { offense: number; defense: number }, defensiveTalent: number, offensiveTalent: number, offensiveTalentUncapped: number, card: { shooting: string; playmaking: number; rebounding: number }): PrecomputedTierRow {
   return [
     span.id,
     ctx.position,
@@ -75,6 +83,10 @@ export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effecti
     ratings.defense,
     defensiveTalent,
     offensiveTalent,
+    offensiveTalentUncapped,
+    card.shooting,
+    card.playmaking,
+    card.rebounding,
   ];
 }
 
@@ -156,6 +168,21 @@ export function precomputedDefensiveTalent(spanId: string): number | undefined {
 /** The build-time O-TAL (`computeOffensiveTalent`), if the build shipped it. */
 export function precomputedOffensiveTalent(spanId: string): number | undefined {
   return loadRows().get(spanId)?.[21];
+}
+
+/** The build-time uncapped O-TAL (`computeUncappedOffensiveTalent`), if the build shipped it. */
+export function precomputedUncappedOffensiveTalent(spanId: string): number | undefined {
+  return loadRows().get(spanId)?.[22];
+}
+
+/** The card's Shooting letter, if the build shipped it. */
+export function precomputedShootingGrade(spanId: string): string | undefined {
+  return loadRows().get(spanId)?.[23];
+}
+
+/** The card's Playmaking or Rebounding number, if the build shipped it. */
+export function precomputedMetricRating(spanId: string, metric: 'playmaking' | 'rebounding'): number | undefined {
+  return loadRows().get(spanId)?.[metric === 'playmaking' ? 24 : 25];
 }
 
 /** The card's OFF or DEF number, if the build shipped it. */
