@@ -920,7 +920,6 @@ function QuickResults({
     .filter((h) => h.teamId === human.team.id)
     .map((h) => ({ ...h, span: human.team.roster.find((p) => p.id === h.playerId) }));
   const streak = daily ? dailyDraftStreak('mini', daily.day) : 0;
-  const strongest = [...AXIS_KEYS].filter((k) => k !== 'spacing').sort((a, b) => (human.score[b] as number) - (human.score[a] as number))[0];
 
   async function challengeFriend() {
     if (await copyLink(modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team)))) {
@@ -929,46 +928,41 @@ function QuickResults({
     }
   }
   const poster: PosterData = {
-    daily: Boolean(daily),
-    mode: daily ? 'Mini Draft · daily' : 'Mini Draft',
+    mode: daily ? 'Daily Mini Draft' : 'Mini Draft',
     date: daily ? new Date(`${daily.day}T12:00:00`) : new Date(),
-    kick: `Final standings · ${ordinal(humanRank)} of ${TEAM_COUNT}`,
+    team: human.team.name,
+    big: { over: teamNickname(teamLabel(human.team)), value: ordinal(humanRank), under: `of ${TEAM_COUNT}` },
+    eb: `Final standings, ${teamLabel(human.team)}`,
     head: tier.label,
-    line: `${teamLabel(human.team)}. ${tier.line}${humanRank > 1 ? ` ${weakest.label} kept them ${behind} behind the best.` : ''}`,
+    line: tier.line,
     five: five.map((span) => ({ span, num: Math.round(span.fga * 10) / 10 })),
     unit: 'caps',
-    prof: AXIS_KEYS.map((k) => ({ label: AXIS_LABEL[k], value: Math.round(human.score[k] as number), tone: k === weakest.key ? 'lo' : k === strongest ? 'hi' : undefined })),
+    prof: AXIS_KEYS.map((k) => ({ label: AXIS_LABEL[k], value: Math.round(human.score[k] as number) })),
     strip: [
-      ['Place', ordinal(humanRank)],
       ['Score', human.score.composite],
       ['Best', best.score.composite],
       ['Caps', fmtCaps(capsUsed)],
     ],
-    foot: daily ? 'One board for everyone today' : `Same ${TEAM_COUNT} teams, your turn · challenge link`,
+    foot: daily ? 'One board for everyone today.' : `Same ${TEAM_COUNT} teams. Your turn.`,
   };
   // 2026-10-28 (mockup mini-tournament-share.html C/D): once the tournament is played the poster
   // leads with it — the round you went out in, your road, then the draft's grade and profile.
   if (tourneyResult) {
     const r = tourneyResult;
-    poster.kick = `Tournament · #${r.seed} seed`;
+    poster.big = { over: teamNickname(teamLabel(human.team)), value: `${r.wins}–${r.losses}`, under: `#${r.seed} seed` };
+    poster.eb = `Tournament, ${teamLabel(human.team)}`;
     poster.head = r.out === null ? 'Cut down the nets' : `Out in the ${MINI_ROUNDS[r.out]}`;
-    poster.line =
-      r.out === null
-        ? `${teamLabel(human.team)}. Four wins from the #${r.seed} seed.`
-        : `${teamLabel(human.team)}. ${r.wins === 0 ? 'One and done' : r.wins === 1 ? 'One win' : `${r.wins} wins`} as the #${r.seed} seed${r.games.length ? `, then the ${r.games[r.games.length - 1].opp}` : ''}.`;
+    poster.line = r.out === null ? `Four wins from the #${r.seed} seed.` : r.games.length ? `Lost to the ${r.games[r.games.length - 1].opp}.` : undefined;
     poster.champ = r.out === null;
-    poster.ig = true;
     poster.road = MINI_ROUNDS.map((_round, i) => {
       const g = r.games.find((x) => x.round === i);
       const short = ['R16', 'Elite 8', 'Final 4', 'Final'][i];
-      return g ? { label: short, result: g.won ? 'W' : 'L', line: `#${g.oppSeed} · ${g.score[0]}–${g.score[1]}` } : { label: short, result: '—', line: i === MINI_ROUNDS.length - 1 ? `${r.championName} won` : '' };
+      return g ? { label: short, result: g.won ? 'W' : 'L', line: `#${g.oppSeed}, ${g.score[0]}–${g.score[1]}` } : { label: short, result: '—', line: i === MINI_ROUNDS.length - 1 ? `${r.championName} won` : '' };
     });
-    poster.draft = [`The draft · ${ordinal(humanRank)} of ${TEAM_COUNT}`, `Score ${human.score.composite} · best ${best.score.composite}`];
     poster.strip = [
-      ['Seed', `#${r.seed}`],
-      ['Record', `${r.wins}–${r.losses}`],
+      ['Draft', `${ordinal(humanRank)} of ${TEAM_COUNT}`],
+      ['Score', human.score.composite],
       ['Caps', fmtCaps(capsUsed)],
-      ['Champion', r.championCode],
     ];
   }
 

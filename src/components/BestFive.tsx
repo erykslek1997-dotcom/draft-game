@@ -1277,6 +1277,13 @@ function topScorers(match: LiveGameResult): string {
     .join(' · ');
 }
 
+/** Your two best scorers, for your poster: "Brand 27 points, Barry 12." */
+function yourScorers(match: LiveGameResult): string {
+  const lines = match.moments[match.moments.length - 1]?.lines[0] ?? [];
+  const [a, b] = lines.map((l, k) => ({ name: maskName(match.labels[0][k]), pts: l.pts })).sort((x, y) => y.pts - x.pts);
+  return a ? `${a.name} ${a.pts} points${b ? `, ${b.name} ${b.pts}` : ''}.` : '';
+}
+
 function BestFiveResult({
   title,
   lineup,
@@ -1367,23 +1374,25 @@ function BestFiveResult({
 
   const strongest = [...AXES].filter((a) => a.key !== 'spacing').sort((a, b) => score[b.key] - score[a.key])[0];
   const poster: PosterData = {
-    daily: Boolean(daily),
-    mode: daily ? 'Draw Five · daily' : 'Draw Five',
+    mode: daily ? 'Daily Draw Five' : 'Draw Five',
     date: daily ? new Date(`${daily}T12:00:00`) : new Date(),
-    kick: match ? (daily ? `Game of the day · ${won ? 'beat' : 'lost to'} the ${opp} ${match.final[0]}–${match.final[1]}` : `Final · ${won ? 'beat' : 'lost to'} the Machine ${match.final[0]}–${match.final[1]}`) : 'Final',
-    head: vsAiLine ? (won ? 'Win' : 'Loss') : GRADE_LABEL[grade],
-    line: `${vsAiLine ?? GRADE_BLURB[grade]}${match ? ` ${topScorers(match)}.` : ''}`,
+    won: match ? Boolean(won) : undefined,
+    big: match ? { over: won ? 'Win' : 'Loss', value: `${match.final[0]}–${match.final[1]}` } : { over: 'Your five', value: String(score.composite), under: `best ${targets.optimal}` },
+    eb: daily ? 'Game of the day' : 'Final',
+    head: match ? `${won ? 'Beat' : 'Lost to'} the ${daily ? opp : 'Machine'}` : GRADE_LABEL[grade],
+    // the daily keeps your five secret till tomorrow, so its scorers too
+    line: match && !daily ? yourScorers(match) : GRADE_BLURB[grade],
     five: STARTER_SLOTS.flatMap((s) => (lineup[s] ? [{ span: lineup[s]!, num: Math.round(lineup[s]!.fga * 10) / 10 }] : [])),
     unit: 'caps',
     hidden: Boolean(daily),
-    prof: AXES.map(({ key, label }) => ({ label, value: Math.round(score[key]), tone: key === explain.weakest.axis && !explain.weakestIsBoardLimit ? 'lo' : key === strongest.key ? 'hi' : undefined })),
+    prof: AXES.map(({ key, label }) => ({ label, value: Math.round(score[key]) })),
     strip: [
       ['Your five', score.composite],
       aiScore != null ? ['Machine five', aiScore] : ['Matches the best', `${hits.length} of 5`],
       ['Best', targets.optimal],
       daily ? ['Streak', `🔥 ${streak?.current ?? 1}`] : ['Caps', `${fmtCaps(yourShots)}`],
     ],
-    foot: daily ? 'One board for everyone today · your five stays hidden till tomorrow' : `Beat my ${score.composite} on the same deck · challenge link`,
+    foot: daily ? 'One board for everyone today. My five stays hidden till tomorrow.' : `Beat my ${score.composite} on the same deck.`,
   };
 
   const filmLines: { glyph: '+' | '−' | '!'; body: ReactNode }[] = [];

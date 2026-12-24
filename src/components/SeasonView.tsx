@@ -806,33 +806,27 @@ function SeasonBody({
   // The draft's grade on the season poster (playtest 2026-10-22: "o ocenę draftu"; mockup MC5 B).
   const yv = views.get(you.id);
   const draftRows = yv ? ([['Talent', Math.round(talentOnDefenseScale(yv.talent))], ['Offense', yv.offense], ['Defense', yv.defense], ['Spacing', yv.spacing], ['Fit', yv.fit]] as const) : [];
-  const lowRow = [...draftRows].sort((x, y) => x[1] - y[1])[0];
-  const highRow = [...draftRows].sort((x, y) => y[1] - x[1])[0];
-  const draftProf: PosterData['prof'] = draftRows.map(([label, v]) => ({ label, value: Math.round(v), tone: label === lowRow?.[0] ? 'lo' : label === highRow?.[0] ? 'hi' : undefined }));
+  const draftProf = draftRows.map(([label, v]) => ({ label, value: Math.round(v) }));
   const poster: PosterData = {
-    mode: 'All-Time Draft · season',
+    mode: 'All-Time season',
     date: new Date(),
-    kick: '',
-    head: you.name,
-    line: '',
-    verdict: verdict ?? undefined,
+    team: you.name,
+    big: { over: mascot(you), value: `${record.wins}–${record.losses}`, under: `${ord(rank)} seed` },
+    eb: you.name,
+    head: verdict?.[0] ?? 'The regular season',
+    line: verdict?.[1],
     five: [...roster.slice(0, 5)]
       .sort((a, b) => POS_ORDER.indexOf(a.span.primaryPosition.split('/')[0]) - POS_ORDER.indexOf(b.span.primaryPosition.split('/')[0]))
-      .map((l) => ({ span: l.span, num: Math.round(per(l, 'pts') * 10) / 10, min: per(l, 'min') })),
-    bench: roster.slice(5).map((l) => ({ span: l.span, num: Math.round(per(l, 'pts') * 10) / 10, min: per(l, 'min') })),
+      .map((l) => ({ span: l.span, num: Math.round(per(l, 'pts') * 10) / 10 })),
+    bench: roster.slice(5).map((l) => ({ span: l.span, num: Math.round(per(l, 'pts') * 10) / 10 })),
     unit: 'ppg',
     prof: draftProf,
-    ig: true,
-    draft: ['The draft', `Rating ${yv?.overall ?? '—'} · best ${Math.max(...[...views.values()].map((v) => v.overall))}`],
-    // The draft's place takes the strip's last cell (2026-10-29, the user: "draft 2nd of 16 jest
-    // ukryte"); the result moved up to the band.
     strip: [
-      ['Season', `${record.wins}–${record.losses}`],
-      ['Seed', ord(rank)],
       ['Playoffs', yourRuns.length ? `${poW}–${poL}` : '—'],
       ['Draft', `${ord(yv?.rank ?? 0)} of ${teams.length}`],
+      ['Team rating', yv?.overall ?? '—'],
     ],
-    foot: yourAwards.slice(0, 3).join(' · ') || 'The same draft always plays the same season',
+    foot: yourAwards.slice(0, 3).join(', ') || `${teams.length} teams, 82 games.`,
     champ: champ === you.id,
   };
   const overlay = (
