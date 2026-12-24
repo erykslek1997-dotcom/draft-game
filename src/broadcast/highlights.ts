@@ -45,7 +45,20 @@ export interface Highlight {
 
 const starts = (text: string, labels: string[]) => labels.reduce((b, l, k) => (text.startsWith(`${l} `) && (b < 0 || l.length > labels[b].length) ? k : b), -1);
 
+/** What happened, when the points on the board are the ones the play itself is worth. Free throws away
+ * from the ball are sometimes written down with the next play; drawn, that would be a miss worth two. */
 export function happened(game: LiveGameResult, i: number): Happened | null {
+  const w = read(game, i);
+  if (!w) return null;
+  const was = game.moments[i - 1]?.score ?? [0, 0];
+  const now = game.moments[i].score;
+  const text = game.moments[i].play!.text;
+  const worth = w.kind === 'ft' ? w.made : w.kind === 'three' || w.kind === 'corner' ? 3 : /^(miss|block|steal)/.test(w.kind) ? 0 : 2;
+  const own = worth + (/, and one/.test(text) ? 1 : 0);
+  return now[w.side] - was[w.side] === own && now[1 - w.side] === was[1 - w.side] ? w : null;
+}
+
+function read(game: LiveGameResult, i: number): Happened | null {
   const m = game.moments[i];
   const p = m?.play;
   if (!p || p.quiet) return null;
@@ -203,7 +216,7 @@ function specs(w: Happened, lab: Lab, used: Map<string, number>, words: string, 
     } else if (w.kind === 'putback') {
       if (w.missBy === null) return;
       const tall = heights[w.side][w.by];
-      for (const j of [4, 3, 2, 1, 0]) if (j !== sh) tries.push({ at: new Map([[sh, w.missBy], [j, w.by]]), df: new Map(), x: { pts: 0, orb: tall < 80 && tall > 74 ? 1 : 4, orbBy: j } });
+      for (const j of [4, 3, 2, 1, 0]) if (j !== sh) tries.push({ at: new Map([[sh, w.missBy], [j, w.by]]), df: new Map(), x: { pts: 0, orb: tall < 80 && tall > 74 ? 1 : 4, orbBy: j, orbPts: w.pts } });
     } else if (w.kind === 'miss3' || w.kind === 'miss2') {
       if (!w.reb || w.reb.side === w.side) return;
       for (const j of [4, 3, 2, 1, 0]) if (j !== sh) tries.push({ at: new Map([[sh, w.by]]), df: new Map([[j, w.reb.k]]), x: { pts: 0, getBy: j } });

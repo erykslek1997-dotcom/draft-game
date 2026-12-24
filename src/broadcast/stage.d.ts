@@ -30,6 +30,8 @@ export interface PlaySpec {
   /** A putback (1 a dunk, 4 a tip) and the place of the man who gets it. */
   orb?: 1 | 4;
   orbBy?: number;
+  /** What it is worth: 3 with the foul. */
+  orbPts?: number;
   /** The defender's place of the man who gets the rebound. */
   getBy?: number;
   miss?: string;

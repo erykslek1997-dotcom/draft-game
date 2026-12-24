@@ -21,13 +21,13 @@ const LINES: Record<Exclude<Kind, 'ft'> | 'brkDunk' | 'brkLayup', string[]> = {
   miss2: ['{N} misses!', '{N}, no good!'],
 };
 
-export function callOf(game: LiveGameResult, i: number, short: readonly [string, string], mask: (name: string) => string = (n) => n): string {
+export function callOf(game: LiveGameResult, i: number, short: readonly [string, string], names: readonly [string[], string[]]): string {
   const w = happened(game, i);
   if (!w) return '';
   const stopped = w.kind === 'block' || w.kind === 'steal';
-  const off = mask(game.labels[w.side][w.by]);
+  const off = names[w.side][w.by];
   if (w.kind === 'ft') return `${off} ${['misses both.', 'makes one of two.', 'makes them both.'][w.made]}`;
-  const hero = stopped ? mask(game.labels[1 - w.side][w.stop!]) : off;
+  const hero = stopped ? names[1 - w.side][w.stop!] : off;
   const key = w.brk && w.kind === 'dunk' ? 'brkDunk' : w.brk && w.kind === 'layup' ? 'brkLayup' : w.kind;
   const l = LINES[key];
   const line = l[(i * 7 + hero.length) % l.length].replace('{N}', hero).replace('{B}', off);

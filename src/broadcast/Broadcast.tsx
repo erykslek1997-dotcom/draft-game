@@ -75,7 +75,7 @@ export default function Broadcast({
       onDone: () => reel.current?.done(),
     });
     stage.current = show;
-    const plan = planHighlights(game, show.lab, { heights: cast.heights, words: (i) => callOf(game, i, short, maskName) });
+    const plan = planHighlights(game, show.lab, { heights: cast.heights, words: (i) => callOf(game, i, short, cast.names) });
     setList(plan);
     const at = clockOf;
     const r = createReel(
