@@ -255,7 +255,7 @@ const VOICE: Partial<Record<ExpertId, { praise: string[]; concern: string[] }>> 
   },
   natalie: {
     praise: ['{m} That’s how you spend money. Some of you should take notes.', '{m} Under budget AND good. Rare on this desk.'],
-    concern: ['{m} Fraud contract energy.', '{m} Rules are rules. 110 caps. Learn to count.'],
+    concern: ['{m} Fraud contract energy.', '{m} Rules are rules. One cap. Learn to count.'],
   },
   prab: {
     praise: ['{m} Kobe would sign off on that, my friend.', '{m} That’s a closer. The rest of you wouldn’t know one.'],
@@ -306,7 +306,7 @@ function flavourTakes(read: RosterRead): Take[] {
   else if (read.kobe) add('jeremy', -0.4, 'concern', 'Kobe’s great. He’s not Michael. Go watch the ’98 tape, then we talk.', 'notMichael');
   if (read.eighties.length >= 2) add('binash', 0.35 + 0.1 * read.eighties.length, 'praise', `${names(read.eighties)} from the ’80s! Oh, I’m home. Somebody find me a tape deck and a pair of short shorts.`, 'eighties');
   if (read.preTwoK.length >= 6) add('jert', 0.7, 'praise', `${read.preTwoK.length} players from before 2000. I counted twice. Pace-adjusted, every one of them averages more than his 2026 counterpart. I have the almanacs. All of them. Alphabetised.`, 'preTwoK');
-  else if (read.preTwoK.length === 0) add('jert', -0.6, 'concern', 'Zero players from before 2000. Zero. That is 0 out of 9, which is 0.0%. I wrote it down. I write everything down.', 'noPreTwoK');
+  else if (read.preTwoK.length === 0) add('jert', -0.6, 'concern', 'Zero players from before 2000. Zero. That is zero point zero percent. I wrote it down. I write everything down.', 'noPreTwoK');
   if (read.old.length >= 2) add('sosini', -0.4 - 0.1 * read.old.length, 'concern', `${names(read.old)}. Great posters. Can’t shoot a three. Next.`, 'old');
   else if (read.modern.length >= 6) add('sosini', 0.6, 'praise', 'Everybody here could play tonight. Finally a roster from this century.', 'modern');
   if (read.aughts.length >= 3) add('solin', 0.55, 'praise', `${names(read.aughts)}. That’s 2004 in a jar. Somebody’s getting fouled hard and nobody’s apologising.`, 'aughts');
@@ -315,7 +315,7 @@ function flavourTakes(read: RosterRead): Take[] {
   else if (read.stars.length === 0) add('lex', -0.5, 'concern', 'Not a single star. A roster built on good vibes. I’ll enjoy watching this one lose. 👏', 'noStars');
   if (read.international.length >= 2) add('zoran', 0.3 + 0.15 * read.international.length, 'praise', `${names(read.international)}! *hand on heart* Finally, a roster that has seen a passport.`, 'international');
   if (read.steal) add('natalie', 0.6, 'praise', `${surname(read.steal)} for ${caps(read.steal)} caps? Somebody call the police. That’s theft.`, 'steal');
-  else if (read.overpay) add('natalie', -0.6, 'concern', `Rules are rules: 110 caps. ${surname(read.overpay)} ate ${caps(read.overpay)} of them. Fraud contract. *closes the laptop very slowly*`, 'overpay');
+  else if (read.overpay) add('natalie', -0.6, 'concern', `Rules are rules: one cap. ${surname(read.overpay)} ate ${caps(read.overpay)} of them. Fraud contract. *closes the laptop very slowly*`, 'overpay');
   const variant = (lines: string[]) => lines[read.all.reduce((n, p) => n + p.playerName.length, 0) % lines.length];
   if (read.prePbp.length >= 3) add('onoffsky', -0.45, 'concern', `${names(read.prePbp)}. *adjusts glasses* No play-by-play before 1996. For all I know they’re folklore with a box score.`, 'prePbp');
   else if (read.prePbp.length === 0) add('onoffsky', 0.4, 'praise', 'Every player here has full play-by-play. On/off, lineups, tracking. I am at peace. 🤓', 'fullPbp');
