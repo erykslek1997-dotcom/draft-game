@@ -67,6 +67,8 @@ import { CAP_LIMIT } from '../engine/positions';
 import { Actions, Btn, Dialog, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName } from '../night/ui';
 import { effectiveTalent } from '../engine/grades';
 import { LeagueMark } from '../night/league';
+import { RankHero, teamPanel } from '../night/seasonPieces';
+import { primeOf } from '../engine/prime';
 import { NightConfirm } from '../night/Dialogs';
 import { ShareNight, type PosterData } from '../night/Share';
 
@@ -1069,6 +1071,11 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const heroTeam = displayTeam(hero.team);
   const fieldSize = ranked.length;
   const tier = resultTierLabel(hero.rank, fieldSize);
+  // the hero's face: your best starter (never a mystery player, whose name is still hidden)
+  const star = primaryStarters(heroTeam)
+    .map((x) => x.player)
+    .filter((sp) => maskText(sp.playerName) === sp.playerName)
+    .sort((x, y) => primeOf(y) - primeOf(x))[0];
   const best = ranked[0]?.breakdown.overall ?? hero.breakdown.overall;
   const titleOdds = leagueEvalByTeamId.get(hero.team.id)?.championshipProbability ?? null;
   const pct = (v: number | null) => (v === null ? '—' : v > 0 && v < 0.01 ? '<1%' : `${Math.round(v * 100)}%`);
@@ -1389,47 +1396,31 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   return (
     <NightGame aside={aside} overlay={overlay}>
       {bomb && <BombReveal span={bomb.span} gem={bomb.gem} onNamed={bomb.onNamed} />}
-      <div className="headline">
-        <span className="eb">{daily ? `Daily · ${daily.title}` : 'Power Ranking'}</span>
-        <b>{teamLabel(hero.team)}</b>
-        <i>{seasonVerdictLine ?? `10 rounds · ${history.length} picks · season not played yet`}</i>
-      </div>
-      <div className="verdict vmini">
-        <div className="place">
-          <b>
-            {hero.rank}
-            <sup>{ordinal(hero.rank).slice(String(hero.rank).length)}</sup>
-          </b>
-          <span>of {fieldSize}</span>
-        </div>
-        <div className="tier">
-          <span className="eb">The verdict</span>
-          <h2>{tier.label}</h2>
-          <p>
-            {heroStyle.label ? `${heroStyle.label}.` : ''}
-            {heroStyle.failureMode && (
-              <>
-                {' '}
-                Main risk: <b style={{ color: 'var(--red)', fontStyle: 'normal' }}>{heroStyle.failureMode}</b>.
-              </>
-            )}
-          </p>
-        </div>
-        <div className="nums">
-          <div className="you">
-            <span>Team rating</span>
-            <b>{hero.breakdown.overall}</b>
-          </div>
-          <div>
-            <span>Best</span>
-            <b>{best}</b>
-          </div>
-          <div>
-            <span>Title odds</span>
-            <b>{pct(titleOdds)}</b>
-          </div>
-        </div>
-      </div>
+      <RankHero
+        team={{ name: hero.team.name, nick: teamNickname(teamLabel(hero.team)) }}
+        rank={hero.rank}
+        suffix={ordinal(hero.rank).slice(String(hero.rank).length)}
+        field={fieldSize}
+        star={star}
+        eb={`${daily ? `Daily, ${daily.title}` : 'Power Ranking'}, ${teamLabel(hero.team)}`}
+        title={tier.label}
+        nums={[
+          { k: 'Team rating', v: hero.breakdown.overall, you: true },
+          { k: 'Best', v: best },
+          { k: 'Title odds', v: pct(titleOdds) },
+        ]}
+      >
+        <p>
+          {heroStyle.label ? `${heroStyle.label}.` : ''}
+          {heroStyle.failureMode && (
+            <>
+              {' '}
+              Main risk: <b>{heroStyle.failureMode}</b>.
+            </>
+          )}
+          {seasonVerdictLine ? ` ${seasonVerdictLine}` : ''}
+        </p>
+      </RankHero>
       {yourSeason}
       {quote && (
         <p className="host">
@@ -1484,7 +1475,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       </section>
       <section>
         <H3 note="proj = the record the season expects · series = your chance to beat them in a best-of-7">Projected standings</H3>
-        <table className="stand2 st-at">
+        <table className="stand2 st-at sx-tab" style={teamPanel(hero.team.name)}>
           <thead>
             <tr>
               <th>#</th>

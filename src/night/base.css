@@ -373,6 +373,9 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 /* a crest that opens the team's window (playtest 2026-10-22) */
 .nt .team-btn { display: contents; cursor: pointer; }
 .nt .team-btn > .tm { cursor: pointer; }
+/* a standings row that opens its team (2026-12-24) */
+.nt .opens { cursor: pointer; }
+@media (hover: hover) { .nt .opens:not(.you):hover { background: rgba(255, 255, 255, 0.04); } }
 .nt .team-btn:hover > .tm { outline: 1.5px solid var(--ink3); outline-offset: 1px; }
 .nt .team-btn:focus-visible > .tm { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -493,8 +496,8 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nsel-b { display: inline-flex; align-items: center; gap: 8px; background: var(--surf); color: var(--ink); border: 1px solid var(--rule3); border-radius: 3px; padding: 4px 10px; font: 600 13px var(--sans); cursor: pointer; }
 .nsel-b i { font-style: normal; color: var(--ink3); font-size: 12px; }
 .nsel.open .nsel-b, .nsel-b:hover { border-color: var(--ink2); }
-.nsel-l { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; display: flex; flex-direction: column; background: var(--surf2); border: 1px solid var(--rule3); border-radius: 3px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); padding: 4px 0; }
-.nsel-o { text-align: left; white-space: nowrap; background: none; border: 0; color: var(--ink2); font: 500 13px var(--sans); padding: 6px 12px; cursor: pointer; }
+.nsel-l { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; display: flex; flex-direction: column; background: var(--surf2); border: 1px solid var(--rule3); border-radius: 3px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55); padding: 4px 0; max-height: min(60vh, 380px); overflow-y: auto; }
+.nsel-o { flex: none; text-align: left; white-space: nowrap; background: none; border: 0; color: var(--ink2); font: 500 13px var(--sans); padding: 6px 12px; cursor: pointer; }
 .nsel-o.hv { background: var(--you-tint); color: var(--ink); }
 .nsel-o.on { color: var(--ink); font-weight: 700; }
 /* 2026-11-11 (the user: animations "płynniej i wolniej"): what used to pop in now eases in — a pick

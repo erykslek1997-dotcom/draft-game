@@ -121,10 +121,13 @@ function TrendTag({ move }: { move: number | null }) {
 /** The standings as rows: a team's share of wins as a bar, its record, and one more thing at the end
  * (its move since an earlier night, the games behind). */
 export function StandRows({ rows, byId, codes, youId, tail }: { rows: { teamId: string; wins: number; losses: number }[]; byId: Map<string, Team>; codes: Map<string, string>; youId: string; tail?: (r: { teamId: string; wins: number; losses: number }, i: number) => ReactNode }) {
+  // 2026-12-24 (the user, phone: "po kliknięciu w skład powinna się wyświetlać tabela tego składu"): the whole row opens
+  // the team's window, not only its small crest (which stays the keyboard's button).
+  const open = useContext(TeamContext);
   return (
     <>
       {rows.map((r, i) => (
-        <div key={r.teamId} className={cx('sx-st', r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut', !tail && 'nomv')}>
+        <div key={r.teamId} className={cx('sx-st', r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut', !tail && 'nomv', open && 'opens')} onClick={open ? () => open(r.teamId) : undefined}>
           <span className="sx-i">{i + 1}</span>
           <LeagueMark name={byId.get(r.teamId)?.name ?? ''} code={codes.get(r.teamId) ?? ''} id={r.teamId} />
           <span className="sx-n" title={byId.get(r.teamId)?.name}>
@@ -694,7 +697,7 @@ export function AllStarDraft({ season, you, codes, title }: { season: LiveSeason
         ) : (
           <H3 note="the 24 at the break · captains picked the teams">The captains’ draft</H3>
         )}
-        <div className="asg">
+        <div className={cx('asg', ([0, 1] as const).some((k) => capName(k).length > 10) && 'long')}>
           {asg.sides.map((side, k) => (
             <Fragment key={k}>
               {k === 1 && <span className="asg-vs">vs</span>}
