@@ -1,4 +1,4 @@
-import { precomputedOffensiveTalent } from './precomputedTiers';
+import { precomputedOffensiveTalent, precomputedUncappedOffensiveTalent } from './precomputedTiers';
 import { tierCalibrationFor } from './tierCalibration';
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
@@ -2526,6 +2526,9 @@ export function computeOffensiveTalent(rawSpan: PlayerSpan): number {
 
 const shiftedUncappedOffensiveTalentCache = new Map<string, number>();
 export function computeUncappedOffensiveTalent(rawSpan: PlayerSpan): number {
+  // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
+  const pre = precomputedUncappedOffensiveTalent(rawSpan.id);
+  if (pre !== undefined) return pre;
   const span = ratingSpan(rawSpan);
   const cached = shiftedUncappedOffensiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
