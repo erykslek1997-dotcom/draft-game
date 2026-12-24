@@ -54,6 +54,7 @@ import {
   Actions,
   Btn,
   CapBar,
+  ClockBar,
   EmptyNote,
   H3,
   Kv,
@@ -674,6 +675,7 @@ function QuickDraftBoard({
   }
 
   const maxPick = budget.maxThisPick;
+  const myCapLeft = state.capLimit - totalFga(humanTeam.roster.map((p) => p.fga));
   const haveList = SLOTS.filter((s) => have.has(s));
   const rows: NightRow[] = shown.map(({ span: peak, tier: peakTier }, i) => {
     // A daily's rule can rule out a player's best years: the row then shows his best years it allows.
@@ -728,16 +730,24 @@ function QuickDraftBoard({
         emptyLabel={(p) => (p === on ? `showing ${counts[p]} ▾` : TAP_TO_SHOW)}
       />
       {canPick ? (
-        <Prompt eb={`On the clock · Round ${round} · Pick ${overall}${clock !== undefined ? ` · ${fmtClock(clock)}` : ''}`} title="Your pick" now className="ph-keep">
-          Up to <b>{fmtCaps(maxPick)} caps</b> on this one and still fill the five.
-          {haveList.length > 0 && ` Your ${haveList.length > 1 ? `${haveList.slice(0, -1).join(', ')} and ${haveList[haveList.length - 1]}` : haveList[0]} ${haveList.length === 1 ? 'is' : 'are'} set.`}
-        </Prompt>
+        <ClockBar
+          eb={`On the clock · Round ${round} · Pick ${overall}${clock !== undefined ? ` · ${fmtClock(clock)}` : ''}`}
+          title="Your pick"
+          capsK="Caps left · max"
+          caps={
+            <>
+              {fmtCaps(myCapLeft)} <i>· {fmtCaps(maxPick)}</i>
+            </>
+          }
+        >
+          {haveList.length > 0 && `Your ${haveList.length > 1 ? `${haveList.slice(0, -1).join(', ')} and ${haveList[haveList.length - 1]}` : haveList[0]} ${haveList.length === 1 ? 'is' : 'are'} set.`}
+        </ClockBar>
       ) : (
-        <Prompt eb={`On the clock · Pick ${overall}${clock !== undefined && clockFor ? ` · ${fmtClock(clock)}` : ''}`} title={teamLabel(currentTeam)} now>
+        <ClockBar ai eb={`On the clock · Pick ${overall}${clock !== undefined && clockFor ? ` · ${fmtClock(clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(myCapLeft)}>
           {gmOf && (gmOf(currentTeamIndex(state)) ? <b>{gmOf(currentTeamIndex(state))}{awayOf?.(currentTeamIndex(state)) ? ' (away, the CPU picks)' : ''} is picking. </b> : 'A CPU GM is picking. ')}
           {peekLine && <span className="mp-peek">{peekLine} </span>}
           {picksAway === 1 ? 'Your pick is next.' : picksAway ? `Your pick in ${picksAway} picks.` : 'Your five is in.'} The list stays open while they think.
-        </Prompt>
+        </ClockBar>
       )}
       <section id="mp-list">
         {canPick && lowRimPressure(humanStarters) && (
