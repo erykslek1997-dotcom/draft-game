@@ -1,7 +1,7 @@
 // The stage of the real game: the same floor, figures and plays as in the mock-up, with the game's own ten men.
 // It only draws. Which play, who is in which place and what is said comes from outside (src/broadcast/highlights.ts).
 // one play: the sheet q.n run by side q.s, with these men in the attackers' and the defenders' places
-function sheetOf(q){const B=Q.find((x)=>x.n==q.n),other=(s)=>s=='a'?'b':'a',turn=B.s!=q.s,l={...B,...q,raw:1};if(q.next===null)delete l.next;else if(B.next)l.next={...B.next,s:turn?other(B.next.s):B.next.s,...(q.next||{}),raw:1};return[l,{at:q.at,df:q.df,fd:q.fd,r:q.r,o:B.s}]}
+function sheetOf(q){const B=Q.find((x)=>x.n==q.n),other=(s)=>s=='a'?'b':'a',turn=B.s!=q.s,l={...B,...q,o:B.s,raw:1};if(q.next===null)delete l.next;else if(B.next)l.next={...B.next,s:turn?other(B.next.s):B.next.s,o:B.next.s,...(q.next||{}),raw:1};return[l,{at:q.at,df:q.df,fd:q.fd,r:q.r,o:B.s}]}
 const build=(q,prev)=>{const [l,o]=sheetOf(q);return prev?follow(prev.play,prev.t,l,{...o,keep:1}):both(l,o)};
 return{Q,DIR,WHO,build,ballOf,paper,drawMan,drawBall,reachOf,palm,fan,line,rgb,SKIN,FACES,EYE,FLIP,inHand,dropAt,key}}
 export function createStage(o){

@@ -23,6 +23,10 @@ const fail = (s: string) => {
 const kinds: Record<string, number> = {};
 const seen: Record<string, number> = {};
 const sheets: Record<string, number> = {};
+let lines = 0;
+/** The names the sheets are written with. */
+const WRITTEN: Record<string, string> = { lil: 'Lillard', dre: 'Drexler', pie: 'Pierce', hor: 'Horford', dun: 'Duncan', par: 'Parker', car: 'Carter', mar: 'Pippen', mob: 'Mobley', sha: 'Shaq' };
+const NAMES = new RegExp(`\\b(${Object.values(WRITTEN).join('|')})\\b`, 'g');
 let plays = 0;
 let flows = 0;
 let ms = 0;
@@ -74,12 +78,30 @@ for (let s = S0; s < S0 + N; s++) {
         was = q;
       }
     }
+    // the words on the way: every name in the sheet turns into the man standing in that place
+    const sheet = lab.Q.find((q) => q.n === h.spec.n)!;
+    const own = sheet.s === 'a' ? 0 : 1;
+    const place = new Map([...SIDES[own], ...SIDES[1 - own]].map((id, j) => [WRITTEN[id], j]));
+    const called = [...h.spec.at, ...h.spec.df].map((id) => {
+      const q = (SIDES[0] as readonly string[]).includes(id) ? 0 : 1;
+      return game.labels[q][(SIDES[q] as readonly string[]).indexOf(id)];
+    });
+    const plain = (x: string) => x.replace(/\b(left|right)\b/g, '*');
+    for (const [, , , words] of sheet.k) {
+      if (!words || words.search(NAMES) < 0) continue;
+      const should = plain(words.replace(NAMES, (n) => called[place.get(n)!]));
+      const like = new RegExp(`^${plain(words).replace(/[.*?()]/g, '\\$&').replace(NAMES, '.+?')}$`);
+      const said = P.say.map((l) => plain(l[1])).filter((l) => like.test(l));
+      lines += said.length;
+      if (said.length && !said.includes(should)) fail(`${at}: should say "${should}", says "${said[0]}"`);
+    }
     prev = { play: P, t: P.out };
   });
   const end = game.moments[game.moments.length - 1];
   if (end.score[0] !== game.final[0] || end.score[1] !== game.final[1]) fail(`game ${s}: last moment is not the final`);
 }
 console.log({ games: N, plays, flows, msPerGame: Math.round(ms / N), worst: Math.round(worst) });
+console.log('lines with names', lines);
 console.log('happened', seen);
 console.log('shown', kinds);
 console.log('sheets', sheets);
