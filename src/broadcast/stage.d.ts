@@ -35,6 +35,8 @@ export interface PlaySpec {
   /** The defender's place of the man who gets the rebound. */
   getBy?: number;
   miss?: string;
+  /** Only to look at who does what: nobody moves between his jobs. */
+  quick?: 1;
   next?: { pts: number; big: string } | null;
 }
 export interface PlayEvent {

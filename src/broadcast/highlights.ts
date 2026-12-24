@@ -300,7 +300,7 @@ export function planHighlights(game: LiveGameResult, lab: Lab, o: { heights: num
       });
       const [x] = rest.splice(b, 1);
       if (x.r <= 0) break;
-      const spec = specs(x.w, lab, used, o.words(x.w.i), o.heights).find((s) => !truthful(x.w, lab.build(s)));
+      const spec = specs(x.w, lab, used, o.words(x.w.i), o.heights).find((s) => !truthful(x.w, lab.build({ ...s, quick: 1 })));
       if (!spec) continue;
       used.set(spec.n, (used.get(spec.n) ?? 0) + 1);
       picked.push({ w: x.w, spec });
