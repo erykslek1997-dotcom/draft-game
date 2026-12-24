@@ -1,6 +1,13 @@
 // ---- the rig: keys in, a man out
 // a smooth curve through keys that never overshoots; each number of a point on its own
-const key=(K,t)=>{const N=K.length;if(t<=K[0][0])return K[0][1];if(t>=K[N-1][0])return K[N-1][1];let i=0;while(t>=K[i+1][0])i++;const A=K[i],B=K[i+1],h=B[0]-A[0],u=(t-A[0])/h,f=(g)=>{const v=(j)=>g(K[j][1]),d=(j)=>(v(j+1)-v(j))/(K[j+1][0]-K[j][0]),m=(j)=>{if(j<=0||j>=N-1)return 0;const a=d(j-1),b=d(j);return a*b<=0?0:2*a*b/(a+b)},a=v(i),b=v(i+1),u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*a+(u3-2*u2+u)*h*m(i)+(3*u2-2*u3)*b+(u3-u2)*h*m(i+1)};return Array.isArray(A[1])?A[1].map((_,n)=>f((v)=>v[n])):f((v)=>v)};
+// between which two keys is t; the lists of a whole game are long
+const spanOf=(K,t)=>{let i=0,j=K.length-1;while(j-i>1){const n=(i+j)>>1;if(t>=K[n][0])i=n;else j=n}return i};
+const keyAt=(K,i,N,t,n)=>{const v=(j)=>n<0?K[j][1]:K[j][1][n],h=K[i+1][0]-K[i][0],u=(t-K[i][0])/h,a=v(i),b=v(i+1),mid=(b-a)/h;let ma=0,mb=0;
+if(i>0){const d=(a-v(i-1))/(K[i][0]-K[i-1][0]);ma=d*mid<=0?0:2*d*mid/(d+mid)}if(i+1<N-1){const d=(v(i+2)-b)/(K[i+2][0]-K[i+1][0]);mb=mid*d<=0?0:2*mid*d/(mid+d)}
+const u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*a+(u3-2*u2+u)*h*ma+(3*u2-2*u3)*b+(u3-u2)*h*mb};
+const key=(K,t)=>{const N=K.length;if(t<=K[0][0])return K[0][1];if(t>=K[N-1][0])return K[N-1][1];const i=spanOf(K,t),A=K[i][1];if(!Array.isArray(A))return keyAt(K,i,N,t,-1);const o=[];for(let n=0;n<A.length;n++)o.push(keyAt(K,i,N,t,n));return o};
+// only the keys that matter now, and whether a hand ever touches the rim: asked for every man in every picture
+const around4=(K,t)=>{if(K.length<6)return K;const i=spanOf(K,t);return K.slice(Math.max(0,i-1),i+3)},RIMS=new WeakMap(),LANDS=new WeakMap(),lands=(L)=>{let v=LANDS.get(L);if(v==null)LANDS.set(L,v=L.some((s)=>Array.isArray(s)&&s[1]=='land'));return v},atRim=(K)=>{let v=RIMS.get(K);if(v==null)RIMS.set(K,v=K.some((q)=>q[1]=='rim'));return v};
 // a dunker leaves room between his head and the rim
 for(const m of MV)if(m.hit){const D=-12;m.px=m.px.map(([t,x])=>[t,x+D]);for(const f of ['f0','f1'])m[f]=m[f].map((q)=>Array.isArray(q)&&q[0]!==null?[q[0]+D,q[1],q[2]]:q);m.ball=m.ball.map((b)=>b[0]=='dr'?[...b.slice(0,5),b[5]+D]:b)}
 const FACES={on:null},EYE=[1,0,0,0],FLIP={on:0};
@@ -25,15 +32,15 @@ function pose(m,id,t){const k=kOf(id),px=(x)=>key(m.px,x),X=px(t),z=G(m,id,t),la
 // on the big floor a foot can also be deeper or nearer than the hips (4th number of a step, dp for the hips); EYE says how that looks from the camera
 const far=(q,D)=>{if(m.dp){const x=q.x*k,d=D-key(m.dp,t);q.x=(x*EYE[0]+d*EYE[1])/k;q.dy=(x*EYE[2]+d*EYE[3])/k}return q};
 // feet: a step stays where it was put; between steps the leg swings through
-const foot=(L)=>{L=L.map((s)=>Array.isArray(s)&&s[1]=='land'?[s[0],land,s[2]]:s);const loc=(x,y,s)=>[(x-px(s))/k,(y-G(m,id,s))/k];for(let i=0;i<L.length;i++){const s=L[i];if(!Array.isArray(s))continue;if(t>=s[1]&&t<=s[2])return far({x:(s[0]-X)/k,y:-z/k,on:1},s[3]);const n=L.findIndex((q,j)=>j>i&&Array.isArray(q));if(n>0&&t>s[2]&&t<L[n][1]){const N=L[n],K=[[s[2],loc(s[0],0,s[2])]],mid=L.slice(i+1,n);if(mid.length)mid.forEach((q)=>K.push([q.t,[q.x,q.y]]));else{const w=N[1]-s[2],l=Math.abs(N[0]-s[0]),A=K[0][1],B=loc(N[0],0,N[1]);K.push([s[2]+w*.36,[mix(A[0],B[0],.24),Math.min(m.yaw?11:15,5+l*(m.yaw?.14:.18))/k]],[s[2]+w*.72,[mix(A[0],B[0],.86),Math.min(m.yaw?8:11,3+l*(m.yaw?.09:.13))/k]])}K.push([N[1],loc(N[0],0,N[1])]);const p=key(K,t),u=(t-s[2])/(N[1]-s[2]);return far({x:p[0],y:p[1],on:0,u},mix(s[3],N[3],ease(u)))}}return{x:0,y:0,on:1}};
+const foot=(L)=>{if(lands(L))L=L.map((s)=>Array.isArray(s)&&s[1]=='land'?[s[0],land,s[2]]:s);const loc=(x,y,s)=>[(x-px(s))/k,(y-G(m,id,s))/k];for(let i=0;i<L.length;i++){const s=L[i];if(!Array.isArray(s))continue;if(t>=s[1]&&t<=s[2])return far({x:(s[0]-X)/k,y:-z/k,on:1},s[3]);let n=i+1;while(n<L.length&&!Array.isArray(L[n]))n++;if(n>=L.length)n=-1;if(n>0&&t>s[2]&&t<L[n][1]){const N=L[n],K=[[s[2],loc(s[0],0,s[2])]],mid=L.slice(i+1,n);if(mid.length)mid.forEach((q)=>K.push([q.t,[q.x,q.y]]));else{const w=N[1]-s[2],l=Math.abs(N[0]-s[0]),A=K[0][1],B=loc(N[0],0,N[1]);K.push([s[2]+w*.36,[mix(A[0],B[0],.24),Math.min(m.yaw?11:15,5+l*(m.yaw?.14:.18))/k]],[s[2]+w*.72,[mix(A[0],B[0],.86),Math.min(m.yaw?8:11,3+l*(m.yaw?.09:.13))/k]])}K.push([N[1],loc(N[0],0,N[1])]);const p=key(K,t),u=(t-s[2])/(N[1]-s[2]);return far({x:p[0],y:p[1],on:0,u},mix(s[3],N[3],ease(u)))}}return{x:0,y:0,on:1}};
 const f=[foot(m.f0),foot(m.f1)],heel=m.heel?key(m.heel,t):0;
 if(m.dr?t<(m.dr.end||99):!m.v1)for(const q of f)q.roll=(m.roll||.85)*ease(cl((-q.x*Math.sign(side||1)-6)/13,0,1))*Math.abs(side)*(m.dr?1-ease(cl((t-(m.dr.end||99)+.15)/.15,0,1)):1);
 // the hips come down when a step is long
 let hip=(m.v1?33-12*c:34.6-13.6*c)+heel*2.4;for(const q of f){const d=q.x-hx,r=Math.sqrt(Math.max(200,31**2-d*d));hip=Math.min(hip,r+q.y+(q.dy||0)+4.2+(q.roll||0)*5)}
 const sx=hx+Math.sin(a)*22,sy=hip+Math.cos(a)*22,fold=1-Math.min(1,Math.abs(tw))*.72,w=WHO[id][2],lat=m.yaw?Math.cos(yaw)*.9:fold,S=[[sx-12.5*w*lat,sy-3],[sx+12.5*w*lat,sy-3]];
-const rim=(n)=>[(-10.5+(m.h1.some((q)=>q[1]=='rim')?n*7-2:0)-X)/k-sx,-((RIM+1-z)/k-sy)];
+const rim=(n)=>[(-10.5+(atRim(m.h1)?n*7-2:0)-X)/k-sx,-((RIM+1-z)/k-sy)];
 const hit=m.at||(m.touch?m.foe.ball.length?ballAt(m.foe,m.foe.w,m.touch):ballAt(m,id,m.touch-1e-4):null),meet=hit&&[(hit[0]-X)/k-sx,sy-(hit[1]-z)/k];
-const hand=(K,n)=>{const q=rim(n),h=key(K.map((k)=>[k[0],k[1]=='rim'?q:k[1]=='ball'?meet:[k[1][0],k[1][1]*(k[1][1]<0?1.34:1)]]),t);return[sx+h[0],sy-h[1]]};
+const hand=(K,n)=>{const q=rim(n),h=key(around4(K,t).map((k)=>[k[0],k[1]=='rim'?q:k[1]=='ball'?meet:[k[1][0],k[1][1]*(k[1][1]<0?1.34:1)]]),t);return[sx+h[0],sy-h[1]]};
 const p={lat,bk:m.yaw?ease(cl((.12-Math.cos(yaw))/.4,0,1)):0,m,t,id,k,X,z,tw,a,c,f,hip,hx,sx,sy,S,w,heel};p.H=[m.h0,m.h1].map((K,n)=>{const own=hand(K,n);if(!m.b)return around(p,own,1);const B=m.b,b=key(B,t),t0=B[0][0],t1=B[B.length-1][0]-(n?.02:0),v=t0>0&&t<t0+.12?ease(cl((t-t0)/.12,0,1)):1-ease(cl((t-t1)/.1,0,1)),W=[sx+b[0]+(n?2.5:-3.5),sy-b[1]-7];return[mix(own[0],W[0],v),mix(own[1],W[1],v)]});p.lead=m.b&&t>=m.b[0][0];
 if(m.dr&&t<(m.dr.end||99)+.14){const b=beat(m,t),gone=1-ease(cl((t-(m.dr.end||99))/.14,0,1)),e=cl(tw*2.6,-1,1);p.beat=b;p.own=[0,1].map((n)=>b.from==n&&b.to==n?1:Math.max(b.from==n?1-ease(cl((b.u-.2)/.35,0,1)):0,b.to==n?ease(cl((b.u-.5)/.32,0,1)):0)).map((v)=>v*gone*(m.dr.start==null?1:ease(cl((t-m.dr.start)/.16,0,1))));p.H=p.H.map((h,n)=>[mix(h[0],b.hx-e*(1.6+6*Math.sin(b.roll*Math.abs(e))),p.own[n]),mix(h[1],b.hy+7*Math.cos(b.roll*Math.abs(e))-z/k,p.own[n])]);S.forEach((q,n)=>q[1]-=2.6*b.bob*p.own[n])}
 // a raised shoulder follows the hand
