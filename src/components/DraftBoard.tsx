@@ -836,6 +836,17 @@ export default function DraftBoard({
   const [fitView, setFitView] = useState<string | null>(null);
   const viewKey = (t: Position | 'ALL', lo: string, hi: string) => `${state.history.length}|${t}|${lo}|${hi}`;
   const fitOnly = canPick && fitView === viewKey(on, fgaMin, fgaMax) && !search && !roleFilter;
+  // 2026-12-24 (the user: "w daily po prostu powinni być pokazani tylko dostępni"): a daily lists, counts and finds only
+  // the players you can take: the ones this pick allows, or on a rival's pick the ones your next one would.
+  const dailyOpen = useCallback(
+    (g: { spans: PlayerSpan[] }) => {
+      if (!state.dailyDay || state.commissionerMode || state.complete) return true;
+      if (canPick) return g.spans.some((sp) => isPickLegal(state, sp.id));
+      const { maxThisPick } = pickBudget(state, humanTeam);
+      return g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp));
+    },
+    [state, canPick, humanTeam],
+  );
   const { groups, totalMatched } = useMemo(() => {
     const q = search.toLowerCase();
     const matched = enrichedGroups
@@ -845,6 +856,7 @@ export default function DraftBoard({
       .filter((g) => matchesRoleFilter(g.bestTalentSpan, roleFilter))
       .filter((g) => !warRoomSet || warRoomSet.has(normalizePlayerName(g.playerName)))
       .filter((g) => !fitOnly || g.spans.some((s) => isPickLegal(state, s.id)))
+      .filter((g) => ghosts.has(normalizePlayerName(g.playerName)) || dailyOpen(g))
       .sort((a, b) => {
         // Onoffsky's War Room: no order, no numbers — just grouped by position.
         if (warRoomSet) {
@@ -890,7 +902,7 @@ export default function DraftBoard({
       });
     return { groups: matched.slice(0, DRAFT_LIST_LIMIT), totalMatched: matched.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet, fitOnly, state]);
+  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet, fitOnly, dailyOpen, state]);
   // Position tab counts: everyone still on the board for the search, role and caps shown.
   const counts = useMemo(() => {
     const c: Record<Position, number> = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 };
@@ -898,11 +910,11 @@ export default function DraftBoard({
     for (const g of enrichedGroups) {
       if (state.draftedIds.has(g.spans[0].id)) continue;
       if (q && !g.playerName.toLowerCase().includes(q)) continue;
-      if (!matchesRoleFilter(g.bestTalentSpan, roleFilter)) continue;
+      if (!matchesRoleFilter(g.bestTalentSpan, roleFilter) || !dailyOpen(g)) continue;
       c[careerPosition(g)] += 1;
     }
     return c;
-  }, [enrichedGroups, state.draftedIds, search, roleFilter]);
+  }, [enrichedGroups, state.draftedIds, search, roleFilter, dailyOpen]);
   const humanPicksAway = useMemo(() => {
     const start = state.round * TEAM_COUNT + state.pickInRound;
     for (let k = start; k < TEAM_COUNT * ROUNDS; k++) {
@@ -930,8 +942,9 @@ export default function DraftBoard({
   const anyVisibleLegal = useMemo(
     () =>
       !canPick ||
+      hasGhosts || // the players just taken are still folding away, often the whole first ten
       groups.slice(0, visibleCount).some((g) => g.spans.some((s) => isPickLegal(state, s.id))),
-    [canPick, groups, visibleCount, state],
+    [canPick, hasGhosts, groups, visibleCount, state],
   );
   // The human's own budget (the strip and the "Only what I can afford" switch read it on CPU turns too).
   const humanBudget = useMemo(() => pickBudget(state, humanTeam), [state, humanTeam]);
