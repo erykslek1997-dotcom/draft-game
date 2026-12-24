@@ -36,6 +36,13 @@ function PhotoCredits({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       <p className="phc-n">Our edited versions keep the same license as the original photo. The photographers and players do not endorse this game.</p>
+      <p className="phc-n">
+        Videos are made with Mediabunny and FFmpeg:{' '}
+        <a href={`${import.meta.env.BASE_URL}video-licenses.txt`} target="_blank" rel="noreferrer">
+          licenses and source
+        </a>
+        .
+      </p>
     </Dialog>
   );
 }

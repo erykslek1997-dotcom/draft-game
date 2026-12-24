@@ -597,9 +597,12 @@ export default function LiveGameNight({
       <Btn kind="line" onClick={startHighlights}>
         Highlights
       </Btn>
-      <Btn kind="line" onClick={() => setClip(true)}>
-        Share the best play
-      </Btn>
+      {/* the game of the day keeps your five hidden until tomorrow, on the poster and here */}
+      {!mast.daily && (
+        <Btn kind="line" onClick={() => setClip(true)}>
+          Share the best play
+        </Btn>
+      )}
     </>
   );
 

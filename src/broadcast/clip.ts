@@ -239,6 +239,17 @@ export class NoFilm extends Error {}
 
 /** The whole film as an MP4. `onDrawn` says how much of it is ready, 0 to 1. */
 export async function filmClip(of: ClipOf, canvas: HTMLCanvasElement, onDrawn: (part: number) => void, signal: AbortSignal): Promise<Blob> {
+  try {
+    return await film(of, canvas, onDrawn, signal, true);
+  } catch (e) {
+    if (signal.aborted || e instanceof NoFilm) throw e;
+    // a phone that says it can write the sound and then cannot still gets its film, a silent one
+    console.error('the film with sound', e);
+    return film(of, canvas, onDrawn, signal, false);
+  }
+}
+
+async function film(of: ClipOf, canvas: HTMLCanvasElement, onDrawn: (part: number) => void, signal: AbortSignal, loud: boolean): Promise<Blob> {
   const { AudioBufferSource, BufferTarget, CanvasSource, canEncodeAudio, canEncodeVideo, Mp4OutputFormat, Output } = await import('mediabunny');
   let dots = 1080;
   const can = (d: number) => canEncodeVideo('avc', { width: d, height: (d * 16) / 9, bitrate: 8e6 });
@@ -250,7 +261,7 @@ export async function filmClip(of: ClipOf, canvas: HTMLCanvasElement, onDrawn: (
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   try {
     await clip.ready();
-    const sound = await clip.sound();
+    const sound = loud ? await clip.sound() : null;
     let audio: InstanceType<typeof AudioBufferSource> | null = null;
     if (sound) {
       const aac = () => canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: 48000, bitrate: 128000 });

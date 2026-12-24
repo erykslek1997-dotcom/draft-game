@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { soundMuted } from '../audio/context';
 import { BRAND, BRAND_SLUG } from '../brand';
 import { Btn } from '../night/ui';
 import { filmClip, NoFilm, type ClipOf } from './clip';
@@ -9,7 +10,7 @@ import './broadcast.css';
 export default function ClipDialog({ of, onClose }: { of: ClipOf; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bar = useRef<HTMLElement>(null);
-  const [film, setFilm] = useState<{ file: File; url: string } | null>(null);
+  const [film, setFilm] = useState<{ file: File; url: string; still: string } | null>(null);
   const [failed, setFailed] = useState<'' | 'no' | 'again'>('');
   const [go, setGo] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -23,10 +24,12 @@ export default function ClipDialog({ of, onClose }: { of: ClipOf; onClose: () =>
         const slug = of.short.join('-').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
         const file = new File([blob], `${BRAND_SLUG}-${slug}.mp4`, { type: 'video/mp4' });
         url = URL.createObjectURL(blob);
-        setFilm({ file, url });
+        setFilm({ file, url, still: canvas.current!.toDataURL('image/jpeg', 0.8) });
       },
       (e: unknown) => {
-        if (!stop.signal.aborted) setFailed(e instanceof NoFilm ? 'no' : 'again');
+        if (stop.signal.aborted) return;
+        console.error('the film', e);
+        setFailed(e instanceof NoFilm ? 'no' : 'again');
       },
     );
     return () => {
@@ -68,7 +71,7 @@ export default function ClipDialog({ of, onClose }: { of: ClipOf; onClose: () =>
           </button>
         </div>
         <div className="clip-v">
-          {film ? <video src={film.url} controls playsInline loop autoPlay /> : <canvas ref={canvas} />}
+          {film ? <video src={film.url} poster={film.still} muted={soundMuted()} controls playsInline loop autoPlay /> : <canvas ref={canvas} />}
           {!film && !failed && (
             <div className="clip-bar">
               <i ref={bar} />
