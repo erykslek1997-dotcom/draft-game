@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { initialAndSurname } from '../data/nicknames';
 import type { PlayerSpan } from '../data/schema';
 import { panelColor, panelInk } from './color';
@@ -66,6 +66,8 @@ function Row({ row, i, top }: { row: BoardRow; i: number; top: number }) {
 /** The leader boards: the first three as posters of their leader with four behind him, the rest as
  * a card of the leader with two behind. `you` colours your players' rows. */
 export function LeaderBoards({ boards, you }: { boards: Board[]; you: string }) {
+  // 2026-12-24 (the user, phone: "brakuje możliwości sprawdzenia więcej"): every board opens to its top 20 in place.
+  const [open, setOpen] = useState<string[]>([]);
   const notes = boards.filter((b) => b.note).map((b, i) => `${i ? b.title.toLowerCase() : b.title} from ${b.note}`);
   return (
     <>
@@ -73,6 +75,8 @@ export function LeaderBoards({ boards, you }: { boards: Board[]; you: string }) 
       {boards.map(({ title, rows }, b) => {
         const lead = rows[0];
         const big = b < 3;
+        const few = big ? 5 : 3;
+        const all = open.includes(title);
         if (!lead)
           return (
             <section key={title}>
@@ -113,9 +117,14 @@ export function LeaderBoards({ boards, you }: { boards: Board[]; you: string }) 
                 <span className="sx-v">{lead.text}</span>
               </div>
             )}
-            {rows.slice(1, big ? 5 : 3).map((r, i) => (
+            {rows.slice(1, all ? rows.length : few).map((r, i) => (
               <Row key={r.key} row={r} i={i + 2} top={lead.value} />
             ))}
+            {rows.length > few && (
+              <button type="button" className="sx-more" aria-expanded={all} aria-label={`${title}: ${all ? 'show less' : `top ${rows.length}`}`} onClick={() => setOpen(all ? open.filter((t) => t !== title) : [...open, title])}>
+                {all ? 'Show less' : `Top ${rows.length}`}
+              </button>
+            )}
           </section>
         );
       })}
@@ -157,5 +166,40 @@ export function FiveCard({ span, name, pts, lines }: { span: PlayerSpan; name: R
         <small key={l}>{l}</small>
       ))}
     </div>
+  );
+}
+
+/**
+ * 2026-12-24 (the user on the results: "mało estetyczny w porównaniu do całej reszty"): the draft's result as the
+ * season's front page — your place on your team's colour, your best player, the verdict, and the numbers.
+ */
+export function RankHero({ team, rank, suffix, field, star, eb, title, children, nums }: { team: { name: string; nick: string }; rank: number; suffix: string; field: number; star?: PlayerSpan; eb: ReactNode; title: ReactNode; children?: ReactNode; nums: { k: string; v: ReactNode; you?: boolean }[] }) {
+  return (
+    <section className="sx-hero sx-rank">
+      <div className="sx-tm" style={teamPanel(team.name)}>
+        <span>{team.nick}</span>
+        <b>
+          {rank}
+          <sup>{suffix}</sup>
+        </b>
+        <small>of {field}</small>
+      </div>
+      <div className="sx-star" style={star ? bandStyle(star) : undefined}>
+        {star && <NFace name={star.playerName} span={star} />}
+      </div>
+      <div className="sx-say">
+        <small>{eb}</small>
+        <h2>{title}</h2>
+        {children}
+      </div>
+      <div className="sx-nums">
+        {nums.map((n) => (
+          <div key={n.k} className={cx(n.you && 'on')}>
+            <span>{n.k}</span>
+            <b>{n.v}</b>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -30,6 +30,7 @@ import { deskLedger } from './deskLedger';
 import { allStarCount } from '../engine/allStarLookup';
 import { effectiveTalent } from '../engine/grades';
 import { primeOf } from '../engine/prime';
+import { RankHero } from '../night/seasonPieces';
 import { teamCodes, teamLabel, teamNickname } from '../engine/teamNames';
 import { markStepDone } from './pathProgress';
 import { nextDraftTip } from './ResultsScreen';
@@ -869,6 +870,7 @@ function QuickResults({
   const human = ranked[humanRank - 1];
   const best = ranked[0];
   const tier = resultTier(humanRank, TEAM_COUNT);
+  const star = STARTER_SLOTS.map((slot) => human.lineup[slot]).filter((x): x is PlayerSpan => !!x).sort((x, y) => primeOf(y) - primeOf(x))[0];
   const [careerId] = useState(() => fixedCareerId ?? newDraftId('mini'));
   useEffect(() => {
     // The Duel is a test mode: no career entry yet.
@@ -1159,44 +1161,25 @@ function QuickResults({
 
   return (
     <NightGame aside={aside} overlay={shareOpen ? <ShareNight d={poster} link={daily ? undefined : modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team))} fileName={teamLabel(human.team)} onClose={() => setShareOpen(false)} /> : undefined}>
-      <div className="headline">
-        <span className="eb">{daily ? `Daily · ${daily.title}` : 'Final standings'}</span>
-        <b>{teamLabel(human.team)}</b>
-        <i>
-          {QUICK_ROUNDS} rounds · {TEAM_COUNT * QUICK_ROUNDS} picks
-        </i>
-      </div>
-      <div className="verdict vmini">
-        <div className="place">
-          <b>
-            {humanRank}
-            <sup>{ordinal(humanRank).slice(String(humanRank).length)}</sup>
-          </b>
-          <span>of {TEAM_COUNT}</span>
-        </div>
-        <div className="tier">
-          <span className="eb">The verdict</span>
-          <h2>{tier.label}</h2>
-          <p>
-            {tier.line}
-            {humanRank > 3 && (humanRank <= 8 ? ` ${weakest.label} kept you out of the top three.` : ` ${weakest.label} held you back the most.`)}
-          </p>
-        </div>
-        <div className="nums">
-          <div className="you">
-            <span>Your team</span>
-            <b>{human.score.composite}</b>
-          </div>
-          <div>
-            <span>Best</span>
-            <b>{best.score.composite}</b>
-          </div>
-          <div>
-            <span>Behind</span>
-            <b>{behind > 0 ? behind : '—'}</b>
-          </div>
-        </div>
-      </div>
+      <RankHero
+        team={{ name: human.team.name, nick: teamNickname(teamLabel(human.team)) }}
+        rank={humanRank}
+        suffix={ordinal(humanRank).slice(String(humanRank).length)}
+        field={TEAM_COUNT}
+        star={star}
+        eb={`${daily ? `Daily, ${daily.title}` : 'Final standings'}, ${teamLabel(human.team)}`}
+        title={tier.label}
+        nums={[
+          { k: 'Your team', v: human.score.composite, you: true },
+          { k: 'Best', v: best.score.composite },
+          { k: 'Behind', v: behind > 0 ? behind : '—' },
+        ]}
+      >
+        <p>
+          {tier.line}
+          {humanRank > 3 && (humanRank <= 8 ? ` ${weakest.label} kept you out of the top three.` : ` ${weakest.label} held you back the most.`)}
+        </p>
+      </RankHero>
       {/* A room's players and their fives as the draft's cards (playtest 2026-11-12: "spójniej"). */}
       {tourneyGate &&
         ranked.map((r, i) =>

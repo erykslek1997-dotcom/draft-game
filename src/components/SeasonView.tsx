@@ -1082,6 +1082,7 @@ function Overview({
 }
 
 function FullStandings({ season, byId, youId, views, mark }: { season: LiveSeasonResult; byId: Map<string, Team>; youId: string; views: ReturnType<typeof engineTeamViews>; mark: (id: string) => ReactNode }) {
+  const open = useContext(TeamContext);
   return (
     <>
       <Prompt eb="Regular season · final" title="Standings">
@@ -1109,7 +1110,7 @@ function FullStandings({ season, byId, youId, views, mark }: { season: LiveSeaso
               const proj = views.get(r.teamId)?.expectedWins ?? r.wins;
               const vs = Math.round(r.wins - proj);
               return (
-                <tr key={r.teamId} className={cx(r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut')}>
+                <tr key={r.teamId} className={cx(r.teamId === youId && 'you', (i === 5 || i === 9) && 'cut', open && 'opens')} onClick={open ? () => open(r.teamId) : undefined}>
                   <td className="rk">{i + 1}</td>
                   <td className="tmc">{mark(r.teamId)}</td>
                   <td className="nm">{byId.get(r.teamId)?.name}</td>
@@ -1236,7 +1237,7 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
             note,
             rows: [...lines]
               .sort((a, b) => value(b) - value(a))
-              .slice(0, 5)
+              .slice(0, 20)
               .map((l) => ({
                 key: `${l.teamId}${l.span.id}`,
                 span: l.span,
@@ -1409,7 +1410,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
       ) : stars.length === 2 && (
         <section className="asg-sec">
           <H3 note={`${a.allStars.length} All-Stars · the two best captain a side and pick in turns`}>All-Star Game</H3>
-          <div className="asg">
+          <div className={cx('asg', stars.some((side) => lastName(side.captain.span.playerName).length > 10) && 'long')}>
             {stars.map((side, k) => (
               <Fragment key={side.captain.span.id}>
               {k === 1 && <span className="asg-vs">vs</span>}

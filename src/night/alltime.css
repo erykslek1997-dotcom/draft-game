@@ -445,7 +445,7 @@ h3 .sw a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .asg-r .nm small { margin-left: 6px; font: 700 12px var(--sans); color: var(--ink3); }
 .asg-r .v { font: 600 14px var(--num); color: var(--ink2); }
 .asg-r.res .nm span { font-size: 16px; color: var(--ink2); }
-.asg-r.you .nm { justify-self: start; max-width: calc(100% + 6px); background: var(--you-bg); padding: 2px 6px; margin-left: -6px; border-radius: 3px; }
+.asg-r.you .nm { justify-self: start; max-width: calc(100% + 6px); background: var(--you-bg); padding: 2px 6px; margin: -2px 0 -2px -6px; border-radius: 3px; }
 .asg-r.you .nm span { color: var(--you-ink); } .asg-r.you .nm small { color: var(--you-ink2); }
 .asg-note { margin: 10px 0 0; font-size: 13px; font-style: italic; color: var(--ink3); }
 @media (max-width: 600px) {
@@ -477,10 +477,12 @@ h3 .sw a.on { color: var(--ink); border-bottom-color: var(--ink); }
   .asg-vs { display: none; }
   .asg-cap { flex-direction: column; align-items: flex-start; gap: 8px; }
   .asg-cap img { width: 48px; height: 48px; }
-  .asg-cap b { font-size: 20px; }
+  .asg-cap b { font-size: 20px; line-height: 20px; white-space: nowrap; }
+  /* a long captain's name on one line, both sides at the same size, so the two columns stay level (2026-12-24, the user) */
+  .asg.long .asg-cap b { font-size: min(20px, 3.85vw); letter-spacing: 0; }
   .asg-cap small { font-size: 12px; }
   .asg-r { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 4px; }
-  .asg-r .nm span { font-size: 14px; } .asg-r .nm small, .asg-r .fn { display: none; }
+  .asg-r .nm span, .asg-r.res .nm span { font-size: 14px; } .asg-r .nm small, .asg-r .fn { display: none; }
   .asg-r .v { font-size: 13px; }
   .asg-res { display: block; padding-top: 0; }
   .asg-res .asg-r { display: grid; padding: 6px 0; border-bottom: 1px solid var(--rule); }

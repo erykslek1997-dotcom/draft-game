@@ -278,7 +278,12 @@
 @media (max-width: 600px) {
   /* Stats: the Leaders | Players line right under the two tabs, the pickers in one row below it */
   .nt .ptabs:has(> .pt-more) { border-bottom: 0; }
-  .nt .ptabs > .pt-more { border-top: 1.5px solid var(--rule2); padding-top: 8px; margin: 0 0 4px; flex-wrap: nowrap; gap: 6px; align-items: baseline; overflow-x: auto; scrollbar-width: none; }
+  .nt .ptabs > .pt-more { border-top: 1.5px solid var(--rule2); padding-top: 8px; margin: 0 0 10px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+  /* two to a row, not one scrolling strip: the strip cut the open list off, so a tap looked dead (2026-12-24, the user) */
+  .nt .ptabs > .pt-more > .nsel { margin-right: 0; }
+  .nt .ptabs > .pt-more .nsel-b { width: 100%; justify-content: space-between; }
+  .nt .ptabs > .pt-more .nsel-o { min-height: 44px; }
+  .nt .ptabs > .pt-more > .nsel:nth-child(4n) .nsel-l { left: auto; right: 0; }
   .nt .pt-more > span { font-size: 12px; }
   .nt .pt-more select { margin-right: 6px; font-size: 14px; }
   /* the draft list: the caps on the right edge */
@@ -322,7 +327,13 @@
 @media (max-width: 600px) {
   /* Stats › Players: every column is there, the box scrolls (the old rule hid everything past the sixth) */
   .nt .sbox.stats td:nth-child(n+7), .nt .sbox.stats th:nth-child(n+7) { display: table-cell; }
-  .nt .sbox.stats th:first-child { width: auto; min-width: 150px; }
+  .nt .sbox.stats th:first-child { width: auto; min-width: 112px; }
+  /* room to read (2026-12-24, the user: "brakuje oddechu w tej tabeli") */
+  .nt .sbox.stats td { padding-top: 13px; padding-bottom: 13px; }
+  .nt .sbox.stats th { padding-bottom: 10px; }
+  .nt .sbox.stats td:not(:first-child), .nt .sbox.stats th:not(:first-child) { padding-left: 16px; }
+  .nt .sbox.stats td:first-child, .nt .sbox.stats th:first-child { padding-left: 8px; }
+  .nt .sbox.stats td:last-child, .nt .sbox.stats th:last-child { padding-right: 16px; }
   /* Overview standings: low rows, so the table and the button fit together */
   .nt .stand2 td { padding-top: 4px; padding-bottom: 4px; }
   .nt .stand2 td.nm { font-size: 16px; }
