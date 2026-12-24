@@ -135,9 +135,8 @@ interface Candidate {
   value: number;
 }
 
-/** Players the human can draft now, best stretch per player, with how much each helps. */
-export function callCandidates(state: DraftState): Candidate[] {
-  const human = state.teams[currentTeamIndex(state)];
+/** Every player the human can draft now, his best legal stretch, best first. */
+function legalBest(state: DraftState): PlayerSpan[] {
   const legal = availablePlayers(state).filter((p) => isPickLegal(state, p.id));
   const byName = new Map<string, PlayerSpan>();
   for (const p of legal) {
@@ -145,7 +144,13 @@ export function callCandidates(state: DraftState): Candidate[] {
     const cur = byName.get(k);
     if (!cur || effectiveTalent(p) > effectiveTalent(cur)) byName.set(k, p);
   }
-  const best = [...byName.values()].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+  return [...byName.values()].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
+}
+
+/** Players the human can draft now, best stretch per player, with how much each helps. */
+export function callCandidates(state: DraftState): Candidate[] {
+  const human = state.teams[currentTeamIndex(state)];
+  const best = legalBest(state);
   const roster = human.roster;
   const budget = pickBudget(state, human);
   const slotsAfter = ROSTER_SIZE - roster.length - 1;
@@ -326,6 +331,27 @@ function callVoice(who: ExpertId, c: CallVoiceCtx): string {
   const capsOf = c.picks.map((p) => `${surname(p)} (${p.fga.toFixed(1)})`).join(', ');
   const last = c.picks.length ? surname(c.picks[c.picks.length - 1]) : '';
   const mine = list(c.picks.slice(0, -1));
+  const stars = c.picks.length > 0 && c.picks.every((p) => effectiveTalent(p) >= 85);
+  // QA 2026-12-24: before the first pick the lines read "Respectfully, An empty roster is a start." and Lex called an
+  // empty roster "role players with a dream" — the first call gets its own opener.
+  if (!c.team) {
+    const FIRST: Partial<Record<ExpertId, string[]>> = {
+      shyman: [`First pick. Start with stops. ${c.names}. Simple.`],
+      sosini: [`Respectfully, a blank page. Start it modern: ${c.names}. 🥱`],
+      solin: [`Nothing on the board yet. Trust your eyes: ${c.names}. 💪`],
+      prab: [`First pick, my friend. Kobe would start with a killer: ${c.names}. 🐍`],
+      zoran: [`Listen to me. First pick, empty page. Start with ${c.names}.`],
+      jeremy: [`First pick. Before you do anything, go watch the tape on ${c.names}.`],
+      batt: [`Ragazzi, first pick! ${c.names}. Start beautiful. 🤌`],
+      lex: [`First pick? Easy. Stars first: ${c.names}. 👑`],
+      natalie: [`Rules are rules. ${c.caps.toFixed(1)} caps, ${c.slots} spots. Start here: ${capsOf}. 💸`],
+      jert: [`First pick. Everybody wants ${c.famous ?? 'the obvious guy'}. Wrong. ${c.names}. Don’t ask me why. 📚`],
+      binash: [`Dude! Fresh start! ${c.names}. Totally tubular. 🤙`],
+      bannerman: [`First pick. Red would start with ${c.names}. 🍀`],
+    };
+    const lines = FIRST[who];
+    if (lines) return v(lines);
+  }
   // The hole isn't his field: he says so, hands over one name for it, and keeps two for his taste.
   if (c.say && !c.own && c.picks.length >= 2 && who !== 'natalie' && who !== 'jert') {
     const ASIDE: Partial<Record<ExpertId, string[]>> = {
@@ -336,7 +362,7 @@ function callVoice(who: ExpertId, c: CallVoiceCtx): string {
       zoran: [`Listen to me. ${team}, and ${c.say}. ${last} for that. For the soul of the team: ${mine}.`],
       jeremy: [`${team}. The tape says ${c.say}, so ${last}. The tape ALSO says ${mine}.`],
       batt: [`${team}. ${cap1(c.say)}? Va bene, ${last}. But my heart says ${mine}. 🤌`],
-      lex: [`${team}. ${cap1(c.say)}? ${last}, whatever. STARS: ${mine}. 👑`],
+      lex: [stars ? `${team}. ${cap1(c.say)}? ${last}, whatever. STARS: ${mine}. 👑` : `${team}. ${cap1(c.say)}? ${last}, whatever. No stars left on this board, so the least bad: ${mine}. 👑`],
       binash: [`Dude. ${team}. ${cap1(c.say)}, bummer, so ${last}. Totally tubular bonus: ${mine}. 🤙`],
       bannerman: [`${team}. ${cap1(c.say)}. ${last} handles it. Red would add ${mine}. 🍀`],
     };
@@ -379,6 +405,7 @@ function callVoice(who: ExpertId, c: CallVoiceCtx): string {
         ? v([`Madonna! ${team}… and ${c.say}! I cannot watch. ${c.names}. Ecco. Now I can breathe. 🤌`, `Ragazzi. ${team}. Beautiful. And then: ${c.say}. Tragedy. ${c.names}. Two ends. Basta.`])
         : v([`${team}! Bellissimo! Add ${c.names} and I cry. Happy tears. 🤌`, `${team}. Perfetto, almost. ${c.names}. Two ends. Mamma mia.`]);
     case 'lex':
+      if (!stars) return v([`${team}. No stars left on this board. Sad. The least bad: ${c.names}. 👑`, `${team}. You called ME this late? Fine. ${c.names}. Don’t tell anyone I said it.`]);
       return c.say
         ? v([`You called ME because ${c.say}? Cute. Draft a star and the problem disappears. ${c.names}. 👑`, `${team}. Problems are for teams without stars. ${c.names}. Next question.`])
         : v([`${team}. Fine. Now get a real star. ${c.names}. Everything else is noise. 👑`, `${team}? Role players with a dream. ${c.names}. You’re welcome.`]);
@@ -388,8 +415,8 @@ function callVoice(who: ExpertId, c: CallVoiceCtx): string {
         : v([`Rules are rules. ${c.caps.toFixed(1)} caps, ${c.slots} spots. ${capsOf}. All three give you more than they cost. 💸`, `${team}. Nothing broken, money left. Spend it here: ${capsOf}.`]);
     case 'jert':
       return v([
-        `${team}. ${c.say ? `Everybody will tell you ${c.say}. Fine. ` : ''}Everybody wants ${c.famous ?? 'the obvious guy'}. Wrong. ${c.names}. Don’t ask me why. 📚`,
-        `${team}. ${c.famous ?? 'The famous guy'}? Fraud tax. ${c.say ? `You need help, sure: ${c.say}. ` : ''}${c.names}. I don’t have to explain myself.`,
+        `${team}. ${c.say ? `Everybody will tell you ${c.say}. Fine. ` : ''}${c.famous ? `Everybody wants ${c.famous}. Wrong. ` : ''}${c.names}. Don’t ask me why. 📚`,
+        `${team}. ${c.famous ? `${c.famous}? Fraud tax. ` : ''}${c.say ? `You need help, sure: ${c.say}. ` : ''}${c.names}. I don’t have to explain myself.`,
       ]);
     case 'binash':
       return c.say
@@ -498,11 +525,20 @@ export function placeCall(id: CallId, state: DraftState, seed: number): CallResu
     const roster = human.roster;
     const hole = holeFor(expert, roster, shortlist);
     const fix = hole ? FIXES[hole.topic] : undefined;
+    // QA 2026-12-24: late in a draft the shortlist (the 40 best names) can hold fewer than three players who fix the
+    // hole, and the rest got named as the fix ("nobody spaces the floor … Jones, Green and Bowen", two non-shooters).
+    // Look past it for players who really fix it, the best first.
+    if (fix && shortlist.filter((c) => fix(c.p) && !hates(expert, c.p)).length < 3) {
+      const have = new Set(shortlist.map((c) => c.p.id));
+      const more = legalBest(state).filter((p) => !have.has(p.id) && fix(p) && !hates(expert, p));
+      for (const p of more.slice(0, 3)) shortlist.push({ p, value: effectiveTalent(p) });
+    }
     // The contrarian skips the obvious names at the top of the board.
     // 2026-12-23: near the end of a draft the board can hold 3 or fewer legal names — he then takes the last three, not none
     // (testCalls: seed 7103 pick 155, 0 names).
     const pool = expert === 'jert' ? shortlist.slice(Math.min(3, Math.max(0, shortlist.length - 3))) : shortlist;
-    const famous = expert === 'jert' && pool[0] !== shortlist[0] ? shortlist[0]?.p : undefined;
+    // "Everybody wants X" needs an X everybody knows (QA 2026-12-24: "Everybody wants Pressey").
+    const famous = expert === 'jert' && pool[0] !== shortlist[0] && shortlist[0] && effectiveTalent(shortlist[0].p) >= 85 ? shortlist[0].p : undefined;
     if (hole && !hole.own) {
       // Not his field: one name for the hole, the other two his own taste.
       const fixer = threeFor(expert, pool, fix, roster)[0];
@@ -511,7 +547,11 @@ export function placeCall(id: CallId, state: DraftState, seed: number): CallResu
     } else {
       picks = threeFor(expert, pool, fix, roster);
     }
-    const names = list(picks);
+    // When the board holds fewer real fixes than names, say which ones fix it (QA 2026-12-24).
+    const fixers = hole?.own && fix ? picks.filter(fix) : picks;
+    const names = fixers.length && fixers.length < picks.length
+      ? `${list(fixers)} (${fixers.length === 1 ? 'the only one left who fixes it' : 'the only ones left who fix it'}), then ${list(picks.filter((p) => !fixers.includes(p)))}`
+      : list(picks);
     const team = roster.length ? rosterNames(roster) : '';
     const budget = pickBudget(state, human);
     intro = callVoice(expert, {

@@ -363,6 +363,13 @@ export function NightVoices({ voices, cast, fold }: { voices: { who: string; kin
     while (cut < posts.length && posts[cut].reply) cut += 1;
   }
   const rest = posts.length - cut;
+  // How long ago each post went up: a reply is always newer than the post it answers (QA 2026-12-24: "11m", then a
+  // reply "46m").
+  const ages: number[] = [];
+  posts.forEach((v, i) => {
+    const raw = 1 + Math.floor(58 * seeded(v.text, 2));
+    ages.push(v.reply && i > 0 ? Math.max(0, Math.min(raw, ages[i - 1] - 1 - Math.floor(4 * seeded(v.text, 5)))) : raw);
+  });
   // 2026-10-30, the user ("the room jest długi i nie ma opcji zwinięcia w topie"): an opened room
   // folds back from the top as well as the bottom.
   const foldable = open && fold != null && posts.length > fold + 1;
@@ -388,7 +395,7 @@ export function NightVoices({ voices, cast, fold }: { voices: { who: string; kin
               <div className="xhead">
                 <b>{name}</b>
                 <span>
-                  {handleOf(name)} · {1 + Math.floor(58 * seeded(v.text, 2))}m
+                  {handleOf(name)} · {ages[i] > 0 ? `${ages[i]}m` : 'now'}
                 </span>
               </div>
               <p>{v.text}</p>

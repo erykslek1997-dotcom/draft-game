@@ -295,7 +295,11 @@ function flavourTakes(read: RosterRead): Take[] {
   else if (read.celtics.length === 1 && read.celtics[0].playerName === 'Bill Russell') add('bannerman', 0.5, 'praise', 'Bill Russell. Eleven rings. ELEVEN. *points at the ceiling* I rest my case.', 'celtics');
   else if (read.celtics.length === 1) add('bannerman', 0.35, 'praise', `${surname(read.celtics[0])}. One Celtic. It’s a start. Count the banners, then we’ll talk.`, 'celtics');
   else if (read.lakers.length >= 2) add('bannerman', -0.45, 'concern', `${names(read.lakers)} in purple and gold. *shudders* The Celtics underground is already on its way.`, 'lakersConcern');
-  if (read.kobe) add('prab', 0.9, 'praise', `KOBE! ${read.kobe.spanLabel} Kobe! Eighty-one points, my friend. EIGHTY-ONE. The rest of this roster just has to stay out of his way.`, 'kobe');
+  // The 81 came on 22 Jan 2006 (2005-06): only a window with that season gets it (QA 2026-12-24: said of his 2008-10).
+  if (read.kobe)
+    add('prab', 0.9, 'praise', spanEndYears(read.kobe.spanLabel).includes(2006)
+      ? `KOBE! ${read.kobe.spanLabel} Kobe! Eighty-one points, my friend. EIGHTY-ONE. The rest of this roster just has to stay out of his way.`
+      : `KOBE! ${read.kobe.spanLabel} Kobe! Mamba mentality, my friend. The rest of this roster just has to stay out of his way.`, 'kobe');
   else if (read.lakers.length >= 2) add('prab', 0.4, 'praise', `${names(read.lakers)}. Lakers. I respect it. Not Kobe, but I respect it.`, 'lakers');
   if (read.jordan) add('jeremy', 0.9, 'praise', 'Michael Jordan. Six Finals. Six rings. Zero Game 7s. Next question.', 'jordan');
   else if (read.nineties.length >= 3) add('jeremy', 0.55, 'praise', `${names(read.nineties)}. That’s ’90s basketball. Elbows, hand-checks, mid-range. Go watch the tape.`, 'nineties');

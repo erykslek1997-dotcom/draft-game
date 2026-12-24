@@ -1178,7 +1178,7 @@ function QuickResults({
           <h2>{tier.label}</h2>
           <p>
             {tier.line}
-            {humanRank > 3 && ` ${weakest.label} kept you out of the top three.`}
+            {humanRank > 3 && (humanRank <= 8 ? ` ${weakest.label} kept you out of the top three.` : ` ${weakest.label} held you back the most.`)}
           </p>
         </div>
         <div className="nums">
