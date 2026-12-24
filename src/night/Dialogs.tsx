@@ -121,7 +121,7 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
           {opt('shareData', 'off', 'Off')}
         </div>
         <p>
-          Which modes you open and who you draft, with no account or device attached. It helps tune the ratings.{' '}
+          Which modes you open, who you draft and errors that stop a screen, with no account or device attached. It helps tune the ratings and fix bugs.{' '}
           <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
         </p>
       </div>

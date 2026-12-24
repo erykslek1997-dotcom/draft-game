@@ -29,7 +29,7 @@ for (const r of rows) {
   else {
     const v = verifyDaily(r.mode, r.day, r.proof, { overall: Number(r.overall), place: r.place, field: r.field });
     status = v.status;
-    if (v.status === 'rejected') console.log(`rejected ${r.mode} ${r.day} ${r.user_id}: ${v.reason}`);
+    if (v.status === 'rejected') console.log(`rejected ${r.mode} ${r.day} ${r.user_id.slice(0, 8)}: ${v.reason}`);
   }
   if (status === 'rejected') await fetch(`${rest}?${where(r)}`, { method: 'DELETE', headers });
   else await fetch(`${rest}?${where(r)}`, { method: 'PATCH', headers, body: JSON.stringify({ verified: status }) });
