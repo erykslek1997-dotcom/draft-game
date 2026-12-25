@@ -94,7 +94,7 @@
   :root .nt .f3-also b { font-size: 16px; white-space: normal; }
   :root .nt .f3-also em { font-size: 13px; }
   :root .nt .f3-main > b { font-size: 30px; }
-  :root .nt .f3-start { flex: 1; }
+  :root .nt .f3-start { flex: 1; white-space: nowrap; padding: 0 14px; }
   :root .nt .f3-row { min-height: 60px; }
   /* the tab bar under the thumb */
   :root .nt .m2.f3 { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }

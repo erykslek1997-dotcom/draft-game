@@ -7,7 +7,7 @@ import './leagues.css';
  * 2026-12-25, the leagues on screen: where you stand (`LeagueBar`), the whole way up on the pre-game (`LeagueSteps`) and
  * what a draft did (`LeagueMove`). Light: the menu uses the first.
  */
-export const inLeague = (n: number): string => (n === 2 || n === 9 ? `the ${leagueAt(n).name}` : leagueAt(n).name);
+export const inLeague = (n: number): string => (n === 2 ? 'the NCAA' : n === 9 ? 'the MVP league' : leagueAt(n).name);
 
 /** Your points on the way to the next league; `from` lights up what the last draft added. */
 export function LeagueBar({ stand, from }: { stand: Pick<Stand, 'league' | 'points'>; from?: number }) {

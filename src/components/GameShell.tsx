@@ -64,6 +64,7 @@ const draftHowToPlay = (cap: number = CAP_LIMIT) => [
   { title: 'Pairs', body: 'Two players share each position’s 48 minutes. Each point of PRIME between them is a minute more for the better one, from 24–24 up to 38–10. A star barely needs a backup; two alike split it.' },
   { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
   { title: 'Season', body: '82 games a team, every one played on the game engine. The top six go straight to the playoffs; 7 to 10 meet in the play-in.' },
+  { title: 'Leagues', body: 'Every draft of your own moves you on the ladder: 40 points for first in the Power Ranking, 25 more for the ring, and the bottom half loses some. Ten leagues, from High School to the Hall of Fame; the rivals draft better in each. A rematch or a friend’s board doesn’t count.' },
   { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
 ];
 
@@ -326,7 +327,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
       resumed?.state ??
         (daily
           ? newDailyDraft(daily, humanTeamName)
-          : leagueDraft(humanTeamName, preset ?? { seed: seedFromUrl(), league: myStand().league }, commissionerMode)),
+          : leagueDraft(humanTeamName, preset ?? { seed: seedFromUrl(), league: myStand().league, unranked: seedFromUrl() !== undefined }, commissionerMode)),
     ),
   );
   // Held while the draft is on (the initializer above sets it for the first paint); leaving the game

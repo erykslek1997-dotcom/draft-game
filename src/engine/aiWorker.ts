@@ -29,6 +29,7 @@ type Inbound =
 const scope = self as unknown as { postMessage(message: unknown): void; onmessage: ((event: MessageEvent<Inbound>) => void) | null };
 let current = 0;
 let seed: number | null = null;
+let seen = 0;
 
 function step(gen: number, state: DraftState): void {
   if (gen !== current) return;
@@ -88,10 +89,11 @@ scope.onmessage = (event: MessageEvent<Inbound>) => {
     current++;
     return;
   }
-  // A new draft: the rivals' plans from the last one go.
-  if ('state' in message && message.state.seed !== seed) {
+  // A new draft, or the same board again: the rivals' plans from the last one go.
+  if ('state' in message) {
+    if (message.state.seed !== seed || message.state.history.length < seen) forgetLeaguePlans();
     seed = message.state.seed;
-    forgetLeaguePlans();
+    seen = message.state.history.length;
   }
   if (message.type === 'runAhead') {
     current = message.gen;

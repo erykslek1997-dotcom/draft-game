@@ -1626,7 +1626,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           </tbody>
         </table>
       </section>
-      {onLadder && <Ranks version={move ? 1 : 0} daily={false} />}
+      {onLadder && <Ranks version={move?.gain ?? -99} daily={false} />}
       {!daily && onRematch && (
         <section className="phone-only">
           <div className="btn2">

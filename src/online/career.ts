@@ -97,7 +97,8 @@ function toRow(r: CareerResult, uid: string) {
 async function send(rows: ReturnType<typeof toRow>[]): Promise<void> {
   if (!supabase) return;
   const { error } = await supabase.from('draft_results').upsert(rows, { onConflict: 'user_id,id' });
-  if (error && rows.some((r) => 'league' in r)) await supabase.from('draft_results').upsert(rows.map(({ league: _league, ...r }) => r), { onConflict: 'user_id,id' });
+  // Only for that column: after any other error the league would be lost for good.
+  if (error && /league/.test(error.message) && rows.some((r) => 'league' in r)) await supabase.from('draft_results').upsert(rows.map(({ league: _league, ...r }) => r), { onConflict: 'user_id,id' });
 }
 
 /**
@@ -142,7 +143,8 @@ export async function syncCareer(uid: string): Promise<boolean> {
   // Only the last hour's can still be posted (the server's rule).
   const hourAgo = Date.now() - 3600_000;
   const unsent = mine.filter((r) => !server.has(r.id) && Date.parse(r.at) > hourAgo);
-  if (unsent.length) await send(unsent.map((r) => toRow(r, uid)));
+  // One at a time, oldest first: the ladder is counted in the order they arrive.
+  for (const r of unsent.sort((x, y) => x.at.localeCompare(y.at))) await send([toRow(r, uid)]);
   return added.length > 0;
 }
 
