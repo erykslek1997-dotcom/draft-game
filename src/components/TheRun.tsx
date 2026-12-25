@@ -531,7 +531,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
 
   /** A row of cards you may take one of. */
   const cards = (l: PlayerSpan[], tag?: (p: PlayerSpan) => string | undefined) => (
-    <div className="hand n5" style={{ '--n': Math.max(4, l.length) } as CSSProperties}>
+    <div className={cx('hand', l.length > 4 && 'n5')} style={{ '--n': Math.max(4, l.length) } as CSSProperties}>
       {l.map((p) => (
         <div key={p.id} className="hand-c">
           <div className="hand-f">{card(p, tag?.(p))}</div>
