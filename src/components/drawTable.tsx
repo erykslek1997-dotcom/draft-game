@@ -124,6 +124,7 @@ export function DeckHand({
   daily,
   note,
   label,
+  tip,
   onDone,
   renderCard,
 }: {
@@ -140,6 +141,8 @@ export function DeckHand({
   note?: ReactNode;
   /** What the button draws, when it isn't one position. */
   label?: string;
+  /** The line beside the open hand. */
+  tip?: string;
   onDone: () => void;
   renderCard: (span: PlayerSpan) => ReactNode;
 }) {
@@ -240,7 +243,7 @@ export function DeckHand({
           <div>
             <CardBack />
           </div>
-          <p className="hand-deal-t">{reveal ? 'Tap to turn them all over' : "Tap a card to see what's left, again to draft him"}</p>
+          <p className="hand-deal-t">{reveal ? 'Tap to turn them all over' : (tip ?? "Tap a card to see what's left, again to draft him")}</p>
         </div>
         {cards.map((c) => (
           <div key={c.id} className="hand-c">

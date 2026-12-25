@@ -448,14 +448,14 @@ export function pregameOdds(margin: number): { you: number; clear: boolean } {
  * caller has already counted it into: 2026-12-25, the user put Draymond Green on Holmgren and Holmgren scored 30.
  */
 export interface GamePlan {
-  kind: 'attack' | 'lock' | 'glass' | 'threes' | 'pass';
+  kind: 'attack' | 'lock' | 'glass' | 'threes' | 'pass' | 'none';
   /** This side's man, and the other side's man he meets (span ids). */
   you?: string;
   him?: string;
   /** What the plan is worth, -2 to 4: how far it goes. */
   points: number;
-  /** A house rule on this side's shooting: the share of its threes left, and a man who sees two defenders. */
-  threes?: number;
+  /** House rules on this side's shooting: no threes at all, and a man who sees two defenders. */
+  noThrees?: boolean;
   doubled?: string;
 }
 export type GamePlans = [GamePlan | null, GamePlan | null];
@@ -481,7 +481,7 @@ function applyPlans(court: CourtPlayer[], own: GamePlan | null, other: GamePlan 
     c.shotShare *= shots;
     c.twoPct *= makes;
     c.threePct *= makes;
-    c.threeRate = Math.min(0.9, c.threeRate * (own?.kind === 'threes' ? PLAN.threes : 1) * (own?.threes ?? 1));
+    c.threeRate = Math.min(0.9, c.threeRate * (own?.kind === 'threes' ? PLAN.threes : 1) * (own?.noThrees ? 0 : 1));
     if (own?.kind === 'pass') {
       c.setup2 = Math.min(0.97, c.setup2 * PLAN.pass);
       c.setup3 = Math.min(0.97, c.setup3 * PLAN.pass);
@@ -1120,6 +1120,7 @@ interface Clash {
   oreb: number;
   foulRate: number;
   huntP: number;
+  noThrees: boolean;
   /** Chance an open trip breaks down to the end of the clock. */
   lateP: number;
   /** The attacking five's rim pressure as a z-score, and the defense's best rim protector. */
@@ -1159,6 +1160,7 @@ function buildClash(off: CourtPlayer[], defCourt: CourtPlayer[], plans?: { own: 
   return {
     def: fd,
     guard,
+    noThrees: Boolean(plans?.own?.noThrees),
     mods,
     tovMul: clampMod(1 + DEFENSE_TUNING.tov * (0.5 * fd.perimeter + 0.5 * fd.stl)) * ballSecurity(off) * (1 - FIT_TUNING.off.tov * offFit) * (1 + FIT_TUNING.def.tov * defFit),
     stealShare: Math.max(0.35, Math.min(0.75, STEAL_SHARE * (1 + STEAL_K * fd.stl))),
@@ -1863,7 +1865,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     let putbackBy: CourtPlayer | null = null;
     for (let guard = 0; guard < 4; guard++) {
       // A heave from deep with the period running out (`END_OF_QUARTER.heave`).
-      if (guard === 0 && mode.heave) {
+      if (guard === 0 && mode.heave && !clash.noThrees) {
         const thrower = pickWeighted(rng, off, (c) => c.shotShare).player;
         const tl = box[o][thrower.label];
         tl.fga++;
@@ -1913,7 +1915,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
       const soft = inTrouble(d, defender, quarter) ? TROUBLE_SOFTEN : 1;
       const mods = clash.mods[shooterIdx];
       const fresh = onBreak && guard === 0;
-      const three = next !== 'putback' && rng() < (guard === 0 && mode.needThree ? NEED_THREE_RATE : fresh ? BREAK_THREE_RATE : Math.min(0.9, shot.threeRate * (hunting ? 1 : mods.threeRate) * (next === 'reset' ? RESET_THREE_RATE : 1)));
+      const three = !clash.noThrees && next !== 'putback' && rng() < (guard === 0 && mode.needThree ? NEED_THREE_RATE : fresh ? BREAK_THREE_RATE : Math.min(0.9, shot.threeRate * (hunting ? 1 : mods.threeRate) * (next === 'reset' ? RESET_THREE_RATE : 1)));
       const atRim = !three && (next === 'putback' || fresh || rng() < shot.rimShare);
       const drawn = atRim ? Math.max(0.5, 1 + RIM_TUNING.foul * clash.rimZ) : 1;
       const careful = soft < 1 ? TROUBLE_FOUL_SHARE : 1;

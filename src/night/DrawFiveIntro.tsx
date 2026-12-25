@@ -8,7 +8,6 @@ import { maskName } from '../components/bombMask';
 import { Btn, fmtCaps } from './frame';
 import { CardBack, FitShortName, NFace, SLOT_NAME, spanBand } from './ui';
 import { PrimeCard } from './PrimeCard';
-import { RunSteps } from './RunSteps';
 
 /** The card the entry screen explains: a gold star who isn't in today's game, so nothing is given away. */
 const STARS = ['Stephen Curry', 'Magic Johnson', 'Larry Bird', 'Kevin Durant'];
@@ -79,7 +78,6 @@ export function DrawFiveIntro({
   jokers,
   opponent,
   board,
-  run,
   onStart,
 }: {
   cap: number;
@@ -92,8 +90,6 @@ export function DrawFiveIntro({
   opponent?: { short: string; lineup: Lineup | null };
   /** Everyone on the board, so the sample isn't one of them. */
   board: PlayerSpan[];
-  /** A free Draw Five is The Run: ten rivals, this one first. */
-  run?: { first: string; best: number };
   onStart: (skipNextTime: boolean) => void;
 }) {
   const star = useMemo(() => sampleStar(new Set([...board, ...Object.values(opponent?.lineup ?? {})].flatMap((s) => (s ? [s.playerName] : [])))), [board, opponent]);
@@ -103,9 +99,8 @@ export function DrawFiveIntro({
     <section className="d5i" style={band ? ({ '--opp': band.color, '--opp-ink': band.ink } as CSSProperties) : undefined}>
       <div className="d5i-goal">
         <h3>The goal</h3>
-        <h2>{run ? 'Beat ten in a row' : <>Beat {opponent ? `the ${opponent.short}` : 'the Machine'}</>}</h2>
-        {run && <RunSteps wins={0} />}
-        {!run && <div className="d5i-five">
+        <h2>Beat {opponent ? `the ${opponent.short}` : 'the Machine'}</h2>
+        <div className="d5i-five">
           {theirs.length
             ? theirs.map((s) => (
                 <div key={s.id} className="d5i-face" title={maskName(s.playerName)}>
@@ -114,8 +109,8 @@ export function DrawFiveIntro({
                 </div>
               ))
             : STARTER_SLOTS.map((s) => <CardBack key={s} />)}
-        </div>}
-        <p>{run ? `One loss and it’s over. After every win you change one thing, and the next rival is better. First up: ${run.first}.${run.best ? ` Your longest run is ${run.best}.` : ''}` : opponent ? 'Your five plays theirs in one live game. You get one try today.' : 'It drafts from the same deck. Then your five plays its five in one live game.'}</p>
+        </div>
+        <p>{opponent ? 'Your five plays theirs in one live game. You get one try today.' : 'It drafts from the same deck. Then your five plays its five in one live game.'}</p>
       </div>
       <div className="d5i-how">
         <h3>How you build your five</h3>
