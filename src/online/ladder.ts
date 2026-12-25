@@ -2,7 +2,7 @@ import { LEAGUES } from '../engine/leagues';
 
 /**
  * 2026-12-25, the ladder (the user: "liga automatycznie"): your league follows from your All-Time results and nothing else.
- * Every draft moves you by its Power Ranking place, a ring adds more; enough points and you go up, three finishes in the
+ * Every All-Time and Mini draft moves you by its Power Ranking place (a Mini half as far), a ring adds more; enough points and you go up, three finishes in the
  * bottom four with nothing left and you go down one, so the rivals stay your size. Pure: supabase/schema.sql
  * (`ladder_stand`) counts the same way, and scripts/testDatabase.sh compares the two.
  */
@@ -12,6 +12,8 @@ export interface LadderResult {
   place: number;
   field: number;
   title: boolean;
+  /** A Mini Draft: half as long, half the points. */
+  mini?: boolean;
 }
 
 /** Points by place, first to last of sixteen (other fields are stretched onto it). */
@@ -24,9 +26,10 @@ const COLD_LIMIT = 3;
 /** A guest who signs in keeps the league he played in, up to this one. */
 const GUEST_LIMIT = 5;
 
-export function leaguePoints(r: Pick<LadderResult, 'place' | 'field' | 'title'>): number {
+export function leaguePoints(r: Pick<LadderResult, 'place' | 'field' | 'title' | 'mini'>): number {
   const at = r.field > 1 ? Math.floor(((r.place - 1) * 15) / (r.field - 1) + 0.5) : 0;
-  return BY_PLACE[Math.max(0, Math.min(15, at))] + (r.title ? TITLE_POINTS : 0);
+  const all = BY_PLACE[Math.max(0, Math.min(15, at))] + (r.title ? TITLE_POINTS : 0);
+  return r.mini ? Math.floor(all / 2 + 0.5) : all;
 }
 
 export interface Stand {
@@ -50,7 +53,7 @@ export function afterDraft(s: Stand, r: Omit<LadderResult, 'id'>): Stand {
   if (r.league < league) return { ...s, league, points, cold, best: Math.max(s.best, league) };
   const gain = leaguePoints(r);
   points = Math.max(0, points + gain);
-  cold = points === 0 && gain <= -12 ? cold + 1 : 0;
+  cold = points === 0 && gain <= (r.mini ? -6 : -12) ? cold + 1 : 0;
   const need = needOf(league);
   if (need !== null && points >= need) {
     league++;

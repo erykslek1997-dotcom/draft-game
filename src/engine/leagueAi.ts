@@ -3,6 +3,8 @@ import { normalizePlayerName } from '../data/schema';
 import { franchiseByName } from '../data/franchises';
 import { GMS, type Lean } from '../data/gms';
 import FIT from '../data/leagueAiFit.json';
+import FIVE from '../data/leagueFiveFit.json';
+import { scoreLineup, type Lineup } from './bestFive';
 import { aiRotation } from './finalizeAiRoster';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { computeFinishing } from './finishing';
@@ -32,6 +34,8 @@ const POSITIONS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
 const fullPlans = (steps: number) => Math.round(8 + steps / 250);
 /** The share of the picks before a turn expected to follow the market. */
 const GONE = 0.8;
+/** In a five one careless pick is a fifth of the team, and the names go in the first rounds: the low leagues look further down. */
+const FIVE_WIDER = 6;
 /** Team points a whole roster of a GM's ideal players is worth to him. */
 const TASTE = 22;
 
@@ -91,6 +95,31 @@ export function fullRating(roster: PlayerSpan[]): number {
   return 1.105 * scoreTeam(team).overallExact + 0.15 * projectedNetRating(team).net;
 }
 
+/** The Mini Draft and the Duel: what the stand-in reads off a five, one at every position. */
+export function fiveFeatures(roster: PlayerSpan[]): number[] {
+  const five = POSITIONS.map((pos) => read(roster.find((p) => p.primaryPosition === pos)!));
+  const of = (k: keyof Read) => five.map((r) => r[k] as number);
+  const asc = (k: keyof Read) => of(k).sort((x, y) => x - y);
+  const avg = (l: number[]) => l.reduce((x, y) => x + y, 0) / l.length;
+  const under = (x: number, t: number) => Math.max(0, t - x);
+  const T = asc('tal'), O = asc('off'), D = asc('def'), S = asc('spc'), F = asc('fin'), self = asc('self'), hand = of('handle');
+  const makers = of('maker').reduce((x, y) => x + y, 0), shots = of('fga').reduce((x, y) => x + y, 0);
+  return [
+    ...T, avg(T) ** 2 / 100, Math.max(0, T[4] - 92), Math.max(0, T[3] - 90), ...O, avg(O) ** 2 / 100, ...D, avg(D) ** 2 / 100, under(D[0], 40), under(D[1], 55),
+    ...S, avg(S) ** 2 / 100, under(S[0], 15), under(avg(S), 40), F[4], avg(F), shots, Math.max(0, shots - 62),
+    five[4].def, five[3].def, five[0].def, five[4].spc, five[3].spc, five[4].fin,
+    self[2], self[3], self[4], makers, makers > 0 ? 1 : 0, Math.max(...hand), hand[0], hand[1], avg(O) * avg(D) / 100, avg(D) * avg(S) / 100, avg(O) * avg(S) / 100,
+  ];
+}
+export function quickFiveRating(roster: PlayerSpan[]): number {
+  const f = fiveFeatures(roster);
+  let v = FIVE.base;
+  for (let i = 0; i < f.length; i++) v += FIVE.w[i] * f[i];
+  return v;
+}
+/** The grade the Mini Draft ranks by. */
+export const fullFiveRating = (roster: PlayerSpan[]): number => scoreLineup(Object.fromEntries(roster.map((p) => [p.primaryPosition, p])) as Lineup).exact;
+
 const in01 = (v: number) => Math.max(0, Math.min(1, v));
 /** How much a player is a GM's kind of player, 0-1. `stars`, `depth` and `thrift` read the whole ten instead (`leanOf`). */
 const FITS: Record<Exclude<Lean, 'stars' | 'depth' | 'thrift'>, (r: Read) => number> = {
@@ -113,7 +142,8 @@ function leanOf(taste: Taste, roster: PlayerSpan[]): number {
       const top = roster.map((p) => read(p).tal).sort((a, b) => b - a);
       v += w * in01(((top[0] + top[1]) / 2 - 86) / 13);
     } else if (lean === 'depth') {
-      const l = roster.map((p) => read(p).tal).sort((a, b) => b - a).slice(5);
+      // a five has no bench: his two lesser starters
+      const l = roster.map((p) => read(p).tal).sort((a, b) => b - a).slice(roster.length > 5 ? 5 : 3);
       v += w * in01((l.reduce((a, b) => a + b, 0) / l.length - 62) / 18);
     } else if (lean === 'thrift') {
       v += w * in01((23 - Math.max(...roster.map((p) => p.fga))) / 7);
@@ -144,6 +174,8 @@ export interface LeagueTurn {
   /** A seeded stream for this pick. */
   seed: number;
   legal: (p: PlayerSpan) => boolean;
+  /** Mini Draft and Duel: five players, one at every position. */
+  five?: boolean;
 }
 
 /** Each team's plan from its last turn: where its next search starts. */
@@ -162,20 +194,23 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   const taste = tasteOf(team);
   const have = team.roster;
   const room = cap - costOf(have);
-  const need: Position[] = POSITIONS.flatMap((pos) => Array<Position>(Math.max(0, 2 - have.filter((p) => p.primaryPosition === pos).length)).fill(pos));
+  const need: Position[] = POSITIONS.flatMap((pos) => Array<Position>(Math.max(0, (turn.five ? 1 : 2) - have.filter((p) => p.primaryPosition === pos).length)).fill(pos));
   if (need.length === 0) return null;
   const open = board.filter((p) => need.includes(p.primaryPosition));
+  // A five has no second man anywhere: he keeps the caps for a cheap starter at every other spot he still needs.
+  const keepFor = new Map(turn.five ? need.map((pos) => { const l = open.filter((p) => p.primaryPosition === pos).map((p) => p.fga).sort((a, b) => a - b); return [pos, l[Math.min(l.length - 1, turn.turns.length > 1 && turn.turns[1] > 2 ? 12 : 3)] ?? 0]; }) : []);
+  const reserve = (p: PlayerSpan) => turn.five ? need.reduce((v, pos) => v + (pos === p.primaryPosition ? 0 : keepFor.get(pos)!), 0) : (need.length - 1) * 3;
 
   if (rng() < league.byName) {
     // By the name: the best players on the list for an open spot, as long as the rest can still be filled.
     const names = open
-      .filter((p) => p.fga <= room - (need.length - 1) * 3)
+      .filter((p) => p.fga <= room - reserve(p))
       .map((p) => ({ p, v: nameValue(taste, p) }))
       .sort((a, b) => b.v - a.v);
     const pickable: PlayerSpan[] = [];
     for (const { p } of names) {
       if (legal(p)) pickable.push(p);
-      if (pickable.length >= league.wide) break;
+      if (pickable.length >= league.wide + (turn.five ? FIVE_WIDER : 0)) break;
     }
     if (pickable.length) return pickable[Math.floor(rng() * pickable.length)];
   }
@@ -213,12 +248,13 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   });
   const worth = (plan: PlayerSpan[], rate: (r: PlayerSpan[]) => number) => {
     const ten = [...have, ...plan];
-    return rate(ten) + leanOf(taste, ten) - 5 * cantHave(plan);
+    return rate(ten) + (turn.five ? 0.5 : 1) * leanOf(taste, ten) - 5 * cantHave(plan);
   };
   // The first turns decide the most: they look the longest.
-  const steps = Math.round(league.steps * (have.length === 0 ? 2 : have.length < 3 ? 1.4 : have.length < 7 ? 1 : 0.6));
+  const [quick, full] = turn.five ? [quickFiveRating, fullFiveRating] : [quickRating, fullRating];
+  const steps = Math.round(league.steps * (turn.five ? 0.5 : 1) * (have.length === 0 ? 2 : have.length < 3 ? 1.4 : have.length < 7 ? 1 : 0.6));
   const FULL = fullPlans(steps);
-  let value = worth(current, quickRating);
+  let value = worth(current, quick);
   const best: { plan: PlayerSpan[]; v: number; id: string }[] = [];
   const keep = (plan: PlayerSpan[], v: number) => {
     if (best.length === FULL && v <= best[best.length - 1].v) return;
@@ -240,7 +276,7 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
     }
     const names = new Set(next.map((p) => read(p).name));
     if (names.size < next.length || cantHave(next) > 6) continue;
-    const v = worth(next, quickRating);
+    const v = worth(next, quick);
     if (v > value || rng() < Math.exp((v - value) / heat)) {
       current = next;
       value = v;
@@ -250,12 +286,17 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   let plan = best[0].plan, top = -Infinity;
   for (const [i, b] of best.entries()) {
     if (i) yield;
-    const v = worth(b.plan, fullRating);
+    const v = worth(b.plan, full);
     if (v > top) { top = v; plan = b.plan; }
   }
   plans.set(team.id, plan);
   // First the man who would go first.
-  for (const p of [...plan].sort((a, b) => rankOf(a) - rankOf(b))) if (legal(p)) return p;
+  const inOrder = [...plan].sort((a, b) => rankOf(a) - rankOf(b));
+  if (turn.five) {
+    for (const p of inOrder) if (p.fga <= room - reserve(p) && legal(p)) return p;
+    for (const p of pick(open, (r) => r.tal, open.length)) if (p.fga <= room - reserve(p) && legal(p)) return p;
+  }
+  for (const p of inOrder) if (legal(p)) return p;
   return null;
 }
 

@@ -387,6 +387,8 @@ export type Lineup = Partial<Record<Position, PlayerSpan>>;
 
 export interface LineupScore {
   composite: number;
+  /** The same, before rounding. */
+  exact: number;
   talent: number;
   offense: number;
   defense: number;
@@ -419,9 +421,10 @@ export function scoreLineup(lineup: Lineup): LineupScore {
   const defense = defenseScore(team);
   const spacing = spacingScore(team);
   const fr = fitScore(team);
-  const composite = Math.round((talent * W.talent + offense * W.offense + defense * W.defense + fr.score * W.fit) / WSUM);
+  const exact = (talent * W.talent + offense * W.offense + defense * W.defense + fr.score * W.fit) / WSUM;
   return {
-    composite,
+    composite: Math.round(exact),
+    exact,
     talent,
     offense,
     defense,

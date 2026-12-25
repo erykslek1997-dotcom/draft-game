@@ -89,7 +89,7 @@ export function ModeIntro({
   codeOf?: (t: Team) => string;
   /** One try today: the day's rule in the goal, and no "skip next time" (the rule changes every day). */
   daily?: boolean;
-  /** All-Time: where you are on the ladder (this draft counts on it). */
+  /** All-Time and Mini: where you are on the ladder (this draft counts on it). */
   stand?: Stand;
   rules?: IntroRule[];
   /** The Duel's board size. */
@@ -211,7 +211,7 @@ export function ModeIntro({
         <h3>The goal</h3>
         {goal}
       </div>
-      {stand && <LeagueSteps stand={stand} />}
+      {stand && <LeagueSteps stand={stand} mini={mode === 'mini'} />}
       <div className="d5i-how">
         <h3>How you build your {mode === 'alltime' ? word(rounds) : 'five'}</h3>
         <ol>

@@ -72,6 +72,7 @@ select t.ok((select league = 2 and points = 0 and titles = 1 from ladder where u
 select t.no($$insert into ladder (user_id, league, points, best, drafts, titles) values (t.me('b'), 10, 999, 10, 1, 1)$$, 'nobody writes himself onto the ladder');
 do $$ begin update ladder set points = 999; exception when others then null; end $$;
 select t.ok((select points = 0 from ladder where user_id = t.me('a')), 'nor changes his points');
+select t.no($$insert into draft_results (id, user_id, mode, place, field, overall, league) values ('league-005', t.me('a'), 'drawfive', 1, 2, 90, 1)$$, 'Draw Five has no league');
 select t.no($$insert into draft_results (id, user_id, mode, place, field, overall, league) values ('league-002', t.me('a'), 'alltime', 1, 16, 90, 11)$$, 'there is no eleventh league');
 select t.no($$insert into draft_results (id, user_id, mode, daily, place, field, overall, league) values ('league-003', t.me('a'), 'alltime', true, 1, 16, 90, 1)$$, 'a daily is not a league draft');
 insert into draft_results (id, user_id, mode, place, field, overall) values ('league-004', t.me('a'), 'alltime', 16, 16, 60);

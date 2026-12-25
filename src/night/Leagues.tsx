@@ -1,5 +1,5 @@
 import { LEAGUES, leagueAt } from '../engine/leagues';
-import { needOf, TITLE_POINTS, type Stand } from '../online/ladder';
+import { leaguePoints, needOf, TITLE_POINTS, type Stand } from '../online/ladder';
 import { cx } from './frame';
 import './leagues.css';
 
@@ -25,7 +25,7 @@ export function LeagueBar({ stand, from }: { stand: Pick<Stand, 'league' | 'poin
   );
 }
 
-export function LeagueSteps({ stand }: { stand: Stand }) {
+export function LeagueSteps({ stand, mini = false }: { stand: Stand; mini?: boolean }) {
   const lg = leagueAt(stand.league);
   const need = needOf(stand.league);
   return (
@@ -48,7 +48,7 @@ export function LeagueSteps({ stand }: { stand: Stand }) {
       <div className="lgs-pts">
         <LeagueBar stand={stand} />
         <p>
-          First in the Power Ranking is 40 points, the ring {TITLE_POINTS} more. The bottom half loses some.
+          First in the Power Ranking is {leaguePoints({ place: 1, field: 16, title: false, mini })} points, the {mini ? 'tournament' : 'ring'} {mini ? Math.round(TITLE_POINTS / 2) : TITLE_POINTS} more. The bottom half loses some.
           {need === null && ' There is nobody above you here but the other names on the leaderboard.'}
         </p>
       </div>

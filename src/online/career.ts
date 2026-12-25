@@ -30,7 +30,7 @@ export interface CareerResult {
   points: number;
   xp: number;
   at: string;
-  /** The league it was played in (All-Time); none for a daily, a room, a friend's board or a draft from before the leagues. */
+  /** The league it was played in (All-Time and Mini); none for a daily, a room, a friend's board or a draft from before the leagues. */
   league?: number;
 }
 
@@ -78,7 +78,7 @@ export function setCareerUser(id: string | null): void {
 
 /** The drafts that count on the ladder, oldest first. */
 export function ladderResults(list = readAll()): LadderResult[] {
-  return list.filter((r) => r.league).sort((a, b) => a.at.localeCompare(b.at)).map((r) => ({ id: r.id, league: r.league!, place: r.place, field: r.field, title: r.title }));
+  return list.filter((r) => r.league).sort((a, b) => a.at.localeCompare(b.at)).map((r) => ({ id: r.id, league: r.league!, place: r.place, field: r.field, title: r.title, ...(r.mode === 'mini' ? { mini: true } : {}) }));
 }
 export function myStand(): Stand {
   return standAfter(ladderResults());
