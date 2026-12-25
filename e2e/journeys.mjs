@@ -121,7 +121,7 @@ export const JOURNEYS = {
     await t.at('run break');
     await t.until('button:has-text("your reward"), button:has-text("second chance")', CALL, { limit: 60, label: 'the final' });
     await t.at('run final');
-    const ROAD = [/^Take your reward/, /^Use your second chance/, /^See your run/, /^You did it/, /^Keep your eight/, /^Leave the market/, /^(▶ )?Leave$/, /^Walk on/, /^(Take|Sign) (?!this)/, /^Make the switch/, ['.rn-rw button', 2], ['.hand button.card', 0], ['.rn-list button', 0], /^(None of them|One is enough|Hire)/, /^(▶ )?Tip-off/, ...CALL, /^(Go to|See what)/, ['button.rn-man', 0], /^Back$/];
+    const ROAD = [/^Take your reward/, /^Use your second chance/, /^See your run/, /^You did it/, /^Keep your eight/, /^Leave the market/, /^(▶ )?Leave$/, /^Walk on/, /^(Take|Sign) (?!this)/, /^Make the switch/, ['.rn-rw button', 2], /^Draw \d/, ['.hand button.card', 0], ['.rn-list button', 0], /^(None of them|One is enough|Hire)/, /^(▶ )?Tip-off/, ...CALL, /^(Go to|See what)/, ['button.rn-man', 0], ['main:not(:has(.hand)) .rn-back button', 0]];
     for (let night = 0; night < 12 && !(await t.seen('.rn-end')); night++) {
       await t.until('.rn-end, .rn-tip.bad', ROAD, { limit: 200, label: 'the end of the run' });
       // over the cap (you paid for a coach, or a boss took caps away): change men until the five fits

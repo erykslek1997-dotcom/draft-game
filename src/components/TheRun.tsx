@@ -8,10 +8,10 @@ import { primeOf } from '../engine/prime';
 import { beaten, COVER, draftSoon, legendOf, list, type RunRival } from '../engine/run';
 import { isGame, mapAt, reachable, rivalOf, ROUNDS } from '../engine/runMap';
 import { bestCall, bookOf, nightOf, standing } from '../engine/runNight';
-import { duosOf, mates, matesOf, PLAYS, type PlayId } from '../engine/runPlays';
+import { duosOf, mates, PLAYS, type PlayId } from '../engine/runPlays';
 import {
   afterGame, atDoor, averagesOf, BENCH, boardAt, canPay, canPlay, capTonight, cheapest, coachesFor, dealt, drill, edgesOf, eventOf, FEE, fitsAt, goTo, handOf, has, hire, knock, learn, linesOf, mayGoFor, nameTaken, newRun, onward, paid, place, placeKey, placeOf,
-  playsFor, rested, RUN_CAP, roomFor, shelfOf, takePerk, trade, unionCaps, winsOf, wrote, yearsOf, type Reward, type RunState, type Squad,
+  oldMates, playsFor, rested, RUN_CAP, roomFor, shelfOf, takePerk, trade, unionCaps, winsOf, wrote, yearsOf, type Reward, type RunState, type Squad,
 } from '../engine/runState';
 import { CHAIRS, coach } from '../engine/runStaff';
 import { bandInk } from '../night/color';
@@ -389,17 +389,17 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     return !l ? undefined : l.pf >= 6 ? '6 fouls' : `${l.pts} pts`;
   };
   /** The eight: five on the floor, three beside it. `pickUp` makes them movable. */
-  const squad = (title: string, note: ReactNode, on?: (p: PlayerSpan, slot?: Position) => void, state?: (p: PlayerSpan, slot?: Position) => 'held' | 'can' | 'no' | null) => (
+  const squad = (title: string, note: ReactNode, on?: (p: PlayerSpan, slot?: Position) => void, state?: (p: PlayerSpan, slot?: Position) => 'held' | 'can' | 'no' | null, strict = false) => (
     <section id="rn-five">
       <H3 note={note}>{title}</H3>
       <div className="five-row">
         {STARTER_SLOTS.map((s) => (
-          <Man key={run.five[s]!.id} span={run.five[s]!} pos={s} legs={legsOf(run.five[s]!)} points={pointsOf(run.five[s]!)} state={state?.(run.five[s]!, s)} onClick={on && (() => on(run.five[s]!, s))} />
+          <Man key={run.five[s]!.id} span={run.five[s]!} pos={s} legs={legsOf(run.five[s]!)} points={pointsOf(run.five[s]!)} state={state?.(run.five[s]!, s)} strict={strict} onClick={on && (() => on(run.five[s]!, s))} />
         ))}
       </div>
       <div className="five-row rn-row2">
         {benched.map(({ span }) => (
-          <Man key={span.id} span={span} pos={span.primaryPosition} legs={legsOf(span)} points={pointsOf(span)} state={state?.(span)} onClick={on && (() => on(span))} />
+          <Man key={span.id} span={span} pos={span.primaryPosition} legs={legsOf(span)} points={pointsOf(span)} state={state?.(span)} strict={strict} onClick={on && (() => on(span))} />
         ))}
         <span className="rn-row2-l">Bench</span>
       </div>
@@ -516,7 +516,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
             </Btn>
           </div>
         </section>
-        {squad('Who makes room?', 'tap one', (m) => mayGoFor(run, p, m.playerName) && (buzz(8), setChosen(m.id)), (m) => (m.id === chosen ? 'held' : mayGoFor(run, p, m.playerName) ? null : 'no'))}
+        {squad('Who makes room?', 'tap one', (m) => (buzz(8), setChosen(m.id)), (m) => (m.id === chosen ? 'held' : mayGoFor(run, p, m.playerName) ? null : 'no'), true)}
         {out && <PhoneDock tabs={[{ label: 'Keep your eight', onClick: () => go(atDoor(run, null)) }, { label: `${brief(out)} out`, go: true, onClick: () => go(atDoor(run, out.playerName)) }]} />}
       </NightGame>
     );
@@ -716,7 +716,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     const man = run.men.find((m) => m.span.playerName === hand?.man)?.span, all = man ? yearsOf(man) : [], one = all.find((p) => p.id === chosen);
     return (
       <>
-        {!man && squad(title, 'whose?', (p) => yearsOf(p).length > 0 && (buzz(8), go({ ...run, hand: { i: hand?.i ?? -1, n: 0, taken: 0, man: p.playerName } })), (p) => (yearsOf(p).length ? null : 'no'))}
+        {!man && squad(title, 'whose?', (p) => (buzz(8), go({ ...run, hand: { i: hand?.i ?? -1, n: 0, taken: 0, man: p.playerName } })), (p) => (yearsOf(p).length ? null : 'no'), true)}
         {man && (
           <section id="rn-pick">
             <H3 note={`now ${man.spanLabel}, PRIME ${primeOf(man)}`}>{man.playerName}, another year</H3>
@@ -936,7 +936,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   if (reward.kind === 'mate' && !hand.man)
     return (
       <NightGame className="d5" aside={aside(null)}>
-        {squad('Whose old teammate?', 'tap one', (p) => matesOf(p).length > 0 && (buzz(8), go({ ...run, hand: { ...hand, man: p.playerName } })), (p) => (matesOf(p).length ? null : 'no'))}
+        {squad('Whose old teammate?', 'tap one', (p) => (buzz(8), go({ ...run, hand: { ...hand, man: p.playerName } })), (p) => (oldMates(run, p).length ? null : 'no'), true)}
         <div className="rn-back">
           <Btn kind="line" onClick={back}>
             Back

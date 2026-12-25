@@ -21,7 +21,7 @@ import { hashSeed, mulberry32 } from './rng';
 export const RUN_STOPS = 10;
 const RIVAL_CAPS = 3;
 /** What a rival starts short of the cap your run began with; the last ones start over it. */
-const SHORT = [23, 21, 17, 11, 7, 2, -7, -14, -19, -25];
+const SHORT = [23, 21, 17, 11, 6, 0, -11, -19, -26, -34];
 export const rivalCap = (stop: number, start: number): number => start - (SHORT[stop - 1] ?? 0);
 export const MACHINE = 'The Machine';
 

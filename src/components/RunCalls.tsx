@@ -158,10 +158,10 @@ export function LastCall({ night, picked, onPick }: { night: Night; picked: stri
 }
 
 /** One of your men: a tap picks him up. Under him his energy, and tonight's points once the game is on. */
-export function Man({ span, pos, legs, points, state, tag, onClick }: { span: PlayerSpan; pos: string; legs?: number; points?: ReactNode; state?: 'held' | 'can' | 'no' | null; tag?: string; onClick?: () => void }) {
+export function Man({ span, pos, legs, points, state, tag, strict, onClick }: { span: PlayerSpan; pos: string; legs?: number; points?: ReactNode; state?: 'held' | 'can' | 'no' | null; tag?: string; /** A man who can't be picked here doesn't press. */ strict?: boolean; onClick?: () => void }) {
   const Tag = onClick ? 'button' : 'div';
   return (
-    <Tag {...(onClick ? { type: 'button' as const, onClick, 'aria-pressed': state === 'held' } : {})} className={cx('rn-man', state)}>
+    <Tag {...(onClick ? { type: 'button' as const, onClick, 'aria-pressed': state === 'held', disabled: strict && state === 'no' } : {})} className={cx('rn-man', state)}>
       <PrimeMini span={span} pos={pos} letters />
       {tag && <em>{tag}</em>}
       {legs !== undefined && (

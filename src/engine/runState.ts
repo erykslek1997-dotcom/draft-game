@@ -274,11 +274,16 @@ export const CLUBS: Record<string, string> = {
   SAS: 'San Antonio', TOR: 'Toronto', UTA: 'Utah', WAS: 'Washington',
 };
 /** What you choose from after a win: three rewards (four with a scout). Behind a hard game or a boss they come from the top shelf. */
+/** His old teammates who are not with you yet. */
+export const oldMates = (r: RunState, p: PlayerSpan): PlayerSpan[] => {
+  const gone = nameTaken(r);
+  return matesOf(p).filter((q) => !gone.includes(q.playerName));
+};
 export function shelfOf(r: RunState): Reward[] {
   const rng = mulberry32(hashSeed(`${placeKey(r)}:shelf`)), at = placeOf(r), mix = <T,>(l: T[]) => mixed(l, rng);
   const any = <T,>(l: readonly T[]): T => l[Math.floor(rng() * l.length)];
   const draw: Reward = { kind: 'draw', slot: any(STARTER_SLOTS) };
-  const themed = mix<Reward>([{ kind: 'decade', decade: any([1970, 1980, 1990, 2000, 2010]) }, { kind: 'club', club: any(Object.keys(CLUBS)) }, { kind: 'bargain' }, { kind: 'year' }, { kind: 'mate' }]);
+  const themed = mix<Reward>([{ kind: 'decade', decade: any([1970, 1980, 1990, 2000, 2010]) }, { kind: 'club', club: any(Object.keys(CLUBS)) }, { kind: 'bargain' }, { kind: 'year' }, { kind: 'mate' }]).filter((x) => (x.kind !== 'mate' || r.men.some((m) => oldMates(r, m.span).length)) && (x.kind !== 'year' || r.men.some((m) => yearsOf(m.span).length)));
   const perk: Reward = rng() < 0.65 ? { kind: 'caps' } : { kind: 'redraw' };
   const top = mix<Reward>([{ kind: 'raid2' }, { kind: 'caps7' }, { kind: 'stars' }, { kind: 'open' }, ...(r.lives ? [] : [{ kind: 'life' } as Reward])]);
   const more = has(r, 'recruit') ? 1 : 0;
@@ -298,7 +303,7 @@ export function handOf(r: RunState, x: Reward): PlayerSpan[] {
     case 'draw': return menLike(k, (p) => p.primaryPosition === x.slot, gone);
     case 'open': return h.slot ? menLike(k, (p) => p.primaryPosition === h.slot, gone, 6) : [];
     case 'year': return h.man ? yearsOf(r.men.find((m) => m.span.playerName === h.man)!.span) : [];
-    case 'mate': return h.man ? mixed(matesOf(r.men.find((m) => m.span.playerName === h.man)!.span).filter((p) => !gone.includes(p.playerName)).slice(0, 8), mulberry32(hashSeed(k))).slice(0, DEAL_SIZE) : [];
+    case 'mate': return h.man ? mixed(oldMates(r, r.men.find((m) => m.span.playerName === h.man)!.span).slice(0, 8), mulberry32(hashSeed(k))).slice(0, DEAL_SIZE) : [];
     case 'decade': return menLike(k, (p) => decadeOf(p) === x.decade, gone);
     case 'club': return menLike(k, (p) => teamsForSpan(p)[0]?.code === x.club, gone);
     case 'bargain': return menLike(k, (p) => p.fga <= BARGAIN && primeOf(p) >= 77, gone);

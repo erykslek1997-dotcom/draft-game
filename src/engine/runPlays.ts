@@ -92,7 +92,7 @@ export function callStands(id: CallId, his: Lineup, yours: Lineup, stop: number,
     : id === 'glass' ? group(his, yours, ALL, reboundingRating, ALL, reboundingRating)
     : id === 'run' ? group(his, yours, SMALL, playmakingRating, BIG, defenseRating)
     : { you: his[bestAt(his, defenseRating)]!, him: doubled ?? yours[bestAt(yours, offenseRating)]!, points: 1 };
-  return { ...s, points: half(Math.max(0, Math.min(stop <= 2 ? 0 : stop <= 4 ? 1 : 2, s.points))) };
+  return { ...s, points: half(Math.max(0, Math.min(stop <= 2 ? 0 : stop <= 4 ? 1 : stop <= 7 ? 2 : 3, s.points))) };
 }
 /** The four calls he brings to a game, in order: what his five does best, one of them twice; the first rivals repeat themselves more. */
 export function hisBook(five: Lineup, stop: number, key: string, no: CallId[] = []): CallId[] {
