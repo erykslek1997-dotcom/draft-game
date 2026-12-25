@@ -1,7 +1,6 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { DEAL_SIZE, dailyPool, dealFor, lineupShots, scoreLineup, slotFloor, type DailyPool, type Lineup } from './bestFive';
-import { effectiveTalent } from './grades';
-import { fullFiveRating, quickFiveRating } from './leagueAi';
+import { fullFiveRating, leanOf, nameValue, quickFiveRating, type Taste } from './leagueAi';
 import { leagueAt } from './leagues';
 import { STARTER_SLOTS } from './positions';
 import { hashSeed, mulberry32 } from './rng';
@@ -26,7 +25,7 @@ const seen = () => (decks ??= Array.from({ length: DECKS }, (_, k) => dailyPool(
 /** Its four cards: dealt from what is left of the position once you took `yours`, the way yours are. */
 export const machineHand = (pool: DailyPool, slot: Position, five: Lineup, cap: number, yours: PlayerSpan): PlayerSpan[] => dealFor(pool, slot, five, cap, DEAL_SIZE, yours);
 
-export function machinePick({ pool, cap, slot, hand, five, open, league }: {
+export function machinePick({ pool, cap, slot, hand, five, open, league, taste = [] }: {
   pool: DailyPool;
   cap: number;
   slot: Position;
@@ -37,6 +36,8 @@ export function machinePick({ pool, cap, slot, hand, five, open, league }: {
   /** The positions still to come after this one, in order. */
   open: Position[];
   league: number;
+  /** What its GM drafts for (data/gms.ts). */
+  taste?: Taste;
 }): PlayerSpan {
   const rng = mulberry32(hashSeed(`${pool.key}:machine:${league}:${slot}:${hand.map((c) => c.id).join()}`));
   const left = cap - lineupShots(five);
@@ -48,10 +49,11 @@ export function machinePick({ pool, cap, slot, hand, five, open, league }: {
   const safe = can.filter((c) => c.fga <= left - usual);
   const options = safe.length ? safe : [cheapest];
   if (options.length === 1) return options[0];
-  if (rng() < leagueAt(league).byName) return options.reduce((a, b) => (effectiveTalent(b) > effectiveTalent(a) ? b : a));
+  if (rng() < leagueAt(league).byName) return options.reduce((a, b) => (nameValue(taste, b) > nameValue(taste, a) ? b : a));
 
+  const grade = (roster: PlayerSpan[], rate: (r: PlayerSpan[]) => number) => rate(roster) + (taste.length ? leanOf(taste, roster) : 0);
   const have = STARTER_SLOTS.map((s) => five[s]).filter((p): p is PlayerSpan => Boolean(p));
-  if (!open.length) return options.reduce((a, b) => (fullFiveRating([...have, b]) > fullFiveRating([...have, a]) ? b : a));
+  if (!open.length) return options.reduce((a, b) => (grade([...have, b], fullFiveRating) > grade([...have, a], fullFiveRating) ? b : a));
   const deals = Array.from({ length: Math.min(LOOKS[league - 1], MOST[open.length] ?? 99) }, () => {
     const deck = seen()[Math.floor(rng() * DECKS)];
     return open.map((s) => {
@@ -69,7 +71,7 @@ export function machinePick({ pool, cap, slot, hand, five, open, league }: {
       let best = -Infinity;
       const walk = (k: number, roster: PlayerSpan[], room: number) => {
         if (k === hands.length) {
-          best = Math.max(best, quickFiveRating(roster));
+          best = Math.max(best, grade(roster, quickFiveRating));
           return;
         }
         for (const c of hands[k]) if (c.fga <= room) walk(k + 1, [...roster, c], room - c.fga);

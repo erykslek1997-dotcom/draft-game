@@ -132,10 +132,11 @@ const FITS: Record<Exclude<Lean, 'stars' | 'depth' | 'thrift'>, (r: Read) => num
   scoring: (r) => in01((r.off - 60) / 35),
   twoWay: (r) => in01((Math.min(r.off, r.def) - 50) / 35),
 };
-type Taste = [Lean, number][];
+export type Taste = [Lean, number][];
 const BALANCED: Taste = [];
 export const tasteOf = (team: Pick<Team, 'name'>): Taste => GMS[franchiseByName(team.name)?.code ?? '']?.leans ?? BALANCED;
-function leanOf(taste: Taste, roster: PlayerSpan[]): number {
+/** What a roster of a GM's own kind is worth to him, in rating points. */
+export function leanOf(taste: Taste, roster: PlayerSpan[]): number {
   let v = 0;
   for (const [lean, w] of taste) {
     if (lean === 'stars') {
@@ -156,7 +157,7 @@ function leanOf(taste: Taste, roster: PlayerSpan[]): number {
   return TASTE * v;
 }
 /** One player's pull on a GM who picks by the name. */
-const nameValue = (taste: Taste, p: PlayerSpan): number => {
+export const nameValue = (taste: Taste, p: PlayerSpan): number => {
   const r = read(p);
   let v = r.tal;
   for (const [lean, w] of taste) v += lean === 'stars' || lean === 'depth' ? 0 : 10 * w * (lean === 'thrift' ? in01((23 - r.fga) / 7) : FITS[lean](r));

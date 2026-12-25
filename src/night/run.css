@@ -1,0 +1,74 @@
+/* The Run (components/TheRun.tsx, 2026-12-25) */
+:root .nt .rn-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: end; gap: 4px; }
+:root .nt .rn-steps li { height: calc(10px + var(--h, 0px)); }
+:root .nt .rn-steps i { display: block; height: 100%; border-radius: 2px 2px 0 0; background: var(--rule); }
+:root .nt .rn-steps li.won i { background: var(--gold); }
+:root .nt .rn-steps li.on i { background: var(--ink); }
+:root .nt .rn-steps li.lost i { background: var(--red); }
+:root .nt .rn-steps li:nth-child(2) { --h: 3px; } :root .nt .rn-steps li:nth-child(3) { --h: 6px; } :root .nt .rn-steps li:nth-child(4) { --h: 9px; }
+:root .nt .rn-steps li:nth-child(5) { --h: 12px; } :root .nt .rn-steps li:nth-child(6) { --h: 15px; } :root .nt .rn-steps li:nth-child(7) { --h: 18px; }
+:root .nt .rn-steps li:nth-child(8) { --h: 21px; } :root .nt .rn-steps li:nth-child(9) { --h: 24px; } :root .nt .rn-steps li:nth-child(10) { --h: 28px; }
+:root .nt .d5i-goal .rn-steps { margin: 18px 0 14px; max-width: 460px; }
+:root .nt .d5i-goal .rn-steps li { height: calc(20px + 2 * var(--h, 0px)); }
+:root .nt .d5i-goal .rn-steps i { background: rgba(255, 255, 255, 0.24); }
+:root .nt .d5i-goal .rn-steps li.on i { background: #fff; }
+
+/* the win you spend, and the run's end */
+:root .nt .rn-won, :root .nt .rn-end { display: flex; align-items: center; gap: 22px; }
+:root .nt .rn-won > b, :root .nt .rn-end > b { font: 400 92px/0.9 var(--head); color: var(--gold); }
+:root .nt .rn-won small, :root .nt .rn-end small { font: 700 14px var(--cond); color: var(--ink2); }
+:root .nt .rn-won h2, :root .nt .rn-end h2 { margin: 2px 0 4px; font: 400 40px/1 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .rn-won p, :root .nt .rn-end p { margin: 0; font: 600 16px var(--num); color: var(--ink2); }
+:root .nt .rn-end { padding: 26px 28px; background: var(--card); color: var(--cink); border-radius: 4px; }
+:root .nt .rn-end > b { font-size: 150px; color: var(--cink); }
+:root .nt .rn-end small, :root .nt .rn-end p { color: var(--cink2); }
+:root .nt .rn-end h2 { font-size: 52px; color: var(--cink); }
+:root .nt .rn-end p em { margin-left: 14px; padding: 4px 10px; border-radius: 3px; background: var(--gold); color: var(--cink); font: 700 14px var(--cond); }
+:root .nt .rn-end.all { background: var(--gold); }
+
+/* who is next */
+:root .nt .rn-rival { background: var(--surf); border-radius: 4px; overflow: hidden; }
+:root .nt .rn-rival header { display: flex; align-items: center; gap: 18px; padding: 14px 20px; background: var(--c); color: var(--k); }
+:root .nt .rn-rival header > div { flex: 1; min-width: 0; }
+:root .nt .rn-rival small { font: 700 14px var(--cond); color: inherit; opacity: 0.85; }
+:root .nt .rn-rival h2 { margin: 1px 0 3px; font: 400 34px/1 var(--head); text-transform: uppercase; color: inherit; }
+:root .nt .rn-rival p { margin: 0; font: 400 14px/1.4 var(--sans); color: inherit; }
+:root .nt .rn-rival dl { margin: 0; text-align: right; }
+:root .nt .rn-rival dt { font: 700 14px var(--cond); opacity: 0.85; }
+:root .nt .rn-rival dd { margin: 0; font: 600 28px var(--num); }
+:root .nt .rn-rival .five-row { padding: 14px; }
+
+/* the rewards */
+:root .nt .rn-rw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+:root .nt .rn-rw button { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px 20px 20px; background: var(--card); color: var(--cink); border-radius: 4px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+:root .nt .rn-rw button:hover, :root .nt .rn-rw button:focus-visible { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-3px); outline: 0; }
+:root .nt .rn-rw b { font: 400 26px/1.05 var(--head); text-transform: uppercase; }
+:root .nt .rn-rw span { font: 400 14px/1.45 var(--sans); color: var(--cink2); }
+:root .nt #rn-pick .d5-confirm { margin-top: 14px; }
+:root .nt .rn-back { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+:root .nt .rn-back .btn { width: auto; margin: 0; }
+
+:root .nt .rn-games { width: 100%; border-collapse: collapse; }
+:root .nt .rn-games td { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+:root .nt .rn-games td:first-child { width: 40px; font: 500 14px var(--num); color: var(--ink3); }
+:root .nt .rn-games td:last-child { text-align: right; font: 600 16px var(--num); }
+:root .nt .rn-games b { font: 700 19px var(--cond); }
+:root .nt .rn-games small { margin-left: 10px; font: 400 13px var(--sans); color: var(--ink3); }
+:root .nt .rn-games .l td:last-child { color: var(--red); }
+
+@media (max-width: 600px) {
+  :root .nt aside .rn-steps { padding: 12px 16px 0; }
+  :root .nt .rn-won > b { font-size: 72px; }
+  :root .nt .rn-won h2 { font-size: 28px; }
+  :root .nt .rn-end { padding: 18px; gap: 16px; }
+  :root .nt .rn-end > b { font-size: 104px; }
+  :root .nt .rn-end h2 { font-size: 32px; }
+  :root .nt .rn-end p em { display: inline-block; margin: 8px 0 0; }
+  :root .nt .rn-rival header { padding: 12px 14px; gap: 12px; }
+  :root .nt .rn-rival h2 { font-size: 26px; }
+  :root .nt .rn-rival .five-row { padding: 10px; }
+  :root .nt .rn-rival dd { font-size: 20px; }
+  :root .nt .rn-rw { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  :root .nt .rn-rw button { padding: 14px 16px 16px; }
+  :root .nt .rn-rw b { font-size: 23px; }
+}
