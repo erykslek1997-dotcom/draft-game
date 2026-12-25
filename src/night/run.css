@@ -44,6 +44,7 @@
 :root .nt .rn-rw button:hover, :root .nt .rn-rw button:focus-visible { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-3px); outline: 0; }
 :root .nt .rn-rw b { font: 400 26px/1.05 var(--head); text-transform: uppercase; }
 :root .nt .rn-rw span { font: 400 14px/1.45 var(--sans); color: var(--cink2); }
+:root .nt #rn-pick .hand > .hand-deal { border-top: 0; }
 :root .nt #rn-pick .d5-confirm { margin-top: 14px; }
 :root .nt .rn-back { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 :root .nt .rn-back .btn { width: auto; margin: 0; }
@@ -63,7 +64,7 @@
   :root .nt .rn-end { padding: 18px; gap: 16px; }
   :root .nt .rn-end > b { font-size: 104px; }
   :root .nt .rn-end h2 { font-size: 32px; }
-  :root .nt .rn-end p em { display: inline-block; margin: 8px 0 0; }
+  :root .nt .rn-end p em { display: block; width: fit-content; margin: 8px 0 0; }
   :root .nt .rn-rival header { padding: 12px 14px; gap: 12px; }
   :root .nt .rn-rival h2 { font-size: 26px; }
   :root .nt .rn-rival .five-row { padding: 10px; }

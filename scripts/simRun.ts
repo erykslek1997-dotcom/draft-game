@@ -6,7 +6,7 @@ import { headToHeadMargin, simulateLiveGame } from '../src/engine/liveGame';
 import { machineHand, machinePick } from '../src/engine/machineFive';
 import { STARTER_SLOTS } from '../src/engine/positions';
 import { offerAt, rivalAt, rivalCap, roomAt, runTeams, runHand, RUN_CAPS, RUN_STOPS } from '../src/engine/run';
-import type { PlayerSpan } from '../src/data/schema';
+import type { PlayerSpan, Position } from '../src/data/schema';
 const end = Date.now() + Number(process.argv[3] ?? 50000);
 const five = (l: Lineup) => STARTER_SLOTS.map((s) => l[s]!);
 const wins: Record<string, number[]> = { layman: [], fan: [], expert: [] };
@@ -36,12 +36,12 @@ for (let seed = Number(process.argv[2] ?? 1); Date.now() < end; seed++) {
       // The reward: the best man of the beaten five if he helps, else the draw, else the caps.
       const offer = offerAt(key, stop), next = rivalAt(key, stop + 1, start, [...five(mine), ...five(rival.five)].map((p) => p.playerName));
       const worth = (l: Lineup) => (who === 'layman' ? five(l).reduce((v, p) => v + effectiveTalent(p), 0) / 5 : who === 'fan' ? fullFiveRating(five(l)) : fullFiveRating(five(l)) * 0.5 + headToHeadMargin(l, next.five));
-      const swaps = (cards: PlayerSpan[]) => cards.filter((p) => p.fga <= roomAt(mine, p.primaryPosition, cap) + 1e-9 && !five(mine).some((q) => q.playerName === p.playerName)).map((p) => ({ ...mine, [p.primaryPosition]: p }));
+      const swaps = (cards: [Position, PlayerSpan][]) => cards.filter(([s, p]) => p.fga <= roomAt(mine, s, cap) + 1e-9 && !five(mine).some((q) => q.playerName === p.playerName)).map(([s, p]) => ({ ...mine, [s]: p }));
       const best = (l: Lineup[]) => l.reduce((a, b) => (worth(b) > worth(a) ? b : a), mine);
-      const raid = best(swaps(five(rival.five))), gain = worth(raid) - worth(mine);
+      const raid = best(swaps(STARTER_SLOTS.map((s) => [s, rival.five[s]!]))), gain = worth(raid) - worth(mine);
       if (gain > 1.2) mine = raid;
       else if (offer.perk === 'caps' && cap - lineupShots(mine) < 1.5 && who !== 'layman' && stop < 8) cap += RUN_CAPS;
-      else { const drawn = best(swaps(runHand(`${key}:draw:${stop}`, offer.draw, mine, cap, five(next.five).map((p) => p.playerName)))); mine = worth(drawn) - worth(mine) > gain ? drawn : raid; }
+      else { const drawn = best(swaps(runHand(`${key}:draw:${stop}`, offer.draw, mine, cap, five(next.five).map((p) => p.playerName)).map((p) => [offer.draw, p]))); mine = worth(drawn) - worth(mine) > gain ? drawn : raid; }
     }
   }
 }

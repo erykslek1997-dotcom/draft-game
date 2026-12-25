@@ -227,13 +227,15 @@ export function TheRun({ run, onRun, onNew, title, links }: { run: RunSave; onRu
     setChosen(null);
     onRun({ ...run, ...more, five, drawing: undefined, phase: 'ready' });
   };
-  const swap = (p: PlayerSpan): Lineup => ({ ...run.five, [p.primaryPosition]: p });
+  // Where he played for the other five, or the position you drew at; not always his own first one.
+  const slotOf = (p: PlayerSpan): Position => (raid ? STARTER_SLOTS.find((s) => run.last.five[s]?.id === p.id)! : offer.draw);
+  const swap = (p: PlayerSpan): Lineup => ({ ...run.five, [slotOf(p)]: p });
   const cards = raid ? STARTER_SLOTS.map((s) => run.last.five[s]!) : hand;
   const pick = cards.find((c) => c.id === chosen);
-  const out = pick && run.five[pick.primaryPosition];
+  const out = pick && run.five[slotOf(pick)];
   const surname = (p: PlayerSpan) => p.playerName.split(' ').slice(1).join(' ') || p.playerName;
   const card = (p: PlayerSpan) => {
-    const over = p.fga - roomAt(run.five, p.primaryPosition, run.cap), blocked = over > 1e-9;
+    const over = p.fga - roomAt(run.five, slotOf(p), run.cap), blocked = over > 1e-9;
     return (
       <PrimeCard
         span={p}

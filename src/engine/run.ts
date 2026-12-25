@@ -18,7 +18,7 @@ import { hashSeed, mulberry32 } from './rng';
 export const RUN_STOPS = 10;
 export const RUN_CAPS = 3;
 /** What the first rivals start short of your cap. */
-const SHORT = [14, 10, 7, 4, 2];
+const SHORT = [14, 14, 12, 9, 6, 3];
 export const rivalCap = (stop: number, start: number): number => start - (SHORT[stop - 1] ?? 0);
 export const MACHINE = 'The Machine';
 
@@ -94,9 +94,12 @@ export function rivalAt(seed: string, stop: number, start: number, gone: string[
       continue;
     }
     const slot = STARTER_SLOTS[Math.floor(rng() * 5)], beaten = dailyPool(`${seed}:rival:${stop}:beaten:${k}`);
-    const cards = [...runHand(`${seed}:rival:${stop}:${k}`, slot, five, cap, mine), ...STARTER_SLOTS.map((s) => beaten.bySlot[s][Math.floor(rng() * beaten.bySlot[s].length)])];
+    const cards: [Position, PlayerSpan][] = [
+      ...runHand(`${seed}:rival:${stop}:${k}`, slot, five, cap, mine).map((p): [Position, PlayerSpan] => [slot, p]),
+      ...STARTER_SLOTS.map((s): [Position, PlayerSpan] => [s, beaten.bySlot[s][Math.floor(rng() * beaten.bySlot[s].length)]]),
+    ];
     const names = [...mine, ...list(five).map((p) => p.playerName)];
-    const swaps = cards.filter((p) => !names.includes(p.playerName) && p.fga <= roomAt(five, p.primaryPosition, cap) + 1e-9).map((p) => ({ ...five, [p.primaryPosition]: p }));
+    const swaps = cards.filter(([s, p]) => !names.includes(p.playerName) && p.fga <= roomAt(five, s, cap) + 1e-9).map(([s, p]) => ({ ...five, [s]: p }));
     const name = rng() < leagueAt(stop).byName;
     const worth = (l: Lineup) => (name ? list(l).reduce((v, p) => v + nameValue(taste, p), 0) : fullFiveRating(list(l)) + leanOf(taste, list(l)));
     five = swaps.reduce((a, b) => (worth(b) > worth(a) ? b : a), five);
