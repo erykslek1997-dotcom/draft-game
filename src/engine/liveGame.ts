@@ -443,19 +443,80 @@ export function pregameOdds(margin: number): { you: number; clear: boolean } {
   return { you: gameWinProbability(margin), clear: false };
 }
 
+/**
+ * A side's plan for one game (The Run). It changes who guards whom, who shoots and how well — never the margin, which the
+ * caller has already counted it into: 2026-12-25, the user put Draymond Green on Holmgren and Holmgren scored 30.
+ */
+export interface GamePlan {
+  kind: 'attack' | 'lock' | 'glass' | 'threes' | 'pass';
+  /** This side's man, and the other side's man he meets (span ids). */
+  you?: string;
+  him?: string;
+  /** What the plan is worth, -2 to 4: how far it goes. */
+  points: number;
+  /** A house rule on this side's shooting: the share of its threes left, and a man who sees two defenders. */
+  threes?: number;
+  doubled?: string;
+}
+export type GamePlans = [GamePlan | null, GamePlan | null];
+const PLAN = { lockShots: 0.09, lockMakes: 0.045, attackShots: 1.3, attackMakes: 0.025, glass: 0.05, threes: 1.25, pass: 1.12, doubledShots: 0.6, doubledMakes: 0.88 };
+/** The two plans as a side's court feels them: its own, and the other side's. */
+const plansOfCourt = new WeakMap<Map<string, CourtPlayer[]>, { own: GamePlan | null; other: GamePlan | null }>();
+function applyPlans(court: CourtPlayer[], own: GamePlan | null, other: GamePlan | null): void {
+  for (const c of court) {
+    const id = c.player.span.id;
+    let shots = 1, makes = 1;
+    if (own?.kind === 'attack' && own.you === id) {
+      shots *= PLAN.attackShots;
+      makes *= 1 + PLAN.attackMakes * own.points;
+    }
+    if (own?.doubled === id) {
+      shots *= PLAN.doubledShots;
+      makes *= PLAN.doubledMakes;
+    }
+    if (other?.kind === 'lock' && other.him === id) {
+      shots *= 0.92 - PLAN.lockShots * other.points;
+      makes *= 0.98 - PLAN.lockMakes * other.points;
+    }
+    c.shotShare *= shots;
+    c.twoPct *= makes;
+    c.threePct *= makes;
+    c.threeRate = Math.min(0.9, c.threeRate * (own?.kind === 'threes' ? PLAN.threes : 1) * (own?.threes ?? 1));
+    if (own?.kind === 'pass') {
+      c.setup2 = Math.min(0.97, c.setup2 * PLAN.pass);
+      c.setup3 = Math.min(0.97, c.setup3 * PLAN.pass);
+    }
+  }
+}
+/** Who the plans put on whom: a man told to guard someone guards him, and the one he left takes the spare man. */
+function planGuard(guard: number[], off: CourtPlayer[], def: CourtPlayer[], own: GamePlan | null, other: GamePlan | null): number[] {
+  const out = [...guard];
+  const put = (attacker?: string, defender?: string) => {
+    const i = off.findIndex((c) => c.player.span.id === attacker), j = def.findIndex((c) => c.player.span.id === defender);
+    if (i < 0 || j < 0 || out[i] === j) return;
+    const k = out.indexOf(j);
+    if (k >= 0) out[k] = out[i];
+    out[i] = j;
+  };
+  if (own?.kind === 'attack') put(own.you, own.him);
+  if (other?.kind === 'lock') put(other.him, other.you);
+  return out;
+}
+
 export function simulateLiveGame(
   yours: Lineup,
   legends: Lineup,
   margin: number,
   seed: string,
   jokerId?: string,
+  plans?: GamePlans,
 ): LiveGameResult {
   // Deterministic retakes: the first game of the seed whose winner agrees with a clear favourite.
-  let game = playGame(yours, legends, margin, seed, jokerId);
+  let game = playGame(yours, legends, margin, seed, jokerId, plans);
   // The clear-favourite line reads the margin over the game's own (shorter) length, as the odds do.
   const m = game.expectedMargin;
   for (let take = 1; take < 40 && Math.abs(m) >= CLEAR_FAVOURITE && game.final[0] > game.final[1] !== m > 0; take++) {
-    game = playGame(yours, legends, margin, `${seed}~${take}`, jokerId);
+    game = playGame(yours, legends, margin, `${seed}~${take}`, jokerId, plans);
   }
   return game;
 }
@@ -1066,11 +1127,14 @@ interface Clash {
   rimAnchor: number;
 }
 
-function buildClash(off: CourtPlayer[], defCourt: CourtPlayer[]): Clash {
+function buildClash(off: CourtPlayer[], defCourt: CourtPlayer[], plans?: { own: GamePlan | null; other: GamePlan | null }): Clash {
   const defSpans = defCourt.map((c) => c.player.span);
   const fdRaw = fiveDefense(defSpans);
   const fd = fdRaw;
-  const guard = assignMatchups(off.map((c) => c.player.span), off.map((c) => c.usage), defSpans);
+  const free = assignMatchups(off.map((c) => c.player.span), off.map((c) => c.usage), defSpans);
+  const guard = plans ? planGuard(free, off, defCourt, plans.own, plans.other) : free;
+  // A five told to crash the glass gets more of its own misses and leaves the others fewer of theirs.
+  const glass = (plans?.own?.kind === 'glass' ? 1.1 + PLAN.glass * plans.own.points : 1) / (plans?.other?.kind === 'glass' ? 1.1 + PLAN.glass * plans.other.points : 1);
   const offOreb = off.reduce((s, c) => s + defenderProfile(c.player.span).oreb36, 0);
   const switchZ = Math.max(-2.5, Math.min(2.5, (fiveSwitchability(defSpans, STARTER_SLOTS) - REF_SWITCH.mean) / REF_SWITCH.sd));
   // The anchor on defense: the five's mean, as a share of a typical make (~0.5).
@@ -1098,7 +1162,7 @@ function buildClash(off: CourtPlayer[], defCourt: CourtPlayer[]): Clash {
     mods,
     tovMul: clampMod(1 + DEFENSE_TUNING.tov * (0.5 * fd.perimeter + 0.5 * fd.stl)) * ballSecurity(off) * (1 - FIT_TUNING.off.tov * offFit) * (1 + FIT_TUNING.def.tov * defFit),
     stealShare: Math.max(0.35, Math.min(0.75, STEAL_SHARE * (1 + STEAL_K * fd.stl))),
-    oreb: OFF_REBOUND * Math.exp(DEFENSE_TUNING.reb * ((offOreb - REF_FIVE_OREB) / SD_FIVE_OREB - (fd.dreb36 - REF_FIVE_DREB) / SD_FIVE_DREB)),
+    oreb: glass * OFF_REBOUND * Math.exp(DEFENSE_TUNING.reb * ((offOreb - REF_FIVE_OREB) / SD_FIVE_OREB - (fd.dreb36 - REF_FIVE_DREB) / SD_FIVE_DREB)),
     foulRate: fd.profiles.reduce((s, p) => s + p.foulIndex ** DEFENSE_TUNING.foul, 0) / fd.profiles.length,
     huntP: Math.min(MAX_HUNT, HUNT_PER_Z * fd.weakGap) * Math.max(0.2, 1 - SWITCH_TUNING.hunt * switchZ) * Math.exp(-FIT_TUNING.def.hunt * defFit),
     rimZ: Math.max(-2.5, Math.min(2.5, (rimPressureTeam(off.map((c) => c.player.span)) - REF_RIM_PRESSURE.mean) / REF_RIM_PRESSURE.sd)),
@@ -1405,6 +1469,8 @@ function courtFor(cache: Map<string, CourtPlayer[]>, five: Player[]): CourtPlaye
       c.twoPct += LATE_TUNING.giveBack * lateShare * own(c.edge2, c.setup2);
       c.threePct += LATE_TUNING.giveBack * lateShare * own(c.edge3, c.setup3);
     });
+    const told = plansOfCourt.get(cache);
+    if (told) applyPlans(court, told.own, told.other);
     for (const c of court) {
       c.twoPct *= DEFENSE_TUNING.halfCourt;
       c.threePct *= DEFENSE_TUNING.halfCourt;
@@ -1422,8 +1488,9 @@ function playGame(
   margin: number,
   seed: string,
   jokerId?: string,
+  plans?: GamePlans,
 ): LiveGameResult {
-  return playRosters([rosterFromFive(yours, (s) => s.id === jokerId), rosterFromFive(legends, () => false)], (margin * FIVE_GAME_MINUTES) / 48, seed, true, undefined, false, FIVE_GAME_MINUTES);
+  return playRosters([rosterFromFive(yours, (s) => s.id === jokerId), rosterFromFive(legends, () => false)], (margin * FIVE_GAME_MINUTES) / 48, seed, true, undefined, false, FIVE_GAME_MINUTES, plans);
 }
 
 /**
@@ -1473,10 +1540,11 @@ const emptyLine = (): BoxLineStats => ({ pts: 0, reb: 0, ast: 0, stl: 0, blk: 0,
 
 /** Everything decided before tip-off: the whole game's fives (substitutions are deterministic), who
  * tires, and the expected margin of the mechanics at a given shooting tilt (`gapAt`). */
-function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinutes = 48) {
+function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinutes = 48, plans?: GamePlans) {
   const gameSeconds = gameMinutes * 60;
   const POSSESSIONS = possessionsFor(rosters, gameSeconds);
   const courts = [new Map<string, CourtPlayer[]>(), new Map<string, CourtPlayer[]>()];
+  if (plans) for (const side of [0, 1] as GameSide[]) plansOfCourt.set(courts[side], { own: plans[side], other: plans[1 - side] });
   const starterFive = (r: GameRoster) => STARTER_SLOTS.map((slot) => r.slotMinutes[slot][0]?.player).filter((p): p is Player => Boolean(p));
   for (const side of [0, 1] as GameSide[]) startersOfCourt.set(courts[side], new Set(starterFive(rosters[side]).map((p) => p.span.id)));
   const starting = [courtFor(courts[0], starterFive(rosters[0])), courtFor(courts[1], starterFive(rosters[1]))];
@@ -1502,7 +1570,8 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
     const key = `${keyOf(off)}>${keyOf(def)}`;
     let c = clashCache.get(key);
     if (!c) {
-      c = buildClash(off, def);
+      const side = plans && [...courts[0].values()].includes(off) ? 0 : 1;
+      c = buildClash(off, def, plans && { own: plans[side], other: plans[1 - side] });
       clashCache.set(key, c);
     }
     return c;
@@ -1597,8 +1666,8 @@ interface PreparedGame {
   margin: number;
 }
 
-function prepareRosters(rosters: [GameRoster, GameRoster], margin: number, tiring: boolean, gameMinutes = 48): PreparedGame {
-  const setup = gameSetup(rosters, tiring, gameMinutes);
+function prepareRosters(rosters: [GameRoster, GameRoster], margin: number, tiring: boolean, gameMinutes = 48, plans?: GamePlans): PreparedGame {
+  const setup = gameSetup(rosters, tiring, gameMinutes, plans);
   const { gapAt } = setup;
   const target = margin * GARBAGE_TUNING.aim;
   let nudge: number;
@@ -1626,8 +1695,9 @@ function playRosters(
   /** Only a full rotation tires: a five alone (Daily, Draw Five) plays the whole game by design. */
   tiring = false,
   gameMinutes = 48,
+  plans?: GamePlans,
 ): LiveGameResult {
-  return playPrepared(prepareRosters(rosters, margin, tiring, gameMinutes), seed, record, weakLinks);
+  return playPrepared(prepareRosters(rosters, margin, tiring, gameMinutes, plans), seed, record, weakLinks);
 }
 
 function playPrepared(prepared: PreparedGame, seed: string, record: boolean, weakLinks?: [string | null, string | null]): LiveGameResult {
