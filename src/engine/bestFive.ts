@@ -48,7 +48,7 @@ const seedFromKey = hashSeed;
 // ---------------------------------------------------------------------------
 
 let bestSpanCache: Map<string, PlayerSpan> | null = null;
-function bestSpanByPlayer(): Map<string, PlayerSpan> {
+export function bestSpanByPlayer(): Map<string, PlayerSpan> {
   if (bestSpanCache) return bestSpanCache;
   const m = new Map<string, PlayerSpan>();
   for (const s of draftPool) {
