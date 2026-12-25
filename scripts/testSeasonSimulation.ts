@@ -1,7 +1,7 @@
 import { players } from '../src/data/players';
 import { autoAssignRotation } from '../src/engine/rotation';
 import { simulateSeason, REGULAR_SEASON_GAMES } from '../src/engine/seasonSimulation';
-import { projectMatchup } from '../src/engine/matchup';
+import { leagueMargin, projectMatchup } from '../src/engine/matchup';
 import { TEAM_COUNT } from '../src/engine/positions';
 import type { PlayerSpan } from '../src/data/schema';
 import type { Team } from '../src/engine/types';
@@ -97,5 +97,9 @@ assert(
   strongAvgWins - weakAvgWins > 20,
   `strong roster clearly outwins the weak roster across ${SEASONS_TO_SAMPLE} simulated seasons (avg ${strongAvgWins.toFixed(1)} vs ${weakAvgWins.toFixed(1)})`,
 );
+
+// 2026-12-24 (the user: 1–81 "to skrajność"): a lopsided league margin is softened, never turned around; a close one is untouched.
+assert(leagueMargin(6) === 6 && leagueMargin(-10) === -10, 'a margin up to 10 points stays as it is');
+assert(leagueMargin(-21) < leagueMargin(-15) && leagueMargin(-21) > -15 && leagueMargin(21) === -leagueMargin(-21), 'a lopsided one shrinks and keeps its order');
 
 console.log('Season-simulation tests complete.');
