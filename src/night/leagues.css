@@ -108,3 +108,10 @@
 :root .nt .order16 li button:hover b { text-decoration: underline; text-underline-offset: 3px; }
 :root .nt button.bg-team { cursor: pointer; }
 :root .nt button.bg-team:hover b { color: var(--ink); text-decoration: underline; }
+
+/* new files after a draft */
+:root .nt .sc-new { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; padding: 14px 20px; background: var(--card); color: var(--cink); border-radius: 3px; cursor: pointer; text-align: left; }
+:root .nt .sc-new b { font: 700 19px/1.1 var(--cond); text-transform: uppercase; }
+:root .nt .sc-new span { font: 400 14px var(--sans); color: var(--cink2); }
+/* the main event grew by the league (2026-12-25): the poster grows with it, so both columns still end level */
+@media (min-width: 1025px) { :root .nt .f3-poster { flex: 1; } }

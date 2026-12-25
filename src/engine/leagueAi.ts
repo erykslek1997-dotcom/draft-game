@@ -230,7 +230,7 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   };
   keep(current, value);
   for (let k = 0; k < steps; k++) {
-    if (k % 60 === 59) yield;
+    if (k % 20 === 19) yield;
     const heat = 2.2 * (1 - k / steps) + 0.05;
     const next = [...current];
     for (let m = rng() < 0.55 ? 1 : 2; m > 0; m--) {
@@ -249,7 +249,7 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   }
   let plan = best[0].plan, top = -Infinity;
   for (const [i, b] of best.entries()) {
-    if (i % 3 === 2) yield;
+    if (i) yield;
     const v = worth(b.plan, fullRating);
     if (v > top) { top = v; plan = b.plan; }
   }

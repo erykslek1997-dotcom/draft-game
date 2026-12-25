@@ -19,8 +19,8 @@ assert.equal(levelOf(160).level, 3);
 console.log('career points ok');
 
 import { levelTitle } from '../src/online/careerPoints';
-assert.equal(levelTitle(1), 'Rookie');
+assert.equal(levelTitle(1), 'Intern');
 assert.equal(levelTitle(9), 'Scout');
 assert.equal(levelTitle(10), 'GM');
-assert.equal(levelTitle(77), 'Hall of Famer');
+assert.equal(levelTitle(77), 'Legend');
 console.log('level titles ok');

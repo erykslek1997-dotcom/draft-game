@@ -92,7 +92,7 @@ export const JOURNEYS = {
     await t.tap(/final standings/i);
     await t.at('season overview');
     for (const tab of ['Standings', 'Stats', 'Awards', 'Playoffs']) if (await t.has(new RegExp(`^${tab}`))) { await t.tap(new RegExp(`^${tab}`)); await t.at(`season ${tab}`); }
-    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the playoffs/, /^Sim to the playoffs/, /See the playoffs/, /^Overview/], { label: 'the end of the playoffs' });
+    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the /, /^Sim the /, /^Sim to the playoffs/, /^Watch the rest of the playoffs/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
   },

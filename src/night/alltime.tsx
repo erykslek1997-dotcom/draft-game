@@ -27,9 +27,12 @@ export function BoardGrid({
   codeOf,
   onHide,
   gmOf,
+  onTeam,
 }: {
   /** Multiplayer: the player running a team (by its draft slot), shown over its column. */
   gmOf?: (t: Team) => string | undefined;
+  /** A league draft: a rival's name over his column opens his scouting file. */
+  onTeam?: (t: Team) => void;
   teams: Team[];
   rounds: number;
   /** pick number (1-based) → the span taken there. */
@@ -68,12 +71,24 @@ export function BoardGrid({
       <div className="bg-scroll">
         <div className="bg-row bg-head" style={cols}>
           <span className="bg-rl" />
-          {order.map((t) => (
-            <span key={t.id} className={`bg-team${t.isHuman ? ' you' : ''}${gmOf?.(t) && !t.isHuman ? ' gm' : ''}`}>
-              <LeagueMark name={t.name} code={codeOf(t)} />
-              <b>{t.isHuman ? 'You' : (gmOf?.(t) ?? teamLabel(t).split(' ')[0])}</b>
-            </span>
-          ))}
+          {order.map((t) => {
+            const className = `bg-team${t.isHuman ? ' you' : ''}${gmOf?.(t) && !t.isHuman ? ' gm' : ''}`;
+            const head = (
+              <>
+                <LeagueMark name={t.name} code={codeOf(t)} />
+                <b>{t.isHuman ? 'You' : (gmOf?.(t) ?? teamLabel(t).split(' ')[0])}</b>
+              </>
+            );
+            return onTeam && !t.isHuman ? (
+              <button key={t.id} type="button" className={className} title="Scouting file" onClick={() => onTeam(t)}>
+                {head}
+              </button>
+            ) : (
+              <span key={t.id} className={className}>
+                {head}
+              </span>
+            );
+          })}
         </div>
         <div className="bg-rows" ref={rowsRef}>
         {Array.from({ length: rounds }, (_, k) => k).map((r) => (

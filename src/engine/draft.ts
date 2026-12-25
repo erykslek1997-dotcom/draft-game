@@ -210,6 +210,8 @@ export interface DraftState {
   /** The ladder's league (leagues.ts, 1 = High School): the rivals draft with leagueAi.ts. Unset in the dailies, the online
    * rooms, a friend's old link and drafts saved before it: there the rivals are the ones everybody meets. */
   league?: number;
+  /** A friend's board or a rematch: played in its league, but it doesn't move you on the ladder. */
+  unranked?: boolean;
 }
 
 /** This draft's cap: the day's in a daily, else the real one. */

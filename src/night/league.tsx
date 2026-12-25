@@ -11,6 +11,7 @@ import { reducedMotion } from '../settings';
 /** How long the drum holds on your ball before the result comes in, ms. */
 const LANDED_HOLD_MS = 2100;
 import { Actions, Btn, H3, Kv, Mast, NightGame, PhoneDock, Prompt, Tally, fmtCaps, type NavLinks } from './frame';
+import { gmAlias, ScoutFile } from './Scout';
 
 /** League team marks and the lottery: light pieces (no player data), so the menu's early lottery
  * can show them before the engine loads. */
@@ -80,6 +81,7 @@ export function NightLottery({
   links,
   intro,
   daily,
+  scouts,
 }: {
   teams: Team[];
   rounds: number;
@@ -98,12 +100,15 @@ export function NightLottery({
   intro?: (start: () => void) => ReactNode;
   /** The masthead in the daily's gold. */
   daily?: boolean;
+  /** A league draft: each rival's line opens his scouting file. */
+  scouts?: boolean;
 }) {
   const human = teams.find((t) => t.isHuman) ?? teams[0];
   const teamCount = teams.length;
   const slot = human.draftSlot;
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(false);
+  const [scout, setScout] = useState<Team | null>(null);
   const [showIntro, setShowIntro] = useState(Boolean(intro));
   // The pre-game's "Draw the lottery" spins the drum as soon as it is on screen.
   const autoStart = useRef(false);
@@ -164,6 +169,7 @@ export function NightLottery({
     );
   return (
     <NightGame
+      overlay={scout && <ScoutFile teamName={scout.name} onClose={() => setScout(null)} />}
       aside={
         <>
           <Mast title={title} sub={sub} daily={daily} />
@@ -250,7 +256,14 @@ export function NightLottery({
                     <li key={t.id} className={t.isHuman ? 'you' : undefined} style={{ '--i': t.draftSlot } as CSSProperties}>
                       <span className="n">{t.draftSlot}</span>
                       <LeagueMark name={t.name} code={codeOf(t)} />
-                      <b>{teamLabel(t)}</b>
+                      {scouts && !t.isHuman ? (
+                        <button type="button" onClick={() => setScout(t)}>
+                          <b>{teamLabel(t)}</b>
+                          <small>{gmAlias(t.name)}</small>
+                        </button>
+                      ) : (
+                        <b>{teamLabel(t)}</b>
+                      )}
                     </li>
                   ))}
                 </ol>

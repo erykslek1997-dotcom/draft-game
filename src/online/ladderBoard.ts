@@ -1,5 +1,6 @@
 import { leagueAt } from '../engine/leagues';
 import { supabase } from './supabase';
+import { careerSent } from './career';
 import { weekOf } from './leaderboard';
 
 /** 2026-12-25, the ladder's two tables (supabase/schema.sql): everybody by league and points, and this week inside one league. */
@@ -15,6 +16,8 @@ const FRESH_MS = 30_000;
 const LIMIT = 200;
 
 async function load(key: string, ask: () => PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown }>, row: (r: Record<string, unknown>) => RankRow): Promise<RankRow[] | null> {
+  // A draft of yours on its way up counts first.
+  key += `|${await careerSent()}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < FRESH_MS) return hit.rows;
   try {
@@ -47,8 +50,4 @@ export async function fetchLeagueWeek(league: number, day: string): Promise<Rank
     () => db.from('league_week').select('user_id, nickname, points, drafts').eq('league', league).eq('week', weekOf(day)).order('points', { ascending: false }).order('drafts', { ascending: true }).limit(LIMIT),
     (r) => ({ ...who(r), value: String(r.points), tag: `${r.drafts} ${r.drafts === 1 ? 'draft' : 'drafts'}` }),
   );
-}
-/** A new result is on its way up: the next look reads the tables again. */
-export function staleLadder(): void {
-  cache.clear();
 }

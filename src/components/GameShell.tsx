@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   createDraft,
+  leaguePickSteps,
   currentTeamIndex,
   makePick,
   resolveAiPickIfNeeded,
@@ -22,6 +23,8 @@ import {
   isPickLegal,
   type DraftState,
 } from '../engine/draft';
+import { leagueAt } from '../engine/leagues';
+import { myStand } from '../online/career';
 import { effectiveTalent } from '../engine/grades';
 import { aiWorkerClient } from './aiWorkerClient';
 import { roomRotation } from '../engine/rotation';
@@ -75,7 +78,7 @@ type Phase = 'lottery' | 'draft' | 'results';
 interface Props {
   /** 2026-09-25: seed + teams of a draft whose lottery the intro already showed while the player
    * data was still loading (see draftSetup.ts) — the draft is built from exactly these. */
-  preset?: { seed: number; teams: Team[] };
+  preset?: { seed: number; teams: Team[]; league?: number; unranked?: boolean };
   /** The intro's lottery asked to study the board first: the draft opens with the clock held. */
   studyFirst?: boolean;
   mode: 'developer' | 'player';
@@ -183,6 +186,8 @@ const WORKER_GRACE_MS = 10000;
 const SPEC_CANDIDATES = 4;
 const SPEC_DEPTH = 6;
 const TOTAL_PICKS = TEAM_COUNT * ROUNDS;
+/** One slice of a rival's search on the page's own thread. */
+const PAGE_SLICE_MS = 10;
 
 /** `?draftSeed=123` on the URL replays a specific draft — the seed `createDraft` logs to the
  * console in dev. Any non-finite value is ignored and a fresh random seed is drawn as usual. */
@@ -269,7 +274,7 @@ function challengerFromUrl(): ChallengeChallenger | undefined {
 }
 
 /** Every URL param a duel/challenge link carries (see `seedFromUrl`/`challengerFromUrl`). */
-const SHARED_LINK_PARAMS = ['draftSeed', 'cn', 'co', 'cr', 'cf', 'cs', 'cv', 'cx'];
+const SHARED_LINK_PARAMS = ['draftSeed', 'lg', 'cn', 'co', 'cr', 'cf', 'cs', 'cv', 'cx'];
 
 /** 2026-09-24: once a shared link's board/challenger have been read into state, drop them from
  * the address bar — otherwise every later "Play again" silently replayed the friend's board and
@@ -290,6 +295,12 @@ function stripSharedLinkParams() {
 
 const newDailyDraft = (daily: DailyDraftDay, humanTeamName?: string) =>
   createDraft(false, undefined, humanTeamName, daily.seed, undefined, { day: daily.day, cap: daily.cap, rule: daily.rule, bomb: daily.bomb });
+
+/** A free draft in its league (2026-12-25); `unranked`: a friend's board or a rematch, which don't move you on the ladder. */
+const leagueDraft = (humanTeamName: string | undefined, o: { seed?: number; teams?: Team[]; league?: number; unranked?: boolean }, commissionerMode: boolean): DraftState => ({
+  ...createDraft(commissionerMode, undefined, humanTeamName, o.seed, o.teams, undefined, o.league),
+  ...(o.unranked ? { unranked: true } : {}),
+});
 
 /** The Bomb daily hides his name from the whole draft; the results lift it (bombMask.ts). */
 function maskBombOf(state: DraftState): DraftState {
@@ -315,7 +326,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
       resumed?.state ??
         (daily
           ? newDailyDraft(daily, humanTeamName)
-          : createDraft(commissionerMode, undefined, humanTeamName, preset?.seed ?? seedFromUrl(), preset?.teams)),
+          : leagueDraft(humanTeamName, preset ?? { seed: seedFromUrl(), league: myStand().league }, commissionerMode)),
     ),
   );
   // Held while the draft is on (the initializer above sets it for the first paint); leaving the game
@@ -491,6 +502,25 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     // Still working (or still loading, on a slow phone): its pick re-renders this; past
     // `WORKER_GRACE_MS` over the pace the page makes the pick itself, the old way.
     if (viaWorker && !planned && ai.pending(draftState)) delay += WORKER_GRACE_MS;
+    // 2026-12-25: a league rival's search on a page without a worker (an iPhone, a small phone) runs in slices behind the
+    // pick's usual pace, so the screen never stops; with a worker it is only the fallback for a late one.
+    if (draftState.league && !planned) {
+      const layAt = Date.now() + Math.max(0, delay - waited);
+      const steps = leaguePickSteps(draftState);
+      let timer = window.setTimeout(slice, viaWorker ? Math.max(0, delay - waited) : 0);
+      function slice() {
+        const until = performance.now() + PAGE_SLICE_MS;
+        let step = steps.next();
+        while (!step.done && performance.now() < until) step = steps.next();
+        if (!step.done) {
+          timer = window.setTimeout(slice, 0);
+          return;
+        }
+        const next = step.value;
+        if (next) timer = window.setTimeout(() => setDraftState(next), Math.max(0, layAt - Date.now()));
+      }
+      return () => window.clearTimeout(timer);
+    }
     const timer = setTimeout(() => {
       const viaPlan = planned ? makePick(draftState, planned) : draftState;
       const next = viaPlan !== draftState ? viaPlan : resolveAiPickIfNeeded(draftState);
@@ -686,7 +716,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     // A daily replays only in testing, and only today's draft.
     if (daily && !daily.testing) clearDailyDraftResult(daily.mode, daily.day);
     setBombNamed(false);
-    setDraftState(maskBombOf(daily ? newDailyDraft(daily, humanName) : createDraft(commissionerMode, undefined, humanName, seed)));
+    setDraftState(maskBombOf(daily ? newDailyDraft(daily, humanName) : leagueDraft(humanName, seed === undefined ? { league: myStand().league } : { seed, league: draftState.league, unranked: true }, commissionerMode)));
     setChallenger(undefined);
     setFinalTeams(null);
     setAiTeamsFinalized(false);
@@ -721,7 +751,9 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           sub={`${draftState.teams.length} teams · ${ROUNDS} rounds · a season after`}
           codeOf={(t) => teamCodes(draftState.teams).get(t.id) ?? ''}
           capLimit={draftCapLimit(draftState)}
+          scouts={draftState.league !== undefined}
           howItWorks={[
+            ...(draftState.league ? [['League', leagueAt(draftState.league).name] as [string, string]] : []),
             ['Each round', '1 player'],
             ['Order', 'Snake'],
             ['Roster', BENCH_SLOT_COUNT === 5 ? '2 per position' : `5 + ${BENCH_SLOT_COUNT} bench`],
@@ -754,6 +786,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
                       rounds={ROUNDS}
                       teams={draftState.teams}
                       daily={Boolean(daily)}
+                      stand={draftState.league && !draftState.unranked ? myStand() : undefined}
                       rules={[
                         ...(daily && daily.rule.kind !== 'open' ? [{ title: daily.title, line: `${daily.ruleLine}. Only you: the CPU teams can still take them.` }] : []),
                         ...(daily?.bomb && bomb
@@ -837,6 +870,8 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           pickReactions={pickReactions}
           pickReasoning={pickReasoning}
           draftSeed={draftState.seed}
+          league={draftState.league}
+          unranked={draftState.unranked}
           howToPlay={howToPlay}
           challenger={challenger}
           online={Boolean(mp)}

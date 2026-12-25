@@ -29,6 +29,8 @@ import { getLoadStatus, loadGameModule, prefetchGameData, subscribeLoadStatus, t
 import { aiWorkerClient } from './components/aiWorkerClient';
 import { onlineEnabled } from './online/supabase';
 import { roomFromUrl } from './online/multiplayer';
+import { myStand } from './online/career';
+import { leagueAt } from './engine/leagues';
 
 /**
  * 2026-09-11, `player-skeleton` branch: the real Tester Mode / Player Mode split (mode picker,
@@ -185,6 +187,12 @@ function sharedDraftSeedFromUrl(): number | null {
   return Number.isFinite(n) ? n >>> 0 : null;
 }
 
+/** A friend's board keeps the league he played it in; a link from before the leagues has none. */
+function sharedLeagueFromUrl(): number | undefined {
+  const n = Number(new URLSearchParams(window.location.search).get('lg'));
+  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : undefined;
+}
+
 function App() {
   // 2026-09-27: a Mini Draft / Roulette "Challenge a friend" link opens straight on that board.
   const [modeChallenge] = useState<ModeChallenge | null>(() => takeModeChallengeFromUrl());
@@ -212,7 +220,7 @@ function App() {
   // nadal w tle"): a new draft opens straight on its lottery — seed and teams need no player
   // data (engine/draftSetup.ts) — while the data keeps loading behind it. The draft module is
   // prepared once the reel stops, and the board opens with exactly this seed and these teams.
-  const [earlyDraft, setEarlyDraft] = useState<{ seed: number; teams: Team[] } | null>(null);
+  const [earlyDraft, setEarlyDraft] = useState<{ seed: number; teams: Team[]; league?: number; unranked?: boolean } | null>(null);
   const [earlyLotteryDone, setEarlyLotteryDone] = useState(false);
   // "Study the board" off the lottery: the draft opens with the clock held.
   const [studyBoard, setStudyBoard] = useState(false);
@@ -228,8 +236,10 @@ function App() {
     setConfirmNewDraft(false);
     setResumeDraft(false);
     setAllTimeDaily(null);
-    const seed = sharedDraftSeedFromUrl() ?? randomSeed();
-    setEarlyDraft({ seed, teams: initialTeamsForSeed(seed, teamName) });
+    // 2026-12-25: your league sets the rivals; a friend's board is played in his and doesn't count on the ladder.
+    const shared = sharedDraftSeedFromUrl();
+    const seed = shared ?? randomSeed();
+    setEarlyDraft({ seed, teams: initialTeamsForSeed(seed, teamName), ...(shared === null ? { league: myStand().league } : { league: sharedLeagueFromUrl(), unranked: true }) });
     setEarlyLotteryDone(false);
     void prefetchGameData();
     setView('game');
@@ -419,7 +429,9 @@ function App() {
           sub={`16 teams · ${DISPLAY_ROSTER_SIZE} rounds · a season after`}
           codeOf={(t) => teamCodes(earlyDraft.teams).get(t.id) ?? ''}
           capLimit={DISPLAY_CAP_LIMIT}
+          scouts={earlyDraft.league !== undefined}
           howItWorks={[
+            ...(earlyDraft.league ? [['League', leagueAt(earlyDraft.league).name] as [string, string]] : []),
             ['Each round', '1 player'],
             ['Order', 'Snake'],
             ['Roster', DISPLAY_BENCH_SLOT_COUNT === 5 ? '2 per position' : `5 + ${DISPLAY_BENCH_SLOT_COUNT} bench`],
@@ -447,6 +459,7 @@ function App() {
                     cap={DISPLAY_CAP_LIMIT}
                     rounds={ROSTER_SIZE}
                     teams={earlyDraft.teams}
+                    stand={earlyDraft.league && !earlyDraft.unranked ? myStand() : undefined}
                     cards={
                       <Suspense fallback={null}>
                         <ModeIntroCard mode="alltime" cap={DISPLAY_CAP_LIMIT} />

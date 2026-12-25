@@ -84,6 +84,11 @@ export function myStand(): Stand {
   return standAfter(ladderResults());
 }
 
+/** The results on their way up; the leaderboards wait for them and read again after each. */
+let sending: Promise<unknown> = Promise.resolve();
+let sends = 0;
+export const careerSent = (): Promise<number> => sending.then(() => sends);
+
 function toRow(r: CareerResult, uid: string) {
   return { id: r.id, user_id: uid, mode: r.mode, daily: r.daily, place: r.place, field: r.field, overall: Math.round(r.overall * 100) / 100, won: r.won, title: r.title, points: r.points, xp: r.xp, ...(r.league ? { league: r.league } : {}) };
 }
@@ -104,14 +109,19 @@ export function recordDraft(input: Omit<CareerResult, 'points' | 'xp' | 'at' | '
   trackEvent('draft_end', input.mode, { daily: input.daily, place: input.place, field: input.field, overall: Math.round(input.overall * 10) / 10, won: input.won, title: input.title, picks }, `${input.id}:${input.title ?? ''}`);
   const list = readAll();
   const old = list.find((r) => r.id === input.id);
+  // A rematch of a board that counted on the ladder leaves its result alone.
+  if (old?.league && !input.league) return;
   const won = input.won ?? old?.won ?? false;
   const title = input.title ?? old?.title ?? false;
   if (old && old.won === won && old.title === title) return;
-  // The first result of a board stands: a rematch can add the title, not a better place.
+  // The place stands as first recorded; the title comes later.
   const base = { ...input, ...(old?.league ? { place: old.place, overall: old.overall, league: old.league } : {}), won, title };
   const r: CareerResult = { ...base, points: draftPoints(base), xp: draftXp(base), at: old?.at ?? new Date().toISOString() };
   writeAll(old ? list.map((x) => (x.id === r.id ? r : x)) : [...list, r]);
-  if (supabase && userId) void send([toRow(r, userId)]);
+  if (supabase && userId) {
+    sending = send([toRow(r, userId)]).catch(() => {});
+    sends++;
+  }
 }
 
 /** On sign-in: the account's drafts join this browser's, and this browser's unsent recent ones go up. */

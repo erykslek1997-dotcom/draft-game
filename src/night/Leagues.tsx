@@ -63,7 +63,7 @@ export function LeagueMove({ move }: { move: { before: Stand; after: Stand; gain
   return (
     <section className={cx('lgm', up && 'up', down && 'down')} aria-label="Your league">
       <div>
-        <small>{up ? 'Promoted' : down ? 'Sent down' : `${lg.name} league`}</small>
+        <small>{up ? 'Promoted' : down ? 'Sent down' : `League ${after.league} · ${lg.name}`}</small>
         <b>{up ? `Up to ${inLeague(after.league)}` : down ? `Back to ${inLeague(after.league)}` : `${gain > 0 ? '+' : gain < 0 ? '−' : ''}${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'}`}</b>
         {(up || down) && <p>{up ? lg.line : 'Three hard drafts in a row. The rivals there are your size.'}</p>}
       </div>

@@ -30,7 +30,7 @@ const g = (alias: string, says: string, a: Lean, wa: number, b: Lean, wb: number
 
 /** By franchise code (data/franchises.ts). */
 export const GMS: Record<string, Gm> = {
-  BOI: g('The Antique Dealer', 'If I can find him in colour, he’s too young.', 'old', 0.8, 'paint', 0.2),
+  BOI: g('The Antique Dealer', 'If I can find him in color, he’s too young.', 'old', 0.8, 'paint', 0.2),
   KEN: g('The Rooster', 'Somebody has to shoot it. Might as well be all five.', 'scoring', 0.7, 'stars', 0.3),
   ANC: g('The Icebreaker', 'Big. Then bigger. Then we talk about guards.', 'paint', 0.8, 'defense', 0.2),
   SFE: g('The Trapper', 'Let them come to us. Then don’t let them leave.', 'defense', 0.7, 'thrift', 0.3),
@@ -75,5 +75,5 @@ export const GMS: Record<string, Gm> = {
   KNX: g('The Night Shift', 'We take what you leave out.', 'thrift', 0.5, 'defense', 0.5),
   BUF: g('The Plow', 'Weather is a lifestyle. So is contact.', 'paint', 0.55, 'twoWay', 0.45),
   CIN: g('The Swarm', 'It is never the one you see.', 'modern', 0.5, 'defense', 0.5),
-  SJC: g('The Glider', 'My favourite point guard retired before your first shoes.', 'old', 0.6, 'passing', 0.4),
+  SJC: g('The Glider', 'My favorite point guard retired before your first shoes.', 'old', 0.6, 'passing', 0.4),
 };

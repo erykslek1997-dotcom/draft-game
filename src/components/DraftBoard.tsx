@@ -44,6 +44,7 @@ import { CALLS_PER_DRAFT, EMPTY_CALL_LOG, callOptions, logCall, placeCall, type 
 import { NSelect, Actions, Btn, CapBar, ClockBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
 import { CapsBar, LoadMore, Notice, PickLog, PlayerTable, PosTabs, type NightRow } from '../night/draft';
 import { BoardGrid, NineSlots, StretchTable } from '../night/alltime';
+import { ScoutFile } from '../night/Scout';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 
 /** Max player rows the Draft tab renders at once. The list is tier-sorted, so this is the top-N
@@ -271,6 +272,8 @@ export default function DraftBoard({
 }: Props) {
   const showJudgeMetrics = mode === 'developer';
   const [search, setSearch] = useState('');
+  // A rival's scouting file (2026-12-25), opened from his column on the draft board.
+  const [scout, setScout] = useState<Team | null>(null);
   // 2026-10-14, the list redesign (the user: "gracz może sobie odznaczyć pokazywanie PG, SG itd"):
   // tick the positions the list shows. Until the player touches them, the starter slots already
   // filled are unticked (all shown again once the five is set); a touch makes the choice his.
@@ -1066,6 +1069,13 @@ export default function DraftBoard({
 
   const dialogs = (
     <>
+      {scout && (
+        <ScoutFile
+          teamName={scout.name}
+          picks={(state.teams.find((t) => t.id === scout.id) ?? scout).roster.map((p) => ({ name: p.playerName, pos: p.primaryPosition, caps: fmtCaps(p.fga) }))}
+          onClose={() => setScout(null)}
+        />
+      )}
       {settingsOpen && <NightSettings onClose={() => setSettingsOpen(false)} />}
       {confirmExit && (
         <NightConfirm
@@ -1556,7 +1566,7 @@ export default function DraftBoard({
   );
 
   const board = (
-    <BoardGrid teams={state.teams} rounds={ROUNDS} picks={pickSpans} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => setBoardShown(false)} gmOf={online ? (t) => t.gm : undefined} />
+    <BoardGrid teams={state.teams} rounds={ROUNDS} picks={pickSpans} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => setBoardShown(false)} gmOf={online ? (t) => t.gm : undefined} onTeam={state.league ? setScout : undefined} />
   );
   const yearsGroup = yearsFor?.from === 'draft' ? (groups.find((g) => g.playerName === yearsFor.name) ?? enrichedGroups.find((g) => g.playerName === yearsFor.name)) : undefined;
 

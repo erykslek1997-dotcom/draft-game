@@ -63,7 +63,7 @@ export function ScoutFile({ teamName, picks, onClose }: { teamName: string; pick
                 <b>
                   {file[1]}–{file[0] - file[1]}
                 </b>
-                you against him
+                your record against this GM
               </p>
             </>
           ) : (
@@ -82,7 +82,7 @@ export function ScoutFile({ teamName, picks, onClose }: { teamName: string; pick
                   </dd>
                 </div>
               </dl>
-              <p className="sc-sealed">Finish a league draft against him to open his file.</p>
+              <p className="sc-sealed">Finish a league draft against this GM to open the file.</p>
               <span className="sc-stamp" aria-hidden>
                 Sealed
               </span>

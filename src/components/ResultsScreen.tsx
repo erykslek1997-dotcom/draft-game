@@ -2,7 +2,7 @@ import { BRAND, BRAND_SLUG } from '../brand';
 import { powerRanking } from '../engine/powerRanking';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DC, ROT_PAIRS, rankMinutes } from '../engine/rotation';
-import { recordDraft } from '../online/career';
+import { ladderResults, recordDraft } from '../online/career';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
 import { rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown, type ScoreGroup } from '../engine/scoring';
@@ -56,6 +56,12 @@ import { exportFullDraft } from '../engine/draftExport';
 import type { DailyDraftDay } from '../dailyDraftDay';
 import { dailyDraftResult, dailyDraftStreak, saveDailyDraftResult, saveDailyDraftSeason } from './dailyDraftProgress';
 import { DailyLeaderboard } from './DailyLeaderboard';
+import { franchiseByName } from '../data/franchises';
+import { moveOf } from '../online/ladder';
+import { openFiles } from '../online/scouting';
+import { LeagueMove } from '../night/Leagues';
+import { Ranks } from '../night/Ranks';
+import { ScoutRoom } from '../night/Scout';
 import { dailyPoints, medianOf } from '../online/points';
 import { DAILY_REPLAY_FOR_TESTING } from './dailyProgress';
 import { copyLink, shareFilename, useSaveCardImage } from './shareSave';
@@ -149,6 +155,9 @@ interface Props {
    * "Challenge a friend" button can build a shareable link — no new draft logic, this is the same
    * seed/replay mechanism that already existed, just surfaced in the UI for the first time. */
   draftSeed: number;
+  /** The league it was played in; `unranked`: a friend's board or a rematch. */
+  league?: number;
+  unranked?: boolean;
   /** 2026-09-17, user's own ask ("challange a friend łączy dwie osoby, ale nie ma na koniec
    * porównania obu draftów"): the original "Duel na seedzie" spec deliberately left the actual
    * comparison to the two people manually ("no backend, no automatic comparison"). This closes
@@ -258,6 +267,7 @@ function resultTierLabel(rank: number, fieldSize: number): { label: string; tone
  * compares without a backend. */
 function challengeUrl(o: {
   draftSeed: number;
+  league?: number;
   teamName: string;
   overall: number;
   rank: number;
@@ -269,6 +279,7 @@ function challengeUrl(o: {
   const url = new URL(window.location.href);
   const params = new URLSearchParams();
   params.set('draftSeed', String(o.draftSeed));
+  if (o.league) params.set('lg', String(o.league));
   params.set('cn', o.teamName);
   params.set('co', String(o.overall));
   params.set('cr', String(o.rank));
@@ -681,7 +692,7 @@ const GROUP_LABEL: Record<ScoreGroup, string> = { starpower: 'Starpower', offens
 const GROUP_PARTS: Record<ScoreGroup, string[]> = { starpower: ['Talent'], offense: ['Spacing'], defense: [], chemistry: ['Bench', 'Fit', 'Rotation'] };
 const INFO_ROWS = ['Spacing', 'Rotation'];
 
-export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, howToPlay = [], challenger, daily, bomb, syncPlayoffs, online }: Props) {
+export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, league, unranked, howToPlay = [], challenger, daily, bomb, syncPlayoffs, online }: Props) {
   const onRematch = online ? undefined : rematchProp;
   const [held, setHeld] = useState(false);
   const [helpOpen, setHelpOpen] = useState<'howto' | 'settings' | null>(null);
@@ -1037,11 +1048,21 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const careerMode = daily?.mode === 'bomb' || bomb ? 'bomb' : 'alltime';
   const careerId = daily ? `${careerMode}:daily:${daily.day}` : `${careerMode}:${draftSeed}`;
   // The title counts once the season is played, like the daily's season points (2026-11-12).
+  // 2026-12-25: a league draft of your own moves you on the ladder and opens its rivals' scouting files.
+  const onLadder = Boolean(league) && !unranked && !daily && !online;
+  const [move, setMove] = useState<ReturnType<typeof moveOf>>(null);
+  const [newFiles, setNewFiles] = useState(0);
+  const [filesOpen, setFilesOpen] = useState(false);
   const careerTitle = humanRanked && seasonState.status === 'done' && seasonDone ? seasonState.playoffs?.championId === humanRanked.team.id : undefined;
   useEffect(() => {
     if (!humanRanked || daily?.testing) return;
-    recordDraft({ id: careerId, mode: careerMode, daily: !!daily, place: humanRanked.rank, field: ranked.length, overall: humanRanked.breakdown.overall, title: careerTitle }, humanRanked.team.roster.map((s) => s.id));
-  }, [careerId, careerMode, daily, humanRanked, ranked.length, careerTitle]);
+    recordDraft({ id: careerId, mode: careerMode, daily: !!daily, place: humanRanked.rank, field: ranked.length, overall: humanRanked.breakdown.overall, title: careerTitle, ...(onLadder ? { league } : {}) }, humanRanked.team.roster.map((s) => s.id));
+    if (onLadder) setMove(moveOf(ladderResults(), careerId));
+    if (league) {
+      const fresh = openFiles(careerId, ranked.filter((r) => !r.team.isHuman).map((r) => ({ code: franchiseByName(r.team.name)?.code ?? '', above: r.rank > humanRanked.rank })).filter((r) => r.code));
+      if (fresh) setNewFiles(fresh);
+    }
+  }, [careerId, careerMode, daily, humanRanked, ranked, careerTitle, league, onLadder]);
   const [dailyCopied, setDailyCopied] = useState(false);
   async function copyDailyResult() {
     if (!daily || !humanRanked) return;
@@ -1081,7 +1102,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const capsUsed = heroTeam.roster.reduce((sum, sp) => sum + sp.fga, 0);
   const capLimit = daily?.cap ?? CAP_LIMIT;
   const heroScores = [hero.breakdown.talentScore, hero.breakdown.benchDepthScore, hero.breakdown.offenseScore, hero.breakdown.defenseScore, hero.breakdown.spacingScore, hero.breakdown.fitScore, hero.breakdown.rotationScore];
-  const link = challengeUrl({ draftSeed, teamName: hero.team.name, overall: hero.breakdown.overall, rank: hero.rank, fieldSize, starters: heroStarters, scores: heroScores, assignments: heroAssignments });
+  const link = challengeUrl({ draftSeed, league, teamName: hero.team.name, overall: hero.breakdown.overall, rank: hero.rank, fieldSize, starters: heroStarters, scores: heroScores, assignments: heroAssignments });
   async function challengeFriend() {
     if (await copyLink(link)) {
       setLinkCopied(true);
@@ -1427,6 +1448,16 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           {seasonVerdictLine ? ` ${seasonVerdictLine}` : ''}
         </p>
       </RankHero>
+      {move && <LeagueMove move={move} />}
+      {newFiles > 0 && (
+        <button type="button" className="sc-new" onClick={() => setFilesOpen(true)}>
+          <b>
+            {newFiles} scouting {newFiles === 1 ? 'file' : 'files'} opened
+          </b>
+          <span>What the GMs you just met draft for →</span>
+        </button>
+      )}
+      {filesOpen && <ScoutRoom onClose={() => setFilesOpen(false)} />}
       {/* 2026-12-24: the aside's buttons don't show on a phone, so Share and Challenge had no way in there */}
       <section className="phone-only">
         <div className={online && !daily ? undefined : 'btn2'}>
@@ -1595,6 +1626,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           </tbody>
         </table>
       </section>
+      {onLadder && <Ranks version={move ? 1 : 0} daily={false} />}
       {!daily && onRematch && (
         <section className="phone-only">
           <div className="btn2">

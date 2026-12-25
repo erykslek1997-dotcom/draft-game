@@ -16,7 +16,7 @@ import './leagues.css';
  */
 type Table = { id: string; title: string; note: string; empty: string; rows: RankRow[] };
 
-export function Ranks({ version = 0, daily = true }: { /** Bump to read again. */ version?: number; daily?: boolean }) {
+export function Ranks({ version = 0, daily = true, onShown }: { /** Bump to read again. */ version?: number; daily?: boolean; onShown?: (shown: boolean) => void }) {
   const { account } = useAccount();
   const [tables, setTables] = useState<Table[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -36,12 +36,14 @@ export function Ranks({ version = 0, daily = true }: { /** Bump to read again. *
         { id: 'week', title: `${leagueAt(league).name} this week`, note: 'new every Monday', empty: 'Nobody has played this week. The first draft leads.', rows: week },
         { id: 'today', title: 'Today’s daily', note: 'All-Time', empty: 'Nobody has posted today. Be the first.', rows: today },
       ];
-      setTables(list.filter((t): t is Table => t.rows !== null));
+      const read = list.filter((t): t is Table => t.rows !== null);
+      setTables(read);
+      onShown?.(read.length > 0);
     });
     return () => {
       alive = false;
     };
-  }, [league, version, daily, account?.id]);
+  }, [league, version, daily, account?.id, onShown]);
   if (!onlineEnabled || tables.length === 0) return null;
   const shown = tables.find((t) => t.id === open);
   return (
