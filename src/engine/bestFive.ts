@@ -167,7 +167,7 @@ function percentileWithin(values: number[]): (v: number) => number {
   };
 }
 
-function dailyPool(key: string = dayKey()): DailyPool {
+export function dailyPool(key: string = dayKey()): DailyPool {
   const rng = mulberry32(seedFromKey(key));
   const best = bestSpanByPlayer();
 
@@ -891,10 +891,11 @@ export function spanById(id: string): PlayerSpan | undefined {
   return spanIndex.get(id);
 }
 
-export function dealFor(pool: DailyPool, slot: Position, lineup: Lineup, cap: number, size = DEAL_SIZE): PlayerSpan[] {
+export function dealFor(pool: DailyPool, slot: Position, lineup: Lineup, cap: number, size = DEAL_SIZE, gone?: PlayerSpan): PlayerSpan[] {
   // The daily Joker is never dealt here: `dailyGame` places his face-down card in the hand itself.
   const joker = pool.bySlot[slot].find((s) => pool.roles[s.id] === 'joker');
-  const cards = pool.bySlot[slot].filter((s) => s !== joker);
+  // `gone`: the card you just took, when the Machine draws from what is left (machineFive.ts).
+  const cards = pool.bySlot[slot].filter((s) => s !== joker && s.playerName !== gone?.playerName);
   const picks = STARTER_SLOTS.map((s) => lineup[s]).filter((p): p is PlayerSpan => Boolean(p));
   const rng = mulberry32(seedFromKey(`${pool.key}:deal:${slot}:${picks.map((p) => p.id).join(',')}`));
   const openAfter = STARTER_SLOTS.filter((s) => s !== slot && !lineup[s]);
@@ -912,7 +913,7 @@ export function dealFor(pool: DailyPool, slot: Position, lineup: Lineup, cap: nu
   // over the caps left (that's the cost of an earlier pick); it only gives way when the deal would
   // otherwise have fewer than two cards to afford.
   const winning = boardOptimal(pool, cap)[slot];
-  if (winning !== joker) add(winning);
+  if (winning !== joker && winning.playerName !== gone?.playerName) add(winning);
   const [need] = needsOf(picks);
   if (need) add(cards.filter((s) => !hand.includes(s) && fits(s)).sort((a, b) => need.score(b) - need.score(a))[0]);
   for (const s of weightedShuffle(cards.filter((c) => !hand.includes(c)), rng, () => 1)) add(s);
@@ -930,7 +931,7 @@ export function dealFor(pool: DailyPool, slot: Position, lineup: Lineup, cap: nu
   if (hand.filter(fits).length < 2) {
     const onBoard = new Set(STARTER_SLOTS.flatMap((s) => pool.bySlot[s].map((p) => p.playerName)));
     const topUp = [...bestSpanByPlayer().values()]
-      .filter((s) => s.primaryPosition === slot && !onBoard.has(s.playerName) && fits(s))
+      .filter((s) => s.primaryPosition === slot && !onBoard.has(s.playerName) && s.playerName !== gone?.playerName && fits(s))
       .sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
     for (const cheap of topUp) {
       if (hand.filter(fits).length >= 2) break;
