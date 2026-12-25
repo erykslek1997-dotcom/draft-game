@@ -471,8 +471,9 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .xav { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--sans); color: #fff; letter-spacing: 0.02em; }
 .nt .xbody { min-width: 0; }
 .nt .xhead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.nt .xhead b { font: 700 14px var(--sans); color: var(--ink); white-space: nowrap; }
+.nt .xhead b { font: 700 14px var(--sans); color: var(--ink); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .nt .xhead span, .nt .xhead small { font: 400 13px var(--sans); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt .xhead span { flex: 0 1000 auto; }
 .nt .xhead small { flex: none; }
 .nt .xfeed .xpost p { margin: 2px 0 0; padding: 0; border: 0; font: 400 14px/1.42 var(--sans); color: var(--ink); }
 .nt .xact { display: flex; gap: 28px; margin-top: 8px; font: 400 12px var(--sans); color: var(--ink3); }
