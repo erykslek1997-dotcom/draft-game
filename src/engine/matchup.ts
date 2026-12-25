@@ -255,7 +255,23 @@ export function seriesWinProbability(gameWinProb: number): number {
   return p ** 4 * (1 + 4 * q + 10 * q * q + 20 * q * q * q);
 }
 
+/**
+ * 2026-12-24 (the user: a side that lost 1–81 "to skrajność"): the margin is a straight line fitted on teams near each
+ * other, and a badly built human team sits far off it: 71 overall in an 81–88 league read −21 points a game, 3 to 7
+ * wins, where the worst real teams were near −14 and 9–73. Past `LEAGUE_MARGIN_KNEE` points a further point counts
+ * `LEAGUE_MARGIN_PAST_KNEE`. League play only (seasons, playoffs,
+ * tournaments): a game's favourite stays the favourite, and that team wins 8–19, not 3–12 (4000 seasons).
+ */
+const LEAGUE_MARGIN_KNEE = Number(envVar('MARGIN_KNEE') ?? '10');
+const LEAGUE_MARGIN_PAST_KNEE = Number(envVar('MARGIN_PAST') ?? '0.4');
+export function leagueMargin(raw: number): number {
+  const size = Math.abs(raw);
+  return size <= LEAGUE_MARGIN_KNEE ? raw : Math.sign(raw) * (LEAGUE_MARGIN_KNEE + LEAGUE_MARGIN_PAST_KNEE * (size - LEAGUE_MARGIN_KNEE));
+}
+
 export interface MatchupProjection {
+  /** The margin before `leagueMargin` softens a lopsided one: what the Power Ranking orders the league by. */
+  rawMarginA: number;
   /** Projected point margin, teamA's perspective (positive = A favored). */
   marginA: number;
   /** teamA's single-game win probability. */
@@ -328,12 +344,13 @@ export function projectMatchup(
   // How much the players lift their teammates' shooting (teammateLift.ts) is in `overall` since
   // 2026-10-15, at `LIFT_POINTS_PER_OVERALL` — keep that equal to OVERALL_MARGIN_WEIGHT *
   // OVERALL_POINTS_PER_UNIT.
-  const marginA =
+  const rawMargin =
     OVERALL_MARGIN_WEIGHT * overallMargin +
     (1 - OVERALL_MARGIN_WEIGHT) * netMargin +
     MU_MISMATCH * (mismatchForA - mismatchForB) +
     styleMargin;
+  const marginA = context === 'single' ? rawMargin : leagueMargin(rawMargin);
   const gameWinProbA = gameWinProbability(marginA);
   const seriesWinProbA = seriesWinProbability(gameWinProbA);
-  return { marginA, gameWinProbA, seriesWinProbA };
+  return { rawMarginA: rawMargin, marginA, gameWinProbA, seriesWinProbA };
 }
