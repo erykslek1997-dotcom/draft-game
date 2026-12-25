@@ -1,7 +1,7 @@
 /**
  * What the automatic player (play.mjs) looks for on every screen, run inside the page. Returns findings
- * as { kind, where, what }. A finding counts only when two looks 500 ms apart both see it, so things in
- * flight (cards, slides) don't.
+ * as { kind, where, what }. A finding counts only when a second look, after everything has landed, sees
+ * it too, so things in flight (cards, slides) don't.
  */
 export function lookAtScreen() {
   const vw = document.documentElement.clientWidth;
