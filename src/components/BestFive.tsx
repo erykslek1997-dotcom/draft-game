@@ -16,7 +16,7 @@ import { DeckHand, TaleOfTheTape, TEMPO } from './drawTable';
 import { machineHand, machinePick } from '../engine/machineFive';
 import { rivalCap, runTeams } from '../engine/run';
 import { tasteOf } from '../engine/leagueAi';
-import { afterGame, noThe, rivalName, TheRun } from './TheRun';
+import { noThe, rivalName, TheRun } from './TheRun';
 import { bestRun, savedRun, saveRun, type RunSave } from './runSave';
 import { DrawFiveIntro } from '../night/DrawFiveIntro';
 import {
@@ -339,6 +339,11 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     } catch {
       /* private window: the help just stays open */
     }
+    if (rivalTeam) {
+      keepRun({ seed: board.seed, start: shotsCap, cap: shotsCap, redraws: 0, lives: 0, phase: 'ready', five: lineup, next: { stop: 1, team: rivalTeam, five: aiLineup, cap: aiCap }, games: [] });
+      setStage('run');
+      return;
+    }
     const next = resultFor(lineup, pool, shotsCap);
     setResult(next);
     const m = matchFor(lineup, aiLineup);
@@ -402,7 +407,14 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   if (stage === 'run' && run) {
     return (
       <>
-        <TheRun run={run} onRun={keepRun} onNew={newBoard} title={title} links={links} />
+        <TheRun
+          run={run}
+          onRun={keepRun}
+          onNew={newBoard}
+          onFirst={(won) => recordDraft({ id: newDraftId('drawfive'), mode: 'drawfive', daily: false, place: won ? 1 : 2, field: 2, overall: scoreLineup(run.five).composite, won }, STARTER_SLOTS.map((x) => run.five[x]!.id))}
+          title={title}
+          links={links}
+        />
         {dialogs}
       </>
     );
@@ -416,13 +428,13 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         <LiveGameNight
           game={match}
           variant="d5"
-          sides={{ names: ['You', opp ? opp.short : rivalTeam ? him : 'The Machine · Pro'], short: ['You', opp ? opp.short.replace(/^’\d\d |^'\d\d /, '') : himShort], codes: ['YOU', opp ? (opp.short.split(' ').slice(-1)[0] ?? 'OPP').slice(0, 3).toUpperCase() : 'MCH'], you: 0 }}
+          sides={{ names: ['You', opp ? opp.short : 'The Machine · Pro'], short: ['You', opp ? opp.short.replace(/^’\d\d |^'\d\d /, '') : himShort], codes: ['YOU', opp ? (opp.short.split(' ').slice(-1)[0] ?? 'OPP').slice(0, 3).toUpperCase() : 'MCH'], you: 0 }}
           mast={{
             title,
             daily: Boolean(daily),
-            sub: daily ? `${dayLabel(daily)} · final` : rivalTeam ? 'Final · 1 of 10' : 'Final · against the Machine (Pro)',
-            liveSub: daily ? `${dayLabel(daily)} · game of the day` : rivalTeam ? `Live · you vs ${him}` : 'Live · you vs the Machine (Pro)',
-            preSub: daily ? `${dayLabel(daily)} · game of the day` : rivalTeam ? `1 of 10 · you vs ${him}` : 'Tip-off · you vs the Machine (Pro)',
+            sub: daily ? `${dayLabel(daily)} · final` : 'Final · against the Machine (Pro)',
+            liveSub: daily ? `${dayLabel(daily)} · game of the day` : 'Live · you vs the Machine (Pro)',
+            preSub: daily ? `${dayLabel(daily)} · game of the day` : 'Tip-off · you vs the Machine (Pro)',
           }}
           autoStart
           links={links}
@@ -443,19 +455,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
             ),
           }}
           done={
-            rivalTeam ? (
-              <Btn
-                onClick={() => {
-                  const fresh: RunSave = { seed: board.seed, start: shotsCap, cap: shotsCap, redraws: 0, phase: 'reward', five: lineup, last: { stop: 1, team: rivalTeam, five: aiLineup, cap: aiCap }, games: [] };
-                  keepRun(afterGame(fresh, fresh.last, match.final));
-                  setStage('run');
-                }}
-              >
-                {match.final[0] > match.final[1] ? 'Take your reward' : 'See your run'}
-              </Btn>
-            ) : (
-              <Btn onClick={() => setStage('result')}>See the result</Btn>
-            )
+            <Btn onClick={() => setStage('result')}>See the result</Btn>
           }
         />
         {dialogs}
@@ -886,8 +886,9 @@ function howToRules(daily: boolean, run: boolean): [string, ReactNode][] {
   if (run)
     return [
       ...base.slice(0, 2),
-      ['The Run', 'Ten rivals, one loss and it’s over. Each has his own taste, and each drafts better than the last. The first five of them have fewer caps than you; after that it’s even, and the Machine waits at the end.'],
-      ['After a win', 'Take one thing: a player from the five you beat, four new cards at one position, or a perk for the rest of the run. You see the next rival’s five before you choose.'],
+      ['The Run', 'Ten rivals, one loss and it’s over. Each has his own taste, and each drafts better than the last. The first five have fewer caps than you began with, the last four have more, and the Machine waits at the end.'],
+      ['Before a game', 'Pick a game plan. Each one stands on two letters from the cards, yours against his: the bigger the gap, the more it is worth. From the fifth game on he has a plan too.'],
+      ['After a win', 'Take one of three rewards, then choose the next rival. The hard road has a catch, and beating him opens the top shelf.'],
     ];
   return daily
     ? [

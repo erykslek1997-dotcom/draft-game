@@ -84,19 +84,21 @@ export function runHand(key: string, slot: Position, five: Lineup, cap: number, 
 }
 
 /** `start`: the cap your own run began with; `gone`: names he can't have (yours, and the five you just beat). */
-export function rivalAt(seed: string, stop: number, start: number, gone: string[], team: string, extra = 0): RunRival {
+function* rivalSteps(seed: string, stop: number, start: number, gone: string[], team: string, extra = 0): Generator<void, RunRival> {
   let cap = rivalCap(stop, start) + extra;
   const taste: Taste = tasteOf({ name: team });
   const mine = gone;
   const rng = mulberry32(hashSeed(`${seed}:rival:${stop}`));
   const pool = dailyPool(`${seed}:rival:${stop}`);
   let five: Lineup = {};
-  STARTER_SLOTS.forEach((slot, i) => {
+  for (const [i, slot] of STARTER_SLOTS.entries()) {
+    yield;
     const dealt = dealFor(pool, slot, five, cap), hand = dealt.filter((p) => !mine.includes(p.playerName));
     five[slot] = machinePick({ pool, cap, slot, hand: hand.length ? hand : dealt, five, open: STARTER_SLOTS.slice(i + 1), league: stop, taste });
-  });
+  }
   // His rewards on the way here, chosen the way you choose yours: a man of a five he beat, four new cards, or caps.
   for (let k = 1; k < stop; k++) {
+    yield;
     if (k % 4 === 0) {
       cap += RUN_CAPS;
       continue;
@@ -131,10 +133,10 @@ function legendsAt(seed: string, like: Lineup, gone: string[]): RunRival['five']
  * Who waits after `game` games: two rivals of the same league. The first plays you straight; the second has something going
  * for him, and beating him opens the top shelf. The Machine comes alone.
  */
-export function roadsAt(seed: string, game: number, stop: number, start: number, gone: string[]): RunRival[] {
+export function* roadSteps(seed: string, game: number, stop: number, start: number, gone: string[]): Generator<void, RunRival[]> {
   const key = `${seed}:${game}`, teams = runTeams(seed);
-  if (stop === RUN_STOPS) return [rivalAt(key, stop, start, gone, MACHINE)];
-  const straight = rivalAt(`${key}:a`, stop, start, gone, teams[game * 2 - 1]);
+  if (stop === RUN_STOPS) return [yield* rivalSteps(key, stop, start, gone, MACHINE)];
+  const straight = yield* rivalSteps(`${key}:a`, stop, start, gone, teams[game * 2 - 1]);
   const rng = mulberry32(hashSeed(`${key}:twist`)), twists: Twist[] = ['road', 'cover', 'hidden', 'loaded', 'legends'];
   let twist = twists[Math.floor(rng() * twists.length)];
   if (twist === 'legends') {
@@ -145,7 +147,37 @@ export function roadsAt(seed: string, game: number, stop: number, start: number,
     }
     twist = 'road';
   }
-  return [straight, { ...rivalAt(`${key}:b`, stop, start, gone, teams[game * 2], twist === 'loaded' ? LOADED : 0), twist }];
+  return [straight, { ...(yield* rivalSteps(`${key}:b`, stop, start, gone, teams[game * 2], twist === 'loaded' ? LOADED : 0)), twist }];
+}
+const drain = <T,>(g: Generator<void, T>): T => {
+  for (;;) {
+    const x = g.next();
+    if (x.done) return x.value;
+  }
+};
+export const roadsAt = (...a: Parameters<typeof roadSteps>): RunRival[] => drain(roadSteps(...a));
+/** The same, a slice at a time, so a phone keeps drawing while the next rivals draft. */
+const waiting = new Map<string, Promise<RunRival[]>>();
+export function draftRoads(...a: Parameters<typeof roadSteps>): Promise<RunRival[]> {
+  const id = JSON.stringify(a);
+  const had = waiting.get(id);
+  if (had) return had;
+  const g = roadSteps(...a);
+  const work = new Promise<RunRival[]>((done, fail) => {
+    const go = () => {
+      try {
+        const x = g.next();
+        if (x.done) done(x.value);
+        else setTimeout(go, 8);
+      } catch (e) {
+        fail(e);
+      }
+    };
+    setTimeout(go, 8);
+  });
+  waiting.clear();
+  waiting.set(id, work);
+  return work;
 }
 export const legendOf = (r: Pick<RunRival, 'team' | 'twist'>) => (r.twist === 'legends' ? LEGEND_FIVES.find((l) => l.id === r.team) : undefined);
 

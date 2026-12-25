@@ -123,6 +123,7 @@ export function DeckHand({
   jokerId,
   daily,
   note,
+  label,
   onDone,
   renderCard,
 }: {
@@ -137,6 +138,8 @@ export function DeckHand({
   daily: boolean;
   /** The line under the deck in place of the caps note. */
   note?: ReactNode;
+  /** What the button draws, when it isn't one position. */
+  label?: string;
   onDone: () => void;
   renderCard: (span: PlayerSpan) => ReactNode;
 }) {
@@ -290,7 +293,7 @@ export function DeckHand({
               if (pile.current) setReveal(pile.current.getBoundingClientRect());
             }}
           >
-            Draw {n} {plural}
+            {label ?? `Draw ${n} ${plural}`}
           </Btn>
         ) : (
           <p>Dealing…</p>
