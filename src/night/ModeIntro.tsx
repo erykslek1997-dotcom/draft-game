@@ -77,6 +77,7 @@ export function ModeIntro({
   stand,
   rules = [],
   board,
+  rivalLeague,
   cards,
   onStart,
 }: {
@@ -94,6 +95,8 @@ export function ModeIntro({
   rules?: IntroRule[];
   /** The Duel's board size. */
   board?: number;
+  /** The league the Duel's Machine plays at. */
+  rivalLeague?: string;
   /** The sample card band (and All-Time's pairs), from `ModeIntroCard.tsx`. */
   cards?: ReactNode;
   onStart: () => void;
@@ -176,7 +179,7 @@ export function ModeIntro({
           </div>
           <div className="vs">VS</div>
           <div className="them">
-            <h4>The Machine</h4>
+            <h4>The Machine{rivalLeague ? ` · ${rivalLeague}` : ''}</h4>
             <div className="five">
               {[0, 1, 2, 3, 4].map((k) => (
                 <i key={k} />

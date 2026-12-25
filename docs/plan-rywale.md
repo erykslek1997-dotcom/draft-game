@@ -12,4 +12,5 @@
 `npx tsx scripts/simLeagues.ts 1-6 5 layman,fan 60000` (kibic = bot, który pilnuje pozycji, ceny, rzutu i obrony; laik bierze znane nazwiska).
 
 ## Dalej
-Mini Draft i Duel, potem The Machine w Draw Five.
+Mini Draft i Duel (gotowe na gałęzi 2026-12-25: Mini rusza drabinką za połowę punktów, Duel nie rusza nią, ale The Machine gra na
+poziomie Twojej ligi), potem The Machine w Draw Five.

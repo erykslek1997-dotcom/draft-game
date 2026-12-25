@@ -381,6 +381,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
           cap={state.capLimit}
           rounds={QUICK_ROUNDS}
           board={state.pool?.size}
+          rivalLeague={state.league ? leagueAt(state.league).name : undefined}
           cards={<ModeIntroCard mode="duel" cap={state.capLimit} />}
           onStart={() => setDuelIntro(false)}
         />
