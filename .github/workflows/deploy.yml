@@ -63,7 +63,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: short, journeys: menu drawfive duel, at_once: 2 }
+          - { name: short, journeys: menu drawfive run, at_once: 2 }
           - { name: mini, journeys: mini dailies challenge, at_once: 2 }
           - { name: all-time-phone, journeys: 'alltime:phone', at_once: 1 }
           - { name: all-time-desk, journeys: 'alltime:desk', at_once: 1 }

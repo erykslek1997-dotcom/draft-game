@@ -7,6 +7,7 @@ import { BRAND } from './brand';
 import { NightMenu } from './night/Menu';
 import { NightConfirm } from './night/Dialogs';
 import { stepDone } from './components/pathProgress';
+import { RULES } from './components/runRules';
 // Small modules with no player data: the franchise pool (names, codes, logo parts; its one engine
 // import is type-only) and the logo kit — safe to pull into the intro screen's eager bundle
 // without regressing the "zero engine dependency until Start Draft" load-time split this file's
@@ -70,6 +71,7 @@ const BestFive = lazy(() => loadGameModule(() => import('./components/BestFive')
 const ModeIntroCard = lazy(() => import('./night/ModeIntroCard'));
 const QuickFive = lazy(() => loadGameModule(() => import('./components/QuickFive')));
 const MultiMini = lazy(() => loadGameModule(() => import('./components/MultiMini')));
+const TheRun = lazy(() => loadGameModule(() => import('./components/TheRun')));
 const LiveTestBench = lazy(() => loadGameModule(() => import('./components/LiveTestBench')));
 
 function useLoadStatus(): LoadStatus {
@@ -78,7 +80,7 @@ function useLoadStatus(): LoadStatus {
   return loadStatus;
 }
 
-type View = 'intro' | 'game' | 'bestfive' | 'quickfive' | 'daily' | 'livetest' | 'multi' | 'duel' | 'alltimeOnline' | 'duelSolo';
+type View = 'intro' | 'game' | 'bestfive' | 'quickfive' | 'daily' | 'livetest' | 'multi' | 'duel' | 'alltimeOnline' | 'run';
 
 /** Roster-size figure shown in the Draft mode card's own one-line description, kept in sync with
  * `engine/positions.ts`'s real `ROSTER_SIZE` by the standing check in
@@ -103,11 +105,12 @@ const DISPLAY_BENCH_SLOT_COUNT = 5;
  * imported, same reasoning as the `DISPLAY_*` constants above: App.tsx must stay free of any
  * engine import until a mode is actually chosen. Keep these three in sync with their real-mode
  * counterparts if the rules ever change. */
-const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel', { title: string; body: string }[]> = {
+const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel' | 'run', { title: string; body: string }[]> = {
+  run: RULES.map(([title, body]) => ({ title, body })),
   duel: [
-    { title: 'Draft', body: 'You and one rival GM take turns, snake order, five picks each, from a board of 90 players drawn for this Duel.' },
+    { title: 'Draft', body: 'You and a friend take turns, snake order, five picks each, from a board of 90 players drawn for this Duel.' },
     { title: 'Caps', body: 'Every pick costs caps. Your five has to fit under the cap; the list marks what this pick can still afford.' },
-    { title: 'The game', body: 'Then your five play theirs: one live game decides it. Online, both of you click Ready and it tips off on both screens.' },
+    { title: 'The game', body: 'Then your five play theirs: one live game decides it. Both of you click Ready and it tips off on both screens.' },
   ],
   draft: [
     { title: 'Draft', body: `16 teams take turns, ${DISPLAY_ROSTER_SIZE} rounds — one player each round, two at every position. You control one team; the rest are CPU.` },
@@ -290,7 +293,7 @@ function App() {
     window.scrollTo(0, 0);
   }, [view]);
   // 2026-12-24 (pre-launch QA): the phone's Back button in a game left the site, and a Mini Draft with it. A game is
-  // one step in the history: Back from the All-Time Draft (saved) goes to the menu; from anything else it asks first.
+  // one step in the history: Back from the All-Time Draft or The Run (both saved) goes to the menu; from anything else it asks first.
   const viewRef = useRef(view);
   viewRef.current = view;
   const skipPop = useRef(false);
@@ -317,7 +320,7 @@ function App() {
         return;
       }
       if (viewRef.current === 'intro') return;
-      if (viewRef.current === 'game') {
+      if (viewRef.current === 'game' || viewRef.current === 'run') {
         toMenu();
         return;
       }
@@ -380,7 +383,7 @@ function App() {
             else if (m === 'quickfive') {
               setMiniDaily(null);
               setView('quickfive');
-            } else if (m === 'duel') setView('duelSolo');
+            } else if (m === 'run') setView('run');
             else setView('bestfive');
           }}
           onDailyDrawFive={() => { trackEvent('mode_open', 'daily-drawfive'); setView('daily'); }}
@@ -402,7 +405,7 @@ function App() {
           onReroll={(m, n) => setDailyReroll((r) => ({ ...r, [m]: n }))}
           howTo={MODE_HOW_TO_PLAY}
           dataStatus={<IntroDataStatus />}
-          stepDone={(m) => m !== 'duel' && stepDone(m)}
+          stepDone={(m) => m !== 'duel' && m !== 'run' && stepDone(m)}
           onLiveTest={LIVE_TEST_BENCH_FOR_TESTING ? () => setView('livetest') : undefined}
           onFriends={onlineEnabled ? () => setView('multi') : undefined}
           onDuel={onlineEnabled ? () => setView('duel') : undefined}
@@ -526,9 +529,9 @@ function App() {
         </Suspense>
       )}
 
-      {view === 'duelSolo' && (
+      {view === 'run' && (
         <Suspense fallback={<LoadingPanel />}>
-          <QuickFive key="duel" duel onExit={() => setView('intro')} />
+          <TheRun onBack={() => setView('intro')} />
         </Suspense>
       )}
 

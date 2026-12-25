@@ -23,10 +23,10 @@ import { RunMap } from '../night/RunMap';
 import '../night/run.css';
 import { ShareNight, type PosterData } from '../night/Share';
 import { Actions, Btn, CapBar, H3, Kv, Mast, NightGame, PhoneDock, buzz, fmtCaps, scrollToSection, useStepScroll } from '../night/ui';
-import { newDraftId, recordDraft } from '../online/career';
 import { DeckHand } from './drawTable';
 import { bestRun, keepBest, savedRun, saveRun } from './runSave';
-import { brief, capsWord, codeOf, hides, hisPlanText, nameOf, noThe, PLACE, placeTitle, planText, rewardText, RULE, RULES, signed, surname, TOP, TWIST } from './runWords';
+import { RULES } from './runRules';
+import { brief, capsWord, codeOf, hides, hisPlanText, nameOf, noThe, PLACE, placeTitle, planText, rewardText, RULE, signed, surname, TOP, TWIST } from './runWords';
 import { TeamLogo } from './TeamLogo';
 
 /**
@@ -231,10 +231,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   /* ------------------------------ the game ------------------------------ */
   if (game && next) {
     const { final } = game.live, him = nameOf(next), won = beaten(next, final[0], final[1]), after = afterGame(run, final[0], final[1], noteOf(game.mine, game.live));
-    const finish = () => {
-      if (!run.games.length) recordDraft({ id: newDraftId('drawfive'), mode: 'drawfive', daily: false, place: won ? 1 : 2, field: 2, overall: scoreLineup(run.five).composite, won }, STARTER_SLOTS.map((x) => run.five[x]!.id));
-      go(after.phase === 'over' ? { ...after, best: keepBest(winsOf(after)) } : after);
-    };
+    const finish = () => go(after.phase === 'over' ? { ...after, best: keepBest(winsOf(after)) } : after);
     return (
       <LiveGameNight
         game={game.live}
@@ -272,7 +269,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     </>
   );
   const benched = run.men.filter((m) => !list(run.five).includes(m.span));
-  const wornBy = (p: PlayerSpan) => tiredBy(run, run.men.find((m) => m.span === p)?.worn ?? 0) * (next?.rule === 'legs' ? 2 : 1);
+  const wornBy = (p: PlayerSpan) => run.phase === 'over' ? 0 : tiredBy(run, run.men.find((m) => m.span === p)?.worn ?? 0) * (next?.rule === 'legs' ? 2 : 1);
   /** The eight: five on the floor, three beside it. `pickUp` makes them movable. */
   const squad = (title: string, note: ReactNode, on?: (p: PlayerSpan, slot?: Position) => void, state?: (p: PlayerSpan, slot?: Position) => 'held' | 'can' | 'no' | null) => (
     <section id="rn-five">

@@ -27,7 +27,7 @@ export const JOURNEYS = {
     await t.at('menu');
     await t.open('settings', /^Settings/);
     await t.open('team and account', /^Your team and account/);
-    for (const m of ['All-Time Draft', 'Draw Five', 'Mini Draft', 'Duel']) await t.open(`how ${m} works`, new RegExp(`^How ${m} works`));
+    for (const m of ['All-Time Draft', 'Draw Five', 'The Run', 'Mini Draft']) await t.open(`how ${m} works`, new RegExp(`^How ${m} works`));
     if (t.phone) for (const tab of ['Daily', 'Play', 'You']) { await t.tap(new RegExp(`^${tab}$`)); await t.at(`menu, ${tab}`); }
   },
   async drawfive(t) {
@@ -96,18 +96,25 @@ export const JOURNEYS = {
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
   },
-  async duel(t) {
-    await start(t, /^1v1\s*Duel/);
-    await t.until('.btn.go', [], { label: 'Duel pre-game' });
-    await t.at('duel pre-game');
-    await draftScreens(t, 'duel');
-    await t.until('button:has-text("Play the game")', DRAFT, { label: 'both fives' });
-    await t.at('duel fives');
-    await t.tap(/Play the game/);
-    await t.at('duel, before the game');
-    await t.until('button:has-text("Watch again")', GAME, { label: 'the final' });
-    await t.at('duel final');
-    for (const tab of [/^Box score/, /^Team stats/]) { await t.tap(tab); await t.at(`duel ${tab.source.slice(1)}`); }
+  /** The Run: a squad, the map, the first game; then on until the run is over. */
+  async run(t) {
+    await start(t, /^\d*The Run/);
+    await t.until('.rn-squads', [], { label: 'the three squads' });
+    await t.at('run squads');
+    await t.open('run how to play', /^How to play/);
+    await t.tap(/^Take this squad/);
+    await t.until('.rn-map', [], { label: 'the map' });
+    await t.at('run map');
+    await t.until('.rn-plans', [/^Play the/], { label: 'the night before the game' });
+    await t.at('run before the game');
+    await t.tap('.rn-plans button');
+    await t.tap(/Tip-off/);
+    await t.until('button:has-text("your reward"), button:has-text("second chance")', GAME, { label: 'the final' });
+    await t.at('run final');
+    const ROAD = [/^Take your reward/, /^Use your second chance/, /^See your run/, /^You did it/, /^Keep your eight/, /^Leave the market/, /^(▶ )?Leave$/, /^Walk on/, /^(None of them|One is enough)/, ['.rn-rw button', 2], ['.hand button.card', 0], ['.rn-list button', 0], /^(▶ )?Tip-off/, ...GAME, ['.rn-plans button', 0], /^(Play the|Go to|See what)/];
+    await t.until('.rn-end', ROAD, { limit: 200, label: 'the end of the run' });
+    await t.at('run end');
+    await t.share('run');
   },
   /** The day's three drafts: each opens and takes its first pick. */
   async dailies(t) {

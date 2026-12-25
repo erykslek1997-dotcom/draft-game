@@ -101,8 +101,6 @@ interface Props {
   daily?: DailyDraftDay;
   /** A multiplayer room's draft (2026-11-12): friends' teams, the room's pick log and clock. */
   mp?: MiniMp;
-  /** The Duel against a CPU GM (2026-11-13, the UI audit: "duel trzeba zrobić na single"). */
-  duel?: boolean;
 }
 
 /** What the Mini Draft needs from a multiplayer room (MultiMini.tsx keeps it up to date). */
@@ -176,22 +174,18 @@ const CAPS_TOP = 30;
  * pick-by-pick draft — 5 rounds, starters only, one card per player at his peak — with the same AI
  * as the All-Time Draft. See `quickDraft.ts` for the engine.
  */
-export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge, daily, mp, duel }: Props) {
+export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge, daily, mp }: Props) {
   // 2026-12-25: your league sets the rivals; a friend's board (in his) or the same one again doesn't count on the ladder.
   const freshDraft = (name?: string, seed?: number, league?: number) =>
     daily ? createQuickDraft(name, daily.seed, daily) : inQuickLeague(createQuickDraft(name, seed), seed === undefined ? myStand().league : league, seed !== undefined);
   const [state, setState] = useState<QuickDraftState>(() =>
     mp
       ? replayPicks(createQuickMultiplayerDraft(mp.seed, mp.mySlot, mp.teams, mp.cap, mp.names, mp.teamNames), mp.picks)
-      : duel
-        ? newDuel()
-        : freshDraft(humanTeamName, challenge ? Number(challenge.seed) : undefined, challenge?.league),
+      : freshDraft(humanTeamName, challenge ? Number(challenge.seed) : undefined, challenge?.league),
   );
   const TEAM_COUNT = state.teams.length;
   // A room's draft opens on the lottery (the order the host's start drew), then the first pick.
-  const [phase, setPhase] = useState<Phase>(duel ? 'draft' : mp ? (mp.picks.length === 0 && mp.now() < mp.startsAt ? 'lottery' : 'draft') : 'lottery');
-  // 2026-12-23: the Duel's pre-game (ModeIntro.tsx) before the first pick; a room's Duel runs on the room's clock: none.
-  const [duelIntro, setDuelIntro] = useState(() => Boolean(duel && !mp && !introSkipped('duel')));
+  const [phase, setPhase] = useState<Phase>(mp ? (mp.picks.length === 0 && mp.now() < mp.startsAt ? 'lottery' : 'draft') : 'lottery');
   const mpLotteryOver = mp ? mp.now() >= mp.startsAt || mp.picks.length > 0 : false;
   useEffect(() => {
     if (mpLotteryOver && phase === 'lottery') setPhase('draft');
@@ -363,54 +357,6 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
               )
             : undefined
         }
-      />
-    );
-  } else if (phase === 'draft' && !mp && TEAM_COUNT === 2 && duelIntro) {
-    screen = (
-      <NightGame
-        className="d5"
-        aside={
-          <>
-            <Mast title="Duel" sub={state.league ? `1 on 1 · League ${state.league}, ${leagueAt(state.league).name}` : `1 on 1 · ${QUICK_ROUNDS * 2} picks · cap ${fmtCaps(state.capLimit)}`} />
-            <Actions links={links} />
-          </>
-        }
-      >
-        <ModeIntro
-          mode="duel"
-          cap={state.capLimit}
-          rounds={QUICK_ROUNDS}
-          board={state.pool?.size}
-          rivalLeague={state.league ? leagueAt(state.league).name : undefined}
-          cards={<ModeIntroCard mode="duel" cap={state.capLimit} />}
-          onStart={() => setDuelIntro(false)}
-        />
-      </NightGame>
-    );
-  } else if (phase === 'draft' && !mp && TEAM_COUNT === 2) {
-    screen = (
-      <DuelBoard
-        state={state}
-        canPick={canPick}
-        onPick={(id) => {
-          buzz();
-          setState((s) => makeQuickPick(s, id));
-        }}
-        rival="The Machine"
-        links={links}
-      />
-    );
-  } else if (phase !== 'draft' && !mp && TEAM_COUNT === 2) {
-    screen = (
-      <DuelResults
-        state={state}
-        codeOf={codeOf}
-        rival="The Machine"
-        links={links}
-        onExit={onExit} onAgain={() => {
-          setState(newDuel());
-          setPhase('draft');
-        }}
       />
     );
   } else if (phase === 'draft' && mp && TEAM_COUNT === 2) {
@@ -1587,7 +1533,6 @@ function DuelResults({
   ready,
   links,
   onExit,
-  onAgain,
 }: {
   state: QuickDraftState;
   codeOf: (t: Team) => string;
@@ -1595,8 +1540,6 @@ function DuelResults({
   ready?: { mine: boolean; theirs: boolean; theirsAway: boolean; set: () => void };
   links: { onMenu: () => void; onHowTo: () => void; onSettings: () => void };
   onExit: () => void;
-  /** Against the CPU: a new Duel. */
-  onAgain?: () => void;
 }) {
   const teams = useMemo(
     () =>
@@ -1650,13 +1593,9 @@ function DuelResults({
           pregame={{ eb: 'Duel · tonight', now: true, title: `You vs ${rival}`, line: 'Your five against theirs. One game.' }}
           links={{ onMenu: links.onMenu }}
           done={
-            onAgain ? (
-              <Btn onClick={onAgain}>New Duel</Btn>
-            ) : (
-              <Btn kind="line" onClick={onExit}>
-                Main menu
-              </Btn>
-            )
+            <Btn kind="line" onClick={onExit}>
+              Main menu
+            </Btn>
           }
         />
       );
@@ -1689,11 +1628,6 @@ function DuelResults({
           <Tally you={me.score.composite} mid="vs" ai={them.score.composite} youK="You" midK=" " aiK={rival} plain />
           <Actions links={{ ...links, menuPhoneOnly: true }}>
             {readyBtn}
-            {onAgain && (
-              <Btn kind="line" onClick={onAgain}>
-                New Duel
-              </Btn>
-            )}
             <Btn kind="line" onClick={onExit}>
               Main menu
             </Btn>
@@ -1716,10 +1650,4 @@ function DuelResults({
       />
     </NightGame>
   );
-}
-
-/** A Duel against a CPU GM: a fresh board, a random seat. */
-function newDuel(): QuickDraftState {
-  const seed = Math.floor(Math.random() * 2 ** 31);
-  return inQuickLeague(createQuickMultiplayerDraft(seed, seed % 2, 2, 70), myStand().league);
 }

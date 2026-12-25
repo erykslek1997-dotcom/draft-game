@@ -22,13 +22,15 @@ import { Ranks } from './Ranks';
 import { ScoutRoom } from './Scout';
 import { levelTitle } from '../online/careerPoints';
 
-export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
+export type MenuMode = 'bestfive' | 'run' | 'quickfive' | 'draft' | 'duel';
 
-const MODES: { id: MenuMode; name: string; line: string; time: string }[] = [
+/** `online`: only against people (the Duel since 2026-12-25, the user: "Duel zostaw jako tryb multiplayer"). */
+const MODES: { id: MenuMode; name: string; line: string; time: string; online?: boolean }[] = [
   { id: 'bestfive', name: 'Draw Five', line: 'Five cards. One cap. Beat the Machine.', time: '5 min' },
+  { id: 'run', name: 'The Run', line: 'Eight men, three rounds, a boss at the end of each.', time: '15 min' },
   { id: 'quickfive', name: 'Mini Draft', line: 'Sixteen GMs. Five rounds. No mercy.', time: '8 min' },
   { id: 'draft', name: 'All-Time Draft', line: 'Ten rounds, a season, a ring.', time: '30 min' },
-  { id: 'duel', name: 'Duel', line: 'One on one. Ten picks, one cap, one game.', time: '5 min' },
+  { id: 'duel', name: 'Duel', line: 'One on one. Ten picks, one cap, one game.', time: '5 min', online: true },
 ];
 
 /** The day's number on the stamp: the dailies started with the new menu, 2026-11-13. */
@@ -67,7 +69,7 @@ const ROOM: Record<DailyRule['kind'], [string, string, number, string][]> = {
   ],
 };
 
-const MODE_BIG: Record<MenuMode, string> = { bestfive: '5', quickfive: '16', draft: '10', duel: '1v1' };
+const MODE_BIG: Record<MenuMode, string> = { bestfive: '5', run: '8', quickfive: '16', draft: '10', duel: '1v1' };
 
 /**
  * The menu (night edition, mockup `alltime.html#menu2`): the masthead, your team, a draft to
@@ -182,7 +184,7 @@ export function NightMenu({
   const stampOn = new Date(`${allTime.day.day}T12:00:00`);
   const stampDay = stampOn.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
   const stampDate = stampOn.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
-  const playModes = MODES.map((m) => ({ m, online: onlineFor(m.id) })).filter(({ online }) => !playOnline || online);
+  const playModes = MODES.map((m) => ({ m, online: onlineFor(m.id) })).filter(({ m, online }) => (playOnline ? online : !m.online));
   const mainEvent = playModes.find(({ m }) => m.id === 'draft');
   const howBtn = (m: (typeof MODES)[number]) => (
     <button

@@ -45,7 +45,7 @@
 :root .nt .rn-man { position: relative; display: block; min-width: 0; width: 100%; text-align: inherit; border-radius: 4px; transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
 :root .nt button.rn-man { cursor: pointer; }
 :root .nt .rn-man > .pmini { height: 100%; }
-:root .nt .rn-man > em { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); padding: 3px 8px; border-radius: 3px; background: var(--red); color: #fff; font: 700 13px var(--cond); white-space: nowrap; }
+:root .nt .rn-man > em { position: absolute; right: 9px; top: 58px; padding: 3px 8px; border-radius: 3px; background: var(--red); color: #fff; font: 700 13px var(--cond); white-space: nowrap; }
 :root .nt .rn-man.held { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-5px); }
 :root .nt .rn-man.can { box-shadow: 0 0 0 2px var(--ink); }
 :root .nt .rn-man.no { opacity: 0.35; }
@@ -126,8 +126,9 @@
 :root .nt .rn-door p, :root .nt .rn-event p { margin: 0 0 16px; max-width: 52ch; font: 400 17px/1.5 var(--sans); color: var(--ink2); }
 :root .nt .rn-door .btn { width: auto; min-width: 230px; margin: 0 10px 8px 0; }
 :root .nt .rn-event { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 28px; background: var(--surf); border-radius: 4px; }
-:root .nt .rn-event-b { display: flex; flex-wrap: wrap; gap: 10px; }
-:root .nt .rn-event-b .btn { width: auto; min-width: 180px; margin: 0; }
+:root .nt .rn-event-b { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+:root .nt .rn-back .btn { min-width: 150px; min-height: 48px; }
+:root .nt .rn-event-b .btn { width: auto; min-width: 180px; min-height: 52px; padding-block: 0; margin: 0; }
 :root .nt .rn-event-m { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 12px; }
 
 /* the plans */
@@ -217,7 +218,7 @@
   :root .nt .rn-vs i { overflow-wrap: anywhere; }
   :root .nt .rn-vs strong { font-size: 28px; }
   :root .nt .rn-rw.four, :root .nt .rn-plans.two { grid-template-columns: minmax(0, 1fr); }
-  :root .nt .rn-man > em { bottom: 24px; padding: 2px 5px; font-size: 12px; }
+  :root .nt .rn-man > em { top: 4px; right: 4px; left: 4px; padding: 2px 0; font-size: 12px; text-align: center; }
   :root .nt .rn-row2 { margin-top: 8px; }
   :root .nt .rn-row2-l { font-size: 20px; }
   :root .nt .rn-tip { font-size: 14px; }

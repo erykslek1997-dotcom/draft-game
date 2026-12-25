@@ -1,78 +1,113 @@
 /** The Run: how far three players get. `npx tsx scripts/simRun.ts <first seed> 50000` */
-import { dailyBoard, dealFor, lineupShots, slotFloor, type Lineup } from '../src/engine/bestFive';
-import { effectiveTalent } from '../src/engine/grades';
-import { fullFiveRating, tasteOf } from '../src/engine/leagueAi';
-import { headToHeadMargin, simulateLiveGame } from '../src/engine/liveGame';
-import { machineHand, machinePick } from '../src/engine/machineFive';
+import { lineupShots, type Lineup } from '../src/engine/bestFive';
+import { simulateLiveGame } from '../src/engine/liveGame';
 import { STARTER_SLOTS } from '../src/engine/positions';
-import { beaten, BIG_CAPS, hisPlan, plansFor, rewardHand, ROAD, rivalCap, roadsAt, roomAt, runMargin, runTeams, RUN_CAPS, RUN_STOPS, shelfAt, type RunRival } from '../src/engine/run';
+import { primeOf } from '../src/engine/prime';
+import { drain, hisPlan, list, namesOf } from '../src/engine/run';
+import { isGame, mapAt, reachable, rivalOf, type Place } from '../src/engine/runMap';
+import { afterGame, canPay, canPlay, capTonight, coachesFor, dealt, edgesOf, eventOf, FEE, gamePlans, goTo, handOf, hire, marginOf, mayGo, nameTaken, newRun, noteOf, onward, paid, placeOf, planKey, plansTonight, rested, RUN_CAP, shelfOf, sign, squadsAt, takePerk, tiredBy, trade, winsOf, type Reward, type RunState } from '../src/engine/runState';
+import { CHAIRS, coach } from '../src/engine/runStaff';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
-import type { PlayerSpan, Position } from '../src/data/schema';
-const end = Date.now() + Number(process.argv[3] ?? 50000);
-const five = (l: Lineup) => STARTER_SLOTS.map((s) => l[s]!);
-const wins: Record<string, number[]> = { layman: [], fan: [], expert: [] };
-const at: Record<string, { n: number; w: number; m: number; mine: number; his: number }[]> = {};
-const twists: Record<string, { n: number; w: number }> = {}, took: Record<string, number> = {};
-let ms = 0, slow = 0, n = 0;
-for (let seed = Number(process.argv[2] ?? 1); Date.now() < end; seed++) {
-  const key = `run-${seed}`, { pool, cap: start } = dailyBoard(key);
-  for (const who of Object.keys(wins)) {
-    let mine: Lineup = {}, cap = start;
-    const rng = mulberry32(hashSeed(key + who));
-    const first: Lineup = {}, short = rivalCap(1, start), taste = tasteOf({ name: runTeams(key)[0] });
-    const tal = (l: PlayerSpan[]) => l.reduce((a, b) => (effectiveTalent(b) > effectiveTalent(a) ? b : a));
-    STARTER_SLOTS.forEach((slot, i) => {
-      const open = STARTER_SLOTS.slice(i + 1), left = cap - lineupShots(mine);
-      const can = dealFor(pool, slot, mine, cap).filter((c) => c.fga <= left - open.reduce((v, s) => v + slotFloor(s), 0) + 1e-9);
-      const even = can.filter((c) => c.fga <= (left / (open.length + 1)) * 1.35);
-      mine[slot] = who === 'layman' ? tal(can) : machinePick({ pool, cap, slot, hand: who === 'fan' && even.length ? even : can, five: mine, open, league: who === 'fan' ? 4 : 10 });
-      first[slot] = machinePick({ pool, cap: short, slot, hand: machineHand(pool, slot, first, short, mine[slot]!), five: first, open, league: 1, taste });
-    });
-    // The run itself, to its end, the way he would play it.
-    let lives = 0, redraws = 0, won = 0, rival: RunRival = { stop: 1, team: '', five: first, cap: short };
-    for (let game = 1; ; game++) {
-      const stop = won + 1, plans = plansFor(mine, rival.five, `${key}:${game}`), top = plans.reduce((a, b) => (b.points > a.points ? b : a));
-      const knows = who === 'expert' || (who === 'fan' && rng() < 0.6), plan = knows && rival.twist !== 'hidden' ? top : plans[Math.floor(rng() * 3)];
-      const margin = runMargin(mine, rival, plan, hisPlan(mine, rival, `${key}:${game}`)), g = simulateLiveGame(mine, rival.five, margin, `${key}${who}${game}`), ok = beaten(rival, g.final[0], g.final[1]);
-      const r = ((at[who] ??= [])[stop] ??= { n: 0, w: 0, m: 0, mine: 0, his: 0 });
-      r.n++; r.w += ok ? 1 : 0; r.m += margin; r.mine += fullFiveRating(five(mine)); r.his += fullFiveRating(five(rival.five));
-      const t = (twists[rival.twist ?? 'straight'] ??= { n: 0, w: 0 }); if (game > 1 && stop < 10) { t.n++; t.w += ok ? 1 : 0; }
-      if (ok) won++; else if (lives) lives--; else break;
-      if (won === RUN_STOPS) break;
-      const t0 = performance.now(), names = (l: Lineup) => five(l).map((p) => p.playerName), roads = roadsAt(key, game, won + 1, start, [...names(mine), ...names(rival.five)]);
-      const d = performance.now() - t0; ms += d; n++; slow = Math.max(slow, d);
-      if (ok) {
-        const worth = (l: Lineup) => (who === 'layman' ? five(l).reduce((v, p) => v + effectiveTalent(p), 0) / 5 : fullFiveRating(five(l)) * (who === 'fan' ? 1 : 0.6) + (who === 'fan' ? 0 : 0.7 * headToHeadMargin(l, roads[0].five)));
-        const gone = [...names(rival.five), ...roads.flatMap((x) => names(x.five))], now = worth(mine);
-        const best = (cards: [Position, PlayerSpan][], from = mine) => cards.filter(([s, p]) => p.fga <= roomAt(from, s, cap) + 1e-9 && !five(from).some((q) => q.playerName === p.playerName && q !== from[s])).map(([s, p]) => ({ ...from, [s]: p })).reduce((a, b) => (worth(b) > worth(a) ? b : a), from);
-        const his = STARTER_SLOTS.map((s): [Position, PlayerSpan] => [s, rival.five[s]!]), weak = STARTER_SLOTS.reduce((a, b) => (effectiveTalent(mine[b]!) < effectiveTalent(mine[a]!) ? b : a));
-        // What he can see before he chooses: the beaten five, the plain perks; a face-down hand is worth a guess.
-        const guess: Record<string, number> = { draw: 1.5, decade: 1.3, club: 1.3, bargain: 1.2, year: 0.8, stars: 2.2, open: 2.6, caps: who === 'layman' ? 0.6 : cap - lineupShots(mine) < 2 ? 2 : 0.7, caps7: 3, redraw: 0.7, life: 5 };
-        const shelf = shelfAt(key, game, Boolean(rival.twist), lives).map((x) => ({ x, v: x.kind === 'raid' || x.kind === 'raid2' ? worth(best(his)) - now + (x.kind === 'raid2' ? 1 : 0) : guess[x.kind] }));
-        const { x } = shelf.reduce((a, b) => (b.v > a.v ? b : a)); took[x.kind] = (took[x.kind] ?? 0) + 1;
-        if (x.kind === 'raid') mine = best(his);
-        else if (x.kind === 'raid2') mine = best(his, best(his));
-        else if (x.kind === 'caps') cap += RUN_CAPS; else if (x.kind === 'caps7') cap += BIG_CAPS;
-        else if (x.kind === 'redraw') redraws++; else if (x.kind === 'life') lives++;
-        else {
-          let got = best(rewardHand(x, `${key}:${game}`, 0, mine, cap, gone, weak));
-          if (redraws && worth(got) - now < 0.5) { redraws--; got = best(rewardHand(x, `${key}:${game}`, 1, mine, cap, gone, weak)); }
-          mine = got;
-        }
+import type { PlayerSpan } from '../src/data/schema';
+const end = Date.now() + Number(process.argv[3] ?? 50000), only = process.argv[4];
+const WHO = (only ? [only] : ['layman', 'fan', 'expert']) as ('layman' | 'fan' | 'expert')[];
+const res: Record<string, RunState[]> = {}, at: Record<string, Record<string, { n: number; w: number; m: number; e: number }>> = {}, took: Record<string, number> = {}, hired: Record<string, number> = {}, squads: Record<string, number[]> = {};
+let slow = 0, draftMs = 0, drafts = 0;
+
+/** The five he sends out: legal, under the cap, by what he looks at. */
+function lineup(r: RunState, who: string): Lineup {
+  const cap = capTonight(r), men = r.men, top: { l: Lineup; v: number }[] = [];
+  const worth = (p: PlayerSpan) => primeOf(p) - (who === 'layman' ? 0 : 4) * tiredBy(r, men.find((m) => m.span === p)!.worn);
+  const go = (i: number, l: Lineup, cost: number, v: number) => {
+    if (cost > cap + 1e-9) return;
+    if (i === 5) return void top.push({ l, v });
+    for (const { span: p } of men) if (!Object.values(l).includes(p) && canPlay(p, STARTER_SLOTS[i])) go(i + 1, { ...l, [STARTER_SLOTS[i]]: p }, cost + p.fga, v + worth(p) - (p.primaryPosition === STARTER_SLOTS[i] ? 0 : 2));
+  };
+  go(0, {}, 0, 0);
+  top.sort((a, b) => b.v - a.v);
+  if (who === 'layman' || !top.length) return top[0]?.l ?? r.five;
+  const edge = (l: Lineup) => edgesOf({ ...r, five: l }).reduce((v, e) => v + e.points, 0);
+  if (who === 'fan') return top.slice(0, 30).map(({ l, v }) => ({ l, v: v / 5 + edge(l) })).reduce((a, b) => (b.v > a.v ? b : a)).l;
+  const plan = { kind: 'pass' as const, grades: ['', ''] as [string, string], points: 0 };
+  return top.map(({ l, v }) => ({ l, v: v / 5 + edge(l) })).sort((a, b) => b.v - a.v).slice(0, 12).map(({ l }) => ({ l, v: r.next!.twist === 'hidden' ? 0 : marginOf({ ...r, five: l }, plan, null) })).reduce((a, b) => (b.v > a.v ? b : a)).l;
+}
+for (let seed = Number(process.argv[2] ?? 1); Date.now() < end; seed++) for (const who of WHO) {
+  const key = `run-${seed}`, rng = mulberry32(hashSeed(key + who)), any = <T,>(l: T[]) => l[Math.floor(rng() * l.length)];
+  const sq = squadsAt(key), chosen = any(sq);
+  let r = newRun(key, chosen);
+  const prime = (r: RunState) => { const l = lineup({ ...r, next: undefined as never, men: r.men.map((m) => ({ ...m, worn: 0 })) }, 'layman'); return list(l).reduce((v, p) => v + primeOf(p), 0) / 5; };
+  /** The best thing to do with a man he may take: whom to drop, or null when he does not help. */
+  const join = (r: RunState, p: PlayerSpan): RunState | null => {
+    const now = prime(r) + r.men.reduce((v, m) => v + primeOf(m.span), 0) / 40;
+    const outs = r.men.length < 8 ? [undefined] : r.men.map((m) => m.span.playerName).filter((n) => mayGo({ ...r, men: [...r.men, { span: p, worn: 0 }] }, n));
+    const all = outs.map((o) => sign(r, p, o)).map((x) => ({ x, v: prime(x) + x.men.reduce((v, m) => v + primeOf(m.span), 0) / 40 }));
+    const top = all.length ? all.reduce((a, b) => (b.v > a.v ? b : a)) : null;
+    return top && top.v > now + 0.05 ? top.x : null;
+  };
+  const staffWorth = (r: RunState, id: string) => (coach(id).points ? coach(id).points!({ five: r.five, bench: r.men.map((m) => m.span).filter((p) => !list(r.five).includes(p)), cap: r.cap }) : 1.5);
+  const maybeHire = (r: RunState, ids: string[], price: boolean): RunState => {
+    const best = ids.filter((id) => !price || canPay(r, coach(id).cost + (who === 'expert' ? 1 : 3))).map((id) => ({ id, v: who === 'layman' ? rng() * 3 : staffWorth(r, id) })).sort((a, b) => b.v - a.v)[0];
+    if (!best || (price && best.v < 2.5)) return r;
+    const worst = r.staff.length < CHAIRS ? undefined : r.staff.map((id) => ({ id, v: staffWorth(r, id) })).sort((a, b) => a.v - b.v)[0];
+    if (worst && worst.v >= best.v) return r;
+    hired[best.id] = (hired[best.id] ?? 0) + 1;
+    return hire(price ? paid(r, coach(best.id).cost) : r, best.id, worst?.id);
+  };
+  for (let guard = 0; guard < 60 && r.phase !== 'over'; guard++) {
+    if (r.phase === 'map') {
+      const next = reachable(mapAt(key, r.round), r.step, r.lane), worn = r.men.reduce((v, m) => v + tiredBy(r, m.worn + 1), 0);
+      const like: Record<string, number> = { game: 2, hard: who === 'layman' ? 1.5 : who === 'fan' ? 2 : 3, market: who === 'layman' ? 1.5 : 2.5, camp: worn * 0.5 + 1, event: 1.8, boss: 9 };
+      const p = next.map((p: Place) => ({ p, v: like[p.kind] + rng() * (who === 'expert' ? 1 : 2) })).reduce((a, b) => (b.v > a.v ? b : a)).p;
+      const t0 = performance.now(), rival = isGame(p) ? drain(rivalOf(key, p, RUN_CAP, nameTaken(r))) : undefined;
+      if (rival) { const d = performance.now() - t0; draftMs += d; drafts++; slow = Math.max(slow, d); }
+      r = goTo(r, p, rival);
+    } else if (r.phase === 'ready') {
+      r = { ...r, five: lineup(r, who) };
+      const plans = plansTonight(r), top = plans.reduce((a, b) => (b.points > a.points ? b : a)), sees = r.next!.twist !== 'hidden' && (who === 'expert' || (who === 'fan' && rng() < 0.7));
+      const plan = sees ? top : any(plans), his = hisPlan(r.five, r.next!, planKey(r)), m = marginOf(r, plan, his);
+      const g = simulateLiveGame(r.five, r.next!.five, m, `${planKey(r)}${who}`, undefined, gamePlans(r, plan, his)), p = placeOf(r)!, ok = g.final[0] > g.final[1];
+      const b = ((at[who] ??= {})[`${p.round}.${p.step + 1} ${p.kind}`] ??= { n: 0, w: 0, m: 0, e: 0 });
+      noteOf(plan, g);
+      r = afterGame(r, g.final[0], g.final[1], '');
+      b.n++; b.w += r.games.at(-1)!.won ? 1 : 0; b.m += m; b.e += ok ? 1 : 0;
+    } else if (r.phase === 'reward') {
+      const guess: Record<string, number> = { raid: 1.5, draw: 1.5, decade: 1.3, club: 1.3, bargain: 1.2, year: 0.7, stars: 2.2, open: 2.4, raid2: 2.2, caps: 1.2, caps7: 3, redraw: 0.4, life: 5, coach: r.staff.length < 3 ? 2.6 : 1 };
+      const x: Reward = shelfOf(r).map((x) => ({ x, v: guess[x.kind] + rng() * (who === 'expert' ? 0.3 : who === 'fan' ? 1 : 3) })).reduce((a, b) => (b.v > a.v ? b : a)).x;
+      took[x.kind] = (took[x.kind] ?? 0) + 1;
+      if (x.kind === 'coach') r = maybeHire(r, coachesFor(r), false);
+      else if (!dealt(x)) r = takePerk(r, x);
+      else for (let k = 0; k < (x.kind === 'raid2' ? 2 : 1); k++) {
+        const weak = list(r.five).reduce((a, b) => (primeOf(b) < primeOf(a) ? b : a));
+        r = { ...r, hand: { i: 0, n: 0, taken: k, slot: weak.primaryPosition, man: weak.playerName } };
+        const cards = handOf(r, x), opts = x.kind === 'year' ? cards.map((p) => trade(r, weak.playerName, p)).filter((y) => prime(y) > prime(r)) : cards.map((p) => join(r, p)).filter((y): y is RunState => Boolean(y));
+        if (opts.length) r = who === 'layman' && rng() < 0.4 ? any(opts) : opts.reduce((a, b) => (prime(b) > prime(a) ? b : a));
       }
-      // The road: a layman plays it straight, a fan gambles now and then, an expert when he is well ahead.
-      const cost: Record<string, number> = { road: ROAD, cover: 3.5, hidden: 1.5, loaded: 0, legends: 0 }, hard = roads[1];
-      const dare = hard && (who === 'fan' ? rng() < 0.4 : who === 'expert' && (hard.twist === 'hidden' ? 3 : headToHeadMargin(mine, hard.five)) - cost[hard.twist!] > 2);
-      rival = dare ? hard : roads[0];
+      r = onward(r);
+    } else {
+      if (r.phase === 'market') {
+        r = maybeHire(r, r.stock!.coaches, true);
+        for (const p of r.stock!.men) { const y = canPay(r, FEE + 1) && join(paid(r, FEE), p); if (y && prime(y) > prime(r) + 0.6) r = y; }
+      } else if (r.phase === 'camp') r = rested(r);
+      else {
+        const e = eventOf(r);
+        const yes = e.can && (['favor', 'off', 'swap', 'box', 'gym'].includes(e.id) || (e.id === 'legend' && rng() < 0.5) || (e.id === 'bet' && r.round === 1) || (e.id === 'two' && who === 'layman'));
+        if (yes) { r = e.go(r); for (const p of e.joins ?? []) r = join(r, p) ?? r; }
+      }
+      if (process.argv[5]) for (const l of [r.five]) if (namesOf(l).length !== 5 || lineupShots(l) > 200) throw new Error('five');
+      r = onward(r);
     }
-    wins[who].push(won);
   }
+  (res[who] ??= []).push(r);
+  (squads[chosen.name] ??= []).push(winsOf(r));
 }
-for (const [who, l] of Object.entries(wins)) {
-  const share = (k: number) => Math.round((100 * l.filter((x) => x >= k).length) / l.length) + '%';
-  console.log(`${who}: ${l.length} runs, wins on average ${(l.reduce((a, b) => a + b, 0) / l.length).toFixed(1)}, at least 1/3/5/7: ${[1, 3, 5, 7].map(share).join(' ')}, all ten ${share(10)}`);
-  console.log('  ' + at[who].map((r, i) => `${i}: ${Math.round((100 * r.w) / r.n)}% of ${r.n}, ${(r.m / r.n).toFixed(0)} (${(r.mine / r.n).toFixed(0)}-${(r.his / r.n).toFixed(0)})`).filter(Boolean).join(' · '));
+for (const [who, l] of Object.entries(res)) {
+  const wins = l.map(winsOf), pct = (f: (r: RunState) => boolean) => Math.round((100 * l.filter(f).length) / l.length) + '%';
+  console.log(`${who}: ${l.length} runs, ${(wins.reduce((a, b) => a + b, 0) / l.length).toFixed(1)} wins; round one done ${pct((r) => r.round > 1)}, two ${pct((r) => r.round > 2)}, all of it ${pct((r) => Boolean(r.won))}; games ${(l.reduce((v, r) => v + r.games.length, 0) / l.length).toFixed(1)}`);
+  console.log('  ' + Object.entries(at[who]).sort().map(([k, b]) => `${k} ${Math.round((100 * b.w) / b.n)}%/${b.n} (${(b.m / b.n).toFixed(0)})`).join(' · '));
 }
-console.log('roads', Object.entries(twists).map(([k, t]) => `${k} ${Math.round((100 * t.w) / t.n)}% of ${t.n}`).join(' · '));
-console.log('took', Object.entries(took).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · '));
-console.log(`two roads ${(ms / n).toFixed(0)} ms, slowest ${slow.toFixed(0)}`);
+if (!only) {
+  console.log('took', Object.entries(took).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · '));
+  console.log('hired', Object.entries(hired).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · '));
+}
+console.log('squads', Object.entries(squads).map(([k, v]) => `${k} ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}/${v.length}`).join(' · '));
+console.log(`a rival ${(draftMs / drafts).toFixed(0)} ms, slowest ${slow.toFixed(0)}`);
