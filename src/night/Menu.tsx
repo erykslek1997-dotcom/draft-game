@@ -12,7 +12,14 @@ import { CrestEditor } from './CrestEditor';
 import { TeamLogo } from '../components/TeamLogo';
 import { AccountBar } from '../components/AccountBar';
 import { useAccount } from '../online/account';
-import { careerStats, levelOf } from '../online/career';
+import { careerStats, levelOf, myStand } from '../online/career';
+import { onlineEnabled } from '../online/supabase';
+import { FRANCHISES } from '../data/franchises';
+import { leagueAt } from '../engine/leagues';
+import { scoutFiles } from '../online/scouting';
+import { LeagueBar } from './Leagues';
+import { Ranks } from './Ranks';
+import { ScoutRoom } from './Scout';
 import { levelTitle } from '../online/careerPoints';
 
 export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
@@ -114,15 +121,18 @@ export function NightMenu({
   /** Testing: the live game bench. */
   onLiveTest?: () => void;
 }) {
-  const [, setSynced] = useState(0);
-  const [dialog, setDialog] = useState<'settings' | 'howto' | 'you' | null>(null);
+  const [synced, setSynced] = useState(0);
+  const [ranked, setRanked] = useState(false);
+  const stand = myStand();
+  const [dialog, setDialog] = useState<'settings' | 'howto' | 'you' | 'scouts' | null>(null);
   // 2026-12-24 (the user, phone: "po wciśnięciu przycisku na dole nic się nie zmienia"): the tab bar marks where you are
   // (HOME stayed lit whatever you tapped) and follows the scroll.
-  const [tab, setTab] = useState<'home' | 'daily' | 'play'>('home');
+  const [tab, setTab] = useState<'home' | 'daily' | 'play' | 'ranks'>('home');
   useEffect(() => {
     const onScroll = () => {
       const play = document.getElementById('f3-play')?.getBoundingClientRect().top ?? Infinity;
-      setTab(play <= window.innerHeight * 0.35 ? 'play' : window.scrollY < 8 ? 'home' : 'daily');
+      const ranks = document.getElementById('ranks')?.getBoundingClientRect().top ?? Infinity;
+      setTab(ranks <= window.innerHeight * 0.35 ? 'ranks' : play <= window.innerHeight * 0.35 ? 'play' : window.scrollY < 8 ? 'home' : 'daily');
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -355,11 +365,22 @@ export function NightMenu({
                     <small>The main event</small>
                     <b>{mainEvent.m.name}</b>
                     <span className="f3-meta">{playOnline ? 'Up to 8 GMs online · 10 rounds · a season' : '16 GMs · 10 rounds · a season'}</span>
+                    {!playOnline && (
+                      <span className="f3-lg">
+                        <b>League {stand.league} · {leagueAt(stand.league).name}</b>
+                        <LeagueBar stand={stand} />
+                      </span>
+                    )}
                     <div className="f3-main-go">
                       <button type="button" className="f3-start" onClick={() => (playOnline && mainEvent.online ? mainEvent.online() : onMode('draft'))}>
                         Start a draft →
                       </button>
                       {howBtn(mainEvent.m)}
+                      {!playOnline && (
+                        <button type="button" className="lk-inline" onClick={() => setDialog('scouts')}>
+                          Scouting files {Object.keys(scoutFiles()).length}/{FRANCHISES.length}
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -395,6 +416,7 @@ export function NightMenu({
                 </p>
               </div>
             </div>
+            {onlineEnabled && <Ranks version={synced} onShown={setRanked} />}
             {/* the notes under both columns, so the poster and the modes end level (the user, 2026-12-23) */}
             <div className="f3-notes">
             {yesterday.length > 0 && (
@@ -445,6 +467,11 @@ export function NightMenu({
               <button type="button" className={tab === 'play' ? 'on' : undefined} aria-current={tab === 'play' || undefined} onClick={() => { setTab('play'); goTo('f3-play'); }}>
                 Play
               </button>
+              {ranked && (
+                <button type="button" className={tab === 'ranks' ? 'on' : undefined} aria-current={tab === 'ranks' || undefined} onClick={() => { setTab('ranks'); goTo('ranks'); }}>
+                  Ranks
+                </button>
+              )}
               <button type="button" onClick={() => setDialog('you')}>
                 You
               </button>
@@ -467,6 +494,7 @@ export function NightMenu({
           <AccountBar menu passive />
         </Dialog>
       )}
+      {dialog === 'scouts' && <ScoutRoom onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <NightSettings onClose={() => setDialog(null)} />}
       {dialog === 'howto' && (
         <Dialog title="How to play" onClose={() => setDialog(null)}>

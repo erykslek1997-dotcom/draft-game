@@ -1,7 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Team } from '../engine/types';
 import { Btn } from './frame';
+import type { Stand } from '../online/ladder';
 import { leagueColors } from './league';
+import { LeagueSteps } from './Leagues';
 import { bandInk } from './color';
 
 /**
@@ -72,6 +74,7 @@ export function ModeIntro({
   teams,
   codeOf,
   daily,
+  stand,
   rules = [],
   board,
   cards,
@@ -86,6 +89,8 @@ export function ModeIntro({
   codeOf?: (t: Team) => string;
   /** One try today: the day's rule in the goal, and no "skip next time" (the rule changes every day). */
   daily?: boolean;
+  /** All-Time: where you are on the ladder (this draft counts on it). */
+  stand?: Stand;
   rules?: IntroRule[];
   /** The Duel's board size. */
   board?: number;
@@ -206,6 +211,7 @@ export function ModeIntro({
         <h3>The goal</h3>
         {goal}
       </div>
+      {stand && <LeagueSteps stand={stand} />}
       <div className="d5i-how">
         <h3>How you build your {mode === 'alltime' ? word(rounds) : 'five'}</h3>
         <ol>

@@ -1,4 +1,6 @@
-import { careerResults, careerStats, levelOf } from '../online/career';
+import { careerResults, careerStats, ladderResults, levelOf } from '../online/career';
+import { moveOf } from '../online/ladder';
+import { LeagueMove } from '../night/Leagues';
 import { H3, Kv } from '../night/ui';
 
 /**
@@ -8,6 +10,7 @@ import { H3, Kv } from '../night/ui';
  */
 export function RunSummary({ rows, careerId, dayPoints }: { rows: [string, string][]; careerId: string; dayPoints?: number | null }) {
   const entry = careerResults().find((r) => r.id === careerId);
+  const move = moveOf(ladderResults(), careerId);
   const lv = levelOf(careerStats().xp);
   return (
     <section className="yrun">
@@ -15,8 +18,9 @@ export function RunSummary({ rows, careerId, dayPoints }: { rows: [string, strin
       {rows.map(([k, v]) => (
         <Kv key={k} k={k} v={v} />
       ))}
-      {dayPoints != null ? <Kv k="Daily points" v={dayPoints.toFixed(1)} /> : entry ? <Kv k="Week points" v={`${entry.points > 0 ? '+' : ''}${entry.points.toFixed(1)}`} /> : null}
+      {dayPoints != null ? <Kv k="Daily points" v={dayPoints.toFixed(1)} /> : entry && !move ? <Kv k="Week points" v={`${entry.points > 0 ? '+' : ''}${entry.points.toFixed(1)}`} /> : null}
       {entry && <Kv k="XP" v={`+${entry.xp}`} />}
+      {move && <LeagueMove move={move} />}
       <div className="m2-lv yrun-lv">
         <b>Level {lv.level}</b>
         <span className="m2-lv-bar" aria-hidden>

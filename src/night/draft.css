@@ -25,6 +25,13 @@
   .lot .lot-note .lot-rd { display: inline; font: 400 12px var(--sans); font-style: normal; color: var(--ink3); }
   .lot .lot-note b { font: 600 16px var(--num); color: var(--ink); }
 }
+/* a tablet has no room for the order beside the ball: it goes under it */
+@media (min-width: 601px) and (max-width: 1000px) {
+  .lot { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .lot > div:first-child { display: flex; align-items: center; gap: 28px; }
+  .lot > div:first-child .ball { flex: none; }
+  .lot .lot-note { flex: 1; min-width: 0; margin: 0; }
+}
 .ball { width: 220px; height: 220px; border-radius: 50%; background: var(--card); color: var(--cink); display: grid; place-items: center; text-align: center; box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--you); }
 .ball b { display: block; font: 800 120px/0.9 var(--cond); }
 .ball span { display: block; font: 700 12px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cink2); }

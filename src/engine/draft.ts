@@ -26,11 +26,13 @@ import {
 import { pickForAi, rememberedPlan, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
 import { scoreTeam, spacingLeagueCost, relCost, relFeatures, topTwoUsage } from './scoring';
 import { envVar } from './env';
-import { autoAssignRotation } from './rotation';
+import { autoAssignRotation, MAX_MINUTES_PER_PLAYER } from './rotation';
 import { aiMaxOn, AI_MAX_STRATEGY } from './aiMax';
 import { mulberry32, mixSeed, randomSeed } from './rng';
 import { dailyRuleBlocks } from './dailyDraft';
 import { effectiveTalent } from './grades';
+import { maxSustainableMinutes } from './durability';
+import { forgetLeaguePlans, leaguePick, leagueSearch, type LeagueTurn } from './leagueAi';
 import type { DailyBomb, DailyRule } from '../dailyDraftDay';
 import { dailyBombSpan } from './dailyBomb';
 
@@ -205,6 +207,11 @@ export interface DraftState {
   /** The Bomb daily: the hidden player who joins the human team in `round` (1-based). His caps
    * and his roster slot are set aside from the first pick; nobody else can draft him. */
   bomb?: { spanId: string; round: number };
+  /** The ladder's league (leagues.ts, 1 = High School): the rivals draft with leagueAi.ts. Unset in the dailies, the online
+   * rooms, a friend's old link and drafts saved before it: there the rivals are the ones everybody meets. */
+  league?: number;
+  /** A friend's board or a rematch: played in its league, but it doesn't move you on the ladder. */
+  unranked?: boolean;
 }
 
 /** This draft's cap: the day's in a daily, else the real one. */
@@ -268,7 +275,9 @@ export function createDraft(
   presetTeams?: Team[],
   /** A daily's cap (every team) and rule (the human only) — 2026-10-16. */
   daily?: { day: string; cap: number; rule: DailyRule; bomb?: DailyBomb },
+  league?: number,
 ): DraftState {
+  forgetLeaguePlans();
   planClaimsBySeed.delete(seed);
   // Plan memory is keyed by each team's board seed (`boardSeed` below).
   for (let slot = 0; slot <= 32; slot++) resetAiPlanMemory(mixSeed(seed, 0x7b00 + slot));
@@ -292,6 +301,7 @@ export function createDraft(
     pool,
     seed,
     ...(daily ? { capLimit: daily.cap, dailyRule: daily.rule.kind !== 'open' ? daily.rule : undefined, dailyDay: daily.day } : {}),
+    ...(league && !daily ? { league } : {}),
     ...(bombSpan && daily?.bomb ? { bomb: { spanId: bombSpan.id, round: daily.bomb.round } } : {}),
   };
 }
@@ -829,8 +839,43 @@ function forecastPicks(state: DraftState, teamIdx: number, available: PlayerSpan
   return out;
 }
 
+/** A league rival's turn as his search needs it (leagueAi.ts); null outside the leagues and on your own turn. */
+function leagueTurn(state: DraftState): LeagueTurn | null {
+  const teamIdx = currentTeamIndex(state);
+  const team = state.teams[teamIdx];
+  if (!state.league || state.complete || team.isHuman) return null;
+  const made = state.round * TEAM_COUNT + state.pickInRound;
+  const turns: number[] = [];
+  for (let n = made; n < ROSTER_SIZE * TEAM_COUNT; n++) if (snakeOrderIndex(Math.floor(n / TEAM_COUNT), n % TEAM_COUNT) === teamIdx) turns.push(n - made);
+  return {
+    league: state.league,
+    team,
+    board: availablePlayers(state).filter((p) => maxSustainableMinutes(p, MAX_MINUTES_PER_PLAYER) > 0),
+    cap: draftCapLimit(state),
+    turns,
+    seed: mixSeed(state.seed, 0x1ea000 + made),
+    legal: (p) => isPickLegal(state, p.id),
+  };
+}
+
+/** The same pick in small steps, for a page that has no worker: `next()` until it is done, then the state after it. */
+export function* leaguePickSteps(state: DraftState): Generator<void, DraftState | null> {
+  const turn = leagueTurn(state);
+  const player = turn ? yield* leagueSearch(turn) : null;
+  const next = player ? makePick(state, player.id) : state;
+  if (next !== state) return next;
+  const plain = resolveAiPickIfNeeded({ ...state, league: undefined });
+  return plain && { ...plain, league: state.league };
+}
+
 function resolveAutomatedPick(state: DraftState): DraftState | null {
   if (isBombTurn(state)) return makeBombPick(state);
+  const turn = leagueTurn(state);
+  if (turn) {
+    const player = leaguePick(turn);
+    const next = player ? makePick(state, player.id) : state;
+    if (next !== state) return next;
+  }
   const teamIdx = currentTeamIndex(state);
   const team = state.teams[teamIdx];
   // Auto-finish (testing) drafts the human team too: it keeps to today's rule like the player must.

@@ -1,0 +1,117 @@
+/* 2026-12-25: the leagues, the leaderboards and the scouting files (Leagues.tsx, Ranks.tsx, Scout.tsx). */
+:root .nt .lgb { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+:root .nt .lgb-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--rule); }
+:root .nt .lgb-bar i { background: var(--ink2); }
+:root .nt .lgb-bar i:last-child { background: var(--gold); }
+:root .nt .lgb-bar em { background: var(--gold); transform-origin: left; animation: lgb-in 0.9s 0.35s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+@keyframes lgb-in { from { transform: scaleX(0); } }
+:root[data-motion="reduced"] .nt .lgb-bar em { animation: none; }
+:root .nt .lgb-t { font: 400 12px var(--num); color: var(--ink2); }
+
+/* what a draft did */
+:root .nt .lgm { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 32px; align-items: center; padding: 16px 20px; border: 1px solid var(--rule); border-radius: 3px; background: var(--surf); }
+:root .nt .lgm small { display: block; font: 700 12px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink2); }
+:root .nt .lgm b { display: block; font: 400 30px/1.05 var(--head); text-transform: uppercase; }
+:root .nt .lgm p { font: italic 400 14px var(--sans); }
+:root .nt .lgm.up { background: var(--gold); border-color: var(--gold); color: var(--cink); }
+:root .nt .lgm.up small, :root .nt .lgm.up .lgb-t { color: var(--cgold3); }
+:root .nt .lgm.up b { font-size: 48px; }
+:root .nt .lgm.up .lgb-bar { background: rgba(30, 28, 24, 0.22); }
+:root .nt .lgm.down { border-color: var(--red); }
+@media (max-width: 600px) { :root .nt .lgm { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; } :root .nt .lgm.up b { font-size: 38px; } }
+
+/* the way up, on the pre-game */
+:root .nt .lgs { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 18px 32px; padding: 20px 24px; background: var(--surf); border-radius: 3px; }
+:root .nt .lgs-now small { font: 700 13px var(--cond); color: var(--gold); }
+:root .nt .lgs-now b { display: block; font: 400 38px/1 var(--head); text-transform: uppercase; }
+:root .nt .lgs-now p { margin-top: 6px; font: italic 400 14px/1.4 var(--sans); color: var(--ink2); }
+:root .nt .lgs ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: end; gap: 4px; }
+:root .nt .lgs li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+:root .nt .lgs li i { display: block; background: var(--rule); border-radius: 2px 2px 0 0; }
+:root .nt .lgs li.past i { background: var(--ink3); }
+:root .nt .lgs li.on i { background: var(--gold); }
+:root .nt .lgs li span { font: 700 12px/1.1 var(--cond); text-transform: uppercase; color: var(--ink3); min-height: 27px; }
+:root .nt .lgs li.on span { color: var(--gold); }
+:root .nt .lgs li:nth-child(1) i { height: 12px; } :root .nt .lgs li:nth-child(2) i { height: 18px; } :root .nt .lgs li:nth-child(3) i { height: 24px; } :root .nt .lgs li:nth-child(4) i { height: 30px; } :root .nt .lgs li:nth-child(5) i { height: 36px; }
+:root .nt .lgs li:nth-child(6) i { height: 42px; } :root .nt .lgs li:nth-child(7) i { height: 48px; } :root .nt .lgs li:nth-child(8) i { height: 54px; } :root .nt .lgs li:nth-child(9) i { height: 60px; } :root .nt .lgs li:nth-child(10) i { height: 66px; }
+:root .nt .lgs-pts { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 8px 32px; align-items: center; padding-top: 14px; border-top: 1px solid var(--rule); }
+:root .nt .lgs-pts p { font: 400 14px/1.4 var(--sans); color: var(--ink2); }
+@media (max-width: 600px) {
+  :root .nt .lgs { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 14px; }
+  :root .nt .lgs li:not(.on) span { visibility: hidden; }
+  :root .nt .lgs li span { white-space: nowrap; min-height: 0; }
+  :root .nt .lgs li:nth-child(n + 7) span { align-self: flex-end; }
+  :root .nt .lgs-pts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* the menu: your league on the main event */
+:root .nt .f3-lg { display: grid; gap: 7px; margin: 4px 0 2px; }
+:root .nt .f3-lg b { font: 700 18px/1 var(--cond); text-transform: uppercase; color: var(--gold); }
+:root .nt .f3-lvl .f3-lvl-top strong { white-space: nowrap; }
+
+/* the leaderboards */
+:root .nt .ranks { margin-top: 28px; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 8px; }
+:root .nt .rk-in { font: 700 14px var(--cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+:root .nt .rk-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+:root .nt .rk-t { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 18px; background: var(--surf); border: 1px solid var(--rule); border-radius: 3px; }
+:root .nt .rk-t h3 { width: 100%; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 700 18px/1.1 var(--cond); text-transform: uppercase; }
+:root .nt .rk-t h3 small { font: italic 400 12px var(--sans); text-transform: none; color: var(--ink2); white-space: nowrap; }
+:root .nt .rk-t > p { font: 400 14px/1.45 var(--sans); color: var(--ink2); }
+:root .nt .rk-rows { width: 100%; list-style: none; margin: 0; padding: 0; }
+:root .nt .rk-rows li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; padding: 8px; margin: 0 -8px; border-bottom: 1px solid var(--rule); }
+:root .nt .rk-rows li:last-child { border-bottom: 0; }
+:root .nt .rk-rows span { font: 400 13px var(--num); color: var(--ink3); }
+:root .nt .rk-rows b { font: 500 15px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .nt .rk-rows small { font: 700 12px var(--cond); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink2); white-space: nowrap; }
+:root .nt .rk-rows em { min-width: 44px; text-align: right; font: normal 600 14px var(--num); }
+:root .nt .rk-rows li:first-child span, :root .nt .rk-rows li:first-child em { color: var(--gold); }
+:root .nt .rk-rows li.me { background: var(--you-bg); color: var(--you-ink); border-radius: 3px; border-bottom-color: transparent; }
+:root .nt .rk-rows li.me span, :root .nt .rk-rows li.me small, :root .nt .rk-rows li.me em { color: var(--you-ink2); }
+:root .nt .rk-rows li.gap { border-top: 3px double var(--ink3); }
+:root .nt .rk-all { border: 0; padding: 0; background: none; }
+
+/* the scouting file: a sheet clipped under the team's colour, what isn't known yet blacked out */
+:root .nt .sc-top { display: flex; align-items: center; gap: 16px; padding: 16px 20px; background: var(--c); color: var(--k); border-radius: 3px 3px 0 0; }
+:root .nt .sc-top small { font: 700 14px var(--cond); }
+:root .nt .sc-top b { display: block; font: 400 32px/1.02 var(--head); text-transform: uppercase; }
+:root .nt .sc-sheet { position: relative; overflow: hidden; padding: 18px 20px 20px; background: var(--card); color: var(--cink); border-radius: 0 0 3px 3px; }
+:root .nt .sc-says { font: italic 400 18px/1.4 var(--sans); text-wrap: balance; }
+:root .nt .sc dl { margin: 16px 0 0; display: grid; gap: 14px; }
+:root .nt .sc dt { font: 700 13px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cred); }
+:root .nt .sc dd { margin: 4px 0 0; font: 400 15px/1.4 var(--sans); }
+:root .nt .sc dd b { margin-right: 6px; font: 700 17px var(--cond); text-transform: uppercase; }
+:root .nt .sc-black { display: grid; gap: 7px; }
+:root .nt .sc-black i { height: 15px; background: var(--cink); }
+:root .nt .sc-rec { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--cink); font: 400 14px var(--sans); color: var(--cink2); }
+:root .nt .sc-rec b { margin-right: 10px; font: 400 26px/1 var(--head); color: var(--cink); }
+:root .nt .sc-sealed { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--cink); font: 400 14px var(--sans); color: var(--cink2); }
+:root .nt .sc-stamp { position: absolute; right: 18px; top: 96px; padding: 4px 12px; border: 4px solid var(--cred); border-radius: 4px; font: 400 32px/1 var(--head); text-transform: uppercase; letter-spacing: 0.04em; color: var(--cred); background: var(--card); transform: rotate(-9deg); filter: url(#pb-worn); }
+:root .nt .sc-picks { list-style: none; margin: 14px 0 0; padding: 0; }
+:root .nt .sc-picks li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+:root .nt .sc-picks span { font: 700 13px var(--cond); color: var(--ink2); }
+:root .nt .sc-picks b { font: 500 15px var(--sans); }
+:root .nt .sc-picks em { font: normal 400 13px var(--num); color: var(--ink2); }
+:root .nt .sc-count { font: 400 14px var(--sans); color: var(--ink2); }
+:root .nt .sc-count b { color: var(--gold); font: 600 16px var(--num); }
+:root .nt .sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-top: 14px; }
+:root .nt .sc-grid button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; text-align: center; background: var(--surf); border: 1px solid var(--rule); border-radius: 3px; min-width: 0; }
+:root .nt .sc-grid button:hover { border-color: var(--ink3); }
+:root .nt .sc-grid b { font: 700 14px/1.1 var(--cond); text-transform: uppercase; }
+:root .nt .sc-grid small { font: 400 12px var(--num); color: var(--ink2); }
+:root .nt .sc-grid .sealed > :first-child { filter: grayscale(1) brightness(0.55); }
+:root .nt .sc-grid .sealed b { color: var(--ink3); }
+
+/* a rival's name opens his file: in the lottery's order and over his column on the draft board */
+:root .nt .order16 li button { min-width: 0; text-align: left; cursor: pointer; }
+:root .nt .order16 li button b { display: block; }
+:root .nt .order16 li button small { display: block; font: italic 400 13px var(--sans); color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .nt .order16 li button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+:root .nt button.bg-team { cursor: pointer; }
+:root .nt button.bg-team:hover b { color: var(--ink); text-decoration: underline; }
+
+/* new files after a draft */
+:root .nt .sc-new { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; padding: 14px 20px; background: var(--card); color: var(--cink); border-radius: 3px; cursor: pointer; text-align: left; }
+:root .nt .sc-new b { font: 700 19px/1.1 var(--cond); text-transform: uppercase; }
+:root .nt .sc-new span { font: 400 14px var(--sans); color: var(--cink2); }
+/* the main event grew by the league (2026-12-25): the poster grows with it, so both columns still end level */
+@media (min-width: 1025px) { :root .nt .f3-poster { flex: 1; } }
