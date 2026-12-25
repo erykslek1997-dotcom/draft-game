@@ -1,6 +1,7 @@
 /**
  * How hard each league is (src/engine/leagues.ts): model players draft against its rivals. A `layman` takes any of the ten
- * best names he is allowed; a `fan` minds positions, price, shooting and defense; `none` leaves the seat to a league GM.
+ * best names he is allowed; a `fan` minds positions, price, shooting and defense; an `expert` drafts as well as the
+ * top league's GMs.
  * Run: `npx tsx scripts/simLeagues.ts <seeds 1-8> <leagues 1,4,10> <bots layman,fan> [ms budget]`
  */
 import { availablePlayers, createDraft, currentTeamIndex, isPickLegal, makePick, resolveAiPickIfNeeded, resolveAutoPick, type DraftState } from '../src/engine/draft';
@@ -43,6 +44,12 @@ for (let seed = from; seed <= (to ?? from); seed++) for (const league of leagueA
   let slow = 0, spent = 0, picks = 0;
   while (!s.complete) {
     const team = s.teams[currentTeamIndex(s)];
+    // `expert`: your seat drafts with the top league's own search, whatever league the rivals are in.
+    if (team.isHuman && bot === 'expert') {
+      const asRival = resolveAiPickIfNeeded({ ...s, league: 10, teams: s.teams.map((t) => (t === team ? { ...t, isHuman: false } : t)) });
+      const next = asRival && makePick(s, asRival.history[asRival.history.length - 1].playerId);
+      if (next && next !== s) { s = next; continue; }
+    }
     const p = team.isHuman ? human(s, team, bot, rng) : undefined;
     const t = performance.now();
     let next: DraftState | null = p ? makePick(s, p.id) : null;

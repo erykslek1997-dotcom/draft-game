@@ -18,14 +18,14 @@ export interface League {
 
 export const LEAGUES: readonly League[] = [
   { name: 'High School', short: 'HS', byName: 1, wide: 6, steps: 0, line: 'They draft the names on their bedroom walls.' },
-  { name: 'NCAA', short: 'NCAA', byName: 0.92, wide: 6, steps: 300, line: 'Somebody has read about the cap.' },
-  { name: 'Overseas', short: 'OVS', byName: 0.8, wide: 6, steps: 400, line: 'Fewer stars, better plans.' },
-  { name: 'Summer League', short: 'SUM', byName: 0.66, wide: 6, steps: 500, line: 'Everyone here wants your job.' },
-  { name: 'Rookie', short: 'ROOK', byName: 0.52, wide: 5, steps: 700, line: 'The bargains stop falling to you.' },
-  { name: 'Starter', short: 'STAR', byName: 0.39, wide: 5, steps: 900, line: 'They fit their fives, not just fill them.' },
-  { name: 'All-Star', short: 'ALST', byName: 0.27, wide: 5, steps: 1200, line: 'Reach once and somebody makes you pay.' },
-  { name: 'All-League', short: 'ALL', byName: 0.16, wide: 4, steps: 1800, line: 'Every rival has a second plan.' },
-  { name: 'MVP', short: 'MVP', byName: 0.07, wide: 4, steps: 2600, line: 'One loose pick is one too many.' },
+  { name: 'NCAA', short: 'NCAA', byName: 0.94, wide: 6, steps: 300, line: 'Somebody has read about the cap.' },
+  { name: 'Overseas', short: 'OVS', byName: 0.87, wide: 6, steps: 400, line: 'Fewer stars, better plans.' },
+  { name: 'Summer League', short: 'SUM', byName: 0.79, wide: 6, steps: 500, line: 'Everyone here wants your job.' },
+  { name: 'Rookie', short: 'ROOK', byName: 0.71, wide: 5, steps: 700, line: 'The bargains stop falling to you.' },
+  { name: 'Starter', short: 'STAR', byName: 0.62, wide: 5, steps: 900, line: 'They fit their fives, not just fill them.' },
+  { name: 'All-Star', short: 'ALST', byName: 0.52, wide: 5, steps: 1200, line: 'Reach once and somebody makes you pay.' },
+  { name: 'All-League', short: 'ALL', byName: 0.4, wide: 4, steps: 1800, line: 'Every rival has a second plan.' },
+  { name: 'MVP', short: 'MVP', byName: 0.24, wide: 4, steps: 2600, line: 'One loose pick is one too many.' },
   { name: 'Hall of Fame', short: 'HOF', byName: 0, wide: 1, steps: 4500, line: 'Fifteen perfect plans against yours.' },
 ];
 
