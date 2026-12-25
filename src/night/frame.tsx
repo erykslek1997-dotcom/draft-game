@@ -459,7 +459,8 @@ export function PhoneDock({ tabs }: { tabs: DockTab[] }) {
 
 /** Scrolls a section into view, or to the top when the page doesn't have it. */
 export function scrollToSection(id: string): void {
-  const el = document.getElementById(id);
+  // A list can stand twice, beside the board on a computer and under it on a phone: go to the one on screen.
+  const el = [...document.querySelectorAll<HTMLElement>(`[id="${id}"]`)].find((e) => e.getClientRects().length > 0);
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   else window.scrollTo({ top: 0, behavior: 'smooth' });
 }

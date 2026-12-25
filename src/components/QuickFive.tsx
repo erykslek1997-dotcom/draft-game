@@ -73,6 +73,7 @@ import {
   useStepScroll,
   PhoneDock,
   scrollToSection,
+  usePhone,
 } from '../night/ui';
 import { CapsBar, FiveSlots, LeagueMark, LoadMore, NightLottery, Notice, PickLog, PlayerTable, PosTabs, snakePicks, type NightRow, type TickerRow } from '../night/draft';
 import { BoardGrid } from '../night/alltime';
@@ -153,6 +154,8 @@ const howToRules = (cap: number): [string, string][] => [
 const RUSH_PICK_MS = 90;
 /** Rows shown at first and per "See more". */
 const VISIBLE_STEP = 12;
+/** The Duel's list on a phone: 90 rows ran to eleven screens, with the board's picks under them. */
+const DUEL_STEP = 20;
 /** The caps bar's top: the priciest players sit above it and count as "any". */
 const CAPS_TOP = 30;
 
@@ -1399,7 +1402,12 @@ function DuelBoard({
     .filter((e) => !q || e.span.playerName.toLowerCase().includes(q))
     .sort((a, b) => b.tal - a.tal);
   const firstLegal = canPick ? list.findIndex((e) => isQuickPickLegal(state, e.span.id)) : -1;
-  const rows: NightRow[] = list.map((e, i) => ({
+  const phone = usePhone();
+  const [visible, setVisible] = useState(DUEL_STEP);
+  useEffect(() => setVisible(DUEL_STEP), [on, search, state.history.length]);
+  // Always down to the best one you can take, so a pick is never hidden behind the button.
+  const shown = phone ? list.slice(0, Math.max(visible, firstLegal + 5)) : list;
+  const rows: NightRow[] = shown.map((e, i) => ({
     key: e.span.id,
     span: e.span,
     tier: '',
@@ -1478,6 +1486,17 @@ function DuelBoard({
       <section id="mp-list">
         <PosTabs counts={counts} have={have} on={on} onPick={setOn} search={search} onSearch={setSearch} />
         <PlayerTable rows={rows} variant="mini" onDraft={(span) => onPick(span.id)} waiting={!canPick} />
+        {phone && (
+          <div className="more more2">
+            Showing {shown.length} of {list.length}
+            {on !== 'ALL' && ` ${on}`}
+            {shown.length < list.length && (
+              <Btn kind="line" onClick={() => setVisible(shown.length + DUEL_STEP)}>
+                Show {Math.min(DUEL_STEP, list.length - shown.length)} more
+              </Btn>
+            )}
+          </div>
+        )}
       </section>
       <div className="phone-only">{picksLog}</div>
       <PhoneDock

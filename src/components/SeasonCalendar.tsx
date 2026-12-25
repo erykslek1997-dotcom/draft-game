@@ -392,7 +392,7 @@ function NextUp({ season, day, you, byId, stand }: { season: LiveSeasonResult; d
   const opp = byId.get(next.opp);
   return (
     <section>
-      <H3 note={`${dateLabel(season.dates[next.game.round])}, ${next.side === 0 ? 'at home' : 'on the road'}`}>Next up</H3>
+      <H3 note={dateLabel(season.dates[next.game.round])}>Next up</H3>
       <button type="button" className="sx-next" style={teamPanel(opp?.name ?? '')} onClick={() => open?.(next.opp)} title={`${opp?.name}: open the team`}>
         <b>
           {nick(opp)}, {row?.wins ?? 0}–{row?.losses ?? 0}
@@ -442,7 +442,7 @@ export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onS
   const oppName = nick(byId.get(last?.opp ?? ''));
   const head = last ? nightHeadline(last, streakOf(mine.map((x) => x.won)), surnameOf(topSpan), nick(you), oppName) : { title: 'Opening night', named: false };
   const line = [
-    last && top && topSpan && `${head.named ? '' : `${surnameOf(topSpan)} had ${top.line.pts} on `}${top.line.fgm} of ${top.line.fga} in a ${last.side === 0 ? 'home' : 'road'} ${last.won ? 'win' : 'loss'}.`,
+    last && top && topSpan && `${head.named ? '' : `${surnameOf(topSpan)} had ${top.line.pts} on `}${top.line.fgm} of ${top.line.fga} in the ${last.won ? 'win' : 'loss'}.`,
     pos === 1
       ? stand[1] && stand[1].wins === me.wins
         ? `Tied for first with the ${nick(byId.get(stand[1].teamId))}.`

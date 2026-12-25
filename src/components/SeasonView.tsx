@@ -32,7 +32,7 @@ import { primeOf } from '../engine/prime';
 import LiveGameNight from '../night/LiveGameNight';
 import { LeagueMark, TeamContext } from '../night/league';
 import { FiveCard, LeaderBoards, PlayerPoster, SeasonFace, SeasonName, teamPanel } from '../night/seasonPieces';
-import { NSelect, Actions, Btn, Dialog, FaceContext, FitName, H3, Mast, NFace, NightGame, Prompt, SubNote, Tally, cx, fitForms } from '../night/ui';
+import { NSelect, Actions, Btn, Dialog, FaceContext, FitName, H3, Mast, NFace, NightGame, Prompt, RosterList, SLOTS, SubNote, Tally, cx, fitForms } from '../night/ui';
 import { primaryStarters } from '../engine/rotation';
 import { SpanCard } from './PlayerPeekModal';
 import type { SyncPlayoffs } from './ResultsScreen';
@@ -459,6 +459,7 @@ export default function SeasonView({
   onClose,
   end,
   sync,
+  help,
 }: {
   teams: Team[];
   codes: Map<string, string>;
@@ -467,6 +468,7 @@ export default function SeasonView({
   end?: SeasonEnd;
   /** An online room (2026-11-13): the playoffs go round by round for the whole room. */
   sync?: SyncPlayoffs;
+  help?: SeasonHelp;
 }) {
   const seed = useMemo(() => seasonSeed(teams), [teams]);
   const [saved] = useState(() => readSeasonProgress(seed));
@@ -513,7 +515,7 @@ export default function SeasonView({
   if (state.status === 'running')
     return (
       <div className="sx-root" style={yours}>
-        <Playing progress={state.progress} onClose={onClose} />
+        <Playing progress={state.progress} onClose={onClose} help={help} />
       </div>
     );
   return (
@@ -531,6 +533,7 @@ export default function SeasonView({
       setReveal={setReveal}
       onClose={onClose}
       end={end}
+      help={help}
       calendar={{ day, setDay, seen, setSeen, noBreaks, setNoBreaks, playInDone, setPlayInDone }}
     />
     </div>
@@ -548,7 +551,16 @@ interface CalendarState {
   setPlayInDone: (v: boolean) => void;
 }
 
-function Playing({ progress, onClose }: { progress: SimProgress | null; onClose: () => void }) {
+/** How to play and Settings, as in the draft (2026-12-25: the phone's app bar lost both icons after it). */
+export interface SeasonHelp {
+  onHowTo: () => void;
+  onSettings: () => void;
+  /** One of the two windows is open: the calendar waits. */
+  open: boolean;
+}
+const helpLinks = (help?: SeasonHelp) => (help ? { onHowTo: help.onHowTo, onSettings: help.onSettings } : {});
+
+function Playing({ progress, onClose, help }: { progress: SimProgress | null; onClose: () => void; help?: SeasonHelp }) {
   const share = progress ? progress.played / Math.max(1, progress.total) : 0;
   return (
     <NightGame
@@ -558,7 +570,7 @@ function Playing({ progress, onClose }: { progress: SimProgress | null; onClose:
           <div className="sprog keep">
             <i style={{ width: `${Math.round(share * 100)}%` }} />
           </div>
-          <Actions links={{ onMenu: onClose }} />
+          <Actions links={{ onMenu: onClose, ...helpLinks(help) }} />
         </>
       }
     >
@@ -587,6 +599,7 @@ function SeasonBody({
   setReveal,
   onClose,
   end,
+  help,
   calendar,
 }: {
   teams: Team[];
@@ -601,6 +614,7 @@ function SeasonBody({
   setReveal: (r: Reveal) => void;
   onClose: () => void;
   end?: SeasonEnd;
+  help?: SeasonHelp;
   calendar: CalendarState;
 }) {
   const byId = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
@@ -754,7 +768,7 @@ function SeasonBody({
           })}
         </section>
       )}
-      <Actions links={finalsDone && end ? { onMenu: end.onMenu, menuPhoneOnly: true } : { onMenu: onClose }}>
+      <Actions links={{ ...(finalsDone && end ? { onMenu: end.onMenu, menuPhoneOnly: true } : { onMenu: onClose }), ...helpLinks(help) }}>
         {buttons}
         {finalsDone && (
           <Btn className="share-b" onClick={() => setSharing(true)}>
@@ -864,6 +878,7 @@ function SeasonBody({
           byId={byId}
           spans={spans}
           cal={calendar}
+          help={help}
           overlay={overlay}
           onEnd={() => {
             setChapter('season');
@@ -2259,6 +2274,7 @@ function CalendarChapter({
   byId,
   spans,
   cal,
+  help,
   overlay,
   onEnd,
   onClose,
@@ -2270,6 +2286,7 @@ function CalendarChapter({
   byId: Map<string, Team>;
   spans: Map<string, PlayerSpan>;
   cal: CalendarState;
+  help?: SeasonHelp;
   overlay: ReactNode;
   onEnd: () => void;
   onClose: () => void;
@@ -2283,10 +2300,11 @@ function CalendarChapter({
   const [statsOpen, setStatsOpen] = useState(false);
   const pending = season.snapshots.find((s) => s.afterRound === day - 1 && !seen.includes(breakKey(s)) && (!noBreaks || s.kind === 'asg'));
   useEffect(() => {
-    if (!running || pending || watching || statsOpen || day >= total) return;
-    const t = window.setTimeout(() => setDay((d) => Math.min(total, d + 1)), 1000 / speed);
+    if (!running || pending || watching || statsOpen || help?.open || day >= total) return;
+    // Opening night stays a little longer: the first games and the roster are there to read.
+    const t = window.setTimeout(() => setDay((d) => Math.min(total, d + 1)), (day === 0 ? 4000 : 1000) / speed);
     return () => window.clearTimeout(t);
-  }, [running, pending, watching, statsOpen, day, total, speed, setDay]);
+  }, [running, pending, watching, statsOpen, help?.open, day, total, speed, setDay]);
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [pending, watching, statsOpen]);
@@ -2461,7 +2479,7 @@ function CalendarChapter({
           )}
         </section>
       )}
-      <Actions links={{ onMenu: onClose }}>
+      <Actions links={{ onMenu: onClose, ...helpLinks(help) }}>
         {day > 0 && (
           <Btn kind="line" onClick={() => setStatsOpen((o) => !o)}>
             {statsOpen ? 'Back to the calendar' : 'Stats so far'}
@@ -2491,9 +2509,37 @@ function CalendarChapter({
   else if (pending) main = <MonthBreak season={season} snap={pending} you={you} byId={byId} codes={codes} spans={spans} />;
   else if (day === 0)
     main = (
-      <Prompt eb={`Opening night · ${dateLabel(season.dates[0])}`} title="The season starts" now>
-        82 games for every team, a night at a time. A stop at the end of each month and at the All-Star break; watch any of your games on the way.
-      </Prompt>
+      <>
+        <Prompt eb={`Opening night · ${dateLabel(season.dates[0])}`} title="The season starts" now>
+          82 games for every team, a night at a time. A stop at the end of each month and at the All-Star break; watch any of your games on the way.
+        </Prompt>
+        {/* 2026-12-25: a phone showed the headline alone on an empty screen. */}
+        <section>
+          <H3>First games</H3>
+          {mine.slice(0, 3).map((x) => (
+            <div key={x.game.round} className="kv">
+              <span>{dateLabel(season.dates[x.game.round])}</span>
+              <b>
+                <LeagueMark name={byId.get(x.opp)?.name ?? ''} code={codes.get(x.opp) ?? ''} id={x.opp} /> {mascot(byId.get(x.opp))}
+              </b>
+            </div>
+          ))}
+        </section>
+        <section>
+          <H3 note="starter · bench minutes">Your roster</H3>
+          <RosterList
+            roles={false}
+            rows={SLOTS.map((slot) => {
+              const pair = (you.rotation?.slots[slot] ?? []).flatMap((a) => {
+                const span = you.roster.find((p) => p.id === a.playerId);
+                return span && a.minutes > 0 ? [{ span, minutes: a.minutes }] : [];
+              });
+              pair.sort((a, b) => b.minutes - a.minutes);
+              return { slot, starter: pair[0], bench: pair.slice(1) };
+            })}
+          />
+        </section>
+      </>
     );
   else main = <CalendarDay season={season} day={day} you={you} byId={byId} codes={codes} spans={spans} onWatch={(g) => setWatching({ kind: 'game', game: g })} onStats={() => setStatsOpen(true)} />;
   if (statsSoFar) main = <Stats teams={teams} season={statsSoFar} playoffs={null} youId={you.id} codes={codes} through={{ label: dateLabel(iso), share: day / total }} />;

@@ -60,6 +60,7 @@ const draftHowToPlay = (cap: number = CAP_LIMIT) => [
   { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${cap} caps, so the best player isn't always the pick that fits.` },
   { title: 'Pairs', body: 'Two players share each position’s 48 minutes. Each point of PRIME between them is a minute more for the better one, from 24–24 up to 38–10. A star barely needs a backup; two alike split it.' },
   { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
+  { title: 'Season', body: '82 games a team, every one played on the game engine. The top six go straight to the playoffs; 7 to 10 meet in the play-in.' },
   { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
 ];
 
@@ -836,6 +837,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           pickReactions={pickReactions}
           pickReasoning={pickReasoning}
           draftSeed={draftState.seed}
+          howToPlay={howToPlay}
           challenger={challenger}
           online={Boolean(mp)}
           syncPlayoffs={mp?.playoffs}

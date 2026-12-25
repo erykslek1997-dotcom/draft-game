@@ -77,11 +77,16 @@ export const JOURNEYS = {
     await t.tap(/^(Play the season|▶ Season)/);
     await t.until('.sx-rank', [], { label: 'All-Time results' });
     await t.at('all-time results');
+    await t.open('results settings', /^Settings/);
+    await t.open('results how to play', /^How to play/);
     await t.open('player card', 'button.face-btn');
     await t.share('all-time');
     await t.tap(/Play the season/);
     await t.until('button:has-text("Skip to the end of the season"), button:has-text("Skip to the ")', [], { label: 'the season', limit: 60 });
     await t.at('season under way');
+    await t.open('season how to play', /^How to play/);
+    await t.open('season settings', /^Settings/);
+    await t.at('season after the windows');
     await t.until('button:has-text("final standings")', [/^Skip to the (end|break)/, /^No more month breaks/, /^Back to the season/, /^(Play|On) (on|with|to)/, /^▶|^Continue|^Resume/, /^Play [A-Z]/], { label: 'the end of the season' });
     await t.at('season over');
     await t.tap(/final standings/i);

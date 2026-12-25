@@ -63,13 +63,13 @@ import { BombReveal } from './BombCards';
 import { maskText } from './bombMask';
 import { deskLedger } from './deskLedger';
 import type { PlayerSpan } from '../data/schema';
-import { CAP_LIMIT } from '../engine/positions';
+import { CAP_LIMIT, ROSTER_SIZE } from '../engine/positions';
 import { Actions, Btn, Dialog, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName } from '../night/ui';
 import { effectiveTalent } from '../engine/grades';
 import { LeagueMark } from '../night/league';
 import { RankHero, teamPanel } from '../night/seasonPieces';
 import { primeOf } from '../engine/prime';
-import { NightConfirm } from '../night/Dialogs';
+import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 import { DUEL_SCORES, DuelCard, ShareNight, type PosterData } from '../night/Share';
 
 // 2026-09-14, user-reported live: shared scheduling helpers for both background-simulation
@@ -120,6 +120,8 @@ export interface SyncPlayoffs {
 }
 
 interface Props {
+  /** The draft's rules, for the ? on this screen and in the season. */
+  howToPlay?: ReadonlyArray<{ title: string; body: string }>;
   syncPlayoffs?: SyncPlayoffs;
   /** Online: no rematch, the room is over. */
   online?: boolean;
@@ -679,9 +681,10 @@ const GROUP_LABEL: Record<ScoreGroup, string> = { starpower: 'Starpower', offens
 const GROUP_PARTS: Record<ScoreGroup, string[]> = { starpower: ['Talent'], offense: ['Spacing'], defense: [], chemistry: ['Bench', 'Fit', 'Rotation'] };
 const INFO_ROWS = ['Spacing', 'Rotation'];
 
-export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, challenger, daily, bomb, syncPlayoffs, online }: Props) {
+export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, howToPlay = [], challenger, daily, bomb, syncPlayoffs, online }: Props) {
   const onRematch = online ? undefined : rematchProp;
   const [held, setHeld] = useState(false);
+  const [helpOpen, setHelpOpen] = useState<'howto' | 'settings' | null>(null);
   // Step 3 of the menu's learning path is done once a full draft reaches its results.
   useEffect(() => markStepDone('draft'), []);
   // Lookups used inside render loops (matchup opponents, draft-order rows, the bracket tree) —
@@ -1156,7 +1159,15 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     foot: daily ? 'One board for everyone today.' : `Same ${fieldSize} teams. Your turn.`,
   };
 
-  const links = { onMenu: () => setExitOpen(true) };
+  const onHowTo = () => setHelpOpen('howto');
+  const onSettings = () => setHelpOpen('settings');
+  const links = { onMenu: () => setExitOpen(true), onHowTo, onSettings };
+  const helpWindow =
+    helpOpen === 'settings' ? (
+      <NightSettings onClose={() => setHelpOpen(null)} />
+    ) : helpOpen === 'howto' ? (
+      <NightHowTo lead={`All-Time Draft · ${fieldSize} teams, ${ROSTER_SIZE} rounds, then the season.`} rules={howToPlay.map((r) => [r.title, r.body] as [string, ReactNode])} onClose={() => setHelpOpen(null)} />
+    ) : null;
   const aside = (
     <>
       <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title} · final` : `Final · ${fieldSize} teams · 10 rounds`} />
@@ -1273,6 +1284,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const extras = reportExtras(heroTeam, hero.breakdown, heroFit ?? fitScore(heroTeam)).filter((e) => e.id !== 'details');
   const overlay = (
     <>
+      {helpWindow}
       {shareOpen && <ShareNight d={poster} link={daily ? undefined : link} fileName={teamLabel(hero.team)} onClose={() => setShareOpen(false)} />}
       {duelOpen && challenger && (
         <ChallengeDuel
@@ -1317,7 +1329,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     return (
       <>
         {held && syncPlayoffs && <div className="mp-busy">The room plays the playoffs together: the next round opens when {syncPlayoffs.waiting ?? 'everyone'} has seen this one.</div>}
-        <SeasonView teams={scoredTeams} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} end={{ onMenu: onRestart, onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
+        <SeasonView teams={scoredTeams} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} end={{ onMenu: onRestart, onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
+        {helpWindow && <div className="nt">{helpWindow}</div>}
       </>
     );
   }
