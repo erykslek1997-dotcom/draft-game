@@ -58,7 +58,7 @@
 :root .nt .rn-games .l td:last-child { color: var(--red); }
 
 @media (max-width: 600px) {
-  :root .nt aside .rn-steps { padding: 12px 16px 0; }
+  :root .nt aside .rn-steps { padding: 12px 16px 10px; }
   :root .nt .rn-won > b { font-size: 72px; }
   :root .nt .rn-won h2 { font-size: 28px; }
   :root .nt .rn-end { padding: 18px; gap: 16px; }
