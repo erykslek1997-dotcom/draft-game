@@ -62,6 +62,22 @@ do $$ declare n int := 0; begin
   perform t.ok(n between 5 and 15, 'a flood of drafts stops at the limit (' || n || ')');
 end $$;
 
+-- the leagues
+reset role; delete from draft_results; delete from rate_events; select t.be('a');
+insert into draft_results (id, user_id, mode, place, field, overall, league) values ('league-001', t.me('a'), 'alltime', 1, 16, 90, 1);
+select t.ok((select league = 1 and points = 40 and drafts = 1 from ladder where user_id = t.me('a')), 'a first place is 40 on the ladder');
+insert into draft_results (id, user_id, mode, place, field, overall, title, league) values ('league-001', t.me('a'), 'alltime', 1, 16, 90, true, 9)
+  on conflict (user_id, id) do update set title = excluded.title, league = excluded.league;
+select t.ok((select league = 2 and points = 0 and titles = 1 from ladder where user_id = t.me('a')), 'the ring takes him up to the second league, not the ninth');
+select t.no($$insert into ladder (user_id, league, points, best, drafts, titles) values (t.me('b'), 10, 999, 10, 1, 1)$$, 'nobody writes himself onto the ladder');
+do $$ begin update ladder set points = 999; exception when others then null; end $$;
+select t.ok((select points = 0 from ladder where user_id = t.me('a')), 'nor changes his points');
+select t.no($$insert into draft_results (id, user_id, mode, place, field, overall, league) values ('league-002', t.me('a'), 'alltime', 1, 16, 90, 11)$$, 'there is no eleventh league');
+select t.no($$insert into draft_results (id, user_id, mode, daily, place, field, overall, league) values ('league-003', t.me('a'), 'alltime', true, 1, 16, 90, 1)$$, 'a daily is not a league draft');
+insert into draft_results (id, user_id, mode, place, field, overall) values ('league-004', t.me('a'), 'alltime', 16, 16, 60);
+select t.ok((select drafts = 1 from ladder where user_id = t.me('a')), 'a draft without a league leaves the ladder alone');
+select t.be('anon'); select t.ok((select count(*) = 1 from ladder_board) and (select points = 65 and titles = 1 from league_week where league = 1), 'everybody reads the ladder and the week');
+
 -- anonymous game data
 select t.be('anon');
 insert into game_events (kind, mode) values ('mode_open', 'mini');
@@ -90,4 +106,4 @@ end $$;
 
 -- leaving
 select t.be('a'); select delete_my_account();
-reset role; select t.ok((select count(*) = 0 from daily_scores) and (select count(*) = 0 from draft_results) and not exists (select 1 from profiles where nickname = 'Ann'), 'deleting the account takes its results along');
+reset role; select t.ok((select count(*) = 0 from daily_scores) and (select count(*) = 0 from draft_results) and (select count(*) = 0 from ladder) and not exists (select 1 from profiles where nickname = 'Ann'), 'deleting the account takes its results along');

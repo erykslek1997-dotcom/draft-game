@@ -1,6 +1,7 @@
 import { trackEvent } from './telemetry';
 import { supabase } from './supabase';
 import { draftPoints, draftXp } from './careerPoints';
+import { standAfter, type LadderResult, type Stand } from './ladder';
 
 export { draftPoints, draftXp, levelOf } from './careerPoints';
 
@@ -29,6 +30,8 @@ export interface CareerResult {
   points: number;
   xp: number;
   at: string;
+  /** The league it was played in (All-Time); none for a daily, a room, a friend's board or a draft from before the leagues. */
+  league?: number;
 }
 
 const KEY = 'draftverse.career.v1';
@@ -73,8 +76,23 @@ export function setCareerUser(id: string | null): void {
   userId = id;
 }
 
+/** The drafts that count on the ladder, oldest first. */
+export function ladderResults(list = readAll()): LadderResult[] {
+  return list.filter((r) => r.league).sort((a, b) => a.at.localeCompare(b.at)).map((r) => ({ id: r.id, league: r.league!, place: r.place, field: r.field, title: r.title }));
+}
+export function myStand(): Stand {
+  return standAfter(ladderResults());
+}
+
 function toRow(r: CareerResult, uid: string) {
-  return { id: r.id, user_id: uid, mode: r.mode, daily: r.daily, place: r.place, field: r.field, overall: Math.round(r.overall * 100) / 100, won: r.won, title: r.title, points: r.points, xp: r.xp };
+  return { id: r.id, user_id: uid, mode: r.mode, daily: r.daily, place: r.place, field: r.field, overall: Math.round(r.overall * 100) / 100, won: r.won, title: r.title, points: r.points, xp: r.xp, ...(r.league ? { league: r.league } : {}) };
+}
+
+/** Sends results; a database without the leagues yet (schema.sql not run) still gets them, without the league. */
+async function send(rows: ReturnType<typeof toRow>[]): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('draft_results').upsert(rows, { onConflict: 'user_id,id' });
+  if (error && rows.some((r) => 'league' in r)) await supabase.from('draft_results').upsert(rows.map(({ league: _league, ...r }) => r), { onConflict: 'user_id,id' });
 }
 
 /**
@@ -89,10 +107,11 @@ export function recordDraft(input: Omit<CareerResult, 'points' | 'xp' | 'at' | '
   const won = input.won ?? old?.won ?? false;
   const title = input.title ?? old?.title ?? false;
   if (old && old.won === won && old.title === title) return;
-  const base = { ...input, won, title };
+  // The first result of a board stands: a rematch can add the title, not a better place.
+  const base = { ...input, ...(old?.league ? { place: old.place, overall: old.overall, league: old.league } : {}), won, title };
   const r: CareerResult = { ...base, points: draftPoints(base), xp: draftXp(base), at: old?.at ?? new Date().toISOString() };
   writeAll(old ? list.map((x) => (x.id === r.id ? r : x)) : [...list, r]);
-  if (supabase && userId) void supabase.from('draft_results').upsert(toRow(r, userId), { onConflict: 'user_id,id' });
+  if (supabase && userId) void send([toRow(r, userId)]);
 }
 
 /** On sign-in: the account's drafts join this browser's, and this browser's unsent recent ones go up. */
@@ -101,19 +120,19 @@ const synced = new Set<string>();
 export async function syncCareer(uid: string): Promise<boolean> {
   if (!supabase || synced.has(uid)) return false;
   synced.add(uid);
-  const { data, error } = await supabase.from('draft_results').select('id, mode, daily, place, field, overall, won, title, points, xp, created_at').eq('user_id', uid).limit(3000);
+  const { data, error } = await supabase.from('draft_results').select('*').eq('user_id', uid).limit(3000);
   if (error || !data) return false;
   const mine = readAll();
   const known = new Set(mine.map((r) => r.id));
   const server = new Set(data.map((r) => r.id as string));
   const added: CareerResult[] = data
     .filter((r) => !known.has(r.id as string))
-    .map((r) => ({ id: r.id as string, mode: r.mode as CareerMode, daily: !!r.daily, place: r.place as number, field: r.field as number, overall: Number(r.overall), won: !!r.won, title: !!r.title, points: Number(r.points), xp: r.xp as number, at: r.created_at as string }));
+    .map((r) => ({ id: r.id as string, mode: r.mode as CareerMode, daily: !!r.daily, place: r.place as number, field: r.field as number, overall: Number(r.overall), won: !!r.won, title: !!r.title, points: Number(r.points), xp: r.xp as number, at: r.created_at as string, ...(r.league ? { league: r.league as number } : {}) }));
   if (added.length) writeAll([...mine, ...added].sort((a, b) => a.at.localeCompare(b.at)));
   // Only the last hour's can still be posted (the server's rule).
   const hourAgo = Date.now() - 3600_000;
   const unsent = mine.filter((r) => !server.has(r.id) && Date.parse(r.at) > hourAgo);
-  if (unsent.length) await supabase.from('draft_results').upsert(unsent.map((r) => toRow(r, uid)), { onConflict: 'user_id,id' });
+  if (unsent.length) await send(unsent.map((r) => toRow(r, uid)));
   return added.length > 0;
 }
 
