@@ -5,13 +5,15 @@ import { STARTER_SLOTS } from '../src/engine/positions';
 import { primeOf } from '../src/engine/prime';
 import { drain, hisPlan, list, namesOf } from '../src/engine/run';
 import { isGame, mapAt, reachable, rivalOf, type Place } from '../src/engine/runMap';
-import { afterGame, canPay, canPlay, capTonight, coachesFor, dealt, edgesOf, eventOf, FEE, gamePlans, goTo, handOf, hire, marginOf, mayGo, nameTaken, newRun, noteOf, onward, paid, placeOf, planKey, plansTonight, rested, RUN_CAP, shelfOf, sign, squadsAt, takePerk, tiredBy, trade, winsOf, type Reward, type RunState } from '../src/engine/runState';
+import { afterGame, boardAt, canPay, canPlay, capTonight, coachesFor, dealt, edgesOf, eventOf, FEE, gamePlans, goTo, handOf, hire, marginOf, mayGo, nameTaken, newRun, noteOf, onward, paid, placeOf, planKey, plansTonight, rested, RUN_CAP, shelfOf, sign, takePerk, tiredBy, trade, winsOf, type Reward, type RunState } from '../src/engine/runState';
 import { CHAIRS, coach } from '../src/engine/runStaff';
+import { fullFiveRating } from '../src/engine/leagueAi';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 import type { PlayerSpan } from '../src/data/schema';
 const end = Date.now() + Number(process.argv[3] ?? 50000), only = process.argv[4];
 const WHO = (only ? [only] : ['layman', 'fan', 'expert']) as ('layman' | 'fan' | 'expert')[];
 const res: Record<string, RunState[]> = {}, at: Record<string, Record<string, { n: number; w: number; m: number; e: number }>> = {}, took: Record<string, number> = {}, hired: Record<string, number> = {}, squads: Record<string, number[]> = {};
+const start: Record<string, number[]> = {};
 let slow = 0, draftMs = 0, drafts = 0;
 
 /** The five he sends out: legal, under the cap, by what he looks at. */
@@ -33,8 +35,20 @@ function lineup(r: RunState, who: string): Lineup {
 }
 for (let seed = Number(process.argv[2] ?? 1); Date.now() < end; seed++) for (const who of WHO) {
   const key = `run-${seed}`, rng = mulberry32(hashSeed(key + who)), any = <T,>(l: T[]) => l[Math.floor(rng() * l.length)];
-  const sq = squadsAt(key), chosen = any(sq);
+  const board = boardAt(key), fives: { l: Lineup; v: number }[] = [];
+  const build = (i: number, l: Lineup, v: number) => {
+    if (i === 5) return void (lineupShots(l) <= RUN_CAP && fives.push({ l, v }));
+    for (const p of board.at[STARTER_SLOTS[i]]) build(i + 1, { ...l, [STARTER_SLOTS[i]]: p }, v + primeOf(p));
+  };
+  build(0, {}, 0);
+  fives.sort((a, b) => b.v - a.v);
+  const likes = (l: Lineup, id: string) => coach(id).points!({ five: l, bench: board.bench, cap: RUN_CAP });
+  // The layman takes a star he knows and fills in; a fan adds up PRIME; an expert also reads the five.
+  const mine = any(board.coaches), first = who === 'layman' ? fives[Math.floor(rng() * fives.length * 0.4)] : who === 'fan' ? any(fives.slice(0, 15)) : fives.slice(0, 40).map((x) => ({ l: x.l, v: fullFiveRating(list(x.l)) + Math.max(...board.coaches.map((id) => likes(x.l, id))) })).reduce((a, b) => (b.v > a.v ? b : a));
+  const boss = who === 'layman' ? mine : board.coaches.reduce((a, b) => (likes(first.l, b) > likes(first.l, a) ? b : a));
+  const chosen = { coach: boss, five: first.l, bench: who === 'layman' ? board.bench.slice(0, 3) : [...board.bench].sort((a, b) => primeOf(b) - primeOf(a)).slice(0, 3) };
   let r = newRun(key, chosen);
+  (start[who] ??= []).push(fullFiveRating(list(first.l)));
   const prime = (r: RunState) => { const l = lineup({ ...r, next: undefined as never, men: r.men.map((m) => ({ ...m, worn: 0 })) }, 'layman'); return list(l).reduce((v, p) => v + primeOf(p), 0) / 5; };
   /** The best thing to do with a man he may take: whom to drop, or null when he does not help. */
   const join = (r: RunState, p: PlayerSpan): RunState | null => {
@@ -98,11 +112,11 @@ for (let seed = Number(process.argv[2] ?? 1); Date.now() < end; seed++) for (con
     }
   }
   (res[who] ??= []).push(r);
-  (squads[chosen.name] ??= []).push(winsOf(r));
+  (squads[coach(chosen.coach).name] ??= []).push(winsOf(r));
 }
 for (const [who, l] of Object.entries(res)) {
   const wins = l.map(winsOf), pct = (f: (r: RunState) => boolean) => Math.round((100 * l.filter(f).length) / l.length) + '%';
-  console.log(`${who}: ${l.length} runs, ${(wins.reduce((a, b) => a + b, 0) / l.length).toFixed(1)} wins; round one done ${pct((r) => r.round > 1)}, two ${pct((r) => r.round > 2)}, all of it ${pct((r) => Boolean(r.won))}; games ${(l.reduce((v, r) => v + r.games.length, 0) / l.length).toFixed(1)}`);
+  console.log(`${who}: ${l.length} runs, ${(wins.reduce((a, b) => a + b, 0) / l.length).toFixed(1)} wins; round one done ${pct((r) => r.round > 1)}, two ${pct((r) => r.round > 2)}, all of it ${pct((r) => Boolean(r.won))}; starts at ${(start[who].reduce((a, b) => a + b, 0) / l.length).toFixed(0)}; games ${(l.reduce((v, r) => v + r.games.length, 0) / l.length).toFixed(1)}`);
   console.log('  ' + Object.entries(at[who]).sort().map(([k, b]) => `${k} ${Math.round((100 * b.w) / b.n)}%/${b.n} (${(b.m / b.n).toFixed(0)})`).join(' · '));
 }
 if (!only) {

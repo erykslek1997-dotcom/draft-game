@@ -1,12 +1,12 @@
 /** The Run's rules: fair rivals and hands, a map you can always walk, a squad that can always field five, the same run every time. */
-import { lineupShots } from '../src/engine/bestFive';
+import { lineupShots, type Lineup } from '../src/engine/bestFive';
 import { STARTER_SLOTS } from '../src/engine/positions';
 import { beaten, COVER, hisPlan, legendOf, MACHINE, list, namesOf, type RunRival } from '../src/engine/run';
 import { isGame, mapAt, reachable, rivalOf, ROUNDS, STEPS, type Place } from '../src/engine/runMap';
 import { CHAIRS, COACHES } from '../src/engine/runStaff';
 import {
-  afterGame, atDoor, canPay, capTonight, cheapest, coachesFor, dealt, eventOf, FEE, goTo, handOf, hire, knock, marginOf, mayGoFor, nameTaken, newRun, onward, paid, place, placeOf, planKey, plansTonight, rested,
-  SALARY, shelfOf, SQUAD, squadsAt, takePerk, tiredBy, trade, yearsOf, type RunState,
+  afterGame, atDoor, averagesOf, boardAt, canPay, capTonight, cheapest, coachesFor, dealt, eventOf, FEE, goTo, handOf, hire, knock, marginOf, mayGoFor, nameTaken, newRun, onward, paid, place, placeOf, planKey, plansTonight, rested, roomFor, RUN_CAP,
+  SALARY, shelfOf, SQUAD, takePerk, tiredBy, trade, yearsOf, type RunState,
 } from '../src/engine/runState';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
@@ -47,12 +47,21 @@ for (let k = 0; k < 60; k++) for (let round = 1; round <= ROUNDS; round++) {
 const kinds = new Set<string>(), events = new Set<string>();
 let runs = 0;
 for (let k = 0; k < 8; k++, runs++) {
-  const seed = `test${k}`, rng = mulberry32(hashSeed(seed)), any = <T,>(l: T[]): T => l[Math.floor(rng() * l.length)];
-  const squads = squadsAt(seed);
-  check(squads.length === 3 && new Set(squads.map((s) => s.name)).size === 3, 'three different squads');
-  for (const s of squads) legal(newRun(seed, s), s.name);
-  let r = newRun(seed, any(squads));
-  check(JSON.stringify(r) === JSON.stringify(newRun(seed, squadsAt(seed).find((s) => list(s.five).every((p) => list(r.five).includes(p)))!)), 'the same squad every time');
+  const seed = `test${k}`, rng = mulberry32(hashSeed(seed)), any = <T,>(l: T[]): T => l[Math.floor(rng() * l.length)], mixed = <T,>(l: T[]): T[] => [...l].sort(() => rng() - 0.5);
+  const board = boardAt(seed), all = [...STARTER_SLOTS.flatMap((s) => board.at[s]), ...board.bench];
+  check(new Set(all.map((p) => p.playerName)).size === 31 && STARTER_SLOTS.every((s) => board.at[s].length === 5 && board.at[s].every((p) => p.primaryPosition === s)), 'five at every position, six for the bench, nobody twice');
+  check(new Set(board.coaches).size === 3, `three coaches (${board.coaches.length})`);
+  check(JSON.stringify(board) === JSON.stringify(boardAt(seed)), 'the same board every time');
+  // Whatever he picks first, somebody he can pay is left at every position.
+  let five: Lineup = {};
+  for (const s of [...STARTER_SLOTS].sort(() => rng() - 0.5)) {
+    const can = board.at[s].filter((p) => p.fga <= roomFor(board, five, s) + 1e-9);
+    check(can.length > 0, `${s}: somebody fits`);
+    five = { ...five, [s]: can.reduce((a, b) => (b.fga > a.fga ? b : a)) };
+  }
+  check(lineupShots(five) <= RUN_CAP + 1e-9, 'the five fits the cap');
+  let r = newRun(seed, { coach: any(board.coaches), five, bench: mixed(board.bench).slice(0, 3) });
+  legal(r, 'the squad you built');
   const settleDoor = () => {
     while (r.door?.length) {
       const p = r.door[0].span, may = nameTaken(r).filter((n) => mayGoFor(r, p, n));
@@ -134,6 +143,8 @@ check(tiredBy({ staff: [] }, 1) === 0 && tiredBy({ staff: [] }, 2) === 1 && tire
 const r: RunRival = { stop: 5, team: 'x', five: {}, cap: 70 };
 check(!beaten(r, 90, 90) && beaten(r, 91, 90) && !beaten({ ...r, twist: 'cover' }, 90 + COVER - 1, 90) && beaten({ ...r, twist: 'cover' }, 90 + COVER, 90), 'who won');
 
+const avg = averagesOf({ games: [[['A', 10, 4, 2], ['B', 30, 1, 1]], [['A', 20, 6, 4]]].map((lines) => ({ lines }) as never) });
+check(avg[0].name === 'B' && avg[0].games === 1 && avg[1].pts === 15 && avg[1].reb === 5 && avg[1].ast === 3, 'averages a game, best scorer first');
 console.log(`${runs} runs · rewards ${[...kinds].join(' ')} · events ${[...events].join(' ')}`);
 console.log(failed ? `${failed} checks failed` : 'All run checks passed');
 process.exit(failed ? 1 : 0);

@@ -14,7 +14,7 @@ import { NFace, fitForms, phoneSlotForms, spanBand } from './ui';
  * the team's colour, his scouting letters on the one scale, and the price on a bar that is the same
  * for every card. PRIME 95+ is gold.
  */
-const LETTERS: { key: string; grade: (s: PlayerSpan) => string }[] = [
+export const LETTERS: { key: string; grade: (s: PlayerSpan) => string }[] = [
   { key: 'OFF', grade: offenseRatingGrade },
   { key: 'DEF', grade: defenseRatingGrade },
   { key: 'SHT', grade: shootingGrade },

@@ -96,13 +96,18 @@ export const JOURNEYS = {
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
   },
-  /** The Run: a squad, the map, the first game; then on until the run is over. */
+  /** The Run: a squad built from the board, the map, the first game; then on until the run is over. */
   async run(t) {
     await start(t, /^\d*The Run/);
-    await t.until('.rn-squads', [], { label: 'the three squads' });
-    await t.at('run squads');
+    await t.until('#rn-coach', [], { label: 'the board' });
+    await t.at('run board');
     await t.open('run how to play', /^How to play/);
-    await t.tap(/^Take this squad/);
+    await t.tap('#rn-coach .rn-list button');
+    // the second dearest he can pay at every position, then the bench
+    for (const s of ['PG', 'SG', 'SF', 'PF', 'C']) { const men = t.page.locator(`#rn-${s} button.rn-man`); await men.nth(Math.min(1, (await men.count()) - 1)).click(); }
+    for (let i = 0; i < 3; i++) await t.page.locator('#rn-bench button.rn-man:not(.held)').first().click();
+    await t.at('run squad');
+    await t.tap(/Start the run/);
     await t.until('.rn-map', [], { label: 'the map' });
     await t.at('run map');
     await t.until('.rn-plans', [/^Play the/], { label: 'the night before the game' });

@@ -9,8 +9,8 @@ import { primeOf } from '../engine/prime';
 import { beaten, COVER, draftSoon, hisPlan, legendOf, list, type Plan, type RunRival } from '../engine/run';
 import { isGame, mapAt, reachable, rivalOf, ROUNDS } from '../engine/runMap';
 import {
-  afterGame, atDoor, CAMP_CAPS, canPay, canPlay, capTonight, coachesFor, dealt, edgesOf, eventOf, FEE, gamePlans, goTo, handOf, hire, knock, marginOf, mayGoFor, nameTaken, newRun, noteOf, onward, paid, place, placeKey, placeOf, planKey,
-  plansTonight, rested, RUN_CAP, shelfOf, squadsAt, takePerk, tiredBy, trade, winsOf, wrote, yearsOf, type Reward, type RunState, type Squad,
+  afterGame, atDoor, averagesOf, BENCH, boardAt, CAMP_CAPS, canPay, canPlay, capTonight, coachesFor, dealt, edgesOf, eventOf, FEE, gamePlans, goTo, handOf, hire, knock, linesOf, marginOf, mayGoFor, nameTaken, newRun, noteOf, onward, paid, place, placeKey, placeOf, planKey,
+  plansTonight, rested, RUN_CAP, roomFor, shelfOf, takePerk, tiredBy, trade, winsOf, wrote, yearsOf, type Reward, type RunState, type Squad,
 } from '../engine/runState';
 import { CHAIRS, coach } from '../engine/runStaff';
 import { bandInk } from '../night/color';
@@ -18,7 +18,7 @@ import { cx } from '../night/frame';
 import { NightHowTo, NightSettings } from '../night/Dialogs';
 import { leagueColors } from '../night/league';
 import LiveGameNight from '../night/LiveGameNight';
-import { PrimeCard, PrimeMini } from '../night/PrimeCard';
+import { LETTERS as REPORT, PrimeCard, PrimeMini } from '../night/PrimeCard';
 import { RunMap } from '../night/RunMap';
 import '../night/run.css';
 import { ShareNight, type PosterData } from '../night/Share';
@@ -26,11 +26,11 @@ import { Actions, Btn, CapBar, H3, Kv, Mast, NightGame, PhoneDock, buzz, fmtCaps
 import { DeckHand } from './drawTable';
 import { bestRun, keepBest, savedRun, saveRun } from './runSave';
 import { RULES } from './runRules';
-import { brief, capsWord, codeOf, hides, hisPlanText, nameOf, noThe, PLACE, placeTitle, planText, rewardText, RULE, signed, surname, TOP, TWIST } from './runWords';
+import { brief, capsWord, codeOf, hides, hisPlanText, nameOf, noThe, PLACE, placeTitle, planText, rewardText, RULE, signed, TOP, TWIST } from './runWords';
 import { TeamLogo } from './TeamLogo';
 
 /**
- * The Run (2026-12-25; `engine/runState.ts` has the rules), a mode of its own: pick a squad of eight, walk three rounds, beat
+ * The Run (2026-12-25; `engine/runState.ts` has the rules), a mode of its own: build a squad of eight, walk three rounds, beat
  * a boss at the end of each. One thing a screen: the map, the night before a game, the game, the reward, a stop on the road.
  */
 const TITLE = 'The Run';
@@ -63,6 +63,67 @@ const Coach = ({ id, right }: { id: string; right?: ReactNode }) => (
     {right != null && <em>{right}</em>}
   </div>
 );
+
+/** What your five is worth, axis by axis; with a rival, his number beside yours and a tick on the bar. */
+function TeamStats({ five, rival }: { five: Lineup; rival?: RunRival }) {
+  const mine = scoreLineup(five), his = rival && !hides(rival) ? scoreLineup(rival.five) : null, him = rival ? noThe(nameOf(rival)) : '';
+  const row = (label: string, v: number, h?: number) => (
+    <tr key={label} className={h === undefined || v === h ? undefined : v > h ? 'good' : 'weak'}>
+      <td className="l">{label}</td>
+      <td className="v">{v}</td>
+      {h !== undefined && <td className="b">{h}</td>}
+      <td>
+        <div className="bar">
+          <i style={{ width: `${Math.max(0, Math.min(100, v))}%` }} />
+          {h !== undefined && <u style={{ left: `${Math.max(0, Math.min(100, h))}%` }} />}
+        </div>
+      </td>
+    </tr>
+  );
+  return (
+    <section className="rn-team">
+      <H3 note={his ? `you · ${him}` : undefined}>Your team</H3>
+      <table className="profile">
+        <tbody>
+          {row('Team rating', Math.round(mine.composite), his ? Math.round(his.composite) : undefined)}
+          {AXES.map(([k, label]) => row(label, Math.round(mine[k]), his ? Math.round(his[k]) : undefined))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+/** What your men have done this run, a game on average. */
+function Averages({ run }: { run: RunState }) {
+  const all = averagesOf(run);
+  if (!all.length) return null;
+  return (
+    <section>
+      <H3 note="a game">Averages this run</H3>
+      <table className="rn-avg">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th title="Games">G</th>
+            <th title="Points">PTS</th>
+            <th title="Rebounds">REB</th>
+            <th title="Assists">AST</th>
+          </tr>
+        </thead>
+        <tbody>
+          {all.map((a) => (
+            <tr key={a.name} className={nameTaken(run).includes(a.name) ? undefined : 'gone'}>
+              <td>{a.name}</td>
+              <td>{a.games}</td>
+              <td>{a.pts.toFixed(1)}</td>
+              <td>{a.reb.toFixed(1)}</td>
+              <td>{a.ast.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
 
 function Rival({ rival, plan, children }: { rival: RunRival; plan?: Plan | null; children?: ReactNode }) {
   const old = legendOf(rival), gm = old ? undefined : GMS[franchiseByName(rival.team)?.code ?? ''];
@@ -136,43 +197,100 @@ export default function TheRun({ onBack }: { onBack?: () => void }) {
   );
 }
 
+const SPOT: Record<Position, string> = { PG: 'Point guard', SG: 'Shooting guard', SF: 'Small forward', PF: 'Power forward', C: 'Center' };
+/** You build it yourself, everything face up: five starters under the cap, three for the bench, a coach. */
 function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick: (s: Squad) => void }) {
-  const squads = useMemo(() => squadsAt(seed), [seed]), best = bestRun();
+  const board = useMemo(() => boardAt(seed), [seed]), most = bestRun();
+  const [five, setFive] = useState<Lineup>({});
+  const [bench, setBench] = useState<PlayerSpan[]>([]);
+  const [staff, setStaff] = useState<string | null>(null);
+  const used = lineupShots(five), open = STARTER_SLOTS.find((s) => !five[s]);
+  // What is still to do, in the order of the screen.
+  const todo = !staff ? { id: 'rn-coach', short: 'Coach', long: 'Pick a coach' } : open ? { id: `rn-${open}`, short: SPOT[open], long: `Pick a ${SPOT[open].toLowerCase()}` } : bench.length < BENCH ? { id: 'rn-bench', short: 'Bench', long: `Pick ${BENCH - bench.length} more for the bench` } : null;
+  const go = () => !todo && onPick({ coach: staff!, five, bench });
+  const worth = (id: string) => coach(id).points?.({ five, bench, cap: RUN_CAP }) ?? 0;
+  const said = (p?: PlayerSpan) => p && (
+    <p className="rn-said">
+      <b>{p.playerName}</b> {p.spanLabel}
+      <span>
+        {REPORT.map(({ key, grade }) => (
+          <i key={key}>
+            {key} <b>{grade(p)}</b>
+          </i>
+        ))}
+      </span>
+    </p>
+  );
   return (
     <NightGame
       className="d5"
       aside={
         <>
           <Mast title={TITLE} sub="Three rounds, three bosses" />
-          {best > 0 && (
+          <CapBar used={used} cap={RUN_CAP} />
+          <p className="rn-stat keep">
+            <span>
+              <b>{fmtCaps(RUN_CAP - used)}</b> left of {fmtCaps(RUN_CAP)}
+            </span>
+          </p>
+          {!open && <TeamStats five={five} />}
+          {most > 0 && (
             <section>
-              <Kv k="Most wins" v={best} />
+              <Kv k="Most wins" v={most} />
             </section>
           )}
-          <Actions links={links} />
+          <Actions links={links}>
+            <Btn kind={todo ? 'off' : 'go'} disabled={Boolean(todo)} onClick={go}>
+              {todo?.long ?? 'Start the run'}
+            </Btn>
+          </Actions>
         </>
       }
     >
       <section className="rn-head">
-        <h2>Pick your squad</h2>
-        <p>Eight men and a coach. All three are as strong as one another today; what they can become is not the same.</p>
+        <h2>Build your squad</h2>
+        <p>Five starters under {RUN_CAP} caps, three men for the bench, one coach.</p>
       </section>
-      <div className="rn-squads">
-        {squads.map((s) => (
-          <section key={s.name} className="rn-squad">
-            <header>
-              <h2>{s.name}</h2>
-              <p>{s.line}</p>
-            </header>
-            <Five five={s.five} />
-            <p className="rn-bench">
-              Bench: {s.men.slice(5).map((p) => `${surname(p)} ${primeOf(p)}`).join(', ')}
-            </p>
-            <Coach id={s.coach} />
-            <Btn onClick={() => onPick(s)}>Take this squad</Btn>
+      <section id="rn-coach">
+        <H3 note="one of three">Your coach</H3>
+        <div className="rn-list three" role="radiogroup" aria-label="Your coach">
+          {board.coaches.map((id) => (
+            <button key={id} type="button" role="radio" aria-checked={staff === id} className={cx(staff === id && 'on')} onClick={() => (buzz(8), setStaff(id))}>
+              <Coach id={id} right={worth(id) > 0 ? `+${worth(id)}` : undefined} />
+            </button>
+          ))}
+        </div>
+      </section>
+      {STARTER_SLOTS.map((s) => {
+        const room = roomFor(board, five, s);
+        return (
+          <section key={s} id={`rn-${s}`}>
+            <H3 note={five[s] ? undefined : `up to ${fmtCaps(room)} caps`}>{SPOT[s]}</H3>
+            <div className="five-row">
+              {board.at[s].map((p) => {
+                const mine = five[s] === p, can = p.fga <= room + 1e-9;
+                return <Man key={p.id} span={p} pos={s} state={mine ? 'held' : can ? null : 'no'} onClick={mine || can ? () => (buzz(8), setFive({ ...five, [s]: mine ? undefined : p })) : undefined} />;
+              })}
+            </div>
+            {said(five[s])}
           </section>
-        ))}
-      </div>
+        );
+      })}
+      <section id="rn-bench">
+        <H3 note={`${bench.length} of ${BENCH} · free of caps`}>The bench</H3>
+        <div className="five-row rn-six">
+          {board.bench.map((p) => {
+            const mine = bench.includes(p);
+            return <Man key={p.id} span={p} pos={p.primaryPosition} state={mine ? 'held' : bench.length < BENCH ? null : 'no'} onClick={mine || bench.length < BENCH ? () => (buzz(8), setBench(mine ? bench.filter((q) => q !== p) : [...bench, p])) : undefined} />;
+          })}
+        </div>
+      </section>
+      {!open && (
+        <div className="phone-only">
+          <TeamStats five={five} />
+        </div>
+      )}
+      <PhoneDock tabs={[...(staff ? [{ label: 'Coach', onClick: () => scrollToSection('rn-coach') }] : []), todo ? { label: todo.short, go: true, onClick: () => scrollToSection(todo.id) } : { label: '▶ Start the run', go: true, onClick: go }]} />
     </NightGame>
   );
 }
@@ -230,7 +348,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
 
   /* ------------------------------ the game ------------------------------ */
   if (game && next) {
-    const { final } = game.live, him = nameOf(next), won = beaten(next, final[0], final[1]), after = afterGame(run, final[0], final[1], noteOf(game.mine, game.live));
+    const { final } = game.live, him = nameOf(next), won = beaten(next, final[0], final[1]), after = afterGame(run, final[0], final[1], noteOf(game.mine, game.live), linesOf(game.live));
     const finish = () => go(after.phase === 'over' ? { ...after, best: keepBest(winsOf(after)) } : after);
     return (
       <LiveGameNight
@@ -354,6 +472,10 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
           </div>
         </section>
         {squad('The squad you ended with', `${fmtCaps(used)} / ${fmtCaps(run.cap)} caps`)}
+        <div className="rn-two">
+          <TeamStats five={run.five} />
+          <Averages run={run} />
+        </div>
         <section>
           <H3>How it went</H3>
           <table className="rn-games">
@@ -440,6 +562,10 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
           )}
         </section>
         {squad('Your squad', `${fmtCaps(used)} / ${fmtCaps(run.cap)} caps`)}
+        <div className="rn-two">
+          <TeamStats five={run.five} rival={rival} />
+          <Averages run={run} />
+        </div>
         {staff}
         <PhoneDock tabs={[{ label: 'Your squad', onClick: () => scrollToSection('rn-five') }, open ? { label: idle ? 'Drafting…' : `▶ ${isGame(at) ? 'Play' : 'Go'}`, go: true, onClick: enter } : { label: 'The map', go: true, onClick: top }]} />
       </NightGame>
@@ -481,6 +607,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
         <p className={cx('rn-tip', over && 'bad')} role="status">
           {mine ? `${mine.playerName} plays ${spots}. Tap the man he changes places with.` : over ? `This five costs ${fmtCaps(-left)} caps too many. Put someone cheaper in.` : 'Tap a man, then the one he changes places with.'}
         </p>
+        <TeamStats five={run.five} rival={next} />
         {edges.length > 0 && (
           <section>
             <H3 note="points in tonight’s game">What else counts</H3>
@@ -715,6 +842,10 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
           </div>
         </section>
         {squad('Your squad', `${fmtCaps(used)} / ${fmtCaps(run.cap)} caps`)}
+        <div className="rn-two">
+          <TeamStats five={run.five} />
+          <Averages run={run} />
+        </div>
         <PhoneDock tabs={[{ label: 'Reward', on: true, onClick: top }, { label: 'Your squad', onClick: () => scrollToSection('rn-five') }]} />
       </NightGame>
     );

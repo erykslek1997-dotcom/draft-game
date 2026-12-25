@@ -1,15 +1,14 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import { bestSpanByPlayer, DEAL_SIZE, lineupShots, type Lineup } from './bestFive';
-import { fullFiveRating } from './leagueAi';
 import { headToHeadMargin, type GamePlan, type GamePlans, type LiveGameResult } from './liveGame';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
-import { defenseRating, offenseRating, playmakingRating, reboundingRating } from './ratingScale';
+import { offenseRating, playmakingRating } from './ratingScale';
 import { hashSeed, mulberry32 } from './rng';
 import { beaten, list, plansFor, ROAD, type Plan, type Rule, type RunRival, type Twist } from './run';
 import { isGame, mapAt, ROUNDS, type Place } from './runMap';
-import { atLeast, CHAIRS, coach, COACHES, decadeOf, LETTERS, shoots } from './runStaff';
+import { CHAIRS, coach, COACHES, decadeOf, shoots } from './runStaff';
 import { teamsForSpan } from './spanTeams';
 
 /** The Run itself: eight men, three chairs, a cap that is also your money, and everything that can happen to them. Pure and seeded. */
@@ -20,6 +19,7 @@ export interface Man {
   /** Games he has played in a row. */
   worn: number;
 }
+export type Line = [name: string, pts: number, reb: number, ast: number];
 export interface RunGame {
   team: string;
   round: number;
@@ -30,6 +30,8 @@ export interface RunGame {
   won: boolean;
   /** What came of your plan. */
   note: string;
+  /** What your five did: name, points, rebounds, assists. */
+  lines?: Line[];
   took?: string;
 }
 export interface RunState {
@@ -178,12 +180,24 @@ export function noteOf(plan: Plan, game: LiveGameResult): string {
   return `${{ glass: 'Rebounds', threes: 'Threes', pass: 'Assists' }[plan.kind]} ${sum(0, f as never)}–${sum(1, f as never)}`;
 }
 
+export const linesOf = (game: LiveGameResult): Line[] =>
+  game.players[0].map((p, i) => {
+    const l = game.box[0][game.labels[0][i]];
+    return [p.playerName, l.pts, l.reb, l.ast];
+  });
+/** Everybody who has played for you this run, a game on average, best scorer first. */
+export function averagesOf(r: Pick<RunState, 'games'>): { name: string; games: number; pts: number; reb: number; ast: number }[] {
+  const all = new Map<string, number[]>();
+  for (const g of r.games) for (const [name, ...l] of g.lines ?? []) all.set(name, [1, ...l].map((v, i) => v + (all.get(name)?.[i] ?? 0)));
+  return [...all].map(([name, [n, pts, reb, ast]]) => ({ name, games: n, pts: pts / n, reb: reb / n, ast: ast / n })).sort((a, b) => b.pts - a.pts);
+}
+
 export const BET = { by: 10, win: 6, lose: 3 };
 export const incomeOf = (r: RunState, p: Place | undefined): number => (p?.kind === 'boss' ? 3 : p?.kind === 'hard' ? 2 : 1) + (has(r, 'agent') ? 1 : 0);
-export function afterGame(r: RunState, you: number, them: number, note: string): RunState {
+export function afterGame(r: RunState, you: number, them: number, note: string, lines?: Line[]): RunState {
   const rival = r.next!, at = placeOf(r), won = beaten(rival, you, them), starts = list(r.five);
   const men = r.men.map((m) => ({ ...m, worn: starts.includes(m.span) ? m.worn + 1 : 0 }));
-  let out: RunState = { ...r, men, plan: undefined, bet: undefined, games: [...r.games, { team: rival.team, round: r.round, twist: rival.twist, rule: rival.rule, you, them, won, note }] };
+  let out: RunState = { ...r, men, plan: undefined, bet: undefined, games: [...r.games, { team: rival.team, round: r.round, twist: rival.twist, rule: rival.rule, you, them, won, note, lines }] };
   if (r.bet) out = you - them >= BET.by ? { ...out, cap: out.cap + BET.win } : lower(out, BET.lose);
   if (!won) return r.lives ? { ...out, lives: r.lives - 1 } : { ...out, phase: 'over' };
   out = { ...out, cap: out.cap + incomeOf(r, at), last: rival, next: undefined, hand: undefined, phase: 'reward' };
@@ -350,70 +364,40 @@ export function eventOf(r: RunState): RunEvent {
 }
 
 /* ------------------------------ the start ------------------------------ */
+/** What you build your eight from: five men at every position, six for the bench, three coaches. All face up. */
+export interface Board {
+  coaches: string[];
+  at: Record<Position, PlayerSpan[]>;
+  bench: PlayerSpan[];
+}
+export const BENCH = 3;
+/** The shelf of a position, dearest to cheapest: PRIME from and to, and what he may cost. No steals: those are found on the road. */
+const TIERS: [number, number, number, number][] = [[89, 95, 18, 40], [84, 88, 15, 20], [80, 84, 12, 16], [77, 81, 9, 13], [74, 77, 5, 9.5]];
+export function boardAt(seed: string): Board {
+  const rng = mulberry32(hashSeed(`${seed}:board`)), gone = new Set<string>();
+  // A player first, then his years: a long career is no likelier than a short one.
+  const one = (all: PlayerSpan[], ok: (p: PlayerSpan) => boolean): PlayerSpan => {
+    const l = all.filter((p) => !gone.has(p.playerName) && ok(p)), names = [...new Set(l.map((p) => p.playerName))], name = names[Math.floor(rng() * names.length)];
+    const years = l.filter((p) => p.playerName === name);
+    gone.add(name);
+    return years[Math.floor(rng() * years.length)];
+  };
+  const at = Object.fromEntries(STARTER_SLOTS.map((s) => [s, TIERS.map(([from, to, low, high]) => one(draftPool, (p) => p.primaryPosition === s && p.fga >= low && p.fga <= high && primeOf(p) >= from && primeOf(p) <= to)).sort((a, b) => b.fga - a.fga)])) as Record<Position, PlayerSpan[]>;
+  const bench = [['PG', 'SG'], ['PG', 'SG'], ['SG', 'SF'], ['SF', 'PF'], ['PF', 'C'], ['C']].map((ps) => one(talented(), (p) => ps.includes(p.primaryPosition) && p.fga <= 11 && primeOf(p) >= 76 && primeOf(p) <= 81));
+  // Coaches somebody here could play for: one of these boards has to give him three points under the cap.
+  const five = (): Lineup => Object.fromEntries(STARTER_SLOTS.map((s) => [s, at[s][Math.floor(rng() * at[s].length)]]));
+  const tries = Array.from({ length: 500 }, five).filter((l) => lineupShots(l) <= RUN_CAP);
+  const coaches = mixed(COACHES.filter((c) => c.points && tries.some((l) => c.points!({ five: l, bench, cap: RUN_CAP }) >= 3)), rng).slice(0, 3).map((c) => c.id);
+  return { coaches, at, bench };
+}
+/** What the five may still cost at `slot`, with the cheapest man kept in mind for every position still open. */
+export const roomFor = (b: Board, five: Lineup, slot: Position): number =>
+  RUN_CAP - STARTER_SLOTS.reduce((v, s) => v + (s === slot ? 0 : (five[s]?.fga ?? Math.min(...b.at[s].map((p) => p.fga)))), 0);
 export interface Squad {
-  name: string;
-  line: string;
   coach: string;
-  men: PlayerSpan[];
   five: Lineup;
-}
-const era = (d: number, name: string): Theme => ({ name, line: `Everybody from the ${d === 2000 ? '2000s' : `${d}s`}.`, coach: `d${d}`, ok: (p) => decadeOf(p) === d });
-interface Theme {
-  name: string;
-  line: string;
-  coach: string;
-  ok: (p: PlayerSpan) => boolean;
-  /** One man of the five must be this good. */
-  star?: number;
-}
-const THEMES: Theme[][] = [
-  [era(1980, 'Class of the Eighties'), era(1990, 'Class of the Nineties'), era(2000, 'Class of the 2000s'), era(2010, 'Class of the 2010s')],
-  [
-    { name: 'The Gunners', line: 'Five shooters and all the room in the world.', coach: 'shot', ok: (p) => shoots(p) >= LETTERS.indexOf('B') },
-    { name: 'The Wall', line: 'Nobody scores easily on them.', coach: 'brick', ok: (p) => atLeast(defenseRating(p), 'B') },
-    { name: 'The Passers', line: 'Everybody can run the show.', coach: 'passer', ok: (p) => atLeast(playmakingRating(p), p.primaryPosition === 'C' ? 'C' : 'B-') },
-    { name: 'The Glass Eaters', line: 'Every miss is theirs.', coach: 'board', ok: (p) => atLeast(reboundingRating(p), ['PF', 'C'].includes(p.primaryPosition) ? 'B+' : 'C') },
-  ],
-  [
-    { name: 'One Star', line: 'A great one and four who help him.', coach: 'star', ok: (p) => primeOf(p) >= 93 || primeOf(p) <= 82, star: 93 },
-    { name: 'No Stars', line: 'Nobody famous, nobody weak.', coach: 'union', ok: (p) => primeOf(p) <= 86 && primeOf(p) >= 78 },
-    { name: 'The Bargains', line: 'They cost nothing. Spend the rest.', coach: 'thrift', ok: (p) => p.fga < 10.5 },
-  ],
-];
-/** How strong a squad to start with is (the full-five rating), and what its bench is worth. */
-const START_RATING = 72;
-/** Three squads to begin with, one of an era, one of a skill, one of a budget: as strong as one another, each with a coach who fits. */
-export function squadsAt(seed: string): Squad[] {
-  return THEMES.map((group, g) => {
-    const rng = mulberry32(hashSeed(`${seed}:squad:${g}`)), t = group[Math.floor(rng() * group.length)], c = coach(t.coach);
-    const pool = talented().filter((p) => primeOf(p) >= 75 && t.ok(p)), at = STARTER_SLOTS.map((s) => pool.filter((p) => p.primaryPosition === s && (!t.star || primeOf(p) < t.star)));
-    const stars = pool.filter((p) => t.star && primeOf(p) >= t.star);
-    let five: Lineup = {}, off = Infinity;
-    for (let k = 0, tries = 0; k < 40 && tries < 4000; tries++) {
-      const l: Lineup = {};
-      STARTER_SLOTS.forEach((s, i) => (l[s] = at[i][Math.floor(rng() * at[i].length)]));
-      if (t.star) {
-        const p = stars[Math.floor(rng() * stars.length)];
-        l[p.primaryPosition] = p;
-      }
-      const cost = lineupShots(l);
-      if (list(l).length < 5 || cost > RUN_CAP || (cost < RUN_CAP - 8 && t.coach !== 'thrift')) continue;
-      k++;
-      const d = Math.abs(fullFiveRating(list(l)) - START_RATING) + ((c.points?.({ five: l, bench: [], cap: RUN_CAP }) ?? 0) >= 3 ? 0 : 4);
-      if (d < off) {
-        off = d;
-        five = l;
-      }
-    }
-    // The bench: a guard, a wing and a big who can step in without breaking the cap.
-    const names = list(five).map((p) => p.playerName), bench = [['PG', 'SG'], ['SG', 'SF'], ['PF', 'C']].map((ps) => {
-      const l = talented().filter((p) => !names.includes(p.playerName) && ps.includes(p.primaryPosition) && p.fga <= 11 && primeOf(p) >= 76 && primeOf(p) <= 81), p = l[Math.floor(rng() * l.length)];
-      names.push(p.playerName);
-      return p;
-    });
-    return { name: t.name, line: t.line, coach: t.coach, men: [...list(five), ...bench], five };
-  });
+  bench: PlayerSpan[];
 }
 export const newRun = (seed: string, s: Squad): RunState => ({
-  seed, cap: RUN_CAP, men: s.men.map((span) => ({ span, worn: 0 })), five: s.five, staff: [s.coach], lives: 1, redraws: 0, round: 1, step: -1, lane: 1, phase: 'map', games: [],
+  seed, cap: RUN_CAP, men: [...list(s.five), ...s.bench].map((span) => ({ span, worn: 0 })), five: s.five, staff: [s.coach], lives: 1, redraws: 0, round: 1, step: -1, lane: 1, phase: 'map', games: [],
 });
