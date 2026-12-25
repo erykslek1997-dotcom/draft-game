@@ -115,7 +115,7 @@ const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel', { ti
     { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${DISPLAY_CAP_LIMIT} caps, so the best player isn't always the pick that fits.` },
     { title: 'Pairs', body: 'Two players share each position’s 48 minutes. Each point of PRIME between them is a minute more for the better one, from 24–24 up to 38–10. A star barely needs a backup; two alike split it.' },
     { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
-    { title: 'Leagues', body: 'Every draft of your own moves you on the ladder: 40 points for first in the Power Ranking, 25 more for the ring, and the bottom half loses some. Ten leagues, from High School to the Hall of Fame; the rivals draft better in each. A rematch or a friend’s board doesn’t count.' },
+    { title: 'Leagues', body: 'Every All-Time Draft of your own moves you on the ladder: 40 points for first in the Power Ranking, 25 more for the ring, and the bottom half loses some. A Mini Draft moves you half as far. Ten leagues, from High School to the Hall of Fame; the rivals draft better in each. A rematch or a friend’s board doesn’t count.' },
     { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
   ],
   bestfive: [

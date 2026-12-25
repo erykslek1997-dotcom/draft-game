@@ -194,6 +194,13 @@
   .nt .sx-hero.sx-rank { grid-template-columns: 130px 140px minmax(0, 1fr) 104px; } .nt .sx-rank .sx-tm b { font-size: 68px; }
   .nt .sx-say { padding: 10px 14px; } .nt .sx-say h2 { font-size: 34px; }
 }
+/* 2026-12-25: a tablet beside the aside: the numbers go under, so the title keeps its room. */
+@media (max-width: 960px) and (min-width: 601px) {
+  .nt .sx-hero.sx-rank { grid-template-columns: 124px 124px minmax(0, 1fr); height: auto; }
+  .nt .sx-rank .sx-tm, .nt .sx-rank .sx-star { height: 200px; }
+  .nt .sx-rank .sx-nums { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: repeat(3, 1fr); height: 62px; }
+  .nt .sx-rank .sx-nums > div + div { border-top: 0; border-left: 1px solid var(--rule); }
+}
 @media (max-width: 600px) {
   .nt .sx-ldr { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .nt .np .pn { text-align: center; }

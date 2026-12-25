@@ -1,6 +1,13 @@
 import { BRAND } from '../brand';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { newDraftId, recordDraft } from '../online/career';
+import { ladderResults, myStand, newDraftId, recordDraft } from '../online/career';
+import { moveOf } from '../online/ladder';
+import { openFiles } from '../online/scouting';
+import { franchiseByName } from '../data/franchises';
+import { leagueAt } from '../engine/leagues';
+import { LeagueMove } from '../night/Leagues';
+import { Ranks } from '../night/Ranks';
+import { ScoutFile, ScoutRoom } from '../night/Scout';
 import { RunSummary } from './RunSummary';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Team } from '../engine/types';
@@ -8,6 +15,8 @@ import {
   createQuickDraft,
   currentTeamIndex,
   makeQuickPick,
+  inQuickLeague,
+  quickLeaguePickSteps,
   resolveQuickAiPickIfNeeded,
   autoFinishQuickDraft,
   isQuickPickLegal,
@@ -147,11 +156,14 @@ const howToRules = (cap: number): [string, string][] => [
   ['Draft', `${MINI_TEAMS} teams take turns, ${QUICK_ROUNDS} rounds, one starter each round, no bench. You run one team; the rest are CPU GMs.`],
   ['Caps', `Every pick costs caps, his shots a game in those years. Your five starters have to fit under ${cap} caps.`],
   ['Peak only', 'No choosing years: every player comes at his best stretch, so each pick is quick.'],
+  ['Leagues', 'Every draft of your own moves you on the ladder, half as far as an All-Time Draft: 20 points for first, 13 more for winning the tournament, and the bottom half loses some. The rivals draft better in each league. A rematch or a friend’s board doesn’t count.'],
   ['Grading', 'The judge scores your five on talent, offense, defense, spacing and fit right after the last pick, and ranks the field.'],
 ];
 
 /** CPU pick delay while "Skip to my pick" runs, ms. */
 const RUSH_PICK_MS = 90;
+/** One slice of a rival's search. */
+const PAGE_SLICE_MS = 10;
 /** Rows shown at first and per "See more". */
 const VISIBLE_STEP = 12;
 /** The Duel's list on a phone: 90 rows ran to eleven screens, with the board's picks under them. */
@@ -165,13 +177,15 @@ const CAPS_TOP = 30;
  * as the All-Time Draft. See `quickDraft.ts` for the engine.
  */
 export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge, daily, mp, duel }: Props) {
-  const freshDraft = (name?: string, seed?: number) => (daily ? createQuickDraft(name, daily.seed, daily) : createQuickDraft(name, seed));
+  // 2026-12-25: your league sets the rivals; a friend's board (in his) or the same one again doesn't count on the ladder.
+  const freshDraft = (name?: string, seed?: number, league?: number) =>
+    daily ? createQuickDraft(name, daily.seed, daily) : inQuickLeague(createQuickDraft(name, seed), seed === undefined ? myStand().league : league, seed !== undefined);
   const [state, setState] = useState<QuickDraftState>(() =>
     mp
       ? replayPicks(createQuickMultiplayerDraft(mp.seed, mp.mySlot, mp.teams, mp.cap, mp.names, mp.teamNames), mp.picks)
       : duel
         ? newDuel()
-        : freshDraft(humanTeamName, challenge ? Number(challenge.seed) : undefined),
+        : freshDraft(humanTeamName, challenge ? Number(challenge.seed) : undefined, challenge?.league),
   );
   const TEAM_COUNT = state.teams.length;
   // A room's draft opens on the lottery (the order the host's start drew), then the first pick.
@@ -208,7 +222,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
   function restart(seed?: number) {
     const humanName = state.teams.find((t) => t.isHuman)?.name ?? humanTeamName;
     if (daily && !daily.testing) clearDailyDraftResult('mini', daily.day);
-    setState(freshDraft(humanName, seed));
+    setState(freshDraft(humanName, seed, state.league));
     setPhase('lottery');
   }
   const [autoFinishing, setAutoFinishing] = useState(false);
@@ -259,10 +273,29 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
     if (mp) return;
     if (phase !== 'draft' || state.complete || autoFinishing) return;
     if (state.teams[currentTeamIndex(state)].isHuman) return;
+    const delay = rushToMe ? RUSH_PICK_MS : cpuPickDelay(state.history.length, TEAM_COUNT);
+    if (state.league) {
+      // A league rival thinks in small slices behind the pick's usual pace, so the screen never stops.
+      const layAt = Date.now() + delay;
+      const steps = quickLeaguePickSteps(state);
+      let timer = window.setTimeout(slice, 0);
+      function slice() {
+        const until = performance.now() + PAGE_SLICE_MS;
+        let step = steps.next();
+        while (!step.done && performance.now() < until) step = steps.next();
+        if (!step.done) {
+          timer = window.setTimeout(slice, 0);
+          return;
+        }
+        const next = step.value;
+        if (next) timer = window.setTimeout(() => setState(next), Math.max(0, layAt - Date.now()));
+      }
+      return () => window.clearTimeout(timer);
+    }
     const timer = setTimeout(() => {
       const next = resolveQuickAiPickIfNeeded(state);
       if (next) setState(next);
-    }, rushToMe ? RUSH_PICK_MS : cpuPickDelay(state.history.length, TEAM_COUNT));
+    }, delay);
     return () => clearTimeout(timer);
   }, [state, phase, autoFinishing, rushToMe, mp, TEAM_COUNT]);
 
@@ -298,7 +331,9 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
         sub={`${TEAM_COUNT} teams · ${QUICK_ROUNDS} rounds · starters only`}
         codeOf={codeOf}
         capLimit={state.capLimit}
+        scouts={state.league !== undefined}
         howItWorks={[
+          ...(state.league ? [['League', leagueAt(state.league).name] as [string, string]] : []),
           ['Each round', '1 starter'],
           ['Order', 'Snake'],
           ['Players', 'Peak years'],
@@ -320,6 +355,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
                   teams={state.teams}
                   codeOf={codeOf}
                   daily={Boolean(daily)}
+                  stand={state.league && !state.unranked ? myStand() : undefined}
                   rules={daily && daily.rule.kind !== 'open' ? [{ title: daily.title, line: `${daily.ruleLine}. Only you: the CPU teams can still take them.` }] : []}
                   cards={<ModeIntroCard mode="mini" cap={state.capLimit} />}
                   onStart={start}
@@ -335,7 +371,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
         className="d5"
         aside={
           <>
-            <Mast title="Duel" sub={`1 on 1 · ${QUICK_ROUNDS * 2} picks · cap ${fmtCaps(state.capLimit)}`} />
+            <Mast title="Duel" sub={state.league ? `1 on 1 · League ${state.league}, ${leagueAt(state.league).name}` : `1 on 1 · ${QUICK_ROUNDS * 2} picks · cap ${fmtCaps(state.capLimit)}`} />
             <Actions links={links} />
           </>
         }
@@ -345,6 +381,7 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
           cap={state.capLimit}
           rounds={QUICK_ROUNDS}
           board={state.pool?.size}
+          rivalLeague={state.league ? leagueAt(state.league).name : undefined}
           cards={<ModeIntroCard mode="duel" cap={state.capLimit} />}
           onStart={() => setDuelIntro(false)}
         />
@@ -539,6 +576,8 @@ function QuickDraftBoard({
   const on: Position | 'ALL' = tab ?? 'ALL';
   useEffect(() => setTab(null), [humanTeam.roster.length]);
   const [visible, setVisible] = useState(VISIBLE_STEP);
+  // A rival's scouting file (2026-12-25), opened from his column on the draft board.
+  const [scout, setScout] = useState<Team | null>(null);
   useEffect(() => setVisible(VISIBLE_STEP), [on, search, caps]);
 
   // 2026-12-24 (the user: "w daily po prostu powinni być pokazani tylko dostępni"): a daily lists only the players you
@@ -681,7 +720,14 @@ function QuickDraftBoard({
   if (boardOpen) {
     return (
       <NightGame aside={aside(<Btn onClick={() => onBoard(false)}>{canPick ? 'Back to your pick' : 'Back to the draft'}</Btn>)}>
-        <BoardGrid teams={state.teams} rounds={QUICK_ROUNDS} picks={picksMap} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => onBoard(false)} gmOf={gmOf ? (t) => gmOf(state.teams.indexOf(t)) : undefined} />
+        <BoardGrid teams={state.teams} rounds={QUICK_ROUNDS} picks={picksMap} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => onBoard(false)} gmOf={gmOf ? (t) => gmOf(state.teams.indexOf(t)) : undefined} onTeam={state.league ? setScout : undefined} />
+        {scout && (
+          <ScoutFile
+            teamName={scout.name}
+            picks={(state.teams.find((t) => t.id === scout.id) ?? scout).roster.map((p) => ({ name: p.playerName, pos: p.primaryPosition, caps: fmtCaps(p.fga) }))}
+            onClose={() => setScout(null)}
+          />
+        )}
         <PhoneDock
           tabs={[
             // 2026-12-24 (the user, "3. Ok"): the same tabs as the All-Time Draft: DRAFT (YOUR PICK), BOARD, TEAM n/N.
@@ -884,10 +930,20 @@ function QuickResults({
   const tier = resultTier(humanRank, TEAM_COUNT);
   const star = STARTER_SLOTS.map((slot) => human.lineup[slot]).filter((x): x is PlayerSpan => !!x).sort((x, y) => primeOf(y) - primeOf(x))[0];
   const [careerId] = useState(() => fixedCareerId ?? newDraftId('mini'));
+  // 2026-12-25: a league draft of your own moves you on the ladder and opens its rivals' scouting files.
+  const onLadder = Boolean(state.league) && !state.unranked;
+  const [move, setMove] = useState<ReturnType<typeof moveOf>>(null);
+  const [newFiles, setNewFiles] = useState(0);
+  const [filesOpen, setFilesOpen] = useState(false);
   useEffect(() => {
     // The Duel is a test mode: no career entry yet.
-    if (!daily?.testing && TEAM_COUNT !== 2) recordDraft({ id: careerId, mode: 'mini', daily: !!daily, place: humanRank, field: TEAM_COUNT, overall: human.score.composite, title: tourneyResult ? tourneyResult.out === null : undefined }, human.team.roster.map((s) => s.id));
-  }, [careerId, daily, humanRank, human.score.composite, tourneyResult, TEAM_COUNT]);
+    if (!daily?.testing && TEAM_COUNT !== 2) recordDraft({ id: careerId, mode: 'mini', daily: !!daily, place: humanRank, field: TEAM_COUNT, overall: human.score.composite, title: tourneyResult ? tourneyResult.out === null : undefined, ...(onLadder ? { league: state.league } : {}) }, human.team.roster.map((s) => s.id));
+    if (onLadder) setMove(moveOf(ladderResults(), careerId));
+    if (state.league && TEAM_COUNT !== 2) {
+      const fresh = openFiles(careerId, ranked.map((r, i) => ({ r, i })).filter(({ r }) => !r.team.isHuman).map(({ r, i }) => ({ code: franchiseByName(r.team.name)?.code ?? '', above: i + 1 > humanRank })).filter((r) => r.code));
+      if (fresh) setNewFiles(fresh);
+    }
+  }, [careerId, daily, humanRank, human.score.composite, tourneyResult, TEAM_COUNT, onLadder, state.league, ranked]);
   useEffect(() => {
     if (daily && !daily.testing) saveDailyDraftResult('mini', daily.day, { place: humanRank, field: TEAM_COUNT, overall: human.score.composite, median: medianOf(ranked.map((r) => r.score.composite)) });
   }, [daily, humanRank, human.score.composite]);
@@ -934,7 +990,7 @@ function QuickResults({
   const streak = daily ? dailyDraftStreak('mini', daily.day) : 0;
 
   async function challengeFriend() {
-    if (await copyLink(modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team)))) {
+    if (await copyLink(modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team), state.league))) {
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
     }
@@ -1071,7 +1127,7 @@ function QuickResults({
           )
         }
         onShare={() => setShareOpen(true)}
-        overlay={shareOpen ? <ShareNight d={poster} link={daily ? undefined : modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team))} fileName={teamLabel(human.team)} onClose={() => setShareOpen(false)} /> : undefined}
+        overlay={shareOpen ? <ShareNight d={poster} link={daily ? undefined : modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team), state.league)} fileName={teamLabel(human.team)} onClose={() => setShareOpen(false)} /> : undefined}
       />
     );
   }
@@ -1166,7 +1222,7 @@ function QuickResults({
   );
 
   return (
-    <NightGame aside={aside} overlay={shareOpen ? <ShareNight d={poster} link={daily ? undefined : modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team))} fileName={teamLabel(human.team)} onClose={() => setShareOpen(false)} /> : undefined}>
+    <NightGame aside={aside} overlay={shareOpen ? <ShareNight d={poster} link={daily ? undefined : modeChallengeLink('mini', state.seed, human.score.composite, teamLabel(human.team), state.league)} fileName={teamLabel(human.team)} onClose={() => setShareOpen(false)} /> : undefined}>
       <RankHero
         team={{ name: human.team.name, nick: teamNickname(teamLabel(human.team)) }}
         rank={humanRank}
@@ -1205,6 +1261,16 @@ function QuickResults({
           </div>
         </section>
       )}
+      {move && <LeagueMove move={move} />}
+      {newFiles > 0 && (
+        <button type="button" className="sc-new" onClick={() => setFilesOpen(true)}>
+          <b>
+            {newFiles} scouting {newFiles === 1 ? 'file' : 'files'} opened
+          </b>
+          <span>What the GMs you just met draft for →</span>
+        </button>
+      )}
+      {filesOpen && <ScoutRoom onClose={() => setFilesOpen(false)} />}
       {/* A room's players and their fives as the draft's cards (playtest 2026-11-12: "spójniej"). */}
       {tourneyGate &&
         ranked.map((r, i) =>
@@ -1286,6 +1352,7 @@ function QuickResults({
           </div>
         </section>
       )}
+      {onLadder && <Ranks version={move?.gain ?? -99} daily={false} />}
       {daily && <EmptyNote>Same players, same order for everyone today.</EmptyNote>}
       {daily && <DailyLeaderboard mode="mini" day={daily.day} testing={daily.testing} />}
       <PhoneDock
@@ -1654,5 +1721,5 @@ function DuelResults({
 /** A Duel against a CPU GM: a fresh board, a random seat. */
 function newDuel(): QuickDraftState {
   const seed = Math.floor(Math.random() * 2 ** 31);
-  return createQuickMultiplayerDraft(seed, seed % 2, 2, 70);
+  return inQuickLeague(createQuickMultiplayerDraft(seed, seed % 2, 2, 70), myStand().league);
 }

@@ -673,18 +673,23 @@ create trigger game_events_limit before insert on public.game_events
 for each row execute function public.game_events_limit();
 revoke all on function public.game_events_limit() from public, anon, authenticated;
 
--- 2026-12-25: the leagues. Each All-Time draft carries the league it was played in; the ladder is counted
+-- 2026-12-25: the leagues. Each All-Time and Mini draft carries the league it was played in; the ladder is counted
 -- here from the results (the same rules as src/online/ladder.ts; scripts/testDatabase.sh compares the two).
 -- Players read the ladder and never write it.
 alter table public.draft_results add column if not exists league int;
 alter table public.draft_results drop constraint if exists draft_results_league_check;
-alter table public.draft_results add constraint draft_results_league_check check (league is null or (league between 1 and 10 and mode = 'alltime' and not daily));
+alter table public.draft_results add constraint draft_results_league_check check (league is null or (league between 1 and 10 and mode in ('alltime', 'mini') and not daily));
 
 create or replace function public.league_points(p_place int, p_field int, p_title boolean) returns int
 language sql immutable as $$
   select (array[40, 32, 26, 20, 14, 10, 6, 3, 0, -4, -7, -10, -12, -14, -16, -18])[1 + greatest(0, least(15,
     case when p_field > 1 then floor((p_place - 1) * 15.0 / (p_field - 1) + 0.5)::int else 0 end))]
     + case when p_title then 25 else 0 end
+$$;
+-- A Mini Draft is half as long: half the points.
+create or replace function public.league_gain(p_mode text, p_place int, p_field int, p_title boolean) returns int
+language sql immutable as $$
+  select case when p_mode = 'mini' then floor(league_points(p_place, p_field, p_title) / 2.0 + 0.5)::int else league_points(p_place, p_field, p_title) end
 $$;
 
 create table if not exists public.ladder (
@@ -711,15 +716,15 @@ declare
   r record;
 begin
   league := 1; points := 0; cold := 0; best := 1; drafts := 0; titles := 0;
-  for r in select d.league as l, d.place, d.field, d.title from draft_results d where d.user_id = p_user and d.league is not null order by d.created_at, d.id loop
+  for r in select d.league as l, d.mode, d.place, d.field, d.title from draft_results d where d.user_id = p_user and d.league is not null order by d.created_at, d.id loop
     drafts := drafts + 1;
     if r.title then titles := titles + 1; end if;
     -- a guest who signs in keeps the league he played in, up to the fifth
     if least(r.l, 5) > league then league := least(r.l, 5); points := 0; cold := 0; best := greatest(best, league); end if;
     continue when r.l < league;
-    v_gain := league_points(r.place, r.field, r.title);
+    v_gain := league_gain(r.mode, r.place, r.field, r.title);
     points := greatest(0, points + v_gain);
-    cold := case when points = 0 and v_gain <= -12 then cold + 1 else 0 end;
+    cold := case when points = 0 and v_gain <= case when r.mode = 'mini' then -6 else -12 end then cold + 1 else 0 end;
     if league < 10 and points >= v_need[league] then
       league := league + 1; points := 0;
     elsif cold >= 3 and league > 1 then
@@ -764,7 +769,7 @@ grant select on public.ladder_board to anon, authenticated;
 create or replace view public.league_week
 with (security_invoker = true) as
 select r.league, date_trunc('week', r.created_at at time zone 'utc')::date as week, r.user_id, p.nickname,
-       greatest(0, sum(public.league_points(r.place, r.field, r.title))) as points, count(*) as drafts, count(*) filter (where r.title) as titles
+       greatest(0, sum(public.league_gain(r.mode, r.place, r.field, r.title))) as points, count(*) as drafts, count(*) filter (where r.title) as titles
 from public.draft_results r join public.profiles p on p.id = r.user_id
 where r.league is not null
 group by r.league, date_trunc('week', r.created_at at time zone 'utc'), r.user_id, p.nickname;

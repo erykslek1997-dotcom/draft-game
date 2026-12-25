@@ -2,35 +2,39 @@
  * Fits the league rivals' quick rating (src/engine/leagueAi.ts) to the full one and writes src/data/leagueAiFit.json.
  * Run after a change to the rating model, about a minute: `npx tsx scripts/fitLeagueAi.ts`.
  * Options: `--ms 50000` sampling time, `--seed 1`, `--samples out.json` (only sample), `--from a.json,b.json` (only fit).
+ * `--five`: the Mini Draft's and the Duel's fives instead, into leagueFiveFit.json.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { activeDraftPool } from '../src/engine/draft';
-import { fullRating, leagueFeatures } from '../src/engine/leagueAi';
+import { fiveFeatures, fullFiveRating, fullRating, leagueFeatures } from '../src/engine/leagueAi';
+import { peakDraftPool } from '../src/engine/peakDraftPool';
 import { effectiveTalent } from '../src/engine/grades';
 import { mulberry32 } from '../src/engine/rng';
 import type { PlayerSpan } from '../src/data/schema';
 
 const arg = (k: string) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
+const FIVE = process.argv.includes('--five');
 type Samples = { X: number[][]; Y: number[] };
 
 function sample(seed: number, ms: number): Samples {
-  const rng = mulberry32(seed), TEN = ['PG', 'PG', 'SG', 'SG', 'SF', 'SF', 'PF', 'PF', 'C', 'C'];
+  const rng = mulberry32(seed), TEN = FIVE ? ['PG', 'SG', 'SF', 'PF', 'C'] : ['PG', 'PG', 'SG', 'SG', 'SF', 'SF', 'PF', 'PF', 'C', 'C'];
+  const rate = FIVE ? fullFiveRating : fullRating, features = FIVE ? fiveFeatures : leagueFeatures, cap = FIVE ? 70 : 135;
   const by: Record<string, PlayerSpan[]> = {};
-  for (const pos of new Set(TEN)) by[pos] = activeDraftPool.filter((p) => p.primaryPosition === pos && effectiveTalent(p) > 58);
+  for (const pos of new Set(TEN)) by[pos] = (FIVE ? peakDraftPool : activeDraftPool).filter((p) => p.primaryPosition === pos && effectiveTalent(p) > 58);
   const any = (pos: string) => by[pos][Math.floor(rng() * by[pos].length)];
-  const ok = (r: PlayerSpan[]) => r.reduce((s, p) => s + p.fga, 0) <= 135 && new Set(r.map((p) => p.playerName)).size === 10;
+  const ok = (r: PlayerSpan[]) => r.reduce((s, p) => s + p.fga, 0) <= cap && new Set(r.map((p) => p.playerName)).size === TEN.length;
   const X: number[][] = [], Y: number[] = [], end = Date.now() + ms;
   while (Date.now() < end) {
     let r = TEN.map(any);
     while (!ok(r)) r = TEN.map(any);
-    let v = fullRating(r);
+    let v = rate(r);
     const heat = 0.3 + rng() * 2;
     // Climbs from a random ten to a strong one, so the samples cover both.
     for (let k = 0; k < 160 && Date.now() < end; k++) {
       let next: PlayerSpan[];
-      do { next = [...r]; for (let m = rng() < 0.6 ? 1 : 2; m > 0; m--) { const i = Math.floor(rng() * 10); next[i] = any(TEN[i]); } } while (!ok(next));
-      const w = fullRating(next);
-      X.push(leagueFeatures(next)); Y.push(w);
+      do { next = [...r]; for (let m = rng() < 0.6 ? 1 : 2; m > 0; m--) { const i = Math.floor(rng() * TEN.length); next[i] = any(TEN[i]); } } while (!ok(next));
+      const w = rate(next);
+      X.push(features(next)); Y.push(w);
       if (w > v || rng() < Math.exp((w - v) / heat)) { r = next; v = w; }
     }
   }
@@ -65,6 +69,6 @@ const data: Samples = arg('from')
 if (arg('samples')) writeFileSync(arg('samples')!, JSON.stringify(data));
 else {
   const { base, w } = solve(data);
-  writeFileSync('src/data/leagueAiFit.json', JSON.stringify({ base: +base.toFixed(4), w: w.map((v) => +v.toPrecision(6)) }) + '\n');
+  writeFileSync(`src/data/league${FIVE ? 'Five' : 'Ai'}Fit.json`, JSON.stringify({ base: +base.toFixed(4), w: w.map((v) => +v.toPrecision(6)) }) + '\n');
 }
-console.log(`${data.Y.length} tens`);
+console.log(`${data.Y.length} ${FIVE ? 'fives' : 'tens'}`);

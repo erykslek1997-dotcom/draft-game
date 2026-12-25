@@ -15,6 +15,7 @@ import {
 } from './positions';
 import { pickForAi, type AiDraftRuleset } from './aiDrafter';
 import { bestPrimaryAssignment } from './rotation';
+import { forgetLeaguePlans, leagueSearch, type LeagueTurn } from './leagueAi';
 import { effectiveTalent } from './grades';
 import { mulberry32, mixSeed, randomSeed } from './rng';
 import { dailyRuleBlocks } from './dailyDraft';
@@ -114,6 +115,10 @@ export interface QuickDraftState {
   dailyRule?: DailyRule;
   /** A Duel's small board (2026-11-12): only these players can be drafted. */
   pool?: Set<string>;
+  /** Your league (leagues.ts): the rivals draft with leagueAi.ts. Unset in the dailies and the online rooms. */
+  league?: number;
+  /** A friend's board or the same one again: it doesn't move you on the ladder. */
+  unranked?: boolean;
 }
 
 /**
@@ -469,11 +474,41 @@ function resolveAutomatedPick(state: QuickDraftState): QuickDraftState | null {
   return null;
 }
 
+/** The same draft with your league's rivals (2026-12-25). */
+export function inQuickLeague(state: QuickDraftState, league: number | undefined, unranked = false): QuickDraftState {
+  forgetLeaguePlans();
+  return league ? { ...state, league, ...(unranked ? { unranked } : {}) } : state;
+}
+
+/** `draft.ts`'s `leaguePickSteps` for a five: `next()` until it is done, then the state after the pick. */
+export function* quickLeaguePickSteps(state: QuickDraftState): Generator<void, QuickDraftState | null> {
+  const teamIdx = currentTeamIndex(state);
+  const team = state.teams[teamIdx];
+  if (!state.league || state.complete || team.isHuman) return null;
+  const n = state.teams.length;
+  const made = state.round * n + state.pickInRound;
+  const turns: number[] = [];
+  for (let k = made; k < QUICK_ROUNDS * n; k++) if ((Math.floor(k / n) % 2 === 0 ? k % n : n - 1 - (k % n)) === teamIdx) turns.push(k - made);
+  const turn: LeagueTurn = {
+    league: state.league, team, turns, five: true, board: availablePlayers(state), cap: state.capLimit,
+    seed: mixSeed(state.seed, 0x1ea000 + made), legal: (p) => isQuickPickLegal(state, p.id),
+  };
+  const player = yield* leagueSearch(turn);
+  const next = player ? makeQuickPick(state, player.id) : state;
+  return next !== state ? next : resolveAutomatedPick(state);
+}
+
 export function resolveQuickAiPickIfNeeded(state: QuickDraftState): QuickDraftState | null {
   if (state.complete) return null;
   const teamIdx = currentTeamIndex(state);
   const team = state.teams[teamIdx];
   if (team.isHuman) return null;
+  if (state.league) {
+    const steps = quickLeaguePickSteps(state);
+    let step = steps.next();
+    while (!step.done) step = steps.next();
+    return step.value;
+  }
   return resolveAutomatedPick(state);
 }
 

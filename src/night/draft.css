@@ -27,6 +27,8 @@
 }
 /* a tablet has no room for the order beside the ball: it goes under it */
 @media (min-width: 601px) and (max-width: 1000px) {
+  /* 2026-12-25: beside the aside there is no room for the posts and the bars in one row. */
+  .split:has(.xhead) { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .lot { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .lot > div:first-child { display: flex; align-items: center; gap: 28px; }
   .lot > div:first-child .ball { flex: none; }
