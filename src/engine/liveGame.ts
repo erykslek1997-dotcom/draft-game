@@ -91,6 +91,8 @@ export interface GameMoment {
 }
 
 export interface LiveGameResult {
+  /** Called stretch by stretch, and waiting for the next call: `final` is the score so far. */
+  stopped?: boolean;
   moments: GameMoment[];
   final: [number, number];
   quarters: [number[], number[]];
@@ -448,7 +450,7 @@ export function pregameOdds(margin: number): { you: number; clear: boolean } {
  * caller has already counted it into: 2026-12-25, the user put Draymond Green on Holmgren and Holmgren scored 30.
  */
 export interface GamePlan {
-  kind: 'attack' | 'lock' | 'glass' | 'threes' | 'pass' | 'none';
+  kind: 'attack' | 'lock' | 'glass' | 'threes' | 'pass' | 'paint' | 'zone' | 'press' | 'run' | 'closer' | 'none';
   /** This side's man, and the other side's man he meets (span ids). */
   you?: string;
   him?: string;
@@ -457,9 +459,11 @@ export interface GamePlan {
   /** House rules on this side's shooting: no threes at all, and a man who sees two defenders. */
   noThrees?: boolean;
   doubled?: string;
+  /** What this side's threes count, when not three. */
+  threeWorth?: number;
 }
 export type GamePlans = [GamePlan | null, GamePlan | null];
-const PLAN = { lockShots: 0.09, lockMakes: 0.045, attackShots: 1.3, attackMakes: 0.025, glass: 0.05, threes: 1.25, pass: 1.12, doubledShots: 0.6, doubledMakes: 0.88 };
+const PLAN = { lockShots: 0.09, lockMakes: 0.045, attackShots: 1.3, attackMakes: 0.025, glass: 0.05, threes: 1.25, pass: 1.12, doubledShots: 0.6, doubledMakes: 0.88, closerShots: 3.5, press: 1.3 };
 /** The two plans as a side's court feels them: its own, and the other side's. */
 const plansOfCourt = new WeakMap<Map<string, CourtPlayer[]>, { own: GamePlan | null; other: GamePlan | null }>();
 function applyPlans(court: CourtPlayer[], own: GamePlan | null, other: GamePlan | null): void {
@@ -470,6 +474,7 @@ function applyPlans(court: CourtPlayer[], own: GamePlan | null, other: GamePlan 
       shots *= PLAN.attackShots;
       makes *= 1 + PLAN.attackMakes * own.points;
     }
+    if (own?.kind === 'closer' && own.you === id) shots *= PLAN.closerShots;
     if (own?.doubled === id) {
       shots *= PLAN.doubledShots;
       makes *= PLAN.doubledMakes;
@@ -477,6 +482,16 @@ function applyPlans(court: CourtPlayer[], own: GamePlan | null, other: GamePlan 
     if (other?.kind === 'lock' && other.him === id) {
       shots *= 0.92 - PLAN.lockShots * other.points;
       makes *= 0.98 - PLAN.lockMakes * other.points;
+    }
+    // Pounding it inside, running, or a five packed into the paint: where the shots come from.
+    if (own?.kind === 'paint') {
+      c.threeRate *= 0.6;
+      c.rimShare = Math.min(0.9, c.rimShare * 1.25);
+    }
+    if (own?.kind === 'run') c.rimShare = Math.min(0.9, c.rimShare * 1.12);
+    if (other?.kind === 'zone') {
+      c.threeRate *= 1.2;
+      c.rimShare *= 0.75;
     }
     c.shotShare *= shots;
     c.twoPct *= makes;
@@ -1121,6 +1136,7 @@ interface Clash {
   foulRate: number;
   huntP: number;
   noThrees: boolean;
+  threeWorth: number;
   /** Chance an open trip breaks down to the end of the clock. */
   lateP: number;
   /** The attacking five's rim pressure as a z-score, and the defense's best rim protector. */
@@ -1161,8 +1177,9 @@ function buildClash(off: CourtPlayer[], defCourt: CourtPlayer[], plans?: { own: 
     def: fd,
     guard,
     noThrees: Boolean(plans?.own?.noThrees),
+    threeWorth: plans?.own?.threeWorth ?? 3,
     mods,
-    tovMul: clampMod(1 + DEFENSE_TUNING.tov * (0.5 * fd.perimeter + 0.5 * fd.stl)) * ballSecurity(off) * (1 - FIT_TUNING.off.tov * offFit) * (1 + FIT_TUNING.def.tov * defFit),
+    tovMul: clampMod(1 + DEFENSE_TUNING.tov * (0.5 * fd.perimeter + 0.5 * fd.stl)) * ballSecurity(off) * (1 - FIT_TUNING.off.tov * offFit) * (1 + FIT_TUNING.def.tov * defFit) * (plans?.other?.kind === 'press' ? PLAN.press : 1),
     stealShare: Math.max(0.35, Math.min(0.75, STEAL_SHARE * (1 + STEAL_K * fd.stl))),
     oreb: glass * OFF_REBOUND * Math.exp(DEFENSE_TUNING.reb * ((offOreb - REF_FIVE_OREB) / SD_FIVE_OREB - (fd.dreb36 - REF_FIVE_DREB) / SD_FIVE_DREB)),
     foulRate: fd.profiles.reduce((s, p) => s + p.foulIndex ** DEFENSE_TUNING.foul, 0) / fd.profiles.length,
@@ -1257,7 +1274,7 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
       [((1 - cl.lateP) * c.shotShare) / shots, (c.threePct * m.three + RIM_TUNING.collapse * cl.rimZ * Math.min(0.97, c.setup3 / (1 - LATE_TUNING.share))) * t * hunted, two * t * hunted],
       [(cl.lateP * lateWeights[i]) / lateTotal, Math.max(0.05, c.threePct * m.three - c.edge3 * Math.min(0.97, c.setup3 / (1 - LATE_TUNING.share)) - LATE_TUNING.penalty) * t, Math.max(0.05, two - c.edge2 * Math.min(0.97, c.setup2 / (1 - LATE_TUNING.share)) - LATE_TUNING.penalty) * t],
     ]) {
-      const field = r3 * 3 * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * ft) / 2);
+      const field = r3 * cl.threeWorth * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * ft) / 2);
       value += w * ((1 - foulP) * field + foulP * line);
       miss += w * (1 - foulP) * (r3 * (1 - p3) + (1 - r3) * (1 - p2));
     }
@@ -1285,7 +1302,7 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
     const foulP = r3 * foul + (1 - r3) * foul * Math.max(0.5, 1 + RIM_TUNING.foul * cl.rimZ);
     const p3 = c.threePct * half(m.three) * t;
     const p2 = Math.min(0.85, c.rimPct) * half(m.rim) * t;
-    const field = r3 * 3 * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * BREAK_FOUL * ft) / 2);
+    const field = r3 * cl.threeWorth * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * BREAK_FOUL * ft) / 2);
     breakValue += w * ((1 - foulP) * field + foulP * (r3 * 3 + (1 - r3) * 2) * ft);
     breakMiss += w * (1 - foulP) * (r3 * (1 - p3) + (1 - r3) * (1 - p2));
   });
@@ -1542,9 +1559,9 @@ const emptyLine = (): BoxLineStats => ({ pts: 0, reb: 0, ast: 0, stl: 0, blk: 0,
 
 /** Everything decided before tip-off: the whole game's fives (substitutions are deterministic), who
  * tires, and the expected margin of the mechanics at a given shooting tilt (`gapAt`). */
-function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinutes = 48, plans?: GamePlans) {
+function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinutes = 48, plans?: GamePlans, trips?: number) {
   const gameSeconds = gameMinutes * 60;
-  const POSSESSIONS = possessionsFor(rosters, gameSeconds);
+  const POSSESSIONS = trips ?? possessionsFor(rosters, gameSeconds);
   const courts = [new Map<string, CourtPlayer[]>(), new Map<string, CourtPlayer[]>()];
   if (plans) for (const side of [0, 1] as GameSide[]) plansOfCourt.set(courts[side], { own: plans[side], other: plans[1 - side] });
   const starterFive = (r: GameRoster) => STARTER_SLOTS.map((slot) => r.slotMinutes[slot][0]?.player).filter((p): p is Player => Boolean(p));
@@ -1668,8 +1685,8 @@ interface PreparedGame {
   margin: number;
 }
 
-function prepareRosters(rosters: [GameRoster, GameRoster], margin: number, tiring: boolean, gameMinutes = 48, plans?: GamePlans): PreparedGame {
-  const setup = gameSetup(rosters, tiring, gameMinutes, plans);
+function prepareRosters(rosters: [GameRoster, GameRoster], margin: number, tiring: boolean, gameMinutes = 48, plans?: GamePlans, trips?: number): PreparedGame {
+  const setup = gameSetup(rosters, tiring, gameMinutes, plans, trips);
   const { gapAt } = setup;
   const target = margin * GARBAGE_TUNING.aim;
   let nudge: number;
@@ -1702,16 +1719,39 @@ function playRosters(
   return playPrepared(prepareRosters(rosters, margin, tiring, gameMinutes, plans), seed, record, weakLinks);
 }
 
-function playPrepared(prepared: PreparedGame, seed: string, record: boolean, weakLinks?: [string | null, string | null]): LiveGameResult {
+/** A game called stretch by stretch: what is set up for each one so far, and which roll of the dice it got. */
+interface Called {
+  parts: PreparedGame[];
+  takes: number[];
+}
+
+function playPrepared(prepared: PreparedGame, seed: string, record: boolean, weakLinks?: [string | null, string | null], called?: Called): LiveGameResult {
   const { rosters, nudge, margin } = prepared;
-  const rng = mulberry32(hashSeed(`${seed}:game`));
-  const { courts, starting, possessionMinutes, tired, clashFor } = prepared.setup;
+  let rng = mulberry32(hashSeed(`${seed}:game`));
+  const { courts, starting, possessionMinutes, tired } = prepared.setup;
+  let { clashFor } = prepared.setup;
   const POSSESSIONS = prepared.setup.possessions;
   const gameSeconds = prepared.setup.gameSeconds;
   const gameMinutes = gameSeconds / 60;
   // A foul-out rewrites this game's fives from that trip on, so each game gets its own copy.
   const schedule: GameSetup['schedule'] = [[...prepared.setup.schedule[0]], [...prepared.setup.schedule[1]]];
-  const makeScale: [number, number] = [1 + nudge, 1 - nudge];
+  let makeScale: [number, number] = [1 + nudge, 1 - nudge];
+  // Called stretch by stretch: trip k belongs to a quarter, or to the last two minutes when those were called on their own.
+  const stretchOf = (k: number) => (called && k * (gameSeconds / POSSESSIONS) >= gameSeconds - ENDGAME.seconds && called.parts[4] ? 4 : Math.min(3, Math.floor((k * 4) / POSSESSIONS)));
+  const courtsAt = (side: GameSide, k: number) => (called ? called.parts[Math.min(stretchOf(k), called.parts.length - 1)].setup.courts[side] : courts[side]);
+  const enter = (i: number) => {
+    const part = called!.parts[i];
+    clashFor = part.setup.clashFor;
+    makeScale = [1 + part.nudge, 1 - part.nudge];
+    rng = mulberry32(hashSeed(`${seed}:game:${i}:${called!.takes[i]}`));
+  };
+  if (called) {
+    for (let k = 0; k < POSSESSIONS; k++) {
+      const part = called.parts[Math.min(stretchOf(k), called.parts.length - 1)];
+      for (const side of [0, 1] as GameSide[]) schedule[side][k] = part.setup.schedule[side][k];
+    }
+    enter(0);
+  }
   const box: [Record<string, BoxLineStats>, Record<string, BoxLineStats>] = [{}, {}];
   for (const side of [0, 1] as GameSide[]) for (const p of rosters[side].players) box[side][p.label] = emptyLine();
   const hunted = weakLinks ? [weakLinks[1], weakLinks[0]] : [scoreLineup(rosters[1].starters).weakLink, scoreLineup(rosters[0].starters).weakLink];
@@ -1777,7 +1817,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
         const sub = rosters[side].slotMinutes[slot].map((e) => e.player).find(free) ?? rosters[side].players.find(free);
         if (!sub) break;
         five[at] = sub;
-        schedule[side][j] = courtFor(courts[side], five);
+        schedule[side][j] = courtFor(courtsAt(side, j), five);
       }
     }
   };
@@ -1957,7 +1997,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
       const pressure = clutch ? (hasTrait(shooter.span, 'Clutch') ? -CLUTCH_TRAIT.make : CLUTCH_TUNING.penalty * (1 - CLUTCH_TUNING.starKeep * starness(shooter.span))) : 0;
       const p = Math.max(0.05, base + edge - pressure - (guard === 0 && mode.quick ? QUICK_SHOT_PENALTY : 0)) * hunt * makeScale[o] * (tired[o].get(shooter.label) ?? 1) * (garbage ? (score[o] > score[d] ? 1 - GARBAGE_TUNING.coast : 1 + GARBAGE_TUNING.coast) : 1);
       if (rng() < p) {
-        const value = three ? 3 : 2;
+        const value = three ? clash.threeWorth : 2;
         line.fgm++;
         if (three) line.tpm++;
         line.pts += value;
@@ -2030,8 +2070,18 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   // otherwise the last trip of a quarter holds for the final shot.
   let extraFor: GameSide | null = null;
   let k = 0;
+  let stretch = 0;
+  let stopped = false;
   for (; k < POSSESSIONS; k++) {
     const quarter = quarterOf(k);
+    if (called && quarter !== stretch) {
+      stretch = quarter;
+      if (!called.parts[stretch]) {
+        stopped = true;
+        break;
+      }
+      enter(stretch);
+    }
     // The last minutes of the fourth are played on the clock (`closeOut`).
     if (quarter === 3 && leftBefore(k) <= ENDGAME.seconds) break;
     if (k >= (POSSESSIONS * 3) / 4) updateGarbage(garbageCut(k));
@@ -2128,9 +2178,14 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
       k++;
     }
   };
-  closeOut(3, k < POSSESSIONS ? leftBefore(k) : 0, (k % 2) as GameSide);
+  // A close one stops once more, two minutes from the end, for the last call.
+  if (called && !stopped) {
+    if (called.parts[4]) enter(4);
+    else stopped = Math.abs(score[0] - score[1]) <= CLOSE_GAME;
+  }
+  if (!stopped) closeOut(3, k < POSSESSIONS ? leftBefore(k) : 0, (k % 2) as GameSide);
   // 2026-11-11: overtime — five minutes on the clock, a jump ball, the bonus from the fourth foul.
-  for (let ot = 0; ot < MAX_OVERTIMES && score[0] === score[1]; ot++) {
+  for (let ot = 0; !stopped && ot < MAX_OVERTIMES && score[0] === score[1]; ot++) {
     for (const side of [0, 1] as GameSide[]) {
       quarters[side].push(0);
       teamFouls[side].push(0);
@@ -2140,7 +2195,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     closeOut(4 + ot, OVERTIME_SECONDS, rng() < 0.5 ? 0 : 1);
   }
   // Still level after the overtimes: whoever the model favours, on a last shot.
-  if (score[0] === score[1]) {
+  if (!stopped && score[0] === score[1]) {
     const o: GameSide = margin >= 0 ? 0 : 1;
     const shooter = pickWeighted(rng, lastCourt[o], (c) => c.shotShare).player;
     box[o][shooter.label].pts += 2;
@@ -2184,5 +2239,51 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     jokerLabel: mine.find((p) => p.joker)?.label ?? null,
     star,
     recap,
+    ...(stopped ? { stopped } : {}),
   };
 }
+
+/* ------------------------------ a game you call yourself ------------------------------ */
+/** This close with two minutes left, the game stops for the last call. */
+export const CLOSE_GAME = 8;
+/** What stands for one stretch: your five on the floor, both sides' plans, and the margin a whole game like it would end with. */
+export interface Stretch {
+  five: Lineup;
+  plans: GamePlans;
+  margin: number;
+}
+/**
+ * 2026-12-25 (The Run, the user: "te gameplay właśnie głównie bym poprawił"): a game played a quarter at a time, with a new call
+ * and maybe a new five before each. `squad` is everybody you can send in. Stretches 0-3 are the quarters, the fifth the last two
+ * minutes of a close game; the result covers what has been called so far and says `stopped` while it waits. What was played never
+ * changes: every stretch has its own dice, rolled three times, and the middle one counts, so a good call shows more often than luck.
+ */
+export function playStretches(squad: PlayerSpan[], rival: Lineup, stretches: Stretch[], seed: string): LiveGameResult {
+  const ids = (l: Lineup) => STARTER_SLOTS.map((slot) => l[slot]!.id).join();
+  const table = `${seed}|${squad.map((p) => p.id).join()}|${ids(rival)}`, keys = stretches.map((x) => JSON.stringify([ids(x.five), x.plans, x.margin]));
+  // Calling the third quarter must not play the first two again: what is already set up and rolled stays.
+  if (table !== lately.table) lately = { table, all: labelPlayers(squad.map((span) => ({ span, slot: span.primaryPosition })), () => false), him: rosterFromFive(rival, () => false), trips: 0, done: [] };
+  const now = lately, { all, him } = now;
+  let same = 0;
+  while (same < keys.length && now.done[same]?.key === keys[same]) same++;
+  if (same === keys.length) return now.done[same - 1].game;
+  now.done.length = same;
+  const rosterOf = (five: Lineup): GameRoster => {
+    // One object a man, so a foul-out or a line in the box is his whatever the quarter.
+    const men = STARTER_SLOTS.map((slot) => all.find((p) => p.span.id === five[slot]!.id)!);
+    return { players: all, slotMinutes: Object.fromEntries(STARTER_SLOTS.map((slot, i) => [slot, [{ player: men[i], minutes: 48 }]])) as GameRoster['slotMinutes'], starters: five };
+  };
+  for (let i = same; i < stretches.length; i++) {
+    const x = stretches[i], rosters: [GameRoster, GameRoster] = [rosterOf(x.five), him];
+    if (i === 0) now.trips = possessionsFor(rosters, FIVE_GAME_MINUTES * 60);
+    const parts = [...now.done.map((d) => d.part), prepareRosters(rosters, x.margin, false, FIVE_GAME_MINUTES, x.plans, now.trips)], takes = now.done.map((d) => d.take);
+    const rolls = (i < 4 ? [0, 1, 2] : [0]).map((t) => {
+      const g = playPrepared(parts[0], seed, false, undefined, { parts, takes: [...takes, t] });
+      return { t, d: g.final[0] - g.final[1] };
+    }).sort((a, b) => a.d - b.d);
+    const take = rolls[Math.floor(rolls.length / 2)].t;
+    now.done.push({ key: keys[i], part: parts[i], take, game: playPrepared(parts[0], seed, true, undefined, { parts, takes: [...takes, take] }) });
+  }
+  return now.done[now.done.length - 1].game;
+}
+let lately: { table: string; all: Player[]; him: GameRoster; trips: number; done: { key: string; part: PreparedGame; take: number; game: LiveGameResult }[] } = { table: '', all: [], him: null as unknown as GameRoster, trips: 0, done: [] };

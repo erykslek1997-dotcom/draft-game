@@ -190,6 +190,7 @@ export default function LiveGameNight({
   onPlayer,
   intro,
   asideExtra,
+  part,
 }: {
   game: LiveGameResult;
   sides: LiveSides;
@@ -209,11 +210,13 @@ export default function LiveGameNight({
   /** One line before tip-off on what came before (the series' last game). */
   intro?: string;
   asideExtra?: ReactNode;
+  /** One part of a game you call yourself (The Run): it starts at this moment, and unless `over` the end of it is a break, not the final. */
+  part?: { from: number; over: boolean; title: ReactNode; line: ReactNode; eb: string };
 }) {
   const total = game.moments.length;
   // Reduced motion (the setting or the phone's own) used to jump straight to the final — the
   // user pressed Play and saw the score (2026-11-12). The game is a text feed; it plays either way.
-  const [shown, setShown] = useState(autoStart ? (autoPlay ? 0 : -1) : total);
+  const [shown, setShown] = useState(autoStart ? (autoPlay ? (part?.from ?? 0) : -1) : total);
   const [running, setRunning] = useState(autoStart && autoPlay);
   // 2026-12-23 (the user: "1/8 powinna być podstawowa"): ⅛ by default, then the speed you last chose.
   const [speed, setSpeedState] = useState<Speed>(() => {
@@ -268,14 +271,15 @@ export default function LiveGameNight({
     };
   }, [running, shown, speed, total, game.moments]);
 
-  const done = shown >= total;
+  const ended = shown >= total, paused = ended && part?.over === false;
+  const done = ended && !paused;
   const finishedOnce = useRef(false);
   useEffect(() => {
-    if (!done || finishedOnce.current) return;
+    if (!ended || finishedOnce.current) return;
     finishedOnce.current = true;
     if (autoStart) buzz([30, 60, 30]);
     onFinish?.();
-  }, [done, onFinish, autoStart]);
+  }, [ended, onFinish, autoStart]);
 
   const upto = Math.max(0, Math.min(shown, total));
   const keyMomentIdx = game.moments.findIndex((m) => m.left <= KEY_MOMENTS_LEFT);
@@ -442,6 +446,7 @@ export default function LiveGameNight({
       const line = won ? `${maskName(starLabel)} led the way: ${stat}.` : `${one ? `${rival} was` : `The ${short[them]} were`} the better team. ${maskName(starLabel)} did what he could: ${stat}.`;
       return { eb: 'Final', title, line: <>{line}</>, margin };
     }
+    if (paused && part) return { eb: part.eb, title: part.title, line: part.line, margin: 0 };
     const at = `Live · ${periodLabel(now?.quarter ?? 0)} · ${quarterClock(now, game.gameSeconds)}`;
     for (let i = upto - 1; i >= Math.max(0, upto - 6); i--) {
       const m = game.moments[i];
@@ -476,7 +481,7 @@ export default function LiveGameNight({
     }
     return { eb: at, title: `${short[0]} ${score[0]}, ${short[1]} ${score[1]}`, line: <>Tip-off. The fives as drafted.</>, margin: 0 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done, upto, game, short[0], short[1], you]);
+  }, [done, paused, upto, game, short[0], short[1], you]);
 
   /* ---------- the box by period ---------- */
   const periodBox = useMemo(() => {
@@ -541,25 +546,27 @@ export default function LiveGameNight({
   // 2026-10-22, the playtest: Play is the main action (filled), Skip the shortcut (outline); once the
   // game is over the controls go, and "Watch again" sits once under the next step (`endActions`).
   const controls = (cls: string) =>
-    done ? null : (
+    ended ? null : (
       <div className={cls}>
         <Btn onClick={() => setRunning((r) => !r)}>{running ? 'Pause' : 'Play'}</Btn>
-        {keyMomentIdx > upto && (
+        {!part && keyMomentIdx > upto && (
           <Btn kind="line" onClick={() => setShown(keyMomentIdx)}>
             Key moments
           </Btn>
         )}
         <Btn kind="line" onClick={skip}>
-          Skip to final
+          {part?.over === false ? 'Skip to the break' : 'Skip to final'}
         </Btn>
       </div>
     );
   const endActions = (
     <>
       {doneSlot}
-      <Btn kind="line" onClick={() => start(0)}>
-        Watch again
-      </Btn>
+      {!paused && (
+        <Btn kind="line" onClick={() => start(0)}>
+          Watch again
+        </Btn>
+      )}
     </>
   );
 
@@ -917,7 +924,7 @@ export default function LiveGameNight({
           <>
             <Mast title={mast.title} sub={done ? mast.sub : (mast.liveSub ?? mast.sub)} daily={mast.daily} />
             {tallyEl}
-            {!done && (
+            {!ended && (
               <section>
                 <H3>Broadcast</H3>
                 {speedsEl}
@@ -929,19 +936,19 @@ export default function LiveGameNight({
               {teamStats}
             </section>
             {asideExtra}
-            <Actions links={links}>{done && endActions}</Actions>
+            <Actions links={links}>{ended && endActions}</Actions>
           </>
         }
       >
         {prompt}
-        {!done && (
+        {!ended && (
           <section className="phone-only">
             <H3>Broadcast</H3>
             {speedsEl}
             {controls('stackb')}
           </section>
         )}
-        {done && <div className="phone-only stackb">{endActions}</div>}
+        {ended && <div className="phone-only stackb">{endActions}</div>}
         <div className="split">
           <section>
             <H3 note={done ? 'newest first' : `${periodLabel(liveQuarter)} · newest first`}>Play-by-play</H3>
@@ -956,7 +963,7 @@ export default function LiveGameNight({
               <div className="tabs">
                 {([you, them] as const).map((s) => (
                   <button key={s} type="button" className={boxSide === s ? 'on' : undefined} onClick={() => setBoxSide(s)}>
-                    {s === you ? 'Your five' : names[s]}
+                    {s === you ? (game.labels[you].length > 5 ? 'Your men' : 'Your five') : names[s]}
                   </button>
                 ))}
               </div>
@@ -971,6 +978,8 @@ export default function LiveGameNight({
                   </tr>
                   {lines[boxSide].map((l, k) => {
                     const top = Math.max(...lines[boxSide].map((x) => x.pts));
+                    // With a bench, whoever hasn't played yet has no line.
+                    if (lines[boxSide].length > 5 && l.min === 0) return null;
                     return (
                       <tr key={k}>
                         <td>

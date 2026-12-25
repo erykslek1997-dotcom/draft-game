@@ -33,8 +33,6 @@
 :root .nt .rn-rival .five-row { padding: 14px; gap: 8px; }
 :root .nt .rn-covered > div { height: 128px; border: 1px solid var(--rule2, var(--rule)); border-radius: 4px; display: grid; place-items: center; background: repeating-linear-gradient(135deg, var(--surf2) 0 8px, var(--surf) 8px 16px); }
 :root .nt .rn-covered b { font: 400 24px var(--head); color: var(--ink3); }
-:root .nt .rn-his { margin: 0; padding: 0 18px 14px; font: 400 15px var(--sans); color: var(--ink2); }
-:root .nt .rn-his b { color: var(--ink); }
 :root .nt .rn-roads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; align-items: stretch; }
 :root .nt .rn-go { margin-top: auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 :root .nt .rn-go > span { font: 600 15px var(--cond); color: var(--ink2); }
@@ -44,7 +42,7 @@
 /* your men: five on the floor, three beside it; a tap picks one up */
 :root .nt .rn-man { position: relative; display: block; min-width: 0; width: 100%; text-align: inherit; border-radius: 4px; transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
 :root .nt button.rn-man { cursor: pointer; }
-:root .nt .rn-man > .pmini { height: 100%; }
+:root .nt .rn-man > .pmini { height: auto; }
 :root .nt .rn-man > em { position: absolute; right: 9px; top: 58px; padding: 3px 8px; border-radius: 3px; background: var(--red); color: #fff; font: 700 13px var(--cond); white-space: nowrap; }
 :root .nt .rn-man.held { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-5px); }
 :root .nt .rn-man.can { box-shadow: 0 0 0 2px var(--ink); }
@@ -143,16 +141,7 @@
 :root .nt .rn-event-m { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 12px; }
 
 /* the plans */
-:root .nt .rn-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-:root .nt .rn-plans button { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 16px 18px; text-align: left; background: var(--card); color: var(--cink); border-radius: 4px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
-:root .nt .rn-plans b { font: 400 24px/1.08 var(--head); text-transform: uppercase; }
-:root .nt .rn-plans button.on { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-3px); }
-:root .nt .rn-plans button:focus-visible, :root .nt .rn-rw button:focus-visible, :root .nt .rn-slots button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-:root .nt .rn-vs { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--cline); padding-top: 10px; }
-:root .nt .rn-vs i { font: 400 13px/1.3 var(--sans); color: var(--cink2); display: flex; flex-direction: column; min-width: 0; }
-:root .nt .rn-vs i + i { padding-left: 14px; border-left: 1px solid var(--cline); }
-:root .nt .rn-vs strong { font: 400 34px/1 var(--head); color: var(--cink); }
-:root .nt .rn-vs em { font: 700 13px var(--cond); }
+:root .nt .rn-rw button:focus-visible, :root .nt .rn-slots button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
 /* the rewards */
 :root .nt .rn-rw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -162,9 +151,8 @@
 :root .nt .rn-rw div { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 5px; }
 :root .nt .rn-rw b { font: 400 25px/1.05 var(--head); text-transform: uppercase; }
 :root .nt .rn-rw span { font: 400 14px/1.45 var(--sans); color: var(--cink2); }
-@media (hover: hover) { :root .nt .rn-rw button:not(:disabled):hover, :root .nt .rn-plans button:hover, :root .nt .rn-slots button:not(:disabled):hover { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-3px); } }
+@media (hover: hover) { :root .nt .rn-rw button:not(:disabled):hover, :root .nt .rn-slots button:not(:disabled):hover { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-3px); } }
 :root .nt .rn-rw.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-:root .nt .rn-plans.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :root .nt .rn-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 :root .nt .rn-slots button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 6px; background: var(--card); color: var(--cink); border-radius: 4px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
 :root .nt .rn-slots button:disabled { opacity: 0.4; }
@@ -198,15 +186,11 @@
   :root .nt .rn-place-h, :root .nt .rn-event { flex-direction: column; align-items: stretch; }
   :root .nt .rn-event-m { justify-content: start; }
   :root .nt .rn-door { grid-template-columns: 170px minmax(0, 1fr); }
-  :root .nt .rn-rw.four, :root .nt .rn-plans.two { grid-template-columns: minmax(0, 1fr); }
+  :root .nt .rn-rw.four { grid-template-columns: minmax(0, 1fr); }
   /* a tablet's cards, two by two: four across left no room for a name */
   :root .nt #rn-pick .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   :root .nt #rn-pick .hand:not(.n5) { grid-template-columns: repeat(2, minmax(0, 230px)); }
   :root .nt .rn-rw i { height: 90px; font-size: 48px; }
-  :root .nt .rn-plans { grid-template-columns: minmax(0, 1fr); }
-  :root .nt .rn-plans button { flex-direction: row; align-items: center; }
-  :root .nt .rn-plans b { flex: 1; }
-  :root .nt .rn-vs { border-top: 0; padding: 0; width: 220px; }
 }
 @media (max-width: 600px) {
   :root .nt aside .rn-stat { padding: 8px 16px 0; }
@@ -225,19 +209,12 @@
   :root .nt .rn-rival .five-row { padding: 10px; gap: 6px; }
   :root .nt .rn-rival dd { font-size: 19px; }
   :root .nt .rn-covered > div { height: 84px; }
-  :root .nt .rn-his { padding: 0 14px 12px; font-size: 14px; }
-  :root .nt .rn-rw, :root .nt .rn-plans { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  :root .nt .rn-rw { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   :root .nt .rn-rw button { flex-direction: row; align-items: stretch; min-height: 88px; }
   :root .nt .rn-rw i { flex: 0 0 92px; height: auto; font-size: 38px; }
   :root .nt .rn-rw div { flex: 1; min-width: 0; padding: 12px 14px; justify-content: center; }
   :root .nt .rn-rw b { font-size: 21px; }
-  :root .nt .rn-plans button { flex-direction: row; align-items: center; gap: 10px; padding: 12px 14px; }
-  :root .nt .rn-plans b { flex: 1; min-width: 0; font-size: 20px; }
-  :root .nt .rn-vs { flex: 0 0 148px; border-top: 0; padding: 0; }
-  :root .nt .rn-vs i + i { padding-left: 10px; }
-  :root .nt .rn-vs i { overflow-wrap: anywhere; }
-  :root .nt .rn-vs strong { font-size: 28px; }
-  :root .nt .rn-rw.four, :root .nt .rn-plans.two { grid-template-columns: minmax(0, 1fr); }
+  :root .nt .rn-rw.four { grid-template-columns: minmax(0, 1fr); }
   :root .nt .rn-man > em { top: 4px; right: 4px; left: 4px; padding: 2px 0; font-size: 12px; text-align: center; }
   :root .nt .rn-row2 { margin-top: 8px; }
   :root .nt .rn-row2-l { font-size: 20px; }
@@ -268,4 +245,86 @@
   :root .nt .rn-slots { gap: 6px; }
   :root .nt .rn-slots button { padding: 14px 4px; }
   :root .nt .rn-slots b { font-size: 26px; }
+}
+
+/* a night called quarter by quarter (components/RunCalls.tsx) */
+:root .nt .rn-legs { position: relative; display: block; height: 22px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: var(--surf); }
+:root .nt .rn-legs i { position: absolute; inset: 0 auto 0 0; background: #3f6b4c; }
+:root .nt .rn-legs.low i { background: #9a6a1c; }
+:root .nt .rn-legs.empty i { background: var(--red); }
+:root .nt .rn-legs b { position: relative; display: block; text-align: center; font: 600 13px/22px var(--num); color: #fff; }
+:root .nt .rn-book { width: 100%; border-collapse: collapse; }
+:root .nt .rn-book td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--rule); font: 400 15px/1.4 var(--sans); color: var(--ink2); vertical-align: baseline; }
+:root .nt .rn-book td:first-child { width: 42%; }
+:root .nt .rn-book td:last-child { padding-right: 0; }
+:root .nt .rn-book b { font: 700 17px var(--cond); color: var(--ink); }
+:root .nt .rn-book em { margin-left: 8px; font: 400 14px var(--sans); color: var(--gold); }
+:root .nt .rn-book .none { color: var(--red); }
+:root .nt .rn-board { display: grid; gap: 10px; }
+:root .nt .rn-score { display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; background: var(--surf); border-radius: 4px; overflow: hidden; }
+:root .nt .rn-score b { min-width: 92px; padding: 10px 14px; text-align: center; font: 400 52px/1 var(--head); background: var(--card); color: var(--cink); }
+:root .nt .rn-score b.him { background: var(--c); color: var(--k); }
+:root .nt .rn-score span { padding: 0 18px; text-align: right; font: 400 24px/1.1 var(--head); text-transform: uppercase; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+:root .nt .rn-score span.him { text-align: left; }
+:root .nt .rn-board p { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--ink2); }
+:root .nt .rn-board p b { font: 600 16px var(--num); color: var(--ink); }
+:root .nt .rn-board p .up, :root .nt .rn-far .up { color: var(--good, #62b07c); }
+:root .nt .rn-board p .dn, :root .nt .rn-far .dn { color: var(--red); }
+:root .nt .rn-call { position: relative; padding: 20px 150px 20px 24px; border-radius: 4px; background: var(--c); color: var(--k); }
+:root .nt .rn-call small { font: 700 15px var(--cond); opacity: 0.85; }
+:root .nt .rn-call h2 { margin: 4px 0 6px; font: 400 46px/1 var(--head); text-transform: uppercase; color: inherit; }
+:root .nt .rn-call p { margin: 0; font: 400 16px/1.45 var(--sans); }
+:root .nt .rn-call .rn-left { margin-top: 12px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--k) 30%, transparent); font-size: 14px; }
+:root .nt .rn-call dl { position: absolute; right: 24px; top: 20px; margin: 0; text-align: right; display: flex; flex-direction: column-reverse; }
+:root .nt .rn-call dt { font: 700 13px var(--cond); opacity: 0.85; }
+:root .nt .rn-call dd { margin: 0; font: 400 46px/1 var(--head); }
+:root .nt .rn-calls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+:root .nt .rn-calls button { display: flex; align-items: center; gap: 14px; min-height: 74px; padding: 12px 16px; text-align: left; background: var(--card); color: var(--cink); border-radius: 4px; transition: box-shadow 0.18s ease; }
+:root .nt .rn-calls button:disabled { opacity: 0.4; }
+:root .nt .rn-calls button.on { box-shadow: 0 0 0 3px var(--gold); }
+:root .nt .rn-calls button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+:root .nt .rn-calls strong { flex: 0 0 62px; font: 400 32px/1 var(--head); }
+:root .nt .rn-calls strong small { margin-left: 3px; font: 700 13px var(--cond); color: var(--cink2); }
+:root .nt .rn-calls div { flex: 1; min-width: 0; }
+:root .nt .rn-calls div > b { display: block; font: 400 21px/1.1 var(--head); text-transform: uppercase; }
+:root .nt .rn-calls span { display: block; margin-top: 4px; font: 400 14px/1.35 var(--sans); color: var(--cink2); }
+:root .nt .rn-calls span i { font: 700 15px var(--cond); color: var(--cink); }
+:root .nt .rn-calls em { flex: none; padding: 5px 9px; border-radius: 3px; font: 700 13px var(--cond); color: #fff; background: var(--cink); }
+:root .nt .rn-calls .good em { background: #2f7a4a; }
+:root .nt .rn-calls .bad em { background: var(--red); }
+:root .nt .rn-two-left { margin-bottom: 16px; }
+:root .nt .rn-two-left h2 { margin: 0 0 6px; font: 400 46px/1 var(--head); text-transform: uppercase; color: var(--gold); }
+:root .nt .rn-two-left p { margin: 0; font: 400 17px var(--sans); color: var(--ink); }
+:root .nt .rn-far { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); font: 400 14px/1.35 var(--sans); color: var(--ink); }
+:root .nt .rn-far small { display: block; color: var(--ink2); font-size: 13px; }
+:root .nt .rn-far em { flex: none; font: 600 15px var(--num); }
+:root .nt .rn-with { width: 100%; min-width: 0; display: flex; flex-direction: column; }
+:root .nt .rn-friend { display: block; margin-top: 6px; padding: 4px 6px; border-radius: 3px; background: var(--gold); color: var(--cink); font: 700 13px/1.2 var(--cond); text-align: center; }
+:root .nt .rn-man > em { background: var(--gold); color: var(--cink); }
+:root .nt .rn-said > em { margin-left: 10px; color: var(--gold); font-weight: 600; }
+:root .nt .rn-for { font-weight: 600; }
+@media (max-width: 1000px) {
+  :root .nt .rn-calls { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  :root .nt .rn-score b { min-width: 62px; padding: 8px 8px; font-size: 36px; }
+  :root .nt .rn-score span { padding: 0 10px; font-size: 17px; }
+  :root .nt .rn-call { padding: 14px 84px 14px 16px; }
+  :root .nt .rn-call h2, :root .nt .rn-two-left h2 { font-size: 31px; }
+  :root .nt .rn-call p { font-size: 14px; }
+  :root .nt .rn-call .rn-left { margin-right: -68px; }
+  :root .nt .rn-call dl { right: 16px; top: 16px; }
+  :root .nt .rn-call dd { font-size: 34px; }
+  :root .nt .rn-calls { gap: 8px; }
+  :root .nt .rn-calls button { gap: 10px; min-height: 62px; padding: 10px 12px; }
+  :root .nt .rn-calls strong { flex-basis: 44px; font-size: 25px; }
+  :root .nt .rn-calls div > b { font-size: 17px; }
+  :root .nt .rn-calls span { margin-top: 3px; font-size: 13px; }
+  :root .nt .rn-calls em { padding: 4px 6px; max-width: 64px; text-align: center; line-height: 1.15; }
+  :root .nt .rn-book td { font-size: 14px; }
+  :root .nt .rn-book b { font-size: 16px; }
+  :root .nt .rn-book em { display: block; margin: 0; }
+  :root .nt .rn-legs { height: 19px; margin-top: 4px; }
+  :root .nt .rn-legs b { font-size: 12px; line-height: 19px; }
+  :root .nt .rn-friend { font-size: 12px; }
 }

@@ -110,13 +110,18 @@ export const JOURNEYS = {
     await t.tap(/Start the run/);
     await t.until('.rn-map', [], { label: 'the map' });
     await t.at('run map');
-    await t.until('.rn-plans', [/^Play the/], { label: 'the night before the game' });
+    await t.until('.rn-book', [/^Play the/], { label: 'the night before the game' });
     await t.at('run before the game');
-    await t.tap('.rn-plans button');
     await t.tap(/Tip-off/);
-    await t.until('button:has-text("your reward"), button:has-text("second chance")', GAME, { label: 'the final' });
+    // Four quarters, and maybe the last two minutes: a call, the play, the break.
+    const CALL = [/^(▶ )?(Play the|Play Q|Play it out|Give him)/, /^(Call the|Make the last)/, /^Skip to the break/, ...GAME, ['.rn-calls button', 0]];
+    await t.until('.rn-calls', [], { label: 'his first call' });
+    await t.at('run call');
+    await t.until('button:has-text("Call the second")', CALL, { label: 'the break' });
+    await t.at('run break');
+    await t.until('button:has-text("your reward"), button:has-text("second chance")', CALL, { limit: 60, label: 'the final' });
     await t.at('run final');
-    const ROAD = [/^Take your reward/, /^Use your second chance/, /^See your run/, /^You did it/, /^Keep your eight/, /^Leave the market/, /^(▶ )?Leave$/, /^Walk on/, /^(Take|Sign) (?!this)/, /^Make the switch/, ['.rn-rw button', 2], ['.hand button.card', 0], ['.rn-list button', 0], /^(None of them|One is enough|Hire)/, /^(▶ )?Tip-off/, ...GAME, ['.rn-plans button', 0], /^(Play the|Go to|See what)/, ['button.rn-man', 0], /^Back$/];
+    const ROAD = [/^Take your reward/, /^Use your second chance/, /^See your run/, /^You did it/, /^Keep your eight/, /^Leave the market/, /^(▶ )?Leave$/, /^Walk on/, /^(Take|Sign) (?!this)/, /^Make the switch/, ['.rn-rw button', 2], ['.hand button.card', 0], ['.rn-list button', 0], /^(None of them|One is enough|Hire)/, /^(▶ )?Tip-off/, ...CALL, /^(Go to|See what)/, ['button.rn-man', 0], /^Back$/];
     for (let night = 0; night < 12 && !(await t.seen('.rn-end')); night++) {
       await t.until('.rn-end, .rn-tip.bad', ROAD, { limit: 200, label: 'the end of the run' });
       // over the cap (you paid for a coach, or a boss took caps away): change men until the five fits

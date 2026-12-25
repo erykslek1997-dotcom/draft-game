@@ -1,11 +1,13 @@
 /** The Run's rules: fair rivals and hands, a map you can always walk, a squad that can always field five, the same run every time. */
 import { lineupShots, type Lineup } from '../src/engine/bestFive';
 import { STARTER_SLOTS } from '../src/engine/positions';
-import { beaten, COVER, hisPlan, legendOf, MACHINE, list, namesOf, type RunRival } from '../src/engine/run';
+import { beaten, COVER, legendOf, MACHINE, list, namesOf, type RunRival } from '../src/engine/run';
 import { isGame, mapAt, reachable, rivalOf, ROUNDS, STEPS, type Place } from '../src/engine/runMap';
-import { CHAIRS, COACHES } from '../src/engine/runStaff';
+import { nightOf, standing } from '../src/engine/runNight';
+import { duosOf, FIRST_BOOK, LEARNED, mates, matesOf, PLAYS, CALLS } from '../src/engine/runPlays';
+import { CHAIRS, CHANGERS, COACHES } from '../src/engine/runStaff';
 import {
-  afterGame, atDoor, averagesOf, boardAt, canPay, capTonight, cheapest, coachesFor, dealt, eventOf, FEE, goTo, handOf, hire, knock, marginOf, mayGoFor, nameTaken, newRun, onward, paid, place, placeOf, planKey, plansTonight, rested, roomFor, RUN_CAP,
+  afterGame, atDoor, averagesOf, boardAt, canPay, capTonight, cheapest, coachesFor, dealt, eventOf, FEE, goTo, handOf, hire, knock, learn, drill, mayGoFor, nameTaken, newRun, onward, paid, place, placeOf, playsFor, rested, roomFor, RUN_CAP,
   SALARY, shelfOf, SQUAD, takePerk, tiredBy, trade, yearsOf, type RunState,
 } from '../src/engine/runState';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
@@ -45,12 +47,13 @@ for (let k = 0; k < 60; k++) for (let round = 1; round <= ROUNDS; round++) {
 
 /* Whole runs, played by nobody in particular: whatever they choose, the squad stays legal. */
 const kinds = new Set<string>(), events = new Set<string>();
-let runs = 0;
+let runs = 0, closers = 0;
 for (let k = 0; k < 8; k++, runs++) {
   const seed = `test${k}`, rng = mulberry32(hashSeed(seed)), any = <T,>(l: T[]): T => l[Math.floor(rng() * l.length)], mixed = <T,>(l: T[]): T[] => [...l].sort(() => rng() - 0.5);
   const board = boardAt(seed), all = [...STARTER_SLOTS.flatMap((s) => board.at[s]), ...board.bench];
   check(new Set(all.map((p) => p.playerName)).size === 31 && STARTER_SLOTS.every((s) => board.at[s].length === 5 && board.at[s].every((p) => p.primaryPosition === s)), 'five at every position, six for the bench, nobody twice');
-  check(new Set(board.coaches).size === 3, `three coaches (${board.coaches.length})`);
+  check(new Set(board.coaches).size === 3 && CHANGERS.includes(board.coaches[2]), `three coaches, one who changes the rules (${board.coaches})`);
+  check(duosOf(all).length >= 1 && duosOf(all).every(([a, b]) => mates(b, a)), 'old teammates on the board');
   check(JSON.stringify(board) === JSON.stringify(boardAt(seed)), 'the same board every time');
   // Whatever he picks first, somebody he can pay is left at every position.
   let five: Lineup = {};
@@ -83,24 +86,64 @@ for (let k = 0; k < 8; k++, runs++) {
     } else if (r.phase === 'ready') {
       const bench = r.men.filter((m) => !list(r.five).includes(m.span)).map((m) => m.span.playerName), moved = place(r, any(bench), any([...STARTER_SLOTS]));
       if (moved && lineupShots(moved.five) <= capTonight(r)) r = moved;
-      const plans = plansTonight(r);
-      check(plans.length === (r.next!.rule === 'read' ? 2 : 3) && plans.every((p) => p.points >= -2 && p.points <= 6), 'your plans, -2 to +6');
-      check(Number.isFinite(marginOf(r, plans[0], hisPlan(r.five, r.next!, planKey(r)))), 'a margin that is a number');
+      // The night, call by call: what was played stays, a used play is spent, a man with six fouls sits.
+      r = { ...r, tonight: [] };
+      let played = '';
+      for (let q = 0; q < 6; q++) {
+        const n = nightOf(r);
+        check(n.book.length === 4 && n.book.every((c) => CALLS.includes(c)), 'four calls in his book');
+        if (n.live) {
+          const m = JSON.stringify(n.live.moments);
+          check(m.startsWith(played.slice(0, -1)), 'what was played does not change');
+          played = m;
+          check(n.live.box[0][n.live.labels[0][0]] !== undefined && Object.values(n.live.box[0]).reduce((v, l) => v + l.pts, 0) === n.live.final[0], 'the box adds up to the score');
+        }
+        if (n.at === 5) {
+          check(!n.live!.stopped && n.live!.final[0] !== n.live!.final[1], 'somebody won');
+          closers += r.closer ? 1 : 0;
+          break;
+        }
+        if (n.at === 4) {
+          check(n.live!.stopped === true && Math.abs(n.score[0] - n.score[1]) <= 8 && n.finishers.length === 5, 'a last call only when it is close');
+          r = { ...r, closer: any(n.finishers).span.id };
+          continue;
+        }
+        const ran = r.tonight!.map((c) => c.play), can = n.plays.filter((p) => p.used === undefined && !p.no);
+        check(can.length > 0 && can.every((p) => !ran.includes(p.id) || r.staff.includes('twice')), 'every play once a game');
+        check(n.plays.every((p) => Number.isFinite(p.total) && p.total >= -6 && p.total <= 14), 'a play is worth a number');
+        const five = standing(r, r.five, n.out);
+        check(!namesOf(five).some((x) => n.out.includes(x)) && new Set(namesOf(five)).size === 5, 'nobody plays with six fouls');
+        r = { ...r, five, tonight: [...r.tonight!, { play: any(can).id, five }] };
+      }
+      check(JSON.stringify(nightOf(r).live!.final) === JSON.stringify(nightOf(JSON.parse(JSON.stringify(r)) as RunState).live!.final), 'the same night after a reload');
       check(r.next!.rule !== 'salary' || capTonight(r) >= r.cap - SALARY, 'the boss takes no more caps than he says');
       const wins = rng() < 0.85, before = r;
       r = afterGame(r, wins ? 100 + COVER : 80, 90, 'x');
       check(r.games.length === before.games.length + 1 && r.games[r.games.length - 1].won === wins, 'the game counts once');
       if (!wins) check(before.lives ? r.lives === before.lives - 1 && r.phase === 'ready' : r.phase === 'over', 'a loss costs the second chance, then the run');
-      else if (placeOf(before)!.kind !== 'boss') check(before.men.every((m) => r.men.find((x) => x.span === m.span)!.worn === (list(before.five).includes(m.span) ? m.worn + 1 : 0)), 'who starts gets tired, who sits rests');
+      else if (placeOf(before)!.kind !== 'boss') check(r.men.every((m) => m.legs >= 0 && m.legs <= 100) && JSON.stringify(r.five) === JSON.stringify(before.tonight![0].five), 'energy from 0 to 100, and your starters are back');
     } else if (r.phase === 'reward') {
       const shelf = shelfOf(r), i = Math.floor(rng() * shelf.length), x = shelf[i];
-      check(shelf.length === (r.staff.includes('scout') ? 4 : 3) && new Set(shelf.map((y) => JSON.stringify(y))).size === shelf.length, 'different rewards on the shelf');
+      check(shelf.length === (r.staff.includes('recruit') ? 4 : 3) && new Set(shelf.map((y) => JSON.stringify(y))).size === shelf.length, 'different rewards on the shelf');
       kinds.add(x.kind);
       if (x.kind === 'coach') {
         const one = coachesFor(r)[0];
         r = hire(r, one, r.staff.length === CHAIRS ? r.staff[0] : undefined);
         check(r.staff.includes(one), 'the coach got his chair');
+      } else if (x.kind === 'play') {
+        const l = playsFor(r);
+        check(l.length > 0 && l.every((p) => !r.book.includes(p)), 'a play you do not have');
+        r = learn(r, l[0]);
       } else if (!dealt(x)) r = takePerk(r, x);
+      else if (x.kind === 'mate') {
+        const men = r.men.filter((m) => matesOf(m.span).filter((p) => !nameTaken(r).includes(p.playerName)).length);
+        if (men.length) {
+          const m = any(men), hand = handOf({ ...r, hand: { i, n: 0, taken: 0, man: m.span.playerName } }, x);
+          check(hand.length > 0 && hand.every((p) => mates(p, m.span)), 'men who really played with him');
+          r = knock(r, any(hand), 'win');
+          settleDoor();
+        }
+      }
       else if (x.kind === 'year') {
         const men = r.men.filter((m) => yearsOf(m.span).some((p) => p.fga <= m.span.fga));
         if (men.length) {
@@ -123,7 +166,7 @@ for (let k = 0; k < 8; k++, runs++) {
       const c = COACHES.find((y) => y.id === r.stock!.coaches[0])!;
       if (canPay(r, c.cost) && r.staff.length < CHAIRS) r = paid(hire(r, c.id), c.cost);
       r = onward(r);
-    } else if (r.phase === 'camp') r = onward(rested(r));
+    } else if (r.phase === 'camp') r = onward(rng() < 0.5 ? rested(r) : drill(r, any(r.book)));
     else if (r.phase === 'event') {
       const e = eventOf(r);
       events.add(e.id);
@@ -139,7 +182,9 @@ for (let k = 0; k < 8; k++, runs++) {
   }
   check(r.phase === 'over', 'every run ends');
 }
-check(tiredBy({ staff: [] }, 1) === 0 && tiredBy({ staff: [] }, 2) === 1 && tiredBy({ staff: ['trainer'] }, 2) === 0 && tiredBy({ staff: [] }, 9) === 3, 'tired from the second game in a row, three at most');
+check(tiredBy(100) === 0 && tiredBy(50) === 0 && tiredBy(49) === 0.5 && tiredBy(10) === 1, 'tired under 50, more under 25');
+check(CALLS.every((c) => FIRST_BOOK.some((p) => PLAYS[p].strong.includes(c))), 'the first book answers every call');
+check(LEARNED.length === 9 && closers > 0, `last calls were made (${closers})`);
 const r: RunRival = { stop: 5, team: 'x', five: {}, cap: 70 };
 check(!beaten(r, 90, 90) && beaten(r, 91, 90) && !beaten({ ...r, twist: 'cover' }, 90 + COVER - 1, 90) && beaten({ ...r, twist: 'cover' }, 90 + COVER, 90), 'who won');
 

@@ -22,7 +22,7 @@ export interface Coach {
   line: string;
   /** What he takes off your cap at the market. */
   cost: number;
-  /** Points a game; without it he changes a rule (`runState.ts` asks for him by id). */
+  /** Points a game; without it he changes a rule (`runState.ts` and `runNight.ts` ask for him by id). */
   points?: (s: StaffSees) => number;
 }
 /** The decade a span belongs to: the one its middle season is in. */
@@ -48,16 +48,23 @@ export const COACHES: Coach[] = [
   { id: 'passer', name: 'The Conductor', line: '+1 for every starter who passes at B or better.', cost: 4, points: each((p) => atLeast(playmakingRating(p), 'B'), 1) },
   { id: 'thrift', name: 'The Accountant', line: '+1 for every starter under 10 caps.', cost: 4, points: each((p) => p.fga < 10, 1) },
   { id: 'star', name: 'The Star Handler', line: '+3 with a starter at PRIME 93 or better.', cost: 4, points: when(({ five }) => men(five).some((p) => primeOf(p) >= 93), 3) },
-  { id: 'union', name: 'The Union Man', line: '+4 when no starter is over PRIME 88.', cost: 4, points: when(({ five }) => men(five).every((p) => primeOf(p) <= 88), 4) },
   { id: 'club', name: 'The Clubman', line: '+3 when two starters played for the same club.', cost: 3, points: when(({ five }) => new Set(men(five).map((p) => teamsForSpan(p)[0]?.code)).size < men(five).length, 3) },
   { id: 'brute', name: 'The Contrarian', line: '+1 for every starter who shoots D+ or worse.', cost: 3, points: each((p) => shoots(p) <= LETTERS.indexOf('D+'), 1) },
   { id: 'sixth', name: 'The Sixth Man', line: '+3 while someone at PRIME 85 or better sits on your bench.', cost: 3, points: when(({ bench }) => bench.some((p) => primeOf(p) >= 85), 3) },
-  { id: 'dog', name: 'The Underdog', line: '+3 when the rival has the bigger cap.', cost: 3, points: when(({ cap, rival }) => Boolean(rival && rival.cap > cap), 3) },
-  { id: 'bosses', name: 'The Big-Game Man', line: '+4 against a boss.', cost: 3, points: when(({ rival }) => Boolean(rival?.rule), 4) },
-  { id: 'hard', name: 'The Gambler', line: '+3 in a hard game.', cost: 3, points: when(({ rival }) => Boolean(rival?.twist && !rival.rule), 3) },
-  { id: 'trainer', name: 'The Trainer', line: 'Your men get tired one game later.', cost: 4 },
-  { id: 'analyst', name: 'The Analyst', line: 'A plan that works is worth half as much again.', cost: 3 },
+  // From here on they don't add points, they change how you play.
+  { id: 'four', name: 'The Mad Scientist', line: 'Your threes count four. Great with shooters, a disaster without.', cost: 4, points: ({ five }) => Math.max(-4, Math.min(6, Math.round(men(five).reduce((v, p) => v + shoots(p) - 6, 0) / 2.5))) },
+  { id: 'union', name: 'The Union Man', line: `Your cap is 10 higher while no starter is over PRIME 88.`, cost: 4 },
+  { id: 'iron', name: 'The Iron Man', line: 'Nobody ever gets tired. Nobody comes off the bench either.', cost: 3 },
+  { id: 'twice', name: 'The Stubborn One', line: 'Every play works twice a game.', cost: 4 },
+  { id: 'late', name: 'The Closer', line: 'Your plays are worth half in the first quarter and double in the fourth.', cost: 3 },
+  { id: 'wave', name: 'The Line Changer', line: '+1 in the quarter for every man you send in.', cost: 3 },
+  { id: 'match', name: 'The Matchmaker', line: 'Old teammates are worth double.', cost: 3 },
+  { id: 'trainer', name: 'The Trainer', line: 'Your men lose a third less energy.', cost: 4 },
+  { id: 'analyst', name: 'The Analyst', line: 'A play that beats his call is worth 1 more.', cost: 4 },
+  { id: 'scout', name: 'The Scout', line: 'You also see what he calls next.', cost: 3 },
   { id: 'agent', name: 'The Agent', line: '1 more cap for every win.', cost: 3 },
-  { id: 'scout', name: 'The Scout', line: 'Four rewards to choose from, not three.', cost: 3 },
+  { id: 'recruit', name: 'The Recruiter', line: 'Four rewards to choose from, not three.', cost: 3 },
 ];
 export const coach = (id: string): Coach => COACHES.find((c) => c.id === id)!;
+/** The ones who change how you play. */
+export const CHANGERS = ['four', 'union', 'iron', 'twice', 'late', 'wave', 'match'];

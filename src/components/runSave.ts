@@ -2,7 +2,7 @@ import { spanById } from '../engine/bestFive';
 import type { RunState } from '../engine/runState';
 
 /** The Run on this device: the run being played, so a reload loses nothing, and the longest one so far. Players are kept by id. */
-const KEY = 'primeball.run3', BEST = 'primeball.run.best';
+const KEY = 'primeball.run4', BEST = 'primeball.run.best';
 const isSpan = (v: unknown): v is { id: string } => typeof v === 'object' && v !== null && 'spanLabel' in v && 'playerName' in v;
 
 export function saveRun(run: RunState | null): void {

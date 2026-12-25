@@ -7,14 +7,13 @@ import { leagueAt } from './leagues';
 import { LEGEND_FIVES } from './dailyMeta';
 import { legendLineup } from './liveGame';
 import { machinePick } from './machineFive';
-import { positionFitMultiplier, STARTER_SLOTS } from './positions';
-import { defenseRating, defenseRatingGrade, offenseRating, offenseRatingGrade, playmakingRating, ratingGrade, reboundingRating, shootingGrade } from './ratingScale';
+import { STARTER_SLOTS } from './positions';
 import { hashSeed, mulberry32 } from './rng';
 
 /**
  * The Run (2026-12-25, the user on Draw Five: "tryb z dużym potencjałem, ale teraz może szybko się nudzić"; a mode of its own
  * since "ja bym nie zastępował tym Draw Five"): eight men, three rounds, a boss at the end of each, one loss and it's over.
- * This file: the rivals and the game plans. `runMap.ts` the road, `runStaff.ts` the coaches, `runState.ts` the run itself.
+ * This file: the rivals. `runPlays.ts` the calls, `runNight.ts` a game, `runMap.ts` the road, `runStaff.ts` the coaches, `runState.ts` the run itself.
  *
  * Every rival got his five the way Draw Five deals one: the same dealer and one reward for each stop he has behind him. How
  * well he chooses grows with his league, and the first ones have fewer caps to spend. Pure and seeded: a run can be saved and replayed.
@@ -22,7 +21,7 @@ import { hashSeed, mulberry32 } from './rng';
 export const RUN_STOPS = 10;
 const RIVAL_CAPS = 3;
 /** What a rival starts short of the cap your run began with; the last ones start over it. */
-const SHORT = [16, 15, 12, 8, 5, 1, -7, -14, -19, -25];
+const SHORT = [23, 21, 17, 11, 7, 2, -7, -14, -19, -25];
 export const rivalCap = (stop: number, start: number): number => start - (SHORT[stop - 1] ?? 0);
 export const MACHINE = 'The Machine';
 
@@ -163,48 +162,8 @@ export function draftSoon(g: Generator<void, RunRival>): Promise<RunRival> {
 }
 export const legendOf = (r: Pick<RunRival, 'team' | 'twist'>) => (r.twist === 'legends' ? LEGEND_FIVES.find((l) => l.id === r.team) : undefined);
 
-/* ------------------------------ the game plan ------------------------------ */
-export interface Plan {
-  kind: 'attack' | 'lock' | 'glass' | 'threes' | 'pass';
-  /** Your man and his, for the two plans about one match-up. */
-  you?: PlayerSpan;
-  him?: PlayerSpan;
-  /** The two letters it stands on. */
-  grades: [string, string];
-  /** What it is worth in the margin. */
-  points: number;
-}
-const LETTER_POINTS: Record<string, number> = { S: 99, 'A+': 97, A: 93, 'A-': 89, 'B+': 85, B: 80, 'B-': 75, 'C+': 69, C: 62, 'C-': 54, 'D+': 47, D: 41, 'D-': 35, F: 22 };
-const shotOf = (p: PlayerSpan) => LETTER_POINTS[shootingGrade(p)] ?? 50;
-/** A great scorer is never graded down to nothing by a great defender: what stopping him is worth on top of the letters. */
-const LOCK_EDGE = 12;
-/**
- * Three plans for a game: run it through your best scorer, put your best defender on his man, or win one thing as a team.
- * Each is worth what its match-up is worth, from -2 to +4 points; the letters on the cards say which.
- */
-export function plansFor(yours: Lineup, theirs: Lineup, key: string): Plan[] {
-  const best = (f: (p: PlayerSpan) => number) => STARTER_SLOTS.reduce((a, b) => (f(yours[b]!) > f(yours[a]!) ? b : a));
-  const worth = (d: number) => Math.round(Math.max(-2, Math.min(4, d / 11)) * 10) / 10;
-  const scorer = best(offenseRating), stopper = best(defenseRating);
-  // The man worth stopping: the best scorer your stopper can stay with, not whoever stands at his position.
-  const danger = STARTER_SLOTS.filter((s) => positionFitMultiplier(yours[stopper]!, s) >= 0.7).reduce((a, b) => (offenseRating(theirs[b]!) > offenseRating(theirs[a]!) ? b : a), stopper);
-  const mean = (five: Lineup, f: (p: PlayerSpan) => number) => list(five).reduce((v, p) => v + f(p), 0) / 5;
-  const team = (kind: Plan['kind'], f: (p: PlayerSpan) => number): Plan => {
-    const a = mean(yours, f), b = mean(theirs, f);
-    return { kind, grades: [ratingGrade(a), ratingGrade(b)], points: worth((a - b) * 1.7) };
-  };
-  const third = [team('glass', reboundingRating), team('threes', shotOf), team('pass', playmakingRating)][Math.floor(mulberry32(hashSeed(`${key}:plan`))() * 3)];
-  const a = yours[scorer]!, b = theirs[scorer]!, c = yours[stopper]!, d = theirs[danger]!;
-  return [
-    { kind: 'attack', you: a, him: b, grades: [offenseRatingGrade(a), defenseRatingGrade(b)], points: worth(offenseRating(a) - defenseRating(b)) },
-    { kind: 'lock', you: c, him: d, grades: [defenseRatingGrade(c), offenseRatingGrade(d)], points: worth(defenseRating(c) - offenseRating(d) + LOCK_EDGE) },
-    third,
-  ];
-}
-/** From this stop on he comes with a plan of his own, by the same rules: the best of his three. */
-export const HE_PLANS = 4;
-export const hisPlan = (yours: Lineup, rival: RunRival, key: string): Plan | null =>
-  rival.stop < HE_PLANS ? null : plansFor(rival.five, yours, `${key}:his`).reduce((a, b) => (b.points > a.points ? b : a));
+/** From this stop on he answers what you do: at the half he doubles whoever is hurting him. */
+export const HE_ADJUSTS = 4;
 /** Won the run's way: a rival who must be beaten by six is not beaten by five. */
 export const beaten = (rival: Pick<RunRival, 'twist'>, you: number, them: number): boolean => you - them >= (rival.twist === 'cover' ? COVER : 1);
 
