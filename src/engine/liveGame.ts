@@ -559,7 +559,7 @@ export interface Orders {
 }
 /**
  * How much each order does. Every one leans on the men who stand there (`edgesOn`, about -2 to 2), so the same words are right
- * against one five and wrong against another. Tuned with scripts/simCoached.ts: an order is worth nothing on average.
+ * against one five and wrong against another. Tuned with scripts/simCoaches.ts: an order is worth nothing on average.
  */
 export const COACH = {
   /** The defender against his man: so much off the shots and off how often he gets one, for every 10 points of D-TAL there. */
