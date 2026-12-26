@@ -52,7 +52,6 @@ import {
   Mast,
   NFace,
   NightGame,
-  Prompt,
   SLOT_NAME,
   SubNote,
   Tally,
@@ -517,6 +516,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         <Tally you={shotsUsed.toFixed(1)} mid={fmtCaps(shotsCap)} ai={aiUsed.toFixed(1)} aiK="Machine" />
       )}
       <CapBar used={shotsUsed} cap={shotsCap} />
+      <Actions links={links} />
       <SubNote>
         {filledCount === 0 ? (
           <>
@@ -540,6 +540,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
       {daily && meta ? (
         <section>
           <H3>Today</H3>
+          <Kv k="Tonight" v={oppShort} />
           {streak && <Kv k="Streak" v={`${streak.current} ${streak.current === 1 ? 'day' : 'days'}`} gold />}
           <Kv k="Order">
             <span className="order">
@@ -584,7 +585,6 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
         </>
       ) : null}
       {logShown.length > 0 && <DraftLog rows={logShown.slice(-6)} />}
-      <Actions links={links}>{submitBtn()}</Actions>
     </>
   );
 
@@ -596,7 +596,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     const drew = WORD[aiTurn.hand.length] ?? aiTurn.hand.length;
     const aiLeft = shotsCap - aiUsed;
     promptEl = (
-      <ClockBar ai eb={`The Machine on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="Machine caps left" caps={fmtCaps(aiLeft)}>
+      <ClockBar ai stick full={aiUsed / shotsCap} eb={`The Machine on the clock · Pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="Machine caps left" caps={fmtCaps(aiLeft)}>
         {aiTurn.phase === 'deal' ? (
           <>The Machine draws {drew}.</>
         ) : aiTurn.phase === 'think' ? (
@@ -651,6 +651,8 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     ].filter((l) => l != null);
     promptEl = (
       <ClockBar
+        stick
+        full={shotsUsed / shotsCap}
         eb={`On the clock · Pick ${n}`}
         title={SLOT_NAME[activeSlot]}
         capsK={spotsLeft > 1 ? 'Caps left · a player' : 'Caps left'}
@@ -704,9 +706,9 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     );
   } else {
     promptEl = (
-      <Prompt eb="Five set" title="Lock it in">
+      <ClockBar stick full={shotsUsed / shotsCap} eb="Five set" title="Lock it in" capsK="Caps left" caps={fmtCaps(left)} action={submitBtn()}>
         Picks are final. Your five plays {meta ? `the ${meta.opponent.short}` : 'the Machine'} live.
-      </Prompt>
+      </ClockBar>
     );
     const them = meta ? legends : aiLineup;
     table = them ? <TaleOfTheTape yours={lineup} theirs={them} theirLabel={meta ? meta.opponent.short : 'Machine'} /> : null;
@@ -749,11 +751,11 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
 
   return (
     <>
-      <NightGame className="d5" aside={aside} overlay={jokerModal}>
+      <NightGame className="d5 sidemenu" aside={aside} overlay={jokerModal}>
         {daily && meta ? (
           <OppRow title={`Game of the day · ${meta.opponent.name}`} note={filledCount === 0 ? 'they play your five after the last pick' : 'after the last pick'} lineup={legends ?? {}} legends />
         ) : (
-          <OppRow title="The Machine · Pro" lineup={aiShown} nextPos={aiTurn ? null : activeSlot} newId={aiHidden ? undefined : newAi} />
+          <OppRow title="The Machine · Pro" note={`${fmtCaps(aiUsed)} of ${fmtCaps(shotsCap)} caps`} lineup={aiShown} nextPos={aiTurn ? null : activeSlot} newId={aiHidden ? undefined : newAi} />
         )}
         <section id="d5-five">
           <H3 note={`${filledCount} of 5`}>Your five</H3>
