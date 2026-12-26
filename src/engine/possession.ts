@@ -744,8 +744,8 @@ export function next(g: Game): void {
     if (d !== 0) { g.phase = 'over'; return; }
     const quarter = g.plays[g.at].quarter + 1;
     for (const side of [1, 0] as const) g.plays.push({ quarter, side });
-  } else if (left === 1 && g.plays[g.at + 1].side === 0 && d > 0) {
-    // you have the ball and the lead, and the clock runs out
+  } else if (left === 1 && g.plays[g.at + 1].side === 0 && (d > 0 || d < -4)) {
+    // you have the ball and the lead, or more to make up than one shot can: the clock runs out
     g.quarters.push([...g.score]);
     g.phase = 'over';
     return;

@@ -324,7 +324,17 @@
   :root .nt .cn-shots .gift strong { font-size: 60px; }
   :root .nt .cn-shots span b { font-size: 24px; }
   :root .nt .cn-shots small { font-size: 17px; }
-  :root .nt .cn-card .cn-win { height: 86px; }
+  :root .nt .cn-card { padding: 11px 11px 13px; }
+  :root .nt .cn-card > b { font-size: 24px; }
+  :root .nt .cn-card .cn-win { height: 112px; margin: 8px 0 7px; }
+  :root .nt .cn-card strong { font-size: 20px; }
+  :root .nt .cn-card em { font-size: 17px; }
+  :root .nt .cn-card .cn-letter { font-size: 16px; }
+  :root .nt .cn-card .cn-letter u { font-size: 23px; }
+  :root .nt .cn-stake { font-size: 17px; }
+  :root .nt .cn-plan b { font-size: 30px; }
+  :root .nt .cn-plan small { font-size: 18px; }
+  :root .nt .cn-plan i { font-size: 16px; }
   :root .nt .cn-choices .cn-win { height: 92px; }
 }
 /* a low screen: smaller faces, so that the hand still fits under the floor */
@@ -343,7 +353,8 @@
   :root .nt .cn-card .cn-letter u { font-size: 15px; }
   :root .nt .cn-stake { font-size: 13px; }
   :root .nt .cn-choices button { padding: 7px 6px; }
-  :root .nt .cn-choices .cn-win { min-height: 40px; }
+  :root .nt .cn-his { min-height: 50px; }
+  :root .nt .cn-choices .cn-win { min-height: 28px; flex: 1 1 0; }
   :root .nt .cn-choices strong { margin-top: 4px; }
   :root .nt .cn-desk .btn { padding: 9px; min-height: 44px; }
   :root .nt .cn-result .cn-win { width: 104px; height: 72px; margin-bottom: 8px; }
