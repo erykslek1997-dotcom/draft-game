@@ -69,6 +69,7 @@ export function Lead({ live, upTo, rival }: { live: Live; upTo: number; rival: R
           </>
         )}
       </figcaption>
+      <span>You lead</span>
       <svg
         ref={box}
         viewBox={`0 0 ${W} ${H}`}
@@ -90,8 +91,7 @@ export function Lead({ live, upTo, rival }: { live: Live; upTo: number; rival: R
         <path className="zero" d={`M0 ${H / 2}H${W}`} />
         <path className="now" d={`M${x ? X(x.t).toFixed(1) : end} 0V${H}`} />
       </svg>
-      <span className="you">You lead</span>
-      <span className="them">{rival.code} lead</span>
+      <span>{rival.code} lead</span>
     </figure>
   );
 }

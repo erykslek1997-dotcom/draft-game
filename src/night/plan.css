@@ -214,7 +214,7 @@
 :root .nt .pg-quarters thead th { font: 600 14px/1.2 var(--cond); color: var(--ink2); }
 :root .nt .pg-quarters tbody th { text-align: left; }
 :root .nt .pg-quarters td b { font: 400 20px/1 var(--head); }
-:root .nt .pg-lead { position: relative; margin: 14px 0 0; }
+:root .nt .pg-lead { margin: 14px 0 0; }
 :root .nt .pg-lead figcaption { min-height: 24px; margin-bottom: 6px; font: 600 16px/1.4 var(--cond); color: var(--ink2); }
 :root .nt .pg-lead figcaption b { color: var(--ink); }
 :root .nt .pg-lead svg { display: block; width: 100%; height: 150px; border-radius: 4px; background: var(--surf); touch-action: pan-y; cursor: crosshair; }
@@ -226,9 +226,7 @@
 :root .nt .pg-lead .dn:not(.l) { fill: rgba(224, 82, 90, 0.3); }
 :root .nt .pg-lead .l.up { stroke: var(--green); }
 :root .nt .pg-lead .l.dn { stroke: var(--red); }
-:root .nt .pg-lead > span { position: absolute; left: 8px; font: 600 14px/1 var(--cond); color: var(--ink2); pointer-events: none; }
-:root .nt .pg-lead > .you { bottom: 129px; }
-:root .nt .pg-lead > .them { bottom: 8px; }
+:root .nt .pg-lead > span { display: block; padding: 5px 0; font: 600 14px/1 var(--cond); color: var(--ink2); }
 :root .nt .pg-teams { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
 :root .nt .pg-teams th, :root .nt .pg-teams td { padding: 8px 0 9px; border-bottom: 1px solid var(--rule); text-align: center; font: 600 17px/1.2 var(--cond); color: var(--ink2); }
 :root .nt .pg-teams thead th { color: var(--ink); font-weight: 700; }
@@ -337,7 +335,6 @@
   :root .nt .pg-sheet > div.pg-whole { max-width: 1160px; }
   :root .nt .pg-sheet > div > div.pg-page[data-page="game"], :root .nt .pg-sheet > div > div.pg-page[data-page="players"] { grid-template-columns: 1fr 1fr; gap: 44px; }
   :root .nt .pg-lead svg { height: 230px; }
-  :root .nt .pg-lead > .you { bottom: 209px; }
 }
 @media (prefers-reduced-motion: reduce) { :root .nt.pg *, :root .nt.pg *::before { animation: none !important; transition: none !important; } }
 /* a very big screen: the floor grows with it */

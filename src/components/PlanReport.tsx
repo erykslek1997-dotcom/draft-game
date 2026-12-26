@@ -119,8 +119,8 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
         {(
           [
             ['Season', `${scout.wins}–${scout.losses}, ${ordinal(scout.seed)} seed`],
-            [`${rival.code} score`, `${scout.scores.v.toFixed(1)} a game, ${ordinal(scout.scores.rank)} most`],
-            [`${rival.code} allow`, `${scout.allows.v.toFixed(1)} a game, ${ordinal(scout.allows.rank)} fewest`],
+            [`${rival.code} score`, `${scout.scores.v.toFixed(1)} a game, ${ordinal(scout.scores.rank)} in the league`],
+            [`${rival.code} allow`, `${scout.allows.v.toFixed(1)} a game, ${ordinal(scout.allows.rank)} in the league`],
             ['Against you', scout.met.length ? `You won ${won} of ${scout.met.length}` : 'No games'],
           ] as const
         ).map(([k, v]) => (
