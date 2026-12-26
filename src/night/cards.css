@@ -1,4 +1,4 @@
-/* Card night (components/CardNight.tsx, 2026-12-26): five men, five rounds, the players are the cards. The night edition's own tokens. */
+/* Card night (components/CardNight.tsx, 2026-12-26): two coaches, ten pairs, one move at a time. The night edition's own tokens. */
 :root .nt.cn { min-height: 100dvh; overflow: clip; }
 :root .nt .cn-start, :root .nt .cn-end { max-width: 1080px; margin: 0 auto; padding: 34px 20px 32px; display: flex; flex-direction: column; gap: 30px; }
 
@@ -55,63 +55,69 @@
 :root .nt .cn-road li.up { background: var(--green); color: var(--cink); }
 :root .nt .cn-road li.dn { background: var(--red); color: #fff; }
 
-/* his five: who has been, who is here, who is still to come */
-:root .nt .cn-his { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-:root .nt .cn-his li { padding: 5px 5px 4px; border-radius: 4px; background: var(--surf); color: var(--ink); transition: opacity 0.3s ease; }
-:root .nt .cn-his .cn-win { height: 46px; margin-bottom: 4px; }
-:root .nt .cn-his li.now { box-shadow: 0 0 0 2px var(--red); }
-:root .nt .cn-his li.gone { opacity: 0.26; }
-:root .nt .cn-his li.gone .cn-win { filter: grayscale(1); }
+/* one end of the floor: five pairs, his men on top, yours under them */
+:root .nt .cn-game h3 { padding: 0; border: 0; white-space: nowrap; letter-spacing: 0; text-transform: none; margin: 0 0 5px; display: flex; align-items: baseline; justify-content: space-between; font: 700 17px/1.2 var(--cond); color: var(--ink); }
+:root .nt .cn-game h3 small { font: 400 14px/1.2 var(--sans); color: var(--ink3); }
+:root .nt .cn-pairs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+:root .nt .cn-pair { min-width: 0; padding: 0; display: flex; flex-direction: column; border-radius: 4px; background: var(--surf); color: var(--ink); overflow: hidden; cursor: pointer; transition: transform 0.16s ease, box-shadow 0.16s ease; }
+:root .nt .cn-pair:disabled { cursor: default; }
+:root .nt .cn-pair.go { box-shadow: 0 0 0 2.5px var(--gold); }
+:root .nt .his .cn-pair.go { box-shadow: 0 0 0 2.5px var(--red); }
+:root .nt .cn-pair.on { box-shadow: 0 0 0 2.5px var(--ink); }
+:root .nt .cn-pair.fresh { animation: cn-turn 0.55s cubic-bezier(0.2, 0.8, 0.3, 1); }
+:root .nt .cn-pair:not(:disabled):active { transform: scale(0.96); }
+@media (hover: hover) { :root .nt .cn-pair:not(:disabled):hover { background: var(--surf2); } }
+@keyframes cn-turn { from { transform: perspective(700px) rotateY(-95deg); opacity: 0.2; } }
+:root .nt .cn-who { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); text-align: center; }
+:root .nt .cn-who .cn-win { height: 52px; border-radius: 0; }
+:root .nt .cn-who > b { position: absolute; left: 6px; top: 25px; font: 400 23px/1 var(--head); color: #fff; text-shadow: 0 0 4px #000, 0 1px 6px #000; }
+:root .nt .cn-who > strong { padding: 3px 3px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.15 var(--cond); }
+:root .nt .cn-who.with > strong { background: var(--card); color: var(--cink); }
+:root .nt .cn-who > i { position: absolute; right: 0; top: 0; padding: 1px 5px 2px; font: 700 13px/1.15 var(--cond); font-style: normal; background: rgba(11, 13, 17, 0.82); color: var(--ink); border-radius: 0 0 0 3px; }
+:root .nt .cn-who.gone .cn-win { filter: grayscale(1) brightness(0.45); }
+:root .nt .cn-two { display: grid; }
+:root .nt .cn-two.both { grid-template-columns: 1fr 1fr; }
+:root .nt .cn-pair > em { padding: 2px 0 3px; text-align: center; font: 400 21px/1.1 var(--head); font-style: normal; color: var(--ink2); background: var(--surf2); }
+:root .nt .cn-pair > em.up { background: var(--green); color: var(--cink); }
+:root .nt .cn-pair > em.dn { background: var(--red); color: #fff; }
 
-/* the middle: his man and the question, the two cards, or the floor */
-:root .nt .cn-mid { position: relative; flex: 0 1 430px; min-height: 252px; display: grid; align-items: center; border-radius: 5px; background: var(--surf); overflow: hidden; }
+/* the middle: his answer and the question, who else could guard him, or the floor */
+:root .nt .cn-mid { position: relative; flex: 0 1 300px; min-height: 196px; display: grid; align-items: center; border-radius: 5px; background: var(--surf); overflow: hidden; }
 :root .nt .cn-mid > * { grid-area: 1 / 1; }
 :root .nt .cn-court { position: absolute; inset: 0; display: grid; place-items: center; visibility: hidden; background: #14151A; }
-:root .nt .cn-court.on { visibility: visible; animation: cn-fade 0.3s ease-out; }
+:root .nt .cn-court.on { visibility: visible; animation: cn-fade 0.25s ease-out; }
 :root .nt .cn-floor { position: relative; height: 100%; max-width: 100%; aspect-ratio: 1 / 0.745; overflow: hidden; }
 @keyframes cn-fade { from { opacity: 0; } }
-:root .nt .cn-man { box-sizing: border-box; min-width: 0; padding: 9px 9px 10px; display: flex; flex-direction: column; text-align: center; border-radius: 5px; background: var(--card); color: var(--cink); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
-:root .nt .cn-man > b { font: 400 38px/1.06 var(--head); }
-:root .nt .cn-man .cn-win { height: 70px; margin: 5px 0 6px; }
-:root .nt .cn-man strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 18px/1.12 var(--cond); }
-:root .nt .cn-man small { font: 500 13px/1.35 var(--num); letter-spacing: -0.04em; color: var(--cink2); }
-:root .nt .cn-man em { margin-top: 3px; font: 600 15px/1.2 var(--cond); font-style: normal; color: var(--cink2); }
-:root .nt .cn-ask .cn-man, :root .nt .cn-clash .cn-man { width: 100%; }
-:root .nt .cn-ask .cn-man > b, :root .nt .cn-clash .cn-man > b { font-size: 60px; }
-:root .nt .cn-ask .cn-win, :root .nt .cn-clash .cn-win { height: 122px; }
-:root .nt .cn-ask .cn-man strong, :root .nt .cn-clash .cn-man strong { font-size: 22px; }
-:root .nt .cn-man.him { box-shadow: 0 0 0 3px var(--red), 0 6px 18px rgba(0, 0, 0, 0.45); }
-:root .nt .cn-ask { padding: 18px 22px; display: grid; grid-template-columns: 178px minmax(0, 1fr); gap: 26px; align-items: center; }
-:root .nt .cn-ask .cn-man { animation: cn-turn 0.42s cubic-bezier(0.2, 0.8, 0.3, 1); }
-:root .nt .cn-ask small:not(.cn-man small) { font: 600 14px/1.3 var(--num); color: var(--ink2); }
-:root .nt .cn-ask h2 { margin: 8px 0 10px; font: 400 42px/1.06 var(--head); text-transform: uppercase; overflow-wrap: break-word; color: var(--ink); }
-:root .nt .cn-ask p { font: 400 17px/1.45 var(--sans); color: var(--ink2); }
-@keyframes cn-turn { from { transform: perspective(700px) rotateY(-95deg); opacity: 0.2; } }
-:root .nt .cn-clash { padding: 18px 22px; display: grid; grid-template-columns: 178px minmax(0, 1fr) 178px; gap: 10px; align-items: center; }
-:root .nt .cn-clash .cn-man { transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1), filter 0.3s ease, box-shadow 0.3s ease; }
-:root .nt .cn-clash p { min-width: 0; text-align: center; }
-:root .nt .cn-clash p b { display: block; font: 400 40px/1.02 var(--head); text-transform: uppercase; color: var(--ink3); }
-:root .nt .cn-clash p small { display: block; margin-top: 7px; font: 700 17px/1.15 var(--cond); color: var(--ink2); }
-:root .nt .cn-clash.up p b { color: var(--gold); animation: cn-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
-:root .nt .cn-clash.dn p b { color: var(--red); animation: cn-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
-@keyframes cn-pop { from { transform: scale(0.5); opacity: 0; } }
-:root .nt .cn-clash.up .you { transform: scale(1.04); box-shadow: 0 0 0 4px var(--gold), 0 6px 18px rgba(0, 0, 0, 0.45); }
-:root .nt .cn-clash.dn .him { transform: scale(1.04); box-shadow: 0 0 0 4px var(--red), 0 6px 18px rgba(0, 0, 0, 0.45); }
-:root .nt .cn-clash.up .him, :root .nt .cn-clash.dn .you { filter: brightness(0.5); }
+:root .nt .cn-says { z-index: 2; align-self: end; justify-self: center; margin: 0 0 8px; padding: 4px 12px 5px; border-radius: 3px; font: 700 17px/1.2 var(--cond); background: rgba(11, 13, 17, 0.86); color: var(--ink); }
+:root .nt .cn-ask { padding: 14px 22px; animation: cn-fade 0.3s ease-out; }
+:root .nt .cn-ask h2 { margin: 6px 0 4px; padding-right: 34px; font: 400 32px/1.08 var(--head); text-transform: uppercase; overflow-wrap: break-word; color: var(--ink); }
+:root .nt .cn-ask p { font: 400 16px/1.45 var(--sans); color: var(--ink2); }
+:root .nt .cn-ask .cn-sum { padding-right: 34px; font: 600 16px/1.25 var(--cond); color: var(--ink3); }
+:root .nt .cn-sum span { margin-right: 10px; }
+:root .nt .cn-sum .up { color: var(--green); }
+:root .nt .cn-sum .dn { color: var(--red); }
+:root .nt .cn-ask .cn-your { margin-top: 8px; font-weight: 600; color: var(--ink); }
 :root .nt .cn-call { z-index: 2; align-self: end; justify-self: center; margin: 0 0 14px; padding: 8px 20px; border-radius: 3px; font: 400 34px/1.1 var(--head); text-transform: uppercase; background: var(--gold); color: var(--cink); animation: cn-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
 :root .nt .cn-call.dn { background: var(--red); color: #fff; }
+@keyframes cn-pop { from { transform: scale(0.5); opacity: 0; } }
 :root .nt .cn-mute { z-index: 2; align-self: start; justify-self: end; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink3); }
 :root .nt .cn-mute svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
-
-/* your men */
-:root .nt .cn-hand { min-height: 196px; display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
-:root .nt .cn-hand .cn-man { flex: 0 0 calc((100% - 32px) / 5); cursor: pointer; transition: transform 0.16s ease, filter 0.2s ease; animation: cn-deal 0.35s ease-out backwards; }
-:root .nt .cn-hand .cn-man:disabled { filter: brightness(0.6); cursor: default; }
-:root .nt .cn-hand .wins > b { color: var(--cgreen); }
-:root .nt .cn-hand .short > b { color: var(--cred); }
-:root .nt .cn-hand .cn-man:not(:disabled):active { transform: scale(0.96); }
-@media (hover: hover) { :root .nt .cn-hand .cn-man:not(:disabled):hover { transform: translateY(-8px); } }
-@keyframes cn-deal { from { transform: translateY(60px); opacity: 0; } }
+:root .nt .cn-swap { z-index: 3; align-self: stretch; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surf); }
+:root .nt .cn-swap h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font: 400 24px/1.1 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .cn-swap h2 button { min-width: 64px; min-height: 44px; margin: -8px -12px -8px 0; font: 700 17px/1 var(--cond); color: var(--ink2); }
+:root .nt .cn-swap > div { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+:root .nt .cn-swap > div button { min-width: 0; padding: 0 0 5px; display: flex; flex-direction: column; text-align: center; border-radius: 4px; overflow: hidden; background: var(--card); color: var(--cink); }
+:root .nt .cn-swap > div button:disabled { background: var(--surf2); color: var(--ink2); }
+:root .nt .cn-swap .cn-win { flex: 1 1 48px; min-height: 36px; max-height: 92px; border-radius: 0; }
+:root .nt .cn-swap .cn-win img { height: 100%; }
+:root .nt .cn-swap strong { padding: 3px 2px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.15 var(--cond); }
+:root .nt .cn-swap em { margin: 0 5px; border-radius: 3px; font: 400 20px/1.25 var(--head); font-style: normal; background: rgba(0, 0, 0, 0.08); }
+:root .nt .cn-swap em.up { background: var(--cgreen); color: #fff; }
+:root .nt .cn-swap em.dn { background: var(--cred); color: #fff; }
+:root .nt .cn-swap small { margin: 4px 4px 0; font: 600 14px/1.15 var(--cond); }
+:root .nt .cn-swap small b { font: 700 15px/1 var(--cond); }
+:root .nt .cn-swap small .up { color: var(--cgreen); }
+:root .nt .cn-swap small .dn { color: var(--cred); }
 
 /* ---- after the game ---- */
 :root .nt .cn-end { max-width: 720px; }
@@ -119,14 +125,17 @@
 :root .nt .cn-end-b .btn { width: auto; flex: 1; min-width: 200px; }
 :root .nt .cn-lesson { font: 700 21px/1.35 var(--cond); color: var(--ink); }
 :root .nt .cn-log { margin: 0; padding: 0; list-style: none; }
-:root .nt .cn-log li { display: grid; grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) 46px; gap: 12px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--rule); font: 600 18px/1.2 var(--cond); }
-:root .nt .cn-log small { font: 600 15px/1.2 var(--cond); color: var(--ink3); }
-:root .nt .cn-log span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--ink2); }
-:root .nt .cn-log span + span { text-align: left; }
-:root .nt .cn-log span b { margin: 0 4px; font: 400 22px/1 var(--head); color: var(--ink); }
-:root .nt .cn-log em { text-align: right; font: 700 16px/1.2 var(--cond); font-style: normal; }
+:root .nt .cn-log li { display: grid; grid-template-columns: 54px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 12px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--rule); font: 700 18px/1.25 var(--cond); }
+:root .nt .cn-log small { grid-row: 1; grid-column: 1; font: 600 15px/1.2 var(--cond); color: var(--ink3); }
+:root .nt .cn-log span { grid-row: 1; grid-column: 2; min-width: 0; color: var(--ink); }
+:root .nt .cn-log span.his { grid-column: 3; color: var(--ink2); font-weight: 600; }
+:root .nt .cn-log em { grid-row: 1; grid-column: 4; text-align: right; font: 400 19px/1.1 var(--head); font-style: normal; }
 :root .nt .cn-log .up em { color: var(--green); }
 :root .nt .cn-log .dn em { color: var(--red); }
+:root .nt .cn-pts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+:root .nt .cn-pts ul { margin: 0; padding: 0; list-style: none; }
+:root .nt .cn-pts li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--rule); font: 600 17px/1.2 var(--cond); color: var(--ink2); }
+:root .nt .cn-pts b { font: 400 19px/1 var(--head); color: var(--ink); }
 
 /* ---- a phone ---- */
 @media (max-width: 1000px) { :root .nt .cn-squads { grid-template-columns: minmax(0, 1fr); } }
@@ -140,74 +149,57 @@
   :root .nt .cn-rivals b { font-size: 15px; }
 }
 @media (max-width: 600px) {
-  :root .nt .cn-game { padding: 0 10px 10px; gap: 8px; justify-content: flex-start; }
-  :root .nt .cn-bug { margin: 0 -10px; border-radius: 0; grid-template-columns: minmax(0, 1fr) auto 86px auto minmax(0, 1fr); }
-  :root .nt .cn-bug span { padding: 0 9px; font-size: 17px; }
-  :root .nt .cn-bug b { min-width: 52px; padding: 6px 8px 7px; font-size: 28px; }
-  :root .nt .cn-his li { padding: 4px 3px 3px; }
-  :root .nt .cn-his .cn-win { height: 38px; margin-bottom: 2px; }
-  :root .nt .cn-his .cn-both { flex-direction: column; align-items: center; }
-  :root .nt .cn-both { font-size: 13px; }
-  :root .nt .cn-both b { font-size: 14px; }
-  :root .nt .cn-mid { flex: 1 1 252px; max-height: 400px; }
-  :root .nt .cn-ask { padding: 12px 14px; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; }
-  :root .nt .cn-ask h2 { margin: 6px 0 8px; font-size: 30px; }
-  :root .nt .cn-ask p { font-size: 15px; }
-  :root .nt .cn-clash { padding: 12px; grid-template-columns: 120px minmax(0, 1fr) 120px; gap: 8px; }
-  :root .nt .cn-clash p b { font-size: 27px; }
-  :root .nt .cn-ask .cn-man > b, :root .nt .cn-clash .cn-man > b { font-size: 48px; }
-  :root .nt .cn-ask .cn-win, :root .nt .cn-clash .cn-win { height: 88px; }
-  :root .nt .cn-ask .cn-man strong, :root .nt .cn-clash .cn-man strong { font-size: 19px; }
-  :root .nt .cn-hand { min-height: 160px; gap: 5px; }
-  :root .nt .cn-hand .cn-man { flex-basis: calc((100% - 20px) / 5); padding: 6px 4px 8px; }
-  :root .nt .cn-hand .cn-man > b { font-size: 31px; }
-  :root .nt .cn-hand .cn-win { height: 54px; margin: 3px 0 5px; }
-  :root .nt .cn-hand .cn-man strong { font-size: 16px; }
-  :root .nt .cn-log li { gap: 8px; grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr) 40px; font-size: 16px; }
+  :root .nt .cn-game { padding: 0 10px 8px; gap: 7px; justify-content: flex-start; }
+  :root .nt .cn-bug { margin: 0 -10px; border-radius: 0; grid-template-columns: minmax(0, 1fr) auto 74px auto minmax(0, 1fr); }
+  :root .nt .cn-bug span { padding: 0 7px; font-size: 16px; }
+  :root .nt .cn-bug b { min-width: 58px; padding: 5px 8px 6px; font-size: 27px; }
+  :root .nt .cn-road { gap: 4px; }
+  :root .nt .cn-road li { height: 21px; font-size: 14px; line-height: 21px; }
+  :root .nt .cn-game h3 { margin-bottom: 3px; font-size: 16px; }
+  :root .nt .cn-game h3 small { font-size: 13px; }
+  :root .nt .cn-pairs { gap: 4px; }
+  :root .nt .cn-who .cn-win { height: 38px; }
+  :root .nt .cn-who > b { left: 4px; top: 17px; font-size: 18px; }
+  :root .nt .cn-who > strong { padding: 2px 2px 1px; font-size: 14px; }
+  :root .nt .cn-pair > em { padding: 1px 0 2px; font-size: 18px; }
+  :root .nt .cn-mid { flex: 1 1 196px; max-height: 330px; }
+  :root .nt .cn-ask { padding: 10px 14px; }
+  :root .nt .cn-ask h2 { margin: 4px 0 3px; font-size: 25px; }
+  :root .nt .cn-ask p { font-size: 15px; line-height: 1.35; }
+  :root .nt .cn-ask .cn-your { margin-top: 5px; }
+  :root .nt .cn-swap { padding: 7px 8px 8px; gap: 5px; }
+  :root .nt .cn-swap h2 { font-size: 19px; }
+  :root .nt .cn-swap > div { gap: 4px; }
+  :root .nt .cn-swap strong { font-size: 14px; }
+  :root .nt .cn-swap em { font-size: 18px; }
+  :root .nt .cn-swap small { margin: 3px 2px 0; font-size: 13px; }
+  :root .nt .cn-log li { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; font-size: 16px; }
 }
-@media (max-width: 380px) {
-  :root .nt .cn-bug { grid-template-columns: minmax(0, 1fr) auto 74px auto minmax(0, 1fr); }
-  :root .nt .cn-bug span { padding: 0 6px; font-size: 15px; }
-  :root .nt .cn-bug b { min-width: 46px; }
-  :root .nt .cn-ask h2 { font-size: 27px; }
-  :root .nt .cn-clash { padding: 12px 10px; grid-template-columns: 110px minmax(0, 1fr) 110px; }
-  :root .nt .cn-clash p b { font-size: 24px; }
-  :root .nt .cn-clash .cn-man { padding: 8px 5px; }
-  :root .nt .cn-clash .cn-man strong { font-size: 17px; }
-}
-@media (max-width: 600px) { :root .nt .cn-ask h2.long { font-size: 23px; } }
-/* a tall phone: bigger faces, in his card and in the hand */
-@media (max-width: 600px) and (min-height: 740px) {
-  :root .nt .cn-his .cn-win { height: 46px; }
-  :root .nt .cn-ask .cn-win, :root .nt .cn-clash .cn-win { height: 104px; }
-  :root .nt .cn-hand { min-height: 186px; }
-  :root .nt .cn-hand .cn-win { height: 74px; }
-  :root .nt .cn-hand .cn-win img { height: auto; width: 128%; }
+/* a tall phone: bigger faces */
+@media (max-width: 600px) and (min-height: 720px) {
+  :root .nt .cn-who .cn-win { height: 46px; }
+  :root .nt .cn-who > b { top: 24px; font-size: 20px; }
 }
 /* a big screen: everything a size up */
 @media (min-width: 1000px) and (min-height: 940px) {
   :root .nt .cn-game { max-width: 900px; gap: 14px; }
-  :root .nt .cn-mid { flex-basis: 480px; }
-  :root .nt .cn-his .cn-win { height: 64px; }
-  :root .nt .cn-ask { grid-template-columns: 230px minmax(0, 1fr); gap: 36px; padding: 24px 34px; }
-  :root .nt .cn-clash { grid-template-columns: 230px minmax(0, 1fr) 230px; padding: 24px 34px; }
-  :root .nt .cn-ask .cn-win, :root .nt .cn-clash .cn-win { height: 158px; }
-  :root .nt .cn-ask .cn-man > b, :root .nt .cn-clash .cn-man > b { font-size: 74px; }
-  :root .nt .cn-ask h2 { font-size: 54px; }
-  :root .nt .cn-ask p { font-size: 19px; }
-  :root .nt .cn-clash p b { font-size: 52px; }
-  :root .nt .cn-hand { min-height: 246px; }
-  :root .nt .cn-hand .cn-man > b { font-size: 48px; }
-  :root .nt .cn-hand .cn-win { height: 100px; }
+  :root .nt .cn-mid { flex-basis: 340px; }
+  :root .nt .cn-who .cn-win { height: 76px; }
+  :root .nt .cn-who > b { top: 44px; font-size: 28px; }
+  :root .nt .cn-who > strong { font-size: 18px; }
+  :root .nt .cn-pair > em { font-size: 26px; }
+  :root .nt .cn-ask h2 { font-size: 44px; }
+  :root .nt .cn-ask p { font-size: 18px; }
+  :root .nt .cn-swap .cn-win { max-height: 130px; }
+  :root .nt .cn-swap strong { font-size: 18px; }
+  :root .nt .cn-swap em { font-size: 26px; }
+  :root .nt .cn-swap small { font-size: 16px; }
 }
-/* a low screen: the faces give way first */
+/* a low screen */
 @media (max-height: 780px) and (min-width: 601px) {
-  :root .nt .cn-game { padding-top: 10px; gap: 8px; }
-  :root .nt .cn-mid { min-height: 262px; }
-  :root .nt .cn-ask .cn-win, :root .nt .cn-clash .cn-win { height: 98px; }
-  :root .nt .cn-ask .cn-man > b, :root .nt .cn-clash .cn-man > b { font-size: 48px; }
-  :root .nt .cn-hand { min-height: 178px; }
-  :root .nt .cn-hand .cn-win { height: 56px; }
+  :root .nt .cn-game { padding: 8px 20px 10px; gap: 7px; }
+  :root .nt .cn-who .cn-win { height: 42px; }
+  :root .nt .cn-who > b { top: 19px; font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { :root .nt.cn *, :root .nt.cn *::before { animation: none !important; transition: none !important; } }
 [data-motion='reduced'] .nt.cn * { animation: none !important; transition: none !important; }
