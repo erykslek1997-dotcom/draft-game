@@ -346,9 +346,23 @@ export function Prompt({ eb, title, children, now, tone, className }: { eb: Reac
  * Mini Draft"): the pick in the All-Time Draft's bar (`PickBar`): the band with the pick and its title, the caps
  * beside it, and one line under them. Red when it's your pick; grey while someone else picks.
  */
-export function ClockBar({ eb, title, capsK, caps, ai, children }: { eb: string; title: ReactNode; capsK: string; caps: ReactNode; ai?: boolean; children?: ReactNode }) {
+export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick, children }: {
+  eb: string;
+  title: ReactNode;
+  capsK: string;
+  caps: ReactNode;
+  ai?: boolean;
+  /** How much of the cap is spent, 0 to 1: a thin bar under the number. */
+  full?: number;
+  tags?: ReactNode;
+  /** The screen's one button, at the end of the bar (a phone has it in the dock). */
+  action?: ReactNode;
+  /** The bar stays on top while the page scrolls. */
+  stick?: boolean;
+  children?: ReactNode;
+}) {
   return (
-    <section className={cx('pickbar', 'clockbar', ai && 'ai')} aria-label={eb}>
+    <section className={cx('pickbar', 'clockbar', ai && 'ai', stick && 'stick')} aria-label={eb}>
       <div className="pb-top">
         <div className="pb-clock">
           <span className="pb-eb">{eb}</span>
@@ -357,7 +371,14 @@ export function ClockBar({ eb, title, capsK, caps, ai, children }: { eb: string;
         <div className="pb-caps">
           <span className="pb-k">{capsK}</span>
           <span className="pb-v">{caps}</span>
+          {full !== undefined && (
+            <span className={cx('pb-full', full > 1 && 'over')} aria-hidden>
+              <i style={{ width: `${Math.max(0, Math.min(1, full)) * 100}%` }} />
+            </span>
+          )}
         </div>
+        {tags && <div className="pb-tags">{tags}</div>}
+        {action && <div className="pb-act">{action}</div>}
       </div>
       {children != null && children !== false && <p className="pb-foot">{children}</p>}
     </section>

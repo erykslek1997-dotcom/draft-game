@@ -264,6 +264,9 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .recap p .res.g { color: var(--gold); }
 .recap p .jk { font: 800 18px var(--cond); font-style: normal; color: var(--gold); }
 
+/* 2026-12-25: five names in half a tablet's width: the season line ran into the next man */
+@media (min-width: 601px) and (max-width: 1100px) { .opp .c { white-space: normal; overflow-wrap: anywhere; } .opp li { padding: 6px; column-gap: 6px; } .opp img, .opp .ini { width: 28px; height: 28px; } .opp .who { font-size: 15px; } }
+
 /* phone */
 .phone-only { display: none !important; }
 @media (max-width: 600px) {

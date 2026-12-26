@@ -1516,6 +1516,22 @@ export default function DraftBoard({
   const aside = (
     <>
       {asideTop}
+      <Actions links={links}>
+        {state.complete ? (
+          <Btn onClick={() => setActiveTab('team')}>Go to your team</Btn>
+        ) : (
+          <>
+            {/* 2026-12-22 (UX review): the team — where the rotation is set — leads, filled */}
+            <Btn kind="line" onClick={() => setActiveTab('team')}>
+              Your team <small>{humanTeam.roster.length}/{ROSTER_SIZE}</small>
+            </Btn>
+            <Btn kind="line" onClick={() => setBoardShown((v) => !v)}>
+              {boardShown ? 'Hide draft board' : 'Draft board'}
+            </Btn>
+            {!online && <PhoneChip left={callsLeft} live={youOnClock && callsLeft >= 0} onOpen={() => setCallSheetOpen(true)} />}
+          </>
+        )}
+      </Actions>
       <SubNote>
         {humanBudget.slotsLeft > 0 ? (
           <>
@@ -1546,22 +1562,6 @@ export default function DraftBoard({
         )}
       </section>
       {logRows.length > 0 && <PickLog rows={logRows} title="Latest picks" note="around the league" newestFirst />}
-      <Actions links={links}>
-        {state.complete ? (
-          <Btn onClick={() => setActiveTab('team')}>Go to your team</Btn>
-        ) : (
-          <>
-            {/* 2026-12-22 (UX review): the team — where the rotation is set — leads, filled */}
-            <Btn onClick={() => setActiveTab('team')}>
-              Team · {humanTeam.roster.length}/{ROSTER_SIZE}
-            </Btn>
-            <Btn kind="line" onClick={() => setBoardShown((v) => !v)}>
-              {boardShown ? 'Hide draft board' : 'Show draft board'}
-            </Btn>
-            {!online && <PhoneChip left={callsLeft} live={youOnClock && callsLeft >= 0} onOpen={() => setCallSheetOpen(true)} />}
-          </>
-        )}
-      </Actions>
     </>
   );
 
@@ -1667,12 +1667,15 @@ export default function DraftBoard({
             selected={on === 'ALL' ? null : on}
             onPosition={(pos) => setTab((t) => (t === pos ? 'ALL' : pos))}
             recent={logRows.slice(-3).reverse().map((r) => ({ n: r.n, code: r.code, name: maskName(r.span.playerName) }))}
+            full={used / capLimit}
             next={humanUpcoming[1] ? { pick: humanUpcoming[1].pick, away: humanUpcoming[1].pick - overall } : null}
           />
         ) : youOnClock ? (
           // 2026-12-24: the daily and the online room get the same bar as Mini, Draw Five and the Duel. The hard limit only,
           // no advice on who to take (2026-10-22, the playtest); the list marks in red whoever this pick can't afford.
           <ClockBar
+            stick
+            full={used / capLimit}
             eb={`Round ${round} · Pick ${overall}${online ? ` · ${fmtClock(online.clock)}` : ''}`}
             title="Your pick"
             capsK="Caps left · max"
@@ -1694,7 +1697,7 @@ export default function DraftBoard({
         ) : (
           // 2026-12-24 (the user, "1. Ok" on the consistency audit): someone else's pick in the same grey bar as Draw Five,
           // Mini and the Duel, with your caps beside it.
-          <ClockBar ai eb={`On the clock · Pick ${overall}${online?.pickerName && !online.pickerAway ? ` · ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(humanBudget.capLeft)}>
+          <ClockBar ai stick full={used / capLimit} eb={`On the clock · Pick ${overall}${online?.pickerName && !online.pickerAway ? ` · ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(humanBudget.capLeft)}>
             {online && (online.pickerName ? <b>{online.pickerName}{online.pickerAway ? ' (away, the CPU picks)' : ''} is picking. </b> : 'A CPU GM is picking. ')}
             {online?.peekLine && <span className="mp-peek">{online.peekLine} </span>}
             {humanPicksAway === 1 ? 'Your pick is next.' : humanPicksAway ? `Your pick in ${humanPicksAway} picks.` : 'Your ten are in.'} The list stays open while they think.
@@ -1774,7 +1777,7 @@ export default function DraftBoard({
   }
   return (
     <FaceContext.Provider value={openFace}>
-    <NightGame aside={aside} overlay={dialogs}>
+    <NightGame className="sidemenu" aside={aside} overlay={dialogs}>
       {main}
       {rotation}
       {!state.complete && !yearsGroup && (

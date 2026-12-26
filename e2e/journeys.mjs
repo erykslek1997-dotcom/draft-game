@@ -15,8 +15,8 @@ const draftScreens = async (t, name) => {
   if (t.phone) {
     for (const tab of [/^Board/, /^Team/]) if (await t.has(tab)) { await t.tap(tab); await t.at(`${name} ${tab.source.slice(1)}`); }
     await t.tap(/^(Your pick|Draft)$/i);
-  } else if (await t.has(/Show draft board/)) {
-    await t.tap(/Show draft board/);
+  } else if (await t.has(/^Draft board/)) {
+    await t.tap(/^Draft board/);
     await t.at(`${name} draft board`);
     await t.tap(/Hide draft board|Back to (the draft|your pick)/i);
   }
