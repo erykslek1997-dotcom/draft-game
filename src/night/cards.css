@@ -1,5 +1,5 @@
 /* Card night (components/CardNight.tsx, 2026-12-26): one game played with cards. The night edition's own tokens, nothing new. */
-:root .nt.cn { min-height: 100dvh; overflow-x: clip; }
+:root .nt.cn { min-height: 100dvh; overflow: clip; }
 :root .nt .cn-game, :root .nt .cn-start, :root .nt .cn-end { margin: 0 auto; padding: 16px 20px 32px; }
 
 /* ---- a face on his team's colour, on every card ---- */
