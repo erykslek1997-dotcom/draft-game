@@ -197,12 +197,12 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
   const game = useRef<Game | null>(null), floor = useRef<Floor | null>(null), alive = useRef(true), wait = useRef<{ at: number; done: () => void } | null>(null);
   game.current ??= newGame(setup);
   const g = game.current;
-  const [busy, setBusy] = useState(true), [, redraw] = useState(0), [say, setSay] = useState<{ text: string; tone?: 'big' | 'bad'; n: number }>({ text: '', n: 0 });
+  const [busy, setBusy] = useState(true), [, redraw] = useState(0), [say, setSay] = useState<{ text: string; tone?: 'big' | 'big by' | 'bad'; n: number }>({ text: '', n: 0 });
   const [score, setScore] = useState<[number, number]>([0, 0]), [table, setTable] = useState<Table>({}), [up, setUp_] = useState<string | null>(null), [and, setAnd] = useState(false);
   const [mouse, setMouse] = useState(false), [secs, setSecs] = useState(24), [fast, setFast] = useState(false), [muted, setMuted] = useState(soundMuted), [result, setResult] = useState<Ending | null>(null), [over, setOver] = useState(false);
   const shown = useRef<[number, number]>([0, 0]), clock = useRef<[number, number, number]>([24, 24, 1]), n = useRef(0), hurry = useRef<(() => void) | null>(null);
 
-  const tell = (text: string, tone?: 'big' | 'bad') => setSay({ text, tone, n: ++n.current });
+  const tell = (text: string, tone?: 'big' | 'big by' | 'bad') => setSay({ text, tone, n: ++n.current });
   const men = (side: 0 | 1) => (side ? setup.him : setup.you);
   const id = (side: 0 | 1, i: number): ManId => (side ? HIS : YOURS)[i];
 
@@ -313,7 +313,7 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
     if (e.andOne && e.good) {
       // the basket first, then the man at the line
       const got: [number, number] = [shown.current[0] + e.shot!.pts, shown.current[1]];
-      tell('And one!', 'big');
+      tell('And one!', 'big by');
       shown.current = got;
       setScore(got);
       await until((s.state.play?.hit ?? 0) + 1.5);

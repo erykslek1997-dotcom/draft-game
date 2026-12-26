@@ -73,6 +73,8 @@
 :root .nt .cn-tools svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
 :root .nt .cn-say { position: absolute; left: 50%; top: 14px; max-width: calc(100% - 190px); transform: translateX(-50%); padding: 8px 16px; border-radius: 3px; background: var(--card); color: var(--cink); text-align: center; font: 700 20px/1.15 var(--cond); animation: cn-in 0.25s ease-out; pointer-events: none; }
 :root .nt .cn-say.big { background: var(--gold); font: 400 27px/1.1 var(--head); text-transform: uppercase; }
+/* beside the points over the rim, not on them */
+:root .nt .cn-say.by { left: 62%; }
 :root .nt .cn-say.bad { background: var(--red); color: #fff; }
 @keyframes cn-in { from { opacity: 0; transform: translate(-50%, -8px); } }
 
@@ -228,6 +230,7 @@
   :root .nt .cn-tools { right: 2px; top: 2px; gap: 0; flex-direction: column; }
   :root .nt .cn-say { top: 10px; max-width: calc(100% - 124px); padding: 6px 12px; font-size: 17px; }
   :root .nt .cn-say.big { font-size: 21px; }
+  :root .nt .cn-say.by { left: 66%; }
   :root .nt .cn-desk { padding: 8px 10px 0; gap: 8px; min-height: calc(var(--desk) + 8px); }
   :root .nt .cn-log i { display: block; margin: 1px 0 0; }
 }
