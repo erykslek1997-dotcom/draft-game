@@ -709,17 +709,17 @@ function QuickDraftBoard({
   const aside = (actions: ReactNode) => (
     <>
       {asideTop}
+      <Actions links={links}>{actions}</Actions>
       {picksSection}
       {roomSection}
       {bigBoardSection}
       <PickLog rows={tickerRows.slice(-6)} title="Latest picks" note="around the league" newestFirst />
-      <Actions links={links}>{actions}</Actions>
     </>
   );
 
   if (boardOpen) {
     return (
-      <NightGame aside={aside(<Btn onClick={() => onBoard(false)}>{canPick ? 'Back to your pick' : 'Back to the draft'}</Btn>)}>
+      <NightGame className="sidemenu" aside={aside(<Btn onClick={() => onBoard(false)}>{canPick ? 'Back to your pick' : 'Back to the draft'}</Btn>)}>
         <BoardGrid teams={state.teams} rounds={QUICK_ROUNDS} picks={picksMap} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => onBoard(false)} gmOf={gmOf ? (t) => gmOf(state.teams.indexOf(t)) : undefined} onTeam={state.league ? setScout : undefined} />
         {scout && (
           <ScoutFile
@@ -772,13 +772,8 @@ function QuickDraftBoard({
   const actions = (
     <>
       <Btn kind="line" onClick={() => onBoard(true)}>
-        Show draft board
+        Draft board
       </Btn>
-      {clock === undefined && !canPick && picksAway !== null && picksAway > 1 && !rushToMe && (
-        <Btn kind="line" onClick={onRushToMe}>
-          Skip to my pick
-        </Btn>
-      )}
       {AUTO_FINISH_FOR_TESTING && clock === undefined && (
         <Btn kind="line" disabled={autoFinishing} onClick={onAutoFinish}>
           {autoFinishing ? 'Finishing…' : 'Auto-finish (testing)'}
@@ -787,7 +782,7 @@ function QuickDraftBoard({
     </>
   );
   return (
-    <NightGame aside={aside(actions)}>
+    <NightGame className="sidemenu" aside={aside(actions)}>
       <FiveSlots
         lineup={lineup}
         note={`${humanTeam.roster.length} of 5 · ${teamLabel(humanTeam)}`}
@@ -797,6 +792,8 @@ function QuickDraftBoard({
       />
       {canPick ? (
         <ClockBar
+          stick
+          full={used / state.capLimit}
           eb={`Round ${round} · Pick ${overall}${clock !== undefined ? ` · ${fmtClock(clock)}` : ''}`}
           title="Your pick"
           capsK="Caps left · max"
@@ -809,7 +806,14 @@ function QuickDraftBoard({
           {haveList.length > 0 && `Your ${haveList.length > 1 ? `${haveList.slice(0, -1).join(', ')} and ${haveList[haveList.length - 1]}` : haveList[0]} ${haveList.length === 1 ? 'is' : 'are'} set.`}
         </ClockBar>
       ) : (
-        <ClockBar ai eb={`On the clock · Pick ${overall}${clock !== undefined && clockFor ? ` · ${fmtClock(clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(myCapLeft)}>
+        <ClockBar
+          ai
+          stick
+          full={used / state.capLimit}
+          action={
+            clock === undefined && picksAway !== null && picksAway > 1 && !rushToMe && <Btn onClick={onRushToMe}>Skip to my pick</Btn>
+          }
+          eb={`On the clock · Pick ${overall}${clock !== undefined && clockFor ? ` · ${fmtClock(clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(myCapLeft)}>
           {gmOf && (gmOf(currentTeamIndex(state)) ? <b>{gmOf(currentTeamIndex(state))}{awayOf?.(currentTeamIndex(state)) ? ' (away, the CPU picks)' : ''} is picking. </b> : 'A CPU GM is picking. ')}
           {peekLine && <span className="mp-peek">{peekLine} </span>}
           {picksAway === 1 ? 'Your pick is next.' : picksAway ? `Your pick in ${picksAway} picks.` : 'Your five is in.'} The list stays open while they think.

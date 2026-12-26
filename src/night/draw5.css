@@ -484,6 +484,16 @@
 .nt .clockbar .pb-foot { margin: 0; display: block; font-style: italic; }
 .nt .clockbar .pb-foot b { font-style: normal; color: var(--gold); }
 .nt .clockbar .pb-foot b.w { color: var(--ink); }
+/* the caps in the bar as a thin line, what else counts now, and the screen's one button (2026-12-26) */
+.nt .pickbar .pb-full { display: block; height: 5px; margin-top: 7px; border-radius: 3px; background: var(--rule3); overflow: hidden; }
+.nt .pickbar .pb-full i { display: block; height: 100%; border-radius: 3px; background: var(--gold); transition: width 0.3s ease; }
+.nt .pickbar .pb-full.over i { background: var(--red); }
+.nt .clockbar .pb-tags { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 4px; }
+.nt .clockbar .pb-tags em { padding: 4px 9px; border-radius: 3px; background: var(--gold); color: var(--cink); font: 700 14px var(--cond); }
+.nt .clockbar .pb-act { flex: none; display: flex; align-items: center; padding: 10px 12px; }
+.nt .clockbar .pb-act .btn { width: auto; min-width: 210px; padding: 14px 22px; }
+.nt .pickbar.stick { position: sticky; top: 0; z-index: 6; box-shadow: 0 0 0 8px var(--bg); }
+.nt .pickbar:not(.clockbar) .pb-caps { min-width: 190px; }
 .nt .clockbar.ai { border-color: var(--rule3); }
 .nt .clockbar.ai .pb-clock { background: #2A2B31; color: var(--ink); }
 .nt .clockbar.ai .pb-v { color: var(--ink); }
@@ -493,4 +503,28 @@
   .nt .clockbar .pb-caps { flex: none; padding: 6px 12px; text-align: right; }
   .nt .clockbar .pb-v { font-size: 20px; }
   .nt .clockbar .pb-foot { padding: 6px 12px; font-size: 13px; }
+  .nt .clockbar .pb-act { display: none; }
+  .nt .pickbar .pb-full { margin-top: 4px; height: 4px; }
+  .nt .pickbar.stick:not(.clockbar) { position: static; }
+  .nt .pickbar:not(.clockbar) .pb-caps { min-width: 0; }
+  .nt .clockbar .pb-tags { padding: 6px 10px 6px 0; }
+  .nt .clockbar .pb-tags em { padding: 3px 6px; font-size: 13px; }
+}
+
+/* The side as a menu (2026-12-26, the user: "pasek boczny w wszystkich trybach powinien działać jako menu i mało ważne informacje"):
+   the way out, the rules and the settings are rows under the name; below them what you look up now and then, in a quieter ink. */
+@media (min-width: 601px) {
+  .nt.sidemenu > .game { grid-template-columns: 232px minmax(0, 1fr); }
+  .nt.sidemenu aside > .actions { margin-top: -12px; }
+  .nt.sidemenu aside .links { flex-direction: column; gap: 0; }
+  .nt.sidemenu aside .links .lk { padding: 11px 0; border-bottom: 1px solid var(--rule); text-align: left; text-decoration: none; font: 700 17px/1.2 var(--cond); color: var(--ink2); transition: color 0.18s ease; }
+  .nt.sidemenu aside .links .lk:hover { color: var(--ink); }
+  /* the caps stand in the bar over the choice; a phone keeps them in its top strip */
+  .nt.sidemenu aside > .tally, .nt.sidemenu aside > .capbar, .nt.sidemenu aside > .sub-note { display: none; }
+  .nt.sidemenu aside > .actions { display: flex; flex-direction: column; gap: 0; }
+  .nt.sidemenu aside > .actions > .btn.btn.btn { display: flex; justify-content: space-between; width: 100%; min-height: 0; margin: 0; padding: 11px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: var(--ink); text-align: left; text-transform: none; font: 700 17px/1.2 var(--cond); letter-spacing: 0; }
+  .nt.sidemenu aside > .actions > .btn small { font: 500 14px var(--num); color: var(--ink3); }
+  .nt.sidemenu aside > .actions > .btn:disabled { color: var(--ink3); }
+  .nt.sidemenu aside h3 { color: var(--ink2); border-color: var(--rule3); }
+  .nt.sidemenu aside .kv b { color: var(--ink2); }
 }

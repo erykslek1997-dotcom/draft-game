@@ -17,11 +17,13 @@ export interface PickBarProps {
   onPosition: (pos: Position) => void;
   recent: { n: number; code: string; name: string }[];
   next: { pick: number; away: number } | null;
+  /** How much of the cap is spent, 0 to 1. */
+  full?: number;
 }
 
-export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, slots, selected, onPosition, recent, next }: PickBarProps) {
+export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, slots, selected, onPosition, recent, next, full }: PickBarProps) {
   return (
-    <section className="pickbar" aria-label="Your pick">
+    <section className="pickbar stick" aria-label="Your pick">
       <div className="pb-top">
         <div className="pb-clock">
           <span className="pb-eb">Round {round} · Pick {pick}{clock ? ` · ${clock}` : ''}</span>
@@ -32,6 +34,11 @@ export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, 
           <span className="pb-v">
             {capsLeft} <i>· {maxThisPick}</i>
           </span>
+          {full !== undefined && (
+            <span className="pb-full" aria-hidden>
+              <i style={{ width: `${Math.max(0, Math.min(1, full)) * 100}%` }} />
+            </span>
+          )}
         </div>
         <div className="pb-pos">
           {positions.map(({ pos, n }) => {
@@ -62,7 +69,7 @@ export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, 
           ))}
           {next && (
             <span className="pb-next">
-              Your next pick: <b>#{next.pick}</b> · {next.away} picks away
+              Your next pick: <b>#{next.pick}</b> · {next.away} {next.away === 1 ? 'pick' : 'picks'} away
             </span>
           )}
         </div>
