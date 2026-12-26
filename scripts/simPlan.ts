@@ -7,7 +7,7 @@
  *   bad    the worst plan, and no time-outs
  */
 import { dealMatch } from '../src/engine/planDeal';
-import { ATTACKS, DEFENSES, drawsUp, edgeOf, endsOf, fiveNow, menOf, outsLeft, runAt, samePlan, scorerOf, seenOf, starOf, stateOf, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
+import { ATTACKS, DEFENSES, drawsUp, edgeOf, endsOf, fiveNow, menOf, outsLeft, runAt, samePlan, scorerOf, seenOf, starOf, stateOf, weakOf, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
 export type Who = 'good' | 'still' | 'plain' | 'blind' | 'bad';
@@ -17,7 +17,7 @@ export function playMatch(m: Match, who: Who, look?: (t: State) => void): { move
   const habit = ({ shooters: 'threes', bigs: 'inside', runners: 'fast', star: 'star' } as const)[b.kind];
   const every = (t: State): Plan[] => {
     const mine = menOf(t.parts.length ? fiveNow(m, t, 0) : a.five), his = menOf(t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five);
-    return DEFENSES.flatMap((defense) => ATTACKS.map((attack): Plan => ({ defense, attack, stop: scorerOf(t, 1, his).id, star: starOf(mine).id })));
+    return DEFENSES.flatMap((defense) => ATTACKS.map((attack): Plan => ({ defense, attack, stop: scorerOf(t, 1, his).id, star: starOf(mine).id, hunt: weakOf(t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five).id })));
   };
   const ranked = (t: State, his: Plan[]) => {
     const fives = [t.parts.length ? fiveNow(m, t, 0) : a.five, t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five] as [typeof a.five, typeof b.five];
@@ -54,10 +54,10 @@ export function playMatch(m: Match, who: Who, look?: (t: State) => void): { move
     }
     if (t.live) stopped = t.live.moments.length;
     let plan: Plan;
-    if (who === 'blind') plan = every(t)[Math.floor(rng() * 16)];
+    if (who === 'blind') plan = every(t)[Math.floor(rng() * DEFENSES.length * ATTACKS.length)];
     else if (t.phase === 'tip') {
-      const guess = DEFENSES.map((defense): Plan => ({ defense, attack: habit, stop: starOf(menOf(a.five)).id, star: starOf(menOf(b.five)).id })), l = ranked(t, guess);
-      plan = (who === 'bad' ? l[15] : l[who === 'good' || who === 'still' ? 0 : Math.floor(rng() * 5)]).p;
+      const guess = DEFENSES.map((defense): Plan => ({ defense, attack: habit, stop: starOf(menOf(a.five)).id, star: starOf(menOf(b.five)).id, hunt: weakOf(a.five).id })), l = ranked(t, guess);
+      plan = (who === 'bad' ? l[l.length - 1] : l[who === 'good' || who === 'still' ? 0 : Math.floor(rng() * 5)]).p;
     } else {
       const l = who === 'good' ? ranked(t, [t.plans![1]]) : [];
       plan = l.length && l[0].v - (l.find((x) => samePlan(x.p, t.plans![0]))?.v ?? -9) > 1.5 ? l[0].p : t.plans![0];

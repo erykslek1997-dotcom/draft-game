@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { onSoundMuted, setSoundMuted, soundMuted, wakeAudio } from '../audio/context';
 import { callOf } from '../broadcast/calls';
 import { castOf, silhouette } from '../broadcast/cast';
@@ -6,42 +6,29 @@ import type { Floor } from '../broadcast/floor';
 import { planHighlights, type Happened, type Highlight } from '../broadcast/highlights';
 import { createPlayer } from '../broadcast/player';
 import { createStage, type Stage } from '../broadcast/stage';
-import { FRANCHISES, franchiseName } from '../data/franchises';
-import { GMS } from '../data/gms';
 import { headshotUrl } from '../data/headshots';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
-import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { dealMatch } from '../engine/planDeal';
-import { ATTACKS, DEFENSES, drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, whereFrom, type Clock, type Match, type Move, type Plan, type Side, type State, type Stop, type Usual } from '../engine/planGame';
+import { drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Stop, type Usual } from '../engine/planGame';
 import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
-import { bandInk } from '../night/color';
 import '../night/plan.css';
-import { bandStyle, buzz, cx, H3 } from '../night/ui';
+import { buzz, cx, H3 } from '../night/ui';
 import { reducedMotion } from '../settings';
-import { ATTACK_NAME, ATTACK_PRICE, attackFit, attackSeen, changes, clockOf, DEFENSE_NAME, DEFENSE_PRICE, defenseFit, defenseSeen, everybody, hurtsLine, looseFact, looseIn, looseShooter, inTrouble, legsOf, MOST, nameOf, planLog, playLine, playsHow, quarterName, reportOf, signalsOf, stopsWhat, stretchLine, teamNumbers, theirFive, theirMen, whenOf, wherePhrase, type Fit, type Line, type Men, type Report, type Row } from './planWords';
-import { TeamLogo } from './TeamLogo';
+import { attackSeen, changes, clockOf, defenseSeen, everybody, hurtsLine, looseIn, inTrouble, legsOf, nameOf, planLog, playLine, playsHow, quarterName, reportOf, signalsOf, stopsWhat, stretchLine, theirFive, theirMen, whenOf, type Line, type Men, type Report, type Row } from './planWords';
+import { Bug, Choices, Face, Men5, rivalOf, type Draft, type Rival } from './PlanPieces';
+import PlanReport from './PlanReport';
+import type { Scout } from './planScout';
+import PlanStats, { BoxTable, Lead } from './PlanStats';
 
 /**
  * The match with a plan (2026-12-26, the user: a scouting report, one focus on each end, and a game that runs by itself until somebody
  * takes a time-out). Two choices before the tip; after that every tap is a time-out you wanted.
  */
 const CREAM = '#ECE6D7';
-const years = (s: string) => s.replace(/^\d\d(\d\d)[-–](\d\d)$/, '$1–$2');
 const fresh = () => dealMatch(`plan-${Date.now().toString(36)}`);
-interface Rival {
-  code: string;
-  team: string;
-  alias: string;
-  bg: string;
-  fg: string;
-}
-const rivalOf = (code: string): Rival => {
-  const f = FRANCHISES.find((x) => x.code === code)!;
-  return { code, team: franchiseName(f), alias: GMS[code].alias, bg: f.logo.field, fg: bandInk(f.logo.field, f.logo.accent) };
-};
 /** What usually happens between these two teams, worked out a night at a time so that nothing on the screen waits for it. */
 function useUsual(match: Match): Usual | null {
   const [u, setU] = useState<{ match: Match; v: Usual } | null>(null);
@@ -61,242 +48,57 @@ function useUsual(match: Match): Usual | null {
   // never the numbers of the teams before
   return u?.match === match ? u.v : null;
 }
-const meanOf = (l: Usual[]): Usual => ({
-  lines: [0, 1].map((s) => Object.fromEntries(Object.keys(l[0].lines[s]).map((id) => [id, Object.fromEntries(Object.keys(l[0].lines[s][id]).map((k) => [k, l.reduce((v, x) => v + (x.lines[s][id] as unknown as Record<string, number>)[k], 0) / l.length]))]))) as unknown as Usual['lines'],
-  breaks: [0, 1].map((s) => l.reduce((v, x) => v + x.breaks[s], 0) / l.length) as [number, number],
-});
+/** The same thing averaged, whatever is in it. */
+const meanOf = <T,>(l: T[]): T => {
+  const x = l[0];
+  if (typeof x === 'number') return (l as number[]).reduce((v, y) => v + y, 0) / l.length as T;
+  if (Array.isArray(x)) return x.map((_, i) => meanOf(l.map((y) => (y as unknown[])[i]))) as T;
+  return Object.fromEntries(Object.keys(x as object).map((k) => [k, meanOf(l.map((y) => (y as Record<string, unknown>)[k]))])) as T;
+};
 
-export default function PlanGame() {
-  const [match, setMatch] = useState<Match>(fresh), [moves, setMoves] = useState<Move[]>([]), [phase, setPhase] = useState<'before' | 'play' | 'stop' | 'end'>('before');
-  const [view, setView0] = useState(loadView), setView = (v: View) => (saveView(v), setView0(v)), rival = useMemo(() => rivalOf(match.teams[1].code), [match]), men = useMemo(() => everybody(match), [match]), usual = useUsual(match);
-  const go = (p: typeof phase) => (setPhase(p), window.scrollTo(0, 0));
+/** A game that counts: where it is played, what is known of them, and who wants to hear about it. Without it the teams are drawn. */
+export interface Counted {
+  match: Match;
+  rival: Rival;
+  scout: Scout;
+  /** What was already played of it: the page was closed in the middle. */
+  moves?: Move[];
+  onMoves: (l: Move[]) => void;
+  onOver: (l: Move[], t: State) => void;
+  onBack: () => void;
+  /** After the game: how the series stands now, and whether the way back is open. */
+  after: string;
+  ready: boolean;
+}
+type Phase = 'before' | 'play' | 'stop' | 'end';
+export default function PlanGame({ game }: { game?: Counted }) {
+  const [match, setMatch] = useState<Match>(() => game?.match ?? fresh()), [moves, setMoves] = useState<Move[]>(game?.moves ?? []), [phase, setPhase] = useState<Phase>(() => (!moves.length ? 'before' : moves[moves.length - 1].kind === 'timeout' ? 'stop' : 'play'));
+  const [view, setView0] = useState(loadView), setView = (v: View) => (saveView(v), setView0(v)), rival = useMemo(() => game?.rival ?? rivalOf(match.teams[1].code), [match, game?.rival]), men = useMemo(() => everybody(match), [match]), usual = useUsual(match);
+  const go = (p: Phase) => (setPhase(p), window.scrollTo(0, 0));
   const start = (m: Match) => {
     setMatch(m);
     setMoves([]);
     go('before');
   };
-  const call = (l: Move[], p: typeof phase) => {
+  const call = (l: Move[], p: Phase) => {
     setMoves(l);
+    if (p === 'end') game?.onOver(l, stateOf(match, l));
+    else game?.onMoves(l);
     go(p);
   };
+  const drawn = { again: () => start({ ...match, seed: `${match.seed.split('~')[0]}~${Date.now().toString(36)}` }), other: () => start(fresh()) };
   return (
     <div className="nt pg" style={{ '--c': rival.bg, '--k': rival.fg } as CSSProperties}>
       {phase === 'before' ? (
-        <Before key={match.seed} match={match} rival={rival} usual={usual} onStart={(plan) => (wakeAudio(), call([{ kind: 'plan', plan }], 'play'))} onOther={() => start(fresh())} />
+        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} scout={game?.scout} onStart={(plan) => (wakeAudio(), call([{ kind: 'plan', plan }], 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
       ) : phase === 'play' ? (
-        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} onView={setView} onStop={(l) => call(l, 'stop')} onDone={(l) => call(l, 'end')} />
+        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} onView={setView} onMoves={game?.onMoves} onStop={(l) => call(l, 'stop')} onDone={(l) => call(l, 'end')} />
       ) : phase === 'stop' ? (
         <Stopped key={moves.length} match={match} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
       ) : (
-        <End match={match} t={stateOf(match, moves)} rival={rival} men={men} usual={usual} onAgain={() => start({ ...match, seed: `${match.seed.split('~')[0]}~${Date.now().toString(36)}` })} onNew={() => start(fresh())} />
+        <End match={match} t={stateOf(match, moves)} rival={rival} men={men} usual={usual} game={game} drawn={drawn} />
       )}
     </div>
-  );
-}
-
-/* ------------------------------ the pieces ------------------------------ */
-function Face({ p, size }: { p: PlayerSpan; size?: 'sm' | 'lg' }) {
-  const src = headshotUrl(p.playerName);
-  return (
-    <span className={cx('pg-face', size)} style={bandStyle(p)}>
-      {src ? <img src={src} alt="" decoding="async" /> : <i>{p.playerName.split(' ').map((w) => w[0]).join('').slice(0, 2)}</i>}
-    </span>
-  );
-}
-function Bug({ score, when, rival }: { score: [number, number]; when: ReactNode; rival: Rival }) {
-  return (
-    <div className="pg-bug" role="group" aria-label={`You ${score[0]}, ${rival.team} ${score[1]}`}>
-      <span>You</span>
-      <b key={`a${score[0]}`}>{score[0]}</b>
-      <i>{when}</i>
-      <b key={`b${score[1]}`} className="him">
-        {score[1]}
-      </b>
-      <span className="him">{rival.code}</span>
-    </div>
-  );
-}
-/** Half a floor: the brighter a part of it, the more of his shots come from there. */
-function Heat({ p }: { p: PlayerSpan }) {
-  const w = whereFrom(p), hot = (v: number) => Math.min(1, 0.05 + v * 1.35), pct = (v: number) => `${Math.round(v * 100)}%`;
-  return (
-    <svg className="pg-heat" viewBox="0 0 64 50" role="img" aria-label={`Shots: ${pct(w.rim)} at the rim, ${pct(w.mid)} mid-range, ${pct(w.three)} threes`}>
-      <path className="z" style={{ opacity: hot(w.three) }} d="M1 1h7v11a24 24 0 0 0 48 0V1h7v48H1z" />
-      <path className="z" style={{ opacity: hot(w.mid) }} d="M8 1h13v13h22V1h13v11a24 24 0 0 1-48 0z" />
-      <path className="z" style={{ opacity: hot(w.rim) }} d="M21 1h22v13H21z" />
-      <path className="l" d="M1 1h62v48H1zM8 1v11a24 24 0 0 0 48 0V1M21 1v13h22V1" />
-      <circle className="hoop" cx="32" cy="6" r="2.600" />
-    </svg>
-  );
-}
-/** A choice drawn on half a floor. */
-function Sketch({ on }: { on: `d-${DefenseFocus}` | `a-${AttackFocus}` }) {
-  const dots = (l: [number, number][], c?: string) => l.map(([x, y]) => <circle key={`${x}.${y}`} cx={x} cy={y} r="3.400" className={c} />);
-  const art: Record<typeof on, ReactNode> = {
-    'd-paint': <><path className="area" d="M19 1h22v20H19z" />{dots([[17, 16], [43, 16], [24, 25], [36, 25], [30, 13]])}</>,
-    'd-threes': <><path className="line" d="M8 5v7a22 22 0 0 0 44 0V5" />{dots([[8, 12], [13, 27], [30, 36], [47, 27], [52, 12]])}</>,
-    'd-star': <><circle cx="30" cy="26" r="5" className="foe" />{dots([[21, 20], [39, 20]])}<path className="line" d="M24 21.500l3 2M36 21.500l-3 2" /></>,
-    'd-breaks': <>{dots([[17, 20], [30, 16], [43, 20]])}<path className="line" d="M17 45V29m-4 4.500 4-4.500 4 4.500M30 45V25m-4 4.500 4-4.500 4 4.500M43 45V29m-4 4.500 4-4.500 4 4.500" /></>,
-    'a-inside': <>{dots([[15, 41], [45, 41]])}<path className="line" d="M17 36 27 15m-5 3 5-3 1.500 5.500M43 36 33 15m-1.500 5.500L33 15l5 3" /></>,
-    'a-threes': <>{dots([[7, 16], [30, 43], [53, 16]])}<path className="line dash" d="M9 12Q18-1 27 7M51 12Q42-1 33 7M30 37V13" /></>,
-    'a-star': <><circle cx="30" cy="34" r="5.500" className="own" /><path className="line" d="M30 27V13m-4 5 4-5 4 5" />{dots([[8, 20], [52, 20], [12, 42], [48, 42]], 'dim')}</>,
-    'a-fast': <>{dots([[14, 45], [30, 47], [46, 45]])}<path className="line" d="M14 39V17m-4 5 4-5 4 5M30 41V15m-4 5 4-5 4 5M46 39V17m-4 5 4-5 4 5" /></>,
-  };
-  return (
-    <svg className="pg-sketch" viewBox="0 0 60 52" aria-hidden>
-      <path className="floor" d="M1 1h58v50H1zM21 1v18h18V1M6 1v11a24 24 0 0 0 48 0V1" />
-      <circle className="hoop" cx="30" cy="7" r="2.800" />
-      {art[on]}
-    </svg>
-  );
-}
-const FIT: Record<Fit['level'], string> = { strong: 'Strong', fair: 'Fair', weak: 'Weak' };
-function Option({ on, name, fit, picked, onPick }: { on: Parameters<typeof Sketch>[0]['on']; name: string; fit: Fit; picked: boolean; onPick: () => void }) {
-  return (
-    <button type="button" className={cx('pg-opt', picked && 'on')} aria-pressed={picked} onClick={onPick}>
-      <Sketch on={on} />
-      <span>
-        <b>{name}</b>
-        <em className={fit.level}>{FIT[fit.level]}</em>
-        <small>{fit.who}</small>
-      </span>
-    </button>
-  );
-}
-/** One of five men. */
-function Men5({ men, id, label, onPick }: { men: PlayerSpan[]; id?: string; label: string; onPick: (id: string) => void }) {
-  return (
-    <div className="pg-five" role="group" aria-label={label}>
-      {men.map((p) => (
-        <button key={p.id} type="button" className={cx(p.id === id && 'on')} aria-pressed={p.id === id} onClick={() => (buzz(8), onPick(p.id))}>
-          <Face p={p} />
-          <b>{nameOf(p)}</b>
-        </button>
-      ))}
-    </div>
-  );
-}
-type Draft = Partial<Plan> & Pick<Plan, 'stop' | 'star'>;
-/** The two choices. Which of them is right is for you to find out: here is only how your men fit, and what it costs. */
-function Choices({ mine, his, foes = menOf(his), plan, set }: { mine: Lineup; his: Lineup; foes?: PlayerSpan[]; plan: Draft; set: (p: Partial<Plan>) => void }) {
-  // who can't stay with whom, with the plan you have picked so far
-  const own = menOf(mine), theirs = looseShooter(his, mine, { defense: plan.defense, stop: plan.stop }), ours = looseShooter(mine, his, {});
-  return (
-    <div className="pg-choices">
-      <section>
-        <h2>What do you take away?</h2>
-        {theirs && <p className="pg-loose dn">{looseFact(theirs)}</p>}
-        <div className="pg-opts">
-          {DEFENSES.map((d) => (
-            <Option key={d} on={`d-${d}`} name={DEFENSE_NAME[d]} fit={defenseFit(mine, his, d, plan.stop)} picked={plan.defense === d} onPick={() => (buzz(8), set({ defense: d }))} />
-          ))}
-        </div>
-        {plan.defense === 'star' && <Men5 men={foes} id={plan.stop} label="Whom do you stop?" onPick={(stop) => set({ stop })} />}
-        {plan.defense && (
-          <p className="pg-price">
-            <b>The price</b> {DEFENSE_PRICE[plan.defense]}
-          </p>
-        )}
-      </section>
-      <section>
-        <h2>How do you play?</h2>
-        {ours && <p className="pg-loose up">{looseFact(ours)}</p>}
-        <div className="pg-opts">
-          {ATTACKS.map((a) => (
-            <Option key={a} on={`a-${a}`} name={ATTACK_NAME[a]} fit={attackFit(mine, a, plan.star)} picked={plan.attack === a} onPick={() => (buzz(8), set({ attack: a }))} />
-          ))}
-        </div>
-        {plan.attack === 'star' && <Men5 men={own} id={plan.star} label="Through whom do you play?" onPick={(star) => set({ star })} />}
-        {plan.attack && (
-          <p className="pg-price">
-            <b>The price</b> {ATTACK_PRICE[plan.attack]}
-          </p>
-        )}
-      </section>
-    </div>
-  );
-}
-
-/* ------------------------------ before the tip ------------------------------ */
-function Before({ match, rival, usual, onStart, onOther }: { match: Match; rival: Rival; usual: Usual | null; onStart: (p: Plan) => void; onOther: () => void }) {
-  const [a, b] = match.teams, his = menOf(b.five), [step, setStep] = useState<0 | 1>(0), [plan, setPlan] = useState<Draft>({ stop: starOf(his).id, star: starOf(menOf(a.five)).id });
-  const n = usual && teamNumbers(usual, 1, his), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
-  return (
-    <main className="pg-before" data-step={step}>
-      <section className="pg-report">
-        <header>
-          <TeamLogo name={rival.team} size={64} />
-          <div>
-            <h1>Scouting report</h1>
-            <p>
-              <b>{rival.team}</b>, coached by {rival.alias}
-            </p>
-          </div>
-        </header>
-        <ul className="pg-men">
-          {his.map((p) => (
-            <li key={p.id}>
-              <Face p={p} />
-              <span>
-                <b>{nameOf(p)}</b>
-                <small>{years(p.spanLabel)}</small>
-                <em>{wherePhrase(p)}</em>
-              </span>
-              <strong>
-                {usual ? Math.round(usual.lines[1][p.id].pts) : ' '}
-                <small>pts</small>
-              </strong>
-              <Heat p={p} />
-            </li>
-          ))}
-        </ul>
-        <dl className="pg-numbers">
-          {([['At the rim', 'rim', 'shots'], ['From three', 'threes', 'shots'], ['On the break', 'breaks', 'points']] as const).map(([name, k, unit]) => (
-            <div key={k}>
-              <dt>{name}</dt>
-              <dd>
-                {n ? Math.round(n[k]) : ' '} <small>{unit}</small>
-              </dd>
-              <dd>most teams {MOST[k]}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section className="pg-plan">
-        <header>
-          <h1>Your plan</h1>
-          <button type="button" onClick={() => to(0)}>
-            Report
-          </button>
-        </header>
-        <ul className="pg-own" aria-label="Your five">
-          {menOf(a.five).map((p) => (
-            <li key={p.id}>
-              <Face p={p} />
-              <b>{nameOf(p)}</b>
-              <span>
-                OFF <b>{offenseRatingGrade(p)}</b>
-              </span>
-              <span>
-                DEF <b>{defenseRatingGrade(p)}</b>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <Choices mine={a.five} his={b.five} plan={plan} set={(x) => setPlan((p) => ({ ...p, ...x }))} />
-      </section>
-      <div className="pg-go">
-        <button type="button" className="btn go first" onClick={() => (buzz(8), to(1))}>
-          Make the plan
-        </button>
-        <button type="button" className="btn go second" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan))}>
-          Tip off
-        </button>
-        <button type="button" className="btn line" onClick={onOther}>
-          Other teams
-        </button>
-      </div>
-    </main>
   );
 }
 
@@ -386,13 +188,13 @@ interface Now {
   /** While the clock runs: where it is. */
   clock?: Clock;
 }
-function Play({ match, start, rival, men, usual, view, onView, onStop, onDone }: { match: Match; start: Move[]; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onStop: (l: Move[]) => void; onDone: (l: Move[]) => void }) {
-  const calm = reducedMotion(), box = useRef<HTMLDivElement>(null), alive = useRef(true), moves = useRef(start), answer = useRef<((v: boolean) => void) | null>(null), [sheet, setSheet] = useState(false);
+function Play({ match, start, rival, men, usual, view, onView, onMoves, onStop, onDone }: { match: Match; start: Move[]; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onMoves?: (l: Move[]) => void; onStop: (l: Move[]) => void; onDone: (l: Move[]) => void }) {
+  const calm = reducedMotion(), box = useRef<HTMLDivElement>(null), alive = useRef(true), moves = useRef(start), answer = useRef<((v: boolean) => void) | null>(null), [sheet, setSheet] = useState<'view' | 'stats' | null>(null);
   // what the running game looks at, whatever is drawn
   const now0 = useRef({ view, usual, waits: false, called: false }), stage = useRef<Stage | null>(null), running = useRef(false);
   now0.current.view = view;
   now0.current.usual = usual;
-  now0.current.waits = sheet;
+  now0.current.waits = !!sheet;
   const [now, setNow] = useState<Now>(() => {
     const t = stateOf(match, start), k = t.parts.length - 1;
     return { at: t.parts[k].from - 1, t, k };
@@ -555,6 +357,7 @@ function Play({ match, start, rival, men, usual, view, onView, onStop, onDone }:
           }
           moves.current = [...moves.current, { kind: 'plan', plan: t.plans![0] }];
         } else moves.current = [...moves.current, { kind: 'on' }];
+        onMoves?.(moves.current);
       }
     })();
     return () => {
@@ -611,12 +414,16 @@ function Play({ match, start, rival, men, usual, view, onView, onStop, onDone }:
           <button type="button" className="btn go" disabled={!can} onClick={() => (buzz(12), (now0.current.called = true), setCalled(true))}>
             {called ? 'At the whistle' : 'Time-out'} {!called && <small>{outs} left</small>}
           </button>
-          <button type="button" className="btn line" onClick={() => setSheet(true)}>
+          <button type="button" className="btn line" disabled={at < 0} onClick={() => setSheet('stats')}>
+            Stats
+          </button>
+          <button type="button" className="btn line" onClick={() => setSheet('view')}>
             View
           </button>
         </div>
       )}
-      {sheet && <ViewSheet view={view} set={onView} onClose={() => setSheet(false)} />}
+      {sheet === 'view' && <ViewSheet view={view} set={onView} onClose={() => setSheet(null)} />}
+      {sheet === 'stats' && <PlanStats match={match} live={live} upTo={at + 1} rival={rival} onClose={() => setSheet(null)} />}
     </main>
   );
 }
@@ -660,7 +467,7 @@ function Stopped({ match, moves, numbers, rival, men, usual, onCall }: { match: 
   const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => menOf(fiveNow(match, t, 1)), [match, t]), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto), [subs, setSubs] = useState(false);
   const [plan, setPlan] = useState<Draft>({ ...was, stop: was.defense === 'star' ? was.stop : scorerOf(t, 1, foes).id }), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
   const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
-  const own = t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
+  const [stats, setStats] = useState(false), own = t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
   const drawn = (
     <section>
       <h2>
@@ -724,7 +531,11 @@ function Stopped({ match, moves, numbers, rival, men, usual, onCall }: { match: 
         <button type="button" className="btn go" onClick={() => (buzz(12), onCall({ kind: 'plan', plan: plan as Plan, ...(menOf(mine).some((p, i) => p !== menOf(auto)[i]) ? { five: mine } : {}), ...(draw && last ? { last } : {}) }))}>
           {moved ? 'Play it this way' : 'Play on'}
         </button>
+        <button type="button" className="btn line" onClick={() => setStats(true)}>
+          Stats
+        </button>
       </div>
+      {stats && <PlanStats match={match} live={t.live!} upTo={t.live!.moments.length} rival={rival} onClose={() => setStats(false)} />}
       {subs && (
         <Subs
           match={match}
@@ -816,14 +627,16 @@ function useSettled(ms = 600) {
     if (performance.now() - since.current > ms) f();
   };
 }
-function End({ match, t, rival, men, usual, onAgain, onNew }: { match: Match; t: State; rival: Rival; men: Men; usual: Usual | null; onAgain: () => void; onNew: () => void }) {
+function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: State; rival: Rival; men: Men; usual: Usual | null; game?: Counted; drawn: { again: () => void; other: () => void } }) {
   const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, spells = planLog(t, 0).filter((s) => s.to - s.from > 12), settled = useSettled();
   return (
     <main className="pg-end">
       <header className={cx(won && 'won')}>
         <h1>{won ? 'You win' : 'You lose'}</h1>
         <Bug score={t.score} when={quarters[0].length > 4 ? 'Final OT' : 'Final'} rival={rival} />
+        {game && <p>{game.after}</p>}
       </header>
+      <Lead live={t.live!} upTo={t.live!.moments.length} rival={rival} />
       <div className="pg-boxes">
         <section>
           <H3>What your plan did</H3>
@@ -875,49 +688,25 @@ function End({ match, t, rival, men, usual, onAgain, onNew }: { match: Match; t:
         {([0, 1] as const).map((side: Side) => (
           <section key={side}>
             <H3>{side ? rival.team : 'Your team'}</H3>
-            <table className="pg-box">
-              <thead>
-                <tr>
-                  <th />
-                  <th>Min</th>
-                  <th>Pts</th>
-                  <th>FG</th>
-                  <th>3P</th>
-                  <th>Reb</th>
-                  <th>Ast</th>
-                  <th>TO</th>
-                </tr>
-              </thead>
-              <tbody>
-                {match.teams[side].men.filter((p) => (lines[side][p.id]?.min ?? 0) > 0).sort((x, y) => (lines[side][y.id]?.min ?? 0) - (lines[side][x.id]?.min ?? 0)).map((p) => {
-                  const l = lines[side][p.id]!;
-                  return (
-                    <tr key={p.id}>
-                      <th scope="row">{nameOf(p)}</th>
-                      <td>{Math.round(l.min)}</td>
-                      <td>
-                        <b>{l.pts}</b>
-                      </td>
-                      <td>{`${l.fgm}/${l.fga}`}</td>
-                      <td>{`${l.tpm}/${l.tpa}`}</td>
-                      <td>{l.reb}</td>
-                      <td>{l.ast}</td>
-                      <td>{l.tov}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <BoxTable match={match} lines={lines} side={side} />
           </section>
         ))}
       </div>
       <div className="pg-go">
-        <button type="button" className="btn go" onClick={settled(onNew)}>
-          New teams
-        </button>
-        <button type="button" className="btn line" onClick={settled(onAgain)}>
-          Rematch
-        </button>
+        {game ? (
+          <button type="button" className="btn go" disabled={!game.ready} onClick={settled(game.onBack)}>
+            {game.ready ? 'Back to the series' : 'One moment'}
+          </button>
+        ) : (
+          <>
+            <button type="button" className="btn go" onClick={settled(drawn.other)}>
+              New teams
+            </button>
+            <button type="button" className="btn line" onClick={settled(drawn.again)}>
+              Rematch
+            </button>
+          </>
+        )}
       </div>
     </main>
   );

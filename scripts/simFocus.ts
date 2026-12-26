@@ -5,10 +5,12 @@
  *          [n] is how often one single game with the plan is above one single game without it (50 is luck)
  *   worth  every plan against every other one, in points a hundred trips, over many pairs of fives
  *   wins   how often even teams win with the best plan for the pair, a random one, the worst one (the other side plays a random one)
+ *   seen   what one night shows of going at one defender and of going after the second shots, against a usual night
  *   fits   what the fives have for each focus, for FIT_REF
  */
 import type { Lineup } from '../src/engine/bestFive';
-import { dealNight } from '../src/engine/coachDeal';
+import { dealMatch } from '../src/engine/planDeal';
+import { breakPoints, secondsOf, shotsOver, weakOf } from '../src/engine/planGame';
 import { computeOffensiveTalent } from '../src/engine/talent';
 import { floorEdge, FOCUS, focusFits, NO_FOCUS, playCoached, rawFits, tripsOf, type AttackFocus, type DefenseFocus, type Focus } from '../src/engine/liveGame';
 import { STARTER_SLOTS } from '../src/engine/positions';
@@ -39,7 +41,7 @@ if (what === 'level') {
   const all = none(), pts: number[] = [], tops: number[] = [], stars = none(), shots: number[] = [];
   let n = 0, real = 0;
   for (let i = from; i < to; i++) {
-    const fives = dealNight(`lvl-${i}`, 1).clubs.map((c) => c.five) as [Lineup, Lineup], g = play(fives[0], fives[1], [{}, {}], `l${i}`);
+    const fives = dealMatch(`lvl-${i}`).teams.map((c) => c.five) as [Lineup, Lineup], g = play(fives[0], fives[1], [{}, {}], `l${i}`);
     for (const s of [0, 1] as const) {
       const t = g.lines[s].reduce((o, l) => add(o, l), none()), star = starOf(fives[s]);
       add(all, t);
@@ -66,7 +68,7 @@ if (what === 'case') {
     const [x, y, who] = CASES[name], mine = five(x), them = five(y), stop = best(who).id, usual: Record<string, number[]> = {};
     console.log(`\n${name}: ${x.join(', ')} defend ${y.join(', ')} (${who}); fits paint ${focusFits(men(mine)).paint.toFixed(1)}, arc ${focusFits(men(mine)).arc.toFixed(1)}, back ${focusFits(men(mine)).back.toFixed(1)}`);
     for (const plan of plans) {
-      const [d, atk] = plan.split('+'), f: [Focus, Focus] = [d === 'usual' ? {} : { defense: d as DefenseFocus, stop }, atk ? { attack: atk as AttackFocus, star: stop } : {}];
+      const [d, atk] = plan.split('+'), f: [Focus, Focus] = [d === 'usual' ? {} : { defense: d as DefenseFocus, stop }, atk ? { attack: atk as AttackFocus, star: stop, hunt: weakOf(mine).id } : {}];
       const him: Line[] = [], team: Sum[] = [], each: Record<string, Sum> = {}, breaks: number[] = [], own: number[] = [];
       for (let i = from; i < to; i++) {
         const g = play(mine, them, f, `${name}${i}`);
@@ -89,12 +91,12 @@ if (what === 'case') {
 }
 
 if (what === 'worth') {
-  const D: (DefenseFocus | undefined)[] = [undefined, 'paint', 'threes', 'star', 'breaks'], A: (AttackFocus | undefined)[] = [undefined, 'inside', 'threes', 'star', 'fast'], sums = A.map(() => D.map(() => [] as number[]));
+  const D: (DefenseFocus | undefined)[] = [undefined, 'paint', 'threes', 'star', 'breaks'], A: (AttackFocus | undefined)[] = [undefined, 'inside', 'threes', 'star', 'hunt', 'glass', 'fast'], sums = A.map(() => D.map(() => [] as number[]));
   let bestD: number[] = [], bestA: number[] = [];
   const won: Record<string, number> = {};
   for (let i = from; i < to; i++) {
-    const fives = dealNight(`worth-${i}`, 1).clubs.map((c) => c.five) as [Lineup, Lineup], star = starOf(fives[0]).id;
-    const at = A.map((atk) => D.map((d) => floorEdge(fives[0], fives[1], [{ ...NO_FOCUS, focus: { attack: atk, star } }, { ...NO_FOCUS, focus: { defense: d, stop: star } }])));
+    const fives = dealMatch(`worth-${i}`).teams.map((c) => c.five) as [Lineup, Lineup], star = starOf(fives[0]).id;
+    const at = A.map((atk) => D.map((d) => floorEdge(fives[0], fives[1], [{ ...NO_FOCUS, focus: { attack: atk, star, hunt: weakOf(fives[1]).id } }, { ...NO_FOCUS, focus: { defense: d, stop: star } }])));
     at.forEach((row, x) => row.forEach((v, y) => sums[x][y].push(v)));
     const ds = D.slice(1).map((_, y) => -avg(A.slice(1).map((__, x) => at[x + 1][y + 1]))), as = A.slice(1).map((_, x) => avg(D.slice(1).map((__, y) => at[x + 1][y + 1])));
     bestD = [...bestD, Math.max(...ds) - avg(ds)];
@@ -107,12 +109,12 @@ if (what === 'worth') {
 }
 
 if (what === 'wins') {
-  const D: DefenseFocus[] = ['paint', 'threes', 'star', 'breaks'], A: AttackFocus[] = ['inside', 'threes', 'star', 'fast'], won: Record<string, number[]> = { best: [], random: [], worst: [] };
+  const D: DefenseFocus[] = ['paint', 'threes', 'star', 'breaks'], A: AttackFocus[] = ['inside', 'threes', 'star', 'hunt', 'glass', 'fast'], won: Record<string, number[]> = { best: [], random: [], worst: [] };
   for (let i = from; i < to; i++) {
-    const fives = dealNight(`wins-${i}`, 1).clubs.map((c) => c.five) as [Lineup, Lineup], [mine, his] = fives.map((l) => starOf(l).id);
-    const him: Focus = { defense: D[i % 4], attack: A[(i >> 2) % 4], stop: mine, star: his };
-    const all = D.flatMap((d) => A.map((atk): Focus => ({ defense: d, attack: atk, stop: his, star: mine }))).map((f) => ({ f, v: floorEdge(fives[0], fives[1], [{ ...NO_FOCUS, focus: f }, { ...NO_FOCUS, focus: him }]) })).sort((x, y) => y.v - x.v);
-    for (const [k, f] of [['best', all[0].f], ['random', all[(i * 7) % 16].f], ['worst', all[15].f]] as const)
+    const fives = dealMatch(`wins-${i}`).teams.map((c) => c.five) as [Lineup, Lineup], [mine, his] = fives.map((l) => starOf(l).id);
+    const him: Focus = { defense: D[i % 4], attack: A[(i >> 2) % 6], stop: mine, star: his, hunt: weakOf(fives[0]).id };
+    const all = D.flatMap((d) => A.map((atk): Focus => ({ defense: d, attack: atk, stop: his, star: mine, hunt: weakOf(fives[1]).id }))).map((f) => ({ f, v: floorEdge(fives[0], fives[1], [{ ...NO_FOCUS, focus: f }, { ...NO_FOCUS, focus: him }]) })).sort((x, y) => y.v - x.v);
+    for (const [k, f] of [['best', all[0].f], ['random', all[(i * 7) % all.length].f], ['worst', all[all.length - 1].f]] as const)
       for (let r = 0; r < 2; r++) {
         const g = play(fives[0], fives[1], [f, him], `w${i}.${r}`), [p, q] = g.lines.map((l) => l.reduce((v, x) => v + x.pts, 0));
         won[k].push(p > q ? 100 : p === q ? 50 : 0);
@@ -121,9 +123,27 @@ if (what === 'wins') {
   console.log(Object.entries(won).map(([k, l]) => `${k} plan wins ${avg(l).toFixed(0)}%`).join(', '), `(${won.best.length} games each)`);
 }
 
+if (what === 'seen') {
+  const rows: Record<string, { usual: number[]; plan: number[] }> = {}, put = (k: string, usual: number, plan: number) => ((rows[k] ??= { usual: [], plan: [] }).usual.push(usual), rows[k].plan.push(plan));
+  for (let i = from; i < to; i++) {
+    const m = dealMatch(`seen-${i}`), fives = m.teams.map((c) => c.five) as [Lineup, Lineup], weak = weakOf(fives[1]).id;
+    const night = (f: Focus) => playCoached([men(fives[0]), men(fives[1])], [{ fives, orders: [{ ...NO_FOCUS, focus: f }, NO_FOCUS], until: 'end' }], tripsOf(fives), `s${i}`);
+    const u = night({}), h = night({ attack: 'hunt', hunt: weak }), g = night({ attack: 'glass' }), at = u.players[1].findIndex((p) => p.id === weak), fouls = (x: typeof u) => x.moments[x.moments.length - 1].lines[1][at].pf;
+    const [a, b] = [shotsOver(u, 1, weak), shotsOver(h, 1, weak)];
+    put('hunt: shots over him', a.fga, b.fga);
+    put('hunt: made over him', a.fgm, b.fgm);
+    put('hunt: his fouls', fouls(u), fouls(h));
+    put('hunt: your points', u.final[0], h.final[0]);
+    put('glass: second shots', secondsOf(u, 0), secondsOf(g, 0));
+    put('glass: their breaks', breakPoints(u, 1), breakPoints(g, 1));
+    put('glass: your points', u.final[0], g.final[0]);
+  }
+  for (const [k, v] of Object.entries(rows)) console.log(`${k.padEnd(24)} ${avg(v.usual).toFixed(1)} -> ${avg(v.plan).toFixed(1)}  more than usual in ${pc(v.plan.filter((x) => x > avg(v.usual)).length, v.plan.length).toFixed(0)}% of nights (untold ${pc(v.usual.filter((x) => x > avg(v.usual)).length, v.plan.length).toFixed(0)}%)`);
+}
+
 if (what === 'fits') {
   const all: PlayerSpan[][] = [];
-  for (let i = from; i < to; i++) for (const c of dealNight(`fits-${i}`, 1).clubs) all.push(men(c.five));
+  for (let i = from; i < to; i++) for (const c of dealMatch(`fits-${i}`).teams) all.push(men(c.five));
   const raw = all.map(rawFits);
   for (const k of Object.keys(raw[0]) as (keyof (typeof raw)[0])[]) console.log(k, avg(raw.map((r) => r[k])).toFixed(2), sd(raw.map((r) => r[k])).toFixed(2));
 }

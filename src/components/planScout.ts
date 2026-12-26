@@ -1,0 +1,58 @@
+import { surnameOf } from '../data/nicknames';
+import type { PlayerSpan } from '../data/schema';
+import type { LiveSeasonResult, SeasonGameTop } from '../engine/liveSeason';
+
+/** What there is to know about a playoff rival of the all-time draft from the season and from the series: facts for the scouting report. */
+export interface Average {
+  games: number;
+  min: number;
+  pts: number;
+  reb: number;
+  ast: number;
+}
+/** One game of the series so far. */
+export interface SeriesGame {
+  us: number;
+  them: number;
+  /** Their best scorer that night. */
+  top: { name: string; pts: number } | null;
+  /** What they did, if you were on the bench: one line a plan. */
+  his?: string[];
+}
+export interface Scout {
+  /** "Semifinals · Game 3", and how it stands. */
+  title: string;
+  status: string;
+  seed: number;
+  wins: number;
+  losses: number;
+  scores: { v: number; rank: number };
+  allows: { v: number; rank: number };
+  /** Season averages by player. */
+  lines: Record<string, Average>;
+  /** The season's games between the two: yours, then theirs. */
+  met: [number, number][];
+  games: SeriesGame[];
+}
+export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, title: string, status: string, games: SeriesGame[]): Scout {
+  const at = season.standings.findIndex((r) => r.teamId === oppId), row = season.standings[at];
+  const all = season.teamSeasons.map((t) => ({ id: t.teamId, scores: t.for.pts / Math.max(1, t.games), allows: t.against.pts / Math.max(1, t.games) })), own = all.find((t) => t.id === oppId)!;
+  return {
+    title,
+    status,
+    seed: at + 1,
+    wins: row.wins,
+    losses: row.losses,
+    scores: { v: own.scores, rank: 1 + all.filter((t) => t.scores > own.scores).length },
+    allows: { v: own.allows, rank: 1 + all.filter((t) => t.allows < own.allows).length },
+    lines: Object.fromEntries(season.players.filter((l) => l.teamId === oppId && l.games).map((l) => [l.span.id, { games: l.games, min: l.totals.min / l.games, pts: l.totals.pts / l.games, reb: l.totals.reb / l.games, ast: l.totals.ast / l.games }])),
+    met: season.games.flatMap((g): [number, number][] => (g.aId === youId && g.bId === oppId ? [[g.final[0], g.final[1]]] : g.aId === oppId && g.bId === youId ? [[g.final[1], g.final[0]]] : [])),
+    games,
+  };
+}
+/** Who scored most of a side's men in one game. */
+export function topOf(lines: SeasonGameTop[], men: PlayerSpan[]): SeriesGame['top'] {
+  const best = lines.reduce<SeasonGameTop | null>((x, l) => (!x || l.line.pts > x.line.pts ? l : x), null), p = best && men.find((m) => m.id === best.spanId);
+  return p && best ? { name: surnameOf(p.playerName), pts: best.line.pts } : null;
+}
+export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;

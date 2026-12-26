@@ -6,7 +6,7 @@ import { defenderProfile, guardQuality } from '../engine/liveDefense';
 import { assistantGuard, focusFits, gameThree, onWhom, paceOf, type AttackFocus, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
 import { STARTER_SLOTS } from '../engine/positions';
 import { offenseRating } from '../engine/ratingScale';
-import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, seenOf, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, secondsOf, seenOf, shotsOver, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 
 /** What the match with a plan says: the choices by name, how a squad fits them, what comes out of them, and what one sees from the bench. */
 /** As `lastName` of the night edition, without its styles: the tests read these words too. */
@@ -39,31 +39,36 @@ export function teamNumbers(u: Usual, side: Side, five: PlayerSpan[]): typeof MO
 
 /* ------------------------------ the two choices ------------------------------ */
 export const DEFENSE_NAME: Record<DefenseFocus, string> = { paint: 'The paint', threes: 'Threes', star: 'One star', breaks: 'Fast breaks' };
-export const ATTACK_NAME: Record<AttackFocus, string> = { inside: 'Inside', threes: 'Threes', star: 'The star', fast: 'Run' };
+export const ATTACK_NAME: Record<AttackFocus, string> = { inside: 'Inside', threes: 'Threes', star: 'The star', hunt: 'One defender', glass: 'Second shots', fast: 'Run' };
 export const DEFENSE_PRICE: Record<DefenseFocus, string> = { paint: 'Their shooters get more room.', threes: 'The way to the rim is open.', star: 'The other four get better shots.', breaks: 'Fewer second shots for you.' };
-export const ATTACK_PRICE: Record<AttackFocus, string> = { inside: 'Fewer threes, more balls lost.', threes: 'Fewer second shots.', star: 'The others hardly touch the ball.', fast: 'Tired legs, more balls lost.' };
+export const ATTACK_PRICE: Record<AttackFocus, string> = { inside: 'Fewer threes, more balls lost.', threes: 'Fewer second shots.', star: 'The others hardly touch the ball.', hunt: 'The others stand and watch.', glass: 'Nobody is back, so they run.', fast: 'Tired legs, more balls lost.' };
 export interface Fit {
   level: 'strong' | 'fair' | 'weak';
   who: string;
 }
-const level = (v: number): Fit['level'] => (v >= 0.6 ? 'strong' : v <= -0.6 ? 'weak' : 'fair');
+export const levelOf = (v: number): Fit['level'] => (v >= 0.6 ? 'strong' : v <= -0.6 ? 'weak' : 'fair');
 /** How your five fits a defense, and who does the work. */
 export function defenseFit(five: Lineup, foes: Lineup, d: DefenseFocus, stop: string): Fit {
   const own = menOf(five), f = focusFits(own);
-  if (d === 'paint') return { level: level(f.paint), who: `${both(best(own, (p) => defenderProfile(p).rim))} at the rim` };
-  if (d === 'threes') return { level: level(f.arc), who: `${both(best(own, (p) => defenderProfile(p).perimeter, 2))}` };
-  if (d === 'breaks') return { level: level(f.back), who: f.back >= 0.6 ? 'Quick legs' : f.back <= -0.6 ? 'Slow legs' : 'Average legs' };
+  if (d === 'paint') return { level: levelOf(f.paint), who: `${both(best(own, (p) => defenderProfile(p).rim))} at the rim` };
+  if (d === 'threes') return { level: levelOf(f.arc), who: `${both(best(own, (p) => defenderProfile(p).perimeter, 2))}` };
+  if (d === 'breaks') return { level: levelOf(f.back), who: f.back >= 0.6 ? 'Quick legs' : f.back <= -0.6 ? 'Slow legs' : 'Average legs' };
   const his = menOf(foes), at = his.findIndex((p) => p.id === stop), g = own.find((p) => p.id === assistantGuard(his, own, { defense: 'star', stop })[stop]);
-  return at < 0 || !g ? { level: 'fair', who: 'He sits' } : { level: level((guardQuality(g, STARTER_SLOTS[at]) - 58) / 10), who: `${nameOf(g)} takes him` };
+  return at < 0 || !g ? { level: 'fair', who: 'He sits' } : { level: levelOf((guardQuality(g, STARTER_SLOTS[at]) - 58) / 10), who: `${nameOf(g)} takes him` };
 }
 /** The same for an attack. */
-export function attackFit(five: Lineup, a: AttackFocus, star: string): Fit {
+export function attackFit(five: Lineup, foes: Lineup, a: AttackFocus, star: string, hunt: string): Fit {
   const own = menOf(five), f = focusFits(own);
-  if (a === 'inside') return { level: level(f.inside), who: both(best(own, (p) => whereFrom(p).rim * offenseRating(p), 2)) };
-  if (a === 'threes') return { level: level(f.threes), who: both(best(own, (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / 0.35), 2)) };
-  if (a === 'fast') return { level: level(f.fast), who: both(best(own, paceOf, 2)) };
+  if (a === 'inside') return { level: levelOf(f.inside), who: both(best(own, (p) => whereFrom(p).rim * offenseRating(p), 2)) };
+  if (a === 'threes') return { level: levelOf(f.threes), who: both(best(own, (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / 0.35), 2)) };
+  if (a === 'fast') return { level: levelOf(f.fast), who: both(best(own, paceOf, 2)) };
+  if (a === 'glass') return { level: levelOf(f.glass), who: both(best(own, (p) => defenderProfile(p).oreb36, 2)) };
+  if (a === 'hunt') {
+    const his = menOf(foes), on = onWhom(own, his, {}), i = Math.max(0, on.findIndex((x) => x.by.id === hunt)), sits = on[i].by.id !== hunt;
+    return sits ? { level: 'fair', who: 'He sits' } : { level: levelOf((-on[i].tough - 0.5) * 0.7), who: `He guards ${nameOf(own[i])}` };
+  }
   const p = own.find((x) => x.id === star) ?? best(own, offenseRating)[0];
-  return { level: level((offenseRating(p) - 88) / 8), who: nameOf(p) };
+  return { level: levelOf((offenseRating(p) - 88) / 8), who: nameOf(p) };
 }
 /** A shooter and the weak defender who has to chase him: he gets more threes, and better ones. */
 export interface Loose {
@@ -84,11 +89,11 @@ export function defenseSeen(p: Plan, men: Men): string {
   return { paint: 'They pack the paint', threes: 'They guard the three-point line', star: `They double ${nameOf(men.get(p.stop)!)}`, breaks: 'They get back before you can run' }[p.defense];
 }
 export function attackSeen(p: Plan, men: Men): string {
-  return { inside: 'They go inside every time', threes: 'They let it fly from three', star: `Everything goes through ${nameOf(men.get(p.star)!)}`, fast: 'They run whenever they can' }[p.attack];
+  return { inside: 'They go inside every time', threes: 'They let it fly from three', star: `Everything goes through ${nameOf(men.get(p.star)!)}`, fast: 'They run whenever they can', hunt: `They go at ${nameOf(men.get(p.hunt)!)}`, glass: 'They go after every miss' }[p.attack];
 }
 /** Your own choices as you would say them: "you stop the paint", "you play through Curry". */
 export const stopsWhat = (p: Plan, men: Men) => ({ paint: 'the paint', threes: 'threes', star: nameOf(men.get(p.stop)!), breaks: 'fast breaks' })[p.defense];
-export const playsHow = (p: Plan, men: Men) => ({ inside: 'inside', threes: 'for threes', star: `through ${nameOf(men.get(p.star)!)}`, fast: 'fast' })[p.attack];
+export const playsHow = (p: Plan, men: Men) => ({ inside: 'inside', threes: 'for threes', star: `through ${nameOf(men.get(p.star)!)}`, fast: 'fast', hunt: `at ${nameOf(men.get(p.hunt)!)}`, glass: 'for second shots' })[p.attack];
 
 /* ------------------------------ what comes out of it ------------------------------ */
 /** One line under a plan: today, and what is usual here after as many minutes. `tone`: good or bad for you. */
@@ -134,10 +139,19 @@ export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual,
   const breaks = (side: Side) => count(side, side ? 'Their points on the break' : 'Your points on the break', breakPoints(live, side, from, upTo), u.breaks[side], 3);
   const lost = (side: Side) => count(side, side ? 'Balls they lost' : 'Balls you lost', Object.values(lines[side]).reduce((v, l) => v + l.tov, 0), base[side].reduce((v, p) => v + u.lines[side][p.id].tov, 0), 2, -1);
   const points = (side: Side) => count(side, side ? 'Their points' : 'Your points', last.score[side] - (first?.score[side] ?? 0), base[side].reduce((v, p) => v + u.lines[side][p.id].pts, 0), 4);
+  // over one defender: as many minutes of his as he had
+  const over = (side: Side, id: string): Row | null => {
+    const now = shotsOver(live, side, id, from, upTo), own = lines[side][id], all = u.lines[side][id], was = u.over[side][id];
+    if (!own || !all || !was) return null;
+    const k = own.min / Math.max(1, all.min);
+    return shotRow(side ? 0 : 1, `Shots over ${nameOf(men.get(id)!)}`, now, { fgm: was.fgm * k, fga: was.fga * k }, 2.2, 3);
+  };
+  const fouls = (side: Side, id: string): Row | null => (lines[side][id] ? { what: `Fouls on ${nameOf(men.get(id)!)}`, today: String(Math.round(lines[side][id].pf)), usually: String(Math.round(usual(side, id)?.pf ?? 0)), tone: undefined } : null);
   const inner = best(base[1], (p) => whereFrom(p).rim * u.lines[1][p.id].fga)[0].id, some = (...l: (Row | null)[]) => l.filter((x): x is Row => !!x);
   return {
     defense: { paint: () => some(man(1, inner), team(1, 'Their threes', threes, 3, 4)), threes: () => some(team(1, 'Their threes', threes, 3, 4), man(1, inner)), star: () => some(man(1, plan.stop), team(1, 'The other four', all, 2.2, 4, plan.stop)), breaks: () => some(breaks(1), points(1)) }[plan.defense](),
-    attack: { inside: () => some(team(0, 'Your twos', (x) => ({ fgm: x.fgm - x.tpm, fga: x.fga - x.tpa }), 2, 4), lost(0)), threes: () => some(team(0, 'Your threes', threes, 3, 4), points(0)), star: () => some(man(0, plan.star), team(0, 'The other four', all, 2.2, 4, plan.star)), fast: () => some(breaks(0), lost(0)) }[plan.attack](),
+    attack: { inside: () => some(team(0, 'Your twos', (x) => ({ fgm: x.fgm - x.tpm, fga: x.fga - x.tpa }), 2, 4), lost(0)), threes: () => some(team(0, 'Your threes', threes, 3, 4), points(0)), star: () => some(man(0, plan.star), team(0, 'The other four', all, 2.2, 4, plan.star)), fast: () => some(breaks(0), lost(0)),
+      hunt: () => some(over(1, plan.hunt), fouls(1, plan.hunt)), glass: () => some(count(0, 'Your second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2), breaks(1)) }[plan.attack](),
   };
 }
 /** The five who play most for them: a star does not leave the list because he sits for a minute. */
@@ -176,6 +190,11 @@ export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [
   if (doubled) return made ? one(`Two men on ${by}, and it still goes in`, `${by} scores over two men`) : w.kind === 'steal' ? one(`Two men on ${by}: ${other} steals the ball`, `${by} is trapped, and ${other} takes the ball`) : w.kind === 'block' ? say(`Two men on ${by}: ${other} blocks it`) : one(`Two men on ${by}: the shot misses`, `${by} shoots over two men and misses`);
   if (w.kind === 'steal') return a.attack === 'fast' ? say(`${We} run too fast: ${other} steals it from ${by}`) : a.attack === 'star' && a.star === p.id ? say(`Everything through ${by}: ${other} steals the ball`) : say(`${other} steals it from ${by}`);
   if (w.kind === 'block') return d.defense === 'paint' ? one(`The paint is closed: ${other} blocks ${by}`, `${other} waits at the rim and blocks ${by}`) : say(`${other} blocks ${by}`);
+  // the last shot of the trip, and the man it went over
+  const m = live.moments[w.i], tested = m?.over?.length ? live.players[w.side ? 0 : 1][m.over[m.over.length - 1][0]] : undefined, prey = a.attack === 'hunt' && tested?.id === a.hunt ? nameOf(tested) : null;
+  if (prey && !w.brk) return made ? one(`${We} go at ${prey}, and ${by} scores over him`, `${by} takes ${prey} on and scores`, `${prey} again, and ${by} scores`) : one(`${We} go at ${prey}, but ${by} misses`, `${by} takes ${prey} on: no good`);
+  if (made && !w.brk && a.attack === 'glass' && (m?.second ?? 0) > 0) return w.kind === 'putback' ? one(`${by} gets the miss back and scores`, `${We} go for every miss: ${by} puts it in`) : one(`Second shot, and ${by} makes it`, `${We} get the miss back, and ${by} scores`);
+  if (w.brk && d.attack === 'glass' && a.attack !== 'fast') return one(`${Them} all went for the rebound, and ${by} runs: two points`, `Nobody is back, and ${by} scores`);
   // a weak man on a shooter: that is why he is open
   const late = three && loose[w.side]?.p.id === p.id ? nameOf(loose[w.side]!.by) : null;
   if (late) return made ? one(`${by} loses ${late} and makes the three`, `${late} is late, and ${by} makes the three`) : one(`${by} loses ${late}, but the three misses`, `${late} is late, but ${by} misses the three`);

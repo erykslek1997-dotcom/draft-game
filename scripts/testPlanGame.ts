@@ -55,7 +55,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     if (looseIn(p)[1]) loose++;
     says('who hurts you', hurtsLine(m, now, u));
     DEFENSES.forEach((d) => word('fit', [defenseFit(p.fives[0], p.fives[1], d, p.plans[0].stop).who]));
-    ATTACKS.forEach((a) => word('fit', [attackFit(p.fives[0], a, p.plans[0].star).who]));
+    ATTACKS.forEach((a) => word('fit', [attackFit(p.fives[0], p.fives[1], a, p.plans[0].star, p.plans[0].hunt).who]));
   };
   for (let guard = 0; t.phase !== 'over' && guard < 120; guard++) {
     const was = t;
@@ -84,7 +84,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
       continue;
     }
     const five = t.parts.length ? fiveNow(m, t, 0) : m.teams[0].five, draw = drawsUp(t);
-    const plan = { defense: any(DEFENSES), attack: any(ATTACKS), stop: any(menOf(m.teams[1].five)).id, star: any(menOf(five)).id };
+    const plan = { defense: any(DEFENSES), attack: any(ATTACKS), stop: any(menOf(m.teams[1].five)).id, star: any(menOf(five)).id, hunt: any(menOf(m.teams[1].five)).id };
     if (draw) drawn++;
     moves.push({ kind: 'plan', plan, ...(draw ? { last: any(menOf(t.ball ? fiveNow(m, t, 1) : five)).id } : {}) });
     t = stateOf(m, moves);

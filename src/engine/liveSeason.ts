@@ -430,6 +430,24 @@ function addGame(lines: Map<string, SeasonPlayerLine>, teams: [Team, Team], game
   }
 }
 
+/** The same from a game's lines (`gameLines`). */
+function addLines(lines: Map<string, SeasonPlayerLine>, teams: [Team, Team], game: PlayedGames[string]['lines'], starterIds: Set<string>): void {
+  for (const side of [0, 1] as const) {
+    const team = teams[side];
+    for (const { spanId, line: box } of game[side]) {
+      const key = `${team.id}|${spanId}`, span = team.roster.find((p) => p.id === spanId);
+      if (!span) continue;
+      const line = lines.get(key) ?? { span, teamId: team.id, games: 0, totals: zero(), starter: starterIds.has(key), doubleDoubles: 0, tripleDoubles: 0 };
+      line.games++;
+      const tens = [box.pts, box.reb, box.ast, box.stl, box.blk].filter((v) => v >= 10).length;
+      if (tens >= 2) line.doubleDoubles++;
+      if (tens >= 3) line.tripleDoubles++;
+      addTo(line.totals, box);
+      lines.set(key, line);
+    }
+  }
+}
+
 const guard = (l: SeasonPlayerLine) => l.span.primaryPosition === 'PG' || l.span.primaryPosition === 'SG';
 const forward = (l: SeasonPlayerLine) => l.span.primaryPosition === 'SF' || l.span.primaryPosition === 'PF';
 const center = (l: SeasonPlayerLine) => l.span.primaryPosition === 'C';
@@ -683,7 +701,15 @@ export interface LivePlayoffGame {
   final: [number, number];
   /** Every line of the game, team A first: the playoffs so far without what's still to come. */
   lines: [SeasonGameTop[], SeasonGameTop[]];
+  /** You played it yourself (`PlayedGames`): the seed does not replay it, your moves do. */
+  yours?: boolean;
 }
+
+/**
+ * Playoff and play-in games you played yourself, the match with a plan, by the game's seed (2026-12-26, the user: "podpiąć to do
+ * normalnego spotkania w drafcie all-time"). Score and lines count as any other game's, team A first, and the bracket goes on from them.
+ */
+export type PlayedGames = Record<string, Pick<LivePlayoffGame, 'final' | 'lines'>>;
 
 export interface LivePlayoffSeries {
   round: number;
@@ -712,6 +738,7 @@ export interface LivePlayInGame {
   seed: string;
   final: [number, number];
   winnerId: string;
+  yours?: boolean;
 }
 
 export interface LivePlayoffResult {
@@ -735,25 +762,44 @@ const PLAYOFF_ROUNDS = ['Quarterfinals', 'Semifinals', 'Finals'];
  * Each game keeps its seed, so any of them can be watched play by play later and comes out the same
  * (`playLivePlayoffGame`).
  */
-export function simulateLivePlayoffs(teams: Team[], standings: LiveStandingsRow[], seed: string = seasonSeed(teams)): LivePlayoffResult | null {
-  return runSteps(playoffSteps(teams, standings, seed));
+export function simulateLivePlayoffs(teams: Team[], standings: LiveStandingsRow[], seed: string = seasonSeed(teams), played?: PlayedGames): LivePlayoffResult | null {
+  return runSteps(playoffSteps(teams, standings, seed, played));
 }
 
 /** `simulateLivePlayoffs` without blocking the page. */
-export function simulateLivePlayoffsAsync(teams: Team[], standings: LiveStandingsRow[], seed: string = seasonSeed(teams), signal?: AbortSignal): Promise<LivePlayoffResult | null> {
-  return runStepsAsync(playoffSteps(teams, standings, seed), undefined, signal);
+export function simulateLivePlayoffsAsync(teams: Team[], standings: LiveStandingsRow[], seed: string = seasonSeed(teams), signal?: AbortSignal, played?: PlayedGames): Promise<LivePlayoffResult | null> {
+  return runStepsAsync(playoffSteps(teams, standings, seed, played), undefined, signal);
 }
 
 /** At most 7 games in each of 7 series. */
 const PLAYOFF_MAX_GAMES = 49;
 
-function* playoffSteps(teams: Team[], standings: LiveStandingsRow[], seed: string): Generator<SimProgress, LivePlayoffResult | null> {
+/** Games already simulated: with one of them played by you, the rest of the bracket is mostly the same. */
+const simulated = new Map<string, PlayedGames[string]>();
+const SIMULATED_MAX = 400;
+
+function* playoffSteps(teams: Team[], standings: LiveStandingsRow[], seed: string, played: PlayedGames = {}): Generator<SimProgress, LivePlayoffResult | null> {
   if (teams.length !== TEAM_COUNT || standings.length !== TEAM_COUNT) return null;
   let playedGames = 0;
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const cache = buildMatchupCache(teams);
   const starterIds = new Set(teams.flatMap((t) => primaryStarters(t).map((e) => `${t.id}|${e.player.id}`)));
   const lines = new Map<string, SeasonPlayerLine>();
+  /** A game's score and lines: yours, or one played before, or a new one. */
+  const gameOf = (a: Team, b: Team, gameSeed: string, margin: number): PlayedGames[string] => {
+    const key = `${gameSeed}|${margin}`;
+    let g = played[gameSeed] ?? simulated.get(key);
+    if (!g) {
+      const pair = `${a.id}|${b.id}`;
+      if (!pairings.has(pair)) pairings.set(pair, prepareTeamPairing(a, b, margin));
+      const game = playPairingGame(pairings.get(pair)!, gameSeed, false);
+      g = { final: game.final, lines: [gameLines(game, 0), gameLines(game, 1)] };
+      if (simulated.size > SIMULATED_MAX) simulated.clear();
+      simulated.set(key, g);
+    }
+    return g;
+  };
+  const pairings = new Map<string, ReturnType<typeof prepareTeamPairing>>();
   // The play-in: 7 v 8 for the 7 seed, 9 v 10 to stay alive, then the 7v8 loser and the 9v10
   // winner for the 8 seed. Single games on the playoff margin, the higher seed as team A.
   const playIn: LivePlayInGame[] = [];
@@ -762,8 +808,8 @@ function* playoffSteps(teams: Team[], standings: LiveStandingsRow[], seed: strin
     const tb = teamById.get(b.id)!;
     const margin = projectMatchup(ta, tb, cache.get(ta.id), cache.get(tb.id), 'playoffs').marginA;
     const gameSeed = `${seed}:playin:${kind}`;
-    const game = playPairingGame(prepareTeamPairing(ta, tb, margin), gameSeed, false);
-    const g: LivePlayInGame = { kind, teamAId: a.id, teamASeed: a.seed, teamBId: b.id, teamBSeed: b.seed, margin, seed: gameSeed, final: game.final, winnerId: game.final[0] > game.final[1] ? a.id : b.id };
+    const game = gameOf(ta, tb, gameSeed, margin);
+    const g: LivePlayInGame = { kind, teamAId: a.id, teamASeed: a.seed, teamBId: b.id, teamBSeed: b.seed, margin, seed: gameSeed, final: game.final, winnerId: game.final[0] > game.final[1] ? a.id : b.id, ...(played[gameSeed] ? { yours: true } : {}) };
     playIn.push(g);
     return g;
   };
@@ -786,19 +832,18 @@ function* playoffSteps(teams: Team[], standings: LiveStandingsRow[], seed: strin
       const b = teamById.get(eb.id);
       if (!a || !b) return null;
       const margin = projectMatchup(a, b, cache.get(a.id), cache.get(b.id), 'playoffs').marginA;
-      const pairing = prepareTeamPairing(a, b, margin);
       const games: LivePlayoffGame[] = [];
       let wa = 0;
       let wb = 0;
       const roundLines = round === PLAYOFF_ROUNDS.length - 1 ? finalsLines : null;
       while (wa < 4 && wb < 4) {
         const gameSeed = `${seed}:playoffs:${round}:${a.id}:${b.id}:${games.length}`;
-        const game = playPairingGame(pairing, gameSeed, false);
-        games.push({ seed: gameSeed, final: game.final, lines: [gameLines(game, 0), gameLines(game, 1)] });
+        const game = gameOf(a, b, gameSeed, margin);
+        games.push({ seed: gameSeed, final: game.final, lines: game.lines, ...(played[gameSeed] ? { yours: true } : {}) });
         if (game.final[0] > game.final[1]) wa++;
         else wb++;
-        addGame(lines, [a, b], game, starterIds);
-        if (roundLines) addGame(roundLines, [a, b], game, starterIds);
+        addLines(lines, [a, b], game.lines, starterIds);
+        if (roundLines) addLines(roundLines, [a, b], game.lines, starterIds);
         yield { played: ++playedGames, total: PLAYOFF_MAX_GAMES };
       }
       const winner = wa === 4 ? ea : eb;
