@@ -401,7 +401,7 @@ const SIM_3MOD = Number(envVar('SIM_3MOD') ?? '1'); // on 2026-12-09 with SIM_3A
 const SIM_3ALL = Number(envVar('SIM_3ALL') ?? '1.3');
 const SIM_3DROP = Number(envVar('SIM_3DROP') ?? '0.02');
 const gameThreeCache = new WeakMap<PlayerSpan, { rate: number; pct: number }>();
-function gameThree(span: PlayerSpan): { rate: number; pct: number } {
+export function gameThree(span: PlayerSpan): { rate: number; pct: number } {
   let g = gameThreeCache.get(span);
   if (!g) {
     const f = PRE_LINE_THREE[span.primaryPosition];
@@ -549,7 +549,7 @@ export interface Orders {
 export const COACH = {
   /** The defender against his man: so much off the shots and off how often he gets one, for every 10 points of D-TAL there. */
   guard: { makes: 0.05, shots: 0.12 },
-  go: { shots: 1.6, base: -0.045, edge: 0.09 },
+  go: { shots: 1.35, base: -0.045, edge: 0.12 },
   double: { shots: 0.5, makes: 0.8, open: 0.025, pass: 0.055 },
   inside: { threeRate: 0.6, rim: 1.25, base: 0.015, edge: 0.05 },
   threes: { threeRate: 1.4, base: -0.055, edge: 0.07 },
@@ -558,9 +558,9 @@ export const COACH = {
   zone: { rim: 0.92, three: 1.05, edge: 0.075, threeRate: 1.18, rimShare: 0.8, blend: 0.75, hunt: 0.35, oreb: 1.12, fouls: 0.85 },
   press: { tov: 1.16, edge: 0.17, steal: 1.1, rim: 1.08 },
   /** A hot man asks for the ball more. */
-  hot: 2.5,
-  /** Below this the legs show: so much off his shots, and on the shots over him, for every point missing. */
-  tired: { from: 65, shoot: 0.0024, guard: 0.0019 },
+  hot: 1.5,
+  /** Below this the legs show, for every point missing: so much off his shots, off how many he takes, and on the shots over him. */
+  tired: { from: 65, shoot: 0.0024, shots: 0.006, guard: 0.0019 },
 };
 const legsOf = (o: Orders, id: string) => Math.max(0, COACH.tired.from - (o.energy[id] ?? 100));
 export type EdgeId = 'inside' | 'threes' | 'pass' | 'run' | 'zone' | 'press';
@@ -625,7 +625,7 @@ function applyOrders(court: CourtPlayer[], { own, other, foes }: Told): void {
   court.forEach((c, i) => {
     const id = men[i].id, form = own.form[id] ?? 0;
     let makes = (1 - COACH.tired.shoot * legsOf(own, id)) * (1 + form);
-    c.shotShare *= Math.max(0.4, 1 - COACH.guard.shots * tough[i] * flat) * (1 + COACH.hot * form);
+    c.shotShare *= Math.max(0.4, 1 - COACH.guard.shots * tough[i] * flat) * (1 + COACH.hot * form) * (1 - COACH.tired.shots * legsOf(own, id));
     if (t.go === id) {
       c.shotShare *= COACH.go.shots;
       makes *= 1 + COACH.go.base + COACH.go.edge * goEdge(men[i], tough[i] * flat);

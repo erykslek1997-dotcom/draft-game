@@ -52,7 +52,7 @@ export interface Table {
 
 export const ENERGY = { run: 8, go: 2, chase: 1.5, press: 3, pace: 2, zone: -1.5, rest: 18, quarter: 3, half: 12 };
 /** A man's night, good or bad: nobody is told, you see it in what he scores. */
-const FORM = { sd: 0.075, top: 0.15 };
+const FORM = { sd: 0.065, top: 0.13 };
 export const PLAIN: Tactics = { style: 'normal', scheme: 'man' };
 export const STYLES: Style[] = ['normal', 'inside', 'threes', 'pass', 'run'];
 export const SCHEMES: Scheme[] = ['man', 'zone', 'press'];
@@ -171,15 +171,26 @@ export function answer(n: Night, t: Table, side: Side, k: number, pickWorst = fa
 }
 
 /* ------------------------------ the game ------------------------------ */
+const next = new WeakMap<Table, Call>();
+/** What the other bench does next. His five you see coming in; his orders only once they play. */
+export function hisCall(n: Night, t: Table): Call {
+  let c = next.get(t);
+  if (!c) next.set(t, (c = answer(n, t, 1, n.mind)));
+  return c;
+}
 const kept = new Map<string, Table>();
+const starts = new Map<string, Table>();
 /** The game after `calls`: everything that was played, and what both benches know now. */
 export function tableOf(n: Night, calls: Call[]): Table {
-  const start: Table = { at: 0, live: null, score: [0, 0], played: [], energy: n.clubs.map((c) => Object.fromEntries(c.men.map((p) => [p.id, 100]))) as Table['energy'], lines: [{}, {}] };
+  const table = `${n.seed}|${n.mind}|${n.clubs.map((c) => c.men.map((p) => p.id).join()).join('|')}`;
+  const start: Table = starts.get(table) ?? { at: 0, live: null, score: [0, 0], played: [], energy: n.clubs.map((c) => Object.fromEntries(c.men.map((p) => [p.id, 100]))) as Table['energy'], lines: [{}, {}] };
   const form = forms(n), squads = n.clubs.map((c) => c.men) as [PlayerSpan[], PlayerSpan[]], stretches: CoachStretch[] = [];
-  let t = start, key = `${n.seed}|${n.mind}|${n.clubs.map((c) => c.men.map((p) => p.id).join()).join('|')}`;
+  if (starts.size > 20) starts.clear();
+  starts.set(table, start);
+  let t = start, key = table;
   for (const mine of calls) {
     key += JSON.stringify([menOf(mine.five).map((p) => p.id), mine.tactics]);
-    const had = kept.get(key), both: [Call, Call] = had ? had.played[t.at].calls : [mine, answer(n, t, 1, n.mind)], his = both[1];
+    const had = kept.get(key), both: [Call, Call] = had ? had.played[t.at].calls : [mine, hisCall(n, t)], his = both[1];
     stretches.push({ fives: [mine.five, his.five], orders: [0, 1].map((s) => ({ tactics: both[s].tactics, energy: t.energy[s], form: form[s] })) as [Orders, Orders] });
     if (had) {
       t = had;
@@ -198,4 +209,31 @@ export function tableOf(n: Night, calls: Call[]): Table {
     kept.set(key, t);
   }
   return t;
+}
+
+/* ------------------------------ afterwards ------------------------------ */
+export type Piece = { kind: 'style'; style: Style } | { kind: 'scheme'; scheme: Scheme } | { kind: 'go'; id: string } | { kind: 'double'; id: string } | { kind: 'guard'; foe: string; id: string };
+/** What each of your calls was worth, everybody's form known: points, over the stretches it stood. The biggest first, for better or worse. */
+export function worthOf(n: Night, t: Table): { piece: Piece; points: number; minutes: number }[] {
+  const form = forms(n), sum = new Map<string, { piece: Piece; points: number; minutes: number }>(), trips = (t.live?.moments.length ?? 0) / 2;
+  for (const p of t.played) {
+    const [mine, his] = p.calls, x = mine.tactics, usual = usualGuard(menOf(his.five), menOf(mine.five)), told = usualGuard(menOf(his.five), menOf(mine.five), x.guard);
+    const value = (tactics: Tactics) => floorEdge(mine.five, his.five, [{ tactics, energy: p.energy[0], form: form[0] }, { tactics: his.tactics, energy: p.energy[1], form: form[1] }]);
+    const pieces: [Piece, Tactics][] = [];
+    if (x.style !== 'normal') pieces.push([{ kind: 'style', style: x.style }, { ...x, style: 'normal' }]);
+    if (x.scheme !== 'man') pieces.push([{ kind: 'scheme', scheme: x.scheme }, { ...x, scheme: 'man' }]);
+    if (x.go && menOf(mine.five).some((m) => m.id === x.go)) pieces.push([{ kind: 'go', id: x.go }, { ...x, go: undefined }]);
+    if (x.double && menOf(his.five).some((m) => m.id === x.double)) pieces.push([{ kind: 'double', id: x.double }, { ...x, double: undefined }]);
+    // a swap moves two men: it goes down under the bigger scorer of the two
+    const foe = menOf(his.five).filter((m) => told[m.id] !== usual[m.id]).sort((a, b) => b.box.ppg - a.box.ppg)[0];
+    if (foe) pieces.push([{ kind: 'guard', foe: foe.id, id: told[foe.id] }, { ...x, guard: undefined }]);
+    const all = pieces.length ? value(x) : 0;
+    for (const [piece, without] of pieces) {
+      const key = JSON.stringify(piece), had = sum.get(key) ?? { piece, points: 0, minutes: 0 };
+      had.points += ((all - value(without)) * Math.max(80, trips)) / 100 / STOPS;
+      had.minutes += 4;
+      sum.set(key, had);
+    }
+  }
+  return [...sum.values()].sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
 }

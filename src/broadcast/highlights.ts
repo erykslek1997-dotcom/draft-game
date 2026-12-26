@@ -291,10 +291,11 @@ export function planHighlights(
   game: LiveGameResult,
   lab: Lab,
   /** `heights` by the place in the roster; `men` puts a five each in the stage's ten places. */
-  o: { heights: number[][]; words: (i: number) => string; men: (floor: Floor) => Record<ManId, Man> },
+  o: { heights: number[][]; words: (i: number) => string; men: (floor: Floor) => Record<ManId, Man>; /** Only these moments, the best `n` of them; `seats` puts the men of a floor in the order they stand, PG to C. */ part?: { from: number; to: number; n: number; seats?: (floor: Floor) => Floor } },
 ): Highlight[] {
-  const floor = floors(game);
+  const part = o.part, floor = part?.seats ? floors(game).map((f) => f && part.seats!(f)) : floors(game);
   const all = game.moments.flatMap((_, i) => {
+    if (part && (i < part.from || i >= part.to)) return [];
     const w = happened(game, i);
     const five = floor[i];
     const seat = w && five && onFloor(w, five);
@@ -303,9 +304,12 @@ export function planHighlights(
   const used = new Map<string, number>();
   const groups: { of: typeof all; n: number }[] = [];
   const at = (w: Happened) => game.moments[w.i];
-  for (const q of [0, 1, 2]) groups.push({ of: all.filter((x) => at(x.w).quarter === q), n: PER_QUARTER });
-  groups.push({ of: all.filter((x) => at(x.w).quarter === 3 && at(x.w).left <= LAST.seconds), n: LAST.plays });
-  for (let q = 4; q < game.quarters[0].length; q++) groups.push({ of: all.filter((x) => at(x.w).quarter === q), n: OVERTIME });
+  if (part) groups.push({ of: all, n: part.n });
+  else {
+    for (const q of [0, 1, 2]) groups.push({ of: all.filter((x) => at(x.w).quarter === q), n: PER_QUARTER });
+    groups.push({ of: all.filter((x) => at(x.w).quarter === 3 && at(x.w).left <= LAST.seconds), n: LAST.plays });
+    for (let q = 4; q < game.quarters[0].length; q++) groups.push({ of: all.filter((x) => at(x.w).quarter === q), n: OVERTIME });
+  }
   const out: { w: Happened; spec: PlaySpec }[] = [];
   for (const g of groups) {
     const picked: { w: Happened; spec: PlaySpec }[] = [];
