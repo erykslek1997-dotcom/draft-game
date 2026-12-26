@@ -399,7 +399,7 @@
   :root .nt .pg-live .pg-teams > tbody:not(.plan) th, :root .nt .pg-live .pg-teams > tbody:not(.plan) td { padding: 11px 0 12px; }
 }
 /* a low window: the same rows, closer together */
-@media (min-width: 1100px) and (max-height: 979px) {
+@media (min-width: 1100px) and (max-height: 1049px) {
   :root .nt .pg-live { gap: 8px; }
   :root .nt .pg-live .pg-page { gap: 8px; }
   :root .nt .pg-live .pg-lead { margin-top: 8px; }
