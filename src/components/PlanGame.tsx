@@ -3,7 +3,7 @@ import { onSoundMuted, setSoundMuted, soundMuted, wakeAudio } from '../audio/con
 import { callOf } from '../broadcast/calls';
 import { castOf, silhouette } from '../broadcast/cast';
 import type { Floor } from '../broadcast/floor';
-import { planHighlights, type Happened } from '../broadcast/highlights';
+import { planHighlights, type Happened, type Highlight } from '../broadcast/highlights';
 import { createPlayer } from '../broadcast/player';
 import { createStage, type Stage } from '../broadcast/stage';
 import { FRANCHISES, franchiseName } from '../data/franchises';
@@ -14,14 +14,14 @@ import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { dealMatch } from '../engine/planDeal';
-import { ATTACKS, DEFENSES, drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, whereFrom, type Match, type Move, type Plan, type Side, type State, type Stop, type Usual } from '../engine/planGame';
+import { ATTACKS, DEFENSES, drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, whereFrom, type Clock, type Match, type Move, type Plan, type Side, type State, type Stop, type Usual } from '../engine/planGame';
 import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { bandInk } from '../night/color';
 import '../night/plan.css';
 import { bandStyle, buzz, cx, H3 } from '../night/ui';
 import { reducedMotion } from '../settings';
-import { ATTACK_NAME, ATTACK_PRICE, attackFit, attackSeen, changes, clockOf, DEFENSE_NAME, DEFENSE_PRICE, defenseFit, defenseSeen, everybody, inTrouble, legsOf, MOST, nameOf, planLog, playsHow, quarterName, reportOf, signalsOf, stopsWhat, teamNumbers, theirFive, theirMen, whenOf, wherePhrase, type Fit, type Men, type Report, type Row, type Signal } from './planWords';
+import { ATTACK_NAME, ATTACK_PRICE, attackFit, attackSeen, changes, clockOf, DEFENSE_NAME, DEFENSE_PRICE, defenseFit, defenseSeen, everybody, hurtsLine, looseFact, looseIn, looseShooter, inTrouble, legsOf, MOST, nameOf, planLog, playLine, playsHow, quarterName, reportOf, signalsOf, stopsWhat, stretchLine, teamNumbers, theirFive, theirMen, whenOf, wherePhrase, type Fit, type Line, type Men, type Report, type Row } from './planWords';
 import { TeamLogo } from './TeamLogo';
 
 /**
@@ -68,7 +68,7 @@ const meanOf = (l: Usual[]): Usual => ({
 
 export default function PlanGame() {
   const [match, setMatch] = useState<Match>(fresh), [moves, setMoves] = useState<Move[]>([]), [phase, setPhase] = useState<'before' | 'play' | 'stop' | 'end'>('before');
-  const [fast, setFast] = useState(false), rival = useMemo(() => rivalOf(match.teams[1].code), [match]), men = useMemo(() => everybody(match), [match]), usual = useUsual(match);
+  const [view, setView0] = useState(loadView), setView = (v: View) => (saveView(v), setView0(v)), rival = useMemo(() => rivalOf(match.teams[1].code), [match]), men = useMemo(() => everybody(match), [match]), usual = useUsual(match);
   const go = (p: typeof phase) => (setPhase(p), window.scrollTo(0, 0));
   const start = (m: Match) => {
     setMatch(m);
@@ -84,9 +84,9 @@ export default function PlanGame() {
       {phase === 'before' ? (
         <Before key={match.seed} match={match} rival={rival} usual={usual} onStart={(plan) => (wakeAudio(), call([{ kind: 'plan', plan }], 'play'))} onOther={() => start(fresh())} />
       ) : phase === 'play' ? (
-        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} fast={fast} onFast={setFast} onStop={(l) => call(l, 'stop')} onDone={(l) => call(l, 'end')} />
+        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} onView={setView} onStop={(l) => call(l, 'stop')} onDone={(l) => call(l, 'end')} />
       ) : phase === 'stop' ? (
-        <Stopped key={moves.length} match={match} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
+        <Stopped key={moves.length} match={match} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
       ) : (
         <End match={match} t={stateOf(match, moves)} rival={rival} men={men} usual={usual} onAgain={() => start({ ...match, seed: `${match.seed.split('~')[0]}~${Date.now().toString(36)}` })} onNew={() => start(fresh())} />
       )}
@@ -179,11 +179,13 @@ function Men5({ men, id, label, onPick }: { men: PlayerSpan[]; id?: string; labe
 type Draft = Partial<Plan> & Pick<Plan, 'stop' | 'star'>;
 /** The two choices. Which of them is right is for you to find out: here is only how your men fit, and what it costs. */
 function Choices({ mine, his, foes = menOf(his), plan, set }: { mine: Lineup; his: Lineup; foes?: PlayerSpan[]; plan: Draft; set: (p: Partial<Plan>) => void }) {
-  const own = menOf(mine);
+  // who can't stay with whom, with the plan you have picked so far
+  const own = menOf(mine), theirs = looseShooter(his, mine, { defense: plan.defense, stop: plan.stop }), ours = looseShooter(mine, his, {});
   return (
     <div className="pg-choices">
       <section>
         <h2>What do you take away?</h2>
+        {theirs && <p className="pg-loose dn">{looseFact(theirs)}</p>}
         <div className="pg-opts">
           {DEFENSES.map((d) => (
             <Option key={d} on={`d-${d}`} name={DEFENSE_NAME[d]} fit={defenseFit(mine, his, d, plan.stop)} picked={plan.defense === d} onPick={() => (buzz(8), set({ defense: d }))} />
@@ -198,6 +200,7 @@ function Choices({ mine, his, foes = menOf(his), plan, set }: { mine: Lineup; hi
       </section>
       <section>
         <h2>How do you play?</h2>
+        {ours && <p className="pg-loose up">{looseFact(ours)}</p>}
         <div className="pg-opts">
           {ATTACKS.map((a) => (
             <Option key={a} on={`a-${a}`} name={ATTACK_NAME[a]} fit={attackFit(mine, a, plan.star)} picked={plan.attack === a} onPick={() => (buzz(8), set({ attack: a }))} />
@@ -297,104 +300,251 @@ function Before({ match, rival, usual, onStart, onOther }: { match: Match; rival
   );
 }
 
+/* ------------------------------ the way you like to watch ------------------------------ */
+type Pace = 'slow' | 'normal' | 'fast';
+interface View {
+  pace: Pace;
+  /** Plays to watch in half a quarter. */
+  plays: 1 | 2 | 4;
+  /** The plan in numbers, and every play in words: only for who wants them. */
+  numbers: boolean;
+  feed: boolean;
+}
+const VIEW: View = { pace: 'normal', plays: 2, numbers: false, feed: false }, KEY = 'pb-match-view';
+/** How long everything stays, and how fast they run. */
+const PACE: Record<Pace, { wait: number; run: number }> = { slow: { wait: 1.45, run: 0.9 }, normal: { wait: 1, run: 1.15 }, fast: { wait: 0.5, run: 1.9 } };
+function loadView(): View {
+  try {
+    return { ...VIEW, ...(JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as Partial<View>) };
+  } catch {
+    return VIEW;
+  }
+}
+function saveView(v: View) {
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(v));
+  } catch {
+    // a private window: it lasts until the page is closed
+  }
+}
+function Pick<T extends string | number>({ label, value, of, onPick }: { label: string; value: T; of: [T, string][]; onPick: (v: T) => void }) {
+  return (
+    <div className="pg-pick" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div>
+        {of.map(([v, name]) => (
+          <button key={String(v)} type="button" className={cx(v === value && 'on')} aria-pressed={v === value} onClick={() => (buzz(8), onPick(v))}>
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+function ViewSheet({ view, set, onClose }: { view: View; set: (v: View) => void; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null), [muted, setMuted] = useState(soundMuted), yes: [number, string][] = [[1, 'On'], [0, 'Off']];
+  useEffect(() => {
+    box.current?.focus();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose(), off = onSoundMuted(() => setMuted(soundMuted()));
+    window.addEventListener('keydown', key);
+    return () => (window.removeEventListener('keydown', key), off());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="pg-sheet" role="dialog" aria-modal="true" aria-label="Your view" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={box} tabIndex={-1}>
+        <header>
+          <h2>Your view</h2>
+          <span>The game waits</span>
+        </header>
+        <div className="pg-picks">
+          <Pick label="Pace" value={view.pace} of={[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]} onPick={(pace) => set({ ...view, pace })} />
+          <Pick label="Plays to watch in a quarter" value={view.plays} of={[[1, '2'], [2, '4'], [4, '8']]} onPick={(plays) => set({ ...view, plays })} />
+          <Pick label="Your plan in numbers" value={view.numbers ? 1 : 0} of={yes} onPick={(v) => set({ ...view, numbers: !!v })} />
+          <Pick label="Every play in words" value={view.feed ? 1 : 0} of={yes} onPick={(v) => set({ ...view, feed: !!v })} />
+          <Pick label="Sound" value={muted ? 0 : 1} of={yes} onPick={(v) => setSoundMuted(!v)} />
+        </div>
+        <button type="button" className="btn go" onClick={onClose}>
+          Back to the game
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------ on the floor ------------------------------ */
-const TICK = 190, FAST = 34, LATE = 1000, SPEED = 1.3, PLAYS = 2, NEWS = 700, OFFER = 7000;
-/** How long a line stays news, in moments. */
-const FRESH = 14;
+/** How long a play, a stretch and a trip of a close ending stay in sight, how long the clock takes to get to the next one, and how long he waits for you in his time-out. */
+const HOLD = { play: 2100, stretch: 2900, trip: 1900, roll: 800, offer: 10000 };
+/** Fewer trips than this since the last sentence need no other one. */
+const QUIET = { few: 8, many: 12 };
+const drawings = new Map<string, number>();
 interface Now {
   /** The moment on the board, and which part of the game is on. */
   at: number;
   t: State;
   k: number;
+  /** While the clock runs: where it is. */
+  clock?: Clock;
 }
-function Play({ match, start, rival, men, usual, fast, onFast, onStop, onDone }: { match: Match; start: Move[]; rival: Rival; men: Men; usual: Usual | null; fast: boolean; onFast: (v: boolean) => void; onStop: (l: Move[]) => void; onDone: (l: Move[]) => void }) {
-  const calm = reducedMotion(), box = useRef<HTMLDivElement>(null), alive = useRef(true), moves = useRef(start), quick = useRef(fast), answer = useRef<((v: boolean) => void) | null>(null);
+function Play({ match, start, rival, men, usual, view, onView, onStop, onDone }: { match: Match; start: Move[]; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onStop: (l: Move[]) => void; onDone: (l: Move[]) => void }) {
+  const calm = reducedMotion(), box = useRef<HTMLDivElement>(null), alive = useRef(true), moves = useRef(start), answer = useRef<((v: boolean) => void) | null>(null), [sheet, setSheet] = useState(false);
+  // what the running game looks at, whatever is drawn
+  const now0 = useRef({ view, usual, waits: false, called: false }), stage = useRef<Stage | null>(null), running = useRef(false);
+  now0.current.view = view;
+  now0.current.usual = usual;
+  now0.current.waits = sheet;
   const [now, setNow] = useState<Now>(() => {
     const t = stateOf(match, start), k = t.parts.length - 1;
     return { at: t.parts[k].from - 1, t, k };
   });
-  const [says, setSays] = useState<string | null>(null), [muted, setMuted] = useState(soundMuted), [offer, setOffer] = useState(false);
+  const [line, setLine] = useState<Line & { n: number }>({ text: '', n: 0 }), [called, setCalled] = useState(false), [offer, setOffer] = useState(false);
+  useEffect(() => stage.current?.speed(PACE[view.pace].run), [view.pace]);
+  // the sheet over the floor stops the men too
+  useEffect(() => stage.current?.run(running.current && !sheet), [sheet]);
   useEffect(() => {
     alive.current = true;
-    const box0 = box.current!, first = stateOf(match, moves.current), index = first.live!.players.map((l) => new Map(l.map((x, k) => [x.id, k])));
+    const box0 = box.current!, me = now0.current, first = stateOf(match, moves.current), index = first.live!.players.map((l) => new Map(l.map((x, k) => [x.id, k])));
     const orderOf = (t: State, k: number) => t.parts[k].fives.map((f, side) => menOf(f).map((x) => index[side].get(x.id)!)) as Floor;
     const cast = castOf(first.live!, { height: getHeightInches, weight: getBodyWeightLbs, photo: (n) => headshotUrl(n) ?? silhouette() });
-    let ready: (() => void) | null = null;
+    let ready: (() => void) | null = null, at = first.parts[first.parts.length - 1].from - 1, told = at, lines = 0;
+    /** Facts are not repeated, plays neither: who had the last two, and how they ended. */
+    const said = new Set<string>(), recent: Happened[] = [];
+    let fact = '';
     const s: Stage = createStage({ root: box0, cast: cast.men(orderOf(first, first.parts.length - 1)), faces: { plain: silhouette() }, colours: { a: CREAM, b: rival.bg }, calm, onPlay: (x) => h.onPlay(x), onStep: (a, b) => h.onStep(a, b), onHit: () => ready?.(), onDone: () => ready?.() });
-    const h = createPlayer(s.lab, 'a', 0), off = onSoundMuted(() => setMuted(soundMuted()));
+    const h = createPlayer(s.lab, 'a', 0);
+    stage.current = s;
     h.run(true);
-    s.speed(SPEED);
-    const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
-    /** One part of the game, moment by moment, with the plays the two plans are about. */
-    const watch = async (t: State) => {
-      const k = t.parts.length - 1, p = t.parts[k], game = t.live!, order = orderOf(t, k), seats = (f: Floor): Floor => f.map((l, side) => (order[side].every((x) => l.includes(x)) ? order[side] : l)) as Floor;
-      const like = (w: Happened): number => {
-        const a = p.plans[w.side], d = p.plans[w.side ? 0 : 1], by = game.players[w.side][w.by]?.id, rim = /dunk|layup|hook|putback|lob/.test(w.kind), three = /three|corner|miss3/.test(w.kind), late = game.moments[w.i].quarter >= 3 && game.moments[w.i].left <= 60;
-        if (p.last) return 9;
-        return (late ? 3 : 0) + (a.attack === 'star' && by === a.star ? 1.4 : 0) + (a.attack === 'inside' && rim ? 1.2 : 0) + (a.attack === 'threes' && three ? 1.2 : 0) + (a.attack === 'fast' && w.brk ? 1.6 : 0) + (d.defense === 'star' && by === d.stop ? 1.4 : 0) + (d.defense === 'paint' && rim ? 0.8 : 0) + (d.defense === 'threes' && three ? 0.8 : 0) + (w.kind === 'block' || w.kind === 'steal' ? 0.6 : 0);
-      };
-      const long = p.to - p.from > 40, plan = calm || quick.current ? [] : planHighlights(game, s.lab, { heights: cast.heights, words: (i) => callOf(game, i, ['You', rival.code], cast.names), men: cast.men, part: { from: p.from, to: p.to, n: p.last ? 1 : long ? PLAYS + 2 : PLAYS, seats, like } });
-      // a run, a hot hand, fouls: the clock waits a moment so that you can do something about it
-      const news = new Set(signalsOf(match, t, k, rival.code).filter((x) => x.tone).map((x) => x.i));
-      let n = 0, ahead = false;
-      const set = () => {
-        // everybody takes his place for the next one while the clock runs
-        if (plan[n]) s.play(plan[n].spec, { from: 0, to: 0 });
-        s.run(false);
-      };
-      set();
-      for (let i = p.from; i < p.to && alive.current; i++) {
-        // the minutes after these are worked out while nobody is on the way to the rim
-        if (!ahead && i >= p.from + (p.to - p.from) * 0.6) {
-          ahead = true;
-          if (t.phase === 'on') stateOf(match, [...moves.current, { kind: 'on' }]);
-        }
-        while (plan[n] && plan[n].i < i) n++;
-        if (plan[n]?.i === i && !quick.current) {
-          await sleep(250);
-          if (!alive.current) return;
-          const w = plan[n].what, hit = new Promise<void>((r) => (ready = r));
-          if (plan[n]) s.play(plan[n].spec, { from: 0, to: 0 });
-          s.run(true);
-          await hit;
-          ready = null;
-          if (!alive.current) return;
-          setNow({ at: i, t, k });
-          setSays(plan[n].spec.big);
-          h.react((w.pts ? w.side === 0 : w.side === 1) ? 'a' : 'b', 0.6);
-          await sleep(950);
-          setSays(null);
-          n++;
-          if (alive.current) set();
-        } else {
-          setNow({ at: i, t, k });
-          const x = game.moments[i], tight = x.quarter >= 3 && x.left <= 45 && Math.abs(x.score[0] - x.score[1]) <= 3;
-          if (p.last && x.play && !x.play.minor) {
-            setSays(x.play.text);
-            await sleep(1200);
-            setSays(null);
-          } else await sleep(tight && x.play ? LATE : quick.current ? FAST : news.has(i) ? NEWS : x.play ? TICK : TICK / 3);
-        }
+    s.speed(PACE[me.view.pace].run);
+    const run = (on: boolean) => ((running.current = on), s.run(on && !me.waits));
+    /** Waits as long as your pace says; not while the sheet is open, and no longer when you called a time-out. */
+    const nap = async (ms: number, until?: () => boolean) => {
+      for (let left = ms; left > 0 && alive.current && !me.called && !until?.(); ) {
+        await new Promise((r) => window.setTimeout(r, 40));
+        if (!me.waits) left -= 40 / PACE[me.view.pace].wait;
       }
-      s.run(false);
+    };
+    const say = (l: Line) => setLine({ ...l, n: ++lines });
+    /** You called it: the game stops at the first whistle. */
+    const stops = (t: State): boolean => {
+      if (!me.called || !alive.current) return !alive.current;
+      const p = t.parts[t.parts.length - 1], l: Move[] = [...moves.current, { kind: 'timeout', trip: (t.live!.moments[at]?.trip ?? 0) + 1 }];
+      if (at < p.from) return false;
+      if (stateOf(match, l).phase !== 'stop') {
+        me.called = false;
+        setCalled(false);
+        return false;
+      }
+      alive.current = false;
+      onStop(l);
+      return true;
+    };
+    /** The clock runs to a moment, and the score changes once. */
+    const roll = async (t: State, k: number, to: number) => {
+      if (to <= at) return;
+      const l = t.live!.moments, a = at < 0 ? { quarter: 0, left: 2880 } : l[at], b = l[to], steps = 16, whole = (c: Clock) => (c.quarter < 4 ? c.left : 0), from = whole(a), till = whole(b);
+      if (!calm && b.quarter < 4 && from - till > 20)
+        for (let i = 1; i < steps && alive.current; i++) {
+          const left = from + ((till - from) * i) / steps;
+          setNow({ at, t, k, clock: { quarter: Math.min(3, Math.floor((2880 - left) / 720)), left } });
+          await nap(HOLD.roll / steps);
+        }
+      if (!alive.current) return;
+      if (at >= 0 && l[at].quarter !== b.quarter) h.horn(false, false);
+      at = to;
+      setNow({ at, t, k });
+    };
+    const watch = async (t: State) => {
+      const k = t.parts.length - 1, p = t.parts[k], game = t.live!, l = game.moments, order = orderOf(t, k), seats = (f: Floor): Floor => f.map((x, side) => (order[side].every((y) => x.includes(y)) ? order[side] : x)) as Floor;
+      const loose = looseIn(p), like = (w: Happened): number => {
+        const a = p.plans[w.side], d = p.plans[w.side ? 0 : 1], by = game.players[w.side][w.by]?.id, rim = /dunk|layup|hook|putback|lob/.test(w.kind), three = /three|corner|miss3/.test(w.kind);
+        return (a.attack === 'star' && by === a.star ? 1.4 : 0) + (a.attack === 'inside' && rim ? 1.2 : 0) + (a.attack === 'threes' && three ? 1.2 : 0) + (a.attack === 'fast' && w.brk ? 1.6 : 0) + (d.defense === 'star' && by === d.stop ? 1.8 : 0) + (d.defense === 'paint' && (rim || three || w.kind === 'block') ? 0.8 : 0) + (d.defense === 'threes' && (three || rim) ? 0.8 : 0) + (w.kind === 'block' || w.kind === 'steal' ? 0.6 : 0) - (w.kind === 'ft' ? 1.5 : 0) + (three && loose[w.side] && loose[w.side]!.p.id === by ? 1.5 : 0) + (p.last ? 9 : 0) + recent.slice(-3).reduce((v, r) => v - (r.side === w.side ? 0.7 : 0) - (r.side === w.side && r.by === w.by ? 1 : 0) - (r.kind === w.kind ? 0.8 : 0) - (r.brk && w.brk ? 1.2 : 0), 0);
+      };
+      // one from every stretch of it, each unlike the ones before
+      const size = p.last ? 1 : Math.max(1, Math.round((me.view.plays * (p.to - p.from)) / 32)), plan: Highlight[] = [];
+      for (let n = 0, step = (p.to - p.from) / size; n < size; n++) {
+        const [x] = planHighlights(game, s.lab, { heights: cast.heights, words: (i) => callOf(game, i, ['You', rival.code], cast.names), men: cast.men, part: { from: Math.round(p.from + n * step), to: Math.round(p.from + (n + 1) * step), n: 1, seats, like, used: drawings } });
+        if (!x) continue;
+        plan.push(x);
+        recent.push(x.what);
+      }
+      const news = signalsOf(match, t, k, rival.code), spell = planLog({ parts: t.parts }, 0).pop()!;
+      // the last trips of a close game are all worth a look
+      const tight = l.flatMap((x, i) => (i >= p.from && i < p.to && x.quarter >= 3 && x.left <= 45 && x.play && !x.play.minor && Math.abs((l[i - 1] ?? x).score[0] - (l[i - 1] ?? x).score[1]) <= 3 ? [i] : [])), shown = [...new Set([...plan.map((x) => x.i), ...(p.last ? l.flatMap((x, i) => (i >= p.from && i < p.to && x.play && !x.play.minor ? [i] : [])) : tight)])].sort((x, y) => x - y);
+      const set = (i: number) => {
+        // everybody takes his place for the next one while the clock runs
+        const next = plan.find((x) => x.i >= i);
+        run(false);
+        if (next) s.play(next.spec, { from: 0, to: 0 });
+      };
+      if (p.last) say({ text: lastLine(p.last, men, rival) });
+      set(p.from);
+      /** What went by since the last sentence, told at the moment you may want to do something about it. */
+      const between = async (to: number) => {
+        const trips = (l[to]?.trip ?? 0) - (l[told]?.trip ?? 0), fresh = news.filter((x) => x.i > told && x.i <= to), run0 = fresh.find((x) => x.tone === 'dn' && / run$/.test(x.text)), stop = run0 && run0.i >= p.from ? run0.i : to;
+        if (stop < p.from - 1 || p.last || (trips < (me.view.plays > 2 ? QUIET.many : QUIET.few) && !run0)) return;
+        await roll(t, k, stop);
+        if (!alive.current) return;
+        const x = stretchLine(game, told, stop, fresh.filter((y) => y.i <= stop), me.usual && stop > spell.from ? reportOf(match, t, spell.plan, me.usual, spell.from, stop + 1) : null, new Set([...said, fact]));
+        if (news.some((y) => y.text === x.what)) said.add(x.what);
+        else fact = x.what;
+        told = stop;
+        say(x);
+        await nap(HOLD.stretch);
+      };
+      for (const i of shown) {
+        await between(i - 1);
+        if (stops(t)) return;
+        const x = plan.find((y) => y.i === i);
+        await roll(t, k, i - 1);
+        if (stops(t)) return;
+        if (x) {
+          s.play(x.spec, { from: 0, to: 0 });
+          if (!calm) {
+            const hit = new Promise<void>((r) => (ready = r));
+            run(true);
+            await hit;
+            ready = null;
+          }
+        }
+        if (!alive.current) return;
+        at = i;
+        setNow({ at, t, k });
+        if (x) {
+          say(playLine(game, x.what, p.plans, men, loose));
+          h.react((x.what.pts ? x.what.side === 0 : x.what.side === 1) ? 'a' : 'b', 0.6);
+        } else say({ text: l[i].play!.text, tone: l[i].score[0] > (l[i - 1]?.score[0] ?? 0) ? 'up' : l[i].score[1] > (l[i - 1]?.score[1] ?? 0) ? 'dn' : undefined });
+        // called during the play: you still see how it ended
+        if (me.called) await new Promise((r) => window.setTimeout(r, 1000));
+        await nap(x ? HOLD.play : HOLD.trip);
+        if (stops(t)) return;
+        set(i + 1);
+        // the next minutes are worked out while nobody is on the way to the rim
+        if (t.phase === 'on' && i >= p.from + (p.to - p.from) * 0.4) stateOf(match, [...moves.current, { kind: 'on' }]);
+      }
+      // a time-out or the end: the board has to be there; otherwise the next minutes go on from here
+      if (t.phase !== 'on') {
+        await between(p.to - 1);
+        await roll(t, k, p.to - 1);
+      }
+      stops(t);
     };
     (async () => {
       for (;;) {
         const t = stateOf(match, moves.current);
         await watch(t);
         if (!alive.current) return;
-        const last = t.live!.moments[t.live!.moments.length - 1];
-        if (t.phase === 'over' || last.quarter !== t.clock.quarter) h.horn(t.phase === 'over', t.score[0] > t.score[1]);
         if (t.phase === 'over') {
-          await sleep(900);
+          h.horn(true, t.score[0] > t.score[1]);
+          await nap(1400);
           if (alive.current) onDone(moves.current);
           return;
         }
         if (t.phase === 'stop') {
           // his time-out: you may use it too, and if you don't the game goes on
           setOffer(true);
-          const timer = window.setTimeout(() => answer.current?.(false), drawsUp(t) ? 2 * OFFER : OFFER), yes = await new Promise<boolean>((r) => (answer.current = r));
-          window.clearTimeout(timer);
+          let yes: boolean | null = null;
+          answer.current = (v) => (yes = v);
+          await nap(drawsUp(t) ? 2 * HOLD.offer : HOLD.offer, () => yes !== null);
           answer.current = null;
           if (!alive.current) return;
           setOffer(false);
@@ -409,48 +559,41 @@ function Play({ match, start, rival, men, usual, fast, onFast, onStop, onDone }:
     })();
     return () => {
       alive.current = false;
-      off();
+      stage.current = null;
+      ready?.();
       h.destroy();
       s.destroy();
     };
     // one stretch between two time-outs, one mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const { at, t, k } = now, live = t.live!, part = t.parts[k], x = at >= 0 ? live.moments[at] : null, score: [number, number] = x ? [x.score[0], x.score[1]] : [0, 0], clock = x && at >= part.from ? { quarter: x.quarter, left: x.left } : part.began;
-  const signals = useMemo(() => t.parts.flatMap((_, i) => (i <= k ? signalsOf(match, t, i, rival.code) : [])), [match, t, k, rival.code]), sign: Signal | undefined = [...signals].reverse().find((s) => s.i <= at && s.i > at - FRESH);
-  // with nothing new to see it says what they do, as far as you know
-  const seen = seenOf(t, Math.max(1, at + 1)), his = part.plans[1], known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men)].filter(Boolean).join('. ');
+  const { at, t, k } = now, live = t.live!, part = t.parts[k], x = at >= 0 ? live.moments[at] : null, score: [number, number] = x ? [x.score[0], x.score[1]] : [0, 0], clock = now.clock ?? (x ? { quarter: x.quarter, left: x.left } : part.began);
   const spell = useMemo(() => planLog({ parts: t.parts.slice(0, k + 1) }, 0).pop()!, [t, k]);
-  const report = useMemo(() => (usual && at >= spell.from ? reportOf(match, t, part.plans[0], usual, spell.from, at + 1) : null), [match, t, part, usual, at, spell]);
-  const taken: Stop[] = t.stops.filter((s) => s.moment <= part.from), outs = outsLeft(taken, 0, clock), can = !offer && !part.last && at >= part.from && outs > 0 && !(t.phase === 'over' && at >= part.to - 1);
-  const stop = () => {
-    const l: Move[] = [...moves.current, { kind: 'timeout', trip: x!.trip! + 1 }];
-    if (stateOf(match, l).phase !== 'stop') return;
-    alive.current = false;
-    buzz(12);
-    onStop(l);
-  };
+  const report = useMemo(() => (view.numbers && usual && at >= spell.from ? reportOf(match, t, part.plans[0], usual, spell.from, at + 1) : null), [match, t, part, usual, at, spell, view.numbers]);
+  const taken: Stop[] = t.stops.filter((s) => s.moment <= part.from), outs = outsLeft(taken, 0, clock), can = !offer && !called && !part.last && outs > 0 && !(t.phase === 'over' && at >= part.to - 1);
   const feed = [];
-  for (let i = at; i >= 0 && feed.length < 14; i--) if (live.moments[i].play) feed.push({ i, play: live.moments[i].play! });
+  if (view.feed) for (let i = at; i >= 0 && feed.length < 14; i--) if (live.moments[i].play) feed.push({ i, play: live.moments[i].play! });
   return (
-    <main className="pg-play">
+    <main className={cx('pg-play', !view.numbers && !view.feed && 'bare')}>
       <Bug score={score} when={`${quarterName(clock.quarter)} ${clockOf(clock)}`} rival={rival} />
-      <div className="pg-hall">
-        <div className="pg-floor" ref={box} />
-        <p className={cx('pg-big', says && 'says')}>{says}</p>
+      <div className="pg-floor" ref={box} />
+      <div className={cx('pg-line', line.tone)} role="status">
+        <p key={line.n}>
+          <b>{line.text || `Stop ${stopsWhat(part.plans[0], men)}. Play ${playsHow(part.plans[0], men)}.`}</b>
+          {line.more && <span>{line.more}</span>}
+        </p>
       </div>
-      <p key={sign?.i ?? known} className={cx('pg-sign', sign?.tone)} role="status">
-        {part.last ? lastLine(part.last, men, rival) : (sign?.text ?? (known ? `${known}.` : 'Watch what they do.'))}
-      </p>
-      <Watch plan={part.plans[0]} report={report} men={men} since={spell.from ? whenOf(spell.at) : undefined} />
-      <ol className="pg-feed" aria-label="Play by play">
-        {feed.map(({ i, play }) => (
-          <li key={i} className={cx(play.side === 1 && 'him', play.minor && 'quiet')}>
-            <span>{clockOf(live.moments[i])}</span>
-            {play.text}
-          </li>
-        ))}
-      </ol>
+      {view.numbers && <Watch plan={part.plans[0]} report={report} men={men} since={spell.from ? whenOf(spell.at) : undefined} />}
+      {view.feed && (
+        <ol className="pg-feed" aria-label="Play by play">
+          {feed.map(({ i, play }) => (
+            <li key={i} className={cx(play.side === 1 && 'him', play.minor && 'quiet')}>
+              <span>{clockOf(live.moments[i])}</span>
+              {play.text}
+            </li>
+          ))}
+        </ol>
+      )}
       {offer ? (
         <div className="pg-go pg-offer" role="alert">
           <p>
@@ -465,17 +608,15 @@ function Play({ match, start, rival, men, usual, fast, onFast, onStop, onDone }:
         </div>
       ) : (
         <div className="pg-go">
-          <button type="button" className="btn go" disabled={!can} onClick={stop}>
-            Time-out <small>{outs} left</small>
+          <button type="button" className="btn go" disabled={!can} onClick={() => (buzz(12), (now0.current.called = true), setCalled(true))}>
+            {called ? 'At the whistle' : 'Time-out'} {!called && <small>{outs} left</small>}
           </button>
-          <button type="button" className={cx('btn line', fast && 'on')} aria-pressed={fast} onClick={() => ((quick.current = !fast), onFast(!fast))}>
-            Faster
-          </button>
-          <button type="button" className="pg-mute" aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => setSoundMuted(!muted)}>
-            <Speaker off={muted} />
+          <button type="button" className="btn line" onClick={() => setSheet(true)}>
+            View
           </button>
         </div>
       )}
+      {sheet && <ViewSheet view={view} set={onView} onClose={() => setSheet(false)} />}
     </main>
   );
 }
@@ -514,17 +655,11 @@ function Watch({ plan, report, men, since }: { plan: Plan; report: Report | null
     </table>
   );
 }
-const Speaker = ({ off }: { off: boolean }) => (
-  <svg viewBox="0 0 24 24" aria-hidden>
-    <path d="M4 9.500v5h3.600L12 18.600V5.400L7.600 9.500z" fill="currentColor" />
-    {off ? <path d="m15.500 9.500 5 5m0-5-5 5" /> : <path d="M15.400 9a4.400 4.400 0 0 1 0 6m2.400-8.400a7.800 7.800 0 0 1 0 10.800" />}
-  </svg>
-);
-
 /* ------------------------------ a time-out ------------------------------ */
-function Stopped({ match, moves, rival, men, usual, onCall }: { match: Match; moves: Move[]; rival: Rival; men: Men; usual: Usual | null; onCall: (m: Move) => void }) {
+function Stopped({ match, moves, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
   const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => menOf(fiveNow(match, t, 1)), [match, t]), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto), [subs, setSubs] = useState(false);
   const [plan, setPlan] = useState<Draft>({ ...was, stop: was.defense === 'star' ? was.stop : scorerOf(t, 1, foes).id }), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
+  const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
   const own = t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
   const drawn = (
     <section>
@@ -543,34 +678,39 @@ function Stopped({ match, moves, rival, men, usual, onCall }: { match: Match; mo
         <h1>{own ? 'Time-out' : 'Their time-out'}</h1>
         <span>{outsLeft(t.stops, 0, t.clock)} left</span>
       </header>
-      <ul className="pg-seen" aria-label="What they do">
-        <li>{seen.defense === undefined ? 'Their defense: nothing to see yet' : defenseSeen(his, men)}</li>
-        <li>{seen.attack === undefined ? 'Their attack: nothing to see yet' : attackSeen(his, men)}</li>
-      </ul>
-      <table className="pg-theirs">
-        <thead>
-          <tr>
-            <th scope="col">{rival.team}</th>
-            <th scope="col">Pts</th>
-            <th scope="col">Now</th>
-            <th scope="col">Usually</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(usual ? theirMen(match, t, usual) : []).map(({ p, line, usually }) => (
-            <tr key={p.id}>
-              <th scope="row">
-                <Face p={p} size="sm" /> {nameOf(p)}
-              </th>
-              <td>{line.pts}</td>
-              <td>
-                {line.fgm}/{line.fga}
-              </td>
-              <td>{usually && usually.fga >= 1 ? `${Math.round(usually.fgm)}/${Math.round(usually.fga)}` : '·'}</td>
+      <div className={cx('pg-line', hurts?.tone)}>
+        <p>
+          <b>{hurts?.text ?? known}</b>
+          {hurts?.more && <span>{hurts.more}</span>}
+          {hurts && <span>{known}</span>}
+        </p>
+      </div>
+      {numbers && (
+        <table className="pg-theirs">
+          <thead>
+            <tr>
+              <th scope="col">{rival.team}</th>
+              <th scope="col">Pts</th>
+              <th scope="col">Now</th>
+              <th scope="col">Usually</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(usual ? theirMen(match, t, usual) : []).map(({ p, line, usually }) => (
+              <tr key={p.id}>
+                <th scope="row">
+                  <Face p={p} size="sm" /> {nameOf(p)}
+                </th>
+                <td>{line.pts}</td>
+                <td>
+                  {line.fgm}/{line.fga}
+                </td>
+                <td>{usually && usually.fga >= 1 ? `${Math.round(usually.fgm)}/${Math.round(usually.fga)}` : '·'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {draw ? <div className="pg-choices">{drawn}</div> : <Choices mine={mine} his={on[1]} foes={foes} plan={plan} set={(x) => setPlan((p) => ({ ...p, ...x }))} />}
       <button type="button" className="pg-subs" onClick={() => setSubs(true)}>
         <span className="faces">{menOf(mine).map((p) => <Face key={p.id} p={p} size="sm" />)}</span>
@@ -668,8 +808,16 @@ function Subs({ match, t, five: was, onClose }: { match: Match; t: State; five: 
 }
 
 /* ------------------------------ after the game ------------------------------ */
+/** The buttons of a new screen lie where the last ones were: a tap meant for those does nothing. */
+function useSettled(ms = 600) {
+  const since = useRef(Infinity);
+  useEffect(() => void (since.current = performance.now()), []);
+  return (f: () => void) => () => {
+    if (performance.now() - since.current > ms) f();
+  };
+}
 function End({ match, t, rival, men, usual, onAgain, onNew }: { match: Match; t: State; rival: Rival; men: Men; usual: Usual | null; onAgain: () => void; onNew: () => void }) {
-  const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, spells = planLog(t, 0).filter((s) => s.to - s.from > 12);
+  const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, spells = planLog(t, 0).filter((s) => s.to - s.from > 12), settled = useSettled();
   return (
     <main className="pg-end">
       <header className={cx(won && 'won')}>
@@ -764,10 +912,10 @@ function End({ match, t, rival, men, usual, onAgain, onNew }: { match: Match; t:
         ))}
       </div>
       <div className="pg-go">
-        <button type="button" className="btn go" onClick={onNew}>
+        <button type="button" className="btn go" onClick={settled(onNew)}>
           New teams
         </button>
-        <button type="button" className="btn line" onClick={onAgain}>
+        <button type="button" className="btn line" onClick={settled(onAgain)}>
           Rematch
         </button>
       </div>

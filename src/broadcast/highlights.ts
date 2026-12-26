@@ -291,7 +291,7 @@ export function planHighlights(
   game: LiveGameResult,
   lab: Lab,
   /** `heights` by the place in the roster; `men` puts a five each in the stage's ten places. */
-  o: { heights: number[][]; words: (i: number) => string; men: (floor: Floor) => Record<ManId, Man>; /** Only these moments, the best `n` of them; `seats` puts the men of a floor in the order they stand, PG to C; `like` says how much more this one is worth showing. */ part?: { from: number; to: number; n: number; seats?: (floor: Floor) => Floor; like?: (w: Happened) => number } },
+  o: { heights: number[][]; words: (i: number) => string; men: (floor: Floor) => Record<ManId, Man>; /** Only these moments, the best `n` of them; `seats` puts the men of a floor in the order they stand, PG to C; `like` says how much more this one is worth showing. */ part?: { from: number; to: number; n: number; seats?: (floor: Floor) => Floor; like?: (w: Happened) => number; /** The drawings that were shown before: they come back last. */ used?: Map<string, number> } },
 ): Highlight[] {
   const part = o.part, floor = part?.seats ? floors(game).map((f) => f && part.seats!(f)) : floors(game);
   const all = game.moments.flatMap((_, i) => {
@@ -301,7 +301,7 @@ export function planHighlights(
     const seat = w && five && onFloor(w, five);
     return seat ? [{ w, seat, r: rate(game, w) + (part?.like?.(w) ?? 0) }] : [];
   });
-  const used = new Map<string, number>();
+  const used = part?.used ?? new Map<string, number>();
   const groups: { of: typeof all; n: number }[] = [];
   const at = (w: Happened) => game.moments[w.i];
   if (part) groups.push({ of: all, n: part.n });

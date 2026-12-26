@@ -3,13 +3,14 @@
  * league allows, five different men are always on the floor, the minutes add up, and no line of text has a hole in it.
  * `npx tsx scripts/testPlanGame.ts [matches]`
  */
-import { attackFit, attackSeen, changes, defenseFit, defenseSeen, everybody, planLog, playsHow, reportOf, signalsOf, stopsWhat, teamNumbers, theirMen, whenOf, wherePhrase } from '../src/components/planWords';
+import { happened } from '../src/broadcast/highlights';
+import { attackFit, attackSeen, changes, defenseFit, defenseSeen, everybody, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, reportOf, signalsOf, stopsWhat, stretchLine, teamNumbers, theirMen, whenOf, wherePhrase } from '../src/components/planWords';
 import { dealMatch } from '../src/engine/planDeal';
 import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, whereFrom, type Move, type State } from '../src/engine/planGame';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
 const n = Number(process.argv[2] ?? 6);
-let bad = 0, checks = 0, stops = 0, drawn = 0;
+let bad = 0, checks = 0, stops = 0, drawn = 0, loose = 0, looks = 0, longest = '';
 const ok = (what: string, v: boolean, more = '') => {
   checks++;
   if (!v && bad++ < 12) console.error(`✗ ${what} ${more}`);
@@ -25,6 +26,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   word('numbers', Object.values(teamNumbers(u, 1, menOf(m.teams[1].five))).map(String));
   let t = stateOf(m, moves), tried = 0;
   const look = (was: State, now: State) => {
+    looks++;
     const p = now.parts[now.parts.length - 1], l = now.live!.moments;
     now.parts.forEach((x, i) => ok('the parts follow each other', x.from === (i ? now.parts[i - 1].to : 0)));
     ok('the last part ends where the game is', p.to === l.length);
@@ -40,6 +42,18 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     word('the plan at work', [...r.defense, ...r.attack, ...q.defense, ...q.attack].flatMap((x) => [x.what, x.today, x.usually]));
     word('their men', theirMen(m, now, u).map((x) => `${x.line.fgm}/${x.line.fga} ${x.usually ? x.usually.fga : '·'}`));
     word('his plan', [defenseSeen(p.plans[1], men), attackSeen(p.plans[1], men), stopsWhat(p.plans[1], men), playsHow(p.plans[1], men), changes(m.teams[0].five, p.fives[0])]);
+    // the one sentence under the floor: about every play, and about any minutes nobody watched
+    const says = (where: string, x: { text: string; more?: string }) => (word(where, [x.text, ...(x.more === undefined ? [] : [x.more])]), ok(`fits: ${where}`, x.text.length <= 72 && (x.more ?? '').length <= 72, `${x.text} / ${x.more}`), x.text.length > longest.length && (longest = x.text));
+    for (let i = p.from; i < p.to; i++) {
+      const w = happened(now.live!, i);
+      if (w) says('a play', playLine(now.live!, w, p.plans, men, looseIn(p)));
+    }
+    const mid = Math.floor((p.from + p.to) / 2), news = signalsOf(m, now, now.parts.length - 1, 'XYZ');
+    says('a stretch', stretchLine(now.live!, p.from - 1, mid, [], reportOf(m, now, p.plans[0], u, p.from, mid + 1), new Set()));
+    says('a stretch', stretchLine(now.live!, p.from - 1, p.to - 1, news, null, new Set()));
+    word('a weak man on a shooter', looseIn(p).map((x) => x && looseFact(x)));
+    if (looseIn(p)[1]) loose++;
+    says('who hurts you', hurtsLine(m, now, u));
     DEFENSES.forEach((d) => word('fit', [defenseFit(p.fives[0], p.fives[1], d, p.plans[0].stop).who]));
     ATTACKS.forEach((a) => word('fit', [attackFit(p.fives[0], a, p.plans[0].star).who]));
   };
@@ -93,4 +107,4 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   ok('the same moves, the same game', JSON.stringify(stateOf({ ...m }, moves).score) === JSON.stringify(t.score));
 }
 if (bad) throw new Error(`${bad} of ${checks} checks failed`);
-console.log(`✓ ${n} matches with a plan: ${checks} checks, ${stops} time-outs, ${drawn} last shots drawn up`);
+console.log(`✓ ${n} matches with a plan: ${checks} checks, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; the longest sentence: "${longest}"`);

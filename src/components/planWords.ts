@@ -1,8 +1,9 @@
+import type { Happened } from '../broadcast/highlights';
 import type { PlayerSpan } from '../data/schema';
 import { nicknameIfNeeded, surnameOf } from '../data/nicknames';
 import type { Lineup } from '../engine/bestFive';
 import { defenderProfile, guardQuality } from '../engine/liveDefense';
-import { assistantGuard, focusFits, gameThree, paceOf, type AttackFocus, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
+import { assistantGuard, focusFits, gameThree, onWhom, paceOf, type AttackFocus, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
 import { STARTER_SLOTS } from '../engine/positions';
 import { offenseRating } from '../engine/ratingScale';
 import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, seenOf, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
@@ -64,6 +65,20 @@ export function attackFit(five: Lineup, a: AttackFocus, star: string): Fit {
   const p = own.find((x) => x.id === star) ?? best(own, offenseRating)[0];
   return { level: level((offenseRating(p) - 88) / 8), who: nameOf(p) };
 }
+/** A shooter and the weak defender who has to chase him: he gets more threes, and better ones. */
+export interface Loose {
+  p: PlayerSpan;
+  by: PlayerSpan;
+}
+/** The one who matters most among them, if there is one, under the plan of the defense. */
+export function looseShooter(off: Lineup, def: Lineup, d: Pick<Partial<Plan>, 'defense' | 'stop'>): Loose | null {
+  const men = menOf(off), on = onWhom(men, menOf(def), d), worth = (i: number) => (on[i].tough <= -1.2 && gameThree(men[i]).pct >= 0.35 && gameThree(men[i]).rate >= 0.3 ? -on[i].tough * gameThree(men[i]).rate * gameThree(men[i]).pct : 0);
+  const i = men.reduce((b, _, k) => (worth(k) > worth(b) ? k : b), 0);
+  return worth(i) ? { p: men[i], by: on[i].by } : null;
+}
+/** For both sides, by who has the ball, while a plan is on. */
+export const looseIn = (p: Pick<State['parts'][number], 'fives' | 'plans'>): [Loose | null, Loose | null] => [looseShooter(p.fives[0], p.fives[1], p.plans[1]), looseShooter(p.fives[1], p.fives[0], p.plans[0])];
+export const looseFact = (l: Loose) => `${nameOf(l.by)} has to guard ${nameOf(l.p)}: open threes.`;
 /** What they do, once you can see it. */
 export function defenseSeen(p: Plan, men: Men): string {
   return { paint: 'They pack the paint', threes: 'They guard the three-point line', star: `They double ${nameOf(men.get(p.stop)!)}`, breaks: 'They get back before you can run' }[p.defense];
@@ -143,11 +158,64 @@ export function theirMen(m: Match, t: Pick<State, 'lines'>, u: Usual): ManRow[] 
   });
 }
 
+/** One sentence under the floor, and what it means for you. */
+export interface Line {
+  text: string;
+  more?: string;
+  tone?: 'up' | 'dn';
+}
+const MAKES: Partial<Record<Happened['kind'], string>> = { three: 'hits the three', corner: 'hits the three from the corner', mid: 'hits the jumper', hook: 'hooks it in', floater: 'floats it in', layup: 'scores at the rim', dunk: 'throws it down', lob: 'finishes the lob', putback: 'cleans up the miss' };
+/** What happened in a play, said with the plan behind it: that is what the plays are watched for. */
+export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [Plan, Plan], men: Men, loose: [Loose | null, Loose | null]): Line {
+  const a = plans[w.side], d = plans[w.side ? 0 : 1], mine = w.side === 0, p = live.players[w.side][w.by], by = nameOf(p), other = w.stop === null ? null : nameOf(live.players[w.side ? 0 : 1][w.stop]);
+  const made = w.pts > 0 && w.kind !== 'ft', three = w.kind === 'three' || w.kind === 'corner' || w.kind === 'miss3', rim = /dunk|layup|lob|putback|hook/.test(w.kind), doubled = d.defense === 'star' && d.stop === p.id, star = d.defense === 'star' ? men.get(d.stop) : undefined;
+  const say = (text: string): Line => ({ text, tone: w.kind === 'ft' ? (w.made ? (mine ? 'up' : 'dn') : undefined) : made === mine ? 'up' : 'dn' }), We = mine ? 'You' : 'They', Them = mine ? 'They' : 'You';
+  // the same thing is not said the same way every time
+  const one = (...l: string[]) => say(l[w.i % l.length]);
+  if (w.kind === 'ft') return say(`${by} makes ${w.made} of 2 at the line`);
+  if (doubled) return made ? one(`Two men on ${by}, and it still goes in`, `${by} scores over two men`) : w.kind === 'steal' ? one(`Two men on ${by}: ${other} steals the ball`, `${by} is trapped, and ${other} takes the ball`) : w.kind === 'block' ? say(`Two men on ${by}: ${other} blocks it`) : one(`Two men on ${by}: the shot misses`, `${by} shoots over two men and misses`);
+  if (w.kind === 'steal') return a.attack === 'fast' ? say(`${We} run too fast: ${other} steals it from ${by}`) : a.attack === 'star' && a.star === p.id ? say(`Everything through ${by}: ${other} steals the ball`) : say(`${other} steals it from ${by}`);
+  if (w.kind === 'block') return d.defense === 'paint' ? one(`The paint is closed: ${other} blocks ${by}`, `${other} waits at the rim and blocks ${by}`) : say(`${other} blocks ${by}`);
+  // a weak man on a shooter: that is why he is open
+  const late = three && loose[w.side]?.p.id === p.id ? nameOf(loose[w.side]!.by) : null;
+  if (late) return made ? one(`${by} loses ${late} and makes the three`, `${late} is late, and ${by} makes the three`) : one(`${by} loses ${late}, but the three misses`, `${late} is late, but ${by} misses the three`);
+  // your own attack first: you called it
+  if (a.attack === 'fast' && w.brk) return one(`${We} run, and ${by} scores before ${mine ? 'they' : 'you'} are back`, `${We} are off again: ${by} on the break`, `Nobody is back in time, and ${by} scores`);
+  if (a.attack === 'star' && a.star === p.id) return made ? one(`Everything through ${by}, and it works`, `The ball goes to ${by}, and ${by} scores`, `${by} again, and it is good`) : one(`Everything through ${by}, but this one misses`, `The ball goes to ${by}: no good`);
+  if (d.defense === 'threes' && three) return made ? one(`${Them} guard the line, ${by} hits the three anyway`, `A hand in the face, and ${by} makes the three`) : one(`${Them} guard the line: ${by} misses the three`, `A hand in the face: ${by} misses the three`);
+  if (d.defense === 'threes' && rim) return one(`${Them} guard the line, so the rim is open: ${by} scores`, `Everybody is out on the shooters, and ${by} scores inside`);
+  if (d.defense === 'paint' && three) return made ? one(`${Them} close the paint, so ${by} is open from three`, `Five men in the paint, and ${by} makes the three`) : say(`${Them} close the paint. ${by} is open from three, and misses`);
+  if (d.defense === 'paint' && rim) return one(`${by} scores inside anyway`, `The paint is full, and ${by} still scores`);
+  if (star && star.id !== p.id && made) return one(`Two men on ${nameOf(star)}, so ${by} is open and scores`, `${by} is left alone and scores`);
+  if (a.attack === 'inside' && rim) return one(`${We} go inside, and ${by} scores`, `The ball goes inside to ${by}: two points`);
+  if (a.attack === 'threes' && three) return made ? one(`${We} look for the three, and ${by} makes it`, `Another three: ${by} makes it`) : say(`${We} look for the three: ${by} misses`);
+  return say(made ? `${by} ${MAKES[w.kind] ?? 'scores'}` : three ? `${by} misses the three` : `${by} misses the jumper`);
+}
+/** The minutes nobody watched, in one line: how they went, and the most telling thing in them. */
+export function stretchLine(live: NonNullable<State['live']>, from: number, to: number, news: Signal[], report: Report | null, told: Set<string>): Line & { what: string } {
+  const at = (i: number): Clock => (i < 0 ? { quarter: 0, left: 2880 } : { quarter: live.moments[i].quarter, left: live.moments[i].left }), was = from < 0 ? [0, 0] : live.moments[from].score, now = live.moments[to].score, a = now[0] - was[0], b = now[1] - was[1];
+  const minutes = Math.max(1, Math.round((elapsed(at(to)) - elapsed(at(from))) / 60)), when = minutes === 1 ? 'Last minute' : `Last ${minutes} minutes`, tone = a - b >= 4 ? 'up' : b - a >= 4 ? 'dn' : undefined;
+  const text = a === b ? `${when}: ${a}:${b}` : a > b ? `${when}: ${a}:${b} for you` : `${when}: ${b}:${a} for them`;
+  // a run of theirs is what you may want to stop
+  const run = news.find((x) => x.tone === 'dn' && / run$/.test(x.text)), left = news.filter((x) => !told.has(x.text)), said = run ?? left.find((x) => x.loose) ?? left.find((x) => x.tone === undefined) ?? left.find((x) => x.tone === 'dn') ?? left[0];
+  if (said) return { text, more: said.text.replace(/\.?$/, '.'), tone: said === run ? 'dn' : tone, what: said.text };
+  const facts = report ? [report.defense[0], report.attack[0]].filter((r) => r && !told.has(r.what) && Number(/^(?:\d+\/)?(\d+)/.exec(r.today)?.[1] ?? 0) >= 4) : [], fact = facts.find((r) => r.tone) ?? facts[0];
+  return { text, more: fact && `${fact.what}: ${fact.today}. Usually ${fact.usually}.`, tone, what: fact?.what ?? '' };
+}
+/** The one thing to know about them in a time-out: who hurts you, or that nobody does. */
+export function hurtsLine(m: Match, t: Pick<State, 'lines'>, u: Usual): Line {
+  const l = theirMen(m, t, u).map((x) => ({ ...x, over: x.usually ? x.line.pts - (u.lines[1][x.p.id].pts * x.line.min) / Math.max(1, u.lines[1][x.p.id].min) : 0 })), hot = [...l].sort((a, b) => b.over - a.over)[0], top = [...l].sort((a, b) => b.line.pts - a.line.pts)[0];
+  const hurts = hot.over >= 3, who = hurts ? hot : top;
+  return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}`, more: `${who.line.fgm}/${who.line.fga} from the floor.${who.usually ? ` Usually ${Math.round(who.line.pts - who.over)} points by now.` : ''}`, tone: hurts ? 'dn' : undefined };
+}
+
 /* ------------------------------ what one sees from the bench ------------------------------ */
 export interface Signal {
   i: number;
   text: string;
   tone?: 'up' | 'dn';
+  /** A shooter somebody can't stay with: the first thing to hear about. */
+  loose?: boolean;
 }
 const HOT = 5;
 const an = (n: number) => (n === 8 || n === 11 || n === 18 || (n >= 80 && n < 90) ? 'an' : 'a');
@@ -174,6 +242,14 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
       out.push({ i, text: r.side ? `${code} on ${an(r.points)} ${r.points}:0 run` : `You are on ${an(r.points)} ${r.points}:0 run`, tone: r.side ? 'dn' : 'up' });
     }
   }
+  // a shooter your man can't stay with, or the other way round: said at his third three, and at his sixth
+  looseIn(p).forEach((x, side) => {
+    const y = x ? live.players[side].findIndex((q) => q.id === x.p.id) : -1;
+    for (let i = p.from; x && i < p.to; i++) {
+      const now = l[i].lines[side as Side][y].tpm, was = i ? l[i - 1].lines[side as Side][y].tpm : 0;
+      if (now > was && now % 3 === 0) out.push({ i, text: `${nameOf(x.p)}: ${now} threes. ${nameOf(x.by)} can't stay with him`, tone: side ? 'dn' : 'up', loose: true });
+    }
+  });
   const seen = seenOf(t, p.to), his = p.plans[1];
   if (seen.defense !== undefined && seen.defense >= p.from) out.push({ i: seen.defense, text: `${defenseSeen(his, men)}.` });
   if (seen.attack !== undefined && seen.attack >= p.from) out.push({ i: seen.attack, text: `${attackSeen(his, men)}.` });

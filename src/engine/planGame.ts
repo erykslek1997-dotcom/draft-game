@@ -91,8 +91,14 @@ const PARTS = 8;
 export const DRAW = { left: 40, by: 3 };
 /** What a minute costs, and what sitting down gives back. */
 const ENERGY = { run: 2, star: 0.5, chase: 0.4, fast: 0.6, rest: 4.5, quarter: 3, half: 12, timeout: 4 };
-/** A man's night, good or bad: nobody is told, you see it in what he scores. */
-const FORM = { sd: 0.045, top: 0.09 };
+/**
+ * A man's night, good or bad: a twenty-sided die before the tip. Nobody is told, you see it in what he scores. Who guards him moves his
+ * chances, the die decides: a great defender does not rule out the night of a man's life, it only takes a 20.
+ */
+const FORM = { side: 0.075, great: 0.27, awful: 0.2 };
+/** For scripts/simGuard.ts. */
+export const NIGHT = FORM;
+export const nightOf = (roll: number) => (roll === 20 ? FORM.great : roll === 1 ? -FORM.awful : ((roll - 10.5) / 8.5) * FORM.side);
 export const FOUL_OUT = 6;
 /** This many fouls and he has to be careful: by quarter. */
 export const TROUBLE = [2, 3, 4, 5];
@@ -299,8 +305,8 @@ export function tripsIn(m: Match): number {
 }
 export function forms(m: Match): [Of<number>, Of<number>] {
   return m.teams.map((c, side) => {
-    const rng = mulberry32(hashSeed(`${m.seed}:form:${side}`)), normal = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
-    return Object.fromEntries(c.men.map((p) => [p.id, Math.max(-FORM.top, Math.min(FORM.top, normal() * FORM.sd))]));
+    const rng = mulberry32(hashSeed(`${m.seed}:form:${side}`)), roll = () => 1 + Math.floor(rng() * 20);
+    return Object.fromEntries(c.men.map((p) => [p.id, nightOf(roll())]));
   }) as [Of<number>, Of<number>];
 }
 function start(m: Match): State {
