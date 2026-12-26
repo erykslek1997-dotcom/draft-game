@@ -10,6 +10,11 @@
 :root .nt .cn-both span { white-space: nowrap; opacity: 0.82; }
 :root .nt .cn-both b { font: 700 15px/1.3 var(--cond); }
 
+/* what he can do besides them: a target, an arrow, a hand */
+:root .nt .cn-mark { width: 18px; height: 18px; padding: 2px; border-radius: 3px; background: rgba(11, 13, 17, 0.78); fill: none; stroke: #fff; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+:root .nt .cn-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+:root .nt .cn-marks { position: absolute; right: 2px; bottom: 2px; display: flex; gap: 2px; }
+
 /* ---- before the game ---- */
 :root .nt .cn-start h1 { margin: 0 0 8px; font: 400 64px/1 var(--head); text-transform: uppercase; color: var(--ink); filter: url(#pb-worn); }
 :root .nt .cn-start header p { font: 400 17px/1.5 var(--sans); color: var(--ink2); }
@@ -33,9 +38,10 @@
 :root .nt .cn-rival p { font: 400 16px/1.5 var(--sans); }
 :root .nt .cn-rival q { display: block; margin-bottom: 8px; font: 700 21px/1.25 var(--cond); }
 :root .nt .cn-go { position: sticky; bottom: 12px; z-index: 3; max-width: 420px; margin: 0 auto; padding: 18px; font-size: 22px; box-shadow: 0 0 0 10px var(--bg); }
-:root .nt .cn-how { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 30px; }
+:root .nt .cn-how { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 30px; }
 :root .nt .cn-how li { font: 400 15px/1.5 var(--sans); color: var(--ink2); }
 :root .nt .cn-how b { display: block; font: 700 19px/1.3 var(--cond); color: var(--ink); }
+:root .nt .cn-how .cn-mark { display: inline-block; vertical-align: -4px; background: var(--surf2); }
 
 /* ---- the game: one screen, nothing to scroll ---- */
 :root .nt .cn-game { box-sizing: border-box; max-width: 720px; height: 100dvh; margin: 0 auto; padding: 14px 20px 18px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
@@ -74,6 +80,8 @@
 :root .nt .cn-who > strong { padding: 3px 3px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.15 var(--cond); }
 :root .nt .cn-who.with > strong { background: var(--card); color: var(--cink); }
 :root .nt .cn-who > i { position: absolute; right: 0; top: 0; padding: 1px 5px 2px; font: 700 13px/1.15 var(--cond); font-style: normal; background: rgba(11, 13, 17, 0.82); color: var(--ink); border-radius: 0 0 0 3px; }
+/* the skills sit on the picture, above the name */
+:root .nt .cn-who > .cn-marks { top: 32px; bottom: auto; }
 :root .nt .cn-who.gone .cn-win { filter: grayscale(1) brightness(0.45); }
 :root .nt .cn-two { display: grid; }
 :root .nt .cn-two.both { grid-template-columns: 1fr 1fr; }
@@ -119,6 +127,15 @@
 :root .nt .cn-sum .up { color: var(--green); }
 :root .nt .cn-sum .dn { color: var(--red); }
 :root .nt .cn-ask .cn-your { margin-top: 8px; font-weight: 600; color: var(--ink); }
+/* the one place for a button in the middle: the matchups are set, or the die gets a second chance */
+:root .nt .cn-mid .btn { width: auto; min-height: 44px; padding: 10px 26px 11px; font-size: 18px; line-height: 1.15; }
+:root .nt .cn-ask .btn { margin-top: 12px; }
+:root .nt .cn-toss { z-index: 2; align-self: end; padding: 0 22px 18px; animation: cn-fade 0.25s ease-out; }
+:root .nt .cn-toss h2 { margin: 0 0 3px; font: 400 32px/1.08 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .cn-toss p { font: 400 16px/1.4 var(--sans); color: var(--ink2); }
+:root .nt .cn-toss span { margin-top: 12px; display: flex; align-items: stretch; gap: 10px; }
+/* phone.css puts one button under another; these two stand side by side */
+:root .nt .cn-toss .btn { margin: 0 !important; }
 :root .nt .cn-call { z-index: 2; align-self: end; justify-self: center; margin: 0 0 14px; padding: 8px 20px; border-radius: 3px; font: 400 34px/1.1 var(--head); text-transform: uppercase; background: var(--gold); color: var(--cink); animation: cn-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
 :root .nt .cn-call.dn { background: var(--red); color: #fff; }
 @keyframes cn-pop { from { transform: scale(0.5); opacity: 0; } }
@@ -126,11 +143,15 @@
 :root .nt .cn-mute svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
 :root .nt .cn-swap { z-index: 3; align-self: stretch; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surf); }
 :root .nt .cn-swap h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font: 400 24px/1.1 var(--head); text-transform: uppercase; color: var(--ink); }
-:root .nt .cn-swap h2 button { min-width: 64px; min-height: 44px; margin: -8px -12px -8px 0; font: 700 17px/1 var(--cond); color: var(--ink2); }
-:root .nt .cn-swap > div { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+:root .nt .cn-swap h2 > button { min-width: 64px; min-height: 44px; margin: -8px -12px -8px 0; font: 700 17px/1 var(--cond); color: var(--ink2); }
+:root .nt .cn-tabs { display: flex; gap: 4px; margin: -6px 0 -4px -4px; }
+:root .nt .cn-tabs button { min-width: 84px; min-height: 44px; padding: 0 14px; border-radius: 4px; font: 400 19px/1 var(--head); text-transform: uppercase; color: var(--ink3); }
+:root .nt .cn-tabs button.on { background: var(--card); color: var(--cink); }
+:root .nt .cn-swap > div { flex: 0 1 auto; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / repeat(5, minmax(0, 1fr)); gap: 6px; }
 :root .nt .cn-swap > div button { min-width: 0; padding: 0 0 5px; display: flex; flex-direction: column; text-align: center; border-radius: 4px; overflow: hidden; background: var(--card); color: var(--cink); }
 :root .nt .cn-swap > div button:disabled { background: var(--surf2); color: var(--ink2); }
-:root .nt .cn-swap .cn-win { flex: 1 1 48px; min-height: 36px; max-height: 92px; border-radius: 0; }
+:root .nt .cn-swap .cn-top { flex: 0 1 92px; min-height: 30px; }
+:root .nt .cn-swap .cn-win { height: 100%; min-height: 0; border-radius: 0; }
 :root .nt .cn-swap .cn-win img { height: 100%; }
 :root .nt .cn-swap strong { padding: 3px 2px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.15 var(--cond); }
 :root .nt .cn-swap em { margin: 0 5px; border-radius: 3px; font: 400 20px/1.25 var(--head); font-style: normal; background: rgba(0, 0, 0, 0.08); }
@@ -147,9 +168,9 @@
 :root .nt .cn-end-b .btn { width: auto; flex: 1; min-width: 200px; }
 :root .nt .cn-lesson { font: 700 21px/1.35 var(--cond); color: var(--ink); }
 :root .nt .cn-log { margin: 0; padding: 0; list-style: none; }
-:root .nt .cn-log li { display: grid; grid-template-columns: 54px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 12px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--rule); font: 700 18px/1.25 var(--cond); }
+:root .nt .cn-log li { display: grid; grid-template-columns: 68px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 12px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--rule); font: 700 18px/1.25 var(--cond); }
 :root .nt .cn-log small { grid-row: 1; grid-column: 1; font: 600 15px/1.2 var(--cond); color: var(--ink3); }
-:root .nt .cn-log small i { display: block; font: 500 13px/1.4 var(--num); letter-spacing: -0.04em; }
+:root .nt .cn-log small i { display: block; font: 500 13px/1.4 var(--num); letter-spacing: -0.04em; white-space: nowrap; }
 :root .nt .cn-log span { grid-row: 1; grid-column: 2; min-width: 0; color: var(--ink); }
 :root .nt .cn-log span.his { grid-column: 3; color: var(--ink2); font-weight: 600; }
 :root .nt .cn-log em { grid-row: 1; grid-column: 4; text-align: right; font: 400 19px/1.1 var(--head); font-style: normal; }
@@ -183,6 +204,8 @@
   :root .nt .cn-pairs { gap: 4px; }
   :root .nt .cn-who .cn-win { height: 38px; }
   :root .nt .cn-who > b { left: 4px; top: 17px; font-size: 18px; }
+  :root .nt .cn-mark { width: 16px; height: 16px; }
+  :root .nt .cn-who > .cn-marks { top: 20px; }
   :root .nt .cn-who > strong { padding: 2px 2px 1px; font-size: 14px; }
   :root .nt .cn-pair > em { padding: 1px 0 2px; font-size: 18px; }
   :root .nt .cn-mid { flex: 1 1 196px; max-height: 330px; }
@@ -190,20 +213,27 @@
   :root .nt .cn-die { width: 40px; height: 43px; }
   :root .nt .cn-ask { padding: 10px 14px; }
   :root .nt .cn-ask h2 { margin: 4px 0 3px; font-size: 25px; }
-  :root .nt .cn-ask p { font-size: 15px; line-height: 1.35; }
+  :root .nt .cn-ask p, :root .nt .cn-toss p { font-size: 15px; line-height: 1.35; }
+  :root .nt .cn-ask .btn { margin-top: 8px; }
+  :root .nt .cn-toss { padding: 0 14px 12px; }
+  :root .nt .cn-toss h2 { font-size: 25px; }
+  :root .nt .cn-toss span { margin-top: 8px; }
   :root .nt .cn-ask .cn-your { margin-top: 5px; }
+  :root .nt.cn strong.long { font-size: 13px; letter-spacing: -0.035em; }
   :root .nt .cn-swap { padding: 7px 8px 8px; gap: 5px; }
   :root .nt .cn-swap h2 { font-size: 19px; }
   :root .nt .cn-swap > div { gap: 4px; }
   :root .nt .cn-swap strong { font-size: 14px; }
   :root .nt .cn-swap em { font-size: 18px; }
   :root .nt .cn-swap small { margin: 3px 2px 0; font-size: 13px; }
-  :root .nt .cn-log li { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; font-size: 16px; }
+  :root .nt .cn-log li { grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; font-size: 16px; }
 }
+@media (max-width: 380px) { :root .nt .cn-bug span { padding: 0 5px; font-size: 14px; } }
 /* a tall phone: bigger faces */
 @media (max-width: 600px) and (min-height: 720px) {
   :root .nt .cn-who .cn-win { height: 46px; }
   :root .nt .cn-who > b { top: 24px; font-size: 20px; }
+  :root .nt .cn-who > .cn-marks { top: 28px; }
 }
 /* a big screen: everything a size up */
 @media (min-width: 1000px) and (min-height: 940px) {
@@ -211,11 +241,13 @@
   :root .nt .cn-mid { flex-basis: 340px; }
   :root .nt .cn-who .cn-win { height: 76px; }
   :root .nt .cn-who > b { top: 44px; font-size: 28px; }
+  :root .nt .cn-mark { width: 22px; height: 22px; }
+  :root .nt .cn-who > .cn-marks { top: 52px; }
   :root .nt .cn-who > strong { font-size: 18px; }
   :root .nt .cn-pair > em { font-size: 26px; }
   :root .nt .cn-ask h2 { font-size: 44px; }
   :root .nt .cn-ask p { font-size: 18px; }
-  :root .nt .cn-swap .cn-win { max-height: 130px; }
+  :root .nt .cn-swap .cn-top { flex-basis: 130px; }
   :root .nt .cn-swap strong { font-size: 18px; }
   :root .nt .cn-swap em { font-size: 26px; }
   :root .nt .cn-swap small { font-size: 16px; }
@@ -225,6 +257,7 @@
   :root .nt .cn-game { padding: 8px 20px 10px; gap: 7px; }
   :root .nt .cn-who .cn-win { height: 42px; }
   :root .nt .cn-who > b { top: 19px; font-size: 20px; }
+  :root .nt .cn-who > .cn-marks { top: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { :root .nt.cn *, :root .nt.cn *::before { animation: none !important; transition: none !important; } }
 [data-motion='reduced'] .nt.cn * { animation: none !important; transition: none !important; }
