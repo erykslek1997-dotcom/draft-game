@@ -6,7 +6,7 @@ import { defenderProfile, guardQuality } from '../engine/liveDefense';
 import { assistantGuard, focusFits, gameThree, onWhom, paceOf, type AttackFocus, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
 import { STARTER_SLOTS } from '../engine/positions';
 import { offenseRating } from '../engine/ratingScale';
-import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, secondsOf, seenOf, shotsOver, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, secondsOf, seenOf, shotsOver, weakOf, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 
 /** What the match with a plan says: the choices by name, how a squad fits them, what comes out of them, and what one sees from the bench. */
 /** As `lastName` of the night edition, without its styles: the tests read these words too. */
@@ -54,7 +54,7 @@ export function defenseFit(five: Lineup, foes: Lineup, d: DefenseFocus, stop: st
   if (d === 'threes') return { level: levelOf(f.arc), who: `${both(best(own, (p) => defenderProfile(p).perimeter, 2))}` };
   if (d === 'breaks') return { level: levelOf(f.back), who: f.back >= 0.6 ? 'Quick legs' : f.back <= -0.6 ? 'Slow legs' : 'Average legs' };
   const his = menOf(foes), at = his.findIndex((p) => p.id === stop), g = own.find((p) => p.id === assistantGuard(his, own, { defense: 'star', stop })[stop]);
-  return at < 0 || !g ? { level: 'fair', who: 'He sits' } : { level: levelOf((guardQuality(g, STARTER_SLOTS[at]) - 58) / 10), who: `${nameOf(g)} takes him` };
+  return at < 0 || !g ? { level: 'fair', who: 'He sits right now' } : { level: levelOf((guardQuality(g, STARTER_SLOTS[at]) - 58) / 10), who: `${nameOf(g)} takes him` };
 }
 /** The same for an attack. */
 export function attackFit(five: Lineup, foes: Lineup, a: AttackFocus, star: string, hunt: string): Fit {
@@ -64,8 +64,9 @@ export function attackFit(five: Lineup, foes: Lineup, a: AttackFocus, star: stri
   if (a === 'fast') return { level: levelOf(f.fast), who: both(best(own, paceOf, 2)) };
   if (a === 'glass') return { level: levelOf(f.glass), who: both(best(own, (p) => defenderProfile(p).oreb36, 2)) };
   if (a === 'hunt') {
-    const his = menOf(foes), on = onWhom(own, his, {}), i = Math.max(0, on.findIndex((x) => x.by.id === hunt)), sits = on[i].by.id !== hunt;
-    return sits ? { level: 'fair', who: 'He sits' } : { level: levelOf((-on[i].tough - 0.5) * 0.7), who: `He guards ${nameOf(own[i])}` };
+    // the game goes at the weakest one there while the one you named sits, and so does this line
+    const his = menOf(foes), prey = his.find((p) => p.id === hunt) ?? weakOf(foes), on = onWhom(own, his, {}), i = Math.max(0, on.findIndex((x) => x.by.id === prey.id));
+    return { level: levelOf((-on[i].tough - 0.5) * 0.7), who: `${nameOf(prey)} guards ${nameOf(own[i])}` };
   }
   const p = own.find((x) => x.id === star) ?? best(own, offenseRating)[0];
   return { level: levelOf((offenseRating(p) - 88) / 8), who: nameOf(p) };
@@ -106,13 +107,23 @@ export interface Row {
 const shots = (l: Pick<BoxLineStats, 'fgm' | 'fga'>) => `${Math.round(l.fgm)}/${Math.round(l.fga)}`;
 type Shot = { fgm: number; fga: number };
 const total = (l: BoxLineStats[], f: (x: BoxLineStats) => Shot): Shot => l.reduce((v, x) => ({ fgm: v.fgm + f(x).fgm, fga: v.fga + f(x).fga }), { fgm: 0, fga: 0 });
-const threes = (x: BoxLineStats): Shot => ({ fgm: x.tpm, fga: x.tpa }), all = (x: BoxLineStats): Shot => ({ fgm: x.fgm, fga: x.fga });
+const threes = (x: BoxLineStats): Shot => ({ fgm: x.tpm, fga: x.tpa }), twos = (x: BoxLineStats): Shot => ({ fgm: x.fgm - x.tpm, fga: x.fga - x.tpa }), all = (x: BoxLineStats): Shot => ({ fgm: x.fgm, fga: x.fga });
 /** Points for a side over the usual of as many minutes, seen from your bench. */
 const toned = (side: Side, over: number, enough: number, minutes: number): Row['tone'] => (minutes < 6 || Math.abs(over) < enough * Math.sqrt(minutes / 24) ? undefined : over > 0 === !side ? 'up' : 'dn');
 export interface Report {
   /** What your defense and your attack do, two lines each: what you wanted, and what it costs. */
   defense: Row[];
   attack: Row[];
+  /** The one number each of them is about, by its name in the comparison of the teams: theirs, then yours. */
+  aim: [Row | null, Row | null];
+}
+/** That number in the comparison of the teams: what is usual by now, or what it did since you changed your mind. */
+export interface Mark {
+  what: string;
+  side: Side;
+  today: string;
+  note: string;
+  tone?: Row['tone'];
 }
 /** From one moment to another: what came of it, against what is usual here in as many minutes. */
 export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual, from: number, upTo: number): Report {
@@ -150,9 +161,20 @@ export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual,
   const inner = best(base[1], (p) => whereFrom(p).rim * u.lines[1][p.id].fga)[0].id, some = (...l: (Row | null)[]) => l.filter((x): x is Row => !!x);
   return {
     defense: { paint: () => some(man(1, inner), team(1, 'Their threes', threes, 3, 4)), threes: () => some(team(1, 'Their threes', threes, 3, 4), man(1, inner)), star: () => some(man(1, plan.stop), team(1, 'The other four', all, 2.2, 4, plan.stop)), breaks: () => some(breaks(1), points(1)) }[plan.defense](),
-    attack: { inside: () => some(team(0, 'Your twos', (x) => ({ fgm: x.fgm - x.tpm, fga: x.fga - x.tpa }), 2, 4), lost(0)), threes: () => some(team(0, 'Your threes', threes, 3, 4), points(0)), star: () => some(man(0, plan.star), team(0, 'The other four', all, 2.2, 4, plan.star)), fast: () => some(breaks(0), lost(0)),
+    attack: { inside: () => some(team(0, 'Your twos', twos, 2, 4), lost(0)), threes: () => some(team(0, 'Your threes', threes, 3, 4), points(0)), star: () => some(man(0, plan.star), team(0, 'The other four', all, 2.2, 4, plan.star)), fast: () => some(breaks(0), lost(0)),
       hunt: () => some(over(1, plan.hunt), fouls(1, plan.hunt)), glass: () => some(count(0, 'Your second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2), breaks(1)) }[plan.attack](),
+    aim: [
+      { paint: () => team(1, 'Twos', twos, 2, 4), threes: () => team(1, 'Threes', threes, 3, 4), star: () => man(1, plan.stop), breaks: () => ({ ...breaks(1), what: 'On the break' }) }[plan.defense](),
+      { inside: () => team(0, 'Twos', twos, 2, 4), threes: () => team(0, 'Threes', threes, 3, 4), star: () => man(0, plan.star), fast: () => ({ ...breaks(0), what: 'On the break' }), hunt: () => over(1, plan.hunt), glass: () => count(0, 'Second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2) }[plan.attack](),
+    ],
   };
+}
+/** What your plan is about, for the comparison of the teams. `spell`: since when you play it. */
+export function marksOf(m: Match, t: Pick<State, 'live'>, spell: Spell, u: Usual, upTo: number): Mark[] {
+  if (upTo < 1) return [];
+  const whole = reportOf(m, t, spell.plan, u, 0, upTo).aim, now = spell.from ? (upTo > spell.from ? reportOf(m, t, spell.plan, u, spell.from, upTo).aim : [null, null]) : whole, l = t.live!.moments[upTo - 1];
+  const fresh = spell.from > 0 && elapsed({ quarter: l.quarter, left: l.left }) - elapsed(spell.at) < 90;
+  return whole.flatMap((row, i): Mark[] => (row ? [{ what: row.what, side: i ? 0 : 1, today: row.today, note: !spell.from ? `Usually ${row.usually} by now` : fresh || !now[i] ? `Your plan since ${whenOf(spell.at)}` : `${now[i]!.today} since ${whenOf(spell.at)}, usually ${now[i]!.usually}`, tone: fresh ? undefined : now[i]?.tone }] : []));
 }
 /** The five who play most for them: a star does not leave the list because he sits for a minute. */
 export function theirFive(m: Match, t: Pick<State, 'lines'>): PlayerSpan[] {

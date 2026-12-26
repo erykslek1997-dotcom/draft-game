@@ -81,7 +81,7 @@
 :root .nt .pg-kv dd { margin: 0; text-align: right; font: 700 18px/1.2 var(--cond); color: var(--ink); }
 
 /* ---- the two choices ---- */
-:root .nt .pg-choices { display: grid; gap: 18px; }
+:root .nt .pg-choices { display: grid; gap: 18px; align-content: start; }
 :root .nt .pg-choices > section { display: grid; gap: 8px; align-content: start; }
 :root .nt .pg-choices h2 { margin: 0; display: flex; justify-content: space-between; font: 400 21px/1.15 var(--head); text-transform: uppercase; color: var(--ink); }
 :root .nt .pg-choices h2 span { color: var(--gold); }
@@ -105,12 +105,24 @@
 :root .nt .pg-five button .pg-face { border-radius: 0; }
 
 :root .nt .pg-five button.on { box-shadow: 0 0 0 2px var(--gold); }
+:root .nt .pg-five button.sits .pg-face { opacity: 0.5; }
+:root .nt .pg-five small { font: 600 14px/1.1 var(--cond); color: var(--ink2); }
 @keyframes pg-in { from { transform: translateY(-6px); opacity: 0; } }
 @media (hover: hover) { :root .nt .pg-opt:hover, :root .nt .pg-five button:hover, :root .nt .pg-row:not(:disabled):hover { background: var(--rule); } }
 
 /* ---- the floor ---- */
 :root .nt .pg-play { height: 100dvh; min-height: 540px; padding-bottom: 0; gap: 0; }
-:root .nt .pg-floor { flex: 1 1 0; position: relative; min-height: 170px; margin: 0 calc(-1 * var(--pad)); overflow: hidden; background: #14151A; }
+:root .nt .pg-court { flex: 1 1 0; position: relative; min-height: 170px; margin: 0 calc(-1 * var(--pad)); overflow: hidden; background: #14151A; }
+:root .nt .pg-floor { position: absolute; inset: 0; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* how the game runs: under the last line of the floor, or on the board where it is wide enough */
+:root .nt .pg-ctrl { position: absolute; z-index: 2; bottom: 10px; left: 0; right: 0; width: max-content; margin: 0 auto; display: flex; border-radius: 6px; overflow: hidden; background: rgba(11, 13, 17, 0.86); }
+:root .nt .pg-ctrl button { min-width: 44px; min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 16px/1 var(--cond); color: var(--ink); }
+:root .nt .pg-ctrl svg { display: block; height: 20px; width: auto; fill: currentColor; }
+:root .nt .pg-ctrl button.on { background: var(--card); color: var(--cink); }
+:root .nt .pg-ctrl .skip { padding: 0 12px; border-left: 1px solid var(--rule3); }
+:root .nt .pg-ctrl button:disabled { opacity: 0.45; }
+:root .nt .pg-ctrl .skip.on:disabled { opacity: 1; }
+:root .nt .pg-court > p { position: absolute; z-index: 1; left: 0; right: 0; bottom: 68px; width: max-content; margin: 0 auto; padding: 8px 18px 9px; border-radius: 4px; pointer-events: none; font: 400 24px/1.1 var(--head); text-transform: uppercase; background: var(--card); color: var(--cink); }
 /* one sentence, always in the same place and always of the same height */
 :root .nt .pg-line { flex: none; margin: 0 calc(-1 * var(--pad)); padding: 14px var(--pad) 16px; min-height: 126px; background: var(--card); color: var(--cink); box-shadow: inset 6px 0 0 var(--ink3); }
 :root .nt .pg-line.up { box-shadow: inset 6px 0 0 #2F8F55; }
@@ -119,7 +131,7 @@
 :root .nt .pg-line b { font: 400 25px/1.2 var(--head); }
 :root .nt .pg-line span { font: 700 19px/1.25 var(--cond); color: #4A4438; }
 /* nothing but the game: the floor and the sentence share the room */
-:root .nt .pg-play.bare .pg-floor { flex: 0 0 min(122vw, 60dvh); }
+:root .nt .pg-play.bare .pg-court { flex: 0 0 min(122vw, 60dvh); }
 :root .nt .pg-play.bare .pg-line { flex: 1 0 126px; display: grid; align-content: center; }
 :root .nt .pg-play.bare .pg-line b { font-size: 30px; }
 :root .nt .pg-play.bare .pg-line span { font-size: 21px; }
@@ -197,6 +209,30 @@
 :root .nt .pg-row .legs.dn em { background: var(--red); }
 :root .nt .pg-row .pos.dn, :root .nt .pg-row .num em.dn, :root .nt .pg-row .legs.dn { color: var(--red); }
 
+/* ---- who guards whom, beside the plan ---- */
+:root .nt .pg-whom { display: grid; gap: 5px; align-content: start; }
+:root .nt .pg-whom h2 { margin: 0 0 5px; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font: 400 21px/1.15 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .pg-whom h2 span { font: 600 15px/1.2 var(--cond); text-transform: none; text-align: right; color: var(--gold); }
+:root .nt .pg-whom > div:not(.bench) { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); align-items: center; }
+:root .nt .pg-whom button, :root .nt .pg-whom > div > div { min-width: 0; min-height: 50px; padding: 5px 10px 5px 7px; display: flex; align-items: center; gap: 9px; border-radius: 4px; background: var(--surf2); text-align: left; color: var(--ink); }
+:root .nt .pg-whom > div > div { background: none; box-shadow: inset 0 0 0 1px var(--rule); }
+:root .nt .pg-whom button.can { background: var(--rule); }
+:root .nt .pg-whom button.on { background: var(--rule); box-shadow: 0 0 0 2px var(--gold); }
+:root .nt .pg-whom button:disabled { opacity: 0.5; }
+:root .nt .pg-whom span:not(.pg-face) { flex: 1; min-width: 0; display: grid; gap: 1px; }
+:root .nt .pg-whom b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 17px/1.15 var(--cond); }
+:root .nt .pg-whom small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.2 var(--cond); color: var(--ink2); }
+:root .nt .pg-whom small em { font-style: normal; }
+:root .nt .pg-whom small em.dn { color: #F0747B; }
+:root .nt .pg-whom .legs { height: 4px; margin-top: 3px; border-radius: 2px; background: var(--rule3); overflow: hidden; }
+:root .nt .pg-whom .legs em { display: block; height: 100%; background: var(--green); }
+:root .nt .pg-whom .legs.mid em { background: var(--gold); }
+:root .nt .pg-whom .legs.dn em { background: var(--red); }
+/* a hand on him */
+:root .nt .pg-whom u { justify-self: center; width: 10px; height: 2px; background: var(--ink3); }
+:root .nt .pg-whom .bench { margin-top: 7px; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; }
+@media (hover: hover) { :root .nt .pg-whom button:not(:disabled):hover { background: var(--rule); } }
+
 /* ---- your view ---- */
 :root .nt .pg-sheet .pg-picks { gap: 14px; padding: 4px 0 8px; }
 :root .nt .pg-pick { display: grid; gap: 6px; }
@@ -233,6 +269,18 @@
 :root .nt .pg-teams tr > :first-child { text-align: left; }
 :root .nt .pg-teams tr > :last-child { text-align: right; }
 :root .nt .pg-teams td.best { font-weight: 800; color: var(--ink); }
+/* what your plan is about: on top, with what is usual */
+:root .nt .pg-teams tbody.plan { background: var(--surf2); box-shadow: inset 4px 0 0 var(--gold); }
+:root .nt .pg-teams tbody.plan tr:first-child > * { padding: 9px 0 2px; border-bottom: 0; }
+:root .nt .pg-teams tbody.plan tr:first-child td { font-size: 19px; color: var(--ink); }
+:root .nt .pg-teams tbody.plan th { font: 700 17px/1.2 var(--cond); color: var(--gold); }
+:root .nt .pg-teams tbody.plan tr > :first-child { padding-left: 14px; }
+:root .nt .pg-teams tbody.plan tr > :last-child { padding-right: 10px; }
+:root .nt .pg-teams tbody.plan td.up { color: var(--green); }
+:root .nt .pg-teams tbody.plan td.dn { color: #F0747B; }
+:root .nt .pg-teams tbody.plan tr:last-child td { padding-top: 0; padding-bottom: 10px; font: 600 15px/1.3 var(--cond); }
+:root .nt .pg-teams tbody.plan td > div { display: flex; justify-content: space-between; gap: 18px; text-align: left; }
+:root .nt .pg-teams tbody.plan td .his { margin-left: auto; text-align: right; }
 :root .nt .pg-plays { margin: 0; padding: 0; list-style: none; }
 :root .nt .pg-plays li { padding: 9px 0; display: grid; grid-template-columns: 46px 38px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; border-bottom: 1px solid var(--rule); }
 :root .nt .pg-plays li.first { padding-top: 36px; position: relative; }
@@ -276,20 +324,20 @@
 }
 /* a short phone with the numbers and the plays in words: everything a little flatter, nothing to scroll */
 @media (max-height: 760px) and (max-width: 699px) {
-  :root .nt .pg-play:not(.bare) .pg-floor { min-height: 130px; }
+  :root .nt .pg-play:not(.bare) .pg-court { min-height: 130px; }
   :root .nt .pg-play:not(.bare) .pg-line { min-height: 92px; padding-top: 10px; padding-bottom: 10px; }
   :root .nt .pg-play:not(.bare) .pg-line b { font-size: 22px; }
   :root .nt .pg-play:not(.bare) .pg-line span { font-size: 17px; }
 }
 @media (min-width: 700px) {
-  :root .nt .pg-play.bare .pg-floor { flex: 1 1 0; }
+  :root .nt .pg-play.bare .pg-court { flex: 1 1 0; }
   :root .nt .pg-play.bare .pg-line { flex: 0 0 auto; min-height: 150px; }
   :root .nt .pg-bug { margin: 0; border-radius: 0 0 6px 6px; }
   :root .nt .pg-sheet { align-items: center; }
   :root .nt .pg-sheet > div { border-radius: 8px; }
   :root .nt .pg-sheet > div.pg-whole { max-width: 760px; height: min(94dvh, 900px); padding: 22px 26px; }
   :root .nt .pg-box .w { display: table-cell; }
-  :root .nt .pg-floor, :root .nt .pg-line { margin-left: 0; margin-right: 0; }
+  :root .nt .pg-court, :root .nt .pg-line { margin-left: 0; margin-right: 0; }
   :root .nt .pg-line { border-radius: 0 0 6px 6px; padding: 16px 22px 18px; }
   :root .nt .pg-line b { font-size: 30px; }
   :root .nt .pg-line span { font-size: 21px; }
@@ -314,31 +362,59 @@
   :root .nt .pg-play { max-width: 1000px; }
   :root .nt .pg-play .pg-bug { width: 100%; }
   :root .nt .pg-line { min-height: 112px; }
-  :root .nt .pg-play.bare .pg-floor { flex: 1 1 0; }
+  :root .nt .pg-play.bare .pg-court { flex: 1 1 0; }
   :root .nt .pg-play.bare .pg-line { flex: 0 0 auto; }
-  /* with the numbers or the plays in words: beside the floor */
-  :root .nt .pg-play:not(.bare) { max-width: 1320px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto auto minmax(0, 1fr) auto auto; column-gap: 32px; }
-  :root .nt .pg-play:not(.bare) .pg-bug { grid-column: 1 / -1; margin-bottom: 14px; border-radius: 0 0 6px 6px; }
-  :root .nt .pg-play:not(.bare) .pg-floor { grid-column: 1; grid-row: 2 / 4; }
-  :root .nt .pg-play:not(.bare) .pg-line { grid-column: 1; grid-row: 4; }
-  :root .nt .pg-play:not(.bare) .pg-watch { grid-column: 2; grid-row: 2; align-self: start; margin-top: 0; }
-  :root .nt .pg-play:not(.bare) .pg-feed { grid-column: 2; grid-row: 3; margin-top: 14px; mask-image: linear-gradient(#000 85%, transparent); }
-  :root .nt .pg-play:not(.bare) .pg-go { grid-column: 1; grid-row: 5; }
-  :root .nt .pg-stop { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 14px 48px; }
+  :root .nt .pg-play { position: relative; }
+  :root .nt .pg-play > .pg-ctrl { z-index: 6; top: 3px; bottom: auto; right: auto; left: calc(var(--pad) + 4px); background: none; }
+  :root .nt .pg-play .pg-court > p { bottom: 18px; }
+  /* the whole game in numbers beside the floor */
+  :root .nt .pg-play.side { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto minmax(0, calc(min(100vw, 1400px) - 490px)) auto minmax(0, 1fr) auto; column-gap: 28px; }
+  :root .nt .pg-play.side .pg-bug { grid-column: 1 / -1; margin-bottom: 14px; }
+  :root .nt .pg-play.side .pg-court { grid-column: 1; border-radius: 6px 6px 0 0; }
+  :root .nt .pg-play.side .pg-line { grid-column: 1; }
+  :root .nt .pg-play.side .pg-go { grid-column: 1; grid-row: 5; }
+  /* the last plays in words, where there is room under the floor: whole lines, or none */
+  :root .nt .pg-play.side .pg-feed { grid-column: 1; grid-row: 4; margin: 0; flex-flow: column wrap; gap: 0; mask-image: none; }
+  :root .nt .pg-play.side .pg-feed li { width: 100%; margin-top: 10px; padding-left: 22px; grid-template-columns: 52px minmax(0, 1fr); font: 600 17px/1.3 var(--cond); }
+  :root .nt .pg-play.side .pg-feed span { line-height: 22px; }
+  :root .nt .pg-live { grid-column: 2; grid-row: 2 / 6; min-height: 0; padding-bottom: 12px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+  :root .nt .pg-live .pg-page { min-height: 0; overflow: auto; display: grid; align-content: start; gap: 14px; overscroll-behavior: contain; }
+  :root .nt .pg-live .pg-tabs button { min-height: 44px; }
+  :root .nt .pg-live .pg-box .w { display: none; }
+  :root .nt .pg-live .pg-lead svg { height: clamp(70px, calc(26dvh - 120px), 260px); }
+  :root .nt .pg-live .pg-lead > span { padding: 4px 0; }
+  :root .nt .pg-stop { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 16px 48px; }
   :root .nt .pg-stop > * { grid-column: 1; }
   :root .nt .pg-stop .pg-bug { grid-column: 1 / -1; width: 100%; max-width: 760px; margin: 0 auto 6px; }
   :root .nt .pg-stop .pg-choices { grid-column: 2; grid-row: 2 / 6; }
   :root .nt .pg-stop .pg-go { grid-column: 2; }
-  :root .nt .pg-stop .pg-subs { align-self: start; }
+  :root .nt .pg-stop .pg-whom { align-self: start; margin-top: 6px; }
   :root .nt .pg-end { max-width: 1080px; }
   :root .nt .pg-boxes { grid-template-columns: 1fr 1fr; gap: 40px; }
   :root .nt .pg-sheet > div.pg-whole { max-width: 1160px; }
   :root .nt .pg-sheet > div > div.pg-page[data-page="game"], :root .nt .pg-sheet > div > div.pg-page[data-page="players"] { grid-template-columns: 1fr 1fr; gap: 44px; }
   :root .nt .pg-lead svg { height: 230px; }
 }
+@media (min-width: 1100px) and (min-height: 1150px) {
+  :root .nt .pg-live .pg-teams > tbody:not(.plan) th, :root .nt .pg-live .pg-teams > tbody:not(.plan) td { padding: 11px 0 12px; }
+}
+/* a low window: the same rows, closer together */
+@media (min-width: 1100px) and (max-height: 979px) {
+  :root .nt .pg-live { gap: 8px; }
+  :root .nt .pg-live .pg-page { gap: 8px; }
+  :root .nt .pg-live .pg-lead { margin-top: 8px; }
+  :root .nt .pg-live .pg-teams tr > * { padding-top: 4px; padding-bottom: 5px; }
+  :root .nt .pg-live .pg-quarters th, :root .nt .pg-live .pg-quarters td { padding: 4px 0 5px; }
+}
+@media (min-width: 1100px) and (max-height: 819px) {
+  :root .nt .pg-live .pg-lead > span { display: none; }
+  :root .nt .pg-live .pg-teams tr > * { padding-top: 2px; padding-bottom: 3px; }
+  :root .nt .pg-live .pg-teams tbody.plan tr:first-child > * { padding-top: 5px; padding-bottom: 0; }
+  :root .nt .pg-live .pg-teams tbody.plan tr:last-child td { padding-bottom: 6px; }
+}
 @media (prefers-reduced-motion: reduce) { :root .nt.pg *, :root .nt.pg *::before { animation: none !important; transition: none !important; } }
 /* a very big screen: the floor grows with it */
 @media (min-width: 1800px) and (min-height: 1100px) {
   :root .nt .pg-play { max-width: 1440px; }
-  :root .nt .pg-play:not(.bare) { max-width: 1800px; }
+  :root .nt .pg-play.side { max-width: 1800px; grid-template-columns: minmax(0, 1fr) 480px; grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
 }

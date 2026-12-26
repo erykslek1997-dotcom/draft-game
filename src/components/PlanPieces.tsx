@@ -97,13 +97,14 @@ export function Option({ on, name, fit, picked, onPick }: { on: Parameters<typeo
   );
 }
 /** One of five men. */
-export function Men5({ men, id, label, onPick }: { men: PlayerSpan[]; id?: string; label: string; onPick: (id: string) => void }) {
+export function Men5({ men, id, label, on, onPick }: { men: PlayerSpan[]; id?: string; label: string; /** Who is on the floor now, if that is not all of them. */ on?: PlayerSpan[]; onPick: (id: string) => void }) {
   return (
     <div className="pg-five" role="group" aria-label={label}>
       {men.map((p) => (
-        <button key={p.id} type="button" className={cx(p.id === id && 'on')} aria-pressed={p.id === id} onClick={() => (buzz(8), onPick(p.id))}>
+        <button key={p.id} type="button" className={cx(p.id === id && 'on', on && !on.includes(p) && 'sits')} aria-pressed={p.id === id} onClick={() => (buzz(8), onPick(p.id))}>
           <Face p={p} />
           <b>{nameOf(p)}</b>
+          {on && !on.includes(p) && <small>rests</small>}
         </button>
       ))}
     </div>
@@ -124,7 +125,7 @@ export function Choices({ mine, his, foes = menOf(his), plan, set }: { mine: Lin
             <Option key={d} on={`d-${d}`} name={DEFENSE_NAME[d]} fit={defenseFit(mine, his, d, plan.stop)} picked={plan.defense === d} onPick={() => (buzz(8), set({ defense: d }))} />
           ))}
         </div>
-        {plan.defense === 'star' && <Men5 men={foes} id={plan.stop} label="Whom do you stop?" onPick={(stop) => set({ stop })} />}
+        {plan.defense === 'star' && <Men5 men={foes} on={menOf(his)} id={plan.stop} label="Whom do you stop?" onPick={(stop) => set({ stop })} />}
         {plan.defense && (
           <p className="pg-price">
             <b>The price</b> {DEFENSE_PRICE[plan.defense]}
@@ -140,7 +141,7 @@ export function Choices({ mine, his, foes = menOf(his), plan, set }: { mine: Lin
           ))}
         </div>
         {plan.attack === 'star' && <Men5 men={own} id={plan.star} label="Through whom do you play?" onPick={(star) => set({ star })} />}
-        {plan.attack === 'hunt' && <Men5 men={foes} id={plan.hunt} label="At whom do you go?" onPick={(hunt) => set({ hunt })} />}
+        {plan.attack === 'hunt' && <Men5 men={menOf(his)} id={plan.hunt} label="At whom do you go?" onPick={(hunt) => set({ hunt })} />}
         {plan.attack && (
           <p className="pg-price">
             <b>The price</b> {ATTACK_PRICE[plan.attack]}

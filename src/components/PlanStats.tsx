@@ -1,17 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BoxLineStats } from '../engine/liveGame';
 import { breakPoints, elapsed, linesOf, secondsOf, type Match, type Side, type State } from '../engine/planGame';
 import { buzz, cx, H3 } from '../night/ui';
 import type { Rival } from './PlanPieces';
-import { clockOf, nameOf, quarterName } from './planWords';
+import { clockOf, nameOf, quarterName, type Mark } from './planWords';
 
 /** The whole game so far (2026-12-26, the user: "powinna być jakaś opcja podglądu co się dzieje w całym spotkaniu"): never more than was played. */
 type Live = NonNullable<State['live']>;
-const sum = (l: BoxLineStats[]) => l.reduce((v, x) => Object.fromEntries(Object.keys(x).map((k) => [k, (v as unknown as Record<string, number>)[k] + (x as unknown as Record<string, number>)[k]])) as unknown as BoxLineStats);
+const NOTHING: BoxLineStats = { min: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0 };
+const sum = (l: BoxLineStats[]) => l.reduce((v, x) => Object.fromEntries(Object.keys(x).map((k) => [k, (v as unknown as Record<string, number>)[k] + (x as unknown as Record<string, number>)[k]])) as unknown as BoxLineStats, NOTHING);
+/** The board before the tip. */
+const TIP: Pick<Live['moments'][number], 'quarter' | 'left' | 'score'> = { quarter: 0, left: 2880, score: [0, 0] };
+const boardAt = (live: Live, upTo: number) => live.moments[upTo - 1] ?? TIP;
 
 /** Points by quarter. */
 function Quarters({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }) {
-  const last = live.moments[upTo - 1], n = Math.max(4, last.quarter + 1), ends = Array.from({ length: n }, (_, q) => live.moments.slice(0, upTo).filter((m) => m.quarter <= q).pop()?.score ?? ([0, 0] as [number, number]));
+  const last = boardAt(live, upTo), n = Math.max(4, last.quarter + 1), ends = Array.from({ length: n }, (_, q) => live.moments.slice(0, upTo).filter((m) => m.quarter <= q).pop()?.score ?? ([0, 0] as [number, number]));
   return (
     <table className="pg-quarters">
       <thead>
@@ -44,12 +48,12 @@ function Quarters({ live, upTo, rival }: { live: Live; upTo: number; rival: Riva
 /** How far ahead you were, minute by minute: above the line you lead. Touch it, and it says when and how much. */
 export function Lead({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }) {
   const [at, setAt] = useState<number | null>(null), box = useRef<SVGSVGElement>(null), W = 600, H = 190, pad = 16;
-  const l = useMemo(() => live.moments.slice(0, upTo).map((m, i) => ({ i, t: elapsed({ quarter: m.quarter, left: m.left }), v: m.score[0] - m.score[1] })), [live, upTo]);
-  const whole = Math.max(2880, 2880 + 300 * Math.max(0, live.moments[upTo - 1].quarter - 3)), most = Math.max(8, ...l.map((x) => Math.abs(x.v))), X = (t: number) => (t / whole) * W, Y = (v: number) => H / 2 - (v / most) * (H / 2 - pad);
+  const l = useMemo(() => [{ i: -1, t: 0, v: 0 }, ...live.moments.slice(0, upTo).map((m, i) => ({ i, t: elapsed({ quarter: m.quarter, left: m.left }), v: m.score[0] - m.score[1] }))], [live, upTo]);
+  const whole = Math.max(2880, 2880 + 300 * Math.max(0, boardAt(live, upTo).quarter - 3)), most = Math.max(8, ...l.map((x) => Math.abs(x.v))), X = (t: number) => (t / whole) * W, Y = (v: number) => H / 2 - (v / most) * (H / 2 - pad);
   let d = `M0 ${H / 2}`;
   for (const x of l) d += `H${X(x.t).toFixed(1)}V${Y(x.v).toFixed(1)}`;
   const end = X(l[l.length - 1].t).toFixed(1), area = `${d}V${H / 2}H0Z`, best = l.reduce((a, b) => (b.v > a.v ? b : a)), worst = l.reduce((a, b) => (b.v < a.v ? b : a));
-  const x = at === null ? null : l[at], m = x && live.moments[x.i], say = (v: number) => (v ? `${v > 0 ? 'You' : rival.code} by ${Math.abs(v)}` : 'Tied');
+  const x = at === null ? null : (l[at] ?? null), m = x && (live.moments[x.i] ?? TIP), say = (v: number) => (v ? `${v > 0 ? 'You' : rival.code} by ${Math.abs(v)}` : 'Tied');
   const find = (px: number) => {
     const r = box.current!.getBoundingClientRect(), t = ((px - r.left) / r.width) * whole;
     let k = 0;
@@ -65,7 +69,10 @@ export function Lead({ live, upTo, rival }: { live: Live; upTo: number; rival: R
           </>
         ) : (
           <>
-            Biggest lead: <b>{best.v > 0 ? `you by ${best.v}` : 'none for you'}</b>, {worst.v < 0 ? `${rival.code} by ${-worst.v}` : `none for ${rival.code}`}
+            {best.v || worst.v ? 'Biggest lead: ' : 'Nobody has led yet'}
+            {best.v > 0 && <b>you by {best.v}</b>}
+            {best.v > 0 && worst.v < 0 && ', '}
+            {worst.v < 0 && `${rival.code} by ${-worst.v}`}
           </>
         )}
       </figcaption>
@@ -95,9 +102,10 @@ export function Lead({ live, upTo, rival }: { live: Live; upTo: number; rival: R
     </figure>
   );
 }
-/** Both teams, one number against the other. */
-function Teams({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }) {
+/** Both teams, one number against the other. What your plan is about stands on top, with what is usual here by now. */
+function Teams({ live, upTo, rival, marks = [] }: { live: Live; upTo: number; rival: Rival; marks?: Mark[] }) {
   const [a, b] = linesOf(live, upTo).map((l) => sum(Object.values(l))), of = (made: number, all: number) => `${made}/${all}`, pct = (x: number, y: number) => (y ? x / y : 0);
+  const both = (f: (s: Side) => number): [number, number, number] => [f(0), f(1), f(0) - f(1)];
   const rows: [string, string | number, string | number, number][] = [
     ['Shots', of(a.fgm, a.fga), of(b.fgm, b.fga), pct(a.fgm, a.fga) - pct(b.fgm, b.fga)],
     ['Threes', of(a.tpm, a.tpa), of(b.tpm, b.tpa), a.tpm - b.tpm],
@@ -110,10 +118,10 @@ function Teams({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }
     ['Steals', a.stl, b.stl, a.stl - b.stl],
     ['Blocks', a.blk, b.blk, a.blk - b.blk],
   ];
-  function both(f: (s: Side) => number): [number, number, number] {
-    const [p, q] = [f(0), f(1)];
-    return [p, q, p - q];
-  }
+  // the inside shots have no row of their own unless somebody's plan is about them
+  const twos: (typeof rows)[number] = ['Twos', of(a.fgm - a.tpm, a.fga - a.tpa), of(b.fgm - b.tpm, b.fga - b.tpa), pct(a.fgm - a.tpm, a.fga - a.tpa) - pct(b.fgm - b.tpm, b.fga - b.tpa)];
+  const named = [...new Set(marks.map((m) => m.what))].map((what) => ({ what, marks: marks.filter((m) => m.what === what), row: [twos, ...rows].find((r) => r[0] === what) }));
+  const cell = (side: Side, v: string | number, d: number, m?: Mark) => <td className={cx((side ? d < 0 : d > 0) && 'best', m?.tone)}>{v}</td>;
   return (
     <table className="pg-teams">
       <thead>
@@ -123,14 +131,36 @@ function Teams({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }
           <th scope="col">{rival.code}</th>
         </tr>
       </thead>
+      {named.map(({ what, marks: l, row }) => {
+        const mine = l.find((m) => m.side === 0), his = l.find((m) => m.side === 1);
+        return (
+          <tbody key={what} className="plan">
+            <tr>
+              {cell(0, row?.[1] ?? mine?.today ?? '', row?.[3] ?? 1, mine)}
+              <th scope="row">{what}</th>
+              {cell(1, row?.[2] ?? his?.today ?? '', row?.[3] ?? -1, his)}
+            </tr>
+            <tr>
+              <td colSpan={3}>
+                <div>
+                  {mine && <span>{mine.note}</span>}
+                  {his && <span className="his">{his.note}</span>}
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        );
+      })}
       <tbody>
-        {rows.map(([k, p, q, d]) => (
-          <tr key={k}>
-            <td className={cx(d > 0 && 'best')}>{p}</td>
-            <th scope="row">{k}</th>
-            <td className={cx(d < 0 && 'best')}>{q}</td>
-          </tr>
-        ))}
+        {rows
+          .filter((r) => !named.some((n) => n.what === r[0]))
+          .map(([k, p, q, d]) => (
+            <tr key={k}>
+              {cell(0, p, d)}
+              <th scope="row">{k}</th>
+              {cell(1, q, d)}
+            </tr>
+          ))}
       </tbody>
     </table>
   );
@@ -191,9 +221,61 @@ function Plays({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }
 
 type Page = 'game' | 'players' | 'plays';
 const PAGE: Record<Page, string> = { game: 'Game', players: 'Players', plays: 'Plays' };
+interface Seen {
+  match: Match;
+  live: Live;
+  upTo: number;
+  rival: Rival;
+  /** What your plan is about. */
+  marks?: Mark[];
+}
+/** The three pages, wherever they are shown. */
+function Pages({ match, live, upTo, rival, marks, children }: Seen & { children?: ReactNode }) {
+  const [page, setPage] = useState<Page>('game'), box = useRef<HTMLDivElement>(null), lines = useMemo(() => linesOf(live, upTo), [live, upTo]);
+  return (
+    <>
+      <div className="pg-tabs" role="tablist" aria-label="The game so far" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        {(Object.keys(PAGE) as Page[]).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={k === page} className={cx(k === page && 'on')} onClick={() => (buzz(8), setPage(k), box.current?.scrollTo(0, 0))}>
+            {PAGE[k]}
+          </button>
+        ))}
+      </div>
+      <div className="pg-page" data-page={page} ref={box}>
+        {page === 'game' ? (
+          <>
+            <section>
+              <Quarters live={live} upTo={upTo} rival={rival} />
+              <Lead live={live} upTo={upTo} rival={rival} />
+            </section>
+            <Teams live={live} upTo={upTo} rival={rival} marks={marks} />
+          </>
+        ) : page === 'players' ? (
+          ([0, 1] as const).map((side) => (
+            <section key={side}>
+              <H3>{side ? rival.team : 'Your team'}</H3>
+              <BoxTable match={match} lines={lines} side={side} />
+            </section>
+          ))
+        ) : (
+          <Plays live={live} upTo={upTo} rival={rival} />
+        )}
+      </div>
+      {children}
+    </>
+  );
+}
+/** Beside the floor on a wide screen, while the game runs: it changes with the score, never before it. */
+export const LiveStats = memo(function LiveStats(x: Seen) {
+  return (
+    <aside className="pg-live" aria-label="The game so far">
+      <Pages {...x} />
+    </aside>
+  );
+});
 /** Over the floor, while the game waits. */
-export default function PlanStats({ match, live, upTo, rival, onClose }: { match: Match; live: Live; upTo: number; rival: Rival; onClose: () => void }) {
-  const [page, setPage] = useState<Page>('game'), box = useRef<HTMLDivElement>(null), lines = useMemo(() => linesOf(live, upTo), [live, upTo]), m = live.moments[upTo - 1];
+export default function PlanStats({ onClose, ...x }: Seen & { onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null), m = boardAt(x.live, x.upTo);
   useEffect(() => {
     box.current?.focus();
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -212,36 +294,11 @@ export default function PlanStats({ match, live, upTo, rival, onClose }: { match
             {quarterName(m.quarter)} {clockOf(m)}, the game waits
           </span>
         </header>
-        <div className="pg-tabs" role="tablist" aria-label="The game so far" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-          {(Object.keys(PAGE) as Page[]).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={k === page} className={cx(k === page && 'on')} onClick={() => (buzz(8), setPage(k), box.current?.scrollTo(0, 0))}>
-              {PAGE[k]}
-            </button>
-          ))}
-        </div>
-        <div className="pg-page" data-page={page}>
-          {page === 'game' ? (
-            <>
-              <section>
-                <Quarters live={live} upTo={upTo} rival={rival} />
-                <Lead live={live} upTo={upTo} rival={rival} />
-              </section>
-              <Teams live={live} upTo={upTo} rival={rival} />
-            </>
-          ) : page === 'players' ? (
-            ([0, 1] as const).map((side) => (
-              <section key={side}>
-                <H3>{side ? rival.team : 'Your team'}</H3>
-                <BoxTable match={match} lines={lines} side={side} />
-              </section>
-            ))
-          ) : (
-            <Plays live={live} upTo={upTo} rival={rival} />
-          )}
-        </div>
-        <button type="button" className="btn go" onClick={onClose}>
-          Back to the game
-        </button>
+        <Pages {...x}>
+          <button type="button" className="btn go" onClick={onClose}>
+            Back to the game
+          </button>
+        </Pages>
       </div>
     </div>
   );
