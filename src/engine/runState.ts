@@ -58,7 +58,7 @@ export interface RunState {
   book: PlayId[];
   drilled?: PlayId[];
   /** What you called so far: the game is on, and a reload finds it still on. */
-  tonight?: { play: PlayId; five: Lineup }[];
+  tonight?: { play: PlayId; five: Lineup; /** Everything on this quarter, once a game. */ all?: boolean }[];
   /** Who got the ball for the last two minutes. */
   closer?: string;
   /** The owner's bet rides on the next game. */
@@ -140,9 +140,9 @@ export function place(r: RunState, name: string, slot: Position): RunState | nul
 
 /* ------------------------------ the night ------------------------------ */
 export const ENERGY = { quarter: 14, sit: 8, night: 30, low: 50, empty: 25 };
-export const legsAfter = (r: Pick<RunState, 'staff' | 'next'>, legs: number, plays: boolean): number => {
+export const legsAfter = (r: Pick<RunState, 'staff' | 'next'>, legs: number, plays: boolean, all = false): number => {
   if (r.staff.includes('iron')) return 100;
-  const cost = ENERGY.quarter * (r.staff.includes('trainer') ? 2 / 3 : 1) * (r.next?.rule === 'legs' ? 1.5 : 1);
+  const cost = ENERGY.quarter * (r.staff.includes('trainer') ? 2 / 3 : 1) * (r.next?.rule === 'legs' ? 1.5 : 1) * (all ? 2 : 1);
   return Math.round(Math.max(0, Math.min(100, plays ? legs - cost : legs + ENERGY.sit)));
 };
 /** Points a tired man costs his team in a quarter. */
@@ -192,7 +192,7 @@ export const incomeOf = (r: RunState, p: Place | undefined): number => (p?.kind 
 export function afterGame(r: RunState, you: number, them: number, note: string, lines?: Line[]): RunState {
   const rival = r.next!, at = placeOf(r), won = beaten(rival, you, them), called = r.tonight ?? [];
   // Every quarter as it was played, then a night's sleep.
-  const men = r.men.map((m) => ({ ...m, legs: Math.min(100, called.reduce((v, q) => (q.play === 'time' ? Math.min(100, v + TIMEOUT) : legsAfter(r, v, list(q.five).some((p) => p.id === m.span.id))), m.legs) + ENERGY.night) }));
+  const men = r.men.map((m) => ({ ...m, legs: Math.min(100, called.reduce((v, q) => (q.play === 'time' ? Math.min(100, v + TIMEOUT) : legsAfter(r, v, list(q.five).some((p) => p.id === m.span.id), q.all)), m.legs) + ENERGY.night) }));
   let out: RunState = { ...r, men, five: called[0]?.five ?? r.five, tonight: undefined, closer: undefined, bet: undefined, games: [...r.games, { team: rival.team, round: r.round, twist: rival.twist, rule: rival.rule, you, them, won, note, lines }] };
   if (r.bet) out = you - them >= BET.by ? { ...out, cap: out.cap + BET.win } : lower(out, BET.lose);
   if (!won) return r.lives ? { ...out, lives: r.lives - 1 } : { ...out, phase: 'over' };

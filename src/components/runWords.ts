@@ -32,7 +32,7 @@ export const TWIST: Record<Twist, { name: string; line: string }> = {
 };
 export const RULE: Record<Rule, { name: string; line: string }> = {
   nothree: { name: 'No threes', line: 'Nobody shoots threes tonight. The five that shoots better loses more.' },
-  read: { name: 'He hides his calls', line: 'You see his book, not what he calls. Read him.' },
+  read: { name: 'Poker face', line: 'He gives nothing away before a quarter. All you have is his book.' },
   double: { name: 'Two on your star', line: 'Your best scorer sees two defenders all night. Four men who can pass take the sting out.' },
   legs: { name: 'Heavy legs', line: 'A quarter takes half as much energy again.' },
   salary: { name: 'Tight budget', line: `Your five may cost ${SALARY} caps less tonight.` },
@@ -59,6 +59,18 @@ export const CALL: Record<CallId, { name: string; short: string; line: string }>
   glass: { name: 'Crashing the boards', short: 'boards', line: 'All five go for the rebound. Nobody gets back.' },
   run: { name: 'On the run', short: 'run', line: 'They push it on every trip, and leave the middle open.' },
 };
+/** What he does before the quarter, when you can catch him at it, and how often it is the truth. */
+export const LOOK: Record<CallId, { name: string; line: string }> = {
+  star: { name: 'his star', line: 'His best scorer is asking for the ball.' },
+  rain: { name: 'threes', line: 'His shooters are spreading out.' },
+  paint: { name: 'the paint', line: 'His big men are setting up under the rim.' },
+  press: { name: 'the press', line: 'His guards are creeping up the floor.' },
+  zone: { name: 'a zone', line: 'His five are dropping back.' },
+  double: { name: 'two on one', line: 'Two of them keep looking at your scorer.' },
+  glass: { name: 'the boards', line: 'All five are crowding the rim.' },
+  run: { name: 'the run', line: 'They are leaning forward already.' },
+};
+export const TRUST: Record<number, string> = { 0.9: '9 times in 10', 0.6: '3 times in 5', 0.5: 'every other time', 0.4: '2 times in 5' };
 export const callTitle = (c: HisCall): string => (c.id === 'star' ? `Through ${brief(c.you!)}` : c.id === 'double' ? `Two men on ${brief(c.him!)}` : CALL[c.id].name);
 /** Your plays: the name on the card and what it does. */
 export const PLAY: Record<PlayId, { name: string; line: string }> = {

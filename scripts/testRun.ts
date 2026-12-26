@@ -11,6 +11,7 @@ import {
   SALARY, shelfOf, SQUAD, takePerk, tiredBy, trade, yearsOf, type RunState,
 } from '../src/engine/runState';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
+const looks = { n: 0, p: 0, o: 0 };
 
 let failed = 0;
 const check = (ok: boolean, what: string) => {
@@ -91,7 +92,7 @@ for (let k = 0; k < 8; k++, runs++) {
       let played = '';
       for (let q = 0; q < 6; q++) {
         const n = nightOf(r);
-        check(n.book.length === 4 && n.book.every((c) => CALLS.includes(c)), 'four calls in his book');
+        check(n.book.length === 5 && n.book.every((c) => CALLS.includes(c)), 'five calls in his book');
         if (n.live) {
           const m = JSON.stringify(n.live.moments);
           check(m.startsWith(played.slice(0, -1)), 'what was played does not change');
@@ -110,10 +111,17 @@ for (let k = 0; k < 8; k++, runs++) {
         }
         const ran = r.tonight!.map((c) => c.play), can = n.plays.filter((p) => p.used === undefined && !p.no);
         check(can.length > 0 && can.every((p) => !ran.includes(p.id) || r.staff.includes('twice')), 'every play once a game');
-        check(n.plays.every((p) => Number.isFinite(p.total) && p.total >= -6 && p.total <= 14), 'a play is worth a number');
-        const five = standing(r, r.five, n.out);
+        check(n.plays.every((p) => Number.isFinite(p.total) && p.total >= -9 && p.total <= 18 && p.vs.length === n.maybe.length && p.vs.every((x) => Number.isInteger(x.net))), 'a play is worth a number against every call');
+        check(n.maybe.length > 0 && Math.abs(n.maybe.reduce((v, m) => v + m.odds, 0) - 1) < 1e-9 && n.maybe.every((m) => m.odds > 0) && (!n.tell || n.maybe.some((m) => m.his.id === n.tell)), 'the chances add up to one');
+        const before5 = r.five, five = n.out.length ? standing(r, r.five, n.out) : r.five;
         check(!namesOf(five).some((x) => n.out.includes(x)) && new Set(namesOf(five)).size === 5, 'nobody plays with six fouls');
-        r = { ...r, five, tonight: [...r.tonight!, { play: any(can).id, five }] };
+        const pick = any(can), all = !n.spent && rng() < 0.3;
+        r = { ...r, five, tonight: [...r.tonight!, { play: pick.id, five, all }] };
+        // What the table said against the call he made is what the quarter was played with.
+        const c = nightOf(r).called[q], cell = n.maybe.findIndex((m) => m.his.id === c.his.id);
+        check(cell >= 0, 'he only calls what the table shows');
+        looks.n++; looks.p += n.tell ? Number(n.tell === c.his.id) - n.trust : 0; looks.o += Number(n.maybe[0].his.id === c.his.id) - n.maybe[0].odds;
+        if (five === before5 && pick.id !== 'dice') check(c.net === pick.vs[cell].net * (all ? 2 : 1), 'the points on the table are the points in the game');
       }
       check(JSON.stringify(nightOf(r).live!.final) === JSON.stringify(nightOf(JSON.parse(JSON.stringify(r)) as RunState).live!.final), 'the same night after a reload');
       check(r.next!.rule !== 'salary' || capTonight(r) >= r.cap - SALARY, 'the boss takes no more caps than he says');
@@ -190,6 +198,7 @@ check(!beaten(r, 90, 90) && beaten(r, 91, 90) && !beaten({ ...r, twist: 'cover' 
 
 const avg = averagesOf({ games: [[['A', 10, 4, 2], ['B', 30, 1, 1]], [['A', 20, 6, 4]]].map((lines) => ({ lines }) as never) });
 check(avg[0].name === 'B' && avg[0].games === 1 && avg[1].pts === 15 && avg[1].reb === 5 && avg[1].ast === 3, 'averages a game, best scorer first');
+check(Math.abs(looks.p / looks.n) < 0.1 && Math.abs(looks.o / looks.n) < 0.1, `his looks and the chances tell the truth (${looks.n}: ${(looks.p / looks.n).toFixed(3)}, ${(looks.o / looks.n).toFixed(3)})`);
 console.log(`${runs} runs · rewards ${[...kinds].join(' ')} · events ${[...events].join(' ')}`);
 console.log(failed ? `${failed} checks failed` : 'All run checks passed');
 process.exit(failed ? 1 : 0);

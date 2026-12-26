@@ -114,8 +114,8 @@ export const JOURNEYS = {
     await t.at('run before the game');
     await t.tap(/Tip-off/);
     // Four quarters, and maybe the last two minutes: a call, the play, the break.
-    const CALL = [/^(▶ )?(Play the|Play Q|Play it out|Give him)/, /^(Call the|Make the last)/, /^Skip to the break/, ...GAME, ['.rn-calls button', 0]];
-    await t.until('.rn-calls', [], { label: 'his first call' });
+    const CALL = [/^(▶ )?(Play the|Play Q|Play it out|Give him)/, /^(Call the|Make the last)/, /^Skip to the break/, ...GAME, /^Watch it/, ['.rn-bets button', 1], ['.rn-calls button', 0]];
+    await t.until('.rn-bets', [], { label: 'the first quarter' });
     await t.at('run call');
     await t.until('button:has-text("Call the second")', CALL, { label: 'the break' });
     await t.at('run break');

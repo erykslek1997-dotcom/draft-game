@@ -61,7 +61,7 @@ export const COACHES: Coach[] = [
   { id: 'match', name: 'The Matchmaker', line: 'Old teammates are worth double.', cost: 3 },
   { id: 'trainer', name: 'The Trainer', line: 'Your men lose a third less energy.', cost: 4 },
   { id: 'analyst', name: 'The Analyst', line: 'A play that beats his call is worth 1 more.', cost: 4 },
-  { id: 'scout', name: 'The Scout', line: 'You also see what he calls next.', cost: 3 },
+  { id: 'scout', name: 'The Scout', line: 'He sees through them: a look is right nine times in ten.', cost: 3 },
   { id: 'agent', name: 'The Agent', line: '1 more cap for every win.', cost: 3 },
   { id: 'recruit', name: 'The Recruiter', line: 'Four rewards to choose from, not three.', cost: 3 },
 ];

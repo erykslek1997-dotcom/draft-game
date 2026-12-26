@@ -10,8 +10,9 @@ import { teamsForSpan } from './spanTeams';
 
 /**
  * The Run's playbook (2026-12-25, the user: "te gameplay właśnie głównie bym poprawił"): a game is four calls and, when it is
- * close, one more for the last two minutes. Every quarter he shows his call first and you answer with one of yours; each of your
- * plays works once a game. A play stands on two letters, yours against his, and on what he called: some calls beg for it, some kill it.
+ * close, one more for the last two minutes. You call before he shows his: you know what is left in his book and what he seems to be
+ * up to, and every play is a bet on it ("za łatwo po prostu klikać to co daje plus, nie ma żadnego ryzyka"). Each of your plays works
+ * once a game. A play stands on two letters, yours against his, and on what he called: it beats some calls and walks into others.
  * Everything is in points of that quarter.
  */
 export type CallId = 'star' | 'rain' | 'paint' | 'press' | 'zone' | 'double' | 'glass' | 'run';
@@ -19,17 +20,17 @@ export type PlayId = 'attack' | 'lock' | 'threes' | 'pass' | 'glass' | 'pack' | 
 export const CALLS: CallId[] = ['star', 'rain', 'paint', 'press', 'zone', 'double', 'glass', 'run'];
 /** What each play answers, and what answers it. */
 export const PLAYS: Record<PlayId, { strong: CallId[]; weak: CallId[] }> = {
-  attack: { strong: ['glass', 'run'], weak: ['double', 'zone'] },
-  lock: { strong: ['star', 'paint'], weak: ['rain'] },
-  threes: { strong: ['zone', 'double'], weak: ['press', 'glass'] },
-  pass: { strong: ['press', 'double'], weak: ['zone'] },
-  glass: { strong: ['rain'], weak: ['run'] },
-  pack: { strong: ['paint', 'star'], weak: ['rain'] },
-  inside: { strong: ['press', 'run'], weak: ['zone', 'double'] },
-  press: { strong: ['star', 'zone'], weak: ['run'] },
-  run: { strong: ['glass', 'rain'], weak: ['press'] },
-  hot: { strong: [], weak: ['double'] },
-  mob: { strong: [], weak: [] },
+  attack: { strong: ['glass', 'run', 'rain'], weak: ['double', 'zone', 'press'] },
+  lock: { strong: ['star', 'paint', 'press'], weak: ['rain', 'run', 'zone'] },
+  threes: { strong: ['zone', 'double', 'paint'], weak: ['press', 'glass', 'run'] },
+  pass: { strong: ['press', 'double', 'run'], weak: ['zone', 'paint', 'star'] },
+  glass: { strong: ['rain', 'zone', 'paint'], weak: ['run', 'star', 'press'] },
+  pack: { strong: ['paint', 'star', 'run'], weak: ['rain', 'double', 'glass'] },
+  inside: { strong: ['press', 'run', 'rain'], weak: ['zone', 'double', 'glass'] },
+  press: { strong: ['star', 'zone', 'glass'], weak: ['run', 'paint', 'double'] },
+  run: { strong: ['glass', 'rain', 'star'], weak: ['press', 'zone', 'paint'] },
+  hot: { strong: [], weak: ['double', 'zone', 'press'] },
+  mob: { strong: ['press', 'run'], weak: ['star', 'paint'] },
   again: { strong: [], weak: [] },
   time: { strong: [], weak: [] },
   dice: { strong: [], weak: [] },
@@ -37,7 +38,9 @@ export const PLAYS: Record<PlayId, { strong: CallId[]; weak: CallId[] }> = {
 /** The plays you start with; the others you learn on the road. */
 export const FIRST_BOOK: PlayId[] = ['attack', 'lock', 'threes', 'pass', 'glass'];
 export const LEARNED = (Object.keys(PLAYS) as PlayId[]).filter((p) => !FIRST_BOOK.includes(p));
-export const COUNTER = 2;
+/** A play that beats his call gains this much; one that walks into it loses a little more. */
+export const COUNTER = 4;
+export const BURN = 5;
 export const DICE = { win: 6, lose: 4 };
 
 const LETTER_POINTS: Record<string, number> = { S: 99, 'A+': 97, A: 93, 'A-': 89, 'B+': 85, B: 80, 'B-': 75, 'C+': 69, C: 62, 'C-': 54, 'D+': 47, D: 41, 'D-': 35, F: 22 };
@@ -94,7 +97,7 @@ export function callStands(id: CallId, his: Lineup, yours: Lineup, stop: number,
     : { you: his[bestAt(his, defenseRating)]!, him: doubled ?? yours[bestAt(yours, offenseRating)]!, points: 1 };
   return { ...s, points: half(Math.max(0, Math.min(stop <= 2 ? 0 : stop <= 4 ? 1 : stop <= 7 ? 2 : 3, s.points))) };
 }
-/** The four calls he brings to a game, in order: what his five does best, one of them twice; the first rivals repeat themselves more. */
+/** The five calls he brings to a game, in order (the last one stays in the book): what his five does best; the first rivals repeat themselves more. */
 export function hisBook(five: Lineup, stop: number, key: string, no: CallId[] = []): CallId[] {
   const rng = mulberry32(hashSeed(`${key}:book`)), men = ALL.map((s) => five[s]!);
   // Against a league-average man, so it is about him and not about you.
@@ -103,8 +106,8 @@ export function hisBook(five: Lineup, stop: number, key: string, no: CallId[] = 
     zone: mean(men, defenseRating) - 70, double: Math.max(...men.map(defenseRating)) - 88, glass: mean(men, reboundingRating) - 62, run: mean(at(five, SMALL), playmakingRating) - 72,
   };
   const order = CALLS.filter((c) => !no.includes(c)).map((c) => ({ c, v: good[c] + rng() * 14 })).sort((a, b) => b.v - a.v).map((x) => x.c);
-  const four = stop <= 2 ? [order[0], order[0], order[1], order[1]] : stop <= 6 ? [order[0], order[0], order[1], order[2]] : order.slice(0, 4);
-  return four.map((c) => ({ c, r: rng() })).sort((a, b) => a.r - b.r).map((x) => x.c);
+  const brings = stop <= 2 ? [order[0], order[0], order[1], order[1], order[2]] : stop <= 6 ? [order[0], order[0], order[1], order[2], order[3]] : order.slice(0, 5);
+  return brings.map((c) => ({ c, r: rng() })).sort((a, b) => a.r - b.r).map((x) => x.c);
 }
 
 /* ------------------------------ your side ------------------------------ */

@@ -25,7 +25,7 @@ import '../night/run.css';
 import { ShareNight, type PosterData } from '../night/Share';
 import { Actions, Btn, CapBar, H3, Kv, Mast, NightGame, PhoneDock, buzz, fmtCaps, scrollToSection, useStepScroll } from '../night/ui';
 import { DeckHand } from './drawTable';
-import { Board, Calls, HisBook, LastCall, Man } from './RunCalls';
+import { Board, Calls, Reveal, HisBook, LastCall, Man } from './RunCalls';
 import { bestRun, keepBest, savedRun, saveRun } from './runSave';
 import { RULES } from './runRules';
 import { brief, CALL, callTitle, capsWord, codeOf, hides, nameOf, noThe, PLACE, placeTitle, PLAY, playTitle, QUARTER, rewardText, RULE, signed, TOP, TWIST } from './runWords';
@@ -291,6 +291,8 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   const [play, setPlay] = useState<PlayId | null>(null);
   /** The quarter you just called is on. */
   const [watching, setWatching] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const [all, setAll] = useState(false);
   const [hired, setHired] = useState<string | null>(null);
   const [share, setShare] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -301,15 +303,22 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     setChosen(null);
     setHeld(null);
     setPlay(null);
+    setAll(false);
     setHired(null);
     onRun(r);
   };
-  const where = `${run.phase}|${run.round}|${run.step}|${run.games.length}|${hand ? `${hand.i}${hand.slot ?? ''}${hand.man ?? ''}${hand.n}${hand.taken}` : ''}|${door?.span.id ?? ''}|${run.tonight?.length ?? ''}${run.closer ?? ''}${watching ? 'on' : ''}`;
+  const where = `${run.phase}|${run.round}|${run.step}|${run.games.length}|${hand ? `${hand.i}${hand.slot ?? ''}${hand.man ?? ''}${hand.n}${hand.taken}` : ''}|${door?.span.id ?? ''}|${run.tonight?.length ?? ''}${run.closer ?? ''}${watching ? (reveal ? 'both' : 'on') : ''}`;
   useStepScroll(where);
   useEffect(() => {
     if (window.innerWidth <= 600) window.scrollTo(0, 0);
   }, [where]);
 
+  // Both calls stay on the table long enough to read; then the quarter starts by itself.
+  useEffect(() => {
+    if (!reveal) return;
+    const t = window.setTimeout(() => setReveal(false), 3600);
+    return () => window.clearTimeout(t);
+  }, [reveal]);
   // Tonight, from the tip-off: what was called, how it stands, what he calls next.
   const night = useMemo(() => (run.phase === 'ready' && next && run.tonight ? nightOf(run) : null), [run, next]);
   // Whoever you can reach drafts while you look at the map.
@@ -336,7 +345,23 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     const best = bestCall(night), after = over ? afterGame(run, final[0], final[1], `${playTitle(best.mine)} ${best.score[0]}–${best.score[1]}`, linesOf(live)) : null;
     const finish = () => (setWatching(false), go(after!.phase === 'over' ? { ...after!, best: keepBest(winsOf(after!)) } : after!));
     const bench = () => (setWatching(false), go({ ...run, five: standing(run, run.five, night.out) }));
-    const mine = now.quarter === 4 ? `The ball to ${brief(night.finishers.find((f) => f.span.id === run.closer)!.span)}` : playTitle(now.mine), his = CALL[now.his.id].name.toLowerCase();
+    const ball = now.quarter === 4 ? night.finishers.find((f) => f.span.id === run.closer)! : null, two = night.finishers.find((f) => f.doubled);
+    const mine = ball ? `The ball to ${brief(ball.span)}` : playTitle(now.mine), hisCall = ball ? `Two men on ${brief(two!.span)}` : callTitle(now.his), his = CALL[now.his.id].name.toLowerCase();
+    if (watching && reveal) {
+      const tone = ball ? (ball.doubled ? 'dn' : 'up') : now.net > 0 ? 'up' : now.net < 0 ? 'dn' : 'even';
+      const line = ball ? (ball.doubled ? 'He knew where it was going.' : ball.odds ? 'He guessed wrong. Your man has only one to beat.' : 'Nobody expected him.')
+        : now.dice !== undefined ? (now.dice ? 'They fell for it.' : 'Nobody was fooled.')
+        : now.mine.id === 'time' ? 'You took his call off the board.'
+        : now.mine.fit > 0 ? 'You read him.' : now.mine.fit < 0 ? 'You walked into it.' : 'Neither call beats the other. The men decide.';
+      return (
+        <NightGame className="d5" aside={<Mast title={TITLE} sub={ball ? 'The last two minutes' : `The ${QUARTER[now.quarter]}`} />}>
+          <Reveal mine={mine} his={hisCall} rival={next} tone={tone} verdict={ball ? (ball.doubled ? 'Covered' : 'Open') : signed(now.net)} line={now.all ? `${line} All in.` : line} />
+          <div className="rn-back">
+            <Btn onClick={() => setReveal(false)}>Watch it</Btn>
+          </div>
+        </NightGame>
+      );
+    }
     return (
       <LiveGameNight
         key={`${run.tonight!.length}${run.closer ?? ''}`}
@@ -352,7 +377,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
           <section>
             <H3>{now.quarter === 4 ? 'The last call' : `Q${now.quarter + 1}, the calls`}</H3>
             <Kv k="You" v={mine} />
-            {now.quarter < 4 && <Kv k="He" v={CALL[now.his.id].name} />}
+            <Kv k="He" v={hisCall} />
           </section>
         }
         done={over ? <Btn onClick={finish}>{after!.phase === 'reward' ? 'Take your reward' : after!.won ? 'You did it' : !won && run.lives ? 'Use your second chance' : 'See your run'}</Btn> : <Btn onClick={bench}>{night.at === 4 ? 'Make the last call' : `Call the ${QUARTER[night.at]}`}</Btn>}
@@ -583,7 +608,8 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
       if (!ready) return;
       if (!night) return go({ ...run, tonight: [] });
       setWatching(true);
-      go(at === 4 ? { ...run, closer: chosen! } : { ...run, tonight: [...run.tonight!, { play: play!, five: run.five }] });
+      setReveal(true);
+      go(at === 4 ? { ...run, closer: chosen! } : { ...run, tonight: [...run.tonight!, { play: play!, five: run.five, ...(all ? { all } : {}) }] });
     };
     const slotOf = (p: PlayerSpan) => STARTER_SLOTS.find((s) => run.five[s] === p);
     /** What happens when the man you hold meets `p`: they change places, if both can play there. */
@@ -624,7 +650,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
         </div>
       </section>
     );
-    const go2 = { label: over ? 'Over the cap' : ready ? `▶ ${!night ? 'Tip-off' : at === 4 ? 'Play it out' : `Play Q${at + 1}`}` : at === 4 ? 'Who?' : 'Your answer', go: true, onClick: over ? () => scrollToSection('rn-five') : ready ? tip : () => scrollToSection('rn-pick') };
+    const go2 = { label: over ? 'Over the cap' : ready ? `▶ ${!night ? 'Tip-off' : at === 4 ? 'Play it out' : `Play Q${at + 1}`}` : at === 4 ? 'Who?' : 'Your play', go: true, onClick: over ? () => scrollToSection('rn-five') : ready ? tip : () => scrollToSection('rn-pick') };
     if (night)
       return (
         <NightGame
@@ -663,7 +689,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
           }
         >
           <Board night={night} rival={next} />
-          {at === 4 ? <LastCall night={night} picked={chosen} onPick={setChosen} /> : <Calls run={run} night={night} rival={next} picked={play} onPick={setPlay} />}
+          {at === 4 ? <LastCall night={night} picked={chosen} onPick={setChosen} /> : <Calls night={night} rival={next} picked={play} all={all} onPick={setPlay} onAll={() => setAll(!all)} />}
           {at < 4 && men}
           {at < 4 && (
             <section>

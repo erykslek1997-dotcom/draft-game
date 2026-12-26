@@ -5,7 +5,7 @@ import { STARTER_SLOTS } from '../src/engine/positions';
 import { primeOf } from '../src/engine/prime';
 import { drain, list, namesOf } from '../src/engine/run';
 import { isGame, mapAt, reachable, rivalOf, type Place } from '../src/engine/runMap';
-import { bestCall, nightOf, standing } from '../src/engine/runNight';
+import { bestCall, nightOf, standing, type Bet } from '../src/engine/runNight';
 import { PLAYS, type PlayId } from '../src/engine/runPlays';
 import { afterGame, boardAt, canPay, canPlay, capTonight, coachesFor, dealt, edgesOf, eventOf, FEE, goTo, handOf, hire, mayGo, nameTaken, newRun, onward, paid, placeOf, rested, RUN_CAP, shelfOf, learn, playsFor, sign, takePerk, tiredBy, trade, winsOf, type Reward, type RunState } from '../src/engine/runState';
 import { CHAIRS, coach } from '../src/engine/runStaff';
@@ -17,6 +17,7 @@ const WHO = (only ? [only] : ['layman', 'fan', 'expert']) as ('layman' | 'fan' |
 const res: Record<string, RunState[]> = {}, at: Record<string, Record<string, { n: number; w: number; m: number; e: number }>> = {}, took: Record<string, number> = {}, hired: Record<string, number> = {}, squads: Record<string, number[]> = {};
 const start: Record<string, number[]> = {};
 const called: Record<string, number> = {};
+const looks = { n: 0, best: 0, free: 0, burned: 0, odds: 0 };
 let slow = 0, draftMs = 0, drafts = 0;
 
 /** The five he sends out: legal, under the cap, by what he looks at. */
@@ -85,20 +86,26 @@ for (let seed = Number(process.argv[2] ?? 1); Date.now() < end; seed++) for (con
         let n = nightOf(r);
         if (n.at === 5) break;
         if (n.at === 4) {
-          r = { ...r, closer: (who === 'layman' ? any(n.finishers) : n.finishers.reduce((a, b) => (b.worth > a.worth ? b : a))).span.id };
+          r = { ...r, closer: (who === 'layman' ? any(n.finishers) : n.finishers.reduce((a, b) => (b.worth - b.odds * (who === 'expert' ? 3 : 1) > a.worth - a.odds * (who === 'expert' ? 3 : 1) ? b : a))).span.id };
           continue;
         }
         if (n.at && who !== 'layman' && !r.staff.includes('iron')) r = { ...r, five: lineup(r, who, n.legs, n.out) };
         r = { ...r, five: standing(r, r.five, n.out) };
         n = nightOf(r);
-        const can = n.plays.filter((p) => p.used === undefined && !p.no), left = n.book.slice(n.at + 1);
-        // A layman goes by the name; a fan takes the biggest number now; an expert keeps what will be the right answer later.
-        const later = (p: PlayId) => (who === 'expert' ? 1.2 * left.filter((c) => PLAYS[p].strong.includes(c)).length / Math.max(1, left.length) : 0);
-        const p = who === 'layman' && rng() < 0.6 ? any(can) : can.reduce((a, b) => (b.total - later(b.id) > a.total - later(a.id) ? b : a));
+        const can = n.plays.filter((p) => p.used === undefined && !p.no), left = n.book.length - n.at;
+        // A layman goes by the name; a fan bets on what is most likely; an expert weighs it all and keeps what will be worth more later.
+        const mean = (p: Bet) => p.vs.reduce((v, x, i) => v + x.net * n.maybe[i].odds, 0);
+        const later = (p: PlayId) => 0.8 * n.book.filter((c) => PLAYS[p].strong.includes(c)).length / left;
+        const by = (f: (p: Bet) => number) => can.reduce((a, b) => (f(b) > f(a) ? b : a));
+        const p = who === 'layman' && rng() < 0.6 ? any(can) : who === 'expert' ? by((p) => mean(p) - (n.at < 3 ? later(p.id) : 0)) : by((p) => p.vs[0].net + (who === 'fan' ? mean(p) * 0.3 : 0));
+        const all = !n.spent && (who === 'expert' ? mean(p) >= (n.at === 3 ? 0.5 : 3) : who === 'fan' ? n.at === 3 || (n.maybe[0].odds > 0.7 && p.vs[0].net >= 4) : rng() < 0.25);
+        // Is there a play that is best whatever he does? One that can't lose while the likely call pays?
+        looks.n++; looks.best += can.some((p) => can.every((o) => o === p || o.vs.every((x, i) => x.net <= p.vs[i].net))) ? 1 : 0; looks.free += can.some((p) => p.vs.every((x) => x.net >= 0) && p.vs[0].net >= 3) ? 1 : 0;
+        looks.odds += n.maybe[0].odds; looks.burned += (p.vs[n.maybe.findIndex((m) => m.his.id === nightOf({ ...r, tonight: [...r.tonight!, { play: p.id, five: r.five, all }] }).called.at(-1)!.his.id)]?.net ?? 0) < 0 ? 1 : 0;
         called[p.id] = (called[p.id] ?? 0) + 1;
-        r = { ...r, tonight: [...r.tonight!, { play: p.id, five: r.five }] };
+        r = { ...r, tonight: [...r.tonight!, { play: p.id, five: r.five, all }] };
       }
-      const n = nightOf(r), g = n.live!, m = n.called.slice(0, 4).reduce((v, c) => v + c.mine.total - c.his.points, 0), p = placeOf(r)!, ok = g.final[0] > g.final[1];
+      const n = nightOf(r), g = n.live!, m = n.called.slice(0, 4).reduce((v, c) => v + c.net, 0), p = placeOf(r)!, ok = g.final[0] > g.final[1];
       const b = ((at[who] ??= {})[`${p.round}.${p.step + 1} ${p.kind}`] ??= { n: 0, w: 0, m: 0, e: 0 });
       bestCall(n);
       r = afterGame(r, g.final[0], g.final[1], '');
@@ -143,6 +150,7 @@ if (!only) {
   console.log('took', Object.entries(took).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · '));
   console.log('hired', Object.entries(hired).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · '));
 }
+console.log(`quarters: ${looks.n}, a play best against everything ${Math.round((100 * looks.best) / looks.n)}%, a free lunch ${Math.round((100 * looks.free) / looks.n)}%, burned ${Math.round((100 * looks.burned) / looks.n)}%, likeliest call ${Math.round((100 * looks.odds) / looks.n)}%`);
 console.log('called', Object.entries(called).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · '));
 console.log('squads', Object.entries(squads).map(([k, v]) => `${k} ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}/${v.length}`).join(' · '));
 console.log(`a rival ${(draftMs / drafts).toFixed(0)} ms, slowest ${slow.toFixed(0)}`);
