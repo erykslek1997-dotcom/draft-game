@@ -1,4 +1,4 @@
-import { initialAndSurname, nameForms, nicknameIfNeeded } from '../data/nicknames';
+import { initialAndSurname, nameForms, nicknameIfNeeded, surnameOf } from '../data/nicknames';
 import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { DC } from '../engine/rotation';
 import type { PlayerSpan } from '../data/schema';
@@ -323,12 +323,6 @@ export function CardBack() {
   );
 }
 
-/** A phone's slot has room for about seven letters: a longer surname gives way to the first name
- * ("Klay" for Thompson; 2026-10-29, the user: "Może być po prostu 'Klay'"). */
-function surnameOf(shown: string): string {
-  const w = shown.split(' ');
-  return w.length > 2 && /^(Jr\.?|Sr\.?|II|III|IV)$/i.test(w[w.length - 1]) ? w.slice(-2).join(' ') : w[w.length - 1];
-}
 /** 2026-11-12: which of these fits is measured (`FitName`), not counted — the surname, else a
  * shorter first name, else the nickname. */
 export function phoneSlotForms(shown: string): string[] {

@@ -88,11 +88,22 @@ export interface GameMoment {
   play: GamePlay | null;
   /** Each player's line so far, in `labels` order. */
   lines: [BoxLineStats[], BoxLineStats[]];
+  /** Which trip down the floor it was, in a game with two coaches. */
+  trip?: number;
+}
+
+export interface Waiting {
+  trip: number;
+  side: 0 | 1;
+  left: number;
+  quarter: number;
 }
 
 export interface LiveGameResult {
   /** Called stretch by stretch, and waiting for the next call: `final` is the score so far. */
   stopped?: boolean;
+  /** Where it waits: the next trip, who has the ball, and the clock (of the game, or of the overtime). */
+  waiting?: Waiting;
   moments: GameMoment[];
   final: [number, number];
   quarters: [number[], number[]];
@@ -525,7 +536,7 @@ function planGuard(guard: number[], off: CourtPlayer[], def: CourtPlayer[], own:
  * tired), and what that is worth against these five men comes out of the trips.
  */
 export type Style = 'normal' | 'inside' | 'threes' | 'pass' | 'run';
-export type Scheme = 'man' | 'zone' | 'press';
+export type Scheme = 'man' | 'zone' | 'press' | 'arc' | 'back';
 export interface Tactics {
   /** His man the ball goes to, more than usual (span id). */
   go?: string;
@@ -535,6 +546,10 @@ export interface Tactics {
   /** The other side's man who sees two. */
   double?: string;
   scheme: Scheme;
+  /** The other side's man one of his own does nothing else but stop. */
+  lock?: string;
+  /** One trip at the end of a close game: the ball goes to him and nobody else, and the other bench has guessed right or wrong. */
+  last?: boolean;
 }
 /** The orders, and the men who carry them out: what is left in their legs (0 to 100) and what kind of night they have (0: his usual). */
 export interface Orders {
@@ -548,15 +563,22 @@ export interface Orders {
  */
 export const COACH = {
   /** The defender against his man: so much off the shots and off how often he gets one, for every 10 points of D-TAL there. */
-  guard: { makes: 0.05, shots: 0.12 },
-  go: { shots: 1.35, base: -0.045, edge: 0.12 },
-  double: { shots: 0.5, makes: 0.8, open: 0.025, pass: 0.055 },
-  inside: { threeRate: 0.6, rim: 1.25, base: 0.015, edge: 0.05 },
-  threes: { threeRate: 1.4, base: -0.055, edge: 0.07 },
-  pass: { even: 0.7, base: 0, edge: 0.045, tov: 1.06 },
-  run: { breaks: 1.6, tov: 1.08, base: 0, edge: 0.04, tired: 0.002 },
-  zone: { rim: 0.92, three: 1.05, edge: 0.075, threeRate: 1.18, rimShare: 0.8, blend: 0.75, hunt: 0.35, oreb: 1.12, fouls: 0.85 },
-  press: { tov: 1.16, edge: 0.17, steal: 1.1, rim: 1.08 },
+  guard: { makes: 0.06, shots: 0.12 },
+  go: { shots: 1.4, base: -0.1, edge: 0.18 },
+  double: { shots: 0.32, makes: 0.6, open: 0.03, pass: 0.07, moved: 0.07 },
+  lock: { shots: 0.72, makes: 0.86 },
+  inside: { threeRate: 0.6, rim: 1.3, base: 0.045, edge: 0.13 },
+  threes: { threeRate: 1.45, base: -0.03, edge: 0.18 },
+  pass: { even: 0.6, base: 0.015, edge: 0.1, tov: 1.08 },
+  run: { breaks: 1.8, tov: 1.08, base: 0, edge: 0.1, tired: 0.004 },
+  /** `inside` and `open`: what it does to a team that goes to the rim, and to one that shoots over it. */
+  zone: { rim: 0.86, three: 1.08, edge: 0.09, threeRate: 1.2, rimShare: 0.72, blend: 0.75, hunt: 0.35, oreb: 1.15, fouls: 0.85, inside: 0.09, open: 0.07 },
+  /** Everybody out on the shooters: fewer threes and worse ones, and the lane is open. */
+  arc: { threeRate: 0.55, three: 0.76, rim: 1.13, rimShare: 1.15 },
+  press: { tov: 1.24, edge: 0.36, steal: 1.15, rim: 1.12, broken: 0.07, passed: 0.05 },
+  /** Nobody stays under the other basket: no breaks against you, and fewer second shots for you. */
+  back: { breaks: 0.2, oreb: 0.8, met: 0.08 },
+  last: { shots: 9, hit: 0.72, missed: 1.1 },
   /** A hot man asks for the ball more. */
   hot: 1.5,
   /** Below this the legs show, for every point missing: so much off his shots, off how many he takes, and on the shots over him. */
@@ -630,21 +652,35 @@ function applyOrders(court: CourtPlayer[], { own, other, foes }: Told): void {
       c.shotShare *= COACH.go.shots;
       makes *= 1 + COACH.go.base + COACH.go.edge * goEdge(men[i], tough[i] * flat);
     }
-    if (two === c) {
+    if (t.last && d.last) {
+      // one trip, one man, and two coaches who guessed
+      if (t.go === id) c.shotShare *= COACH.last.shots;
+      if (t.go === id) makes *= two === c ? COACH.last.hit : COACH.last.missed;
+    } else if (two === c) {
       c.shotShare *= COACH.double.shots;
       makes *= COACH.double.makes;
-    } else if (two) makes *= 1 + COACH.double.open + COACH.double.pass * Math.min(1, passerWeight(two.player.span) / 4);
+    } else if (two) makes *= 1 + COACH.double.open + COACH.double.pass * Math.min(1, passerWeight(two.player.span) / 4) + (t.style === 'pass' ? COACH.double.moved : 0);
+    if (d.lock === id) {
+      c.shotShare *= COACH.lock.shots;
+      makes *= COACH.lock.makes;
+    }
     if (t.style === 'inside') {
       c.threeRate *= COACH.inside.threeRate;
       c.rimShare = Math.min(0.9, c.rimShare * COACH.inside.rim);
-      c.twoPct *= 1 + COACH.inside.base + COACH.inside.edge * e.inside;
+      c.twoPct *= 1 + COACH.inside.base + COACH.inside.edge * e.inside - (d.scheme === 'zone' ? COACH.zone.inside : 0);
     }
     if (t.style === 'threes') {
       c.threeRate = Math.min(0.9, c.threeRate * COACH.threes.threeRate);
-      c.threePct *= 1 + COACH.threes.base + COACH.threes.edge * e.threes;
+      c.threePct *= 1 + COACH.threes.base + COACH.threes.edge * e.threes + (d.scheme === 'zone' ? COACH.zone.open : 0);
     }
-    if (t.style === 'pass') makes *= 1 + COACH.pass.base + COACH.pass.edge * e.pass;
+    if (t.style === 'pass') makes *= 1 + COACH.pass.base + COACH.pass.edge * e.pass + (d.scheme === 'press' ? COACH.press.passed : 0);
     if (t.style === 'run') makes *= 1 + COACH.run.base + COACH.run.edge * e.run + COACH.run.tired * theirLegs;
+    if (t.style === 'run') makes *= 1 + (d.scheme === 'press' ? COACH.press.broken : d.scheme === 'back' ? -COACH.back.met : 0);
+    if (d.scheme === 'arc') {
+      c.threeRate *= COACH.arc.threeRate;
+      c.threePct *= COACH.arc.three;
+      c.rimShare = Math.min(0.9, c.rimShare * COACH.arc.rimShare);
+    }
     if (d.scheme === 'zone') {
       c.threeRate = Math.min(0.9, c.threeRate * COACH.zone.threeRate);
       c.rimShare *= COACH.zone.rimShare;
@@ -667,6 +703,7 @@ function orderClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, oth
       out.foul *= COACH.zone.fouls;
     }
     if (s === 'press') out.rim *= COACH.press.rim;
+    if (s === 'arc') out.rim *= COACH.arc.rim;
     return out;
   });
   return {
@@ -674,7 +711,7 @@ function orderClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, oth
     mods,
     tovMul: c.tovMul * press * (style === 'pass' ? COACH.pass.tov : style === 'run' ? COACH.run.tov : 1),
     stealShare: Math.min(0.8, c.stealShare * (s === 'press' ? COACH.press.steal : 1)),
-    oreb: c.oreb * (s === 'zone' ? COACH.zone.oreb : 1),
+    oreb: c.oreb * (s === 'zone' ? COACH.zone.oreb : 1) * (own.tactics.scheme === 'back' ? COACH.back.oreb : 1),
     huntP: c.huntP * (s === 'zone' ? COACH.zone.hunt : 1),
   };
 }
@@ -1732,7 +1769,7 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
   const toldTo = (side: GameSide): Told => ({ own: orders![side], other: orders![1 - side], foes: starterFive(rosters[1 - side]).map((p) => p.span) });
   if (orders) for (const side of [0, 1] as GameSide[]) ordersOfCourt.set(courts[side], toldTo(side));
   /** A five told to run is off on a break more often. */
-  const runs = [0, 1].map((side) => (orders?.[side].tactics.style === 'run' ? COACH.run.breaks : 1)) as [number, number];
+  const runs = [0, 1].map((side) => (orders?.[side].tactics.style === 'run' ? COACH.run.breaks : 1) * (orders?.[1 - side].tactics.scheme === 'back' ? COACH.back.breaks : 1)) as [number, number];
   for (const side of [0, 1] as GameSide[]) startersOfCourt.set(courts[side], new Set(starterFive(rosters[side]).map((p) => p.span.id)));
   const starting = [courtFor(courts[0], starterFive(rosters[0])), courtFor(courts[1], starterFive(rosters[1]))];
   const possessionMinutes = gameSeconds / POSSESSIONS / 60;
@@ -1891,8 +1928,9 @@ function playRosters(
 interface Called {
   parts: PreparedGame[];
   takes: number[];
-  /** How many stretches a quarter has: one, and then the last two minutes of a close game are a stretch of their own; or more. */
-  per?: number;
+  /** Two coaches: the trip each part begins with, and whether the game waits before a trip once the last part is on. */
+  starts?: number[];
+  wait?: (at: Waiting, lead: number) => boolean;
 }
 
 function playPrepared(prepared: PreparedGame, seed: string, record: boolean, weakLinks?: [string | null, string | null], called?: Called): LiveGameResult {
@@ -1907,14 +1945,15 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   const schedule: GameSetup['schedule'] = [[...prepared.setup.schedule[0]], [...prepared.setup.schedule[1]]];
   let makeScale: [number, number] = [1 + nudge, 1 - nudge];
   // Called stretch by stretch: trip k belongs to a quarter, or to the last two minutes when those were called on their own.
-  const per = called?.per ?? 1, partOf = (k: number) => Math.min(4 * per - 1, Math.floor((k * 4 * per) / POSSESSIONS));
-  const stretchOf = (k: number) => (called && per === 1 && k * (gameSeconds / POSSESSIONS) >= gameSeconds - ENDGAME.seconds && called.parts[4] ? 4 : partOf(k));
+  const starts = called?.starts, partOf = (k: number) => Math.min(3, Math.floor((k * 4) / POSSESSIONS));
+  const stretchOf = (k: number) => (starts ? Math.max(0, starts.findIndex((_, i) => !(starts[i + 1] <= k))) : called && k * (gameSeconds / POSSESSIONS) >= gameSeconds - ENDGAME.seconds && called.parts[4] ? 4 : partOf(k));
   const courtsAt = (side: GameSide, k: number) => (called ? called.parts[Math.min(stretchOf(k), called.parts.length - 1)].setup.courts[side] : courts[side]);
   const enter = (i: number) => {
     const part = called!.parts[i];
     ({ clashFor, runs } = part.setup);
     makeScale = [1 + part.nudge, 1 - part.nudge];
     rng = mulberry32(hashSeed(`${seed}:game:${i}:${called!.takes[i]}`));
+    if (starts) for (const side of [0, 1] as GameSide[]) for (let j = Math.min(starts[i], POSSESSIONS - 1); j < POSSESSIONS; j++) schedule[side][j] = part.setup.schedule[side][j];
   };
   if (called) {
     for (let k = 0; k < POSSESSIONS; k++) {
@@ -2044,7 +2083,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     if (play && pts > 0 && play.side === o && period >= 3 && leftAfter <= ENDGAME.seconds) play = { ...play, text: lateText(play.text, score[o], score[1 - o], pts, leftAfter <= 0) };
     score[o] += pts;
     quarters[o][period] += pts;
-    if (record) moments.push({ left: Math.max(0, leftAfter), quarter: period, score: [score[0], score[1]], play, lines: snapshot() });
+    if (record) moments.push({ left: Math.max(0, leftAfter), quarter: period, score: [score[0], score[1]], play, lines: snapshot(), ...(starts ? { trip: k } : {}) });
   };
 
   /** One trip down the floor for side `o`; `leftAfter` is the clock the feed shows after it. */
@@ -2243,9 +2282,20 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   let k = 0;
   let stretch = 0;
   let stopped = false;
+  let waiting: Waiting | undefined;
+  // Two coaches: the next part begins here, or nobody has called it yet.
+  const holdUp = (side: GameSide, left: number, period: number): boolean => {
+    if (!starts) return false;
+    if (starts[stretch + 1] <= k) enter(++stretch);
+    else if (stretch === starts.length - 1 && k > starts[stretch] && called!.wait!({ trip: k, side, left, quarter: period }, score[0] - score[1])) {
+      waiting = { trip: k, side, left, quarter: period };
+      stopped = true;
+    }
+    return stopped;
+  };
   for (; k < POSSESSIONS; k++) {
     const quarter = quarterOf(k);
-    if (called && partOf(k) !== stretch) {
+    if (called && !starts && partOf(k) !== stretch) {
       stretch = partOf(k);
       if (!called.parts[stretch]) {
         stopped = true;
@@ -2255,6 +2305,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     }
     // The last minutes of the fourth are played on the clock (`closeOut`).
     if (quarter === 3 && leftBefore(k) <= ENDGAME.seconds) break;
+    if (holdUp((k % 2) as GameSide, leftBefore(k), quarter)) break;
     if (k >= (POSSESSIONS * 3) / 4) updateGarbage(garbageCut(k));
     const both = fivesAt(k);
     lastCourt = both;
@@ -2293,11 +2344,13 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
       const d = (1 - o) as GameSide;
       const lead = score[o] - score[d];
       if (period === 3) updateGarbage(garbageCutAt(clock / 60));
-      const both = fivesAt(k);
-      lastCourt = both;
       const lateNow = clock <= ENDGAME.lateRule;
       const giveUp = clock <= ENDGAME.shotClock ? ENDGAME.giveUpLate : ENDGAME.giveUp;
       const foulNow = !garbage && lead > 0 && lead <= giveUp && (clock <= ENDGAME.foulUnder || (clock <= ENDGAME.foulEarlyUnder && lead >= 4));
+      // A foul on purpose needs no coach; before a real trip there is time for a word.
+      if (!foulNow && holdUp(o, clock, period)) return;
+      const both = fivesAt(k);
+      lastCourt = both;
       if (foulNow) {
         // A foul comes right after the inbound: at most half of what is left, so a clock that shows
         // time after the free throws really has it (the user: two plays at 0:00 made no sense).
@@ -2350,7 +2403,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     }
   };
   // A close one stops once more, two minutes from the end, for the last call.
-  if (called && per === 1 && !stopped) {
+  if (called && !starts && !stopped) {
     if (called.parts[4]) enter(4);
     else stopped = Math.abs(score[0] - score[1]) <= CLOSE_GAME;
   }
@@ -2399,6 +2452,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   void labelOf;
   const recap = won ? `${star.name} led the way — the five played like one.` : `They were the better team tonight — ${star.name} did what he could.`;
   return {
+    ...(waiting ? { waiting } : {}),
     moments,
     final: [score[0], score[1]],
     quarters,
@@ -2460,12 +2514,17 @@ export function playStretches(squad: PlayerSpan[], rival: Lineup, stretches: Str
 let lately: { table: string; all: Player[]; him: GameRoster; trips: number; done: { key: string; part: PreparedGame; take: number; game: LiveGameResult }[] } = { table: '', all: [], him: null as unknown as GameRoster, trips: 0, done: [] };
 
 /* ------------------------------ a game you coach ------------------------------ */
-/** Four minutes a stretch, three a quarter. */
-export const COACH_STRETCHES = 12;
+/** Until when a part is played: a trip, the last two minutes of a close game, the next trip, or the end of the period. */
+export type Until = { trip: number } | 'close' | 'next' | 'end';
 export interface CoachStretch {
   fives: [Lineup, Lineup];
   orders: [Orders, Orders];
+  until: Until;
+  /** Somebody took a time-out: it ends before this trip. What was played until then stays as it was. */
+  cut?: number;
 }
+/** The last two minutes are called trip by trip when it is this close. */
+export const LAST = { seconds: ENDGAME.seconds, close: CLOSE_GAME };
 /** Nobody told anything: man to man, the ball where it goes, fresh legs. */
 export const NO_ORDERS: Orders = { tactics: { style: 'normal', scheme: 'man' }, energy: {}, form: {} };
 const USUAL: [Orders, Orders] = [NO_ORDERS, NO_ORDERS];
@@ -2482,20 +2541,25 @@ export function floorEdge(yours: Lineup, theirs: Lineup, orders: [Orders, Orders
   }
   return gap(orders) - usual;
 }
-let coached: { table: string; all: [Player[], Player[]]; trips: number; done: { key: string; part: PreparedGame; take: number; game: LiveGameResult }[] } = { table: '', all: [[], []], trips: 0, done: [] };
+let coached: { table: string; all: [Player[], Player[]]; trips: number; takes: Map<string, number>; done: { key: string; part: PreparedGame; start: number; take: number; game: LiveGameResult }[] } = { table: '', all: [[], []], trips: 0, takes: new Map(), done: [] };
 const nudges = new Map<string, number>();
 /** The shooting that meets a margin is looked for on this many trips, against that share of the margin. */
 const NUDGE_TRIPS = 24;
+/** How many trips a game of these two teams has, both sides together. */
+export function tripsOf(fives: [Lineup, Lineup]): number {
+  return possessionsFor([plain(fives[0]), plain(fives[1])], GAME_SECONDS);
+}
 /**
- * A game played four minutes at a time, with new fives and new orders before each stretch. The engine's margin for the two fives sets
- * the shooting as in every other game; the orders come on top of it, so they are worth exactly what they do. What was played stays.
+ * A game between two coaches (2026-12-26, the user: "to ma być rozgrywka dwóch trenerów"): new fives and new orders before each part,
+ * and a part ends when its time is up or when somebody takes a time-out. The engine's margin for the two fives sets the shooting as in
+ * every other game; the orders come on top of it, so they are worth exactly what they do. What was played stays.
  */
-export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: CoachStretch[], seed: string): LiveGameResult {
-  const table = `${seed}|${squads.map((l) => l.map((p) => p.id).join()).join('|')}`, idsOf = (l: Lineup) => STARTER_SLOTS.map((slot) => l[slot]!.id).join(), keys = stretches.map((x) => JSON.stringify([x.fives.map(idsOf), x.orders]));
-  if (table !== coached.table) coached = { table, all: squads.map((l) => labelPlayers(l.map((span) => ({ span, slot: span.primaryPosition })), () => false)) as [Player[], Player[]], trips: 0, done: [] };
-  const now = coached;
+export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: CoachStretch[], trips: number, seed: string): LiveGameResult {
+  const table = `${seed}|${trips}|${squads.map((l) => l.map((p) => p.id).join()).join('|')}`, idsOf = (l: Lineup) => STARTER_SLOTS.map((slot) => l[slot]!.id).join(), keys = stretches.map((x) => JSON.stringify([x.fives.map(idsOf), x.orders, x.until]));
+  if (table !== coached.table) coached = { table, all: squads.map((l) => labelPlayers(l.map((span) => ({ span, slot: span.primaryPosition })), () => false)) as [Player[], Player[]], trips, takes: new Map(), done: [] };
+  const now = coached, whole = (i: number) => `${keys[i]}|${stretches[i].cut ?? ''}`;
   let same = 0;
-  while (same < keys.length && now.done[same]?.key === keys[same]) same++;
+  while (same < keys.length && now.done[same]?.key === whole(same)) same++;
   if (same === keys.length) return now.done[same - 1].game;
   now.done.length = same;
   const rosterOf = (side: GameSide, five: Lineup): GameRoster => {
@@ -2503,19 +2567,25 @@ export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: Coa
     return { players: now.all[side], slotMinutes: Object.fromEntries(STARTER_SLOTS.map((slot, i) => [slot, [{ player: men[i], minutes: 48 }]])) as GameRoster['slotMinutes'], starters: five };
   };
   for (let i = same; i < stretches.length; i++) {
-    const { fives, orders } = stretches[i], rosters: [GameRoster, GameRoster] = [rosterOf(0, fives[0]), rosterOf(1, fives[1])], pair = fives.map(idsOf).join('|');
-    if (i === 0) now.trips = possessionsFor(rosters, GAME_SECONDS);
-    const margin = headToHeadMargin(fives[0], fives[1]);
-    let nudge = nudges.get(`${pair}|${now.trips}`);
-    if (nudge === undefined) nudges.set(`${pair}|${now.trips}`, (nudge = prepareRosters([plain(fives[0]), plain(fives[1])], (margin * NUDGE_TRIPS) / now.trips, false, 48, undefined, NUDGE_TRIPS, USUAL).nudge));
-    const parts = [...now.done.map((d) => d.part), { rosters, setup: gameSetup(rosters, false, 48, undefined, now.trips, orders), nudge, margin }], takes = now.done.map((d) => d.take);
-    // Five rolls, and the middle one counts, as in The Run with its three: a good call shows more often than luck.
-    const rolls = [0, 1, 2, 3, 4].map((r) => {
-      const g = playPrepared(parts[0], seed, false, undefined, { parts, takes: [...takes, r], per: COACH_STRETCHES / 4 });
-      return { r, d: g.final[0] - g.final[1] };
-    });
-    const take = rolls.sort((x, y) => x.d - y.d)[2].r;
-    now.done.push({ key: keys[i], part: parts[i], take, game: playPrepared(parts[0], seed, true, undefined, { parts, takes: [...takes, take], per: COACH_STRETCHES / 4 }) });
+    const { fives, orders, until, cut } = stretches[i], rosters: [GameRoster, GameRoster] = [rosterOf(0, fives[0]), rosterOf(1, fives[1])], pair = `${fives.map(idsOf).join('|')}|${trips}`;
+    const margin = headToHeadMargin(fives[0], fives[1]), start = i ? now.done[i - 1].game.waiting!.trip : 0;
+    let nudge = nudges.get(pair);
+    if (nudge === undefined) nudges.set(pair, (nudge = prepareRosters([plain(fives[0]), plain(fives[1])], (margin * NUDGE_TRIPS) / trips, false, 48, undefined, NUDGE_TRIPS, USUAL).nudge));
+    const part: PreparedGame = { rosters, setup: gameSetup(rosters, false, 48, undefined, trips, orders), nudge, margin }, parts = [...now.done.map((d) => d.part), part], starts = [...now.done.map((d) => d.start), start], takes = now.done.map((d) => d.take);
+    const over = (at: Waiting, lead: number) => {
+      if (typeof until === 'object') return at.trip >= until.trip;
+      const extra = at.quarter >= 4 && at.left >= OVERTIME_SECONDS;
+      return until === 'next' || extra || (until === 'close' && at.quarter >= 3 && at.left <= LAST.seconds && Math.abs(lead) <= LAST.close);
+    };
+    const play = (take: number, record: boolean, wait: Called['wait']) => playPrepared(parts[0], seed, record, undefined, { parts, takes: [...takes, take], starts, wait });
+    // Five rolls, and the middle one counts, as in The Run with its three: a good call shows more often than luck. At the end every trip has one roll.
+    const name = `${now.done.map((d) => d.key).join('/')}/${keys[i]}`;
+    let take = until === 'next' ? 0 : now.takes.get(name);
+    if (take === undefined) {
+      take = [0, 1, 2, 3, 4].map((roll) => ({ roll, d: play(roll, false, over).final })).sort((x, y) => x.d[0] - x.d[1] - (y.d[0] - y.d[1]))[2].roll;
+      now.takes.set(name, take);
+    }
+    now.done.push({ key: whole(i), part, start, take, game: play(take, true, cut === undefined ? over : (at) => at.trip >= cut) });
   }
   return now.done[now.done.length - 1].game;
 }
