@@ -19,9 +19,14 @@ const PLAYERS: Record<string, (g: CoachGame) => Move> = {
     return l[r < 0.5 ? 0 : r < 0.75 ? 1 : r < 0.9 ? 2 : 3];
   },
   best: (g) => top(moves(g.board), worth(g)),
+  // the same, but he asks himself what the rival will do about it
+  ahead: (g) => top(moves(g.board), (m) => {
+    const next = play(g, m);
+    return worth(g)(m) + (next.over ? 0 : Math.max(...moves(next.board).map(worth(next))));
+  }),
 };
 const names = Object.keys(PLAYERS), all: number[][] = names.map(() => []);
-console.log(' '.repeat(12) + names.map((n) => n.padStart(8)).join('') + '   won %, then how often the best one looks after his defense');
+console.log(' '.repeat(12) + names.map((n) => n.padStart(8)).join('') + '   won %, then how often the last one looks after his defense');
 RIVALS.forEach((r, k) => {
   if (only && only !== k + 1) return;
   const him = coachMen(r.ids);
@@ -34,7 +39,7 @@ RIVALS.forEach((r, k) => {
         let g = newGame({ seed: `sim${i}`, you, him, mind: r.mind });
         while (!g.over) {
           const m = PLAYERS[n](g);
-          if (n === 'best' && g.played.length) (asked++, (looked += m.kind === 'guard' ? 1 : 0));
+          if (n === 'ahead' && g.played.length) (asked++, (looked += m.kind === 'guard' ? 1 : 0));
           g = play(g, m);
         }
         if (scoreOf(g)[0] > scoreOf(g)[1]) won++;
