@@ -62,7 +62,7 @@ export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, 
           ))}
           {next && (
             <span className="pb-next">
-              Your next pick: <b>#{next.pick}</b> · {next.away} picks away
+              Your next pick: <b>#{next.pick}</b> · {next.away} {next.away === 1 ? 'pick' : 'picks'} away
             </span>
           )}
         </div>
