@@ -313,6 +313,10 @@ export function PrimeMini({
             <FitName className="pm-l" forms={fitForms(span.playerName, (shown) => [initialAndSurname(shown)])} />
             <FitName className="pm-s" forms={fitForms(span.playerName, phoneSlotForms)} />
           </span>
+          {/* the narrow card has no room for the line over the name; where seasons matter it says them under it */}
+          <span className="pm-yr" aria-hidden>
+            {maskYears(span.playerName, span.spanLabel)}
+          </span>
         </div>
         {!bench && (
           <div className="pm-win">

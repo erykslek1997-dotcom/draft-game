@@ -162,6 +162,7 @@
 :root .nt #rn-pick .d5-confirm { margin-top: 14px; }
 :root .nt .rn-back { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 :root .nt .rn-back:empty { display: none; }
+@media (max-width: 600px) { :root .nt .rn-back.rn-desk { display: none; } }
 :root .nt .rn-back .btn, :root .nt .rn-back .btn + .btn { width: auto; margin: 0; }
 
 :root .nt .rn-games { width: 100%; border-collapse: collapse; }
@@ -260,16 +261,9 @@
 :root .nt .rn-book b { font: 700 17px var(--cond); color: var(--ink); }
 :root .nt .rn-book em { margin-left: 8px; font: 400 14px var(--sans); color: var(--gold); }
 :root .nt .rn-book .none { color: var(--red); }
-:root .nt .rn-board { display: grid; gap: 10px; }
-:root .nt .rn-score { display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; background: var(--surf); border-radius: 4px; overflow: hidden; }
-:root .nt .rn-score b { min-width: 92px; padding: 10px 14px; text-align: center; font: 400 52px/1 var(--head); background: var(--card); color: var(--cink); }
-:root .nt .rn-score b.him { background: var(--c); color: var(--k); }
-:root .nt .rn-score span { padding: 0 18px; text-align: right; font: 400 24px/1.1 var(--head); text-transform: uppercase; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
-:root .nt .rn-score span.him { text-align: left; }
-:root .nt .rn-board p { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--ink2); }
-:root .nt .rn-board p b { font: 600 16px var(--num); color: var(--ink); }
-:root .nt .rn-board p .up, :root .nt .rn-far .up { color: var(--good, #62b07c); }
-:root .nt .rn-board p .dn, :root .nt .rn-far .dn { color: var(--red); }
+:root .nt .clockbar .pb-v strong { display: block; margin-top: 4px; font: 400 34px/1 var(--head); letter-spacing: 0.02em; }
+:root .nt .rn-far .up, :root .nt .clockbar .pb-foot b.up { color: var(--green); }
+:root .nt .rn-far .dn, :root .nt .clockbar .pb-foot b.dn { color: var(--red); }
 :root .nt .rn-call { position: relative; padding: 20px 24px; border-radius: 4px; background: var(--c); color: var(--k); }
 :root .nt .rn-call small { font: 700 15px var(--cond); opacity: 0.85; }
 :root .nt .rn-call h2 { margin: 4px 0 6px; font: 400 46px/1 var(--head); text-transform: uppercase; color: inherit; }
@@ -283,6 +277,7 @@
 :root .nt .rn-calls strong small { margin-left: 3px; font: 700 13px var(--cond); color: var(--cink2); }
 :root .nt .rn-calls div { flex: 1; min-width: 0; }
 :root .nt .rn-calls div > b { display: block; font: 400 21px/1.1 var(--head); text-transform: uppercase; }
+:root .nt .rn-calls div > b small { margin-left: 5px; font: 500 14px var(--num); letter-spacing: -0.04em; text-transform: none; color: var(--cink2); }
 :root .nt .rn-calls span { display: block; margin-top: 4px; font: 400 14px/1.35 var(--sans); color: var(--cink2); }
 :root .nt .rn-calls span i { font: 700 15px var(--cond); color: var(--cink); }
 :root .nt .rn-calls em { flex: none; padding: 5px 9px; border-radius: 3px; font: 700 13px var(--cond); color: #fff; background: var(--cink); }
@@ -327,7 +322,6 @@
 @keyframes rn-stamp { from { transform: scale(1.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { :root .nt .rn-rv.him, :root .nt .rn-reveal p { animation: none; } }
 :root .nt .rn-two-left { margin-bottom: 16px; }
-:root .nt .rn-two-left h2 { margin: 0 0 6px; font: 400 46px/1 var(--head); text-transform: uppercase; color: var(--gold); }
 :root .nt .rn-two-left p { margin: 0; font: 400 17px var(--sans); color: var(--ink); }
 :root .nt .rn-far { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); font: 400 14px/1.35 var(--sans); color: var(--ink); }
 :root .nt .rn-far small { display: block; color: var(--ink2); font-size: 13px; }
@@ -341,10 +335,8 @@
   :root .nt .rn-calls { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  :root .nt .rn-score b { min-width: 62px; padding: 8px 8px; font-size: 36px; }
-  :root .nt .rn-score span { padding: 0 10px; font-size: 17px; }
   :root .nt .rn-call { padding: 14px 16px; }
-  :root .nt .rn-call h2, :root .nt .rn-two-left h2 { font-size: 31px; }
+  :root .nt .rn-call h2 { font-size: 31px; }
   :root .nt .rn-call p { font-size: 14px; }
   :root .nt .rn-bets { --w: min(56px, calc(56vw / var(--n))); gap: 6px; }
   :root .nt .rn-bets-h, :root .nt .rn-bets button { column-gap: 3px; }

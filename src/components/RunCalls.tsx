@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { bandInk } from '../night/color';
-import { cx } from '../night/frame';
+import { ClockBar, cx } from '../night/frame';
 import { leagueColors } from '../night/league';
 import { PrimeMini } from '../night/PrimeCard';
 import { buzz, H3, shortName } from '../night/ui';
@@ -39,27 +39,32 @@ export function HisBook({ book, run }: { book: CallId[]; run: RunState }) {
   );
 }
 
-/** The score, quarter by quarter, and what your last call did. */
-export function Board({ night, rival }: { night: Night; rival: RunRival }) {
-  const last = night.called[night.called.length - 1], { bg, fg } = colorsOf(rival);
-  const won = last ? last.score[0] - last.score[1] : 0;
+/** The bar of a night (2026-12-26): what to decide, the score, the button, and under them what your last call did. */
+export function NightBar({ night, rival, eb, title, action }: { night: Night; rival: RunRival; eb: string; title: string; action: ReactNode }) {
+  const last = night.called[night.called.length - 1], won = last ? last.score[0] - last.score[1] : 0;
   return (
-    <section className="rn-board" style={{ '--c': bg, '--k': bandInk(bg, fg) } as CSSProperties}>
-      <div className="rn-score">
-        <span>You</span>
-        <b>{night.score[0]}</b>
-        <b className="him">{night.score[1]}</b>
-        <span className="him">{noThe(nameOf(rival))}</span>
-      </div>
+    <ClockBar
+      stick
+      eb={eb}
+      title={title}
+      capsK={`You · ${noThe(nameOf(rival))}`}
+      caps={
+        <strong>
+          {night.score[0]}
+          <i>–{night.score[1]}</i>
+        </strong>
+      }
+      action={action}
+    >
       {last && (
-        <p>
-          <b className={won > 0 ? 'up' : won < 0 ? 'dn' : undefined}>
+        <>
+          <b className={won > 0 ? 'up' : won < 0 ? 'dn' : 'w'}>
             {last.score[0]}–{last.score[1]}
           </b>{' '}
           {playTitle(last.mine)} against {CALL[last.his.id].name.toLowerCase()}, {last.net ? `${signed(last.net)}${last.all ? ' all in' : ''}` : 'even'}.{last.dice !== undefined && (last.dice ? ' The trick worked.' : ' Nobody was fooled.')}
-        </p>
+        </>
       )}
-    </section>
+    </ClockBar>
   );
 }
 
@@ -153,8 +158,7 @@ export function LastCall({ night, picked, onPick }: { night: Night; picked: stri
   return (
     <section id="rn-pick">
       <div className="rn-two-left">
-        <h2>Two minutes left</h2>
-        <p>{d === 0 ? 'All square.' : d > 0 ? `You are up ${d}.` : `You are down ${-d}.`} He will send two men at one of your two hottest. Who gets the ball?</p>
+        <p>{d === 0 ? 'All square.' : d > 0 ? `You are up ${d}.` : `You are down ${-d}.`} He will send two men at one of your two hottest.</p>
       </div>
       <div className="rn-calls" role="radiogroup" aria-label="Who gets the ball">
         {night.finishers.map((f) => (
@@ -164,7 +168,9 @@ export function LastCall({ night, picked, onPick }: { night: Night; picked: stri
               <small>pts</small>
             </strong>
             <div>
-              <b>{shortName(f.span.playerName)}</b>
+              <b>
+                {shortName(f.span.playerName)} <small>{f.span.spanLabel}</small>
+              </b>
               <span>
                 OFF <i>{f.grades[0]}</i> against DEF <i>{f.grades[1]}</i> · energy {night.legs[f.span.playerName]}
                 {f.odds > 0 && <b>Two men on him {Math.round(f.odds * 10)} times in 10</b>}

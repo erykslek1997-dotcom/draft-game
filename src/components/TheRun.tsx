@@ -23,9 +23,9 @@ import { LETTERS as REPORT, PrimeCard, PrimeMini } from '../night/PrimeCard';
 import { RunMap } from '../night/RunMap';
 import '../night/run.css';
 import { ShareNight, type PosterData } from '../night/Share';
-import { Actions, Btn, CapBar, H3, Kv, Mast, NightGame, PhoneDock, buzz, fmtCaps, scrollToSection, useStepScroll } from '../night/ui';
+import { Actions, Btn, ClockBar, H3, Kv, Mast, NightGame, PhoneDock, buzz, fmtCaps, scrollToSection, useStepScroll } from '../night/ui';
 import { DeckHand } from './drawTable';
-import { Board, Calls, Reveal, HisBook, LastCall, Man } from './RunCalls';
+import { Calls, Reveal, HisBook, LastCall, Man, NightBar } from './RunCalls';
 import { bestRun, keepBest, savedRun, saveRun } from './runSave';
 import { RULES } from './runRules';
 import { brief, CALL, callTitle, capsWord, codeOf, hides, nameOf, noThe, PLACE, placeTitle, PLAY, playTitle, QUARTER, rewardText, RULE, signed, TOP, TWIST } from './runWords';
@@ -65,6 +65,29 @@ const Coach = ({ id, right }: { id: string; right?: ReactNode }) => (
     {right != null && <em>{right}</em>}
   </div>
 );
+
+/** The bar over every screen (2026-12-26, the user: "wzrok nie wie gdzie ma szukać"): what to do, the caps, the button. Beside it the side is a menu. */
+function CapsBar({ eb, title, used, cap, tags, action, children }: { eb: string; title: ReactNode; used: number; cap: number; tags?: ReactNode; action?: ReactNode; children?: ReactNode }) {
+  const left = cap - used, over = left < -1e-9;
+  return (
+    <ClockBar
+      stick
+      eb={eb}
+      title={title}
+      capsK={over ? 'Over the cap' : 'Caps left'}
+      caps={
+        <>
+          {fmtCaps(Math.abs(left))} <i>of {fmtCaps(cap)}</i>
+        </>
+      }
+      full={cap > 0 ? used / cap : 0}
+      tags={tags}
+      action={action}
+    >
+      {children}
+    </ClockBar>
+  );
+}
 
 /** What your five is worth, axis by axis; with a rival, his number beside yours and a tick on the bar. */
 function TeamStats({ five, rival }: { five: Lineup; rival?: RunRival }) {
@@ -213,27 +236,16 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
   );
   return (
     <NightGame
-      className="d5"
+      className="d5 rn sidemenu"
       aside={
         <>
           <Mast title={TITLE} sub="Three rounds, three bosses" />
-          <CapBar used={used} cap={cap} />
-          <p className="rn-stat keep">
-            <span>
-              <b>{fmtCaps(Math.abs(cap - used))}</b> {cap - used < -1e-9 ? 'over your cap of' : 'left of'} {fmtCaps(cap)}
-            </span>
-          </p>
-          {!open && <TeamStats five={five} />}
+          <Actions links={links} />
           {most > 0 && (
             <section>
               <Kv k="Most wins" v={most} />
             </section>
           )}
-          <Actions links={links}>
-            <Btn kind={todo || over ? 'off' : 'go'} disabled={Boolean(todo) || over} onClick={go}>
-              {todo?.long ?? (over ? 'Over the cap' : 'Start the run')}
-            </Btn>
-          </Actions>
         </>
       }
     >
@@ -241,6 +253,17 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
         <h2>Build your squad</h2>
         <p>Five starters under {RUN_CAP} caps, three men for the bench, one coach. Old teammates are worth 2 points a game each pair.</p>
       </section>
+      <CapsBar
+        eb={todo ? `Step ${1 + (staff ? 1 : 0) + list(five).length} of 7` : 'All set'}
+        title={todo?.long ?? (over ? 'Over the cap' : 'Your squad is in')}
+        used={used}
+        cap={cap}
+        action={
+          <Btn kind={todo || over ? 'off' : 'go'} disabled={Boolean(todo) || over} onClick={go}>
+            Start the run
+          </Btn>
+        }
+      />
       <section id="rn-coach">
         <H3 note="one of three">Your coach</H3>
         <div className="rn-list three" role="radiogroup" aria-label="Your coach">
@@ -275,11 +298,7 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
           })}
         </div>
       </section>
-      {!open && (
-        <div className="phone-only">
-          <TeamStats five={five} />
-        </div>
-      )}
+      {!open && <TeamStats five={five} />}
       <PhoneDock tabs={[...(staff ? [{ label: 'Coach', onClick: () => scrollToSection('rn-coach') }] : []), todo ? { label: todo.short, go: true, onClick: () => scrollToSection(todo.id) } : { label: '▶ Start the run', go: true, onClick: go }]} />
     </NightGame>
   );
@@ -386,26 +405,31 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   }
 
   const used = lineupShots(run.five), cap = capTonight(run), left = cap - used;
-  const aside = (actions: ReactNode, sub?: string) => (
+  /** The side: a menu, and what you look up now and then. */
+  const side = (more?: ReactNode) => (
     <>
-      <Mast title={TITLE} sub={sub ?? `Round ${run.round} of ${ROUNDS} · ${wins} ${wins === 1 ? 'win' : 'wins'}`} />
-      <CapBar used={used} cap={cap} />
-      <p className="rn-stat keep">
-        <span>
-          <b>{fmtCaps(Math.abs(left))}</b> {left < -1e-9 ? 'over your cap of' : 'left of'} {fmtCaps(cap)}
-        </span>
-        {run.lives > 0 && <em>{run.lives > 1 ? `${run.lives} second chances` : 'Second chance'}</em>}
-        {run.redraws > 0 && <em>{run.redraws === 1 ? 'Extra draw' : `${run.redraws} extra draws`}</em>}
-        {run.bet && <em>The bet is on</em>}
-      </p>
+      <Mast title={TITLE} sub={`Round ${run.round} of ${ROUNDS} · ${wins} ${wins === 1 ? 'win' : 'wins'}`} />
+      <Actions links={links} />
+      {(run.lives > 0 || run.redraws > 0) && (
+        <section>
+          <H3>In your pocket</H3>
+          {run.lives > 0 && <Kv k={run.lives > 1 ? 'Second chances' : 'Second chance'} v={run.lives} />}
+          {run.redraws > 0 && <Kv k={run.redraws > 1 ? 'Extra draws' : 'Extra draw'} v={run.redraws} />}
+        </section>
+      )}
+      {more}
       <section>
         <H3 note={`${run.staff.length} of ${CHAIRS}`}>Your staff</H3>
         {run.staff.map((id) => (
           <Coach key={id} id={id} />
         ))}
       </section>
-      <Actions links={links}>{actions}</Actions>
     </>
+  );
+  const bar = (title: ReactNode, o: { eb?: string; action?: ReactNode; foot?: ReactNode } = {}) => (
+    <CapsBar eb={o.eb ?? `Round ${run.round} of ${ROUNDS}`} title={title} used={used} cap={cap} tags={run.bet && <em>The bet is on</em>} action={o.action}>
+      {o.foot}
+    </CapsBar>
   );
   const benched = run.men.filter((m) => !list(run.five).includes(m.span));
   const legsOf = (p: PlayerSpan) => night?.legs[p.playerName] ?? run.men.find((m) => m.span === p)?.legs ?? 100;
@@ -474,16 +498,8 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
       strip: [['Round', `${run.round} of ${ROUNDS}`], ['Most wins', bestRun()], ['Your five', mine.composite], ['Cap', fmtCaps(run.cap)]],
       foot: 'Eight men, three rounds, a boss at the end of each.',
     };
-    const actions = (
-      <>
-        <Btn onClick={onNew}>New run</Btn>
-        <Btn kind="line" onClick={() => setShare(true)}>
-          Share
-        </Btn>
-      </>
-    );
     return (
-      <NightGame className="d5" aside={aside(actions)} overlay={share ? <ShareNight d={poster} fileName="The Run" onClose={() => setShare(false)} /> : undefined}>
+      <NightGame className="d5 rn sidemenu" aside={side()} overlay={share ? <ShareNight d={poster} fileName="The Run" onClose={() => setShare(false)} /> : undefined}>
         <section className={cx('rn-end', run.won && 'all')}>
           <b>{wins}</b>
           <div>
@@ -496,6 +512,12 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
             </p>
           </div>
         </section>
+        <div className="rn-back rn-desk">
+          <Btn onClick={onNew}>New run</Btn>
+          <Btn kind="line" onClick={() => setShare(true)}>
+            Share
+          </Btn>
+        </div>
         {squad('The squad you ended with', `${fmtCaps(used)} / ${fmtCaps(run.cap)} caps`)}
         <div className="rn-two">
           <TeamStats five={run.five} />
@@ -529,7 +551,8 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   if (door) {
     const p = door.span, out = run.men.find((m) => m.span.id === chosen)?.span;
     return (
-      <NightGame className="d5" aside={aside(null)}>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar('Who makes room?')}
         <section className="rn-door">
           <PrimeCard span={p} />
           <div>
@@ -541,7 +564,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
             </Btn>
           </div>
         </section>
-        {squad('Who makes room?', 'tap one', (m) => (buzz(8), setChosen(m.id)), (m) => (m.id === chosen ? 'held' : mayGoFor(run, p, m.playerName) ? null : 'no'), true)}
+        {squad('Your eight', 'tap one', (m) => (buzz(8), setChosen(m.id)), (m) => (m.id === chosen ? 'held' : mayGoFor(run, p, m.playerName) ? null : 'no'), true)}
         {out && <PhoneDock tabs={[{ label: 'Keep your eight', onClick: () => go(atDoor(run, null)) }, { label: `${brief(out)} out`, go: true, onClick: () => go(atDoor(run, out.playerName)) }]} />}
       </NightGame>
     );
@@ -554,9 +577,9 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     const label = isGame(at) ? `Play ${rival ? nameOf(rival).replace(/^The /, 'the ') : placeTitle(at).replace(/^The /, 'the ')}` : at.kind === 'market' ? 'Go to the market' : at.kind === 'camp' ? 'Go to camp' : 'See what it is';
     const idle = isGame(at) && !rival;
     return (
-      <NightGame className="d5" aside={aside(null)}>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar('Where to?')}
         <section>
-          <H3 note={`round ${run.round} of ${ROUNDS}`}>Where to?</H3>
           <RunMap map={map} step={run.step} lane={run.lane} walked={run.walked ?? []} picked={at} onPick={(p) => (buzz(8), setPicked(`${p.step}:${p.lane}`))} />
         </section>
         <section className="rn-place">
@@ -651,44 +674,35 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
       </section>
     );
     const go2 = { label: over ? 'Over the cap' : ready ? `▶ ${!night ? 'Tip-off' : at === 4 ? 'Play it out' : `Play Q${at + 1}`}` : at === 4 ? 'Who?' : 'Your play', go: true, onClick: over ? () => scrollToSection('rn-five') : ready ? tip : () => scrollToSection('rn-pick') };
+    const action = (
+      <Btn kind={ready ? 'go' : 'off'} disabled={!ready} onClick={tip}>
+        {label}
+      </Btn>
+    );
     if (night)
       return (
         <NightGame
-          className="d5"
-          aside={
-            <>
-              <Mast title={TITLE} sub={at === 4 ? 'The last two minutes' : `The ${quarter}`} />
-              <CapBar used={used} cap={cap} />
-              <p className="rn-stat keep">
-                <span>
-                  <b>{fmtCaps(Math.abs(left))}</b> {left < -1e-9 ? 'over your cap of' : 'left of'} {fmtCaps(cap)}
-                </span>
-              </p>
-              {night.called.length > 0 && (
-                <section>
-                  <H3 note="you · him">So far</H3>
-                  {night.called.map((c) => (
-                    <div key={c.quarter} className="rn-far">
-                      <span>
-                        <b>Q{c.quarter + 1}</b> {playTitle(c.mine)}
-                        <small>{callTitle(c.his)}</small>
-                      </span>
-                      <em className={c.score[0] > c.score[1] ? 'up' : c.score[0] < c.score[1] ? 'dn' : undefined}>
-                        {c.score[0]}–{c.score[1]}
-                      </em>
-                    </div>
-                  ))}
-                </section>
-              )}
-              <Actions links={links}>
-                <Btn kind={ready ? 'go' : 'off'} disabled={!ready} onClick={tip}>
-                  {label}
-                </Btn>
-              </Actions>
-            </>
-          }
+          className="d5 rn sidemenu"
+          aside={side(
+            night.called.length > 0 && (
+              <section>
+                <H3 note="you · him">So far</H3>
+                {night.called.map((c) => (
+                  <div key={c.quarter} className="rn-far">
+                    <span>
+                      <b>Q{c.quarter + 1}</b> {playTitle(c.mine)}
+                      <small>{callTitle(c.his)}</small>
+                    </span>
+                    <em className={c.score[0] > c.score[1] ? 'up' : c.score[0] < c.score[1] ? 'dn' : undefined}>
+                      {c.score[0]}–{c.score[1]}
+                    </em>
+                  </div>
+                ))}
+              </section>
+            ),
+          )}
         >
-          <Board night={night} rival={next} />
+          <NightBar night={night} rival={next} title={at === 4 ? 'Who gets the ball?' : 'Your play'} eb={at === 4 ? 'The last two minutes' : `The ${quarter}`} action={action} />
           {at === 4 ? <LastCall night={night} picked={chosen} onPick={setChosen} /> : <Calls night={night} rival={next} picked={play} all={all} onPick={setPlay} onAll={() => setAll(!all)} />}
           {at < 4 && men}
           {at < 4 && (
@@ -702,13 +716,11 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
         </NightGame>
       );
     return (
-      <NightGame className="d5" aside={aside(<Btn kind={ready ? 'go' : 'off'} disabled={!ready} onClick={tip}>{label}</Btn>)}>
-        {lost && (
-          <section className="rn-head">
-            <h2>Once more</h2>
-            <p>He beat you {run.games[run.games.length - 1].them}–{run.games[run.games.length - 1].you}. This is your second chance.</p>
-          </section>
-        )}
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar(lost ? 'Once more' : 'Before the tip-off', {
+          action,
+          foot: lost && `He beat you ${run.games[run.games.length - 1].them}–${run.games[run.games.length - 1].you}. This is your second chance.`,
+        })}
         <Rival rival={next} />
         <HisBook book={bookOf(run)} run={run} />
         {men}
@@ -798,13 +810,10 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   if (run.phase === 'market' && run.stock) {
     const sold = run.sold ?? [], man = run.stock.men.find((p) => p.id === chosen && !sold.includes(p.id)), leave = () => go(onward(run));
     const buy = (id: string, out?: string) => go({ ...paid(hire(run, id, out), coach(id).cost), sold: [...sold, id] });
-    if (hired) return <NightGame className="d5" aside={aside(null)}>{staffPick(hired, `costs ${capsWord(coach(hired).cost)}`, (out) => buy(hired, out), () => setHired(null))}</NightGame>;
+    if (hired) return <NightGame className="d5 rn sidemenu" aside={side()}>{bar('The market')}{staffPick(hired, `costs ${capsWord(coach(hired).cost)}`, (out) => buy(hired, out), () => setHired(null))}</NightGame>;
     return (
-      <NightGame className="d5" aside={aside(<Btn onClick={leave}>Leave the market</Btn>)}>
-        <section className="rn-head">
-          <h2>The market</h2>
-          <p>Everything here is paid out of your cap, for the rest of the run.</p>
-        </section>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar('The market', { action: <Btn onClick={leave}>Leave</Btn>, foot: 'Everything here is paid out of your cap, for the rest of the run.' })}
         <section>
           <H3 note={`${run.staff.length} of ${CHAIRS} chairs taken`}>Coaches</H3>
           <div className="rn-list">
@@ -842,22 +851,20 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     const tired = run.men.filter((m) => m.legs < 100).length;
     if (hand && hand.i === -2)
       return (
-        <NightGame className="d5" aside={aside(null)}>
+        <NightGame className="d5 rn sidemenu" aside={side()}>
+          {bar('Camp')}
           {plays('Which play do you drill?', 'worth 1 more from now on', run.book, (p) => go(onward(drill(run, p))), () => go({ ...run, hand: undefined }))}
         </NightGame>
       );
-    if (hand) return <NightGame className="d5" aside={aside(null)}>{years('The film room', () => go({ ...run, hand: undefined }), (p) => go(onward(trade(run, p.playerName, p))))}</NightGame>;
+    if (hand) return <NightGame className="d5 rn sidemenu" aside={side()}>{bar('Camp')}{years('The film room', () => go({ ...run, hand: undefined }), (p) => go(onward(trade(run, p.playerName, p))))}</NightGame>;
     const picks: [string, string, string, () => void][] = [
       ['Zzz', 'Rest', tired ? `Everybody back to 100 energy. ${tired} of your men are short of it.` : 'Everybody is fresh already.', () => go(onward(rested(run)))],
       ['’97', 'Film room', 'One of your men goes back to another season of his career.', () => go({ ...run, hand: { i: -1, n: 0, taken: 0 } })],
       ['+1', 'Drill a play', 'One of your plays is worth 1 more for the rest of the run.', () => go({ ...run, hand: { i: -2, n: 0, taken: 0 } })],
     ];
     return (
-      <NightGame className="d5" aside={aside(null)}>
-        <section className="rn-head">
-          <h2>Camp</h2>
-          <p>There is time for one thing.</p>
-        </section>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar('Camp', { foot: 'There is time for one thing.' })}
         <div className="rn-rw">
           {picks.map(([sign, name, line, on]) => (
             <button key={name} type="button" onClick={() => (buzz(8), on())}>
@@ -878,7 +885,8 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   if (run.phase === 'event') {
     const e = eventOf(run), yes = () => go(onward((e.joins ?? []).reduce((r, p) => knock(r, p, 'event'), e.go(run)))), no = () => go(onward(run));
     return (
-      <NightGame className="d5" aside={aside(null)}>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar('On the road')}
         <section className="rn-event">
           <div>
             <h2>{e.title}</h2>
@@ -915,7 +923,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   };
   if (!reward || !hand)
     return (
-      <NightGame className="d5" aside={aside(null)}>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
         <section className="rn-won">
           <b>{wins}</b>
           <div>
@@ -926,8 +934,8 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
             </p>
           </div>
         </section>
+        {bar(here?.kind === 'game' ? 'Pick your reward' : 'From the top shelf', { eb: here?.kind === 'boss' ? `Round ${run.round} is yours` : undefined })}
         <section id="rn-pick">
-          <H3 note={here?.kind === 'game' ? 'choose one' : 'from the top shelf'}>{here?.kind === 'boss' ? `Round ${run.round} is yours` : 'Your reward'}</H3>
           <div className={cx('rn-rw', shelf.length > 3 && 'four')}>
             {shelf.map((r, i) => {
               const t = rewardText(r, run);
@@ -955,13 +963,15 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   const text = rewardText(reward, run), raid = reward.kind === 'raid' || reward.kind === 'raid2';
   if (reward.kind === 'play')
     return (
-      <NightGame className="d5" aside={aside(null)}>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar(text.title, { eb: 'Your reward' })}
         {plays('A new play', 'one goes into your book', playsFor(run), (p) => onto(wrote(learn(run, p), PLAY[p].name)), back)}
       </NightGame>
     );
   if (reward.kind === 'mate' && !hand.man)
     return (
-      <NightGame className="d5" aside={aside(null)}>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar(text.title, { eb: 'Your reward' })}
         {squad('Whose old teammate?', 'tap one', (p) => (buzz(8), go({ ...run, hand: { ...hand, man: p.playerName } })), (p) => (oldMates(run, p).length ? null : 'no'), true)}
         <div className="rn-back">
           <Btn kind="line" onClick={back}>
@@ -973,7 +983,8 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   if (reward.kind === 'coach') {
     const take = (id: string, out?: string) => onto(wrote(hire(run, id, out), coach(id).name));
     return (
-      <NightGame className="d5" aside={aside(null)}>
+      <NightGame className="d5 rn sidemenu" aside={side()}>
+        {bar(text.title, { eb: 'Your reward' })}
         {hired ? (
           staffPick(hired, 'who goes?', (out) => take(hired, out), () => setHired(null))
         ) : (
@@ -999,7 +1010,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     );
   }
   if (reward.kind === 'year')
-    return <NightGame className="d5" aside={aside(null)}>{years('Another year', back, (p) => onto(wrote(trade(run, p.playerName, p), `${p.playerName} ${p.spanLabel}`)))}</NightGame>;
+    return <NightGame className="d5 rn sidemenu" aside={side()}>{bar(text.title, { eb: 'Your reward' })}{years('Another year', back, (p) => onto(wrote(trade(run, p.playerName, p), `${p.playerName} ${p.spanLabel}`)))}</NightGame>;
 
   const needs = reward.kind === 'open' && !hand.slot, deal = needs ? [] : handOf(run, reward), one = deal.find((p) => p.id === chosen), fresh = !raid && hand.seen !== hand.n;
   const take = (p: PlayerSpan) => {
@@ -1008,9 +1019,9 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     go(reward.kind === 'raid2' && !hand.taken ? { ...r, hand: { ...hand, taken: 1 } } : onward(r));
   };
   return (
-    <NightGame className="d5" aside={aside(null)}>
+    <NightGame className="d5 rn sidemenu" aside={side()}>
+      {bar(raid ? `${nameOf(last)}’s five` : text.title, { eb: 'Your reward', foot: needs ? 'Which one?' : raid ? (hand.taken ? 'One more of them.' : reward.kind === 'raid2' ? 'Two of them are yours.' : 'One of them is yours.') : 'Take one, or none.' })}
       <section id="rn-pick">
-        <H3 note={needs ? 'which one?' : raid ? (hand.taken ? 'one more' : reward.kind === 'raid2' ? 'two of them' : 'one of them') : 'one, or none'}>{raid ? `${nameOf(last)}’s five` : text.title}</H3>
         {needs && (
           <div className="rn-slots">
             {STARTER_SLOTS.map((s) => (
