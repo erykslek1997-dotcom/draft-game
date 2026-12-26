@@ -228,7 +228,7 @@
   :root .nt .cn-swap small { margin: 3px 2px 0; font-size: 13px; }
   :root .nt .cn-log li { grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; font-size: 16px; }
 }
-@media (max-width: 380px) { :root .nt .cn-bug span { padding: 0 5px; font-size: 14px; } }
+@media (max-width: 380px) { :root .nt .cn-bug span { padding: 0 5px; font-size: 14px; } :root .nt .cn-swap small { margin-inline: 0; letter-spacing: -0.03em; } }
 /* a tall phone: bigger faces */
 @media (max-width: 600px) and (min-height: 720px) {
   :root .nt .cn-who .cn-win { height: 46px; }
