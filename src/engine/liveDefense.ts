@@ -89,6 +89,9 @@ function guardFit(defender: PlayerSpan, slot: Position): number {
   return Math.max(fit, versatile ? 0.6 : 0.25);
 }
 
+/** What `defender` is worth on a man at `slot`: his D-TAL there. */
+export const guardQuality = (defender: PlayerSpan, slot: Position): number => (50 + 10 * defenderProfile(defender).dtal) * guardFit(defender, slot);
+
 const PERMUTATIONS: number[][] = (() => {
   const out: number[][] = [];
   const go = (rest: number[], acc: number[]) => {
@@ -111,7 +114,7 @@ export function assignMatchups(attackers: PlayerSpan[], usage: number[], defende
   // anything of him — Bruce Bowen, Shane Battier: guarded close, but their shots come from others —
   // not on a non-shooter who beats him another way (Simmons off the dribble, Rodman on the glass).
   const danger = attackers.map((a, i) => usage[i] * computeOffensiveTalent(a) * (0.6 + 0.4 * exploitsMismatch(a, usage[i])));
-  const quality = defenders.map((d) => attackers.map((a, i) => (50 + 10 * defenderProfile(d).dtal) * guardFit(d, STARTER_SLOTS[i] ?? a.primaryPosition)));
+  const quality = defenders.map((d) => attackers.map((a, i) => guardQuality(d, STARTER_SLOTS[i] ?? a.primaryPosition)));
   let best = PERMUTATIONS[0];
   let bestScore = -Infinity;
   for (const perm of PERMUTATIONS) {
