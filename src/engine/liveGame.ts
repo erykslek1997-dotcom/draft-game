@@ -609,6 +609,11 @@ export const FOCUS = {
   level: { pull: 0.35, two: 0.945, three: 1.03, foul: 0.68, shares: 0.88, worst: 0.76, best: 1.05 },
   guard: { makes: 0.05, shots: 0.08 },
   fit: 0.25,
+  /**
+   * For every point of luck a side has had, its next shot is this much worse, or better: one night says more about the plan than about the
+   * dice, and it says so whether anybody takes a time-out or not (the best of five rolls for each part punished whoever stopped the game).
+   */
+  even: 0.03,
   /** By how much a man lives at the rim (`inner`, 0 to 1): fewer shots, more passes, more balls lost. The price: threes, and better ones. */
   paint: { shots: 0.42, rim: 0.125, crowd: 0.13, rimShare: 0.2, feeds: 1.1, tov: 2, lost: 0.06, threeRate: 1.35, open: 0.18 },
   /** The same for the men behind the arc. The price: the lane. */
@@ -2113,6 +2118,8 @@ interface Called {
   /** Two coaches: the trip each part begins with, and whether the game waits before a trip once the last part is on. */
   starts?: number[];
   wait?: (at: Waiting, lead: number) => boolean;
+  /** The match with a plan: how much of a side's luck comes back, shot by shot (`FOCUS.even`). */
+  even?: number;
 }
 
 function playPrepared(prepared: PreparedGame, seed: string, record: boolean, weakLinks?: [string | null, string | null], called?: Called): LiveGameResult {
@@ -2148,6 +2155,8 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   for (const side of [0, 1] as GameSide[]) for (const p of rosters[side].players) box[side][p.label] = emptyLine();
   const hunted = weakLinks ? [weakLinks[1], weakLinks[0]] : [scoreLineup(rosters[1].starters).weakLink, scoreLineup(rosters[0].starters).weakLink];
   const score: [number, number] = [0, 0];
+  /** Points over what a side's shots, turnovers and free throws were worth. Counted in the match with a plan alone. */
+  const even = called?.even ?? 0, luck: [number, number] = [0, 0];
   const quarters: [number[], number[]] = [[0, 0, 0, 0], [0, 0, 0, 0]];
   const teamFouls: [number[], number[]] = [[0, 0, 0, 0], [0, 0, 0, 0]];
   const lateFouls: [number[], number[]] = [[0, 0, 0, 0], [0, 0, 0, 0]];
@@ -2224,6 +2233,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     line.fta += attempts;
     line.ftm += made;
     line.pts += made;
+    luck[o] += made - attempts * shooter.span.box.ftPct;
     return { made, lastMissed };
   };
 
@@ -2312,7 +2322,9 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
         break;
       }
       const tovChance = DEFENSE_TUNING.turnover * clash.tovMul * (next === 'reset' ? RESET_TURNOVER : 1) * (onBreak && guard === 0 ? 0.5 : 1);
-      if (next !== 'putback' && rng() < tovChance) {
+      const lostIt = next !== 'putback' && rng() < tovChance;
+      if (next !== 'putback') luck[o] -= 1.15 * ((lostIt ? 1 : 0) - tovChance);
+      if (lostIt) {
         if (rng() < clash.stealShare) {
           const thief = pickWeighted(rng, def, (p) => rates(p.span).stl + 0.2);
           const lost = pickWeighted(rng, off, (c) => c.turnoverShare).player;
@@ -2388,8 +2400,9 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
       // 2026-11-11: a Clutch player (`traits.ts`) loses nothing to the pressure and makes a little more.
       const pressure = clutch ? (hasTrait(shooter.span, 'Clutch') ? -CLUTCH_TRAIT.make : CLUTCH_TUNING.penalty * (1 - CLUTCH_TUNING.starKeep * starness(shooter.span))) : 0;
       const p = Math.max(0.05, base + edge - pressure - (guard === 0 && mode.quick ? QUICK_SHOT_PENALTY : 0)) * hunt * makeScale[o] * (tired[o].get(shooter.label) ?? 1) * (garbage ? (score[o] > score[d] ? 1 - GARBAGE_TUNING.coast : 1 + GARBAGE_TUNING.coast) : 1);
-      if (rng() < p) {
-        const value = three ? clash.threeWorth : 2;
+      const value = three ? clash.threeWorth : 2, goesIn = rng() < (even ? Math.max(0.03, Math.min(0.97, p * (1 - even * luck[o]))) : p);
+      luck[o] += value * ((goesIn ? 1 : 0) - p);
+      if (goesIn) {
         line.fgm++;
         if (three) line.tpm++;
         line.pts += value;
@@ -2730,6 +2743,14 @@ let coached: { table: string; all: [Player[], Player[]]; trips: number; takes: M
 const nudges = new Map<string, number>();
 /** The shooting that meets a margin is looked for on this many trips, against that share of the margin. */
 const NUDGE_TRIPS = 24;
+/** The same two fives for a whole night with nobody told anything: what a man or a team usually does here. */
+export function usualGame(fives: [Lineup, Lineup], trips: number, seed: string): LiveGameResult {
+  const rosters: [GameRoster, GameRoster] = [plain(fives[0]), plain(fives[1])], margin = headToHeadMargin(fives[0], fives[1]);
+  const { nudge } = prepareRosters(rosters, (margin * NUDGE_TRIPS) / trips, false, 48, undefined, NUDGE_TRIPS, USUAL_FOCUS);
+  return playPrepared({ rosters, setup: gameSetup(rosters, false, 48, undefined, trips, USUAL_FOCUS), nudge, margin }, seed, true);
+}
+/** How often he runs, 0 for a usual man (about -2 to 2). */
+export const paceOf = (p: PlayerSpan) => (SPAN_PACE[p.id]?.[0] ?? 0) / 10;
 /** How many trips a game of these two teams has, both sides together. */
 export function tripsOf(fives: [Lineup, Lineup]): number {
   return possessionsFor([plain(fives[0]), plain(fives[1])], GAME_SECONDS);
@@ -2762,10 +2783,10 @@ export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: Coa
       const extra = at.quarter >= 4 && at.left >= OVERTIME_SECONDS;
       return until === 'next' || extra || (until === 'close' && at.quarter >= 3 && at.left <= LAST.seconds && Math.abs(lead) <= LAST.close);
     };
-    const play = (take: number, record: boolean, wait: Called['wait']) => playPrepared(parts[0], seed, record, undefined, { parts, takes: [...takes, take], starts, wait });
+    const play = (take: number, record: boolean, wait: Called['wait']) => playPrepared(parts[0], seed, record, undefined, { parts, takes: [...takes, take], starts, wait, ...(orders[0].focus ? { even: FOCUS.even } : {}) });
     // Five rolls, and the middle one counts, as in The Run with its three: a good call shows more often than luck. At the end every trip has one roll.
     const name = `${now.done.map((d) => d.key).join('/')}/${keys[i]}`;
-    let take = until === 'next' ? 0 : now.takes.get(name);
+    let take = until === 'next' || orders[0].focus ? 0 : now.takes.get(name);
     if (take === undefined) {
       take = [0, 1, 2, 3, 4].map((roll) => ({ roll, d: play(roll, false, over).final })).sort((x, y) => x.d[0] - x.d[1] - (y.d[0] - y.d[1]))[2].roll;
       now.takes.set(name, take);
