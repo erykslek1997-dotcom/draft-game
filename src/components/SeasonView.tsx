@@ -37,6 +37,8 @@ import { primaryStarters } from '../engine/rotation';
 import { SpanCard } from './PlayerPeekModal';
 import type { SyncPlayoffs } from './ResultsScreen';
 import { ShareNight, type PosterData } from '../night/Share';
+import { replayOf, yourGames, type Fixture } from './playedGames';
+import SeasonMatch from './SeasonMatch';
 import { AllStarBreak, AllStarDraft, CalendarDay, MonthBreak, StandRows, SeasonExtras, dateLabel, monthOf, standingsAt, teamGames } from './SeasonCalendar';
 
 /**
@@ -62,7 +64,13 @@ const shownBy = (reveal: Reveal, last: number) => (round: number, s: LivePlayoff
 };
 type Tab = 'overview' | 'standings' | 'stats' | 'awards';
 type Chapter = 'calendar' | 'season' | 'playoffs';
-type Watching = { round: number; series: number; game: number };
+interface Watching {
+  round: number;
+  series: number;
+  game: number;
+  /** Yours, and not played yet: you play it. */
+  mine?: boolean;
+}
 
 const AWARD_MIN_GAMES = 58;
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
@@ -460,6 +468,7 @@ export default function SeasonView({
   end,
   sync,
   help,
+  onPlayed,
 }: {
   teams: Team[];
   codes: Map<string, string>;
@@ -469,6 +478,8 @@ export default function SeasonView({
   /** An online room (2026-11-13): the playoffs go round by round for the whole room. */
   sync?: SyncPlayoffs;
   help?: SeasonHelp;
+  /** Your playoff games are played, not watched: after each one the bracket has to be counted again. */
+  onPlayed?: () => void;
 }) {
   const seed = useMemo(() => seasonSeed(teams), [teams]);
   const [saved] = useState(() => readSeasonProgress(seed));
@@ -534,6 +545,7 @@ export default function SeasonView({
       onClose={onClose}
       end={end}
       help={help}
+      onPlayed={onPlayed}
       calendar={{ day, setDay, seen, setSeen, noBreaks, setNoBreaks, playInDone, setPlayInDone }}
     />
     </div>
@@ -601,6 +613,7 @@ function SeasonBody({
   end,
   help,
   calendar,
+  onPlayed,
 }: {
   teams: Team[];
   codes: Map<string, string>;
@@ -616,6 +629,7 @@ function SeasonBody({
   end?: SeasonEnd;
   help?: SeasonHelp;
   calendar: CalendarState;
+  onPlayed?: () => void;
 }) {
   const byId = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const spans = useMemo(() => new Map(teams.flatMap((t) => t.roster.map((p) => [p.id, p] as const))), [teams]);
@@ -898,6 +912,7 @@ function SeasonBody({
 <FaceContext.Provider value={openFace}>
 <TeamContext.Provider value={openTeam}>
         <PlayoffsChapter
+          onPlayed={onPlayed}
           teams={teams}
           byId={byId}
           codes={codes}
@@ -1497,6 +1512,7 @@ function PlayoffsChapter({
   onClose,
   playInDone,
   setPlayInDone,
+  onPlayed,
 }: {
   teams: Team[];
   byId: Map<string, Team>;
@@ -1506,6 +1522,7 @@ function PlayoffsChapter({
   playoffs: LivePlayoffResult;
   playInDone: boolean;
   setPlayInDone: (v: boolean) => void;
+  onPlayed?: () => void;
   you: Team;
   reveal: Reveal;
   setReveal: (r: Reveal) => void;
@@ -1543,6 +1560,12 @@ function PlayoffsChapter({
     const t = window.setTimeout(() => setReveal({ kind: 'live', round: live.round, game: simStep + 1 }), simStep === 6 ? 2200 : 1300);
     return () => window.clearTimeout(t);
   }, [simStep, simming, seriesOver, live, setReveal]);
+  // A game you played yourself is behind you as soon as the bracket has it, whatever is on the screen (or was, when you left).
+  const played = live !== null && yourSeries?.games[live.game]?.yours === true;
+  useEffect(() => {
+    if (played && live) setReveal({ kind: 'live', round: live.round, game: live.game + 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [played, live?.round, live?.game]);
   const oppOf = (s: LivePlayoffSeries) => (s.teamAId === youId ? s.teamBId : s.teamAId);
   const wl = (s: LivePlayoffSeries, upto: number) => {
     const g = s.games.slice(0, upto);
@@ -1552,13 +1575,13 @@ function PlayoffsChapter({
   };
 
   if (!playInDone && playoffs.playIn?.length && !all) {
-    return <PlayInScreen playIn={playoffs.playIn} teams={teams} byId={byId} codes={codes} mark={mark} you={you} seedOf={seedOf} aside={aside} overlay={overlay} onDone={() => setPlayInDone(true)} onClose={onClose} />;
+    return <PlayInScreen playIn={playoffs.playIn} teams={teams} byId={byId} codes={codes} mark={mark} you={you} seedOf={seedOf} aside={aside} overlay={overlay} season={season} onPlayed={onPlayed} onDone={() => setPlayInDone(true)} onClose={onClose} />;
   }
 
   if (watching) {
     const s = rounds[watching.round][watching.series];
     const isNextUnplayed = live !== null && watching.round === live.round && watching.game === live.game;
-    return (
+    const watch = (
       <Watch
         key={watchKey}
         season={season}
@@ -1575,6 +1598,27 @@ function PlayoffsChapter({
         onNext={watching.game + 1 < s.games.length ? () => setWatching({ ...watching, game: watching.game + 1 }) : null}
         onBack={() => setWatching(null)}
         onClose={onClose}
+      />
+    );
+    if (!watching.mine || !onPlayed) return watch;
+    const [w, l] = wl(s, watching.game);
+    return (
+      <SeasonMatch
+        key={watchKey}
+        teams={teams}
+        season={season}
+        fixture={fixtureOf(s, watching.game, byId, codes, youId)}
+        title={`${s.roundLabel}, game ${watching.game + 1}`}
+        status={!(w + l) ? 'Best of seven' : w === l ? `Tied ${w}–${l}` : `You ${w > l ? 'lead' : 'trail'} ${w}–${l}`}
+        after={(won) => {
+          const [x, y] = won ? [w + 1, l] : [w, l + 1];
+          return x === 4 ? `You win the series 4–${y}` : y === 4 ? `You lose the series 4–${x}` : x === y ? `The series is tied ${x}–${y}` : `You ${x > y ? 'lead' : 'trail'} the series ${x}–${y}`;
+        }}
+        back="Back to the series"
+        counted={s.games[watching.game]?.yours === true}
+        onPlayed={onPlayed}
+        onBack={() => setWatching(null)}
+        fallback={watch}
       />
     );
   }
@@ -1617,16 +1661,18 @@ function PlayoffsChapter({
     const preview = seriesPreview(season, youId, opp);
     const row = (id: string) => season.standings.find((r) => r.teamId === id)!;
     const status = simming && live.game === 6 ? 'Game 7, winner takes it' : yw === ow ? (live.game === 0 ? 'Best of seven' : `Series tied, game ${live.game + 1} next`) : yw > ow ? 'You lead the series' : 'You trail the series';
-    const play = () => setWatching({ round: live.round, series: run.index, game: live.game });
+    const play = () => setWatching({ round: live.round, series: run.index, game: live.game, mine: true });
+    // one you left in the middle has to be finished
+    const open = Boolean(onPlayed) && yourGames(seasonSeed(teams)).now?.game === yourSeries.games[live.game].seed, playWord = `▶ ${open ? 'Finish' : 'Play'} game ${live.game + 1}`;
     const buttons = (
       <>
         <Btn onClick={play} disabled={simming}>
-          ▶ Play game {live.game + 1}
+          {playWord}
         </Btn>
-        <Btn kind="line" onClick={() => setSimming(true)} disabled={simming}>
-          {simming ? `Game ${live.game + 1}…` : live.game === 0 ? 'Sim the series' : 'Sim the rest'}
+        <Btn kind="line" onClick={() => setSimming(!simming)} disabled={open}>
+          {simming ? 'Stop after this one' : live.game === 0 ? 'Sim the series' : 'Sim the rest'}
         </Btn>
-        <Btn kind="line" onClick={() => setReveal({ kind: 'all' })}>
+        <Btn kind="line" onClick={() => setReveal({ kind: 'all' })} disabled={open}>
           Sim to the end
         </Btn>
       </>
@@ -1708,10 +1754,10 @@ function PlayoffsChapter({
         </div>
         <div className="btn2 phone-only">
           <Btn onClick={play} disabled={simming}>
-            ▶ Play game {live.game + 1}
+            {playWord}
           </Btn>
-          <Btn kind="line" onClick={() => setSimming(true)} disabled={simming}>
-            Sim the series
+          <Btn kind="line" onClick={() => setSimming(!simming)} disabled={open}>
+            {simming ? 'Stop after this one' : 'Sim the series'}
           </Btn>
         </div>
         <div className="split">
@@ -2184,8 +2230,10 @@ function Watch({
   onBack: () => void;
   onClose: () => void;
 }) {
-  const game = useMemo(() => playLivePlayoffGame(teams, series, gameIndex), [teams, series, gameIndex]);
-  const previous = useMemo(() => (gameIndex > 0 ? playLivePlayoffGame(teams, series, gameIndex - 1) : null), [teams, series, gameIndex]);
+  // one you played comes from your moves
+  const shown = (i: number) => (series.games[i]?.yours ? replayOf(fixtureOf(series, i, byId, codes, youId), seasonSeed(teams)) : playLivePlayoffGame(teams, series, i));
+  const game = useMemo(() => shown(gameIndex), [teams, series, gameIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  const previous = useMemo(() => (gameIndex > 0 ? shown(gameIndex - 1) : null), [teams, series, gameIndex]); // eslint-disable-line react-hooks/exhaustive-deps
   const openCard = useContext(PlayerCardContext);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -2195,21 +2243,25 @@ function Watch({
     return () => window.removeEventListener('keydown', onKey);
   }, [onBack]);
   if (!game) return null;
+  // yours has you first, whichever side of the bracket you are on
+  const turned = series.games[gameIndex].yours === true && series.teamBId === youId;
+  const [idA, idB] = turned ? [series.teamBId, series.teamAId] : [series.teamAId, series.teamBId];
   const before = series.games.slice(0, gameIndex);
-  const wa = before.filter((g) => g.final[0] > g.final[1]).length;
+  const wa = before.filter((g) => g.final[0] > g.final[1] !== turned).length;
   const wb = before.length - wa;
-  const a = byId.get(series.teamAId);
-  const b = byId.get(series.teamBId);
+  const a = byId.get(idA);
+  const b = byId.get(idB);
   const seriesLine = (x: number, y: number) => (x === y ? `Series tied ${x}–${y}` : `${mascot(x > y ? a : b)} lead ${Math.max(x, y)}–${Math.min(x, y)}`);
   const status = seriesLine(wa, wb);
   // The final line counts tonight's game too (playtest 2026-10-22: "lead 2–0" after the Sasquatch won game 3).
   const won = game.final[0] > game.final[1];
   const [fa, fb] = [wa + (won ? 1 : 0), wb + (won ? 0 : 1)];
   const after = Math.max(fa, fb) === 4 ? `${mascot(fa > fb ? a : b)} win the series ${Math.max(fa, fb)}–${Math.min(fa, fb)}` : seriesLine(fa, fb);
-  const you: 0 | 1 = series.teamBId === youId ? 1 : 0;
+  const you: 0 | 1 = idB === youId ? 1 : 0;
+  const last = series.games[gameIndex - 1];
   const intro = previous
-    ? `Game ${gameIndex}: ${mascot(previous.final[0] > previous.final[1] ? a : b)} won ${Math.max(...previous.final)}–${Math.min(...previous.final)} · ${previous.star.name} ${previous.star.line.pts} pts, ${previous.star.line.reb} reb, ${previous.star.line.ast} ast · ${status}`
-    : `${series.roundLabel} · ${a?.name} (#${series.teamASeed}) vs ${b?.name} (#${series.teamBSeed})`;
+    ? `Game ${gameIndex}: ${mascot(byId.get(last.final[0] > last.final[1] ? series.teamAId : series.teamBId))} won ${Math.max(...previous.final)}–${Math.min(...previous.final)} · ${previous.star.name} ${previous.star.line.pts} pts, ${previous.star.line.reb} reb, ${previous.star.line.ast} ast · ${status}`
+    : `${series.roundLabel} · ${a?.name} (#${turned ? series.teamBSeed : series.teamASeed}) vs ${b?.name} (#${turned ? series.teamASeed : series.teamBSeed})`;
   const done = (
     <>
       {onNext ? <Btn onClick={onNext}>▶ Game {gameIndex + 2}</Btn> : <Btn onClick={onBack}>Back to the series →</Btn>}
@@ -2225,7 +2277,7 @@ function Watch({
       <LiveGameNight
         game={game}
         variant="full"
-        sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(series.teamAId) ?? '', codes.get(series.teamBId) ?? ''], you }}
+        sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(idA) ?? '', codes.get(idB) ?? ''], you }}
         mast={{
           title: `${series.roundLabel} · Game ${gameIndex + 1}`,
           sub: `Final · ${after}`,
@@ -2244,7 +2296,7 @@ function Watch({
         onPlayer={
           openCard
             ? (side, span: PlayerSpan) => {
-                const teamId = side === 0 ? series.teamAId : series.teamBId;
+                const teamId = side === 0 ? idA : idB;
                 const line = season.players.find((l) => l.teamId === teamId && l.span.id === span.id);
                 if (line) openCard(line);
               }
@@ -2618,6 +2670,18 @@ function GameWatch({
   );
 }
 
+/** A game of your series, for the match with a plan. */
+const fixtureOf = (s: LivePlayoffSeries, i: number, byId: Map<string, Team>, codes: Map<string, string>, youId: string): Fixture => ({
+  seed: s.games[i].seed,
+  round: s.round - 1,
+  a: byId.get(s.teamAId)!,
+  b: byId.get(s.teamBId)!,
+  codes: [codes.get(s.teamAId) ?? '', codes.get(s.teamBId) ?? ''],
+  margin: s.margin,
+  youId,
+  before: s.games.slice(0, i),
+});
+
 /** The play-in (mockup `#playIn`): 7 v 8 for the 7 seed, 9 v 10 to stay alive, then the last game
  * for the 8 seed. */
 function PlayInScreen({
@@ -2630,10 +2694,14 @@ function PlayInScreen({
   seedOf,
   aside,
   overlay,
+  season,
+  onPlayed,
   onDone,
   onClose,
 }: {
   playIn: LivePlayInGame[];
+  season: LiveSeasonResult;
+  onPlayed?: () => void;
   teams: Team[];
   byId: Map<string, Team>;
   codes: Map<string, string>;
@@ -2648,17 +2716,43 @@ function PlayInScreen({
   const yourSeed = seedOf(you.id);
   const inIt = yourSeed >= 7 && yourSeed <= 10;
   // Your own game waits for you; the rest of the night is already played.
-  const [shown, setShown] = useState(inIt ? 0 : 2);
+  const [passed, setShown] = useState(inIt ? 0 : 2);
+  // what you played is behind you, also after the page was closed, and so is the other game of that night
+  const shown = Math.max(passed, playIn.reduce((n, g, i) => (g.yours ? (i < 2 ? 2 : i + 1) : n), 0));
   const [watching, setWatching] = useState<LivePlayInGame | null>(null);
-  const yourGames = playIn.filter((g) => g.teamAId === you.id || g.teamBId === you.id);
-  const yourNext = yourGames.find((g) => playIn.indexOf(g) >= shown);
-  const yourLast = [...yourGames].reverse().find((g) => playIn.indexOf(g) < shown);
+  const [playing, setPlaying] = useState<LivePlayInGame['kind'] | null>(null);
+  const yours = playIn.filter((g) => g.teamAId === you.id || g.teamBId === you.id);
+  const yourNext = yours.find((g) => playIn.indexOf(g) >= shown);
+  const yourLast = [...yours].reverse().find((g) => playIn.indexOf(g) < shown);
+  const mine = playing && playIn.find((g) => g.kind === playing);
+  const fixture = (g: LivePlayInGame): Fixture => ({ seed: g.seed, round: 0, a: byId.get(g.teamAId)!, b: byId.get(g.teamBId)!, codes: [codes.get(g.teamAId) ?? '', codes.get(g.teamBId) ?? ''], margin: g.margin, youId: you.id, before: [] });
+  // the game to play is played here, or watched where it can't be
+  const start = (g: LivePlayInGame) => (onPlayed ? setPlaying(g.kind) : setWatching(g));
+  if (mine && onPlayed && !watching)
+    return (
+      <SeasonMatch
+        key={mine.kind}
+        teams={teams}
+        season={season}
+        fixture={fixture(mine)}
+        title={mine.kind === 'last' ? 'For the 8 seed' : 'Play-in'}
+        status={mine.kind === '7v8' ? 'The winner is the 7 seed' : mine.kind === '9v10' ? 'The loser is out' : 'The winner is in'}
+        after={(won) => (mine.kind === '7v8' ? (won ? 'You are the 7 seed' : 'One more game, for the 8 seed') : !won ? 'Your season ends here' : mine.kind === '9v10' ? 'One more game, for the 8 seed' : 'You are the 8 seed')}
+        back="Back to the play-in"
+        counted={mine.yours === true}
+        onPlayed={onPlayed}
+        onBack={() => setPlaying(null)}
+        fallback={<Btn onClick={() => (setPlaying(null), setWatching(mine))}>Watch your game</Btn>}
+      />
+    );
   if (watching) {
-    const [a, b] = [byId.get(watching.teamAId), byId.get(watching.teamBId)];
+    const turned = watching.yours === true && watching.teamBId === you.id;
+    const [idA, idB] = turned ? [watching.teamBId, watching.teamAId] : [watching.teamAId, watching.teamBId];
+    const [a, b] = [byId.get(idA), byId.get(idB)];
     return (
       <GameWatch
-        build={() => playLivePlayInGame(teams, watching)}
-        sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(watching.teamAId) ?? '', codes.get(watching.teamBId) ?? ''], you: watching.teamBId === you.id ? 1 : 0 }}
+        build={() => (watching.yours ? replayOf(fixture(watching), seasonSeed(teams)) : playLivePlayInGame(teams, watching))}
+        sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(idA) ?? '', codes.get(idB) ?? ''], you: idB === you.id ? 1 : 0 }}
         title={`Play-in · ${watching.kind === '7v8' ? '7 v 8' : watching.kind === '9v10' ? '9 v 10' : 'for the 8 seed'}`}
         status={`#${watching.teamASeed} vs #${watching.teamBSeed}`}
         overlay={overlay}
@@ -2694,24 +2788,25 @@ function PlayInScreen({
         })}
         <p>
           {done ? note : 'Single game, playoff rules.'}{' '}
-          <button type="button" className="lk-inline" onClick={() => setWatching(g)}>
-            {done ? 'watch it' : 'watch it live'}
+          <button type="button" className="lk-inline" onClick={() => (!done && g === yourNext ? start(g) : setWatching(g))}>
+            {done ? 'watch it' : g === yourNext && onPlayed ? 'play it' : 'watch it live'}
           </button>
         </p>
       </div>
     );
   };
   const finished = shown >= playIn.length;
+  const open = Boolean(onPlayed && yourNext) && yourGames(seasonSeed(teams)).now?.game === yourNext?.seed;
   const buttons = finished ? (
     <Btn onClick={onDone}>On to the playoffs →</Btn>
   ) : (
     <>
       {yourNext ? (
-        <Btn onClick={() => setWatching(yourNext)}>Watch your game</Btn>
+        <Btn onClick={() => start(yourNext)}>{!onPlayed ? 'Watch your game' : open ? 'Finish your game' : 'Play your game'}</Btn>
       ) : (
         <Btn onClick={() => setWatching(playIn[Math.max(2, shown)])}>Watch it live</Btn>
       )}
-      <Btn kind="line" onClick={() => setShown(shown < 2 ? 2 : playIn.length)}>
+      <Btn kind="line" onClick={() => setShown(shown < 2 ? 2 : playIn.length)} disabled={open}>
         {shown < 2 ? 'Sim your game' : 'Sim to the playoffs'}
       </Btn>
     </>

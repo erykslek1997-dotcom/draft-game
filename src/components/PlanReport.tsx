@@ -109,7 +109,7 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
               </b>
               <small>
                 {g.top && `${g.top.name} ${g.top.pts} points. `}
-                {g.his?.join('. ')}
+                {g.his?.map((x) => `${x}. `)}
               </small>
             </li>
           ))}
@@ -147,17 +147,14 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
           <div>
             <h1>Scouting report</h1>
             <p>
-              {scout ? (
-                <>
-                  <b>{scout.title}</b> · {scout.status}
-                </>
-              ) : (
-                <>
-                  <b>{rival.team}</b>
-                  {rival.alias && `, coached by ${rival.alias}`}
-                </>
-              )}
+              <b>{rival.team}</b>
+              {rival.alias && !scout && `, coached by ${rival.alias}`}
             </p>
+            {scout && (
+              <p>
+                {scout.title}. {scout.status}
+              </p>
+            )}
           </div>
         </header>
         <div className="pg-tabs" role="tablist" aria-label="Scouting report" style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}>
@@ -176,6 +173,7 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
             Report
           </button>
         </header>
+        {match.seen && <p className="pg-seen">They prepare for what you did last.</p>}
         <ul className="pg-own" aria-label="Your five">
           {menOf(a.five).map((p) => (
             <li key={p.id}>

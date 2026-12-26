@@ -43,6 +43,7 @@ import AllMetrics, { RivalEdge } from './AllMetrics';
 import { teamMetricValues, type TeamMetricValues } from '../engine/teamMetrics';
 
 import { shortenName } from './ShotChip';
+import { yourGames } from './playedGames';
 import SeasonView, { seasonPlayed, type SeasonState } from './SeasonView';
 import { bestNight } from './SeasonCalendar';
 import { teamNickname } from '../engine/teamNames';
@@ -778,7 +779,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     const handle = scheduleIdle(() => {
       simulateLiveSeasonAsync(scoredTeams, seed, onProgress, abort.signal)
         .then(async (season) => {
-          const playoffs = await simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, abort.signal);
+          const playoffs = await simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, abort.signal, yourGames(seed).games);
           setSeasonState({ status: 'done', season, playoffs });
         })
         .catch((error: unknown) => {
@@ -790,6 +791,13 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       abort.abort();
     };
   }, [scoredTeams]);
+
+  // A playoff game you played yourself (2026-12-26, the match with a plan): the rest of the bracket follows from its result.
+  const recount = () => {
+    if (seasonState.status !== 'done') return;
+    const { season } = seasonState, seed = seasonSeed(scoredTeams);
+    void simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, undefined, yourGames(seed).games).then((playoffs) => setSeasonState((s) => (s.status === 'done' && s.season === season ? { ...s, playoffs } : s)));
+  };
 
   // The one roster this screen exists to show off — the player's own, or (a defensive fallback for
   // a no-human commissioner draft) the Final Power Ranking's #1. Drives the hero header below.
@@ -1350,7 +1358,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     return (
       <>
         {held && syncPlayoffs && <div className="mp-busy">The room plays the playoffs together: the next round opens when {syncPlayoffs.waiting ?? 'everyone'} has seen this one.</div>}
-        <SeasonView teams={scoredTeams} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} end={{ onMenu: onRestart, onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
+        <SeasonView teams={scoredTeams} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} onPlayed={syncPlayoffs ? undefined : recount} end={{ onMenu: onRestart, onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
         {helpWindow && <div className="nt">{helpWindow}</div>}
       </>
     );

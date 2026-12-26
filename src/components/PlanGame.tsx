@@ -66,6 +66,8 @@ export interface Counted {
   onMoves: (l: Move[]) => void;
   onOver: (l: Move[], t: State) => void;
   onBack: () => void;
+  /** "Back to the series". */
+  back: string;
   /** After the game: how the series stands now, and whether the way back is open. */
   after: string;
   ready: boolean;
@@ -92,7 +94,7 @@ export default function PlanGame({ game }: { game?: Counted }) {
       {phase === 'before' ? (
         <PlanReport key={match.seed} match={match} rival={rival} usual={usual} scout={game?.scout} onStart={(plan) => (wakeAudio(), call([{ kind: 'plan', plan }], 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
       ) : phase === 'play' ? (
-        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} onView={setView} onMoves={game?.onMoves} onStop={(l) => call(l, 'stop')} onDone={(l) => call(l, 'end')} />
+        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l) => call(l, 'stop')} onDone={(l) => call(l, 'end')} />
       ) : phase === 'stop' ? (
         <Stopped key={moves.length} match={match} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
       ) : (
@@ -143,7 +145,7 @@ function Pick<T extends string | number>({ label, value, of, onPick }: { label: 
     </div>
   );
 }
-function ViewSheet({ view, set, onClose }: { view: View; set: (v: View) => void; onClose: () => void }) {
+function ViewSheet({ view, set, onClose, onLeave }: { view: View; set: (v: View) => void; onClose: () => void; onLeave?: () => void }) {
   const box = useRef<HTMLDivElement>(null), [muted, setMuted] = useState(soundMuted), yes: [number, string][] = [[1, 'On'], [0, 'Off']];
   useEffect(() => {
     box.current?.focus();
@@ -169,6 +171,11 @@ function ViewSheet({ view, set, onClose }: { view: View; set: (v: View) => void;
         <button type="button" className="btn go" onClick={onClose}>
           Back to the game
         </button>
+        {onLeave && (
+          <button type="button" className="btn line" onClick={onLeave}>
+            Leave, finish it later
+          </button>
+        )}
       </div>
     </div>
   );
@@ -188,7 +195,7 @@ interface Now {
   /** While the clock runs: where it is. */
   clock?: Clock;
 }
-function Play({ match, start, rival, men, usual, view, onView, onMoves, onStop, onDone }: { match: Match; start: Move[]; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onMoves?: (l: Move[]) => void; onStop: (l: Move[]) => void; onDone: (l: Move[]) => void }) {
+function Play({ match, start, rival, men, usual, view, onView, onMoves, onLeave, onStop, onDone }: { match: Match; start: Move[]; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onMoves?: (l: Move[]) => void; onLeave?: () => void; onStop: (l: Move[]) => void; onDone: (l: Move[]) => void }) {
   const calm = reducedMotion(), box = useRef<HTMLDivElement>(null), alive = useRef(true), moves = useRef(start), answer = useRef<((v: boolean) => void) | null>(null), [sheet, setSheet] = useState<'view' | 'stats' | null>(null);
   // what the running game looks at, whatever is drawn
   const now0 = useRef({ view, usual, waits: false, called: false }), stage = useRef<Stage | null>(null), running = useRef(false);
@@ -422,7 +429,7 @@ function Play({ match, start, rival, men, usual, view, onView, onMoves, onStop, 
           </button>
         </div>
       )}
-      {sheet === 'view' && <ViewSheet view={view} set={onView} onClose={() => setSheet(null)} />}
+      {sheet === 'view' && <ViewSheet view={view} set={onView} onClose={() => setSheet(null)} onLeave={onLeave} />}
       {sheet === 'stats' && <PlanStats match={match} live={live} upTo={at + 1} rival={rival} onClose={() => setSheet(null)} />}
     </main>
   );
@@ -695,7 +702,7 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
       <div className="pg-go">
         {game ? (
           <button type="button" className="btn go" disabled={!game.ready} onClick={settled(game.onBack)}>
-            {game.ready ? 'Back to the series' : 'One moment'}
+            {game.ready ? game.back : 'One moment'}
           </button>
         ) : (
           <>

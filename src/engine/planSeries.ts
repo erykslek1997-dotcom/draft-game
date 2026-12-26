@@ -53,3 +53,12 @@ export function countedAs(t: State, you: 0 | 1): PlayedGames[string] {
   const live = t.live!, end = live.moments[live.moments.length - 1].lines, of = (s: 0 | 1) => live.players[s].flatMap((p, k) => (end[s][k].min > 0 ? [{ spanId: p.id, line: { ...end[s][k] } }] : []));
   return you ? { final: [t.score[1], t.score[0]], lines: [of(1), of(0)] } : { final: [t.score[0], t.score[1]], lines: [of(0), of(1)] };
 }
+/** How you ended the last of these games you played, if you played any. */
+export function lastPlanIn(games: (Kept[] | undefined)[], m: Match): Plan | undefined {
+  for (const g of [...games].reverse()) {
+    if (!g) continue;
+    const plans = unpacked(g, m).flatMap((x) => (x.kind === 'plan' ? [x.plan] : []));
+    if (plans.length) return plans[plans.length - 1];
+  }
+  return undefined;
+}
