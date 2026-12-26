@@ -4,9 +4,9 @@ import { createPlayer } from '../broadcast/player';
 import { createStage, type ManId, type PlaySpec, type Stage } from '../broadcast/stage';
 import type { CardCast, CardMan } from '../cards/cast';
 import { HIS, lineOf, lostOf, moveOf, setUp, shotOf, YOURS, type Floor } from '../cards/floor';
-import { ACT, ALBUM, ANSWER, FOOLS, LEAVES, letterFor, pct, quarterName, runLine, SET, STOP, told } from '../cards/words';
+import { ACT, ALBUM, ANSWER, hisPrize, LEAVES, letterFor, pct, PLAN, prize, quarterName, SET, STOP, told } from '../cards/words';
 import { headshotUrl } from '../data/headshots';
-import { AND_ONE, answer, ballFor, canPlay, defend, foolChance, isTrick, leaves, lossRisk, newGame, next, outlook, play, quarterOf, SECONDS, shoot, stopWorth, timeLeft, type Answer, type Card, type Ending, type Game, type Setup, type Shot, type Step } from '../engine/possession';
+import { AND_ONE, answer, bestShot, callTimeout, canPlay, defend, foolChance, isTrick, leaves, newGame, next, outlook, pick, play, SECONDS, shoot, short, stopWorth, timeLeft, type Answer, type Card, type Ending, type Game, type Setup, type Shot, type Step } from '../engine/possession';
 import { buzz, cx, H3 } from '../night/frame';
 import '../night/cards.css';
 import { reducedMotion } from '../settings';
@@ -15,11 +15,14 @@ import { TeamLogo } from './TeamLogo';
 /**
  * One game played with cards (2026-12-26, the user: "taki jeden grywalny mecz z kartami"): the floor is drawn by the broadcast's
  * own engine and moves on with every card, the hand is under it, nothing else is on the screen.
+ * The short game (the same day, "trwa długo i mało daje w tych pierwszych kwartach"): one card a quarter, one tap a card, a prize
+ * for whoever takes the quarter, and the last two minutes ball for ball.
  */
 const CREAM = '#ECE6D7', GOLD = '#E5C06A', RED = '#E0525A';
 const ALBUM_KEY = 'primeball.cardAlbum';
 /** How long the men wait on the floor for you, in the stage's seconds. */
 const HOLD = 90;
+const PACE = 1.45;
 const load = (): string[] => {
   try {
     return JSON.parse(window.localStorage.getItem(ALBUM_KEY) ?? '[]') as string[];
@@ -44,7 +47,7 @@ export default function CardNight({ cast }: { cast: CardCast }) {
     window.scrollTo(0, 0);
     setSeed(`night-${Date.now().toString(36)}`);
   };
-  const setup = useMemo<Setup | null>(() => (seed ? { seed, you: cast.squads[squad].men, him: cast.rivals[rival].men, coach: cast.rivals[rival].coach, edge: cast.edge[squad][rival] } : null), [cast, seed, squad, rival]);
+  const setup = useMemo<Setup | null>(() => (seed ? { seed, you: cast.squads[squad].men, him: cast.rivals[rival].men, coach: cast.rivals[rival].coach, edge: cast.edge[squad][rival], finish: cast.rivals[rival].boss ? 6 : 4 } : null), [cast, seed, squad, rival]);
   const collect = (names: string[]) =>
     setAlbum((was) => {
       const all = [...new Set([...was, ...names])];
@@ -101,7 +104,7 @@ function Start({ cast, squad, rival, album, onSquad, onRival, onGo }: { cast: Ca
     <main className="cn-start">
       <header>
         <h1>Card night</h1>
-        <p>Twelve plays decide the game. You call them, your five plays the rest.</p>
+        <p>One card a quarter, then the last two minutes ball for ball.</p>
       </header>
       <section>
         <H3>Your five</H3>
@@ -148,16 +151,16 @@ function Start({ cast, squad, rival, album, onSquad, onRival, onGo }: { cast: Ca
         <H3>How it goes</H3>
         <ol className="cn-how">
           <li>
-            <b>You play a card, he answers.</b> Every answer closes one thing and opens another. The free man turns gold.
+            <b>He shows his plan.</b> One card a quarter: find the one that beats it.
           </li>
           <li>
-            <b>Shoot, or play on.</b> The more he has to move, the more he gives up. The clock runs, and so does the chance to lose the ball.
+            <b>Take the quarter, take a prize.</b> Lose it and he takes one. They count in the last two minutes.
           </li>
           <li>
-            <b>He learns.</b> Show him the same thing twice and he waits for it. That is when a trick works.
+            <b>Then every ball counts.</b> Play a card, and when a man is free, shoot, or play another one. On his ball you choose what to take away.
           </li>
           <li>
-            <b>His ball, the same the other way round.</b> You choose what to take away, and what to leave him.
+            <b>He remembers.</b> Show him the same thing twice and he waits for it. That is when a trick works.
           </li>
         </ol>
       </section>
@@ -198,9 +201,9 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
   game.current ??= newGame(setup);
   const g = game.current;
   const [busy, setBusy] = useState(true), [, redraw] = useState(0), [say, setSay] = useState<{ text: string; tone?: 'big' | 'big by' | 'bad'; n: number }>({ text: '', n: 0 });
-  const [score, setScore] = useState<[number, number]>([0, 0]), [table, setTable] = useState<Table>({}), [up, setUp_] = useState<string | null>(null), [and, setAnd] = useState(false);
-  const [mouse, setMouse] = useState(false), [secs, setSecs] = useState(24), [fast, setFast] = useState(false), [muted, setMuted] = useState(soundMuted), [result, setResult] = useState<Ending | null>(null), [over, setOver] = useState(false);
-  const shown = useRef<[number, number]>([0, 0]), clock = useRef<[number, number, number]>([24, 24, 1]), n = useRef(0), hurry = useRef<(() => void) | null>(null);
+  const [score, setScore] = useState<[number, number]>([0, 0]), [table, setTable] = useState<Table>({}), [and, setAnd] = useState(false);
+  const [secs, setSecs] = useState(24), [fast, setFast] = useState(false), [muted, setMuted] = useState(soundMuted), [result, setResult] = useState<Ending | null>(null), [over, setOver] = useState(false);
+  const shown = useRef<[number, number]>([0, 0]), clock = useRef<[number, number, number]>([24, 24, 1]), n = useRef(0), hurry = useRef<(() => void) | null>(null), ready = useRef<Promise<void>>(Promise.resolve());
 
   const tell = (text: string, tone?: 'big' | 'big by' | 'bad') => setSay({ text, tone, n: ++n.current });
   const men = (side: 0 | 1) => (side ? setup.him : setup.you);
@@ -242,7 +245,7 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
       if (!alive.current) return;
       shown.current = x;
       setScore(x);
-      await sleep(calm ? 0 : Math.min(230, 1500 / add.length));
+      await sleep(calm ? 0 : Math.min(180, 800 / add.length));
     }
   };
   const bump = () => redraw((x) => x + 1);
@@ -265,14 +268,13 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
   };
   const yourTurn = () => {
     setBusy(false);
-    setUp_(null);
     light();
     bump();
   };
 
-  /** A new possession: the quarter first runs on to where the engine has it. */
+  /** A new ball. The cards are there at once; the men walk to their places meanwhile. */
   const open = async (first = false) => {
-    const p = g.plays[g.at], side = p.side, crunch = p.quarter >= 3, newQuarter = first || g.plays[g.at - 1].quarter !== p.quarter;
+    const p = g.plays[g.at], side = p.side, last = g.plays[g.at - 1]?.quarter, crunch = p.quarter >= 3;
     setTable({});
     setResult(null);
     setAnd(false);
@@ -280,27 +282,27 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
     const { f, q } = setUp(side, men(side), g.holder);
     floor.current = f;
     clock.current = [24, 24, 1];
-    const there = hold({ ...q, ...(first ? { men: shirts(setup) } : {}) } as PlaySpec, false, 24);
-    if (newQuarter) {
-      if (first) sound.current?.intro();
-      tell(crunch ? (p.quarter > 3 ? 'Overtime' : 'Every shot counts now') : quarterName(p.quarter), 'big');
-      await count(g.score);
-      await sleep(calm ? 200 : 700);
-    }
-    await there;
-    if (!alive.current) return;
-    tell(side ? `${rival.men[g.holder].name} brings it up` : first ? 'Your ball. Lift a card' : 'Your ball');
-    if (side) hisTurn();
+    ready.current = hold({ ...q, ...(first ? { men: shirts(setup) } : {}) } as PlaySpec, false, 24);
+    if (first) sound.current?.intro();
+    if (first || last !== p.quarter) {
+      tell(quarterName(p.quarter), 'big');
+      if (crunch) {
+        await count(g.score);
+        await sleep(calm ? 200 : 900);
+        if (!alive.current) return;
+      }
+    } else tell(side ? `${rival.men[g.holder].name} brings it up` : 'Your ball');
+    if (side) hisTurn(p.quarter < 3);
     yourTurn();
   };
-  const hisTurn = () => {
+  const hisTurn = (quiet = false) => {
     const h = g.his!;
-    tell(ACT[h.act].line(setup.him[h.man].name, setup.him[h.ball].name));
+    if (!quiet) tell(ACT[h.act].line(setup.him[h.man].name, setup.him[h.ball].name));
     setTable({ turned: true, mine: { title: ACT[h.act].name, sub: setup.him[h.man].name, n: ++n.current } });
   };
 
   const land = async (e: Ending, lead?: Step) => {
-    const s = stage.current!, side = e.side, f = floor.current!, tense = quarterOf(g) >= 3 || Boolean(e.andOne);
+    const s = stage.current!, side = e.side, f = floor.current!, tense = !short(g) || Boolean(e.andOne);
     hurry.current = null;
     setTable({});
     if (lead || (e.steal !== undefined && e.stop === 'steal')) await finish(lostOf(f, lead ?? ({ man: e.shot!.man, ball: g.holder, target: g.holder } as Step), e.steal!));
@@ -330,15 +332,21 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
     }
     // the floor says it, and the panel under it: no strip over them
     tell('');
-    setResult(e);
+    const p = g.plays[g.at], early = short(g), end = g.plays[g.at + 1]?.quarter !== p.quarter, mine = early && g.won[g.won.length - 1].side === 0;
+    if (!mine) setResult(e);
     bump();
-    await sleep(calm ? 200 : 650);
+    await sleep(calm ? 150 : 350);
     await count(g.score);
     if (!alive.current) return;
-    const p = g.plays[g.at], end = g.plays[g.at + 1]?.quarter !== p.quarter;
     if (end) sound.current?.horn(false, false);
+    if (mine) {
+      // the quarter is yours: what do you take along?
+      next(g);
+      yourTurn();
+      return;
+    }
     // on by itself, or at once with a tap
-    await Promise.race([sleep(end ? 2300 : 1500), new Promise<void>((r) => (hurry.current = r))]);
+    await Promise.race([sleep(early ? 2600 : 1100), new Promise<void>((r) => (hurry.current = r))]);
     hurry.current = null;
     if (!alive.current) return;
     next(g);
@@ -352,18 +360,34 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
     }
     void open();
   };
+  const take = (i: number) => {
+    setBusy(true);
+    buzz([20, 40, 30]);
+    pick(g, i);
+    void open();
+  };
+  const timeout = () => {
+    buzz(20);
+    callTimeout(g);
+    clock.current = [24, 24, 1];
+    setSecs(24);
+    tell('Timeout. Four new cards');
+    bump();
+  };
 
   const playCard = async (c: Card, from?: DOMRect) => {
     setBusy(true);
     setAnd(false);
     buzz(12);
     stage.current?.marks({});
-    const at = g.log.length;
+    const at = g.log.length, quarter = short(g);
     play(g, c.id);
     const e = g.log[at] as Step, end = g.log[at + 1] as Ending | undefined, m = setup.you[c.man].name;
     tell(ACT[c.card].line(m, setup.you[e.ball].name));
     setTable({ mine: { title: ACT[c.card].name, sub: m, from, n: ++n.current } });
     bump();
+    await ready.current;
+    if (!alive.current) return;
     if (end) {
       if (e.read) window.setTimeout(() => alive.current && setTable((t) => ({ ...t, his: { title: 'He knew it', tone: 'read' } })), 500);
       await sleep(250);
@@ -380,11 +404,20 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
       setTable((t) => ({ ...t, his }));
       tell(e.read ? 'He was waiting for it' : e.fooled === true ? 'He goes for it!' : e.fooled === false ? 'Nobody bites. They are set again' : ANSWER[e.answer!].he, e.fooled ? 'big' : e.read || e.fooled === false ? 'bad' : undefined);
       buzz(e.read ? 40 : 10);
-    }, 620);
+    }, 420);
     await moved;
-    if (alive.current) yourTurn();
+    if (!alive.current) return;
+    if (!quarter) {
+      yourTurn();
+      return;
+    }
+    // one card is the whole quarter: the free man takes it
+    const i = bestShot(g), s = g.shots[i];
+    stage.current?.marks({ [id(0, s.man)]: [s.gift ? GOLD : CREAM, true] });
+    await sleep(calm ? 100 : 380);
+    if (alive.current) await fire(i);
   };
-  const take = async (i: number) => {
+  const fire = async (i: number) => {
     setBusy(true);
     buzz(20);
     const s = g.shots[i];
@@ -401,6 +434,8 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
     setTable((t) => ({ ...t, his: { title: ANSWER[a].name } }));
     tell(ANSWER[a].you);
     bump();
+    await ready.current;
+    if (!alive.current) return;
     const { f, q } = moveOf(floor.current!, e, setup.him);
     floor.current = f;
     await hold(q, true, g.clock);
@@ -409,8 +444,17 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
       tell('He plays on');
       await sleep(calm ? 100 : 500);
       hisTurn();
-    } else tell(`${setup.him[g.shots[0].man].name} ${LEAVES[g.shots[0].play] ?? 'on his own'}`, 'bad');
-    yourTurn();
+      yourTurn();
+      return;
+    }
+    tell(`${setup.him[g.shots[0].man].name} ${LEAVES[g.shots[0].play] ?? 'on his own'}`, 'bad');
+    // something in your hand against this shot? if not, it goes up
+    if (!short(g) && g.stops.some((c) => stopWorth(g, c))) yourTurn();
+    else {
+      stage.current?.marks({ [id(1, g.shots[0].man)]: [RED, true] });
+      await sleep(calm ? 100 : 380);
+      if (alive.current) await stop(null);
+    }
   };
   const stop = async (man: number | null) => {
     setBusy(true);
@@ -451,7 +495,7 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
     stage.current = s;
     const hall = createPlayer(s.lab, 'a', 0);
     sound.current = hall;
-    s.speed(1.2);
+    s.speed(PACE);
     s.run(true);
     hall.run(true);
     const off = onSoundMuted(() => setMuted(soundMuted()));
@@ -469,10 +513,10 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
   }, []);
 
   if (over) return <End g={g} squad={squad} rival={rival} album={album} onAgain={onAgain} onNext={onNext} onBack={onBack} />;
-  const p = g.plays[g.at], side = p.side, crunch = p.quarter >= 3, lifted = !busy && g.phase === 'attack' ? g.hand.find((c) => c.id === up) : undefined;
+  const p = g.plays[g.at], side = p.side, crunch = p.quarter >= 3;
   const style = { '--c': rival.bg, '--k': rival.fg } as CSSProperties;
   return (
-    <main className={cx('cn-game', side ? 'his' : 'yours', crunch && 'crunch', mouse && 'mouse')} style={style} onPointerMove={(e) => setMouse(e.pointerType === 'mouse')} onPointerDown={(e) => setMouse(e.pointerType === 'mouse')}>
+    <main className={cx('cn-game', side ? 'his' : 'yours', crunch && 'crunch')} style={style}>
       <div className="cn-bug" role="status" aria-label={`You ${score[0]}, ${rival.name} ${score[1]}`}>
         <span>You</span>
         <b key={`a${score[0]}`}>{score[0]}</b>
@@ -485,12 +529,12 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
         </b>
         <span className="him">{rival.name.replace(/^The /, '')}</span>
       </div>
-      <Pips g={g} />
+      <Road g={g} />
       <div className="cn-court" onClick={() => hurry.current?.()}>
         <div className="cn-floor" ref={box} />
-        {!result && <b className={cx('cn-clock', secs <= 6 && 'low')}>{secs}</b>}
+        {!result && crunch && <b className={cx('cn-clock', secs <= 6 && 'low')}>{secs}</b>}
         <div className="cn-tools">
-          <button type="button" aria-pressed={fast} aria-label="Faster" onClick={(e) => (e.stopPropagation(), stage.current?.speed(fast ? 1.2 : 2.2), setFast(!fast))}>
+          <button type="button" aria-pressed={fast} aria-label="Faster" onClick={(e) => (e.stopPropagation(), stage.current?.speed(fast ? PACE : 2.4), setFast(!fast))}>
             <b>{fast ? '2×' : '1×'}</b>
           </button>
           <button type="button" aria-pressed={!muted} aria-label={muted ? 'Sound on' : 'Sound off'} onClick={(e) => (e.stopPropagation(), setSoundMuted(!muted))}>
@@ -506,10 +550,12 @@ function Duel({ setup, squad, rival, album, onAlbum, onAgain, onNext, onBack }: 
       <div className="cn-desk">
         {result ? (
           <Result g={g} e={result} you={squad.men} him={rival.men} onNext={() => hurry.current?.()} />
+        ) : g.phase === 'pick' ? (
+          <Prizes g={g} you={squad.men} him={rival.men} busy={busy} onPick={take} />
         ) : g.phase === 'end' ? (
           <Flight g={g} men={side ? rival.men : squad.men} />
         ) : g.phase === 'attack' ? (
-          <Attack g={g} men={squad.men} busy={busy} table={table} lifted={lifted} and={and} onAnd={() => (buzz(10), setAnd(!and))} onShot={(i) => void take(i)} onLift={setUp_} onPlay={(c, from) => void playCard(c, from)} />
+          <Attack g={g} men={squad.men} busy={busy} table={table} and={and} onAnd={() => (buzz(10), setAnd(!and))} onShot={(i) => void fire(i)} onPlay={(c, from) => void playCard(c, from)} onTimeout={timeout} />
         ) : g.phase === 'answer' ? (
           <Answers g={g} men={rival.men} busy={busy} table={table} onPick={(a) => void pickAnswer(a)} />
         ) : g.phase === 'stop' ? (
@@ -534,13 +580,22 @@ const Speaker = ({ off }: { off: boolean }) => (
   </svg>
 );
 
-/** The twelve plays: whose ball, and who got the better of it. */
-function Pips({ g }: { g: Game }) {
+/** The way of the game: three quarters and what each of them gave, then the last balls one by one. */
+function Road({ g }: { g: Game }) {
   return (
-    <ol className="cn-pips" aria-label="The plays of the game">
+    <ol className="cn-road" aria-label="The game so far">
+      {[0, 1, 2].map((q) => {
+        const w = g.won[q], x = w && (w.side ? hisPrize(g, w.perk) : w.perk && prize(g, w.perk));
+        return (
+          <li key={q} className={cx(w ? (w.side ? 'him' : 'you') : q === g.plays[g.at].quarter && 'now')}>
+            {x ? x.short : w ? `Q${q + 1} is yours` : `Q${q + 1}`}
+          </li>
+        );
+      })}
       {g.plays.map((p, i) => {
+        if (p.quarter < 3) return null;
         const e = g.endings.find((x) => x.at === i)?.end, won = e && (e.side ? e.pts === 0 : e.pts > 0);
-        return <li key={i} className={cx(p.side ? 'd' : 'o', e && (won ? 'up' : 'dn'), i === g.at && !e && 'now', i > 0 && g.plays[i - 1].quarter !== p.quarter && 'gap')} title={p.side ? 'His ball' : 'Your ball'} />;
+        return <li key={i} className={cx('one', e ? (won ? 'up' : 'dn') : i === g.at && 'now')} title={p.side ? 'His ball' : 'Your ball'} />;
       })}
     </ol>
   );
@@ -574,111 +629,111 @@ function Played({ table }: { table: Table }) {
   );
 }
 
-function Attack({ g, men, busy, table, lifted, and, onAnd, onShot, onLift, onPlay }: { g: Game; men: CardMan[]; busy: boolean; table: Table; lifted?: Card; and: boolean; onAnd: () => void; onShot: (i: number) => void; onLift: (id: string | null) => void; onPlay: (c: Card, from?: DOMRect) => void }) {
+/** What this quarter is played for. */
+function Stake({ g }: { g: Game }) {
+  if (!short(g) || !g.stake) return null;
+  const [a, b] = g.stake.yours.map((x) => prize(g, x).name);
+  return (
+    <p className="cn-stake">
+      <span>
+        <b>Win</b>
+        {a} or {b}
+      </span>
+      <span>
+        <b>Lose</b>
+        {hisPrize(g, g.stake.his).name}
+      </span>
+    </p>
+  );
+}
+function Attack({ g, men, busy, table, and, onAnd, onShot, onPlay, onTimeout }: { g: Game; men: CardMan[]; busy: boolean; table: Table; and: boolean; onAnd: () => void; onShot: (i: number) => void; onPlay: (c: Card, from?: DOMRect) => void; onTimeout: () => void }) {
+  const plan = !g.bent && g.log.length === g.from ? g.plan : undefined, early = short(g);
   return (
     <div className="cn-attack">
       <div className="cn-top">
         {busy ? (
           <Played table={table} />
         ) : (
-          <div className="cn-shots" inert={Boolean(lifted)}>
-            {g.shots.map((s, i) => (
-              <button key={`${s.play}${i}`} type="button" className={s.gift ? 'gift' : 'plain'} onClick={() => onShot(i)}>
-                <strong>{pct(Math.max(0.03, s.chance - (and ? AND_ONE : 0)))}</strong>
-                <span>
-                  <b>{s.gift ? s.play : 'Shoot anyway'}</b>
-                  <small>
-                    {men[s.man].name}, {s.pts === 3 ? 'three' : 'two'}
-                    {and && ` + ${pct(men[s.man].ft)} at the line`}
-                  </small>
-                </span>
-              </button>
-            ))}
-            {g.andOne && (
+          <div className={cx('cn-shots', plan && 'first')}>
+            {plan && (
+              <div className="cn-plan">
+                <b>{PLAN[plan.id].name}</b>
+                <small>{PLAN[plan.id].line}</small>
+                <i>{plan.sure === 1 ? 'He can’t hide it' : `Keeps to it ${Math.round(plan.sure * 10)} times in 10`}</i>
+              </div>
+            )}
+            {early && <p className="cn-ask">Which card beats it?</p>}
+            {!early &&
+              g.shots.map((s, i) => (
+                <button key={`${s.play}${i}`} type="button" className={s.gift ? 'gift' : 'plain'} onClick={() => onShot(i)}>
+                  <strong>{pct(Math.max(0.03, s.chance - (and ? AND_ONE : 0)))}</strong>
+                  <span>
+                    <b>{s.gift ? s.play : 'Shoot anyway'}</b>
+                    <small>
+                      {men[s.man].name}, {s.pts === 3 ? 'three' : 'two'}
+                      {and && ` + ${pct(men[s.man].ft)} at the line`}
+                    </small>
+                  </span>
+                </button>
+              ))}
+            {!early && g.andOne && !plan && (
               <button type="button" className={cx('cn-and', and && 'on')} aria-pressed={and} onClick={onAnd}>
                 <b>And one</b>
-                <small>once a game</small>
+                <small>once</small>
+              </button>
+            )}
+            {!early && g.timeout && (
+              <button type="button" className="cn-and" onClick={onTimeout}>
+                <b>Timeout</b>
+                <small>once</small>
               </button>
             )}
           </div>
         )}
-        <p className="cn-set">
-          <b>Defense</b>
-          {SET.slice(0, 3).map((x, i) => (
-            <span key={x} className={cx(i <= Math.min(2, g.bent) && 'on', i === Math.min(2, g.bent) && 'now')}>
-              {x}
-            </span>
-          ))}
-        </p>
-        {lifted && <Ahead g={g} men={men} c={lifted} onPlay={() => onPlay(lifted, document.getElementById(`cn-${lifted.id}`)?.getBoundingClientRect())} onBack={() => onLift(null)} />}
+        {early ? (
+          <Stake g={g} />
+        ) : (
+          <p className="cn-set">
+            <b>Defense</b>
+            {SET.slice(0, 3).map((x, i) => (
+              <span key={x} className={cx(i <= Math.min(2, g.bent) && 'on', i === Math.min(2, g.bent) && 'now')}>
+                {x}
+              </span>
+            ))}
+          </p>
+        )}
       </div>
-      <div className="cn-hand" onPointerLeave={(e) => e.pointerType === 'mouse' && onLift(null)}>
+      <div className="cn-hand">
         {g.hand.map((c, i) => (
-          <HandCard key={c.id} g={g} c={c} m={men[c.man]} i={i} of={g.hand.length} up={lifted?.id === c.id} busy={busy} onLift={onLift} onPlay={onPlay} />
+          <HandCard key={c.id} g={g} c={c} men={men} i={i} of={g.hand.length} busy={busy} onPlay={onPlay} />
         ))}
       </div>
     </div>
   );
 }
-function HandCard({ g, c, m, i, of, up, busy, onLift, onPlay }: { g: Game; c: Card; m: CardMan; i: number; of: number; up: boolean; busy: boolean; onLift: (id: string | null) => void; onPlay: (c: Card, from?: DOMRect) => void }) {
-  const can = canPlay(g, c), trick = isTrick(c.card), heat = isTrick(c.card) ? 0 : g.heat[c.card], ahead = trick ? [] : outlook(g, c), top = [...ahead].sort((a, b) => b.p - a.p)[0];
-  const works = isTrick(c.card) ? foolChance(g, c.card) : 0;
+/** A card: whose it is, and who gets the ball if he does what he most likely does. One tap plays it. */
+function HandCard({ g, c, men, i, of, busy, onPlay }: { g: Game; c: Card; men: CardMan[]; i: number; of: number; busy: boolean; onPlay: (c: Card, from?: DOMRect) => void }) {
+  const m = men[c.man], trick = isTrick(c.card), heat = isTrick(c.card) ? 0 : g.heat[c.card], works = isTrick(c.card) ? foolChance(g, c.card) : 0;
+  const s = trick ? undefined : outlook(g, c).reduce((a, b) => (b.p > a.p ? b : a)).shot;
   return (
     <button
-      id={`cn-${c.id}`}
       type="button"
-      className={cx('cn-card', trick && 'trick', up && 'up', trick && works > 0.4 && 'ripe')}
+      className={cx('cn-card', trick && 'trick', works > 0.4 && 'ripe')}
       style={{ '--team': m.band, '--r': `${(i - (of - 1) / 2) * 1.5}deg`, '--y': `${Math.abs(i - (of - 1) / 2) ** 2 * 2}px`, '--i': i } as CSSProperties}
-      disabled={busy || !can}
-      onPointerMove={(e) => e.pointerType === 'mouse' && !up && !busy && can && onLift(c.id)}
-      onClick={(e) => (up ? onPlay(c, e.currentTarget.getBoundingClientRect()) : (buzz(8), onLift(c.id)))}
+      disabled={busy || !canPlay(g, c)}
+      onClick={(e) => onPlay(c, e.currentTarget.getBoundingClientRect())}
     >
       <b>{ACT[c.card].name}</b>
       <span className="cn-win">
         <Face name={m.full} />
-        <i>{SECONDS[c.card]}s</i>
+        {!short(g) && <i>{SECONDS[c.card]}s</i>}
       </span>
       <strong>{m.name}</strong>
       <small>{years(m.season)}</small>
-      <em className={cx(heat >= 1 && 'seen')}>{trick ? `Works ${Math.round(works * 10)} in 10` : heat >= 2 ? 'He waits for it' : heat === 1 ? 'He’s seen it' : `Likely ${ANSWER[top.answer].name.toLowerCase()}`}</em>
+      <em>{s ? `${s.man === c.man ? '' : `${men[s.man].name} `}${LEAVES[s.play] ?? 'on his own'}` : 'A trick on what he has seen before'}</em>
+      {s ? <Letter m={men[s.man]} s={s} /> : <i className="cn-letter">Works {Math.round(works * 10)} in 10</i>}
+      {heat > 0 && <u>{heat > 1 ? 'He waits for it' : 'He’s seen it'}</u>}
     </button>
-  );
-}
-const times = (x: number) => (Math.round(x * 10) === 1 ? 'once in 10' : `${Math.round(x * 10)} times in 10`);
-/** A card in your fingers: what he may do about it, and what each answer would leave you. */
-function Ahead({ g, men, c, onPlay, onBack }: { g: Game; men: CardMan[]; c: Card; onPlay: () => void; onBack: () => void }) {
-  const risk = lossRisk(g, c.card), ball = ballFor(g, c);
-  return (
-    <div className="cn-ahead">
-      <header>
-        <b>{ACT[c.card].line(men[c.man].name, men[ball].name)}</b>
-        {risk > 0 && <span>Lost {pct(risk)}</span>}
-      </header>
-      {isTrick(c.card) ? (
-        <p>
-          Works {times(foolChance(g, c.card))}. The more he waits for {FOOLS[c.card]}, the better. If nobody bites, the defense is set again.
-        </p>
-      ) : (
-        <ul>
-          {outlook(g, c).map((x) => (
-            <li key={x.answer} style={{ '--p': x.p } as CSSProperties}>
-              <b>{ANSWER[x.answer].name}</b>
-              <span>
-                {men[x.shot.man].name} {LEAVES[x.shot.play] ?? 'on his own'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <footer>
-        <button type="button" className="btn go" onClick={onPlay}>
-          Play it
-        </button>
-        <button type="button" className="btn line" onClick={onBack}>
-          Back
-        </button>
-      </footer>
-    </div>
   );
 }
 
@@ -691,6 +746,7 @@ function Answers({ g, men, busy, table, onPick }: { g: Game; men: CardMan[]; bus
         <Played table={table} />
         {!busy && <p className="cn-ask">What do you take away?</p>}
       </div>
+      <Stake g={g} />
       <div className="cn-choices">
         {leaves(g).map(({ answer: a, shot: s, again }, i) => (
           <button key={a} type="button" disabled={busy} style={{ '--team': men[s.man].band, '--i': i } as CSSProperties} onClick={() => onPick(a)}>
@@ -718,7 +774,7 @@ const Letter = ({ m, s }: { m: CardMan; s: Shot }): ReactNode => {
 };
 /** He is about to shoot: spend one of your stop cards, or trust the man on him. */
 function Stops({ g, you, him, busy, onPick }: { g: Game; you: CardMan[]; him: CardMan[]; busy: boolean; onPick: (man: number | null) => void }) {
-  const s = g.shots[0], left = g.stops.filter((c) => !c.used).length;
+  const s = g.shots[0];
   return (
     <>
       <p className="cn-ask shot">
@@ -727,7 +783,7 @@ function Stops({ g, you, him, busy, onPick }: { g: Game; you: CardMan[]; him: Ca
           <b>
             {him[s.man].name} {LEAVES[s.play] ?? 'on his own'}
           </b>
-          <small>{left ? `For ${s.pts}. ${left === 1 ? 'One stop card' : `${left} stop cards`} left for the whole game.` : `For ${s.pts}. Your stop cards are gone.`}</small>
+          <small>For {s.pts}. Do you use it now?</small>
         </span>
       </p>
       <div className="cn-choices stops">
@@ -740,7 +796,7 @@ function Stops({ g, you, him, busy, onPick }: { g: Game; you: CardMan[]; him: Ca
                 <Face name={you[c.man].full} />
               </span>
               <strong>{you[c.man].name}</strong>
-              <i className="cn-letter">{c.used ? 'Used' : !w ? 'No use here' : w.take ? `${pct(w.take)} it’s yours` : `Down to ${pct(Math.max(0.03, s.chance - w.cut))}`}</i>
+              <i className="cn-letter">{!w ? 'No use here' : w.take ? `${pct(w.take)} it’s yours` : `Down to ${pct(Math.max(0.03, s.chance - w.cut))}`}</i>
             </button>
           );
         })}
@@ -761,6 +817,7 @@ function Flight({ g, men }: { g: Game; men: CardMan[] }) {
           <strong>{pct(s.chance)}</strong>
           <p>
             {men[s.man].name}, {s.gift ? s.play.toLowerCase() : 'on his own'}
+            {short(g) && (e.side ? '. For his quarter' : '. For the quarter')}
           </p>
         </>
       )}
@@ -768,22 +825,71 @@ function Flight({ g, men }: { g: Game; men: CardMan[] }) {
   );
 }
 function Result({ g, e, you, him, onNext }: { g: Game; e: Ending; you: CardMan[]; him: CardMan[]; onNext: () => void }) {
-  const good = e.side === 0 ? e.pts > 0 : e.pts === 0, last = quarterOf(g) >= 3, off = e.side ? him : you, def = e.side ? you : him;
-  // whoever decided it
+  const good = e.side === 0 ? e.pts > 0 : e.pts === 0, gain = e.gain && hisPrize(g, e.gain), off = e.side ? him : you, def = e.side ? you : him;
+  // whoever decided it; on by itself, or at once with a tap
   const d = e.steal ?? e.charge ?? e.block, m = d !== undefined ? def[d] : off[e.putback ?? e.shot?.man ?? 0];
   return (
-    <div className={cx('cn-result', good ? 'up' : 'dn')} style={{ '--team': m.band } as CSSProperties}>
+    <div className={cx('cn-result', good ? 'up' : 'dn')} style={{ '--team': m.band } as CSSProperties} onClick={onNext}>
       <span className="cn-win">
         <Face name={m.full} />
       </span>
       <h2>{told(g, e)}</h2>
-      <p>{last ? (g.score[0] === g.score[1] ? 'All square' : g.score[0] > g.score[1] ? `You lead by ${g.score[0] - g.score[1]}` : `You trail by ${g.score[1] - g.score[0]}`) : runLine(e)}</p>
-      <button type="button" className="btn line" onClick={onNext}>
-        Next play
-      </button>
+      {gain && (
+        <div className="cn-gain">
+          <b>{gain.name}</b>
+          <span>{gain.line}</span>
+        </div>
+      )}
+      <p>{gain ? `He takes the quarter, ${e.run[1]}–${e.run[0]}` : (g.score[0] === g.score[1] ? 'All square' : g.score[0] > g.score[1] ? `You lead by ${g.score[0] - g.score[1]}` : `You trail by ${g.score[1] - g.score[0]}`)}</p>
     </div>
   );
 }
+/** The quarter is yours: one of two things comes along to the last minutes. */
+function Prizes({ g, you, him, busy, onPick }: { g: Game; you: CardMan[]; him: CardMan[]; busy: boolean; onPick: (i: number) => void }) {
+  const e = g.endings[g.endings.length - 1].end;
+  return (
+    <div className="cn-prizes">
+      <header>
+        <h2>
+          You take the quarter, {e.run[0]}–{e.run[1]}
+        </h2>
+        <p>{told(g, e)}. What do you take along?</p>
+      </header>
+      <div>
+        {g.stake!.yours.map((p, i) => {
+          const w = prize(g, p), m = p.man === undefined ? undefined : p.id === 'foul' ? him[p.man] : you[p.man];
+          return (
+            <button key={p.id} type="button" disabled={busy} style={{ '--team': m?.band ?? 'var(--cink)', '--i': i } as CSSProperties} onClick={() => onPick(i)}>
+              <span className="cn-win">{m ? <Face name={m.full} /> : <Sign id={p.id} />}</span>
+              <b>{w.name}</b>
+              <small>{w.line}</small>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+/** The prizes without a face. */
+const Sign = ({ id }: { id: string }) => (
+  <svg viewBox="0 0 48 48" aria-hidden>
+    {id === 'and' ? (
+      <>
+        <circle cx="17" cy="24" r="10" />
+        <path d="M7 24h20M17 14v20M10 17c5 4 5 10 0 14M24 17c-5 4-5 10 0 14M33 24h10M38 19v10" />
+      </>
+    ) : id === 'timeout' ? (
+      <path d="M10 13h28M24 13v24" strokeWidth="6" />
+    ) : id === 'film' ? (
+      <>
+        <rect x="7" y="12" width="34" height="24" rx="2" />
+        <path d="M13 12v24M35 12v24M21 19l8 5-8 5z" />
+      </>
+    ) : (
+      <path d="M11 20a14 14 0 0 1 25-4M36 8v9h-9M37 28a14 14 0 0 1-25 4M12 40v-9h9" />
+    )}
+  </svg>
+);
 
 /* ------------------------------ after the game ------------------------------ */
 function End({ g, squad, rival, album, onAgain, onNext, onBack }: { g: Game; squad: Squad; rival: Rival; album: string[]; onAgain: () => void; onNext: () => void; onBack: () => void }) {

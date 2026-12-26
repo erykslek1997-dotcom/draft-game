@@ -1,4 +1,4 @@
-import type { Act, Answer, CardId, Ending, Game, Man, Shot, StopId, Trick } from '../engine/possession';
+import { stopOf, type Act, type Answer, type CardId, type Ending, type Game, type HisPerkId, type Man, type Perk, type PlanId, type Shot, type StopId } from '../engine/possession';
 
 /** Everything the card game says. */
 export const ACT: Record<CardId, { name: string; line: (m: string, ball: string) => string }> = {
@@ -13,8 +13,6 @@ export const ACT: Record<CardId, { name: string; line: (m: string, ball: string)
   fake: { name: 'Pump fake', line: (m) => `${m} shows the shot and lets him fly by` },
   spin: { name: 'Spin', line: (m) => `${m} starts one way and spins back` },
 };
-/** What a trick is a trick on. */
-export const FOOLS: Record<Trick, string> = { slip: 'screens and hand-offs', fake: 'shooters coming off screens', spin: 'drives and post-ups' };
 export const ANSWER: Record<Answer, { name: string; he: string; you: string }> = {
   switch: { name: 'Switch', he: 'They switch it', you: 'You switch it' },
   drop: { name: 'Drop', he: 'His big man drops back', you: 'Your big man drops back' },
@@ -44,7 +42,35 @@ export const LEAVES: Record<string, string> = {
 };
 export const ALBUM = ['Pick and roll', 'Pick and pop', 'Pull-up', 'Mismatch inside', 'Past the big man', 'Slip the screen', 'Drive and kick', 'All the way', 'Dump-off', 'Spin move', 'Inside out', 'Post up', 'High-low', 'Curl', 'Catch and shoot', 'Slip to the rim', 'Pump fake', 'Back door', 'Skip pass', 'Room to shoot', 'Around the corner', 'Hand-off', 'Roll on the small man', 'One more pass', 'Step-back', 'Blow-by', 'Beautiful game'];
 export const STOP: Record<StopId, { name: string }> = { wall: { name: 'Protect the rim' }, lock: { name: 'Lock him up' }, fly: { name: 'Fly at him' }, steal: { name: 'Jump the pass' }, charge: { name: 'Take the charge' } };
-export const QUARTERS = ['1st quarter', '2nd quarter', '3rd quarter', 'Last minutes'];
+/** His plan for a ball: what he does, and in plain words what that leaves. */
+export const PLAN: Record<PlanId, { name: string; line: string }> = {
+  switch: { name: 'Switches everything', line: 'Big men end up on small ones, and the other way round.' },
+  paint: { name: 'Packs the paint', line: 'Five men around the rim. Shooters get room.' },
+  press: { name: 'Traps the ball', line: 'Two on the ball, so somebody is alone.' },
+  home: { name: 'Stays at home', line: 'No help from anybody. Every man for himself.' },
+};
+const OFTEN: Record<Act, string> = { screen: 'screens', drive: 'drives', post: 'post-ups', off: 'shooters', cut: 'cuts', hand: 'hand-offs', iso: 'isolations' };
+export interface PrizeWords { name: string; line: string; /** For the strip on top. */ short: string }
+/** What you take from a quarter. */
+export function prize(g: Game, p: Perk): PrizeWords {
+  const mine = p.man !== undefined ? g.setup.you[p.man] : undefined;
+  switch (p.id) {
+    case 'and': return { name: 'And one', short: 'And one', line: 'One shot at the end can bring a free throw on top.' };
+    case 'timeout': return { name: 'Timeout', short: 'Timeout', line: 'Four new cards and a full clock, once.' };
+    case 'film': return { name: 'Film room', short: 'Film room', line: 'He can’t hide his plan from you any more.' };
+    case 'forget': return { name: 'New look', short: 'New look', line: 'He forgets what he has seen from you.' };
+    case 'hot': return { name: `${mine!.name} is hot`, short: `${mine!.name} hot`, line: 'More of his shots go in, until he misses one.' };
+    case 'foul': return { name: 'Foul trouble', short: `${g.setup.him[p.man!].name} fouls`, line: `${g.setup.him[p.man!].name} can’t protect the rim any more.` };
+    case 'stop': return { name: STOP[stopOf(mine!)].name, short: STOP[stopOf(mine!)].name, line: `${mine!.name} can spoil one of his last shots.` };
+  }
+}
+/** What he takes from one. */
+export function hisPrize(g: Game, p: Perk<HisPerkId>): PrizeWords {
+  if (p.id === 'reads') return { name: `He knows your ${OFTEN[p.act!]}`, short: `Knows ${OFTEN[p.act!]}`, line: `From now on he waits for ${OFTEN[p.act!]}.` };
+  if (p.id === 'shadow') return { name: `${g.setup.you[p.man!].name} has a shadow`, short: `${g.setup.you[p.man!].name} shadowed`, line: `His best defender stays with ${g.setup.you[p.man!].name}.` };
+  return { name: `${g.setup.him[p.man!].name} is hot`, short: `${g.setup.him[p.man!].name} hot`, line: 'More of his shots go in, until he misses one.' };
+}
+export const QUARTERS = ['1st quarter', '2nd quarter', '3rd quarter', 'Last two minutes'];
 export const quarterName = (q: number): string => QUARTERS[q] ?? 'Overtime';
 export const pct = (x: number): string => `${Math.round(x * 100)}%`;
 export const letterFor = (m: Man, s: Shot): [string, string] => (s.kind === 'three' || s.kind === 'mid' ? ['Shooting', m.letters.shot] : ['Offense', m.letters.inside]);
@@ -62,10 +88,5 @@ export function told(g: Game, e: Ending): string {
   if (!e.good) return `${n(s!.man)} misses`;
   if (e.andOne) return e.extra ? `${n(s!.man)}, and one` : `${n(s!.man)} scores, misses the free throw`;
   return s!.pts === 3 ? `${n(s!.man)} for three` : `${n(s!.man)} scores`;
-}
-/** The points it set off, seen from your bench. */
-export function runLine(e: Ending): string {
-  const [a, b] = e.run;
-  return a > b ? `Your run, ${a}–${b}` : a < b ? `His run, ${b}–${a}` : `Even, ${a}–${b}`;
 }
 export const isAct = (c: CardId): c is Act => c !== 'slip' && c !== 'fake' && c !== 'spin';

@@ -18,7 +18,7 @@ export function makeCast(): CardCast {
     squads: SQUADS.map((s) => ({ id: s.id, name: s.name, line: s.line, men: men(s.ids, 'you', setupOf(s, RIVALS[0], '')) })),
     rivals: RIVALS.map((r) => {
       const f = FRANCHISES.find((x) => x.code === r.code)!, gm = GMS[r.code];
-      return { code: r.code, team: franchiseName(f), name: gm.alias, says: gm.says, scout: r.scout, bg: f.logo.field, fg: bandInk(f.logo.field, f.logo.accent), coach: r.coach, men: men(r.ids, 'him', setupOf(SQUADS[0], r, '')) };
+      return { code: r.code, team: franchiseName(f), name: gm.alias, says: gm.says, scout: r.scout, bg: f.logo.field, fg: bandInk(f.logo.field, f.logo.accent), coach: r.coach, boss: r.boss, men: men(r.ids, 'him', setupOf(SQUADS[0], r, '')) };
     }),
     edge: SQUADS.map((s) => RIVALS.map((r) => Math.round(setupOf(s, r, '').edge * 10) / 10)),
   };

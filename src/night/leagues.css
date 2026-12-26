@@ -36,7 +36,8 @@
 :root .nt .lgs li:nth-child(6) i { height: 42px; } :root .nt .lgs li:nth-child(7) i { height: 48px; } :root .nt .lgs li:nth-child(8) i { height: 54px; } :root .nt .lgs li:nth-child(9) i { height: 60px; } :root .nt .lgs li:nth-child(10) i { height: 66px; }
 :root .nt .lgs-pts { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 8px 32px; align-items: center; padding-top: 14px; border-top: 1px solid var(--rule); }
 :root .nt .lgs-pts p { font: 400 14px/1.4 var(--sans); color: var(--ink2); }
-@media (max-width: 600px) {
+/* a phone and a tablet: no room for ten names under the bars, only your own league keeps its */
+@media (max-width: 1000px) {
   :root .nt .lgs { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 14px; }
   :root .nt .lgs li:not(.on) span { visibility: hidden; }
   :root .nt .lgs li span { white-space: nowrap; min-height: 0; }

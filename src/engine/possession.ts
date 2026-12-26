@@ -6,6 +6,10 @@ import { hashSeed, mulberry32 } from './rng';
  * mini-gierka"). Every possession is a duel: you play a card, he answers it, and every answer closes one thing and opens another.
  * You take what is open or play on; the clock runs, he learns what you like, and the more he has to move the more he gives up.
  * On his ball it is the same table from the other side: you choose what to take away and what to leave him.
+ *
+ * The short game (2026-12-26, the user: "trwa długo i mało daje w tych pierwszych kwartach"): a quarter is one card. He shows his
+ * plan, you play the card that beats it, and whoever takes the quarter takes something along to the last minutes. There every ball
+ * is played out, and there the game is decided. What you showed him early he remembers.
  * Pure and seeded: the same seed and the same moves are the same game. No player data here, only `Man` (see `possessionMan.ts`).
  */
 export interface Man {
@@ -120,10 +124,12 @@ export interface Ending {
   /** Nobody got a shot off. */
   late?: boolean;
   stop?: StopId;
-  /** The points of the whole stretch it set off, in the first three quarters. */
+  /** The points of the whole quarter in the first three; after that what the shot was worth. */
   run: [number, number];
+  /** He took the quarter, and this with it. */
+  gain?: Perk<HisPerkId>;
 }
-export type Phase = 'attack' | 'answer' | 'stop' | 'end' | 'over';
+export type Phase = 'attack' | 'answer' | 'stop' | 'end' | 'pick' | 'over';
 
 /** A coach on the other side: what his men do without thinking, how well he reads, how fast he learns. */
 export interface Coach {
@@ -132,8 +138,28 @@ export interface Coach {
   /** 0 to 1. */
   iq: number;
 }
+/** The four ways he can defend a whole quarter: each is one of his three answers to every card. */
+export type PlanId = 'switch' | 'paint' | 'press' | 'home';
+export const PLANS: Record<PlanId, Record<Act, Answer>> = {
+  switch: { screen: 'switch', drive: 'stay', post: 'single', off: 'jump', cut: 'asleep', hand: 'switch', iso: 'alone' },
+  paint: { screen: 'drop', drive: 'wall', post: 'double', off: 'under', cut: 'tag', hand: 'under', iso: 'shade' },
+  press: { screen: 'trap', drive: 'help', post: 'front', off: 'chase', cut: 'asleep', hand: 'chase', iso: 'reach' },
+  home: { screen: 'drop', drive: 'stay', post: 'single', off: 'chase', cut: 'sag', hand: 'chase', iso: 'alone' },
+};
+/** What a quarter gives to whoever takes it, for the last minutes. */
+export type PerkId = 'and' | 'stop' | 'timeout' | 'film' | 'hot' | 'forget' | 'foul';
+export type HisPerkId = 'hot' | 'reads' | 'shadow';
+export interface Perk<T extends string = PerkId> {
+  id: T;
+  /** The man it is about: yours (`stop`, `hot`, `shadow`) or his (`foul`, his `hot`). */
+  man?: number;
+  /** What he knows now (`reads`). */
+  act?: Act;
+}
 export interface Setup {
   seed: string;
+  /** Plays in the last minutes: four in an ordinary game, six against a boss. */
+  finish?: 4 | 6;
   you: Man[];
   him: Man[];
   coach: Coach;
@@ -148,7 +174,7 @@ export interface Game {
   moves: string[];
   phase: Phase;
   score: [number, number];
-  /** Which of the twelve; 0 to 5 are the first three quarters. */
+  /** Which play; 0 to 2 are the first three quarters. */
   at: number;
   plays: { quarter: number; side: 0 | 1 }[];
   clock: number;
@@ -162,6 +188,14 @@ export interface Game {
   gone: Card[];
   stops: StopCard[];
   andOne: boolean;
+  /** How he defends this ball, and how often he keeps to it. */
+  plan?: { id: PlanId; sure: number };
+  /** What the quarter is played for. */
+  stake?: { yours: Perk[]; his: Perk<HisPerkId> };
+  /** What each of the first three quarters gave, in order. */
+  won: ({ side: 0; perk?: Perk } | { side: 1; perk: Perk<HisPerkId> })[];
+  timeout: boolean;
+  film: boolean;
   /** How often he has seen it lately (0 to 3), and what a basket taught him. */
   heat: Record<Act, number>;
   learned: Partial<Record<Answer, number>>;
@@ -171,6 +205,8 @@ export interface Game {
   his?: { act: Act; man: number; ball: number; target: number; screener: number };
   lastAnswer: Partial<Record<Act, Answer>>;
   used: Set<CardId>;
+  /** How long the log was when this play began. */
+  from: number;
   /** The score at the end of each quarter. */
   quarters: [number, number][];
   log: (Step | Ending)[];
@@ -178,9 +214,7 @@ export interface Game {
   names: Set<string>;
 }
 
-export const HAND = 5;
-/** Stop cards for a whole game: fewer than the times he has the ball. */
-export const STOPS = 3;
+export const HAND = 4;
 const START_CLOCK = 24;
 /** Every time he has to move, the next hole is this much bigger. */
 export const BEND = 0.065;
@@ -332,6 +366,10 @@ const given = (l: Shot[]) => best(l.filter((s) => s.gift));
 /** How likely each of his three answers is to this card, as things stand. What the card tells you is this, in words. */
 export function lean(g: Game, card: Card): { answer: Answer; p: number }[] {
   if (isTrick(card.card)) return [];
+  if (g.plan && !g.bent) {
+    const is = PLANS[g.plan.id][card.card], sure = g.plan.sure;
+    return ANSWERS[card.card].map((answer) => ({ answer, p: answer === is ? sure : (1 - sure) / 2 })).sort((a, b) => b.p - a.p);
+  }
   const act = card.card, v = view(g, 0), c = cast(v.off, act, card.man, g.holder, null, 1), { habits, iq } = g.setup.coach;
   const w = ANSWERS[act].map((answer, i) => {
     const gives = Math.max(...opened(v, act, answer, card.man, c).shots.map(worth));
@@ -358,19 +396,21 @@ export function outlook(g: Game, card: Card): { answer: Answer; p: number; shot:
 }
 /** Who has the ball when this card is played. */
 export const ballFor = (g: Game, card: Card): number => cast(g.setup.you, card.card, card.man, g.holder, null, 1).ball;
-export const canPlay = (g: Game, card: Card): boolean => g.phase === 'attack' && SECONDS[card.card] < g.clock;
+/** The first three quarters are one card each. */
+export const short = (g: Game): boolean => g.plays[g.at].quarter < 3;
+export const canPlay = (g: Game, card: Card): boolean => g.phase === 'attack' && SECONDS[card.card] < g.clock && !(short(g) && g.log.length > g.from);
 
 /* ------------------------------ the game ------------------------------ */
 const ZERO = (): Record<Act, number> => ({ screen: 0, drive: 0, post: 0, off: 0, cut: 0, hand: 0, iso: 0 });
 const mixed = <T,>(l: T[], rng: () => number): T[] => l.map((x) => ({ x, r: rng() })).sort((a, b) => a.r - b.r).map((x) => x.x);
 export function newGame(setup: Setup): Game {
-  const rng = mulberry32(hashSeed(`${setup.seed}:cards`));
+  const rng = mulberry32(hashSeed(`${setup.seed}:cards`)), last = Array.from({ length: setup.finish ?? 4 }, (_, i) => ({ quarter: 3, side: (i % 2 ? 0 : 1) as 0 | 1 }));
   const g: Game = {
     setup, rng, moves: [], phase: 'attack', score: [0, 0], at: -1,
-    // yours, his, in each of the first three; then six in a row, the last one yours
-    plays: [0, 1, 2].flatMap((quarter) => [{ quarter, side: 0 as const }, { quarter, side: 1 as const }]).concat([1, 0, 1, 0, 1, 0].map((side) => ({ quarter: 3, side: side as 0 | 1 })) as never),
-    clock: START_CLOCK, holder: 0, on: [0, 1, 2, 3, 4], bent: 0, shots: [], hand: [], deck: mixed(deckOf(setup.you), rng), gone: [], stops: setup.you.map((m, man) => ({ id: stopOf(m), man })).sort((a, b) => stopRank(setup.you[b.man]) - stopRank(setup.you[a.man])).slice(0, STOPS),
-    andOne: true, heat: ZERO(), learned: {}, hot: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], tired: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], lastAnswer: {}, used: new Set(), quarters: [], log: [], endings: [], names: new Set(),
+    // your ball, his, yours again; then ball for ball, the last one yours
+    plays: [{ quarter: 0, side: 0 }, { quarter: 1, side: 1 }, { quarter: 2, side: 0 }, ...last],
+    clock: START_CLOCK, holder: 0, on: [0, 1, 2, 3, 4], bent: 0, shots: [], hand: [], deck: mixed(deckOf(setup.you), rng), gone: [], stops: [], from: 0, won: [], timeout: false, film: false,
+    andOne: false, heat: ZERO(), learned: {}, hot: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], tired: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], lastAnswer: {}, used: new Set(), quarters: [], log: [], endings: [], names: new Set(),
   };
   start(g);
   return g;
@@ -385,58 +425,159 @@ function draw(g: Game) {
     }
     // one trick in the hand at a time: three of them and nothing to hide them behind is no hand
     const i = g.hand.some((c) => isTrick(c.card)) ? g.deck.findIndex((c) => !isTrick(c.card)) : 0;
-    if (i < 0) break;
+    if (i < 0) {
+      // only tricks left in the pile: the played cards go under it
+      if (!g.gone.some((c) => !isTrick(c.card))) break;
+      g.deck.push(...mixed(g.gone, g.rng));
+      g.gone = [];
+      continue;
+    }
     g.hand.push(...g.deck.splice(i, 1));
   }
 }
-/** The points of a quarter that nobody plays with cards: what the two fives are worth, and a little luck. */
-function rest(g: Game, share: number) {
-  const { edge } = g.setup, n = () => (g.rng() + g.rng() - 1) * 3.2;
-  const m = clamp(edge, -12, 12) / 4 * share + n() * share;
-  const pace = 18 * share + n() * share;
-  g.score = [g.score[0] + Math.max(4, Math.round(pace + m / 2)), g.score[1] + Math.max(4, Math.round(pace - m / 2))];
+/** The best of what is open now. */
+export const bestShot = (g: Game): number => g.shots.reduce((a, s, i) => (worth(s) > worth(g.shots[a]) ? i : a), 0);
+/** What the card is worth if he keeps to his plan. */
+function beats(g: Game, c: Card): number {
+  if (isTrick(c.card)) return foolChance(g, c.card) * 1.3;
+  const v = view(g, 0);
+  return Math.max(...opened(v, c.card, PLANS[g.plan!.id][c.card], c.man, cast(v.off, c.card, c.man, g.holder, null, 1)).shots.map(worth));
+}
+/** His plan for a quarter: what his men do anyway, less often what has just cost him, and the better he reads the more he looks at your hand. */
+function plan(g: Game): { id: PlanId; sure: number } {
+  const { habits, iq } = g.setup.coach, ids = Object.keys(PLANS) as PlanId[], was = g.plan?.id, lost = g.won[g.won.length - 1]?.side === 0;
+  const w = ids.map((id) => {
+    const likes = ACTS.reduce((a, act) => a * Math.pow(habits[act][ANSWERS[act].indexOf(PLANS[id][act])] / habits[act].reduce((x, y) => x + y, 0), 1 / ACTS.length), 1);
+    g.plan = { id, sure: 1 };
+    const gives = g.hand.length ? g.hand.reduce((a, c) => a + beats(g, c), 0) / g.hand.length : 1;
+    return Math.pow(likes, 3.2) * Math.exp(-gives * 3 * iq) * (id === was ? (lost ? 0.25 : 1.1) : 1);
+  });
+  let r = g.rng() * w.reduce((a, x) => a + x, 0);
+  const id = ids.find((_, i) => (r -= w[i]) <= 0) ?? ids[0];
+  // at the end he hides it better, unless you have seen the film
+  return { id, sure: g.film ? 1 : Math.round((0.95 - 0.35 * iq - (short(g) ? 0 : 0.1)) * 20) / 20 };
+}
+const star = (l: Man[]) => top([0, 1, 2, 3, 4], (i) => Math.max(l[i].three * 3, l[i].mid * 2, l[i].rim * 2, l[i].post * 2) + l[i].drive * 0.3);
+const favourite = (g: Game): Act => {
+  const of = [...g.deck, ...g.gone, ...g.hand].map((c) => c.card).filter((c): c is Act => !isTrick(c));
+  return ACTS.reduce((a, b) => (of.filter((x) => x === b).length + g.heat[b] > of.filter((x) => x === a).length + g.heat[a] ? b : a));
+};
+/** Two things for you to choose from and one for him; nothing twice in a game. */
+function stake(g: Game): NonNullable<Game['stake']> {
+  const had = new Set(g.won.flatMap((x) => (x.side === 0 && x.perk ? [x.perk.id] : []))), his = new Set(g.won.flatMap((x) => (x.side ? [x.perk.id] : [])));
+  const { you, him } = g.setup, wall = top([0, 1, 2, 3, 4], (i) => him[i].paint);
+  const all: Perk[] = [{ id: 'and' }, { id: 'stop', man: top([0, 1, 2, 3, 4], (i) => stopRank(you[i])) }, { id: 'timeout' }, { id: 'film' }, { id: 'hot', man: star(you) }, { id: 'foul', man: wall }];
+  // only when there is something to forget
+  if (Object.values(g.heat).some((h) => h > 0)) all.push({ id: 'forget' });
+  const yours = mixed(all.filter((x) => !had.has(x.id)), g.rng).slice(0, 2);
+  const theirs = mixed<Perk<HisPerkId>>([{ id: 'hot', man: star(him) }, { id: 'reads', act: favourite(g) }, { id: 'shadow', man: star(you) }].filter((x) => !his.has(x.id as HisPerkId)) as Perk<HisPerkId>[], g.rng)[0];
+  return { yours, his: theirs };
+}
+function apply(g: Game, p: Perk): void {
+  if (p.id === 'and') g.andOne = true;
+  if (p.id === 'stop') g.stops.push({ id: stopOf(g.setup.you[p.man!]), man: p.man! });
+  if (p.id === 'timeout') g.timeout = true;
+  if (p.id === 'film') g.film = true;
+  if (p.id === 'hot') g.hot[0][p.man!] = 2;
+  if (p.id === 'forget') { g.heat = ZERO(); g.learned = {}; }
+  // two early fouls: he can't go up with anybody any more
+  if (p.id === 'foul') g.setup = { ...g.setup, him: g.setup.him.map((m, i) => (i === p.man ? { ...m, paint: Math.max(0.1, m.paint - 0.3), perim: Math.max(0.1, m.perim - 0.1) } : m)) };
+}
+function his(g: Game, p: Perk<HisPerkId>): void {
+  if (p.id === 'hot') g.hot[1][p.man!] = 2;
+  if (p.id === 'reads') g.heat[p.act!] = Math.min(3, g.heat[p.act!] + 1);
+  if (p.id === 'shadow') g.setup = { ...g.setup, you: g.setup.you.map((m, i) => (i === p.man ? { ...m, three: m.three - 0.04, mid: m.mid - 0.04, rim: m.rim - 0.05, post: m.post - 0.05 } : m)) };
+}
+/** How likely a shot is to win the quarter: how good it is, and how good the five behind it are. */
+export function quarterChance(g: Game, s: Shot): number {
+  const mine = g.plays[g.at].side === 0;
+  return Math.round(clamp(0.5 + (worth(s) - 1.02) * TONE + (mine ? 1 : -1) * clamp(g.setup.edge, -12, 12) * 0.01, 0.15, 0.88) * 100) / 100;
+}
+const TONE = 1.1;
+/** The quarter as it ends: by a little, so that the last minutes are still a game. */
+function quarterScore(g: Game, mine: boolean, big: boolean): [number, number] {
+  const less = 22 + Math.floor(g.rng() * 8), lead = (g.score[0] - g.score[1]) * (mine ? 1 : -1), by = lead < 2 && big ? 2 : 1;
+  return mine ? [less + by, less] : [less, less + by];
 }
 function start(g: Game) {
   const last = g.plays[g.at];
   g.at++;
   const p = g.plays[g.at];
-  if (p.quarter < 3 && p.quarter !== last?.quarter) rest(g, 1);
-  if (p.quarter === 3 && last?.quarter === 2) rest(g, 1.05);
-  Object.assign(g, { clock: START_CLOCK, on: [0, 1, 2, 3, 4], bent: 0, used: new Set(), his: undefined });
+  // the first ten minutes of the last quarter are nobody's
+  if (p.quarter === 3 && last?.quarter === 2) {
+    const n = 17 + Math.floor(g.rng() * 5), d = Math.round(g.rng() * 2 - 1);
+    g.score = [g.score[0] + n + Math.max(0, d), g.score[1] + n + Math.max(0, -d)];
+  }
+  Object.assign(g, { clock: START_CLOCK, on: [0, 1, 2, 3, 4], bent: 0, used: new Set(), his: undefined, from: g.log.length });
   const off = p.side ? g.setup.him : g.setup.you;
   g.holder = point(off);
   const v = view(g, p.side);
   g.shots = [shot(v, g.holder, outside(off[g.holder]), -0.03, 'pull', 'On his own', false)];
+  if (p.quarter < 3) g.stake = stake(g);
   if (!p.side) {
     g.phase = 'attack';
     draw(g);
+    g.plan = plan(g);
+    if (p.quarter < 3) fair(g);
   } else {
     g.phase = 'answer';
     hisCard(g);
   }
 }
-/** In the last quarter a basket is a basket; before that it sets the tone for the next minutes. */
+/** There is always a card in the hand that beats his plan: finding it is the game. No trick before he has seen the real thing. */
+function fair(g: Game) {
+  const ripe = (c: Card) => !isTrick(c.card) || foolChance(g, c.card) > 0.3;
+  const change = (out: Card, to?: Card) => {
+    if (!to) return;
+    g.deck = [...g.deck.filter((c) => c !== to), out];
+    g.hand = g.hand.map((c) => (c === out ? to : c));
+  };
+  for (const c of [...g.hand]) if (!ripe(c)) change(c, g.deck.find((x) => !isTrick(x.card)));
+  const all = [...g.hand, ...g.deck].filter(ripe).map((c) => beats(g, c)).sort((a, b) => b - a), good = all[Math.min(3, all.length - 1)];
+  if (!g.hand.some((c) => beats(g, c) >= good)) change([...g.hand].sort((a, b) => beats(g, a) - beats(g, b))[0], g.deck.find((c) => ripe(c) && beats(g, c) >= good));
+}
+/** Four new cards and a full clock, once. */
+export function callTimeout(g: Game): void {
+  g.moves.push('t');
+  g.timeout = false;
+  g.gone.push(...g.hand);
+  g.hand = [];
+  g.clock = START_CLOCK;
+  draw(g);
+}
+/** You took the quarter: one of the two comes along. */
+export function pick(g: Game, i: number): void {
+  const p = g.stake!.yours[i];
+  g.moves.push(`k${i}`);
+  g.won[g.won.length - 1] = { side: 0, perk: p };
+  apply(g, p);
+  start(g);
+}
+/** In the last quarter a basket is a basket; before that it is the quarter. */
 function finish(g: Game, e: Omit<Ending, 'type' | 'run'>): Ending {
-  const p = g.plays[g.at], mine = e.side === 0;
-  let run: [number, number];
-  if (p.quarter === 3) run = mine ? [e.pts, 0] : [0, e.pts];
-  else if (mine) run = e.pts >= 4 ? [9, 2] : e.pts === 3 ? [8, 3] : e.pts === 2 ? [7, 3] : e.steal !== undefined ? [2, 7] : [3, 6];
-  else run = e.pts >= 3 ? [3, 8] : e.pts === 2 ? [3, 7] : e.steal !== undefined || e.charge !== undefined || e.block !== undefined ? [7, 2] : [6, 3];
-  const end: Ending = { type: 'end', ...e, run };
+  const p = g.plays[g.at], mine = e.side === 0, early = p.quarter < 3, took = mine === e.pts > 0;
+  const run: [number, number] = early ? quarterScore(g, took, e.shot?.pts === 3 || e.steal !== undefined) : mine ? [e.pts, 0] : [0, e.pts];
+  if (early) {
+    g.won.push(took ? { side: 0 } : { side: 1, perk: g.stake!.his });
+    if (!took) his(g, g.stake!.his);
+  }
+  const end: Ending = { type: 'end', ...e, run, ...(early && !took ? { gain: g.stake!.his } : {}) };
   g.score = [g.score[0] + run[0], g.score[1] + run[1]];
   // a man who hit is hot until he misses; everybody tires
   if (e.shot) {
     const { man } = e.shot;
-    g.hot[e.side][man] = e.good ? Math.min(2, g.hot[e.side][man] + 1) : 0;
-    g.tired[e.side][man]++;
+    if (!early) {
+      g.hot[e.side][man] = e.good ? Math.min(2, g.hot[e.side][man] + 1) : 0;
+      g.tired[e.side][man]++;
+    }
     if (e.good && mine) {
       if (e.shot.gift) g.names.add(e.shot.play);
       if (g.bent >= 3) g.names.add('Beautiful game');
     }
   }
   if (mine) {
-    // what he saw twice he waits for; what he hasn't seen for a while he forgets
-    for (const a of ACTS) if (!g.used.has(a)) g.heat[a] = Math.max(0, g.heat[a] - 1);
+    // what he saw twice he waits for; what he hasn't seen for a while he forgets, once the last minutes are on
+    if (!early) for (const a of ACTS) if (!g.used.has(a)) g.heat[a] = Math.max(0, g.heat[a] - 1);
     // the hole that cost him he closes next time
     const l = g.log[g.log.length - 1];
     if (l?.type === 'step' && l.answer && e.good && e.shot?.gift) g.learned[l.answer] = (g.learned[l.answer] ?? 1) * (1 - 0.6 * g.setup.coach.iq);
@@ -503,6 +644,11 @@ export function shoot(g: Game, i: number, and = false): Ending {
   const s = g.shots[i], me = g.setup.you[s.man];
   g.moves.push(`s${i}${and ? '+' : ''}`);
   if (and) g.andOne = false;
+  if (short(g)) {
+    const q = { ...s, chance: quarterChance(g, s) };
+    if (g.rng() < q.chance) return finish(g, { side: 0, shot: q, good: true, pts: s.pts });
+    return finish(g, { side: 0, shot: q, good: false, ...missed(g, s, 0, true) });
+  }
   const good = g.rng() < s.chance - (and ? AND_ONE : 0);
   if (good) {
     const extra = and ? g.rng() < me.ft : undefined;
@@ -511,12 +657,12 @@ export function shoot(g: Game, i: number, and = false): Ending {
   return finish(g, { side: 0, shot: s, good, andOne: and || undefined, ...missed(g, s, 0) });
 }
 /** A shot that did not go in: somebody got a hand on it, or one of his own puts it back. */
-function missed(g: Game, s: Shot, side: 0 | 1): Pick<Ending, 'pts' | 'block' | 'putback'> {
+function missed(g: Game, s: Shot, side: 0 | 1, over = false): Pick<Ending, 'pts' | 'block' | 'putback'> {
   const off = side ? g.setup.him : g.setup.you, def = side ? g.setup.you : g.setup.him;
   const inside = s.kind === 'rim' || s.kind === 'post', d = top([0, 1, 2, 3, 4], (i) => def[i].paint);
   if (inside && g.rng() < 0.5 * def[d].paint) return { pts: 0, block: d };
   const l = others([s.man]).filter((i) => big(off[i]));
-  if (g.rng() < REB && l.length) return { pts: 2, putback: l[Math.floor(g.rng() * l.length)] };
+  if (!over && g.rng() < REB && l.length) return { pts: 2, putback: l[Math.floor(g.rng() * l.length)] };
   return { pts: 0 };
 }
 
@@ -554,7 +700,7 @@ export function answer(g: Game, a: Answer): Step {
   const step: Step = { type: 'step', side: 1, card: h.act, man: h.man, ball: h.ball, target: h.target, screener: h.screener, answer: a, holder: o.holder, on: o.on };
   g.log.push(step);
   // he takes a good one, and plays on when there is time and you left him little
-  const e = worth(g.shots[0]), left = g.bent < 3 && g.clock > 8;
+  const e = worth(g.shots[0]), left = !short(g) && g.bent < 2 && g.clock > 8;
   if (left && g.rng() < clamp((1.02 - e) * 1.8, 0.03, 0.5) * (0.5 + 0.5 * g.setup.coach.iq)) hisCard(g);
   else g.phase = 'stop';
   return step;
@@ -574,6 +720,11 @@ export function stopWorth(g: Game, c: StopCard): { cut: number; take: number } |
 export function defend(g: Game, man: number | null): Ending {
   const s = g.shots[0], c = man === null ? undefined : g.stops.find((x) => x.man === man && !x.used), w = c && stopWorth(g, c);
   g.moves.push(`d${man ?? ''}`);
+  if (short(g)) {
+    const q = { ...s, chance: quarterChance(g, s) };
+    if (g.rng() < q.chance) return finish(g, { side: 1, shot: q, good: true, pts: s.pts });
+    return finish(g, { side: 1, shot: q, good: false, ...missed(g, s, 1, true) });
+  }
   if (c) c.used = true;
   if (c && w && g.rng() < w.take) return finish(g, { side: 1, shot: s, good: false, pts: 0, stop: c.id, ...(c.id === 'steal' ? { steal: c.man } : { charge: c.man }) });
   const chance = clamp(s.chance - (w?.cut ?? 0), 0.03, 0.95), good = g.rng() < chance;
@@ -581,37 +732,44 @@ export function defend(g: Game, man: number | null): Ending {
   return finish(g, { side: 1, shot: { ...s, chance }, good, stop: c?.id, ...missed(g, s, 1), ...(c?.id === 'wall' ? { block: c.man, putback: undefined, pts: 0 } : {}) });
 }
 
-/** On to the next one. Level after the last: two more each. */
+/** On to the next one, by way of the prize when the quarter is yours. Level after the last: one more each. */
 export function next(g: Game): void {
   g.moves.push('n');
+  if (short(g) && g.won[g.won.length - 1].side === 0) {
+    g.phase = 'pick';
+    return;
+  }
   const left = g.plays.length - 1 - g.at, d = g.score[0] - g.score[1];
   if (left === 0) {
     if (d !== 0) { g.phase = 'over'; return; }
     const quarter = g.plays[g.at].quarter + 1;
-    for (const side of [1, 0, 1, 0] as const) g.plays.push({ quarter, side });
+    for (const side of [1, 0] as const) g.plays.push({ quarter, side });
   } else if (left === 1 && g.plays[g.at + 1].side === 0 && d > 0) {
     // you have the ball and the lead, and the clock runs out
+    g.quarters.push([...g.score]);
     g.phase = 'over';
     return;
   }
   start(g);
 }
 export const quarterOf = (g: Game): number => g.plays[g.at].quarter;
-/** The game clock before each of the last six, and in overtime. */
+/** The game clock before each of the last plays, and in overtime. */
 export function timeLeft(g: Game): string {
   const p = g.plays[g.at];
-  if (p.quarter < 3) return ['4:10', '2:00'][g.at % 2];
+  if (p.quarter < 3) return '12:00';
   const first = g.plays.findIndex((x) => x.quarter === p.quarter), n = g.plays.filter((x) => x.quarter === p.quarter).length;
   return ['2:24', '2:01', '1:37', '1:12', '0:46', '0:22'].slice(-n)[g.at - first];
 }
 export const letsRun = (g: Game): boolean => quarterOf(g) >= 3;
 
-/** The same game again: from its seed and what you did. */
+/** The same game again: from the setup it began with (prizes change `g.setup`) and what you did. */
 export function replay(setup: Setup, moves: string[]): Game {
   const g = newGame(setup);
   for (const m of moves) {
     const x = m.slice(1);
     if (m[0] === 'p') play(g, x);
+    else if (m[0] === 'k') pick(g, Number(x));
+    else if (m[0] === 't') callTimeout(g);
     else if (m[0] === 's') shoot(g, Number(x[0]), x.endsWith('+'));
     else if (m[0] === 'a') answer(g, x as Answer);
     else if (m[0] === 'd') defend(g, x === '' ? null : Number(x));

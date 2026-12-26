@@ -9,7 +9,7 @@ export interface CardMan extends Man {
 }
 export interface CardCast {
   squads: { id: string; name: string; line: string; men: CardMan[] }[];
-  rivals: { code: string; team: string; name: string; says: string; scout: string; bg: string; fg: string; coach: Coach; men: CardMan[] }[];
+  rivals: { code: string; team: string; name: string; says: string; scout: string; bg: string; fg: string; coach: Coach; boss?: true; men: CardMan[] }[];
   /** What the engine expects of each squad against each rival. */
   edge: number[][];
 }
