@@ -5,8 +5,7 @@ import { createStage, type PlaySpec, type Stage } from '../broadcast/stage';
 import type { CardCast, CardMan } from '../cards/cast';
 import { finishOf, HIS, YOURS } from '../cards/finish';
 import { headshotUrl } from '../data/headshots';
-import { after, edge, guardNumber, MINUTES, minutesOf, moves, newGame, pairOf, play, scoreOf, type CoachGame, type End as Side, type Move, type Stretch } from '../engine/coachDuel';
-import { mulberry32 } from '../engine/rng';
+import { after, edge, guardNumber, MINUTES, minutesOf, moves, newGame, pairOf, play, scoreOf, type CoachGame, type End as Side, type Move, type Roll, type Stretch } from '../engine/coachDuel';
 import { buzz, cx, H3 } from '../night/frame';
 import '../night/cards.css';
 import { reducedMotion } from '../settings';
@@ -138,6 +137,9 @@ function Start({ cast, squad, rival, onSquad, onRival, onGo }: { cast: CardCast;
           <li>
             <b>Then he moves.</b> Whoever he sends to help leaves somebody behind. Five times a game, 48 minutes.
           </li>
+          <li>
+            <b>And the dice roll.</b> One for each side. 20 is a hot hand, 1 is ice cold. At an open man you roll two and the better counts, into two men the worse.
+          </li>
         </ol>
       </section>
     </main>
@@ -221,6 +223,58 @@ function Pairs({ mine, end, you, him, on, fresh, disabled, onPick }: { mine: boo
   );
 }
 
+/* ---- the dice ---- */
+const TUMBLE = 780;
+/** A twenty-sided die from the front: six corners, the face with the number, and the edges that run away from it. */
+const Die = ({ n, off }: { n: number; off: boolean }) => (
+  <svg className={cx('cn-die', off && 'off')} viewBox="0 0 48 52" aria-hidden>
+    <path className="body" d="M24 1.5 46 13.7v24.6L24 50.5 2 38.3V13.7z" />
+    <path className="edge" d="M24 1.5v7.6M46 13.7l-6.6 22.6M46 38.3l-6.6-2M24 50.5l15.4-14.2M24 50.5 8.6 36.3M2 38.3l6.6-2M2 13.7l6.6 22.6M24 9.1 46 13.7M24 9.1 2 13.7M24 9.1 39.4 36.3H8.6z" />
+    <text x="24" y="32.5" textAnchor="middle">
+      {n}
+    </text>
+  </svg>
+);
+/** What a throw means, if it means anything. */
+const said = (r: Roll, open: boolean) => (r.kept === 20 ? 'Hot hand!' : r.kept === 1 ? 'Ice cold' : r.dice.length < 2 ? '' : open ? 'Best of two' : 'Worst of two');
+/** Both throws in the corner of the floor: they tumble for a moment and lie there until the stretch is over. */
+function Dice({ rolls, open, calm }: { rolls: [Roll, Roll]; open: boolean; calm: boolean }) {
+  const [tick, setTick] = useState(calm ? -1 : 0);
+  useEffect(() => {
+    if (calm) return;
+    const t = window.setInterval(() => setTick((k) => k + 1), 65), stop = window.setTimeout(() => {
+      window.clearInterval(t);
+      setTick(-1);
+      if (rolls[0].kept === 20) buzz([20, 40, 60]);
+    }, TUMBLE);
+    return () => {
+      window.clearInterval(t);
+      window.clearTimeout(stop);
+    };
+    // one throw for a mounted pair of dice
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const lies = tick < 0;
+  return (
+    <div className={cx('cn-dice', !lies && 'roll')} role="img" aria-label={`You rolled ${rolls[0].kept}, he rolled ${rolls[1].kept}`}>
+      {rolls.map((r, k) => {
+        // two the same: the first one counts
+        const kept = r.dice.indexOf(r.kept), words = said(r, open);
+        return (
+          <div key={k} className={cx(k ? 'him' : 'you', lies && r.kept === 20 && 'hot', lies && r.kept === 1 && 'cold')}>
+            <span>
+              {r.dice.map((n, i) => (
+                <Die key={i} n={lies ? n : 1 + ((tick * 7 + i * 5 + k * 11 + n) % 20)} off={lies && i !== kept} />
+              ))}
+            </span>
+            {lies && words && <small>{words}</small>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** What the men on the floor get to line up, and how long one ball takes, about. */
 const LINE_UP = 0.45, FAST = 1.5, BALL = 2300;
 interface Live {
@@ -296,11 +350,11 @@ function Match({ seed, squad, rival, onAgain, onNext, onBack }: { seed: string; 
       s.play(q, { from: 0, to: 0, grow });
       wait.current = { at: at ?? (s.state.play?.hit ?? 1) + 0.2, done };
     });
-  /** One ball of the stretch: the man they go to against the man in front of him. */
-  const ball = async (s: Stretch, side: 0 | 1, luck: number) => {
+  /** One ball of the stretch: the man they go to against the man in front of him, and it goes the way the die says. */
+  const ball = async (s: Stretch, side: 0 | 1) => {
     const end = side ? s.board.his : s.board.yours, m = end.go;
     if (m === null) return;
-    const [a, b] = side ? [him, you] : [you, him], p = pairOf(end, a, b, m), good = luck < 0.5 + (p.off - p.def) * 0.012;
+    const [a, b] = side ? [him, you] : [you, him], p = pairOf(end, a, b, m), n = s.rolls[side].kept, good = n === 20 || (n > 1 && n + (p.off - p.def) * 0.24 > 10);
     setLive((l) => l && { ...l, says: `${a[m].name} against ${p.state === 'open' ? 'nobody' : p.state === 'double' ? 'two' : b[end.on[m]].name}` });
     const f = finishOf({ side, scorer: m, on: end.on, good }, you, him);
     hurry.current = () => stage.current?.skip();
@@ -310,7 +364,7 @@ function Match({ seed, squad, rival, onAgain, onNext, onBack }: { seed: string; 
     if (alive.current) hall.current?.react(good === (side === 0) ? 'a' : 'b', 0.6);
   };
   const go = async (m: Move) => {
-    const next = play(g, m), i = g.played.length, s = next.played[i], luck = mulberry32(i * 77 + s.score[0]), first: 0 | 1 = m.kind === 'guard' ? 1 : 0;
+    const next = play(g, m), i = g.played.length, s = next.played[i], first: 0 | 1 = m.kind === 'guard' ? 1 : 0;
     buzz(12);
     setPick(null);
     setLive({ s, from: scoreOf(g), at: 0, says: '' });
@@ -322,9 +376,9 @@ function Match({ seed, squad, rival, onAgain, onNext, onBack }: { seed: string; 
       at = Math.min(cap - 0.02, at + 60 / (2 * BALL));
       setLive((l) => l && { ...l, at });
     }, 60);
-    await ball(s, first, luck());
+    await ball(s, first);
     [at, cap] = [0.5, 1];
-    if (alive.current) await ball(s, first ? 0 : 1, luck());
+    if (alive.current) await ball(s, first ? 0 : 1);
     window.clearInterval(clock);
     if (!alive.current) return;
     setLive((l) => l && { ...l, at: 1 });
@@ -396,6 +450,7 @@ function Match({ seed, squad, rival, onAgain, onNext, onBack }: { seed: string; 
               {live.says}
             </p>
           )}
+          {live && <Dice key={g.played.length + (over ? 0 : 1)} rolls={live.s.rolls} open={live.s.board.yours.go !== null && pairOf(live.s.board.yours, you, him, live.s.board.yours.go).state === 'open'} calm={calm} />}
           {over === 'horn' && <p className={cx('cn-call', now[0] < now[1] && 'dn')}>{now[0] > now[1] ? 'You win' : `${rival.name} wins`}</p>}
           {!busy && pick !== null && <Swap g={g} man={pick} you={you} him={him} onMove={go} onClose={() => setPick(null)} />}
           {!busy && pick === null && (
@@ -409,7 +464,7 @@ function Match({ seed, squad, rival, onAgain, onNext, onBack }: { seed: string; 
                     <span className="dn">
                       {him[best(last.him)].name} {Math.max(...last.him)}
                     </span>
-                    in the {label(i - 1).toLowerCase()}
+                    {label(i - 1)}, dice {last.rolls[0].kept}–{last.rolls[1].kept}
                   </p>
                   <h2>{words[0]}</h2>
                   <p>{words[1]}</p>
@@ -497,11 +552,13 @@ const Speaker = ({ off }: { off: boolean }) => (
 );
 
 /* ------------------------------ after the game ------------------------------ */
-/** The move that cost you most, and what was there instead. */
+/** The move that cost you most, and what was there instead; or the dice, if they were all there was to it. */
 function lesson(g: CoachGame, you: CardMan[], him: CardMan[]): string {
+  const fair = Math.round(g.played.reduce((t, s) => t + edge(g.setup, s.board, s.minutes), 0));
+  if (fair > 0) return `The dice. With ordinary rolls the same moves win it by about ${fair}.`;
   // nothing wrong with any one move: then it is the man who hurt you all night
   const his = total(g, 'him'), top = best(his), who = you.map((_, k) => g.played.reduce((t, s) => t + (s.board.his.on[top] === k ? s.him[top] : 0), 0));
-  let worst = { cost: 1.5, text: `${him[top].name} had ${his[top]}, ${who[best(who)]} of them on ${you[best(who)].name}.` }, board = newGame(g.setup).board;
+  let worst = { cost: 1.5, text: who[best(who)] === his[top] ? `${him[top].name} had ${his[top]}, all on ${you[best(who)].name}. Nobody ever took him off.` : `${him[top].name} had ${his[top]}, ${who[best(who)]} of them on ${you[best(who)].name}.` }, board = newGame(g.setup).board;
   g.played.forEach((s, i) => {
     const worth = (m: Move) => edge(g.setup, after(board, 0, m), s.minutes), all = moves(board), there = all.reduce((x, m) => (worth(m) > worth(x) ? m : x)), cost = worth(there) - worth(s.move);
     if (cost > worst.cost) worst = { cost, text: `${label(i)}: ${moveWords(there, after(board, 0, there), true, you, him)} was there. You played ${moveWords(s.move, s.board, true, you, him)}, and that cost about ${Math.round(cost)} points.` };
@@ -548,7 +605,12 @@ function End({ g, squad, rival, onAgain, onNext, onBack }: { g: CoachGame; squad
             const was = g.played[i - 1]?.score ?? [0, 0], d = s.score[0] - was[0] - s.score[1] + was[1];
             return (
               <li key={i} className={d > 0 ? 'up' : d < 0 ? 'dn' : ''}>
-                <small>{short(i)}</small>
+                <small>
+                  {short(i)}
+                  <i>
+                    {s.rolls[0].kept}–{s.rolls[1].kept}
+                  </i>
+                </small>
                 <span>{moveWords(s.move, s.board, true, you, him)}</span>
                 <em>{signed(d)}</em>
                 {g.his[i] && <span className="his">{moveWords(g.his[i], after(s.board, 1, g.his[i]), false, you, him)}</span>}

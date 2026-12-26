@@ -38,7 +38,7 @@ export type Move =
   | { kind: 'guard'; man: number; by: number }
   | { kind: 'double'; man: number; from: number }
   | { kind: 'stay' };
-/** How he coaches: too late, two on the ball every time, the best answer to what you do, or to what you will do next. */
+/** How he coaches: too late, two on the ball every time, the best man for every man of yours, or an answer to what you will do next. */
 export type CoachMind = 'late' | 'trap' | 'answer' | 'ahead';
 export interface CoachSetup {
   seed: string;
@@ -46,11 +46,18 @@ export interface CoachSetup {
   him: CoachMan[];
   mind: CoachMind;
 }
+/** A twenty-sided die for every stretch; two of them when the man with the ball is open (the better counts) or has two on him (the worse). */
+export interface Roll {
+  dice: number[];
+  kept: number;
+}
 export interface Stretch {
   /** The table it was played on. */
   board: Board;
   move: Move;
   minutes: number;
+  /** What the dice said, yours and his. */
+  rolls: [Roll, Roll];
   /** Points of every man. */
   you: number[];
   him: number[];
@@ -72,9 +79,8 @@ export const minutesOf = (i: number) => MINUTES[i] ?? OVERTIME;
 /* ---- one pair ---- */
 /** A defender this much shorter than his man is too small, this much taller too slow; every inch after it costs two. */
 const SMALL = 4, SLOW = 6, INCH = 2;
-/** What is left of a defense that is not there, and how much a second man helps. */
-export const OPEN = 30;
-const HELP = 12;
+/** What is left of a defense that is not there. The dice do the rest: two of them at an open man, and two into two men. */
+export const OPEN = 45;
 export interface Pair {
   off: number;
   def: number;
@@ -89,7 +95,7 @@ export function guardNumber(scorer: CoachMan, by: CoachMan): { def: number; by: 
 }
 export function pairOf(end: End, scorers: CoachMan[], guards: CoachMan[], man: number): Pair {
   const s = scorers[man], own = guardNumber(s, guards[end.on[man]]), d = end.double;
-  if (d?.man === man) return { off: s.off, ...own, def: Math.min(99, Math.max(own.def, guardNumber(s, guards[d.from]).def) + HELP), state: 'double' };
+  if (d?.man === man) return { off: s.off, ...own, def: Math.max(own.def, guardNumber(s, guards[d.from]).def), state: 'double' };
   if (d && end.on[man] === d.from) return { off: s.off, def: OPEN, by: 0, size: null, state: 'open' };
   return { off: s.off, ...own, state: null };
 }
@@ -112,8 +118,23 @@ export function expected(end: End, scorers: CoachMan[], guards: CoachMan[], minu
 }
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
 type Teams = Pick<CoachSetup, 'you' | 'him'>;
-/** By how much you should win a stretch on this table. */
-export const edge = (t: Teams, b: Board, minutes: number) => sum(expected(b.yours, t.you, t.him, minutes)) - sum(expected(b.his, t.him, t.you, minutes));
+
+/* ---- the dice ---- */
+/** What a pip is worth, and what a 20 gives on top of it and a 1 takes away: a few points a quarter, eight at the very ends. */
+const PIP = 0.02, CRIT = 0.1, TWENTY = Array.from({ length: 20 }, (_, i) => i + 1);
+const nightOf = (n: number) => 1 + (n - 10.5) * PIP + (n === 20 ? CRIT : n === 1 ? -CRIT : 0);
+const keep = (state: Pair['state'], a: number, b: number) => (state === 'open' ? Math.max(a, b) : state === 'double' ? Math.min(a, b) : a);
+const average = (state: Pair['state']) => sum(TWENTY.flatMap((a) => TWENTY.map((b) => nightOf(keep(state, a, b))))) / 400;
+const USUAL = { open: average('open'), double: average('double'), none: 1 };
+const stateOf = (end: End, scorers: CoachMan[], guards: CoachMan[]) => (end.go === null ? null : pairOf(end, scorers, guards, end.go).state);
+function roll(state: Pair['state'], luck: () => number): Roll {
+  // both are thrown every time, so that what you do never changes what comes after it
+  const [a, b] = [0, 0].map(() => 1 + Math.floor(luck() * 20));
+  return { dice: state ? [a, b] : [a], kept: keep(state, a, b) };
+}
+const usual = (end: End, scorers: CoachMan[], guards: CoachMan[], minutes: number) => sum(expected(end, scorers, guards, minutes)) * USUAL[stateOf(end, scorers, guards) ?? 'none'];
+/** By how much you should win a stretch on this table, with the dice of any other night. */
+export const edge = (t: Teams, b: Board, minutes: number) => usual(b.yours, t.you, t.him, minutes) - usual(b.his, t.him, t.you, minutes);
 
 /* ---- the moves ---- */
 function swapped(end: End, man: number, by: number): End {
@@ -175,7 +196,8 @@ function hisMove(g: CoachGame): Move {
       return soft === b.his.go || last?.kind === 'go' ? { kind: 'stay' } : { kind: 'go', man: soft };
     }
     case 'answer':
-      return least(hisMoves(b, last), (m) => edge(t, after(b, 1, m), next));
+      // one good defender for every man of yours; two on the ball is for others
+      return least(hisMoves(b, last).filter((m) => m.kind !== 'double'), (m) => edge(t, after(b, 1, m), next));
     case 'ahead':
       // what is it worth once you have answered it
       return least(hisMoves(b, last), (m) => {
@@ -187,16 +209,13 @@ function hisMove(g: CoachGame): Move {
 
 /* ---- the game ---- */
 const luckOf = (key: string) => mulberry32([...key].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261));
-/** A team's night in one stretch: a few points up or down, never the story of the game. */
-const NOISE = 0.6;
 export function newGame(setup: CoachSetup): CoachGame {
   const straight = (): End => ({ on: [...FIVE], go: null, double: null }), board: Board = { yours: straight(), his: straight() };
   board.his.go = setup.mind === 'late' ? least(FIVE, (i) => -setup.him[i].off) : softest(setup, board);
   return { setup, board, played: [], his: [], over: false };
 }
 /** Whole points for every man, in baskets and free throws nobody has to believe one by one. */
-function points(want: number[], luck: () => number, minutes: number): number[] {
-  const night = 1 + ((luck() + luck() + luck() - 1.5) * NOISE) / Math.sqrt(minutes);
+function points(want: number[], night: number): number[] {
   let rest = 0;
   return want.map((w) => {
     const x = w * night + rest, whole = Math.max(0, Math.round(x));
@@ -208,9 +227,10 @@ export const scoreOf = (g: CoachGame): [number, number] => g.played[g.played.len
 export function play(g: CoachGame, move: Move): CoachGame {
   if (g.over) return g;
   const { setup: t, played } = g, minutes = minutesOf(played.length), board = after(g.board, 0, move), luck = luckOf(`${t.seed}/${played.length}`), was = scoreOf(g);
-  const you = points(expected(board.yours, t.you, t.him, minutes), luck, minutes), him = points(expected(board.his, t.him, t.you, minutes), luck, minutes);
+  const rolls: [Roll, Roll] = [roll(stateOf(board.yours, t.you, t.him), luck), roll(stateOf(board.his, t.him, t.you), luck)];
+  const you = points(expected(board.yours, t.you, t.him, minutes), nightOf(rolls[0].kept)), him = points(expected(board.his, t.him, t.you, minutes), nightOf(rolls[1].kept));
   const score: [number, number] = [was[0] + sum(you), was[1] + sum(him)];
-  const next: CoachGame = { ...g, board, played: [...played, { board, move, minutes, you, him, score }] };
+  const next: CoachGame = { ...g, board, played: [...played, { board, move, minutes, rolls, you, him, score }] };
   if (next.played.length >= MINUTES.length && score[0] !== score[1]) return { ...next, over: true };
   const his = hisMove(next);
   return { ...next, board: after(board, 1, his), his: [...g.his, his] };

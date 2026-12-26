@@ -13,8 +13,8 @@ export const SQUADS = [
 export const RIVALS: { code: string; ids: string[]; mind: CoachMind; scout: string; boss?: true }[] = [
   { code: 'LBC', ids: ['doncilu01-cw-2023-2024', 'whitede01-2024-2025', 'barryri01-1974-1975', 'mchalke01-1986-1987', 'wallace-b'], mind: 'late', scout: 'Gives it to his best scorer and leaves it there. Changes nothing until the same man has hurt him twice.' },
   { code: 'SFE', ids: ['west-65-67', 'ginobma01-2007-2008', 'hill-96-98', 'dirk-05-07', 'mingya01-2008-2009'], mind: 'trap', scout: 'Two men on whoever you go at, every time. Somebody else is open then.' },
-  { code: 'RAL', ids: ['paytoga01-cw-1995-1996', 'jonesed02-2000-2001', 'worthja01-1987-1988', 'antetgi01-cw-2019-2020', 'mournal01-1999-2000'], mind: 'answer', scout: 'Has the right answer to what you just did.' },
-  { code: 'RIC', ids: ['johnsma02-cw-1989-1990', 'allen-07-09', 'birdla01-cw-1985-1986', 'garnett-02-04', 'russell-61-63'], mind: 'ahead', scout: 'Already thinks about what you will do next.', boss: true },
+  { code: 'RAL', ids: ['paytoga01-cw-1995-1996', 'jonesed02-2000-2001', 'worthja01-1987-1988', 'antetgi01-cw-2019-2020', 'mournal01-1999-2000'], mind: 'answer', scout: 'Has the right defender for every man you go at. Then he looks for your weak spot.' },
+  { code: 'RIC', ids: ['johnsma02-cw-1989-1990', 'mitchdo01-2024-2025', 'piercpa01-2008-2009', 'duncati01-cw-2002-2003', 'russell-61-63'], mind: 'ahead', scout: 'Already thinks about what you will do next.', boss: true },
 ];
 /** The family name, which Yao carries in front. */
 const surname = (n: string) => (n === 'Yao Ming' ? 'Yao' : n.split(' ').slice(1).join(' ') || n);
