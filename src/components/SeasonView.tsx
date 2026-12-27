@@ -28,9 +28,9 @@ import { buildTeamFeatureSnapshot } from '../engine/insightMapper';
 import { rankTeams, scoreTeam, talentOnDefenseScale } from '../engine/scoring';
 import { teamMetricValues } from '../engine/teamMetrics';
 import { RivalEdge } from './AllMetrics';
-import { teamNickname } from '../engine/teamNames';
+import { teamNickname, theTeam } from '../engine/teamNames';
+import { teamFacts } from '../engine/teamFacts';
 import { primeOf } from '../engine/prime';
-import { franchiseByName } from '../data/franchises';
 import LiveGameNight from '../night/LiveGameNight';
 import { SeriesDesk } from './SeriesDesk';
 import { LeagueMark, TeamContext } from '../night/league';
@@ -1662,10 +1662,11 @@ function PlayoffsChapter({
     const side = yourSeries.teamAId === youId ? 0 : 1;
     const p = seriesWinProbability(gameWinProbability(side === 0 ? yourSeries.margin : -yourSeries.margin));
     const side0 = (id: string): SeriesSide => {
-      const team = byId.get(id)!, name = mascot(team);
-      return { name: franchiseByName(team.name) ? `the ${name}` : name, five: primaryStarters(team).map((x) => x.player), men: team.roster, usual: Object.fromEntries(season.players.filter((l) => l.teamId === id && l.games).map((l) => [l.span.id, l.totals.pts / l.games])) };
+      const team = byId.get(id)!;
+      return { name: theTeam(team.name), five: primaryStarters(team).map((x) => x.player), men: team.roster, usual: Object.fromEntries(season.players.filter((l) => l.teamId === id && l.games).map((l) => [l.span.id, l.totals.pts / l.games])) };
     };
-    const voices = seriesDesk({ seed: yourSeries.games[0].seed, chance: p, teams: [side0(youId), side0(opp)], games: yourSeries.games.slice(0, live.game).map((g) => (side ? { final: [g.final[1], g.final[0]], lines: [g.lines[1], g.lines[0]] } : { final: g.final, lines: g.lines })) });
+    const met = season.games.flatMap((g) => (g.aId === youId && g.bId === opp ? [g.final[0] - g.final[1]] : g.aId === opp && g.bId === youId ? [g.final[1] - g.final[0]] : [])), named = (id: string) => theTeam(byId.get(id)!.name);
+    const voices = seriesDesk({ round: live.round, facts: [teamFacts(season, youId, named), teamFacts(season, opp, named)], met, seed: yourSeries.games[0].seed, chance: p, teams: [side0(youId), side0(opp)], games: yourSeries.games.slice(0, live.game).map((g) => (side ? { final: [g.final[1], g.final[0]], lines: [g.lines[1], g.lines[0]] } : { final: g.final, lines: g.lines })) });
     const row = (id: string) => season.standings.find((r) => r.teamId === id)!;
     const status = simming && live.game === 6 ? 'Game 7, winner takes it' : yw === ow ? (live.game === 0 ? 'Best of seven' : `Series tied, game ${live.game + 1} next`) : yw > ow ? 'You lead the series' : 'You trail the series';
     const play = () => setWatching({ round: live.round, series: run.index, game: live.game, mine: true });

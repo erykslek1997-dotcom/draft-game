@@ -130,38 +130,6 @@ export function seasonStory(season: LiveSeasonResult, teamId: string, report: Ro
   return out.slice(0, 4);
 }
 
-/** What your side's strength meets on theirs: offense against their defense and back, boards against boards. */
-const OPPOSITE: Partial<Record<StoryStat['key'], StoryStat['key']>> = { offense: 'defense', defense: 'offense', threes: 'defense', boards: 'boards' };
-
-/**
- * Two sentences before a series: the opponent's best weapon against what you have for it, and
- * yours against theirs. Places only, so the numbers can be checked in the standings.
- */
-export function seriesPreview(season: LiveSeasonResult, youId: string, oppId: string): string[] {
-  const mine = new Map(storyStats(season, youId).map((s) => [s.key, s]));
-  const theirs = new Map(storyStats(season, oppId).map((s) => [s.key, s]));
-  const best = (stats: Map<StoryStat['key'], StoryStat>, skip: StoryStat['key'][]) =>
-    [...stats.values()].filter((s) => s.key in OPPOSITE && !skip.includes(s.key)).sort((a, b) => a.place - b.place)[0];
-  const name = (key: StoryStat['key']) => SUBJECT_NAME[key].replace('the ', '');
-  const out: string[] = [];
-  const theirBest = best(theirs, []);
-  const used: StoryStat['key'][] = [];
-  if (theirBest) {
-    const counter = mine.get(OPPOSITE[theirBest.key]!);
-    out.push(
-      `Their weapon is ${SUBJECT_NAME[theirBest.key]}: ${theirBest.text}, ${ord(theirBest.place)} in the league.${counter ? ` Against it, your ${name(counter.key)} (${ord(counter.place)}).` : ''}`,
-    );
-    // That matchup is told; your own best weapon is a different one.
-    if (counter) used.push(counter.key);
-  }
-  const yourBest = best(mine, used);
-  if (yourBest) {
-    const counter = theirs.get(OPPOSITE[yourBest.key]!);
-    out.push(`Yours is ${SUBJECT_NAME[yourBest.key]}: ${yourBest.text}, ${ord(yourBest.place)}${counter ? `, against their ${name(counter.key)} (${ord(counter.place)})` : ''}.`);
-  }
-  return out;
-}
-
 /** How a finished series was won or lost, as the tail of the line that already gives the result
  * ("…beat the Moles 4–1, by 7.2 points a game."). Margins from your side. 2026-10-22, the playtest:
  * it used to repeat the record ("4–1. Won 4-1, by 7.2…"). */

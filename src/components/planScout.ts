@@ -2,7 +2,7 @@ import { surnameOf } from '../data/nicknames';
 import type { PlayerSpan } from '../data/schema';
 import type { BoxLineStats } from '../engine/liveGame';
 import type { LiveSeasonResult, SeasonGameTop } from '../engine/liveSeason';
-import { seriesPreview } from '../engine/seasonStory';
+import { teamFacts, type TeamFact } from '../engine/teamFacts';
 
 /** What there is to know about a playoff rival of the all-time draft from the season and from the series: facts for the scouting report. */
 export interface Average extends BoxLineStats {
@@ -35,8 +35,8 @@ export interface Scout {
   games: SeriesGame[];
   /** What everybody did in the games of the series so far. */
   nights: { game: number; lines: SeasonGameTop[] }[];
-  /** What each team does best, and what the other one has against it. */
-  matchup: string[];
+  /** What they stood out with this season, and what you did. */
+  facts: [yours: TeamFact[], theirs: TeamFact[]];
 }
 export const RANKED = ['pts', 'reb', 'ast', 'stl', 'blk'] as const;
 export type Ranked = (typeof RANKED)[number];
@@ -45,7 +45,7 @@ function ranksOf(season: LiveSeasonResult): Scout['ranks'] {
   for (const k of RANKED) [...l].sort((a, b) => b.totals[k] / b.games - a.totals[k] / a.games).slice(0, 10).forEach((x, i) => ((out[x.span.id] ??= {})[k] = i + 1));
   return out;
 }
-export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, title: string, status: string, games: SeriesGame[], nights: Scout['nights']): Scout {
+export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, title: string, status: string, games: SeriesGame[], nights: Scout['nights'], called: (id: string) => string): Scout {
   const at = season.standings.findIndex((r) => r.teamId === oppId), row = season.standings[at];
   const all = season.teamSeasons.map((t) => ({ id: t.teamId, scores: t.for.pts / Math.max(1, t.games), allows: t.against.pts / Math.max(1, t.games) })), own = all.find((t) => t.id === oppId)!;
   return {
@@ -61,7 +61,7 @@ export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, 
     met: season.games.flatMap((g): [number, number][] => (g.aId === youId && g.bId === oppId ? [[g.final[0], g.final[1]]] : g.aId === oppId && g.bId === youId ? [[g.final[1], g.final[0]]] : [])),
     games,
     nights,
-    matchup: seriesPreview(season, youId, oppId),
+    facts: [teamFacts(season, youId, called), teamFacts(season, oppId, called)],
   };
 }
 /** Who scored most of a side's men in one game. */

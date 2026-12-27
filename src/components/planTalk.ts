@@ -1,124 +1,143 @@
+import { getHeightInches } from '../data/heightLookup';
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
-import { chaser } from '../engine/defenderFile';
-import { defenderProfile } from '../engine/liveDefense';
-import { breakShare, focusFits, gameThree, goEdge, handlerOf, leftAt, onWhom, OPEN, openMan, paceOf, pickEdge, RIM, SHOOTER_RATE, takes, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
-import { offenseRating } from '../engine/ratingScale';
+import { handlerOf, leftAt, onWhom, OPEN, openMan, paceOf, RIM, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
 import { menOf, preyOf, whereFrom, type Plan } from '../engine/planGame';
-import { planOn } from '../engine/planTargets';
-import { nameOf } from './planWords';
+import { aimOf, pairOf, planOn } from '../engine/planTargets';
+import { offenseRating } from '../engine/ratingScale';
+import { assists, blocks, boards, canShoot, deep, fromField, fromThree, getsBack, guardWord, inTen, names, one, passes, runs, scored, shooters, thefts, top, wordCap } from './planFacts';
+import { nameOf } from './planNames';
 
 /**
- * What your own men have for each plan (2026-12-26, the user: "zamiast fair strong weak może być to bardziej opisowe"): one sentence with
- * their names, from what the engine knows of these ten. What comes out of a plan is in `planAhead.ts`.
+ * What there is for each plan (2026-12-26, the user: "zamiast fair strong weak może być to bardziej opisowe"; 2026-12-27: "czuć że teksty są
+ * generowane"): whom it is about and one or two numbers, and what they mean is for you to say. What to expect is in `planAhead.ts`.
  */
-type Level = 'good' | 'fair' | 'bad';
-const level = (v: number, good = 0.6, bad = -0.6): Level => (v >= good ? 'good' : v <= bad ? 'bad' : 'fair');
-const top = (l: PlayerSpan[], f: (p: PlayerSpan) => number, n: number) => [...l].sort((a, b) => f(b) - f(a)).slice(0, n);
-const names = (l: PlayerSpan[]) => l.map(nameOf).join(' and ');
-
-const rimGuard = (p: PlayerSpan) => defenderProfile(p).rim;
-const boards = (p: PlayerSpan) => defenderProfile(p).oreb36;
 /** Who scores inside: Ben Wallace took nearly all his shots there, and hardly any. */
 const inside = (p: PlayerSpan) => whereFrom(p).rim * Math.max(0, offenseRating(p) - 45);
-const shoots = (p: PlayerSpan) => gameThree(p).pct * Math.min(1, gameThree(p).rate / SHOOTER_RATE);
-/** Who runs: he finishes breaks, and his teams did run. A pace alone says nothing of a man: James and Wade played on slow teams. */
-export const runs = (p: PlayerSpan) => (breakShare(p) - 1) * 2.5 + paceOf(p) / 4 - (p.primaryPosition === 'C' ? 1.5 : p.primaryPosition === 'PF' ? 0.6 : 0);
-
-/** Who wins this one: the same good defender has more trouble with a star than with anybody else. */
-export const duel = (p: PlayerSpan, felt: number) => felt - Math.max(0, offenseRating(p) - 88) / 14;
-/** Who gets his hands on the ball. */
-const steals = (p: PlayerSpan) => defenderProfile(p).stl + 0.4 * chaser(p);
-const passes = (p: PlayerSpan) => (p.box.apg ?? 0);
+const guns = (l: PlayerSpan[]) => top(l.filter(canShoot), (p) => deep(p).v * Math.min(1, p.box.threePA / 4) + 0.02 * p.box.threePA, 5);
+const inches = (p: PlayerSpan) => getHeightInches(p.playerName);
+const COUNT = ['None', 'One', 'Two', 'Three', 'Four', 'All five'];
+const SITS = 'He sits right now. It starts when he comes in.';
 type Aim = Pick<Plan, 'stop' | 'also' | 'guard'>;
+
 /** Your defense against these five. `stop`: the one of theirs it is about; `guard`: who has whom, if you said so. */
 export function talkDefense(five: Lineup, foes: Lineup, d: DefenseFocus, aim: Aim): string {
-  const own = menOf(five), his = menOf(foes), f = focusFits(own), at = his.findIndex((p) => p.id === aim.stop), him = his[at], on = onWhom(his, own, { defense: d, ...aim }), felt = on.map((x, i) => duel(his[i], x.felt));
-  const worst = felt.indexOf(Math.min(...felt)), next = felt.indexOf(Math.min(...felt.filter((_, i) => i !== worst)));
-  if (d === 'man') {
-    const [a, b] = [worst, next].map((i) => `${nameOf(on[i].by)}`);
-    return felt[next] <= -1 ? `${a} and ${b} need help with their men, and get none.` : felt[worst] <= -0.6 ? `${a} has ${nameOf(his[worst])} all by himself. The others are fine.` : 'Every one of your men can guard his own.';
+  const own = menOf(five), his = menOf(foes), at = his.findIndex((p) => p.id === aim.stop), him = his[at], on = onWhom(his, own, { defense: d, ...aim }), by = (p: PlayerSpan) => on[his.indexOf(p)].by;
+  const [star, second] = top(his, offenseRating, 2);
+  switch (d) {
+    case 'man':
+      return `${nameOf(by(star))} has ${nameOf(star)}, ${nameOf(by(second))} has ${nameOf(second)}. Nobody helps them.`;
+    case 'trap': {
+      const ball = handlerOf(his);
+      return `Two men on ${nameOf(ball)}. ${passes(ball) >= 3 ? `He had ${one(passes(ball))} assists a game.` : thefts(own)}`;
+    }
+    case 'scramble':
+      return thefts(own);
+    case 'triangle': {
+      const two = [aim.stop, aim.also].flatMap((id) => his.filter((p) => p.id === id));
+      return two.length < 2 ? 'One of the two sits right now.' : `${two.map((p) => `${nameOf(by(p))} follows ${nameOf(p)}`).join(', ')}. Three guard three.`;
+    }
+    case 'leave': {
+      if (!him) return SITS;
+      const where = leftAt(him), l = nameOf(him), helps = `${nameOf(by(him))} helps the others.`;
+      if (where === 'rim') return `${l} takes ${inTen(him, 'rim')} of 10 shots at the rim. ${helps}`;
+      if (where === 'high') return `${l} had ${one(passes(him))} assists a game. ${helps}`;
+      return where === 'shooter' ? `${fromThree(him)}. ${helps}` : `${scored(him)}. ${helps}`;
+    }
+    case 'hack':
+      return him ? `${nameOf(him)} shot ${Math.round(him.box.ftPct * 100)}% from the line. Most men shoot about 75%.` : SITS;
+    case 'paint': {
+      const [big] = top(his, inside);
+      return `${nameOf(big)} goes inside. ${blocks(own)}`;
+    }
+    case 'threes': {
+      const [gun] = guns(his);
+      return gun ? `${fromThree(gun)}. ${nameOf(by(gun))} stays with him.` : `Nobody there is a shooter. ${fromThree(top(his, (p) => deep(p).v)[0])}.`;
+    }
+    case 'box':
+      return him ? `${nameOf(by(him))} follows ${nameOf(him)} everywhere. ${wordCap(guardWord(by(him)))}.` : SITS;
+    default:
+      return `${names(top(his, runs, 2))} like to run. ${names(top(own, getsBack, 2))} get back first.`;
   }
-  if (d === 'trap') {
-    const [a, b] = top(own, steals, 2), h = nameOf(handlerOf(his)), t = takes(own, his);
-    return t >= 1.12 ? `${names([a, b])} take the ball away from ${h}.` : t <= 0.85 ? `${h} passes out of it, and somebody is free.` : `${h} has to give the ball up. Then it is four against three.`;
-  }
-  if (d === 'scramble') {
-    const [a, b] = top(own, steals, 2), [slow] = top(own, (p) => -chaser(p), 1), t = takes(own, his);
-    return t >= 1.12 ? `${names([a, b])} get their hands on everything. It costs legs.` : t <= 0.85 ? `${nameOf(slow)} is too slow for it. They find the free man.` : 'You win balls, they get open threes, and it costs legs.';
-  }
-  if (d === 'triangle') {
-    const two = [aim.stop, aim.also].map((id) => his.findIndex((p) => p.id === id)).filter((i) => i >= 0), l = two.map((i) => felt[i]), says = two.map((i) => `${nameOf(on[i].by)} takes ${nameOf(his[i])}`).join(', ');
-    return two.length < 2 ? 'One of the two sits right now.' : `${says}. ${Math.min(...l) >= 0.5 ? 'Both make it hard.' : Math.max(...l) <= -0.5 ? 'Both have trouble.' : 'The other three have room.'}`;
-  }
-  if (d === 'leave') {
-    if (!him) return 'He sits right now. It starts when he comes in.';
-    const l = nameOf(him), by = nameOf(on[at].by);
-    if (leftAt(him) !== 'shooter' && offenseRating(him) >= 90) return `${l} is too good to be left alone. He scores with nobody on him.`;
-    return { shooter: `${l} makes open threes. This is a gift for him.`, rim: `${l} never leaves the rim. Help off him and he dunks.`, high: `${l} can't shoot from out there, but he has time to pass.`, drop: `${l} can't shoot. ${by} waits under the rim instead.` }[leftAt(him)];
-  }
-  if (d === 'hack') {
-    if (!him) return 'He sits right now. It starts when he comes in.';
-    const pct = Math.round(him.box.ftPct * 100);
-    return `${nameOf(him)} makes ${pct}% at the line. ${pct < 54 ? 'That is worse than any shot of theirs.' : 'Not bad enough to hurt them much.'}`;
-  }
-  if (d === 'paint') {
-    const [a, b] = top(own, rimGuard, 2);
-    return { good: rimGuard(b) >= 0.9 ? `${names([a, b])} close the lane together.` : `${nameOf(a)} closes the lane. Few score over him.`, fair: `${nameOf(a)} holds the rim well enough.`, bad: `${nameOf(a)} is all you have at the rim, and they will score over him.` }[level(f.paint)];
-  }
-  if (d === 'threes') {
-    const [a, b] = top(own, chaser, 2), [slow] = top(own, (p) => -chaser(p), 1);
-    return { good: `${names([a, b])} can chase shooters all night.`, fair: `${nameOf(a)} keeps up with shooters. ${nameOf(slow)} gets there late.`, bad: `Only ${nameOf(a)} keeps up with shooters. The rest get there late.` }[level(f.arc)];
-  }
-  if (d === 'box') {
-    if (!him) return 'He sits right now. It starts when he comes in.';
-    const h = nameOf(him), by = nameOf(on[at].by);
-    return { good: `${by} chases ${h}, and makes every shot hard.`, fair: `${by} chases ${h}, and stays with him.`, bad: `${by} chases ${h}, and has trouble with him.` }[level(felt[at], 0.5, -0.5)];
-  }
-  const [a, b] = top(own, (p) => runs(p) + 0.5 * chaser(p), 2);
-  return { good: `${names([a, b])} are back before the ball is.`, fair: `${names([a, b])} get back in time.`, bad: `Only ${nameOf(a)} gets back in time.` }[level(f.back)];
 }
 
 /** Your attack against these five, with the men you would name for it. `theirs`: how they defend, if you know it. */
 export function talkAttack(five: Lineup, foes: Lineup, a: AttackFocus, { star, roll, hunt }: Pick<Plan, 'star' | 'roll' | 'hunt'>, theirs?: Plan): string {
-  const own = menOf(five), his = menOf(foes), f = focusFits(own), on = onWhom(own, his, theirs ?? {});
-  if (a === 'inside') {
-    const [x, y] = top(own, inside, 2);
-    return { good: `${names([x, y])} score inside on anybody.`, fair: `${names([x, y])} can score inside.`, bad: `Only ${nameOf(x)} feels at home inside.` }[level(f.inside)];
+  const own = menOf(five), his = menOf(foes), on = onWhom(own, his, theirs ?? {}), man = (id?: string) => own.find((p) => p.id === id);
+  switch (a) {
+    case 'inside': {
+      const [x, y] = top(own, inside, 2);
+      return `${fromField(x)}, ${nameOf(y)} ${Math.round(y.box.fgPct * 100)}%. ${blocks(his)}`;
+    }
+    case 'threes': {
+      const l = guns(own);
+      return l.length ? `${COUNT[l.length]} of your men can shoot. ${shooters(l)}` : `None of your five is a shooter. ${fromThree(top(own, (p) => deep(p).v)[0])}.`;
+    }
+    case 'iso': {
+      const s = man(star) ?? top(own, offenseRating)[0], g = on[own.indexOf(s)].by;
+      return `${scored(s)}. ${nameOf(g)} guards him, ${guardWord(g)}.`;
+    }
+    case 'pick': {
+      const p = planOn({ defense: 'man', attack: 'pick', stop: '', star, roll, hunt }, five, foes), x = man(p.star)!, y = man(p.roll)!;
+      return `${assists([x])} ${canShoot(y) && whereFrom(y).three >= 0.3 ? fromThree(y) : `${fromField(y)} from the field`}.`;
+    }
+    case 'move':
+      return assists(top(own, passes, 2));
+    case 'glass': {
+      const mine = top(own, (p) => p.box.rpg, 2), [big] = top(his, (p) => p.box.rpg);
+      return `${boards(mine)} ${nameOf(big)} had ${one(big.box.rpg)} for them.`;
+    }
+    case 'fast': {
+      const [x, y] = top(own, runs, 2), slow = own.filter((p) => paceOf(p) <= -0.3).length;
+      return `${names([x, y])} like to run.${slow > 2 ? ` ${COUNT[slow]} of your men played on slow teams.` : ''}`;
+    }
+    default: {
+      if (hunt === RIM) return blocks(his);
+      if (hunt === OPEN) {
+        const free = theirs && openMan(own, planOn(theirs, foes, five));
+        return free ? `They leave ${nameOf(free)} alone. ${scored(free, 'He')}.` : 'They guard all five of yours.';
+      }
+      // the game goes at the weakest one there while the one you named sits, and so does this line
+      const prey = his.find((p) => p.id === hunt) ?? preyOf(five, foes), m = own[Math.max(0, on.findIndex((x) => x.by.id === prey.id))], less = (inches(m) ?? 78) - (inches(prey) ?? 78);
+      return `${nameOf(prey)} guards ${nameOf(m)}. ${wordCap(guardWord(prey))}${less >= 3 ? `, and ${less} inches shorter` : ''}.`;
+    }
   }
-  if (a === 'threes') {
-    const [x, y] = top(own, shoots, 2), [cold] = top(own, (p) => -shoots(p), 1);
-    return { good: `Leave ${nameOf(x)} or ${nameOf(y)} alone and it goes in.`, fair: `${names([x, y])} can shoot. ${shoots(cold) > 0.2 ? 'The others pick their spots' : `${nameOf(cold)} can't`}.`, bad: `${nameOf(x)} can shoot. Most of the others can't.` }[level(f.threes)];
+}
+/** What their coach always does, with the men it is about. */
+export function coachDefends(foes: Lineup, five: Lineup, d: DefenseFocus): string {
+  const his = menOf(foes), own = menOf(five), { stop, also } = aimOf(d, own), [him, two] = [stop, also].map((id) => own.find((p) => p.id === id)), [gun] = guns(own);
+  switch (d) {
+    case 'man':
+      return 'Everybody has his own man. No double teams.';
+    case 'paint':
+      return blocks(his);
+    case 'threes':
+      return gun ? `${nameOf(onWhom(own, his, { defense: d })[own.indexOf(gun)].by)} stays with ${nameOf(gun)}.` : 'Everybody stays with his man outside.';
+    case 'breaks':
+      return `${names(top(his, getsBack, 2))} run back first.`;
+    case 'trap':
+      return `Two men on ${nameOf(handlerOf(own))} at half court.`;
+    case 'scramble':
+      return 'Two men on whoever has the ball.';
+    case 'box':
+      return `One man on ${nameOf(him!)} all night, the other four in a zone.`;
+    case 'triangle':
+      return `One man each on ${nameOf(him!)} and ${nameOf(two!)} all night, the other three in a zone.`;
+    case 'leave':
+      return `Nobody goes out to ${nameOf(him!)}.`;
+    default:
+      return `${nameOf(him!)} shot ${Math.round(him!.box.ftPct * 100)}% from the line.`;
   }
-  if (a === 'iso') {
-    const i = Math.max(0, own.findIndex((p) => p.id === star)), s = nameOf(own[i]), by = nameOf(on[i].by);
-    return { good: `${s} can score on ${by} all night.`, fair: `${s} can beat ${by}, but not every time.`, bad: `${by} makes it hard for ${s}.` }[level(goEdge(own[i], on[i].tough), 1.8, 1)];
-  }
-  if (a === 'pick') {
-    const p = planOn({ defense: 'man', attack: 'pick', stop: '', star, roll, hunt }, five, foes), [x, y] = [p.star, p.roll].map((id) => own.find((q) => q.id === id)!), v = pickEdge(x, y, his);
-    return v >= 1.3 ? `${nameOf(x)} and ${nameOf(y)} are hard to stop together.` : v >= 0.2 ? `${nameOf(x)} runs it, and ${nameOf(y)} goes to the rim.` : focusFits(his).arc >= 0.6 ? `They switch, and ${nameOf(x)} gets nothing out of it.` : `${nameOf(y)} sets a good screen, but nobody fears him after it.`;
-  }
-  if (a === 'move') {
-    const [x, y] = top(own, passes, 2);
-    return { good: `${names([x, y])} always find the free man.`, fair: `${nameOf(x)} finds the free man. The others keep it moving.`, bad: `Only ${nameOf(x)} sees the pass. The others hold the ball.` }[level(f.pass)];
-  }
-  if (a === 'hunt' && hunt === RIM) {
-    const wall = nameOf(top(his, rimGuard, 1)[0]), p = focusFits(his).paint;
-    return p <= -0.6 ? 'Nobody there protects the rim.' : p >= 0.6 ? `${wall} waits there for everybody.` : `${wall} is there, but one man can't stop everybody.`;
-  }
-  if (a === 'hunt' && hunt === OPEN) {
-    const free = theirs && openMan(own, planOn(theirs, foes, five));
-    return free ? `They leave ${nameOf(free)} alone.` : 'Nobody is free. Each of your men has somebody on him.';
-  }
+}
+export function coachAttacks(foes: Lineup, five: Lineup, a: AttackFocus): string {
+  const his = menOf(foes), own = menOf(five);
   if (a === 'hunt') {
-    // the game goes at the weakest one there while the one you named sits, and so does this line
-    const prey = his.find((p) => p.id === hunt) ?? preyOf(five, foes), i = Math.max(0, on.findIndex((x) => x.by.id === prey.id)), m = nameOf(own[i]), p = nameOf(prey);
-    return { good: `${p} can't stay in front of ${m}.`, fair: `${p} guards ${m}, and struggles with him.`, bad: on[i].tough <= -0.6 && offenseRating(own[i]) < 78 ? `${p} is weak, but they hide him on ${m}.` : `${p} guards ${m}, and knows how.` }[level(-duel(own[i], on[i].felt), 2.1, 0.8)];
+    const prey = preyOf(foes, five);
+    return `That is ${nameOf(prey)}, ${guardWord(prey)}.`;
   }
-  if (a === 'glass') {
-    const [x, y] = top(own, boards, 2), big = nameOf(top(his, (p) => defenderProfile(p).dreb36, 1)[0]);
-    return { good: `${names([x, y])} own the boards. ${big} has to fight for each one.`, fair: `${names([x, y])} will get their share.`, bad: `Only ${nameOf(x)} goes after misses. ${big} gets most of them.` }[level(f.glass)];
-  }
-  const [x, y] = top(own, runs, 2);
-  return { good: `Your men are used to running. ${names([x, y])} finish it.`, fair: `${names([x, y])} can run. The others will follow.`, bad: `Your men are used to a slower game. Only ${nameOf(x)} runs.` }[level(f.fast)];
+  if (a === 'iso') return `${scored(top(his, offenseRating)[0])}.`;
+  if (a === 'pick') return `${names(pairOf(his, own))} run it.`;
+  if (a === 'threes') return guns(his).length ? shooters(guns(his)) : `${fromThree(top(his, (p) => deep(p).v)[0])}.`;
+  if (a === 'inside') return `${nameOf(top(his, inside)[0])} takes ${inTen(top(his, inside)[0], 'rim')} of 10 shots at the rim.`;
+  return a === 'move' ? assists(top(his, passes, 2)) : a === 'glass' ? boards(top(his, (p) => p.box.rpg, 2)) : `${names(top(his, runs, 2))} like to run.`;
 }

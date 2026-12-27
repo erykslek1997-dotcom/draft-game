@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
-import { defenderProfile } from '../engine/liveDefense';
-import { focusFits, gameThree, type BoxLineStats } from '../engine/liveGame';
-import { brief } from '../engine/playerFile';
+import { gameThree, type BoxLineStats } from '../engine/liveGame';
+import { inShort } from '../engine/playerNumbers';
 import { coachOf, menOf, NIGHTS, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import type { Lineup } from '../engine/bestFive';
 import { aimOf } from '../engine/planTargets';
 import { chaser } from '../engine/defenderFile';
+import type { TeamFact } from '../engine/teamFacts';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
 import PlanBoard from './PlanBoard';
@@ -14,7 +14,9 @@ import { Face, Heat, Sketch, years, type Draft, type Rival } from './PlanPieces'
 import { useWide } from './PlanPlay';
 import { ordinal, type Scout } from './planScout';
 import Subs from './PlanSubs';
-import { COACH, COACH_SAYS, levelOf, MOST, nameOf, teamNumbers } from './planWords';
+import { blocks, getsBack, guardWord, names, runs, top } from './planFacts';
+import { coachAttacks, coachDefends } from './planTalk';
+import { COACH, MOST, nameOf, teamNumbers } from './planWords';
 import PlayerPage, { type End, type PlayerRow } from './PlayerPage';
 import { TeamLogo } from './TeamLogo';
 
@@ -78,7 +80,7 @@ function Attack({ match, usual, scout, open }: { match: Match; usual: Usual | nu
     <>
       <ul className="pg-men">
         {his.map((p) => (
-          <Man key={p.id} p={p} line={brief(p, 'attack')} right={[show(of(p)?.pts), 'points']} heat open={open} />
+          <Man key={p.id} p={p} line={inShort(p, 'attack')} right={[show(of(p)?.pts), 'points']} heat open={open} />
         ))}
       </ul>
       <Numbers of={[['At the rim', show(n?.rim), 'shots', most(MOST.rim)], ['From three', show(n?.threes), 'shots', most(MOST.threes)], ['On the break', show(n?.breaks), 'points', most(MOST.breaks)]]} />
@@ -98,20 +100,19 @@ function Facts({ of }: { of: readonly (readonly [string, ReactNode])[] }) {
   );
 }
 function Defense({ match, open }: { match: Match; open: Open }) {
-  const his = menOf(match.teams[1].five), weak = weakOf(match.teams[1].five), fit = focusFits(his), best = (f: (p: PlayerSpan) => number) => nameOf(his.reduce((x, p) => (f(p) > f(x) ? p : x)));
-  const rim = best((p) => defenderProfile(p).rim), arc = best(chaser);
+  const his = menOf(match.teams[1].five), weak = weakOf(match.teams[1].five), [arc] = top(his, chaser), last = top(his, (p) => -runs(p) - 0.5 * chaser(p))[0];
   return (
     <>
       <ul className="pg-men">
         {his.map((p) => (
-          <Man key={p.id} p={p} line={p === weak ? 'Their weakest defender' : brief(p, 'defense')} right={[defenseRatingGrade(p), 'defense']} open={open} />
+          <Man key={p.id} p={p} line={p === weak ? 'Their weakest defender' : inShort(p, 'defense')} right={[defenseRatingGrade(p), 'defense']} open={open} />
         ))}
       </ul>
       <Facts
         of={[
-          ['At the rim', { strong: `${rim} closes the lane`, fair: `${rim} helps there, and not much more`, weak: 'Nobody protects it' }[levelOf(fit.paint)]],
-          ['On shooters', { strong: `They chase everybody, ${arc} most of all`, fair: `${arc} chases his man, the others less`, weak: 'They lose them' }[levelOf(fit.arc)]],
-          ['Getting back', { strong: 'They run back every time', fair: 'Most of the time', weak: 'They take their time' }[levelOf(fit.back)]],
+          ['At the rim', blocks(his).slice(0, -1)],
+          ['Best on the ball', `${nameOf(arc)}, ${guardWord(arc)}`],
+          ['Getting back', `${names(top(his, getsBack, 2))} first, ${nameOf(last)} last`],
         ]}
       />
     </>
@@ -123,18 +124,18 @@ function Bench({ match, scout, open }: { match: Match; scout?: Scout; open: Open
     <ul className="pg-men">
       {men.map((p) => {
         const l = scout?.lines[p.id];
-        return <Man key={p.id} p={p} line={<>{brief(p, 'attack')}<i>Offense {offenseRatingGrade(p)}, defense {defenseRatingGrade(p)}</i></>} right={l ? [Math.round(l.min), 'min'] : [p.primaryPosition, '']} heat open={open} />;
+        return <Man key={p.id} p={p} line={<>{inShort(p, 'attack')}<i>Offense {offenseRatingGrade(p)}, defense {defenseRatingGrade(p)}</i></>} right={l ? [Math.round(l.min), 'min'] : [p.primaryPosition, '']} heat open={open} />;
       })}
     </ul>
   );
 }
 /** What the man on their bench always does. */
 function Habits({ match }: { match: Match }) {
-  const c = coachOf(match), rows = [
-    ['Opens with', COACH.defense[c.opens], `d-${c.opens}`, COACH_SAYS.defense[c.opens]],
-    ['Attacks with', COACH.attack[c.plays], `a-${c.plays}`, COACH_SAYS.attack[c.plays]],
-    ['When 8 behind', COACH.defense[c.behind], `d-${c.behind}`, COACH_SAYS.defense[c.behind]],
-    ['In a time-out', COACH.temper[c.temper], null, COACH_SAYS.temper[c.temper]],
+  const c = coachOf(match), [a, b] = match.teams, rows = [
+    ['Opens with', COACH.defense[c.opens], `d-${c.opens}`, coachDefends(b.five, a.five, c.opens)],
+    ['Attacks with', COACH.attack[c.plays], `a-${c.plays}`, coachAttacks(b.five, a.five, c.plays)],
+    ['When 8 behind', COACH.defense[c.behind], `d-${c.behind}`, coachDefends(b.five, a.five, c.behind)],
+    ['In a time-out', COACH.temper[c.temper], null, null],
   ] as const;
   return (
     <ul className="pg-habits">
@@ -143,10 +144,28 @@ function Habits({ match }: { match: Match }) {
           {sketch && <Sketch on={sketch} />}
           <small>{when}</small>
           <b>{what}</b>
-          <span>{says}</span>
+          {says && <span>{says}</span>}
         </li>
       ))}
     </ul>
+  );
+}
+/** What a team stood out with in the season, the loudest three: a number and who was next to it. */
+function Stood({ l, head }: { l: TeamFact[]; head: string }) {
+  return (
+    l.length > 0 && (
+      <>
+        <h3 className="pg-stood">{head}</h3>
+        <ul className="pp-facts">
+          {l.slice(0, 3).map((x) => (
+            <li key={x.key} className={cx(!x.good && 'dn')}>
+              <b>{x.n}</b>
+              <span>{x.says}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
   );
 }
 function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
@@ -177,11 +196,8 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
           ['Against you', scout.met.length ? `You won ${won} of ${scout.met.length}` : 'No games'],
         ]}
       />
-      {scout.matchup.map((x) => (
-        <p key={x} className="pg-fact">
-          {x}
-        </p>
-      ))}
+      <Stood l={scout.facts[1]} head="They stood out with" />
+      <Stood l={scout.facts[0]} head="And you with" />
     </>
   );
 }

@@ -1,20 +1,19 @@
 import type { PlayerSpan } from '../data/schema';
-import { getHeightInches } from '../data/heightLookup';
 import type { Lineup } from '../engine/bestFive';
+import { chaser } from '../engine/defenderFile';
 import { defenderProfile } from '../engine/liveDefense';
 import { chasedBy, focusFits, goEdge, leftAt, NO_FOCUS, nightsOf, onWhom, OPEN, openMan, pickEdge, RIM, shooterOf, takes, type BoxLineStats, type Focus, type Night, type Orders } from '../engine/liveGame';
 import { breakPoints, elapsed, linesOf, menOf, secondsOf, starOf, tripsIn, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { planOn } from '../engine/planTargets';
 import { knownFor } from '../engine/playerFile';
 import type { TraitKey } from '../engine/playerTalk';
-import { STARTER_SLOTS } from '../engine/positions';
-import { offenseRating } from '../engine/ratingScale';
-import { duel, runs } from './planTalk';
-import { looseShooter, nameOf } from './planWords';
+import { defenseRating, offenseRating } from '../engine/ratingScale';
+import { assists, blocks, boards, canShoot, deep, fromField, fromThree, getsBack, guardWord, inTen, names, passes, runs, scored, steals, thefts, tooSlow, tooSmall, trouble, wallOf, wordCap } from './planFacts';
+import { looseShooter, MOST, nameOf } from './planWords';
 
 /**
  * What to expect of a plan before anybody plays it (2026-12-27, the user: "to powinno bardziej pokazywać predykcje niż to kto ile rzuci"):
- * two things about their attack and two about yours, said as an assistant would, without a number and without a chance of winning. They
+ * two things about their attack and two about yours, each with the fact it rests on, and without a chance of winning. They
  * come from the engine's own expectation (`nightsOf`) and they can be wrong: a night has its dice, and nobody knows what the other coach
  * does. Over 500 whole games seven of ten "likely" ones came true, and every other one of the rest. After the game each says so itself.
  */
@@ -62,7 +61,8 @@ export function spentOf(t: Pick<State, 'live'>, u: Usual, from: number, upTo: nu
 }
 
 /* ------------------------------ who has whom ------------------------------ */
-const SLOT = Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, i])) as Record<string, number>;
+/** Who wins this one: the same good defender has more trouble with a star than with anybody else. */
+const duel = (p: PlayerSpan, felt: number) => felt - Math.max(0, offenseRating(p) - 88) / 14;
 /** How a man copes with the one he guards, in two or three words. `tough`: tens of D-TAL over a usual defender there. */
 export function copes(by: PlayerSpan, p: PlayerSpan, on: { tough: number; felt: number }): { text: string; tone?: 'up' | 'dn' } {
   const tough = duel(p, on.felt);
@@ -71,12 +71,7 @@ export function copes(by: PlayerSpan, p: PlayerSpan, on: { tough: number; felt: 
   if (tough >= 1.4) return { text: 'locks him up', tone: 'up' };
   if (tough >= 0.5) return { text: 'makes it hard', tone: 'up' };
   if (tough > -0.6) return { text: 'stays with him' };
-  return { text: tough > -1.4 ? 'struggles with him' : whyNot(by, p).replace(/^is /, ''), tone: 'dn' };
-}
-/** Why he can't guard him: too small, too slow, or just no defender. "Carter is too small for him." */
-function whyNot(by: PlayerSpan, p: PlayerSpan): string {
-  const tall = (getHeightInches(by.playerName) ?? 78) - (getHeightInches(p.playerName) ?? 78), away = SLOT[by.primaryPosition] - SLOT[p.primaryPosition];
-  return tall <= -4 || away <= -2 ? 'is too small for him' : tall >= 4 || away >= 2 ? 'is too slow for him' : "can't guard him";
+  return { text: tough > -1.4 ? 'struggles with him' : tooSmall(by, p) ? 'too small for him' : tooSlow(by, p) ? 'too slow for him' : "can't guard him", tone: 'dn' };
 }
 /** What he does to you if you let him. */
 export function threat(p: PlayerSpan, his: PlayerSpan[]): string {
@@ -93,7 +88,6 @@ const KNOWN: Partial<Record<TraitKey, string>> = {
 /* ------------------------------ what to expect ------------------------------ */
 /** `theirs`: how they defend, if you know it. */
 export type Call = Pick<Plan, 'stop' | 'star' | 'hunt'> & Partial<Pick<Plan, 'defense' | 'attack' | 'guard' | 'also' | 'roll'>> & { theirs?: Plan };
-const names = (l: PlayerSpan[]) => l.map(nameOf).join(' and ');
 const top = <T,>(l: T[], f: (x: T) => number) => l.reduce((b, x) => (f(x) > f(b) ? x : b));
 const n = (v: number, one: string) => `${Math.round(v)} ${one}${Math.round(v) === 1 ? '' : 's'}`;
 /** A man of one side: what he does with nobody told anything, and what he does now, in a whole game. */
@@ -159,61 +153,63 @@ const breaksOf = (side: Side, bar: number, way: 1 | -1) => (s: Spent): Came => {
 
 /** Their attack against your pairs and what you take away: what you get, and what you pay for it. */
 function theirs(l: Man[], fives: [Lineup, Lineup], c: Call): Ahead[] {
-  const own = menOf(fives[0]), mine = planOn(c as Plan, ...fives), out: Ahead[] = [], star = top(l, (x) => offenseRating(x.p)), quiet = top(l, (x) => -x.more), up = top(l, (x) => x.more), deep = top(l, (x) => x.now.inThree - x.was.inThree), at = l.find((x) => x.p.id === c.stop);
+  const own = menOf(fives[0]), mine = planOn(c as Plan, ...fives), out: Ahead[] = [], star = top(l, (x) => offenseRating(x.p)), quiet = top(l, (x) => -x.more), up = top(l, (x) => x.more), more = top(l, (x) => x.now.inThree - x.was.inThree), at = l.find((x) => x.p.id === c.stop);
   const low = (x: Man, why: string): Ahead => ({ key: `quiet:${x.p.id}`, sure: 'likely', text: x.now.pts <= 0.8 * x.was.pts ? `${nameOf(x.p)} has a quiet night.` : `${nameOf(x.p)} scores less than usual.`, why, check: x.now.pts <= 0.8 * x.was.pts ? pointsOf(x, 1, -1, part(x.now.pts, x.was.pts, 0.45)) : pointsOf(x, 1, -1) });
-  const wall = top(own, (p) => defenderProfile(p).rim);
+  const wall = top(own, (p) => defenderProfile(p).rim), gun = top(l, (x) => (canShoot(x.p) ? x.was.tpa * deep(x.p).v : 0)), inner = top(l, (x) => x.was.rim).p, he = (x: Man) => fromThree(x.p, 'He'), alone = (x: Man) => `${nameOf(x.by)} has him alone. ${wordCap(guardWord(x.by))}.`;
   if (c.defense === 'paint') {
     // a man who hardly scores anyway says nothing about the plan
-    out.push(quiet.more <= -2.5 && quiet.was.pts >= 15 ? low(quiet, `The lane is full every time he goes inside. ${nameOf(wall)} waits there.`) : quiet.more <= -1.5 ? { key: 'less:inside', sure: 'likely', text: 'They get fewer shots inside.', why: `The lane is full every time they go in. ${nameOf(wall)} waits there.`, check: innerOf(l, 1, -1) } : { key: 'few:paint', sure: 'likely', text: 'This takes little from them.', why: 'Nobody there lives at the rim.', check: pointsOf(quiet, 1, 1, 0.9) });
-    out.push(shooterOf(deep.p) >= 0.5 && deep.now.tpa - deep.was.tpa >= 0.8 ? { key: `open:${deep.p.id}`, sure: 'risk', text: `${nameOf(deep.p)} gets open threes.`, why: `${nameOf(deep.by)} helps in the lane and leaves him alone.`, check: deepOf(deep, 1) } : { key: 'more:threes', sure: 'risk', text: 'They take more threes.', why: 'There is no way inside, so they shoot from out there.', check: threesOf(l, 1, 1) });
+    out.push(quiet.more <= -2.5 && quiet.was.pts >= 15 ? low(quiet, `He takes ${inTen(quiet.p, 'rim')} of 10 shots at the rim. ${wallOf(wall)}`) : quiet.more <= -1.5 ? { key: 'less:inside', sure: 'likely', text: 'They get fewer shots inside.', why: `${nameOf(inner)} takes ${inTen(inner, 'rim')} of 10 shots in there. ${wallOf(wall)}`, check: innerOf(l, 1, -1) } : { key: 'few:paint', sure: 'likely', text: 'This takes little from them.', why: `Even ${nameOf(inner)} takes only ${inTen(inner, 'rim')} of 10 shots at the rim.`, check: pointsOf(quiet, 1, 1, 0.9) });
+    out.push(shooterOf(more.p) >= 0.5 && more.now.tpa - more.was.tpa >= 0.8 ? { key: `open:${more.p.id}`, sure: 'risk', text: `${nameOf(more.p)} gets open threes.`, why: `${he(more)}, and ${nameOf(more.by)} helps in the lane.`, check: deepOf(more, 1) } : { key: 'more:threes', sure: 'risk', text: 'They take more threes.', why: canShoot(gun.p) ? `The lane is full, and ${fromThree(gun.p)}.` : 'The lane is full, and they are left with those.', check: threesOf(l, 1, 1) });
   } else if (c.defense === 'threes') {
-    out.push(sum(l, 'was', 'tpa') < 16 ? { key: 'few:threes', sure: 'likely', text: 'This takes little from them.', why: 'They hardly shoot threes anyway.', check: threesOf(l, 1, -1) } : { key: 'fewer:threes', sure: 'likely', text: 'They get few open threes.', why: 'Your men stay with the shooters and do not help.', check: threesOf(l, 1, -1) });
-    out.push({ key: `rim:${up.p.id}`, sure: 'risk', text: `${nameOf(up.p)} gets easy baskets.`, why: `Everybody is out on the shooters. ${nameOf(up.by)} is alone with him.`, check: pointsOf(up, 1, 1) });
+    out.push(sum(l, 'was', 'tpa') < 16 ? { key: 'few:threes', sure: 'likely', text: 'This takes little from them.', why: `They take ${Math.round(sum(l, 'was', 'tpa'))} a game anyway. Most teams take ${MOST.threes}.`, check: threesOf(l, 1, -1) } : { key: 'fewer:threes', sure: 'likely', text: 'They get few open threes.', why: `${fromThree(gun.p)}, and ${nameOf(gun.by)} stays with him.`, check: threesOf(l, 1, -1) });
+    out.push({ key: `rim:${up.p.id}`, sure: 'risk', text: `${nameOf(up.p)} gets easy baskets.`, why: `${nameOf(up.by)} has him alone in there. ${fromField(up.p, 'He')} from the field.`, check: pointsOf(up, 1, 1) });
   } else if ((c.defense === 'box' || c.defense === 'triangle') && at) {
     const chased = l.filter((x) => chasedBy(c).includes(x.p.id)), rest = l.filter((x) => !chased.includes(x)), next = top(rest, (x) => x.now.fga - x.was.fga);
-    out.push(low(at, duel(at.p, at.felt) >= 0.5 ? `${nameOf(at.by)} is all over him.` : duel(at.p, at.felt) <= -0.5 ? `${nameOf(at.by)} can't stop him, but he gets the ball a lot less.` : `${nameOf(at.by)} follows him everywhere, and he gets the ball less.`));
-    out.push(shooterOf(next.p) >= 0.5 ? { key: `open:${next.p.id}`, sure: 'risk', text: `${nameOf(next.p)} gets open threes.`, why: c.defense === 'box' ? 'The other four of yours stand in a zone, and a zone is late.' : 'Three of yours guard three of theirs, and are always late.', check: deepOf(next, 1) } : { key: `next:${next.p.id}`, sure: 'risk', text: `${nameOf(next.p)} gets more shots.`, why: `Everybody watches ${names(chased.map((x) => x.p))}, so he is open.`, check: shotsOf(next, 1, 1) });
+    out.push(low(at, `${nameOf(at.by)} follows him everywhere, ${guardWord(at.by)}.`));
+    out.push(shooterOf(next.p) >= 0.5 ? { key: `open:${next.p.id}`, sure: 'risk', text: `${nameOf(next.p)} gets open threes.`, why: `${he(next)}, and only ${c.defense === 'box' ? 'four' : 'three'} of yours look after the rest.`, check: deepOf(next, 1) } : { key: `next:${next.p.id}`, sure: 'risk', text: `${nameOf(next.p)} gets more shots.`, why: `${scored(next.p, 'He')}, and everybody watches ${names(chased.map((x) => x.p))}.`, check: shotsOf(next, 1, 1) });
   } else if (c.defense === 'trap') {
     const ball = l.find((x) => x.p.id === mine.stop) ?? star, next = top(l.filter((x) => x !== ball), (x) => x.now.fga - x.was.fga), hard = takes(own, l.map((x) => x.p)) >= 0.9;
-    out.push({ key: `trap:${ball.p.id}`, sure: 'likely', text: `${nameOf(ball.p)} has to give the ball up.`, why: 'Two men jump at him as soon as he brings it over half court.', check: shotsOf(ball, 1, -1) });
-    out.push(hard ? { key: `next:${next.p.id}`, sure: 'risk', text: `${nameOf(next.p)} gets more shots.`, why: `Two men are on ${nameOf(ball.p)}, so somebody is free.`, check: shotsOf(next, 1, 1) } : { key: `out:${ball.p.id}`, sure: 'risk', text: `${nameOf(ball.p)} passes out of the trap.`, why: 'He sees the free man, and your men are too slow to stop the pass.', check: passesOf(ball, 1) });
+    out.push({ key: `trap:${ball.p.id}`, sure: 'likely', text: `${nameOf(ball.p)} has to give the ball up.`, why: `${names([...own].sort((a, b) => steals(b) - steals(a)).slice(0, 2))} double him at half court.`, check: shotsOf(ball, 1, -1) });
+    out.push(hard ? { key: `next:${next.p.id}`, sure: 'risk', text: `${nameOf(next.p)} gets more shots.`, why: `${scored(next.p, 'He')}, and two men are on ${nameOf(ball.p)}.`, check: shotsOf(next, 1, 1) } : { key: `out:${ball.p.id}`, sure: 'risk', text: `${nameOf(ball.p)} passes out of the trap.`, why: `He had ${passes(ball.p).toFixed(1)} assists a game.`, check: passesOf(ball, 1) });
   } else if (c.defense === 'scramble') {
-    out.push({ key: 'lost:them', sure: 'likely', text: 'They lose more balls.', why: 'Two men run at everybody who gets it.', check: teamOf(1, 'tov', 1, 1.12, 'ball lost') });
-    out.push({ key: 'more:threes', sure: 'risk', text: 'They get open threes.', why: 'Somebody is always free, and your men get tired of running.', check: threesOf(l, 1, 1) });
+    out.push({ key: 'lost:them', sure: 'likely', text: 'They lose more balls.', why: thefts(own), check: teamOf(1, 'tov', 1, 1.12, 'turnover') });
+    out.push({ key: 'more:threes', sure: 'risk', text: 'They get open threes.', why: canShoot(gun.p) ? `${fromThree(gun.p)}, and with two men on the ball somebody is free.` : 'With two men on the ball somebody is free.', check: threesOf(l, 1, 1) });
   } else if (c.defense === 'leave' && at) {
     const where = leftAt(at.p), less = top(l.filter((x) => x !== at), (x) => -x.more), pays = where === 'shooter';
-    out.push({ key: `left:${at.p.id}`, sure: 'likely', text: `${nameOf(at.p)} takes more shots than usual.`, why: pays ? 'Nobody comes out to him, and he is a shooter.' : less.more <= -1 ? `Nobody comes out to him. ${nameOf(at.by)} waits in the lane for ${nameOf(less.p)} instead.` : 'Nobody comes out to him. That is the idea.', check: shotsOf(at, 1, 1) });
-    out.push(where === 'high' ? { key: `reads:${at.p.id}`, sure: 'risk', text: `${nameOf(at.p)} picks you apart with passes.`, why: 'He has all the time he wants to look for somebody.', check: passesOf(at, 1) } : { key: `pays:${at.p.id}`, sure: 'risk', text: where === 'rim' ? `${nameOf(at.p)} gets lobs and easy dunks.` : pays ? `${nameOf(at.p)} makes you pay for it.` : `${nameOf(at.p)} makes his open shots.`, why: where === 'rim' ? `${nameOf(at.by)} is a step away every time the ball comes in.` : pays ? 'Give him room and it goes in.' : 'He does not miss all of them.', check: pointsOf(at, 1, 1, where === 'rim' ? 1.1 : 1.15) });
+    out.push({ key: `left:${at.p.id}`, sure: 'likely', text: `${nameOf(at.p)} takes more shots than usual.`, why: less.more <= -1 ? `${nameOf(at.by)} leaves him and waits in the lane for ${nameOf(less.p)}.` : `${nameOf(at.by)} leaves him and helps the others.`, check: shotsOf(at, 1, 1) });
+    out.push(where === 'high' ? { key: `reads:${at.p.id}`, sure: 'risk', text: `${nameOf(at.p)} finds the open man.`, why: `He had ${passes(at.p).toFixed(1)} assists a game. Now nobody bothers him.`, check: passesOf(at, 1) } : { key: `pays:${at.p.id}`, sure: 'risk', text: where === 'rim' ? `${nameOf(at.p)} gets lobs and easy dunks.` : `${nameOf(at.p)} makes his open ${pays ? 'threes' : 'shots'}.`, why: where === 'rim' ? `He takes ${inTen(at.p, 'rim')} of 10 shots at the rim, and ${nameOf(at.by)} is a step away.` : pays ? `${he(at)}.` : `${scored(at.p, 'He')} with a man on him.`, check: pointsOf(at, 1, 1, where === 'rim' ? 1.1 : 1.15) });
   } else if (c.defense === 'hack' && at) {
     const pct = Math.round(at.p.box.ftPct * 100);
-    out.push({ key: `line:${at.p.id}`, sure: 'likely', text: `${nameOf(at.p)} spends the night at the line.`, why: `You foul him before they can shoot. He makes ${pct}%.`, check: (s) => {
+    out.push({ key: `line:${at.p.id}`, sure: 'likely', text: `${nameOf(at.p)} spends the night at the line.`, why: `You foul him on purpose. He shot ${pct}% there.`, check: (s) => {
       const x = s.line(1, at.p.id), usually = s.usual(1, 'fta', at.p.id);
       return { yes: !!x && x.fta >= Math.max(usually * 1.4, usually + 2), facts: x ? `${x.ftm} of ${x.fta} at the line. Usually takes ${Math.round(usually)}.` : 'He did not play.' };
     } });
-    out.push({ key: 'fouls', sure: 'risk', text: 'Your men get into foul trouble.', why: 'Every one of those fouls is on somebody.', check: (s) => {
+    out.push({ key: 'fouls', sure: 'risk', text: 'Your men get into foul trouble.', why: 'Each of them counts, and with six a man is out.', check: (s) => {
       const l = own.map((p) => [p, s.line(0, p.id)?.pf ?? 0] as const), most = l.reduce((x, y) => (y[1] > x[1] ? y : x));
       return { yes: most[1] >= Math.max(3, (5.2 * s.minutes) / 48), facts: `${nameOf(most[0])} has ${n(most[1], 'foul')}, all of them ${s.team(0, 'pf')}.` };
     } });
   } else if (c.defense === 'man') {
-    out.push({ key: 'alone', sure: 'likely', text: 'They pass less and go one on one.', why: 'Nobody of yours leaves his man, so nobody is free.', check: teamOf(1, 'ast', -1, 1, 'assist') });
+    out.push({ key: 'alone', sure: 'likely', text: 'They pass less and go one on one.', why: `Nobody comes to help on ${nameOf(star.p)}, so nobody else is open.`, check: teamOf(1, 'ast', -1, 1, 'assist') });
   } else if (c.defense === 'breaks') {
     const run = focusFits(l.map((x) => x.p)).fast;
-    out.push(run <= -0.6 ? { key: 'few:breaks', sure: 'likely', text: 'This takes little from them.', why: 'They hardly run anyway.', check: breaksOf(1, 1, -1) } : { key: 'breaks', sure: 'likely', text: 'They get few easy baskets on the break.', why: 'Your men are back before the ball is.', check: breaksOf(1, 0.85, -1) });
-    out.push({ key: `free:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} gets all his shots.`, why: `Once they set up, ${nameOf(star.by)} has no help with him.`, check: pointsOf(star, 1, 1, 0.92) });
+    out.push(run <= -0.6 ? { key: 'few:breaks', sure: 'likely', text: 'This takes little from them.', why: 'None of them played on a team that ran.', check: breaksOf(1, 1, -1) } : { key: 'breaks', sure: 'likely', text: 'They get few easy baskets on the break.', why: `${nameOf(top(l, (x) => runs(x.p)).p)} runs for them. ${names([...own].sort((a, b) => getsBack(b) - getsBack(a)).slice(0, 2))} get back first.`, check: breaksOf(1, 0.85, -1) });
+    out.push({ key: `free:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} gets all his shots.`, why: alone(star), check: pointsOf(star, 1, 1, 0.92) });
   }
   // the pair that worries you most, unless the plan looks after him; in a zone nobody is alone with anybody
   const zone = c.defense === 'box' || c.defense === 'triangle' || c.defense === 'scramble' || c.defense === 'hack', worry = top(l, (x) => (c.defense === 'trap' && x.p.id === mine.stop ? -99 : -x.felt * (x.now.pts - 8))), risk = zone ? 0 : -worry.felt * (worry.now.pts - 8);
-  const over: Ahead = { key: `over:${worry.p.id}`, sure: 'risk', text: worry.now.pts >= 22 ? `${nameOf(worry.p)} could take over the game.` : `${nameOf(worry.p)} could have a big night.`, why: `${nameOf(worry.by)} ${whyNot(worry.by, worry.p)}.`, check: pointsOf(worry, 1, 1, 1.1) };
+  const over: Ahead = { key: `over:${worry.p.id}`, sure: 'risk', text: worry.now.pts >= 22 ? `${nameOf(worry.p)} could take over the game.` : `${nameOf(worry.p)} could have a big night.`, why: trouble(worry.by, worry.p), check: pointsOf(worry, 1, 1, 1.1) };
   // a shooter whom his man loses gets threes he would not have had
   const lost = zone ? null : looseShooter(fives[1], fives[0], c), free = lost && l.find((x) => x.p === lost.p)!;
   if (worry.felt <= -1 && risk >= 14 && (out.length < 2 || (c.defense === 'breaks' && risk >= 24 && !out[0].key.endsWith(worry.p.id)))) out[Math.min(1, out.length)] = over;
-  else if (free && c.defense !== 'leave' && c.defense !== 'threes' && c.defense !== 'trap' && !out.some((x) => x.key.endsWith(free.p.id))) out[Math.min(1, out.length)] = { key: `open:${free.p.id}`, sure: 'risk', text: `${nameOf(free.p)} gets open threes.`, why: `${nameOf(free.by)} loses him again and again.`, check: deepOf(free, 1, 1) };
+  else if (free && c.defense !== 'leave' && c.defense !== 'threes' && c.defense !== 'trap' && !out.some((x) => x.key.endsWith(free.p.id))) out[Math.min(1, out.length)] = { key: `open:${free.p.id}`, sure: 'risk', text: `${nameOf(free.p)} gets open threes.`, why: `${he(free)}. ${nameOf(free.by)} guards him, ${guardWord(free.by)}.`, check: deepOf(free, 1, 1) };
   if (out.length < 2) {
     const held = top(l, (x) => x.felt * (x.now.pts - 8));
-    out.push(held.felt >= 0.5 && !c.defense ? { key: `held:${held.p.id}`, sure: 'likely', text: `${nameOf(held.p)} has to work for his points.`, why: `${nameOf(held.by)} makes every shot hard.`, check: pointsOf(held, 1, -1, 1) } : { key: `free:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} gets what he wants.`, why: c.defense ? `${nameOf(star.by)} has him alone all night.` : 'Nobody helps on him yet.', check: pointsOf(star, 1, 1, 1) });
+    out.push(held.felt >= 0.5 && !c.defense ? { key: `held:${held.p.id}`, sure: 'likely', text: `${nameOf(held.p)} has to work for his points.`, why: trouble(held.by, held.p), check: pointsOf(held, 1, -1, 1) } : { key: `free:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} gets what he wants.`, why: alone(star), check: pointsOf(star, 1, 1, 1) });
   }
   return out;
 }
+/** He lives out there, and the ball goes in. */
+const outside = (x: Man) => (inTen(x.p, 'three') >= 3 ? `He takes ${inTen(x.p, 'three')} of 10 shots from three.` : `He takes only ${inTen(x.p, 'rim')} of 10 shots at the rim.`);
 const fewer = (l: Man[]) => top(l, (x) => x.was.fga - x.now.fga);
 /** Your attack against their pairs: what your men make of it, and what can go wrong. */
 function yours(l: Man[], them: Man[], c: Call, fives: [Lineup, Lineup]): Ahead[] {
@@ -222,71 +218,71 @@ function yours(l: Man[], them: Man[], c: Call, fives: [Lineup, Lineup]): Ahead[]
   if (c.attack === 'iso') {
     const edge = goEdge(star.p, star.tough);
     return [
-      edge >= 1.4 ? { key: `star:${star.p.id}`, sure: 'chance', text: `${nameOf(star.p)} takes over the game.`, why: `${nameOf(star.by)} ${whyNot(star.by, star.p)}.`, check: pointsOf(star, 0, 1) }
-        : edge >= 0.6 ? { key: `star:${star.p.id}`, sure: 'chance', text: `${nameOf(star.p)} scores more than usual.`, why: `Everybody clears out for him, and ${nameOf(star.by)} can't stop all of it.`, check: pointsOf(star, 0, 1) }
-          : { key: `hard:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} forces bad shots.`, why: `Everybody clears out for him, and ${nameOf(star.by)} is all over him.`, check: missesOf(star) },
-      others(l, star, `They stand out of the way of ${nameOf(star.p)}.`),
+      edge >= 1.4 ? { key: `star:${star.p.id}`, sure: 'chance', text: `${nameOf(star.p)} takes over the game.`, why: trouble(star.by, star.p), check: pointsOf(star, 0, 1) }
+        : edge >= 0.6 ? { key: `star:${star.p.id}`, sure: 'chance', text: `${nameOf(star.p)} scores more than usual.`, why: `${scored(star.p, 'He')}. ${nameOf(star.by)} guards him, ${guardWord(star.by)}.`, check: pointsOf(star, 0, 1) }
+          : { key: `hard:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} forces bad shots.`, why: `${nameOf(star.by)} guards him, ${guardWord(star.by)}.`, check: missesOf(star) },
+      others(l, star),
     ];
   }
   if (c.attack === 'pick') {
     const p = planOn(c as Plan, ...fives), [one, two] = [p.star, p.roll].map((id) => l.find((x) => x.p.id === id)!), edge = pickEdge(one.p, two.p, foes);
     return [
-      { key: `roll:${two.p.id}`, sure: edge >= 0.2 ? 'likely' : 'chance', text: `${nameOf(two.p)} scores more than usual.`, why: `He sets the screen and goes to the rim, and ${nameOf(one.p)} finds him.`, check: pointsOf(two, 0, 1) },
-      edge < 0.2 ? { key: 'switch', sure: 'risk', text: 'It ends in hard shots.', why: focusFits(foes).arc >= 0.6 ? 'They switch every screen.' : `Nobody fears ${nameOf(two.p)} after the screen.`, check: twosOf(l) } : { key: `feeds:${one.p.id}`, sure: 'chance', text: `${nameOf(one.p)} picks them apart with passes.`, why: 'Two men come to him off the screen, and somebody is free.', check: passesOf(one, 0) },
+      { key: `roll:${two.p.id}`, sure: edge >= 0.2 ? 'likely' : 'chance', text: `${nameOf(two.p)} scores more than usual.`, why: `${canShoot(two.p) && inTen(two.p, 'three') >= 3 ? fromThree(two.p, 'He') : `${fromField(two.p, 'He')} from the field`}, and ${nameOf(one.p)} had ${passes(one.p).toFixed(1)} assists a game.`, check: pointsOf(two, 0, 1) },
+      edge < 0.2 ? { key: 'switch', sure: 'risk', text: 'It ends in hard shots.', why: focusFits(foes).arc >= 0.6 ? `${names([...foes].sort((a, b) => chaser(b) - chaser(a)).slice(0, 2))} switch every screen.` : `${scored(two.p)}, so both men stay with ${nameOf(one.p)}.`, check: twosOf(l) } : { key: `feeds:${one.p.id}`, sure: 'chance', text: `${nameOf(one.p)} finds the open man.`, why: 'Both men go with him off the screen.', check: passesOf(one, 0) },
     ];
   }
   if (c.attack === 'move')
     return [
-      { key: 'ball', sure: 'likely', text: 'The ball finds the free man.', why: 'Nobody holds it, and everybody gets a shot.', check: teamOf(0, 'ast', 1, 1.03, 'assist') },
-      { ...cold(star, 'Everybody shoots, so he shoots less.'), key: `shares:${star.p.id}` },
+      { key: 'ball', sure: 'likely', text: 'The ball finds the free man.', why: assists([...own].sort((a, b) => passes(b) - passes(a)).slice(0, 2)), check: teamOf(0, 'ast', 1, 1.03, 'assist') },
+      { ...cold(star, `He took ${Math.round(star.p.fga)} shots a game. Here all five of them shoot.`), key: `shares:${star.p.id}` },
     ];
   if (c.attack === 'hunt' && c.hunt === RIM)
     return [
-      { key: 'in', sure: 'likely', text: 'Your men get to the rim.', why: met.paint <= -0.6 ? 'Nobody there protects it.' : 'You go there every time.', check: innerOf(l, 0, 1) },
-      met.paint >= 0.6 ? { key: `wall:${wall.id}`, sure: 'risk', text: `${nameOf(wall)} blocks the way.`, why: 'He waits at the rim for everybody.', check: twosOf(l) } : { ...cold(less, 'The ball goes to the rim, not out to him.') },
+      { key: 'in', sure: 'likely', text: 'Your men get to the rim.', why: blocks(foes), check: innerOf(l, 0, 1) },
+      met.paint >= 0.6 ? { key: `wall:${wall.id}`, sure: 'risk', text: `${nameOf(wall)} blocks the way.`, why: wallOf(wall), check: twosOf(l) } : { ...cold(less, outside(less)) },
     ];
   if (c.attack === 'hunt' && c.hunt === OPEN) {
     const free = c.theirs && openMan(own, planOn(c.theirs, fives[1], fives[0])), him = free && l.find((x) => x.p === free);
     return him
-      ? [{ key: `free:${him.p.id}`, sure: 'chance', text: `${nameOf(him.p)} gets a lot of shots.`, why: 'As long as they leave him alone, the ball goes to him.', check: shotsOf(him, 0, 1) }, others(l, him, `They look for ${nameOf(him.p)} first.`)]
-      : [{ key: 'nobody', sure: 'risk', text: 'Your men look for somebody who is not free.', why: 'This only works when they double or leave a man alone.', check: twosOf(l) }];
+      ? [{ key: `free:${him.p.id}`, sure: 'chance', text: `${nameOf(him.p)} gets a lot of shots.`, why: `They leave him alone. ${scored(him.p, 'He')} with a man on him.`, check: shotsOf(him, 0, 1) }, others(l, him)]
+      : [{ key: 'nobody', sure: 'risk', text: 'Your men look for somebody who is not free.', why: 'They guard all five of yours.', check: twosOf(l) }];
   }
   if (c.attack === 'hunt' && prey) {
     const weak = -prey.felt;
     return [
-      weak >= 1 ? { key: `hunt:${prey.p.id}`, sure: 'chance', text: `${nameOf(prey.p)} scores at will.`, why: `${nameOf(prey.by)} has to guard him alone, and can't.`, check: pointsOf(prey, 0, 1) } : { key: `hunt:${prey.p.id}`, sure: weak >= 0 ? 'chance' : 'risk', text: weak >= 0 ? `${nameOf(prey.p)} gets a lot of shots.` : `${nameOf(prey.p)} forces bad shots.`, why: weak >= 0 ? `You bring him to ${nameOf(prey.by)} every time.` : `${nameOf(prey.by)} is no weak defender.`, check: weak >= 0 ? pointsOf(prey, 0, 1) : missesOf(prey) },
-      others(l, prey, `They stand and watch ${nameOf(prey.p)}.`),
+      weak >= 1 ? { key: `hunt:${prey.p.id}`, sure: 'chance', text: `${nameOf(prey.p)} has a big night.`, why: trouble(prey.by, prey.p), check: pointsOf(prey, 0, 1) } : { key: `hunt:${prey.p.id}`, sure: weak >= 0 ? 'chance' : 'risk', text: weak >= 0 ? `${nameOf(prey.p)} gets a lot of shots.` : `${nameOf(prey.p)} forces bad shots.`, why: trouble(prey.by, prey.p), check: weak >= 0 ? pointsOf(prey, 0, 1) : missesOf(prey) },
+      others(l, prey),
     ];
   }
   if (c.attack === 'inside')
     return [
-      { key: 'in', sure: 'likely', text: `${names([...l].sort((a, b) => b.now.rim - a.now.rim).slice(0, 2).map((x) => x.p))} get the ball under the rim.`, why: met.paint <= -0.6 ? 'Nobody there protects it.' : fit.inside >= 0.6 ? 'They score there on anybody.' : 'You go there every time.', check: innerOf(l, 0, 1) },
-      met.paint >= 0.6 ? { key: `wall:${wall.id}`, sure: 'risk', text: `${nameOf(wall)} blocks the way.`, why: 'He waits at the rim for everybody.', check: twosOf(l) } : cold(less, 'The ball goes inside, not out to him.'),
+      { key: 'in', sure: 'likely', text: `${names([...l].sort((a, b) => b.now.rim - a.now.rim).slice(0, 2).map((x) => x.p))} get the ball under the rim.`, why: blocks(foes), check: innerOf(l, 0, 1) },
+      met.paint >= 0.6 ? { key: `wall:${wall.id}`, sure: 'risk', text: `${nameOf(wall)} blocks the way.`, why: wallOf(wall), check: twosOf(l) } : cold(less, outside(less)),
     ];
   if (c.attack === 'threes') {
     const gun = top(l, (x) => x.now.inThree - x.was.inThree), bad = fit.threes <= -0.6 || met.arc >= 0.9;
     return [
-      { key: `three:${gun.p.id}`, sure: 'chance', text: `${nameOf(gun.p)} lets it fly.`, why: bad ? 'You look for him behind the line every time.' : `${nameOf(gun.by)} can't leave him alone for a second.`, check: deepOf(gun, 0) },
-      bad ? { key: 'cold', sure: 'risk', text: 'Your threes do not fall.', why: met.arc >= 0.9 ? 'They run at every shooter.' : 'Most of your men are no shooters.', check: makesOf(l) } : cold(less, 'He lives inside, and the ball stays out.'),
+      { key: `three:${gun.p.id}`, sure: 'chance', text: `${nameOf(gun.p)} lets it fly.`, why: `${fromThree(gun.p, 'He')}. ${nameOf(gun.by)} guards him.`, check: deepOf(gun, 0) },
+      bad ? { key: 'cold', sure: 'risk', text: 'Your threes do not fall.', why: met.arc >= 0.9 ? `${names([...foes].sort((a, b) => chaser(b) - chaser(a)).slice(0, 2))} get out to everybody.` : `Only ${own.filter(canShoot).length || 'one'} of your five can shoot.`, check: makesOf(l) } : cold(less, `He takes ${inTen(less.p, 'rim')} of 10 shots at the rim.`),
     ];
   }
   if (c.attack === 'glass')
     return [
-      { key: 'seconds', sure: 'likely', text: 'You get second shots after your misses.', why: fit.glass >= 0.6 ? `${names([...own].sort((a, b) => defenderProfile(b).oreb36 - defenderProfile(a).oreb36).slice(0, 2))} own the boards.` : 'Everybody goes after the ball.', check: (s) => { const [now, was] = s.seconds(0); return { yes: now >= was * 1.15, facts: `${n(now, 'second shot')}. Usually ${Math.round(was)}.` }; } },
-      { key: 'theyrun', sure: 'risk', text: 'They run on you.', why: 'Nobody is back when you miss.', check: breaksOf(1, 1.15, 1) },
+      { key: 'seconds', sure: 'likely', text: 'You get second shots after your misses.', why: boards([...own].sort((a, b) => b.box.rpg - a.box.rpg).slice(0, 2)), check: (s) => { const [now, was] = s.seconds(0); return { yes: now >= was * 1.15, facts: `${n(now, 'second shot')}. Usually ${Math.round(was)}.` }; } },
+      { key: 'theyrun', sure: 'risk', text: 'They run on you.', why: `${nameOf(top(foes, runs))} is gone when you miss, and nobody of yours is back.`, check: breaksOf(1, 1.15, 1) },
     ];
   if (c.attack === 'fast')
     return [
-      fit.fast >= 0.6 ? { key: 'few:run', sure: 'likely', text: 'This adds only a little.', why: 'Your men run all the time anyway.', check: breaksOf(0, 1.25, -1) } : { key: 'run', sure: 'likely', text: 'You get easy baskets on the break.', why: `${nameOf(top(own, runs))} is the first one down the floor.`, check: breaksOf(0, 1.1, 1) },
-      { key: 'lost', sure: 'risk', text: 'Your men lose more balls.', why: 'They run all night, and tired men make mistakes.', check: (s) => ({ yes: s.team(0, 'tov') >= (12.5 * s.minutes) / 48, facts: `${n(s.team(0, 'tov'), 'ball')} lost. Usually ${Math.round((12.8 * s.minutes) / 48)}.` }) },
+      fit.fast >= 0.6 ? { key: 'few:run', sure: 'likely', text: 'This adds only a little.', why: `${names([...own].sort((a, b) => runs(b) - runs(a)).slice(0, 2))} run anyway.`, check: breaksOf(0, 1.25, -1) } : { key: 'run', sure: 'likely', text: 'You get easy baskets on the break.', why: `${nameOf(top(own, runs))} is the first one down the floor.`, check: breaksOf(0, 1.1, 1) },
+      { key: 'lost', sure: 'risk', text: 'Your men lose more balls.', why: 'Nobody gets to rest.', check: (s) => ({ yes: s.team(0, 'tov') >= (12.5 * s.minutes) / 48, facts: `${n(s.team(0, 'tov'), 'ball')} lost. Usually ${Math.round((12.8 * s.minutes) / 48)}.` }) },
     ];
   // nothing chosen yet: where they are weak
-  const gift = top(l, (x) => -x.felt * offenseRating(x.p));
-  return [gift.felt <= -0.6 ? { key: `gift:${gift.p.id}`, sure: 'chance', text: `${nameOf(gift.by)} has to guard ${nameOf(gift.p)}.`, why: gift.felt <= -1.4 ? `He ${whyNot(gift.by, gift.p)}.`.replace("He can't guard him", "And he can't") : 'And that is hard for him.', check: pointsOf(gift, 0, 1, 1) } : { key: 'none', sure: 'risk', text: 'Nobody there is easy to beat.', why: 'All of them can guard their man.', check: twosOf(l) }];
+  const gift = top(l, (x) => -x.felt * offenseRating(x.p)), soft = foes.reduce((x, p) => (defenseRating(p) < defenseRating(x) ? p : x));
+  return [gift.felt <= -0.6 ? { key: `gift:${gift.p.id}`, sure: 'chance', text: `${nameOf(gift.p)} has a good matchup.`, why: trouble(gift.by, gift.p), check: pointsOf(gift, 0, 1, 1) } : { key: 'none', sure: 'risk', text: 'Nobody there is easy to beat.', why: `Their weakest defender is ${nameOf(soft)}, ${guardWord(soft)}.`, check: twosOf(l) }];
 }
 /** With one man in the middle of everything the other four shoot less. */
-const others = (l: Man[], but: Man, why: string): Ahead => {
-  const rest = l.filter((x) => x !== but), all = (when: 'was' | 'now') => rest.reduce((v, x) => v + x[when].fga, 0);
+const others = (l: Man[], but: Man): Ahead => {
+  const rest = l.filter((x) => x !== but), why = `${names([...rest].sort((a, b) => b.was.pts - a.was.pts).slice(0, 2).map((x) => x.p))} wait while he plays.`, all = (when: 'was' | 'now') => rest.reduce((v, x) => v + x[when].fga, 0);
   return { key: 'others', sure: 'risk', text: 'The other four get fewer shots.', why, check: (s) => {
     const now = s.team(0, 'fga') - (s.line(0, but.p.id)?.fga ?? 0), usually = (l.reduce((v, x) => v + x.was.fga, 0) * s.minutes - but.was.fga * (s.line(0, but.p.id)?.min ?? 0)) / 48;
     return { yes: now <= usually * part(all('now'), all('was')), facts: `${n(now, 'shot')} without ${nameOf(but.p)}. Usually ${Math.round(usually)}.` };

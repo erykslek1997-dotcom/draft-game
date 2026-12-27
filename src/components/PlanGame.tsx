@@ -2,8 +2,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import { wakeAudio } from '../audio/context';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
-import { drawsUp, elapsed, fiveNow, linesOf, menOf, NIGHTS, outsLeft, samePlan, seenOf, starOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
-import { timeoutVoice } from '../engine/deskSeries';
+import { drawsUp, elapsed, fiveNow, linesOf, menOf, NIGHTS, outsLeft, samePlan, secondsOf, seenOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { benchFacts, timeoutVoice, type SeriesLine, type SeriesSide } from '../engine/deskSeries';
 import { planOn } from '../engine/planTargets';
 import '../night/plan.css';
 import { buzz, cx, H3 } from '../night/ui';
@@ -113,7 +113,10 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
   const [stats, setStats] = useState(false), own = t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
   const all = t.live!.moments.length, spell = useMemo(() => planLog(t, 0).pop()!, [t]), so = useMemo(() => (usual && all > spell.from ? spentOf(t, usual, spell.from, all) : null), [t, usual, all, spell]), marks = useMemo(() => (usual && stats ? marksOf(match, t, spell, usual, all) : undefined), [match, t, spell, usual, all, stats]);
   // one of the experts, who is not always right
-  const said = usual && timeoutVoice(match.seed, t.stops.length, hurts?.who ?? null, lead, [starOf(menOf(mine)), starOf(menOf(theirs))]);
+  const said = useMemo(() => {
+    const now = linesOf(t.live), men = [0, 1].map((s) => t.live!.players[s]), sides = match.teams.map((x, s) => ({ name: s ? 'they' : 'you', five: menOf(x.five), men: men[s], usual: Object.fromEntries(men[s].map((p) => [p.id, p.box.ppg])) })) as [SeriesSide, SeriesSide];
+    return usual && timeoutVoice(match.seed, t.stops.length, benchFacts({ teams: sides }, men.map((l, s) => l.map((p) => ({ spanId: p.id, line: now[s][p.id] }))) as [SeriesLine[], SeriesLine[]], [secondsOf(t.live!, 0), secondsOf(t.live!, 1)], hurts?.who));
+  }, [usual, match, t, hurts?.who]);
   const board = { match, mine, his: theirs, foes, plan, theirs: seen.defense === undefined ? undefined : his, set: (x: Partial<Plan>) => setPlan((p) => ({ ...p, ...x })), t, setFive: wide ? setMine : undefined };
   const row = (
     <button type="button" className="pg-subs" onClick={() => setSubs(true)}>

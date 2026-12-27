@@ -23,6 +23,8 @@ export interface Fact {
 type Kind = 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'three' | 'fg' | 'ft' | 'alone' | 'mid' | 'rim' | 'corner' | 'andone' | 'putback' | 'lost' | 'pair' | 'club' | 'here' | 'dpoy' | 'team';
 interface Found extends Fact {
   kind: Kind[];
+  /** The same as one line of a list: "11.0 assists a game, the most in the league". */
+  short?: string;
   /** How much it is worth telling. Under 1: only where there is little else. */
   much: number;
 }
@@ -114,7 +116,8 @@ function counted(p: PlayerSpan, c: Count, up = true, all = c.last ?? 5): Found |
   const his = c.of(p), x = his == null ? null : place(p, c.of, up);
   // a small league has few places worth telling
   if (his == null || !x || x.at > Math.min(all, Math.ceil(league(p).length / 9)) || his <= 0) return null;
-  return { kind: [c.kind], n: c.show(his), says: `${spanEndYears(p.spanLabel).length === 1 ? c.what.replace('in two seasons', 'in one season') : c.what}. ${standing(p, x, c.show, { more: c.more ?? 'had more' })}`, much: worth(x, up ? his : 0) * c.weight };
+  const most = c.show === pct ? 'the best' : 'the most';
+  return { kind: [c.kind], n: c.show(his), short: `${c.show(his)} ${c.what}, ${up ? (x.at === 1 ? most : ordinal(x.at)) : x.at === 1 ? 'the worst' : `${ordinal(x.at)} worst`} in the league`, says: `${spanEndYears(p.spanLabel).length === 1 ? c.what.replace('in two seasons', 'in one season') : c.what}. ${standing(p, x, c.show, { more: c.more ?? 'had more' })}`, much: worth(x, up ? his : 0) * c.weight };
 }
 
 /* ------------------------------ two men who found each other ------------------------------ */
@@ -161,18 +164,19 @@ const LEAST: Partial<Record<Kind, number>> = { pts: 14, ast: 3, three: 0, blk: 0
 function among(p: PlayerSpan, l: Count[]): (Found | null)[] {
   return l.map((c) => {
     const at: Of = (x) => (x.primaryPosition === p.primaryPosition ? c.of(x) : null), his = at(p), x = his == null || his <= 0 ? null : place(p, at, true, 8);
-    return !x || x.at > 5 || his! < (LEAST[c.kind] ?? 0) ? null : { kind: [c.kind], n: c.show(his!), says: `${c.what}. ${standing(p, x, c.show, { more: c.more ?? 'had more' }, `among ${GROUP[p.primaryPosition]}`)}`, much: Math.min(0.99, worth(x, his!) * 0.3 * c.weight) };
+    return !x || x.at > 5 || his! < (LEAST[c.kind] ?? 0) ? null : { kind: [c.kind], n: c.show(his!), short: `${c.show(his!)} ${c.what}, ${x.at === 1 ? (c.show === pct ? 'the best' : 'the most') : ordinal(x.at)} among ${GROUP[p.primaryPosition]}`, says: `${c.what}. ${standing(p, x, c.show, { more: c.more ?? 'had more' }, `among ${GROUP[p.primaryPosition]}`)}`, much: Math.min(0.99, worth(x, his!) * 0.3 * c.weight) };
   });
 }
-export function attackFacts(p: PlayerSpan): Fact[] {
+function found(p: PlayerSpan): Found[] {
   const c = company(p), t = gameThree(p), old = predatesThreePointLine(p.spanLabel);
-  return choose([
+  return [
     ...ATTACK.map((x) => counted(p, x)), counted(p, WORST, false), ...pairs(p), c && !c.back ? c : null,
     // he never had the line: here he has it, and that is worth knowing
-    old && t.rate >= 0.18 ? { kind: ['here'], n: `${Math.round(t.pct * 100)}%`, says: 'from three in this game. He never had the line in his own time.', much: 1.9 } : null,
+    old && t.rate >= 0.18 ? { kind: ['here' as const], n: `${Math.round(t.pct * 100)}%`, short: `Makes ${Math.round(t.pct * 100)}% from three in this game`, says: 'from three in this game. He never had the line in his own time.', much: 1.9 } : null,
     ...among(p, ATTACK.filter((x) => /^(pts|ast|three|fg|ft)$/.test(x.kind))),
-  ]);
+  ].filter((x): x is Found => !!x);
 }
+export const attackFacts = (p: PlayerSpan): Fact[] => choose(found(p));
 /** All-Defense teams in all his years. */
 let honors: Map<string, { team: number; dpoy: number; years: number[]; won: number[] }> | null = null;
 function honored(p: PlayerSpan): Found[] {
@@ -201,4 +205,16 @@ function honored(p: PlayerSpan): Found[] {
 export function defenseFacts(p: PlayerSpan): Fact[] {
   const c = company(p);
   return choose([...honored(p), ...DEFENSE.map((x) => counted(p, x)), c?.back ? c : null, ...among(p, DEFENSE)]);
+}
+/** What he is worth knowing for, as one line of the scouting report: only the years on the card, and his plain numbers where nothing stands out. */
+export function inShort(p: PlayerSpan, end: 'attack' | 'defense'): string {
+  const b = p.box, y = spanEndYears(p.spanLabel);
+  if (end === 'attack') {
+    const [f] = found(p).filter((x) => x.kind[0] !== 'pair' && x.kind[0] !== 'club' && x.kind[0] !== 'lost').sort((x, z) => z.much - x.much);
+    return f?.short ?? `${one(b.ppg)} points a game, ${Math.round(b.fgPct * 100)}% from the field`;
+  }
+  const [won, team] = [dpoyAwards(p), allDefenseSelections(p)], when = y.filter((v) => (won ? dpoyAwards : allDefenseSelections)({ ...p, spanLabel: `${v - 1}-${String(v).slice(2)}` }) > 0).join(' and ');
+  if (won || team) return `${won ? 'Defensive Player of the Year' : 'All-Defense'}${when ? ` in ${when}` : ''}`;
+  const [f] = [...DEFENSE.map((x) => counted(p, x)), ...among(p, DEFENSE)].filter((x): x is Found => !!x).sort((x, z) => z.much - x.much);
+  return f?.short ?? `${one(b.rpg)} rebounds${first(p) >= 1973 ? `, ${one(b.spg)} steals, ${one(b.bpg)} blocks` : ' a game'}`;
 }

@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { seasonSeed, type LiveSeasonResult } from '../engine/liveSeason';
 import { stateOf, type Match, type Move, type State } from '../engine/planGame';
 import { countedAs, packed, unpacked } from '../engine/planSeries';
+import { theTeam } from '../engine/teamNames';
 import type { Team } from '../engine/types';
 import PlanGame, { type Counted } from './PlanGame';
 import { rivalNamed } from './PlanPieces';
@@ -62,7 +63,7 @@ export default function SeasonMatch({
         moves = [];
       }
     const before = fixture.before.map((g, i) => ({ us: g.final[at], them: g.final[at ? 0 : 1], top: topOf(g.lines[at ? 0 : 1], opp.roster), his: kept[i]?.his }));
-    return { match, at, moves, rival: rivalNamed(opp.name, match.teams[1].code), scout: scoutOf(season, fixture.youId, opp.id, title, status, before, fixture.before.map((g, i) => ({ game: i + 1, lines: g.lines.flat() }))) };
+    return { match, at, moves, rival: rivalNamed(opp.name, match.teams[1].code), scout: scoutOf(season, fixture.youId, opp.id, title, status, before, fixture.before.map((g, i) => ({ game: i + 1, lines: g.lines.flat() })), (id) => theTeam(teams.find((x) => x.id === id)!.name)) };
   });
   if (!game) return <>{fallback}</>;
   const { match, at } = game;

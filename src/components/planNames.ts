@@ -39,9 +39,3 @@ export const COACH: { defense: Record<DefenseFocus, string>; attack: Record<Atta
   attack: { hunt: 'Goes at your weakest defender', iso: 'The star, one on one', pick: 'Pick and roll', move: 'Moves the ball around', inside: 'Goes inside', threes: 'Shoots threes', glass: 'Sends everybody to the glass', fast: 'Runs' },
   temper: { stubborn: 'Sticks with the plan for long', calm: 'Changes what does not work', restless: 'Changes something almost every time' },
 };
-/** And what it looks like from your bench. */
-export const COACH_SAYS: typeof COACH = {
-  defense: { man: 'You get your man one on one, and nobody comes to help him.', paint: 'The lane is full, and your shooters are free.', threes: 'Your shooters are covered, and the lane is open.', breaks: 'You get nothing easy on the run.', trap: 'Two men are on the ball, so somebody else is free.', scramble: 'Two men run at whoever has the ball. Quick passes find the free one.', box: 'One man follows him all night. The other four stand in a zone.', triangle: 'Two of yours are followed all night. The other three have room.', leave: 'That man has all the time he wants, and the lane is full.', hack: 'He goes to the line again and again.' },
-  attack: { hunt: 'The man he guards gets the ball every time.', iso: 'The other four clear out and watch.', pick: 'Two of them run it until you stop it.', move: 'Nobody holds the ball, and everybody shoots.', inside: 'Most of their shots come at the rim.', threes: 'Most of their shots come from far out.', glass: 'All of them go after a miss, and nobody is back.', fast: 'They go after every miss of yours.' },
-  temper: { stubborn: 'You will see the same thing for a while.', calm: 'What works stays. The rest goes.', restless: 'It will look different after most time-outs.' },
-};
