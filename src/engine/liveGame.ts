@@ -1673,7 +1673,13 @@ interface TripFouls {
   soft: number[];
   bonus: number;
 }
-function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, number>, scale: number, trouble?: TripFouls): TripOdds {
+/** What each of the five gets out of a mean trip: points, shots and threes. */
+export interface Each {
+  pts: number;
+  fga: number;
+  tpa: number;
+}
+function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, number>, scale: number, trouble?: TripFouls, each?: { half: Each[]; break: Each[] }): TripOdds {
   const shots = off.reduce((s, c) => s + c.shotShare, 0) || 1;
   const lateWeights = off.map((c) => c.shotShare * c.ownShare ** LATE_TUNING.creatorPower);
   const lateTotal = lateWeights.reduce((s, v) => s + v, 0) || 1;
@@ -1707,6 +1713,12 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
       const field = r3 * cl.threeWorth * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * ft) / 2);
       value += w * ((1 - foulP) * field + foulP * line);
       miss += w * (1 - foulP) * (r3 * (1 - p3) + (1 - r3) * (1 - p2));
+      if (each) {
+        const e = (each.half[i] ??= { pts: 0, fga: 0, tpa: 0 });
+        e.pts += w * ((1 - foulP) * field + foulP * line);
+        e.fga += w * (1 - foulP);
+        e.tpa += w * (1 - foulP) * r3;
+      }
     }
   });
   const tov = DEFENSE_TUNING.turnover * cl.tovMul;
@@ -1735,10 +1747,20 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
     const field = r3 * cl.threeWorth * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * BREAK_FOUL * ft) / 2);
     breakValue += w * ((1 - foulP) * field + foulP * (r3 * 3 + (1 - r3) * 2) * ft);
     breakMiss += w * (1 - foulP) * (r3 * (1 - p3) + (1 - r3) * (1 - p2));
+    if (each) each.break[i] = { pts: w * ((1 - foulP) * field + foulP * (r3 * 3 + (1 - r3) * 2) * ft), fga: w * (1 - foulP), tpa: w * (1 - foulP) * r3 };
   });
   const breakTov = tov * 0.5;
   // How the trip ends, for the other side's next one: a steal, or a missed shot it rebounds.
   const again = 1 - (1 - tov) * miss * cl.oreb;
+  if (each) {
+    // the misses they get back are shots of the half court
+    const more = ((1 - bonus) * (1 - tov)) / again, late = (1 - breakTov) * breakMiss * cl.oreb * more;
+    each.half.forEach((h, i) => {
+      const b = each.break[i], foul = (bonus * 2 * off[i].shotShare * off[i].player.span.box.ftPct) / shots;
+      each.break[i] = { pts: (1 - breakTov) * b.pts + late * h.pts, fga: (1 - breakTov) * b.fga + late * h.fga, tpa: (1 - breakTov) * b.tpa + late * h.tpa };
+      each.half[i] = { pts: more * h.pts + foul, fga: more * h.fga, tpa: more * h.tpa };
+    });
+  }
   return {
     value: halfCourt,
     breakValue: (1 - breakTov) * (breakValue + breakMiss * cl.oreb * halfCourt),
@@ -2788,6 +2810,17 @@ export function floorEdge(yours: Lineup, theirs: Lineup, orders: [Orders, Orders
     usualGaps.set(pair, (usual = gap(orders[0].focus ? USUAL_FOCUS : USUAL)));
   }
   return gap(orders) - usual;
+}
+/** What each of the ten is worth a hundred trips when both sides have these orders: points, shots and threes, the five of each side from PG to C. */
+export function nightsOf(fives: [Lineup, Lineup], orders: [Orders, Orders] = USUAL_FOCUS): [Each[], Each[]] {
+  const setup = gameSetup([plain(fives[0]), plain(fives[1])], false, 48, undefined, 8, orders), odds = ([0, 1] as const).map((s) => {
+    const each = { half: [] as Each[], break: [] as Each[] };
+    return { each, trip: expectedPossession(setup.starting[s], setup.clashFor(setup.starting[s], setup.starting[1 - s]), new Map(), 1, undefined, each) };
+  });
+  return ([0, 1] as const).map((s) => {
+    const { each } = odds[s], before = odds[1 - s].trip, runs = setup.runs[s] * (before.steal * BREAK_AFTER_STEAL + before.defRebound * BREAK_AFTER_REBOUND), of = (i: number, k: keyof Each) => 100 * ((1 - runs) * each.half[i][k] + runs * each.break[i][k]);
+    return setup.starting[s].map((_, i) => ({ pts: of(i, 'pts'), fga: of(i, 'fga'), tpa: of(i, 'tpa') }));
+  }) as [Each[], Each[]];
 }
 let coached: { table: string; all: [Player[], Player[]]; trips: number; takes: Map<string, number>; done: { key: string; part: PreparedGame; start: number; take: number; game: LiveGameResult }[] } = { table: '', all: [[], []], trips: 0, takes: new Map(), done: [] };
 const nudges = new Map<string, number>();

@@ -5,7 +5,7 @@
  */
 import { happened } from '../src/broadcast/highlights';
 import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf } from '../src/components/planWords';
-import { reportLines } from '../src/engine/playerFile';
+import { manWords, targetsOf, threatsOf } from '../src/components/planMan';
 import { place, tripOf } from '../src/components/planFloor';
 import { Sim } from '../src/components/planMoves';
 import { shotsOf } from '../src/components/planShots';
@@ -27,13 +27,20 @@ const talk = (where: string, t: Talk) => {
   ok(`the plan ${where} fits`, t.own.length <= 76 && t.up.length <= 125 && t.down.length <= 125, `${t.own} / ${t.up} / ${t.down}`);
   ok(`the plan ${where} reads well`, [t.own, t.up, t.down].every((x) => /^[A-Z0-9].*\.$/.test(x) && !/ {2}|\.\.|\band \.|(\b[A-Z][\w'-]+) and \1\b/.test(x)), `${t.own} / ${t.up} / ${t.down}`);
 };
+const misses: number[] = [];
 for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0); g++) {
   const m = dealMatch(`test-${g}`), rng = mulberry32(hashSeed(`test-moves-${g}`)), any = <T,>(l: readonly T[]) => l[Math.floor(rng() * l.length)], men = everybody(m), u = usualOf(m, 2), moves: Move[] = [];
   ok('sixteen different men', men.size === 16);
   for (const t of m.teams) {
     menOf(t.five).forEach((p) => ok('where he scores from adds up', Math.abs(Object.values(whereFrom(p)).reduce((a, b) => a + b, 0) - 1) < 1e-9 && Object.values(whereFrom(p)).every((v) => v >= 0)));
-    word('report', Object.values(reportLines(t.men, 'attack')).concat(Object.values(reportLines(t.men, 'defense'))));
+    for (const p of t.men) {
+      const l = manWords(m, p), fair = (x: string) => /^[A-Z0-9].*\.$/.test(x) && !/ {2}|\.\.|NaN|undefined|about (0|-)/.test(x);
+      ok('a sheet for everybody', l.length >= 5 && l.every(([k, v]) => k.length <= 26 && v.length <= 190 && fair(v)), `${p.playerName}: ${l.map((x) => x.join(': ')).join(' / ')}`);
+    }
   }
+  // what the report says of a man's night is what the usual nights look like, less the minutes he sits
+  const off = [...threatsOf(m).map((x, i) => x.pts - 0.92 * u.lines[1][menOf(m.teams[1].five)[i].id].pts), ...targetsOf(m).map((x) => x.pts - 0.92 * u.lines[0][x.p.id].pts)];
+  misses.push(...off.map(Math.abs));
   word('numbers', Object.values(teamNumbers(u, 1, menOf(m.teams[1].five))).map(String));
   let t = stateOf(m, moves), tried = 0;
   const look = (was: State, now: State) => {
@@ -93,7 +100,8 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
       ok('nobody runs faster than a man can', quick < 32, `${l[i].play!.text}: ${quick.toFixed(0)} feet a second`);
       if (shot && !x.line && x.lost === null && long > 9) {
         const at = sim.men[x.off][shot.seat].at, dot = place(x.off, shot.x, shot.y);
-        ok('he shoots from where his dot is', Math.hypot(at[0] - dot[0], at[1] - dot[1]) < 3.5, `${l[i].play!.text}, ${x.how} in ${long.toFixed(1)} s: ${at.map(Math.round)} and ${dot.map(Math.round)}`);
+        // after a miss they got back he may still be on his way
+        ok('he shoots from where his dot is', Math.hypot(at[0] - dot[0], at[1] - dot[1]) < (x.shots.length > 1 ? 6 : 3.5), `${l[i].play!.text}, ${x.how} in ${long.toFixed(1)} s: ${at.map(Math.round)} and ${dot.map(Math.round)}`);
       }
       sim.step(long);
       ok('everybody stays on the floor', sim.men.flat().every((o) => o.at[0] >= -1 && o.at[0] <= 95 && o.at[1] >= 0 && o.at[1] <= 50) && sim.ball().at.every(Number.isFinite), l[i].play!.text);
@@ -155,4 +163,6 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   ok('the same moves, the same game', JSON.stringify(stateOf({ ...m }, moves).score) === JSON.stringify(t.score));
 }
 if (bad) throw new Error(`${bad} of ${checks} checks failed`);
+const miss = misses.reduce((a, b) => a + b, 0) / misses.length;
+ok('the report’s points are what they score', miss < 3.5, miss.toFixed(2));
 console.log(`✓ ${n} matches with a plan: ${checks} checks, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; the longest sentence: "${longest}"`);

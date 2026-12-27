@@ -1,17 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { getHeightInches } from '../data/heightLookup';
 import { headshotUrl } from '../data/headshots';
 import { surnameOf } from '../data/nicknames';
 import { gameThree, type BoxLineStats } from '../engine/liveGame';
-import { whereFrom } from '../engine/planGame';
+import { whereFrom, type Match } from '../engine/planGame';
 import { playerFile } from '../engine/playerFile';
 import { spanAwards } from '../engine/spanAwards';
 import { teamsForSpan } from '../engine/spanTeams';
 import '../night/player.css';
 import { bandStyle, cx } from '../night/ui';
+import { manWords } from './planMan';
 import { Heat } from './PlanPieces';
-import { Voice } from './SeriesDesk';
 
 /** A row of his numbers here: the season, or one night of the series. */
 export interface PlayerRow {
@@ -23,15 +23,16 @@ export interface PlayerRow {
 const share = (v: number) => `${Math.round(v * 100)}%`;
 /**
  * Everything about one player on a page of his own (2026-12-27, the user: "po kliknięciu w profil gracza może otworzyć się nowa strona"):
- * who he was, what he is good and bad at, what one of the experts thinks of him, and what he does in this league.
+ * what he is good and bad at, what he means for this match (`planMan.ts`), how he plays, and what he does in this league.
  */
-export default function PlayerPage({ p, rows, onClose }: { p: PlayerSpan; rows: PlayerRow[]; onClose: () => void }) {
+export default function PlayerPage({ p, rows, match, onClose }: { p: PlayerSpan; rows: PlayerRow[]; match?: Match; onClose: () => void }) {
   useEffect(() => {
     const y = window.scrollY, esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.scrollTo(0, 0);
     window.addEventListener('keydown', esc);
     return () => (window.removeEventListener('keydown', esc), window.scrollTo(0, y));
   }, [onClose]);
+  const sheet = useMemo(() => (match ? manWords(match, p) : []), [match, p]);
   const file = playerFile(p), last = surnameOf(p.playerName), first = p.playerName.slice(0, p.playerName.lastIndexOf(last)).trim(), src = headshotUrl(p.playerName), tall = getHeightInches(p.playerName), from = whereFrom(p), three = gameThree(p), awards = spanAwards(p.playerName, p.spanLabel);
   const facts = [p.primaryPosition, tall && `${Math.floor(tall / 12)}′${tall % 12}″`, [...new Set(teamsForSpan(p).map((t) => t.code))].join(', '), p.spanLabel.replace('-', '–')].filter(Boolean), n = (v: number, mean?: boolean) => (mean ? v.toFixed(1) : String(v));
   return (
@@ -57,14 +58,24 @@ export default function PlayerPage({ p, rows, onClose }: { p: PlayerSpan; rows: 
         ))}
       </ul>
       <article>
-        <h2>{file.head}</h2>
-        <p>{file.body}</p>
-        <ul>
-          <Voice who={file.by} text={file.quote} />
-        </ul>
+        {sheet.length > 0 && (
+          <>
+            <h2>In this match</h2>
+            <dl className="pg-kv">
+              {sheet.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
+        <h2>How he plays</h2>
+        <p>{file.text.join(' ')}</p>
       </article>
       <section>
-        <h3>Where he shoots from</h3>
+        <h3>Where he shoots from here</h3>
         <div className="pp-shots">
           <Heat p={p} />
           <dl>

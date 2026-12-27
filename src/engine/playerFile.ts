@@ -1,28 +1,23 @@
 import type { PlayerSpan, Position } from '../data/schema';
-import { nicknameFor, surnameOf } from '../data/nicknames';
-import { hates, loves } from './deskTastes';
-import { VOICES, type Speaker } from './deskSeriesTalk';
 import { predatesThreePointLine, spanEndYears } from './era';
 import { defenderProfile } from './liveDefense';
 import { gameThree } from './liveGame';
 import { whereFrom } from './planGame';
 import { OWN_PAGES, type OwnPage } from './playerOwn';
-import { TRAIT_TALK, VERDICT, type TraitKey } from './playerTalk';
+import { TRAITS, type TraitKey } from './playerTalk';
 import { defenseRating, offenseRating, ratingGrade } from './ratingScale';
-import { hashSeed } from './rng';
 import { isRimProtector, skill, type Skill } from './skills';
-import { teamsForSpan } from './spanTeams';
 
-/** What kind of player he is, in words: true things only, from his real numbers in the years on his card (`playerTalk.ts` has the words). */
+/**
+ * What kind of player he is and how he plays, from his real numbers in the years on his card and from what he shoots in this game. Plain
+ * sentences with a reason in them (2026-12-27, the user: "przydałaby się większa analiza pod naszą grę i mniej AI vibes"); what he does
+ * against the other five is in `components/planMan.ts`.
+ */
 export interface PlayerFile {
   badges: { text: string; bad: boolean }[];
-  head: string;
-  body: string;
-  by: Speaker;
-  quote: string;
+  /** How he plays, a sentence each. */
+  text: string[];
 }
-const at = <T,>(l: readonly T[], n: number): T => l[((n % l.length) + l.length) % l.length];
-const called = (p: PlayerSpan) => nicknameFor(p.playerName) ?? surnameOf(p.playerName);
 const isBig = (x: Position) => x === 'C' || x === 'PF';
 const BACK: TraitKey[] = ['block', 'poa', 'wing', 'help', 'hands', 'switch', 'glass', 'weakd', 'fouls'];
 /** Free throws a game, from his points: the box score has no attempts. */
@@ -70,82 +65,73 @@ export function traitsOf(p: PlayerSpan): { key: TraitKey; much: number }[] {
   say('hole', b.ppg >= 17 && b.apg <= 1.9, 1.3 + (1.9 - b.apg));
   say('fouls', d.foulIndex >= 1.3, 0.9 + (d.foulIndex - 1.3) * 3);
   say('cold', p.fga >= 15 && b.fgPct <= 0.43 && b.tsPct <= 0.52, 1.3);
-  if (!out.some((x) => !TRAIT_TALK[x.key].bad)) out.push({ key: 'steady', much: 1 });
+  if (!out.some((x) => !TRAITS[x.key].bad)) out.push({ key: 'steady', much: 1 });
   // the same thing twice is once too many
   const has = (k: TraitKey) => out.some((x) => x.key === k), drop = (k: TraitKey, by: TraitKey) => has(by) && out.splice(0, out.length, ...out.filter((x) => x.key !== k));
   drop('help', 'poa'), drop('help', 'wing'), drop('score', 'create'), drop('needs', 'catch'), drop('needs', 'finish'), drop('needs', 'quiet'), drop('hands', 'poa'), drop('nothree', 'finish'), drop('cold', 'badthree'), drop('stretch', 'deep'), drop('catch', 'stretch');
   cache.set(p, out.sort((x, y) => y.much - x.much));
   return out;
 }
-function fill(text: string, p: PlayerSpan): string {
-  const b = p.box, n: Record<string, string> = { p: called(p), ppg: String(Math.round(b.ppg)), rpg: String(Math.round(b.rpg)), apg: b.apg < 3 ? b.apg.toFixed(1).replace(/\.0$/, '') : String(Math.round(b.apg)), spg: b.spg.toFixed(1), bpg: b.bpg.toFixed(1), tp: String(Math.round(b.threePct * 100)), ft: String(Math.round(b.ftPct * 100)), fta: String(Math.round(lineTrips(p))) };
-  return text.replace(/\{(\w+)\}/g, (_, k: string) => n[k] ?? '');
-}
 /** The page somebody wrote for him, if these are the years it is about. */
 export function ownPage(p: PlayerSpan): OwnPage | null {
   const own = OWN_PAGES[p.playerName], y = spanEndYears(p.spanLabel);
   return own && y.every((x) => x >= own.from && x <= own.to) ? own : null;
 }
-/** Does an expert who has no opinion about the man himself like his kind? */
-function likes(who: Speaker, p: PlayerSpan, turn: number): boolean {
-  const b = p.box, is = (k: TraitKey) => traitsOf(p).some((x) => x.key === k), end = spanEndYears(p.spanLabel)[0], def = defenseRating(p), off = offenseRating(p);
-  switch (who) {
-    case 'sosini': return is('deep') || is('catch') || is('move') || is('stretch');
-    case 'shyman': return !is('weakd') && def >= 72;
-    case 'solin': return is('post') || is('mid') || is('rim');
-    case 'binash': return end < 1992;
-    case 'jert': return off < 78;
-    case 'rotation': return b.ppg < 15;
-    case 'rightwing': return !is('cold') && !is('hole') && b.ppg < 22;
-    case 'batt': return def >= 72 && off >= 72;
-    case 'prab': return is('create') || is('mid');
-    case 'onoffsky': return b.tsPct >= 0.565;
-    case 'bannerman': return teamsForSpan(p).some((t) => t.code === 'BOS');
-    case 'natalie': return p.fga <= 15 || off + def >= 168;
-    case 'jeremy': return end >= 1988 && end <= 2000;
-    case 'lex': return b.ppg >= 24;
-    case 'zoran': return b.apg >= 5;
-    case 'moonbat': return turn % 2 === 0;
-  }
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const list = (l: string[]) => l.join(', ').replace(/, ([^,]*)$/, ' and $1');
+/** How many of his shots here are threes, in words: a man in a five of stars takes a few less than his own rate says. */
+const threesHere = (rate: number) => (rate >= 0.62 ? 'most' : rate >= 0.45 ? 'about half' : rate >= 0.3 ? 'about a third' : rate >= 0.18 ? 'about a fifth' : 'a few');
+const realThree = (p: PlayerSpan) => (predatesThreePointLine(p.spanLabel) ? 0 : p.box.threePA / Math.max(1, p.fga));
+/** What he did in the years on his card, and where he did it from. Where from is only in words: for the old years it is an estimate. */
+function scoring(p: PlayerSpan): string {
+  const b = p.box, w = whereFrom(p), three = realThree(p), rim = ((1 - three) * w.rim) / Math.max(0.01, w.rim + w.mid), mid = 1 - three - rim;
+  const l = ([['at the rim', rim], ['from mid-range', mid], ['from three', three]] as [string, number][]).sort((x, y) => y[1] - x[1]), [[a, most], [c]] = l;
+  const did = list([`${Math.round(b.ppg)} points`, ...(b.rpg >= 8 ? [`${Math.round(b.rpg)} rebounds`] : []), ...(b.apg >= 5 ? [`${Math.round(b.apg)} assists`] : [])]);
+  return `He averaged ${did} a game. ${most >= 0.55 ? `Most of his shots came ${a}` : most - l[2][1] < 0.14 ? 'He shot from everywhere on the floor' : `His shots came mostly ${a} and ${c}`}.`;
 }
-const SIGNERS = Object.keys(VOICES) as Speaker[];
-export function playerFile(p: PlayerSpan): PlayerFile {
-  const all = traitsOf(p), up = all.filter((x) => !TRAIT_TALK[x.key].bad), down = all.filter((x) => TRAIT_TALK[x.key].bad), own = ownPage(p), turn = hashSeed(p.id);
-  // three good things at most and one or two bad ones, as they stand out
-  const some = own?.traits ?? [...up.slice(0, 3), ...down.slice(0, up.length > 1 ? 1 : 2)].map((x) => x.key), badges = some.map((k) => ({ text: TRAIT_TALK[k].badge, bad: !!TRAIT_TALK[k].bad }));
-  if (own) return { badges, head: own.head, body: own.body, by: own.by, quote: own.quote };
-  // the numbers nobody wrote down before 1974 aren't quoted
-  const counted = spanEndYears(p.spanLabel)[0] > 1974, words = (x: { key: TraitKey }) => TRAIT_TALK[x.key].say.filter((t) => counted || !/\{[sb]pg\}/.test(t)), named = (t: string) => t.includes('{p}');
-  const say = (x: { key: TraitKey }, k: number, name: boolean) => {
-    const l = words(x), fit = l.filter((t) => named(t) === name);
-    return fill(at(fit.length ? fit : l, turn >>> k), p);
-  };
-  // what he does best, then what he does at the other end or what else he does, then what he can't
-  const first = up[0], other = up.find((x) => x !== first && BACK.includes(x.key) !== BACK.includes(first.key)) ?? up[1], bad = down[0], more = bad ? down[1] && !other && down[1] : up.find((x) => x !== first && x !== other);
-  const body = [say(first, 3, true), other && say(other, 5, false), more && say(more, 6, false), bad && say(bad, 7, false)].filter(Boolean);
-  if (body.length < 3 && first.key !== 'steady') body.splice(1, 0, fill(at(ALSO, turn >>> 4), p));
-  const by = [...SIGNERS].map((who) => ({ who, v: (hashSeed(`${p.playerName}:${who}`) % 100) / 100 + (loves(who, p) ? 0.9 : hates(who, p) ? 0.75 : 0) })).sort((a, b) => b.v - a.v)[0].who;
-  return { badges, head: fill(at(TRAIT_TALK[first.key].head, turn >>> 1), p), body: body.join(' '), by, quote: at(VERDICT[by][loves(by, p) || (!hates(by, p) && likes(by, p, turn)) ? 'yes' : 'no'], turn >>> 9) };
+function making(p: PlayerSpan): string | null {
+  const s = (k: Skill) => skill(p, k) ?? 50, own = s('selfCreation'), big = isBig(p.primaryPosition);
+  if (own >= 88 && p.box.ppg >= 17) return p.offensiveArchetype === 'Post Scorer' && big ? 'He can get a shot by himself in the post.' : 'He gets his own shot and doesn’t need a play for it.';
+  if (s('offBall') >= 90) return 'He gets open by moving without the ball, so his man has to follow him all the time.';
+  return own <= 35 ? 'He rarely creates a shot himself and needs somebody to find him.' : null;
 }
-/** One line about each of them for the report, no two alike: with the ball, or without it. */
-export function reportLines(men: PlayerSpan[], end: 'attack' | 'defense'): Record<string, string> {
-  const out: Record<string, string> = {}, said = new Set<string>();
-  for (const p of men) {
-    const own = ownPage(p), turn = hashSeed(p.id), l = traitsOf(p).filter((x) => BACK.includes(x.key) === (end === 'defense')).sort((x, y) => Number(!!TRAIT_TALK[x.key].bad) - Number(!!TRAIT_TALK[y.key].bad)), lines = l.flatMap((x) => TRAIT_TALK[x.key].line.map((_, i, a) => at(a, turn + i)));
-    const plain = end === 'defense' ? PLAIN_BACK[ratingGrade(defenseRating(p))[0]] : TRAIT_TALK.steady.line, rest = plain.map((_, i) => at(plain, turn + i));
-    out[p.id] = own ? own[end] : ([...lines, ...rest].find((x) => !said.has(x)) ?? rest[0]);
-    said.add(out[p.id]);
-  }
+/** The three-point shot: his own, and what he does with it here, if that is another thing. */
+function threes(p: PlayerSpan): string {
+  const t = gameThree(p), old = predatesThreePointLine(p.spanLabel), took = p.box.threePA, more = t.rate - realThree(p) >= 0.15, here = `Here ${threesHere(t.rate)} of his shots are threes, and he should make about ${pct(t.pct)}.`;
+  if (t.rate < 0.06) return old ? 'He played before the three-point line and doesn’t shoot threes here, either.' : 'He doesn’t shoot threes, so his man can leave him and help inside.';
+  if (old) return `There was no three-point line in his day. ${here}`;
+  const means = p.box.threePct <= 0.315 || t.pct <= 0.3 ? 'so teams can leave him open there' : p.box.threePct >= 0.375 && took >= 2.5 ? 'so his man can’t leave him' : null, a = took < 0.95 ? null : Math.round(took);
+  const own = a ? `He made ${pct(p.box.threePct)} of his ${a === 1 ? 'one three' : `${a} threes`} a game${means ? `, ${means}` : ''}.` : `He hardly shot threes${p.box.threePct < 0.33 ? ', so his man can leave him and help inside' : ''}.`;
+  return more ? `${own} ${here}` : own;
+}
+function more(p: PlayerSpan): string[] {
+  const all = traitsOf(p).map((x) => x.key), is = (k: TraitKey) => all.includes(k), out: string[] = [], ft = pct(p.box.ftPct);
+  if (is('pass') || is('bigpass')) out.push('He passes well, so a double-team leaves somebody else open.');
+  if (is('bricks')) out.push(`He made only ${ft} of his free throws, so a foul costs less than a layup.`);
+  else if (is('line')) out.push(`He draws a lot of fouls and made ${ft} of his free throws.`);
+  if (is('board')) out.push('He goes after missed shots, and somebody has to box him out.');
+  if (is('hole') && !out.length) out.push('He rarely passes once he has the ball.');
   return out;
 }
-/** For a man with one thing to say about him. */
-const ALSO = ['Around that: {ppg} points, {rpg} rebounds and {apg} assists a night.', 'His usual night: {ppg} points, {rpg} rebounds, {apg} assists.', 'The rest of his line is {ppg} points, {rpg} rebounds and {apg} assists, and it hardly ever changes.'];
-/** A defender with nothing special about him. */
-const PLAIN_BACK: Record<string, string[]> = {
-  S: ['One of the best there is on this end', 'Take him somewhere else, please'],
-  A: ['A very good defender, wherever you go at him', 'Hard to score on. He makes few mistakes'],
-  B: ['Solid. Knows where to be', 'Makes you work for it', 'Good enough to be left alone with you'],
-  C: ['Holds his own, no more', 'You can score on him, with some patience', 'Average. Try him early', 'Does his part, and that’s all'],
-  D: ['You can go at him', 'Not much of a defender'],
-  F: ['You can go at him', 'Not much of a defender'],
-};
+function guarding(p: PlayerSpan): string {
+  const g = ratingGrade(defenseRating(p))[0], role = p.defensiveRole, rim = isRimProtector(p), ball = role === 'Point of Attack' || role === 'Chaser', fouls = defenderProfile(p).foulIndex >= 1.3;
+  const what =
+    g === 'S' || g === 'A'
+      ? rim ? 'On defense he protects the rim, and shots there get harder with him on the floor' : ball ? 'On defense he takes the best guard and makes his shots harder' : role === 'Wing Stopper' ? 'On defense he takes the best wing and makes his shots harder' : 'He is a very good defender, both on his man and in help'
+      : g === 'B' ? (rim ? 'On defense he protects the rim' : 'He is a solid defender')
+      : g === 'C' ? 'He is an average defender'
+      : 'He is a weak defender, and the man he guards gets good shots';
+  return `${what}${fouls ? '. He also fouls a lot' : ''}.`;
+}
+export function playerFile(p: PlayerSpan): PlayerFile {
+  const all = traitsOf(p), up = all.filter((x) => !TRAITS[x.key].bad), down = all.filter((x) => TRAITS[x.key].bad), own = ownPage(p);
+  // three good things at most and one or two bad ones, as they stand out
+  const some = own?.traits ?? [...up.slice(0, 3), ...down.slice(0, up.length > 1 ? 1 : 2)].map((x) => x.key), badges = some.map((k) => ({ text: TRAITS[k].text, bad: !!TRAITS[k].bad }));
+  return { badges, text: own ? [own.text] : [scoring(p), making(p), threes(p), ...more(p).slice(0, 2), guarding(p)].filter((x): x is string => !!x) };
+}
+/** What he is, in a few words for the report: with the ball, or without it. What he does well comes first. */
+export function brief(p: PlayerSpan, end: 'attack' | 'defense'): string {
+  const own = ownPage(p)?.traits, l = (own ?? traitsOf(p).map((x) => x.key)).filter((k) => BACK.includes(k) === (end === 'defense')).slice(0, 2).sort((a, b) => Number(!!TRAITS[a].bad) - Number(!!TRAITS[b].bad)), g = ratingGrade(defenseRating(p))[0];
+  if (!l.length) return end === 'attack' ? TRAITS.steady.text : g === 'S' || g === 'A' ? 'Strong defender' : g === 'B' ? 'Solid defender' : g === 'C' ? 'Average defender' : TRAITS.weakd.text;
+  return l.map((k, i) => (i ? TRAITS[k].text[0].toLowerCase() + TRAITS[k].text.slice(1) : TRAITS[k].text)).join(', ');
+}

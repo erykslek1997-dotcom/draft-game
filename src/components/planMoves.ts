@@ -59,7 +59,7 @@ const RUN = { walk: 6, jog: 11, up: 16, sprint: 22, top: 26 }, GO = 20, BRAKE = 
 /** How long a shot is in the air. */
 const AIR: Record<Zone, number> = { rim: 0.4, mid: 0.75, three: 1 };
 /** How long before the shot its play begins. */
-const LEAD: Record<How, number> = { drive: 3, post: 3.5, pull: 2.8, step: 2.6, catch: 2.6, kick: 2.9, cut: 2, roll: 3.5, lob: 2.1 };
+const LEAD: Record<How, number> = { drive: 3, post: 3.5, pull: 2.8, step: 3, catch: 2.6, kick: 2.9, cut: 2, roll: 3.5, lob: 2.1 };
 /** How far a defender drops off a man without the ball, how far towards the ball, and how close he is to the man who has it. */
 const SAG: Record<Plan['defense'], { rim: number; ball: number; gap: number }> = { paint: { rim: 0.5, ball: 0.1, gap: 5.4 }, threes: { rim: 0.12, ball: 0.04, gap: 3.4 }, star: { rim: 0.26, ball: 0.08, gap: 4 }, breaks: { rim: 0.28, ball: 0.08, gap: 4.4 } };
 
@@ -236,7 +236,8 @@ export class Sim {
             path(off, k, T(x), T(0.2), G(at), { via: G(via), stop: true, till: let_ + 0.2 });
           } else {
             // he goes at him, and jumps back
-            path(off, k, T(2), T(0.85), G(toward(at, [0, 0], 5.5)), { stop: true, till: T(0.8) });
+            const in_ = toward(at, [0, 0], Math.min(4.8, far(at, [0, 0]) * 0.45));
+            path(off, k, T(Math.max(2, Math.min(2.9, 0.95 + runs(from, in_)))), T(0.85), G(in_), { stop: true, till: T(0.8) });
             path(off, k, T(0.8), T(0.12), G(at), { stop: true, till: let_ + 0.2 });
           }
         });
@@ -334,7 +335,7 @@ export class Sim {
     } else if (ended === 'shot') {
       if (trip.shots.length > 1 && D > 4) {
         // the first one missed, and they got it back
-        const [one, two] = trip.shots, back = two.zone === 'rim' ? 1.35 + (one.seat === two.seat ? far([one.x, one.y], [two.x, two.y]) / 13 : 0) : Math.min(4.2, D * 0.35), m = D - back, get = two.zone === 'rim' || trip.reb?.side !== off ? two.seat : trip.reb.seat, t1 = m - air(one.zone), t2 = D - air(two.zone);
+        const [one, two] = trip.shots, back = two.zone === 'rim' ? 1.35 + (one.seat === two.seat ? far([one.x, one.y], [two.x, two.y]) / 11 : 0) : Math.min(4.2, D * 0.35), m = D - back, get = two.zone === 'rim' || trip.reb?.side !== off ? two.seat : trip.reb.seat, t1 = m - air(one.zone), t2 = D - air(two.zone);
         if (two.seat !== one.seat) fixed[two.seat] = two.zone === 'rim' ? [Math.sign(two.x || 1) * 8, 6] : [two.x * 1.03, two.y + 0.5];
         first = play(one, trip.how, t1, null);
         ends.push(() => {
@@ -348,8 +349,9 @@ export class Sim {
           if (get !== two.seat) {
             pass(t2 - 0.95, t2 - 0.45, two.seat);
             path(off, two.seat, m, t2 - 0.45, G([two.x, two.y]), { stop: true, till: t2 + 0.2 });
-          } else go(off, get, m + 0.5, t2, land, RUN.walk);
-          if (get === two.seat) path(off, get, Math.max(m + 0.5, t2 - (two.zone === 'rim' ? 0.45 : 1.4)), t2, G([two.x, two.y]), { stop: true });
+          } else if (two.zone !== 'rim') go(off, get, m + 0.5, t2, land, RUN.walk);
+          // under the rim he goes straight back up, before the crowd pushes him out
+          if (get === two.seat) path(off, get, Math.max(m + 0.5, t2 - (two.zone === 'rim' ? 9 : 1.4)), t2, G([two.x, two.y]), { stop: true });
           this.land = shoot(two, t2, D, trip.reb && two.zone !== 'rim' && trip.reb.side === off ? null : trip.reb ? [trip.reb.side, trip.reb.seat] : null);
         });
       } else {

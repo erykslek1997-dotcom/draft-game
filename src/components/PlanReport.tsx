@@ -1,13 +1,14 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { defenderProfile, guardQuality } from '../engine/liveDefense';
-import { focusFits, onWhom } from '../engine/liveGame';
-import { reportLines } from '../engine/playerFile';
+import { focusFits } from '../engine/liveGame';
+import { brief } from '../engine/playerFile';
 import { menOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import { STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
 import { Choices, Face, Heat, years, type Draft, type Rival } from './PlanPieces';
+import { targetsOf, threatsOf } from './planMan';
 import { ordinal, type Scout } from './planScout';
 import { levelOf, MOST, nameOf, teamNumbers } from './planWords';
 import PlayerPage, { type PlayerRow } from './PlayerPage';
@@ -55,31 +56,30 @@ function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; r
     </li>
   );
 }
-/** His threes in this league, if he takes any. */
-const threes = (l?: { tpa: number; tpm: number }) => l && l.tpa >= 1.5 && `${Math.round(l.tpa)} threes a night at ${Math.round((100 * l.tpm) / l.tpa)}%`;
 function Attack({ match, usual, scout, open }: { match: Match; usual: Usual | null; scout?: Scout; open: Open }) {
   const his = menOf(match.teams[1].five), n = usual && teamNumbers(usual, 1, his), most = (v: number) => `most teams ${v}`;
-  const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual?.lines[1][p.id]), say = reportLines(his, 'attack'), show = (v?: number) => (v === undefined ? ' ' : Math.round(v));
+  const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual?.lines[1][p.id]), all = useMemo(() => threatsOf(match), [match]), show = (v?: number) => (v === undefined ? ' ' : Math.round(v));
   return (
     <>
       <ul className="pg-men">
-        {his.map((p) => (
-          <Man key={p.id} p={p} line={<>{say[p.id]}<i>{threes(of(p))}</i></>} right={[show(of(p)?.pts), 'pts']} heat open={open} />
-        ))}
+        {his.map((p, i) => {
+          const x = all[i];
+          return <Man key={p.id} p={p} line={<>{brief(p, 'attack')}<i>{nameOf(x.by)} guards him: about {Math.round(x.pts)} points{x.plan && `, ${Math.round(x.pts - x.less)} if you guard the ${x.plan}`}</i></>} right={[show(of(p)?.pts), scout ? 'season' : 'usually']} heat open={open} />;
+        })}
       </ul>
       <Numbers of={[['At the rim', show(n?.rim), 'shots', most(MOST.rim)], ['From three', show(n?.threes), 'shots', most(MOST.threes)], ['On the break', show(n?.breaks), 'points', most(MOST.breaks)]]} />
     </>
   );
 }
 function Defense({ match, open }: { match: Match; open: Open }) {
-  const [mine, his] = match.teams.map((t) => menOf(t.five)), on = onWhom(mine, his, {}), weak = weakOf(match.teams[1].five), fit = focusFits(his), say = reportLines(his, 'defense'), best = (f: (p: PlayerSpan) => number) => nameOf(his.reduce((x, p) => (f(p) > f(x) ? p : x)));
+  const his = menOf(match.teams[1].five), all = useMemo(() => targetsOf(match), [match]), weak = weakOf(match.teams[1].five), fit = focusFits(his), best = (f: (p: PlayerSpan) => number) => nameOf(his.reduce((x, p) => (f(p) > f(x) ? p : x)));
   const rim = best((p) => defenderProfile(p).rim), arc = best((p) => guardQuality(p, STARTER_SLOTS[his.indexOf(p)]));
   return (
     <>
       <ul className="pg-men">
-        {his.map((p) => {
-          const i = on.findIndex((x) => x.by === p);
-          return <Man key={p.id} p={p} line={<>{say[p.id]}<i>Guards {nameOf(mine[i])}{p === weak && '. Their weakest defender'}</i></>} right={[defenseRatingGrade(p), 'defense']} open={open} />;
+        {his.map((p, i) => {
+          const x = all[i];
+          return <Man key={p.id} p={p} line={<>{p === weak ? 'Their weakest defender' : brief(p, 'defense')}<i>Guards {nameOf(x.p)}: about {Math.round(x.pts)} points, {Math.round(x.hunted)} if you attack him</i></>} right={[defenseRatingGrade(p), 'defense']} open={open} />;
         })}
       </ul>
       <dl className="pg-kv">
@@ -100,12 +100,12 @@ function Defense({ match, open }: { match: Match; open: Open }) {
   );
 }
 function Bench({ match, scout, open }: { match: Match; scout?: Scout; open: Open }) {
-  const t = match.teams[1], first = menOf(t.five), men = t.men.filter((p) => !first.includes(p) && !t.deep?.includes(p.id)), say = reportLines(men, 'attack');
+  const t = match.teams[1], first = menOf(t.five), men = t.men.filter((p) => !first.includes(p) && !t.deep?.includes(p.id));
   return (
     <ul className="pg-men">
       {men.map((p) => {
         const l = scout?.lines[p.id];
-        return <Man key={p.id} p={p} line={<>{say[p.id]}<i>Offense {offenseRatingGrade(p)}, defense {defenseRatingGrade(p)}</i></>} right={l ? [Math.round(l.min), 'min'] : [p.primaryPosition, '']} heat open={open} />;
+        return <Man key={p.id} p={p} line={<>{brief(p, 'attack')}<i>Offense {offenseRatingGrade(p)}, defense {defenseRatingGrade(p)}</i></>} right={l ? [Math.round(l.min), 'min'] : [p.primaryPosition, '']} heat open={open} />;
       })}
     </ul>
   );
@@ -163,7 +163,7 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
   if (who) {
     const mean = scout ? scout.lines[who.id] : usual?.lines[b.men.includes(who) ? 1 : 0][who.id];
     const rows: PlayerRow[] = [...(mean ? [{ name: scout ? 'Season' : 'Usually', line: mean, mean: true }] : []), ...(scout?.nights ?? []).flatMap((g) => g.lines.filter((l) => l.spanId === who.id).map((l) => ({ name: `Game ${g.game}`, line: l.line })))];
-    return <PlayerPage p={who} rows={rows} onClose={close} />;
+    return <PlayerPage p={who} rows={rows} match={match} onClose={close} />;
   }
   return (
     <main className="pg-before" data-step={step}>
