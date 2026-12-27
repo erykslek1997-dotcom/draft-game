@@ -9,7 +9,7 @@ import { ATTACKS, DEFENSES, menOf, whereFrom, type Plan } from '../engine/planGa
 import { bandInk } from '../night/color';
 import { bandStyle, buzz, cx } from '../night/ui';
 import { talkAttack, talkDefense, type Talk } from './planTalk';
-import { ATTACK_NAME, DEFENSE_NAME, looseFact, looseShooter, nameOf, playsHow, stopsWhat, type Fit, type Men, type Report, type Row } from './planWords';
+import { ATTACK_NAME, DEFENSE_NAME, looseFact, looseShooter, nameOf, playsHow, stopsWhat, type Men, type Report, type Row } from './planWords';
 
 /** The pieces of the match with a plan that more than one of its screens has: a man, the score, half a floor, the two choices. */
 export const years = (s: string) => s.replace(/^\d\d(\d\d)[-–](\d\d)$/, '$1–$2');
@@ -84,7 +84,6 @@ export function Sketch({ on }: { on: `d-${DefenseFocus}` | `a-${AttackFocus}` })
     </svg>
   );
 }
-export const FIT: Record<Fit, string> = { strong: 'Strong', fair: 'Fair', weak: 'Weak' };
 /** A plan: what it is, and what your own men have for it. */
 export function Option({ on, name, own, picked, onPick, onLook }: { on: Parameters<typeof Sketch>[0]['on']; name: string; own: string; picked: boolean; onPick: () => void; onLook: (at: boolean) => void }) {
   return (

@@ -15,18 +15,6 @@ const best = (l: PlayerSpan[], f: (p: PlayerSpan) => number, n = 1) => [...l].so
 const both = (l: PlayerSpan[]) => l.map(nameOf).join(', ');
 
 /* ------------------------------ the scouting report ------------------------------ */
-/** Where he scores from, in two or three words. The conclusion is yours. */
-export function wherePhrase(p: PlayerSpan): string {
-  const { rim, mid, three } = whereFrom(p);
-  if (rim >= 0.7) return 'Only at the rim';
-  if (rim >= 0.5) return 'Mostly at the rim';
-  // how well he shoots them is a fact too: some of them you can leave alone
-  if (three >= 0.45) return `${three >= 0.65 ? 'Threes' : 'Mostly threes'}, makes ${Math.round(gameThree(p).pct * 100)}%`;
-  if (three < 0.2) return mid >= 0.55 ? 'Mid-range first' : 'Rim and mid-range';
-  if (rim < 0.18) return 'Jump shots, near and far';
-  if (mid < 0.2) return 'Rim or three';
-  return 'From anywhere';
-}
 /** What an average team does here in a game (`scripts/simPlan.ts`, 120 teams). */
 export const MOST = { rim: 33, threes: 32, breaks: 21 };
 /** The three numbers of a team, a game: shots at the rim, threes, points on the break. */

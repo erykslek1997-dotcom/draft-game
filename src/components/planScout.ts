@@ -1,15 +1,12 @@
 import { surnameOf } from '../data/nicknames';
 import type { PlayerSpan } from '../data/schema';
+import type { BoxLineStats } from '../engine/liveGame';
 import type { LiveSeasonResult, SeasonGameTop } from '../engine/liveSeason';
 import { seriesPreview } from '../engine/seasonStory';
 
 /** What there is to know about a playoff rival of the all-time draft from the season and from the series: facts for the scouting report. */
-export interface Average {
+export interface Average extends BoxLineStats {
   games: number;
-  min: number;
-  pts: number;
-  reb: number;
-  ast: number;
 }
 /** One game of the series so far. */
 export interface SeriesGame {
@@ -29,15 +26,17 @@ export interface Scout {
   losses: number;
   scores: { v: number; rank: number };
   allows: { v: number; rank: number };
-  /** Season averages by player. */
+  /** Season averages by player, of both teams. */
   lines: Record<string, Average>;
   /** The season's games between the two: yours, then theirs. */
   met: [number, number][];
   games: SeriesGame[];
+  /** What everybody did in the games of the series so far. */
+  nights: { game: number; lines: SeasonGameTop[] }[];
   /** What each team does best, and what the other one has against it. */
   matchup: string[];
 }
-export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, title: string, status: string, games: SeriesGame[]): Scout {
+export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, title: string, status: string, games: SeriesGame[], nights: Scout['nights']): Scout {
   const at = season.standings.findIndex((r) => r.teamId === oppId), row = season.standings[at];
   const all = season.teamSeasons.map((t) => ({ id: t.teamId, scores: t.for.pts / Math.max(1, t.games), allows: t.against.pts / Math.max(1, t.games) })), own = all.find((t) => t.id === oppId)!;
   return {
@@ -48,9 +47,10 @@ export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, 
     losses: row.losses,
     scores: { v: own.scores, rank: 1 + all.filter((t) => t.scores > own.scores).length },
     allows: { v: own.allows, rank: 1 + all.filter((t) => t.allows < own.allows).length },
-    lines: Object.fromEntries(season.players.filter((l) => l.teamId === oppId && l.games).map((l) => [l.span.id, { games: l.games, min: l.totals.min / l.games, pts: l.totals.pts / l.games, reb: l.totals.reb / l.games, ast: l.totals.ast / l.games }])),
+    lines: Object.fromEntries(season.players.filter((l) => (l.teamId === oppId || l.teamId === youId) && l.games).map((l) => [l.span.id, { ...(Object.fromEntries(Object.entries(l.totals).map(([k, v]) => [k, v / l.games])) as unknown as BoxLineStats), games: l.games }])),
     met: season.games.flatMap((g): [number, number][] => (g.aId === youId && g.bId === oppId ? [[g.final[0], g.final[1]]] : g.aId === oppId && g.bId === youId ? [[g.final[1], g.final[0]]] : [])),
     games,
+    nights,
     matchup: seriesPreview(season, youId, oppId),
   };
 }

@@ -4,7 +4,8 @@
  * `npx tsx scripts/testPlanGame.ts [matches]`
  */
 import { happened } from '../src/broadcast/highlights';
-import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf, wherePhrase } from '../src/components/planWords';
+import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf } from '../src/components/planWords';
+import { reportLines } from '../src/engine/playerFile';
 import { place, Sim, tripOf } from '../src/components/planFloor';
 import { shotsOf } from '../src/components/planShots';
 import { talkAttack, talkDefense, type Talk } from '../src/components/planTalk';
@@ -30,7 +31,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   ok('sixteen different men', men.size === 16);
   for (const t of m.teams) {
     menOf(t.five).forEach((p) => ok('where he scores from adds up', Math.abs(Object.values(whereFrom(p)).reduce((a, b) => a + b, 0) - 1) < 1e-9 && Object.values(whereFrom(p)).every((v) => v >= 0)));
-    word('report', menOf(t.five).map(wherePhrase));
+    word('report', Object.values(reportLines(t.men, 'attack')).concat(Object.values(reportLines(t.men, 'defense'))));
   }
   word('numbers', Object.values(teamNumbers(u, 1, menOf(m.teams[1].five))).map(String));
   let t = stateOf(m, moves), tried = 0;
