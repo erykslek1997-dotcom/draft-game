@@ -7,6 +7,7 @@ import type { BoxLineStats } from '../engine/liveGame';
 import { defenderFile } from '../engine/defenderFile';
 import { groupOf, ownPlays, ownShots, ownStops, playsLike, type Compared } from '../engine/playerFacts';
 import { playerFile } from '../engine/playerFile';
+import { attackFacts, defenseFacts, type Fact } from '../engine/playerNumbers';
 import { realSpan } from '../engine/realAdvancedLookup';
 import { spanAwards } from '../engine/spanAwards';
 import { teamsForSpan } from '../engine/spanTeams';
@@ -23,6 +24,7 @@ export interface PlayerRow {
   /** An average: with one decimal. */
   mean?: boolean;
 }
+const yearsOf = (p: PlayerSpan) => p.spanLabel.replace('-', '–');
 const share = (v: number) => `${Math.round(v * 100)}%`;
 const per = (a: number, b: number, least = 0.5) => (b >= least ? share(a / b) : '–');
 /** His numbers, the season's or a night's, and what he really did in the years on his card. */
@@ -67,7 +69,7 @@ interface Row {
   /** -1 to 1. */
   at: number;
   word: string;
-  says: string;
+  says?: string;
 }
 const WORDS = (z: number) => (z >= 1.8 ? 'Far more' : z >= 0.6 ? 'More' : z > -0.6 ? 'Usual' : z > -1.8 ? 'Less' : 'Far less');
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
@@ -88,22 +90,39 @@ function Scale({ title, ends, rows, judged }: { title?: string; ends: [string, s
             <dt>{x.what}</dt>
             <dd>{x.word}</dd>
             <i aria-hidden style={{ ['--a' as string]: `${50 + Math.min(0, x.at) * 50}%`, ['--w' as string]: `${Math.abs(x.at) * 50}%`, ['--d' as string]: `${50 + x.at * 50}%` }} />
-            <dd className="says">{x.says}</dd>
+            {x.says && <dd className="says">{x.says}</dd>}
           </div>
         ))}
       </dl>
     </div>
   );
 }
-/** Whom he can guard, how he helps, and how to attack him. */
+/** What he really did in those years: a number, what it counts and who was next to him. */
+function Facts({ of, years }: { of: Fact[]; years: string }) {
+  if (!of.length) return null;
+  return (
+    <>
+      <h3>{`In the NBA, ${years}`}</h3>
+      <ul className="pp-facts">
+        {of.map((x) => (
+          <li key={x.says}>
+            <b>{x.n}</b>
+            <span>{x.says}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+/** Whom he can guard, and how to attack him. */
 function Defends({ p }: { p: PlayerSpan }) {
-  const file = useMemo(() => defenderFile(p), [p]), stops = useMemo(() => ownStops(p), [p]);
+  const file = useMemo(() => defenderFile(p), [p]), facts = useMemo(() => defenseFacts(p), [p]), stops = useMemo(() => ownStops(p), [p]);
   return (
     <>
       <article>
         <h2>How he defends</h2>
         <Traits of={file.badges} />
-        <p>{file.text}</p>
+        <Facts of={facts} years={yearsOf(p)} />
         <h3>How to attack him</h3>
         <ol className="pp-ways">
           {file.attack.map((x) => (
@@ -113,7 +132,7 @@ function Defends({ p }: { p: PlayerSpan }) {
       </article>
       <section>
         <h2>Whom he can guard</h2>
-        <Scale ends={['trouble', 'usual', 'strong']} judged rows={file.guards.map((x) => ({ what: x.who, at: clamp(x.v / 3), word: x.v >= 0.5 ? 'Strong' : x.v > -0.6 ? 'Usual' : x.v > -1.8 ? 'Some trouble' : 'Big trouble', says: x.says }))} />
+        <Scale ends={['trouble', 'usual', 'strong']} judged rows={file.guards.map((x) => ({ what: x.who, at: clamp(x.v / 3), word: x.v >= 0.5 ? 'Strong' : x.v > -0.6 ? 'Usual' : x.v > -1.8 ? 'Some trouble' : 'Big trouble' }))} />
       </section>
       <section className="pp-row">
         <h2>{`Next to other ${groupOf(p)}`}</h2>
@@ -132,20 +151,20 @@ const Traits = ({ of }: { of: { text: string; bad: boolean }[] }) => (
   </ul>
 );
 function Plays({ p }: { p: PlayerSpan }) {
-  const file = useMemo(() => playerFile(p), [p]), shots = useMemo(() => ownShots(p), [p]), plays = useMemo(() => ownPlays(p), [p]), like = useMemo(() => playsLike(p), [p]);
+  const file = useMemo(() => playerFile(p), [p]), facts = useMemo(() => attackFacts(p), [p]), shots = useMemo(() => ownShots(p), [p]), plays = useMemo(() => ownPlays(p), [p]), like = useMemo(() => playsLike(p), [p]);
   return (
     <>
       <article>
         <h2>How he plays</h2>
         <Traits of={file.badges} />
-        <p>{file.text.join(' ')}</p>
+        <Facts of={facts} years={yearsOf(p)} />
         <h3>Who played like him</h3>
         <ul className="pp-like">
           {like.map((x) => (
             <li key={x.id}>
               <Face p={x} />
               <b>{nameOf(x)}</b>
-              <small>{x.spanLabel.replace('-', '–')}</small>
+              <small>{yearsOf(x)}</small>
             </li>
           ))}
         </ul>
@@ -174,7 +193,7 @@ export default function PlayerPage({ p, rows, ranks, first: from = 'attack', onC
     window.addEventListener('keydown', esc);
     return () => (window.removeEventListener('keydown', esc), window.scrollTo(0, y));
   }, [onClose]);
-  const last = surnameOf(p.playerName), first = p.playerName.slice(0, p.playerName.lastIndexOf(last)).trim(), src = headshotUrl(p.playerName), tall = getHeightInches(p.playerName), awards = spanAwards(p.playerName, p.spanLabel), years = p.spanLabel.replace('-', '–'), mean = rows.find((x) => x.mean);
+  const last = surnameOf(p.playerName), first = p.playerName.slice(0, p.playerName.lastIndexOf(last)).trim(), src = headshotUrl(p.playerName), tall = getHeightInches(p.playerName), awards = spanAwards(p.playerName, p.spanLabel), years = yearsOf(p), line = playerFile(p).line, mean = rows.find((x) => x.mean);
   const facts = [p.primaryPosition, tall && `${Math.floor(tall / 12)}′${tall % 12}″`, [...new Set(teamsForSpan(p).map((t) => t.code))].join(', '), years].filter(Boolean);
   return (
     <main className="pp" style={bandStyle(p)}>
@@ -191,6 +210,7 @@ export default function PlayerPage({ p, rows, ranks, first: from = 'attack', onC
         </div>
         {src && <img src={src} alt="" />}
       </header>
+      {line && <p className="pp-line">{line}</p>}
       {mean && <Season line={mean.line} ranks={ranks} />}
       <div className="pg-tabs pp-ends" role="tablist" aria-label="Which end of the floor" style={{ gridTemplateColumns: '1fr 1fr' }}>
         {(Object.keys(ENDS) as End[]).map((k) => (

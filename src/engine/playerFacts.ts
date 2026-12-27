@@ -77,11 +77,6 @@ const endOf = (p: PlayerSpan) => Number(p.spanLabel.slice(0, 4)) + 2;
 /** Everybody at his position in the same years: a shot gets a name in some seasons and not in others, so only they can be compared. */
 const peers = (p: PlayerSpan) => draftPool.filter((x) => x.playerName !== p.playerName && group(x) === group(p) && Math.abs(endOf(x) - endOf(p)) <= 2);
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
-/** The shot with a name he takes most, if it is a good part of what he does. */
-export function likes(p: PlayerSpan): string | null {
-  const l = [...(shotsOf(p) ?? [])].filter(([k, v]) => !PLAIN.has(k) && v >= 0.06 && !/dunk|layup/.test(k)).sort((a, b) => b[1] - a[1]);
-  return l.length ? l[0][0] : null;
-}
 export interface Compared {
   what: string;
   his: number;
