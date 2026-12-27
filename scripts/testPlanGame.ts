@@ -39,7 +39,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     }
   }
   // what the report says of a man's night is what the usual nights look like, less the minutes he sits
-  const off = [...threatsOf(m).map((x, i) => x.pts - 0.92 * u.lines[1][menOf(m.teams[1].five)[i].id].pts), ...targetsOf(m).map((x) => x.pts - 0.92 * u.lines[0][x.p.id].pts)];
+  const w = usualOf(m), off = [...threatsOf(m).map((x, i) => x.pts - 0.92 * w.lines[1][menOf(m.teams[1].five)[i].id].pts), ...targetsOf(m).map((x) => x.pts - 0.92 * w.lines[0][x.p.id].pts)];
   misses.push(...off.map(Math.abs));
   word('numbers', Object.values(teamNumbers(u, 1, menOf(m.teams[1].five))).map(String));
   let t = stateOf(m, moves), tried = 0;
@@ -162,7 +162,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   }
   ok('the same moves, the same game', JSON.stringify(stateOf({ ...m }, moves).score) === JSON.stringify(t.score));
 }
-if (bad) throw new Error(`${bad} of ${checks} checks failed`);
 const miss = misses.reduce((a, b) => a + b, 0) / misses.length;
-ok('the report’s points are what they score', miss < 3.5, miss.toFixed(2));
-console.log(`✓ ${n} matches with a plan: ${checks} checks, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; the longest sentence: "${longest}"`);
+ok('the report’s points are what they score', miss < 3, miss.toFixed(2));
+if (bad) throw new Error(`${bad} of ${checks} checks failed`);
+console.log(`✓ ${n} matches with a plan: ${checks} checks, the report’s points off by ${miss.toFixed(1)}, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; the longest sentence: "${longest}"`);
