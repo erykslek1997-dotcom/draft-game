@@ -11,6 +11,7 @@ import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
 import { drawsUp, outsLeft, stateOf, type Clock, type Match, type Move, type State, type Stop, type Usual } from '../engine/planGame';
 import { buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
+import LiveFloor, { type Board } from './LiveFloor';
 import { Film, Replay, Tape, Top, type Note } from './PlanFeed';
 import { Bug, Watch, type Rival } from './PlanPieces';
 import { shotsOf } from './planShots';
@@ -24,12 +25,14 @@ import { factOf, looseIn, marksOf, nameOf, planLog, playLine, playsHow, quarterL
 const SPEEDS = [1, 3, 6, 12, 24, 48];
 export interface View {
   speed: number;
-  /** On a phone, the plan in numbers: only for who wants it. */
+  /** On a phone, the plan in numbers over the plays instead of the floor: only for who wants it. */
   numbers: boolean;
+  /** On a phone, the men on the floor over the plays. */
+  floor: boolean;
   /** On a wide screen, the shots and the whole game in numbers beside the plays. */
   panel: boolean;
 }
-const VIEW: View = { speed: 12, numbers: false, panel: true }, KEY = 'pb-match-view';
+const VIEW: View = { speed: 12, numbers: false, floor: true, panel: true }, KEY = 'pb-match-view';
 /** Is there room for something beside the plays? As the styles have it. */
 const WIDE = '(min-width: 1100px)';
 export function useWide(): boolean {
@@ -88,9 +91,9 @@ function ViewSheet({ view, wide, set, onClose, onLeave }: { view: View; wide: bo
         </header>
         <div className="pg-picks">
           {wide ? (
-            <Pick label="Shots and stats beside the plays" value={view.panel ? 1 : 0} of={yes} onPick={(v) => set({ ...view, panel: !!v })} />
+            <Pick label="The floor and stats beside the plays" value={view.panel ? 1 : 0} of={yes} onPick={(v) => set({ ...view, panel: !!v })} />
           ) : (
-            <Pick label="Your plan in numbers" value={view.numbers ? 1 : 0} of={yes} onPick={(v) => set({ ...view, numbers: !!v })} />
+            <Pick label="Over the plays" value={view.numbers ? 'numbers' : view.floor ? 'floor' : 'none'} of={[['floor', 'The floor'], ['numbers', 'Your plan'], ['none', 'Nothing']]} onPick={(v) => set({ ...view, floor: v === 'floor', numbers: v === 'numbers' })} />
           )}
           <Pick label="Sound" value={muted ? 0 : 1} of={yes} onPick={(v) => setSoundMuted(!v)} />
         </div>
@@ -133,11 +136,6 @@ function Controls({ paused, speed, quarter, skips, onPause, onSpeed, onSkip }: {
       </button>
     </div>
   );
-}
-/** The scoreboard's clock. It runs by itself, so nothing else is drawn again every second. */
-interface Board {
-  c: Clock;
-  say?: (text: string) => void;
 }
 const floorOf = (q: number) => (q < 4 ? (3 - q) * 720 : 0), topOf = (q: number) => (q < 4 ? (4 - q) * 720 : 300);
 function Ticker({ board }: { board: Board }) {
@@ -239,6 +237,14 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
       board.c = c;
       board.say?.(timeOf(c));
     };
+    let fresh = true;
+    /** The next trip, for the floor. */
+    const goes = (t: State, i: number) => {
+      const m = t.live!.moments[i], had = board.trip;
+      if (had?.i === i && had.live.moments[i].play!.text === m.play!.text) return;
+      board.trip = { i, live: t.live!, parts: t.parts, from: board.c.quarter === m.quarter ? board.c.left : topOf(m.quarter), to: Math.max(m.left, floorOf(m.quarter)), fresh: fresh || board.c.quarter !== m.quarter };
+      fresh = false;
+    };
     /** The clock runs to there, and what stands on top is there long enough to be read. */
     const flow = async (to: Clock, slower = 1) => {
       const end = Math.max(to.left, floorOf(to.quarter));
@@ -325,6 +331,7 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
           continue;
         }
         const i = Math.max(at + 1, p.from), m = l[i], w = happened(live, i), mine = m.play!.side === 0, film = i === last && !calm ? filmOf(live, i) : null;
+        goes(t, i);
         // the last shot is still in his hands when you see it
         await flow(film ? { quarter: m.quarter, left: m.left + 4 } : m, slower(i));
         if (!alive.current) return;
@@ -352,9 +359,12 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
         if (t.phase === 'on' && i === half) window.setTimeout(() => alive.current && stateOf(match, [...moves.current, { kind: 'on' }]), 60);
         need = note || r >= BIG || (told && !told.plain) ? HOLD.big : HOLD.play;
         // on to the first play of the next minutes, or to the horn
-        const next = i === p.to - 1 && t.phase === 'on' ? stateOf(match, [...moves.current, { kind: 'on' }]).live!.moments[p.to] : undefined;
+        const then = i === p.to - 1 && t.phase === 'on' ? stateOf(match, [...moves.current, { kind: 'on' }]) : null, next = then?.live!.moments[p.to];
         if (ends(t, i)) await flow(m);
-        else if (next) await flow(next, slower(i));
+        else if (next) {
+          goes(then!, p.to);
+          await flow(next, slower(i));
+        }
         if (me.skip === null && !me.called && alive.current && ends(t, i)) await ended(t);
       }
       stops(t);
@@ -393,6 +403,7 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
             return;
           }
           moves.current = [...moves.current, { kind: 'plan', plan: t.plans![0] }];
+          fresh = true;
         } else moves.current = [...moves.current, { kind: 'on' }];
         onMoves?.(moves.current);
       }
@@ -424,6 +435,7 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
   }, [live, filmOf]);
   const isFilm = useCallback((i: number) => !!filmOf(live, i), [live, filmOf]), above = head.i !== null, top = above && !skips ? filmOf(live, head.i!) : null;
   const controls = <Controls paused={paused} speed={view.speed} quarter={quarter} skips={skips} onPause={pause} onSpeed={(speed) => (buzz(8), setPaused(false), onView({ ...view, speed }))} onSkip={!offer && !called && !skips && !part.last && !over ? skip : undefined} />;
+  const floor = (bare: boolean) => <LiveFloor board={board} live={live} shots={shots} upTo={upTo} rival={rival} plan={part.plans[0]} seed={match.seed} speed={view.speed} still={calm || skips} bare={bare} />;
   const m = shown && shown.live.moments[shown.x.i];
   return (
     <main className={cx('pg-play', panel && 'side')}>
@@ -436,9 +448,10 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
           </button>
         )}
       </Top>
+      {!wide && view.floor && !numbers && floor(true)}
       {numbers && <Watch plan={part.plans[0]} report={report} men={men} since={spell.from ? whenOf(spell.at) : undefined} />}
       <Tape live={live} upTo={above ? at : upTo} code={rival.code} notes={notes} films={isFilm} calm={calm || skips} onWatch={look} />
-      {panel && <LiveStats match={match} live={live} upTo={upTo} rival={rival} marks={marks} shots={shots} plan={part.plans[0]} />}
+      {panel && <LiveStats match={match} live={live} upTo={upTo} rival={rival} marks={marks} shots={shots} plan={part.plans[0]} floor={floor(false)} />}
       {!wide && controls}
       {offer ? (
         <div className="pg-go pg-offer" role="alert">

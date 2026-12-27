@@ -5,6 +5,7 @@
  */
 import { happened } from '../src/broadcast/highlights';
 import { actorOf, attackFit, attackSeen, changes, defenseFit, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf, wherePhrase } from '../src/components/planWords';
+import { place, Sim, tripOf } from '../src/components/planFloor';
 import { shotsOf } from '../src/components/planShots';
 import { dealMatch } from '../src/engine/planDeal';
 import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, whereFrom, type Move, type State } from '../src/engine/planGame';
@@ -64,6 +65,24 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
       ok('every shot has its dot', box.join() === [mine.length, mine.filter((x) => x.made).length, deep.length, deep.filter((x) => x.made).length].join(), box.join());
     }
     ok('the dots are on the floor, threes behind the line', shots.every((x) => Math.abs(x.x) < 25 && x.y > -5.25 && x.y < 30 && (Math.hypot(x.x, x.y) > 23.75 || (Math.abs(x.x) > 22 && x.y < 9)) === (x.zone === 'three')));
+    // the men on the floor: ten different ones, and he who shoots is where his dot will be
+    const sim = new Sim(m.seed);
+    let last: ReturnType<typeof tripOf> = null;
+    for (let i = p.from; i < p.to; i++) {
+      const x = tripOf(now.live!, now.parts, shots, i), shot = x?.shots[x.shots.length - 1];
+      ok('ten men on the floor', !!x && x.men.every((five) => new Set(five).size === 5 && !five.includes(-1)) && new Set(x.guard).size === 5 && !x.guard.includes(-1), l[i].play!.text);
+      if (!x) continue;
+      const long = Math.max(3, Math.min(24, i ? l[i - 1].left - l[i].left : 14)), go = long - (shot ? { rim: 0.4, mid: 0.75, three: 1 }[shot.zone] : 0);
+      sim.start(x, long, last);
+      sim.step(go);
+      if (shot && !x.line && x.lost === null && long * 0.3 > 1) {
+        const at = sim.men[x.off][shot.seat].at, dot = place(x.off, shot.x, shot.y);
+        ok('he shoots from where his dot is', Math.hypot(at[0] - dot[0], at[1] - dot[1]) < 1.5, `${l[i].play!.text}: ${at.map(Math.round)} and ${dot.map(Math.round)}`);
+      }
+      sim.step(long);
+      ok('everybody stays on the floor', sim.men.flat().every((o) => o.at[0] >= -1 && o.at[0] <= 95 && o.at[1] >= 0 && o.at[1] <= 50) && sim.ball().at.every(Number.isFinite), l[i].play!.text);
+      last = x;
+    }
     word('a weak man on a shooter', looseIn(p).map((x) => x && looseFact(x)));
     if (looseIn(p)[1]) loose++;
     says('who hurts you', hurtsLine(m, now, u));

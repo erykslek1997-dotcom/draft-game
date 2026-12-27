@@ -272,10 +272,10 @@ function Pages({ match, live, upTo, rival, marks, shots, plan, beside, children 
   );
 }
 /** Beside the plays on a wide screen, while the game runs: where the shots come from, and the numbers. It changes with the score, never before it. */
-export const LiveStats = memo(function LiveStats(x: Seen) {
+export const LiveStats = memo(function LiveStats({ floor, ...x }: Seen & { floor: ReactNode }) {
   return (
     <div className="pg-live" role="complementary" aria-label="The game so far">
-      <ShotMap live={x.live} shots={x.shots} upTo={x.upTo} rival={x.rival} plan={x.plan} />
+      {floor}
       <Pages {...x} beside />
     </div>
   );

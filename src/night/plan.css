@@ -188,6 +188,20 @@
 :root .nt .pg-half dt { font: 600 15px/1.25 var(--cond); color: var(--ink2); }
 :root .nt .pg-half dd { margin: 0; font: 700 17px/1.25 var(--cond); font-variant-numeric: tabular-nums; color: var(--ink); }
 :root .nt .pg-half dl > .aim dt { color: var(--gold); }
+/* the floor from above while the clock runs */
+:root .nt .pg-floor { min-width: 0; margin: 0; }
+:root .nt .pg-floor.bare { flex: none; margin: 0 calc(-1 * var(--pad)); }
+:root .nt .pg-floor canvas { display: block; width: 100%; aspect-ratio: 97.2 / 53.2; border-radius: 4px; background: #1A1714; touch-action: pan-y; }
+:root .nt .pg-floor.bare canvas { border-radius: 0; }
+:root .nt .pg-floor figcaption { min-height: 23px; margin-bottom: 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+:root .nt .pg-floor figcaption b { flex: none; font: 700 17px/1.3 var(--cond); color: var(--ink); }
+:root .nt .pg-floor figcaption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.3 var(--cond); color: var(--ink2); }
+:root .nt .pg-floor > div { margin-top: 7px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+:root .nt .pg-floor dl { margin: 0; display: flex; justify-content: space-between; gap: 8px; }
+:root .nt .pg-floor dl > div { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
+:root .nt .pg-floor dt { font: 600 15px/1.25 var(--cond); color: var(--ink2); }
+:root .nt .pg-floor dd { margin: 0; font: 700 17px/1.25 var(--cond); font-variant-numeric: tabular-nums; color: var(--ink); }
+:root .nt .pg-floor dl > .aim dt { color: var(--gold); }
 /* the sentence of a time-out */
 :root .nt .pg-line { flex: none; margin: 0 calc(-1 * var(--pad)); padding: 14px var(--pad) 16px; background: var(--card); color: var(--cink); box-shadow: inset 6px 0 0 var(--ink3); }
 :root .nt .pg-line.up { box-shadow: inset 6px 0 0 #2F8F55; }
