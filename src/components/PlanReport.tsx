@@ -52,6 +52,7 @@ function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; r
         <small>{right[1]}</small>
       </strong>
       {heat && <Heat p={p} />}
+      <i className="pg-more" aria-hidden="true" />
       </button>
     </li>
   );
@@ -190,6 +191,7 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
             </button>
           ))}
         </div>
+        {page !== 'season' && <p className="pg-tap">Tap a player to open his profile</p>}
         {page === 'attack' ? <Attack match={match} usual={usual} scout={scout} open={setWho} /> : page === 'defense' ? <Defense match={match} open={setWho} /> : page === 'bench' ? <Bench match={match} scout={scout} open={setWho} /> : <Season scout={scout!} rival={rival} />}
       </section>
       <section className="pg-plan">

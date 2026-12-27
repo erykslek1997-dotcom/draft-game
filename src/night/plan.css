@@ -511,3 +511,8 @@
   :root .nt .pg-play { max-width: 1440px; }
   :root .nt .pg-play.side { max-width: 1700px; grid-template-columns: minmax(0, 1fr) 720px; }
 }
+/* a man in the report opens his page: an arrow says so, and on a phone one line above them */
+:root .nt .pg-more { flex: none; width: 9px; height: 9px; margin: 0 6px 0 0; border: solid var(--gold); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+:root .nt .pg-tap { display: none; margin: -2px 0 -4px; font: 600 15px/1.3 var(--cond); color: var(--gold); }
+@media (hover: none), (max-width: 700px) { :root .nt .pg-tap { display: block; } }
+@media (max-width: 700px) { :root .nt .pg-men li > button { gap: 7px; } :root .nt .pg-men .pg-heat { width: 48px; height: 38px; } :root .nt .pg-more { margin-right: 3px; } }
