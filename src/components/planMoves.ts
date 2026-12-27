@@ -345,7 +345,8 @@ export class Sim {
           this.shots[0].land = land;
           cues.push({ t: m, do: 'loose', till: m + 0.45, from: rim, to: [off, get] }, { t: m + 0.45, do: 'held', by: [off, get] });
           has = get;
-          path(off, get, t1 + 0.1, m + 0.45, land, { stop: true, till: m + 0.55 });
+          // somebody else than the shooter goes for it before the shot is up: he may be on the far side of the lane
+          path(off, get, get === one.seat ? t1 + 0.1 : t1 - 0.6, m + 0.45, land, { stop: true, till: m + 0.55 });
           if (get !== two.seat) {
             pass(t2 - 0.95, t2 - 0.45, two.seat);
             path(off, two.seat, m, t2 - 0.45, G([two.x, two.y]), { stop: true, till: t2 + 0.2 });

@@ -1,7 +1,7 @@
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { defenderProfile } from '../engine/liveDefense';
-import { breakShare, focusFits, gameThree, goEdge, onWhom, paceOf, shooterOf, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
+import { breakShare, focusFits, gameThree, goEdge, onWhom, paceOf, SHOOTER_RATE, shooterOf, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
 import { offenseRating } from '../engine/ratingScale';
 import { menOf, weakOf, whereFrom } from '../engine/planGame';
 import { nameOf } from './planWords';
@@ -30,7 +30,7 @@ const rimGuard = (p: PlayerSpan) => defenderProfile(p).rim;
 const chaser = (p: PlayerSpan) => defenderProfile(p).perimeter;
 const boards = (p: PlayerSpan) => defenderProfile(p).oreb36;
 const inside = (p: PlayerSpan) => whereFrom(p).rim * offenseRating(p);
-const shoots = (p: PlayerSpan) => gameThree(p).pct * Math.min(1, gameThree(p).rate / 0.35);
+const shoots = (p: PlayerSpan) => gameThree(p).pct * Math.min(1, gameThree(p).rate / SHOOTER_RATE);
 /** Who runs: he finishes breaks, and his teams did run. A pace alone says nothing of a man: James and Wade played on slow teams. */
 const runs = (p: PlayerSpan) => (breakShare(p) - 1) * 2.5 + paceOf(p) / 4 - (p.primaryPosition === 'C' ? 1.5 : p.primaryPosition === 'PF' ? 0.6 : 0);
 /** Theirs who live inside, and theirs you can't leave alone behind the arc. */

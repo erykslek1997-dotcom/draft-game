@@ -1,4 +1,4 @@
-import { predatesThreePointLine, threeVolumeEraScale } from './era';
+import { predatesThreePointLine } from './era';
 import { gameStocks } from './preStocks';
 import { envVar } from './env';
 import { nicknameFor } from '../data/nicknames';
@@ -420,23 +420,27 @@ const PRE_LINE_THREE: Record<Position, { rate: [number, number]; pct: [number, n
   C: { rate: [-0.321, 0.583], pct: [0.227, 0.17] },
 };
 const PRE3_ON = true;
-const SIM_3MOD = Number(envVar('SIM_3MOD') ?? '1'); // on 2026-12-09 with SIM_3ALL 1.3: league 3PA 18.2 -> 33.5 a team game, 3P% 39.0 -> 36.6, FG% 54.5 -> 51.0, FTA 33.4 -> 34.9
-const SIM_3ALL = Number(envVar('SIM_3ALL') ?? '1.3');
-const SIM_3DROP = Number(envVar('SIM_3DROP') ?? '0.02');
+/** 2026-12-27 (the user: "ci starsi mają mały bonus do trójek a im bliżej obecnych czasów tym mocniej"): the odds that a shot is a
+ * three grow by `old` for a window starting in 1980 up to `now` for one starting in 2025. Before, everybody was moved to today's
+ * volume at once: Magic took 9 threes a game (3 in the NBA). `drop` = off his make rate per doubling of his share. `keep`: a man who
+ * shoots less beside stars gives up his twos first (McGrady 22 shots -> 14, his threes 4.8 -> 5.1). `preLine` = the part of a modern
+ * shooter's rate a man from before the line gets. Whole seasons: 26 threes a team (32 before), records move as between two seeds. */
+const THREES = { old: 1.05, now: 2, drop: 0.02, keep: 1, preLine: 0.5, top: 0.75 };
+/** The share of threes from which a man counts as a full shooter. */
+export const SHOOTER_RATE = 0.2;
+const threeBonus = (spanLabel: string) => THREES.old + (THREES.now - THREES.old) * Math.max(0, Math.min(1, (Number(spanLabel.slice(0, 4)) - 1980) / 45));
+const keptThrees = (rate: number, l: { usage: number; originalUsage: number }) => Math.max(rate, Math.min(THREES.top, rate * Math.max(1, l.originalUsage / Math.max(0.01, l.usage)) ** THREES.keep));
 const gameThreeCache = new WeakMap<PlayerSpan, { rate: number; pct: number }>();
 export function gameThree(span: PlayerSpan): { rate: number; pct: number } {
   let g = gameThreeCache.get(span);
   if (!g) {
     const f = PRE_LINE_THREE[span.primaryPosition];
     g = PRE3_ON && f && predatesThreePointLine(span.spanLabel)
-      ? { rate: Math.max(0, Math.min(0.6, f.rate[0] + f.rate[1] * span.box.ftPct)), pct: Math.max(0.28, Math.min(0.42, f.pct[0] + f.pct[1] * span.box.ftPct)) }
+      ? { rate: THREES.preLine * Math.max(0, Math.min(0.6, f.rate[0] + f.rate[1] * span.box.ftPct)), pct: Math.max(0.28, Math.min(0.42, f.pct[0] + f.pct[1] * span.box.ftPct)) }
       : { rate: span.box.threePA / Math.max(1, span.fga), pct: modernBox(span).threePct };
-    // 2026-12-09 (`SIM_3MOD`, measurement; the user: teams took 13-24 threes a game, today's league ~37): a window's
-    // three-point rate moves toward today's volume (`threeVolumeEraScale` to the power `SIM_3MOD`), and his make rate
-    // drops `SIM_3DROP` per doubling of his attempts.
-    if (SIM_3MOD && !predatesThreePointLine(span.spanLabel)) {
-      const scale = Math.pow(threeVolumeEraScale(span.spanLabel), SIM_3MOD) * SIM_3ALL;
-      if (scale > 1) g = { rate: Math.min(0.75, g.rate * scale), pct: Math.max(0.25, g.pct - SIM_3DROP * Math.log2(scale)) };
+    if (!predatesThreePointLine(span.spanLabel) && g.rate > 0) {
+      const odds = (g.rate / Math.max(0.02, 1 - g.rate)) * threeBonus(span.spanLabel), rate = Math.min(THREES.top, odds / (1 + odds));
+      g = { rate, pct: Math.max(0.25, g.pct - THREES.drop * Math.log2(Math.max(1, rate / g.rate))) };
     }
     gameThreeCache.set(span, g);
   }
@@ -660,7 +664,7 @@ const EDGE_REF: Record<EdgeId, [number, number]> = { inside: [2.72, 1.27], three
 /** What a five has for each order against these five, before it is put on one scale: the paint, the arc, the passing, the legs, and for the defense how badly they shoot and dribble. */
 export function rawEdges(own: PlayerSpan[], foes: PlayerSpan[]): Record<EdgeId, number> {
   const d = fiveDefense(foes), mine = fiveDefense(own), mean = (l: PlayerSpan[], f: (p: PlayerSpan) => number) => l.reduce((v, p) => v + f(p), 0) / l.length;
-  const arc = (l: PlayerSpan[]) => mean(l, (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / 0.35)), ball = (l: PlayerSpan[]) => Math.max(...l.map((p) => handlerScore(p)));
+  const arc = (l: PlayerSpan[]) => mean(l, (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / SHOOTER_RATE)), ball = (l: PlayerSpan[]) => Math.max(...l.map((p) => handlerScore(p)));
   return {
     inside: rimPressureTeam(own) / 20.5 - d.rim,
     threes: arc(own) * 14 - d.perimeter,
@@ -688,7 +692,7 @@ const FIT_REF: Record<FitId, [number, number]> = { paint: [0.85, 0.75], arc: [-0
 /** What a five has for each focus, before it is put on one scale: the man at the rim, the closeouts, the legs, the finishers, the shooters. */
 export function rawFits(five: PlayerSpan[]): Record<FitId, number> {
   const d = fiveDefense(five), mean = (f: (p: PlayerSpan) => number) => five.reduce((v, p) => v + f(p), 0) / five.length, pace = mean((p) => (SPAN_PACE[p.id]?.[0] ?? 0) / 10);
-  return { paint: d.rim, arc: d.perimeter, back: 0.5 * d.perimeter + pace, inside: rimPressureTeam(five), threes: 14 * mean((p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / 0.35)), fast: pace + 0.5 * d.stl, glass: five.reduce((v, p) => v + defenderProfile(p).oreb36, 0) };
+  return { paint: d.rim, arc: d.perimeter, back: 0.5 * d.perimeter + pace, inside: rimPressureTeam(five), threes: 14 * mean((p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / SHOOTER_RATE)), fast: pace + 0.5 * d.stl, glass: five.reduce((v, p) => v + defenderProfile(p).oreb36, 0) };
 }
 const fitCache = new Map<string, Record<FitId, number>>();
 /** The same on one scale: 0 is a usual five, 1 a good one for it, -1 a bad one. */
@@ -752,7 +756,7 @@ function moveRim(c: CourtPlayer, by: number): void {
   c.rimShare = share;
 }
 /** How much of a shooter he is, 0 to 1: you can't lose a man who neither takes threes nor makes them. */
-export const shooterOf = (p: PlayerSpan) => Math.max(0, Math.min(1, (gameThree(p).pct - 0.31) / 0.07)) * Math.min(1, gameThree(p).rate / 0.4);
+export const shooterOf = (p: PlayerSpan) => Math.max(0, Math.min(1, (gameThree(p).pct - 0.31) / 0.07)) * Math.min(1, gameThree(p).rate / SHOOTER_RATE);
 /** The match with a plan: a real night's percentages, and what both plans make of them, man by man. */
 function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
   const F = FOCUS, a = own.focus!, d = other.focus!, men = court.map((c) => c.player.span), mine = focusFits(men), theirs = focusFits(foes), guard = guardNow(men, foes, other), tough = toughness(guard, foes), prey = a.attack === 'hunt' ? guard.findIndex((j) => foes[j].id === a.hunt) : -1;
@@ -1933,7 +1937,7 @@ function courtFor(cache: Map<string, CourtPlayer[]>, five: Player[]): CourtPlaye
       rimShare: lines[i].rimShare,
       rimPct: 0,
       midPct: 0,
-      threeRate: Math.min(0.9, gameThree(player.span).rate),
+      threeRate: keptThrees(Math.min(0.9, gameThree(player.span).rate), lines[i]),
       usage: lines[i].usage,
       setup2: setups[i].two,
       setup3: setups[i].three,

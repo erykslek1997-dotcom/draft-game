@@ -35,7 +35,7 @@ export interface Loose {
 }
 /** The one who matters most among them, if there is one, under the plan of the defense. */
 export function looseShooter(off: Lineup, def: Lineup, d: Pick<Partial<Plan>, 'defense' | 'stop'>): Loose | null {
-  const men = menOf(off), on = onWhom(men, menOf(def), d), worth = (i: number) => (on[i].tough <= -1.2 && gameThree(men[i]).pct >= 0.35 && gameThree(men[i]).rate >= 0.3 ? -on[i].tough * gameThree(men[i]).rate * gameThree(men[i]).pct : 0);
+  const men = menOf(off), on = onWhom(men, menOf(def), d), worth = (i: number) => (on[i].tough <= -1.2 && gameThree(men[i]).pct >= 0.35 && gameThree(men[i]).rate >= 0.15 ? -on[i].tough * gameThree(men[i]).rate * gameThree(men[i]).pct : 0);
   const i = men.reduce((b, _, k) => (worth(k) > worth(b) ? k : b), 0);
   return worth(i) ? { p: men[i], by: on[i].by } : null;
 }

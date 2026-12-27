@@ -3,7 +3,7 @@ import { GMS, type Lean } from '../data/gms';
 import { surnameOf } from '../data/nicknames';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from './bestFive';
-import { gameThree, headToHeadMargin, paceOf } from './liveGame';
+import { gameThree, headToHeadMargin, paceOf, SHOOTER_RATE } from './liveGame';
 import { menOf, whereFrom, type Kind, type Match, type Team } from './planGame';
 import { STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
@@ -25,7 +25,7 @@ const TIERS: Record<Kind, { tiers: Tier[]; at?: Position[] }> = {
 const BENCH: { at: Position[]; tier: Tier }[] = [{ at: ['PG', 'SG'], tier: [76, 80] }, { at: ['SF', 'PF'], tier: [76, 80] }, { at: ['PF', 'C'], tier: [76, 80] }];
 /** How well he fits what the team is built for. */
 const FITS: Record<Kind, (p: PlayerSpan) => number> = {
-  shooters: (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / 0.4),
+  shooters: (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / SHOOTER_RATE),
   runners: paceOf,
   bigs: (p) => (p.primaryPosition === 'C' || p.primaryPosition === 'PF' ? whereFrom(p).rim : 0),
   star: () => 0,

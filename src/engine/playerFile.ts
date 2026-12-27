@@ -35,7 +35,7 @@ export function traitsOf(p: PlayerSpan): { key: TraitKey; much: number }[] {
   const out: { key: TraitKey; much: number }[] = [], say = (key: TraitKey, when: boolean, much: number) => when && out.push({ key, much });
   // a scorer who also guards is a scorer first
   const guard = (much: number) => Math.max(1, much * (off - def > 3 ? 0.55 : 1));
-  const shooter = !old && b.threePA >= 1.5 && b.threePct >= 0.375 && t.rate >= 0.3;
+  const shooter = !old && b.threePA >= 1.5 && b.threePct >= 0.375 && t.rate >= 0.15;
   say('deep', !old && b.threePA >= 5 && b.threePct >= 0.37 && s('pullUp3') >= 88, 1.2 + (b.threePA - 5) / 3 + (b.threePct - 0.37) * 14);
   say('catch', shooter && s('spotUp') >= 82 && s('selfCreation') < 70, 1.5 + (b.threePct - 0.375) * 16 + t.rate);
   say('move', s('offBall') >= 90 || a === 'Movement Shooter' || a === 'Off Screen Shooter', 1.3 + (s('offBall') - 85) / 20);
@@ -57,8 +57,8 @@ export function traitsOf(p: PlayerSpan): { key: TraitKey; much: number }[] {
   say('hands', counted && b.spg >= 1.9, 1.2 + (b.spg - 1.9) * 1.6);
   say('switch', big && good && (p.defensiveRole === 'Switch Big' || p.defensiveRole === 'Mobile Big'), 1.4 + (def - 70) / 14);
   say('glass', b.rpg >= 10, 1.2 + (b.rpg - 10) / 3.2);
-  say('nothree', !old && (t.rate < 0.06 || b.threePA < 0.8) && !big, 2);
-  say('badthree', !old && t.rate >= 0.14 && (b.threePct <= 0.315 || t.pct <= 0.3) && b.threePA >= 0.8, 1.4 + t.rate);
+  say('nothree', !old && (t.rate < 0.03 || b.threePA < 0.8) && !big, 2);
+  say('badthree', !old && t.rate >= 0.07 && (b.threePct <= 0.315 || t.pct <= 0.3) && b.threePA >= 0.8, 1.4 + t.rate);
   say('bricks', b.ftPct <= 0.63 && trips >= 2.4, 1.4 + (0.63 - b.ftPct) * 9 + trips / 10);
   say('weakd', poor, 1.4 + (62 - def) / 12);
   say('needs', s('selfCreation') <= 14 && b.ppg < 14, 1.1);
@@ -102,10 +102,9 @@ function making(p: PlayerSpan): string | null {
 }
 /** The three-point shot, where there is something to know about it: here it is often another thing than it really was. */
 function threes(p: PlayerSpan): string | null {
-  const t = gameThree(p), old = predatesThreePointLine(p.spanLabel), took = p.box.threePA, many = Math.round(took), here = `Here ${threesHere(t.rate)} of his shots are threes, and he should make about ${pct(t.pct)}.`;
-  if (t.rate < 0.06) return old ? 'He played before the three-point line and won’t shoot from there now, either.' : said(p, 'He doesn’t shoot threes, so his man can stand in the lane.', 'Nobody has to follow him to the three-point line.');
-  if (old) return `He never had a three-point line. ${here}`;
-  if (t.rate - realThree(p) >= 0.15) return `${took < 0.95 ? 'In the NBA he hardly took a three.' : `In the NBA he took ${many === 1 ? 'one three' : `${many} threes`} a game.`} ${here}`;
+  const t = gameThree(p), old = predatesThreePointLine(p.spanLabel), took = p.box.threePA;
+  if (t.rate < 0.03) return old ? 'He played before the three-point line and won’t shoot from there now, either.' : said(p, 'He doesn’t shoot threes, so his man can stand in the lane.', 'Nobody has to follow him to the three-point line.');
+  if (old) return `He never had a three-point line. Here ${threesHere(t.rate)} of his shots are threes, and he should make about ${pct(t.pct)}.`;
   if (p.box.threePct <= 0.315 || t.pct <= 0.3) return said(p, 'Teams are happy when he takes a three.', 'He takes threes, but nobody runs out to stop them.');
   return p.box.threePct >= 0.395 && took >= 2.5 ? said(p, 'His man can’t leave him, not even for a second.', 'Whoever helps off him usually sees the ball go in.') : null;
 }
@@ -120,11 +119,12 @@ function more(p: PlayerSpan): string[] {
 }
 /** For somebody there is little to tell about: where his shots came from, in words, because for the old years it is an estimate, and how many. */
 function habits(p: PlayerSpan): string[] {
-  const w = whereFrom(p), three = realThree(p), rim = ((1 - three) * w.rim) / Math.max(0.01, w.rim + w.mid), n = Math.round(p.fga), shot = likes(p);
+  const w = whereFrom(p), three = realThree(p), took = Math.round(p.box.threePA), rim = ((1 - three) * w.rim) / Math.max(0.01, w.rim + w.mid), n = Math.round(p.fga), shot = likes(p);
   const [[a, most], [b], [, least]] = ([['at the rim', rim], ['from mid-range', 1 - three - rim], ['from three', three]] as [string, number][]).sort((x, y) => y[1] - x[1]);
   return [
-    most >= 0.55 ? `Most of his shots came ${a}.` : most - least < 0.14 ? 'He shot from everywhere, so there is no one spot to take away.' : `His shots came mostly ${a} and ${b}.`,
     shot ? said(p, `He likes the ${shot}.`, `The ${shot} is the shot to take away from him.`, `When he can choose, he takes the ${shot}.`) : '',
+    took >= 2 && !shot ? said(p, `He took ${took} threes a game and made ${pct(p.box.threePct)}.`, `He made ${pct(p.box.threePct)} of his threes on ${took} tries a game.`) : '',
+    most >= 0.55 ? `Most of his shots came ${a}.` : most - least < 0.14 ? 'He shot from everywhere, so there is no one spot to take away.' : `His shots came mostly ${a} and ${b}.`,
     n >= 16 ? said(p, `He took ${n} shots a game, and few plays ended without him.`, `With ${n} shots a game he was the first choice of his team.`) : n <= 6 ? said(p, `He took ${n} shots a game and stayed out of the way.`, `With ${n} shots a game he was never the first choice.`) : `He took ${n} shots a game.`,
   ].filter(Boolean);
 }
@@ -139,7 +139,7 @@ function guarding(p: PlayerSpan): string {
 }
 function told(p: PlayerSpan): string[] {
   const l = [company(p), making(p), threes(p), ...more(p).slice(0, 2)].filter((x): x is string => !!x);
-  return [...habits(p).slice(0, Math.max(0, 3 - l.length)), ...l, guarding(p)];
+  return [...habits(p).slice(0, Math.max(l.length < 4 ? 1 : 0, 3 - l.length)), ...l, guarding(p)];
 }
 export function playerFile(p: PlayerSpan): PlayerFile {
   const all = traitsOf(p), up = all.filter((x) => !TRAITS[x.key].bad), down = all.filter((x) => TRAITS[x.key].bad), own = ownPage(p);

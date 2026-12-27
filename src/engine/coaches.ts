@@ -2,7 +2,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { GMS, type Lean } from '../data/gms';
 import type { Lineup } from './bestFive';
 import { defenderProfile, guardQuality } from './liveDefense';
-import { floorEdge, gameThree, LAST, playCoached, tripsOf, usualGuard, type BoxLineStats, type CoachStretch, type LiveGameResult, type Orders, type Scheme, type Style, type Tactics, type Until } from './liveGame';
+import { floorEdge, gameThree, LAST, playCoached, SHOOTER_RATE, tripsOf, usualGuard, type BoxLineStats, type CoachStretch, type LiveGameResult, type Orders, type Scheme, type Style, type Tactics, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
@@ -269,7 +269,7 @@ export const lastMan = (t: Table, side: Side, five: Lineup, foes: Lineup, how: L
   if (how === 'star') return star(men);
   if (how === 'top') return scorer(t, side, men);
   if (how === 'soft') return soft(five, foes);
-  if (how === 'shooter') return top(men, (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / 0.35));
+  if (how === 'shooter') return top(men, (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / SHOOTER_RATE));
   return top([five.PF!, five.C!], (p) => offenseRating(p));
 };
 /** The three men the trip can go to. */
