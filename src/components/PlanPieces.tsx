@@ -8,7 +8,7 @@ import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { ATTACKS, DEFENSES, menOf, whereFrom, type Plan } from '../engine/planGame';
 import { bandInk } from '../night/color';
 import { bandStyle, buzz, cx } from '../night/ui';
-import { ATTACK_NAME, ATTACK_PRICE, attackFit, DEFENSE_NAME, DEFENSE_PRICE, defenseFit, looseFact, looseShooter, nameOf, type Fit } from './planWords';
+import { ATTACK_NAME, ATTACK_PRICE, attackFit, DEFENSE_NAME, DEFENSE_PRICE, defenseFit, looseFact, looseShooter, nameOf, playsHow, stopsWhat, type Fit, type Men, type Report, type Row } from './planWords';
 
 /** The pieces of the match with a plan that more than one of its screens has: a man, the score, half a floor, the two choices. */
 export const years = (s: string) => s.replace(/^\d\d(\d\d)[-–](\d\d)$/, '$1–$2');
@@ -151,4 +151,34 @@ export function Choices({ mine, his, foes = menOf(his), plan, set }: { mine: Lin
     </div>
   );
 }
-
+export const rows = (l: Row[] | undefined) =>
+  l?.map((r) => (
+    <tr key={r.what} className={r.tone}>
+      <th scope="row">{r.what}</th>
+      <td>{r.today}</td>
+      <td>{r.usually}</td>
+    </tr>
+  ));
+/** What the plan does: since you chose it, and what is usual here in as many minutes. */
+export function Watch({ plan, report, men, since }: { plan: Plan; report: Report | null; men: Men; since?: string }) {
+  return (
+    <table className="pg-watch">
+      <thead>
+        <tr>
+          <th scope="col">You stop {stopsWhat(plan, men)}</th>
+          <th scope="col">{since ? `Since ${since}` : 'Now'}</th>
+          <th scope="col">Usually</th>
+        </tr>
+      </thead>
+      <tbody>{rows(report?.defense)}</tbody>
+      <thead>
+        <tr>
+          <th scope="col" colSpan={3}>
+            You play {playsHow(plan, men)}
+          </th>
+        </tr>
+      </thead>
+      <tbody>{rows(report?.attack)}</tbody>
+    </table>
+  );
+}

@@ -1,6 +1,6 @@
 import type { Happened } from '../broadcast/highlights';
 import type { PlayerSpan } from '../data/schema';
-import { nicknameIfNeeded, surnameOf } from '../data/nicknames';
+import { nicknameFor, surnameOf } from '../data/nicknames';
 import type { Lineup } from '../engine/bestFive';
 import { defenderProfile, guardQuality } from '../engine/liveDefense';
 import { assistantGuard, focusFits, gameThree, onWhom, paceOf, type AttackFocus, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
@@ -10,7 +10,8 @@ import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, seconds
 
 /** What the match with a plan says: the choices by name, how a squad fits them, what comes out of them, and what one sees from the bench. */
 /** As `lastName` of the night edition, without its styles: the tests read these words too. */
-export const nameOf = (p: PlayerSpan) => nicknameIfNeeded(p.playerName, surnameOf(p.playerName));
+/** As the plays call him: Kareem, SGA, Shaq. */
+export const nameOf = (p: PlayerSpan) => nicknameFor(p.playerName) ?? surnameOf(p.playerName);
 export type Men = Map<string, PlayerSpan>;
 export const everybody = (m: Match): Men => new Map(m.teams.flatMap((c) => c.men.map((p) => [p.id, p])));
 const best = (l: PlayerSpan[], f: (p: PlayerSpan) => number, n = 1) => [...l].sort((a, b) => f(b) - f(a)).slice(0, n);
@@ -194,24 +195,24 @@ export function theirMen(m: Match, t: Pick<State, 'lines'>, u: Usual): ManRow[] 
   });
 }
 
-/** One sentence under the floor, and what it means for you. */
+/** One sentence on top of the list, and what it means for you. */
 export interface Line {
   text: string;
   more?: string;
   tone?: 'up' | 'dn';
 }
 const MAKES: Partial<Record<Happened['kind'], string>> = { three: 'hits the three', corner: 'hits the three from the corner', mid: 'hits the jumper', hook: 'hooks it in', floater: 'floats it in', layup: 'scores at the rim', dunk: 'throws it down', lob: 'finishes the lob', putback: 'cleans up the miss' };
-/** What happened in a play, said with the plan behind it: that is what the plays are watched for. */
-export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [Plan, Plan], men: Men, loose: [Loose | null, Loose | null]): Line {
+/** What happened in a play, said with the plan behind it. `plain`: no plan had anything to do with it. */
+export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [Plan, Plan], men: Men, loose: [Loose | null, Loose | null]): Line & { plain?: boolean } {
   const a = plans[w.side], d = plans[w.side ? 0 : 1], mine = w.side === 0, p = live.players[w.side][w.by], by = nameOf(p), other = w.stop === null ? null : nameOf(live.players[w.side ? 0 : 1][w.stop]);
   const made = w.pts > 0 && w.kind !== 'ft', three = w.kind === 'three' || w.kind === 'corner' || w.kind === 'miss3', rim = /dunk|layup|lob|putback|hook/.test(w.kind), doubled = d.defense === 'star' && d.stop === p.id, star = d.defense === 'star' ? men.get(d.stop) : undefined;
   const say = (text: string): Line => ({ text, tone: w.kind === 'ft' ? (w.made ? (mine ? 'up' : 'dn') : undefined) : made === mine ? 'up' : 'dn' }), We = mine ? 'You' : 'They', Them = mine ? 'They' : 'You';
   // the same thing is not said the same way every time
   const one = (...l: string[]) => say(l[w.i % l.length]);
-  if (w.kind === 'ft') return say(`${by} makes ${w.made} of 2 at the line`);
+  if (w.kind === 'ft') return { ...say(`${by} makes ${w.made} of 2 at the line`), plain: true };
   if (doubled) return made ? one(`Two men on ${by}, and it still goes in`, `${by} scores over two men`) : w.kind === 'steal' ? one(`Two men on ${by}: ${other} steals the ball`, `${by} is trapped, and ${other} takes the ball`) : w.kind === 'block' ? say(`Two men on ${by}: ${other} blocks it`) : one(`Two men on ${by}: the shot misses`, `${by} shoots over two men and misses`);
-  if (w.kind === 'steal') return a.attack === 'fast' ? say(`${We} run too fast: ${other} steals it from ${by}`) : a.attack === 'star' && a.star === p.id ? say(`Everything through ${by}: ${other} steals the ball`) : say(`${other} steals it from ${by}`);
-  if (w.kind === 'block') return d.defense === 'paint' ? one(`The paint is closed: ${other} blocks ${by}`, `${other} waits at the rim and blocks ${by}`) : say(`${other} blocks ${by}`);
+  if (w.kind === 'steal') return a.attack === 'fast' ? say(`${We} run too fast: ${other} steals it from ${by}`) : a.attack === 'star' && a.star === p.id ? say(`Everything through ${by}: ${other} steals the ball`) : { ...say(`${other} steals it from ${by}`), plain: true };
+  if (w.kind === 'block') return d.defense === 'paint' ? one(`The paint is closed: ${other} blocks ${by}`, `${other} waits at the rim and blocks ${by}`) : { ...say(`${other} blocks ${by}`), plain: true };
   // the last shot of the trip, and the man it went over
   const m = live.moments[w.i], tested = m?.over?.length ? live.players[w.side ? 0 : 1][m.over[m.over.length - 1][0]] : undefined, prey = a.attack === 'hunt' && tested?.id === a.hunt ? nameOf(tested) : null;
   if (prey && !w.brk) return made ? one(`${We} go at ${prey}, and ${by} scores over him`, `${by} takes ${prey} on and scores`, `${prey} again, and ${by} scores`) : one(`${We} go at ${prey}, but ${by} misses`, `${by} takes ${prey} on: no good`);
@@ -226,22 +227,33 @@ export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [
   if (d.defense === 'threes' && three) return made ? one(`${Them} guard the line, ${by} hits the three anyway`, `A hand in the face, and ${by} makes the three`) : one(`${Them} guard the line: ${by} misses the three`, `A hand in the face: ${by} misses the three`);
   if (d.defense === 'threes' && rim) return one(`${Them} guard the line, so the rim is open: ${by} scores`, `Everybody is out on the shooters, and ${by} scores inside`);
   if (d.defense === 'paint' && three) return made ? one(`${Them} close the paint, so ${by} is open from three`, `Five men in the paint, and ${by} makes the three`) : say(`${Them} close the paint. ${by} is open from three, and misses`);
-  if (d.defense === 'paint' && rim) return one(`${by} scores inside anyway`, `The paint is full, and ${by} still scores`);
+  if (d.defense === 'paint' && rim) return one(`${Them} close the paint, and ${by} scores anyway`, `The paint is full, and ${by} still scores`);
   if (star && star.id !== p.id && made) return one(`Two men on ${nameOf(star)}, so ${by} is open and scores`, `${by} is left alone and scores`);
   if (a.attack === 'inside' && rim) return one(`${We} go inside, and ${by} scores`, `The ball goes inside to ${by}: two points`);
   if (a.attack === 'threes' && three) return made ? one(`${We} look for the three, and ${by} makes it`, `Another three: ${by} makes it`) : say(`${We} look for the three: ${by} misses`);
-  return say(made ? `${by} ${MAKES[w.kind] ?? 'scores'}` : three ? `${by} misses the three` : `${by} misses the jumper`);
+  return { ...say(made ? `${by} ${MAKES[w.kind] ?? 'scores'}` : three ? `${by} misses the three` : `${by} misses the jumper`), plain: true };
 }
-/** The minutes nobody watched, in one line: how they went, and the most telling thing in them. */
-export function stretchLine(live: NonNullable<State['live']>, from: number, to: number, news: Signal[], report: Report | null, told: Set<string>): Line & { what: string } {
-  const at = (i: number): Clock => (i < 0 ? { quarter: 0, left: 2880 } : { quarter: live.moments[i].quarter, left: live.moments[i].left }), was = from < 0 ? [0, 0] : live.moments[from].score, now = live.moments[to].score, a = now[0] - was[0], b = now[1] - was[1];
-  const minutes = Math.max(1, Math.round((elapsed(at(to)) - elapsed(at(from))) / 60)), when = minutes === 1 ? 'Last minute' : `Last ${minutes} minutes`, tone = a - b >= 4 ? 'up' : b - a >= 4 ? 'dn' : undefined;
-  const text = a === b ? `${when}: ${a}:${b}` : a > b ? `${when}: ${a}:${b} for you` : `${when}: ${b}:${a} for them`;
-  // a run of theirs is what you may want to stop
-  const run = news.find((x) => x.tone === 'dn' && / run$/.test(x.text)), left = news.filter((x) => !told.has(x.text)), said = run ?? left.find((x) => x.loose) ?? left.find((x) => x.tone === undefined) ?? left.find((x) => x.tone === 'dn') ?? left[0];
-  if (said) return { text, more: said.text.replace(/\.?$/, '.'), tone: said === run ? 'dn' : tone, what: said.text };
-  const facts = report ? [report.defense[0], report.attack[0]].filter((r) => r && !told.has(r.what) && Number(/^(?:\d+\/)?(\d+)/.exec(r.today)?.[1] ?? 0) >= 4) : [], fact = facts.find((r) => r.tone) ?? facts[0];
-  return { text, more: fact && `${fact.what}: ${fact.today}. Usually ${fact.usually}.`, tone, what: fact?.what ?? '' };
+/** The engine's own line for the list: what he did, without the dashes, and who else was in it. */
+export function tell(text: string): { text: string; more?: string } {
+  const m = /^(.*?)(?: — (.+ rebound)| \((.+ assist)\))(.*)$/.exec(text), flat = (s: string) => s.replace(/ — /g, ', ');
+  return m ? { text: flat(m[1] + m[4]), more: m[2] ?? m[3] } : { text: flat(text) };
+}
+/** Whose play it is: his place in the roster. */
+export function actorOf(live: NonNullable<State['live']>, i: number): number {
+  const p = live.moments[i].play!, l = live.labels[p.side];
+  return l.reduce((b, x, k) => (p.text.startsWith(`${x} `) && (b < 0 || x.length > l[b].length) ? k : b), -1);
+}
+/** Under the play on top of the list: who gave him the ball or got the miss, and how much he has by now. */
+export function factOf(live: NonNullable<State['live']>, i: number): string {
+  const m = live.moments[i], p = m.play!, k = actorOf(live, i), l = k < 0 ? null : m.lines[p.side][k], { more } = tell(p.text), got = m.score[p.side] > (live.moments[i - 1]?.score[p.side] ?? 0);
+  const has = !l ? null : got ? `${l.pts} point${l.pts === 1 ? '' : 's'}` : / blocks /.test(p.text) && l.blk > 1 ? `${l.blk} blocks` : / steals /.test(p.text) && l.stl > 1 ? `${l.stl} steals` : /turnover/.test(p.text) && l.tov > 2 ? `${l.tov} balls lost` : null;
+  return [has, more].filter(Boolean).join(', ');
+}
+/** A quarter is over: how it went, and what your plan has done so far. */
+export function quarterLine(live: NonNullable<State['live']>, q: number, report: Report | null): Line {
+  const till = (n: number) => live.moments.filter((x) => x.quarter <= n).pop()?.score ?? [0, 0], was = q ? till(q - 1) : [0, 0], now = till(q), a = now[0] - was[0], b = now[1] - was[1];
+  const facts = report ? report.aim.flatMap((r, i) => (r ? [{ ...r, what: /^(Twos|Threes|Second shots|On the break)$/.test(r.what) ? `${i ? 'Your' : 'Their'} ${r.what === 'On the break' ? 'points on the break' : r.what.toLowerCase()}` : r.what }] : [])) : [], fact = facts.find((r) => r.tone) ?? facts[0];
+  return { text: `${quarterName(q)}: ${a === b ? `${a}:${b}` : a > b ? `${a}:${b} for you` : `${b}:${a} for them`}`, more: fact && `${fact.what}: ${fact.today}. Usually ${fact.usually}.`, tone: a - b >= 4 ? 'up' : b - a >= 4 ? 'dn' : undefined };
 }
 /** The one thing to know about them in a time-out: who hurts you, or that nobody does. */
 export function hurtsLine(m: Match, t: Pick<State, 'lines'>, u: Usual): Line {

@@ -4,7 +4,8 @@
  * `npx tsx scripts/testPlanGame.ts [matches]`
  */
 import { happened } from '../src/broadcast/highlights';
-import { attackFit, attackSeen, changes, defenseFit, defenseSeen, everybody, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, reportOf, signalsOf, stopsWhat, stretchLine, teamNumbers, theirMen, whenOf, wherePhrase } from '../src/components/planWords';
+import { actorOf, attackFit, attackSeen, changes, defenseFit, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf, wherePhrase } from '../src/components/planWords';
+import { shotsOf } from '../src/components/planShots';
 import { dealMatch } from '../src/engine/planDeal';
 import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, whereFrom, type Move, type State } from '../src/engine/planGame';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
@@ -42,15 +43,27 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     word('the plan at work', [...r.defense, ...r.attack, ...q.defense, ...q.attack].flatMap((x) => [x.what, x.today, x.usually]));
     word('their men', theirMen(m, now, u).map((x) => `${x.line.fgm}/${x.line.fga} ${x.usually ? x.usually.fga : '·'}`));
     word('his plan', [defenseSeen(p.plans[1], men), attackSeen(p.plans[1], men), stopsWhat(p.plans[1], men), playsHow(p.plans[1], men), changes(m.teams[0].five, p.fives[0])]);
-    // the one sentence under the floor: about every play, and about any minutes nobody watched
+    // the sentence on top of the list: about every play, and about every quarter
     const says = (where: string, x: { text: string; more?: string }) => (word(where, [x.text, ...(x.more === undefined ? [] : [x.more])]), ok(`fits: ${where}`, x.text.length <= 72 && (x.more ?? '').length <= 72, `${x.text} / ${x.more}`), x.text.length > longest.length && (longest = x.text));
     for (let i = p.from; i < p.to; i++) {
       const w = happened(now.live!, i);
       if (w) says('a play', playLine(now.live!, w, p.plans, men, looseIn(p)));
     }
-    const mid = Math.floor((p.from + p.to) / 2), news = signalsOf(m, now, now.parts.length - 1, 'XYZ');
-    says('a stretch', stretchLine(now.live!, p.from - 1, mid, [], reportOf(m, now, p.plans[0], u, p.from, mid + 1), new Set()));
-    says('a stretch', stretchLine(now.live!, p.from - 1, p.to - 1, news, null, new Set()));
+    for (let i = p.from; i < p.to; i++) {
+      const x = tell(l[i].play!.text), who = actorOf(now.live!, i), f = factOf(now.live!, i);
+      ok('every play has its man', who >= 0, l[i].play!.text);
+      ok('the list says who and what', !!x.text && !/ — |\(|\)|undefined|NaN/.test(`${x.text} ${x.more ?? ''} ${f}`) && x.text.length <= 72 && f.length <= 60, `${l[i].play!.text} → ${x.text} / ${f}`);
+    }
+    const q0 = l[l.length - 1].quarter;
+    says('a quarter', quarterLine(now.live!, q0, reportOf(m, now, p.plans[0], u, p.from, l.length)));
+    says('a quarter', quarterLine(now.live!, 0, null));
+    // the dots on the small floor are the box score
+    const shots = shotsOf(now.live!, m.seed);
+    for (const s of [0, 1] as const) {
+      const box = Object.values(now.lines[s]).reduce((v, x) => [v[0] + x.fga, v[1] + x.fgm, v[2] + x.tpa, v[3] + x.tpm], [0, 0, 0, 0]), mine = shots.filter((x) => x.side === s), deep = mine.filter((x) => x.zone === 'three');
+      ok('every shot has its dot', box.join() === [mine.length, mine.filter((x) => x.made).length, deep.length, deep.filter((x) => x.made).length].join(), box.join());
+    }
+    ok('the dots are on the floor, threes behind the line', shots.every((x) => Math.abs(x.x) < 25 && x.y > -5.25 && x.y < 30 && (Math.hypot(x.x, x.y) > 23.75 || (Math.abs(x.x) > 22 && x.y < 9)) === (x.zone === 'three')));
     word('a weak man on a shooter', looseIn(p).map((x) => x && looseFact(x)));
     if (looseIn(p)[1]) loose++;
     says('who hurts you', hurtsLine(m, now, u));

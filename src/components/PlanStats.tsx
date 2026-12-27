@@ -1,8 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BoxLineStats } from '../engine/liveGame';
-import { breakPoints, elapsed, linesOf, secondsOf, type Match, type Side, type State } from '../engine/planGame';
+import { breakPoints, elapsed, linesOf, secondsOf, type Match, type Plan, type Side, type State } from '../engine/planGame';
 import { buzz, cx, H3 } from '../night/ui';
+import ShotMap from './PlanMap';
 import type { Rival } from './PlanPieces';
+import type { Shot } from './planShots';
 import { clockOf, nameOf, quarterName, type Mark } from './planWords';
 
 /** The whole game so far (2026-12-26, the user: "powinna być jakaś opcja podglądu co się dzieje w całym spotkaniu"): never more than was played. */
@@ -219,8 +221,8 @@ function Plays({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }
   );
 }
 
-type Page = 'game' | 'players' | 'plays';
-const PAGE: Record<Page, string> = { game: 'Game', players: 'Players', plays: 'Plays' };
+type Page = 'game' | 'shots' | 'players' | 'plays';
+const PAGE: Record<Page, string> = { game: 'Game', shots: 'Shots', players: 'Players', plays: 'Plays' };
 interface Seen {
   match: Match;
   live: Live;
@@ -228,14 +230,16 @@ interface Seen {
   rival: Rival;
   /** What your plan is about. */
   marks?: Mark[];
+  shots: Shot[];
+  plan?: Plan;
 }
-/** The three pages, wherever they are shown. */
-function Pages({ match, live, upTo, rival, marks, children }: Seen & { children?: ReactNode }) {
+/** The pages, wherever they are shown; `beside`: the shots and the plays have a place of their own. */
+function Pages({ match, live, upTo, rival, marks, shots, plan, beside, children }: Seen & { beside?: boolean; children?: ReactNode }) {
   const [page, setPage] = useState<Page>('game'), box = useRef<HTMLDivElement>(null), lines = useMemo(() => linesOf(live, upTo), [live, upTo]);
   return (
     <>
-      <div className="pg-tabs" role="tablist" aria-label="The game so far" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-        {(Object.keys(PAGE) as Page[]).map((k) => (
+      <div className="pg-tabs" role="tablist" aria-label="The game so far" style={{ gridTemplateColumns: `repeat(${beside ? 2 : 4}, minmax(0, 1fr))` }}>
+        {(beside ? (['game', 'players'] as const) : (Object.keys(PAGE) as Page[])).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={k === page} className={cx(k === page && 'on')} onClick={() => (buzz(8), setPage(k), box.current?.scrollTo(0, 0))}>
             {PAGE[k]}
           </button>
@@ -250,6 +254,8 @@ function Pages({ match, live, upTo, rival, marks, children }: Seen & { children?
             </section>
             <Teams live={live} upTo={upTo} rival={rival} marks={marks} />
           </>
+        ) : page === 'shots' ? (
+          <ShotMap live={live} shots={shots} upTo={upTo} rival={rival} plan={plan} />
         ) : page === 'players' ? (
           ([0, 1] as const).map((side) => (
             <section key={side}>
@@ -265,15 +271,16 @@ function Pages({ match, live, upTo, rival, marks, children }: Seen & { children?
     </>
   );
 }
-/** Beside the floor on a wide screen, while the game runs: it changes with the score, never before it. */
+/** Beside the plays on a wide screen, while the game runs: where the shots come from, and the numbers. It changes with the score, never before it. */
 export const LiveStats = memo(function LiveStats(x: Seen) {
   return (
-    <aside className="pg-live" aria-label="The game so far">
-      <Pages {...x} />
-    </aside>
+    <div className="pg-live" role="complementary" aria-label="The game so far">
+      <ShotMap live={x.live} shots={x.shots} upTo={x.upTo} rival={x.rival} plan={x.plan} />
+      <Pages {...x} beside />
+    </div>
   );
 });
-/** Over the floor, while the game waits. */
+/** Over the plays, while the game waits. */
 export default function PlanStats({ onClose, ...x }: Seen & { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null), m = boardAt(x.live, x.upTo);
   useEffect(() => {

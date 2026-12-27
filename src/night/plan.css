@@ -110,32 +110,90 @@
 @keyframes pg-in { from { transform: translateY(-6px); opacity: 0; } }
 @media (hover: hover) { :root .nt .pg-opt:hover, :root .nt .pg-five button:hover, :root .nt .pg-row:not(:disabled):hover { background: var(--rule); } }
 
-/* ---- the floor ---- */
+/* ---- the game, play by play ---- */
 :root .nt .pg-play { height: 100dvh; min-height: 540px; padding-bottom: 0; gap: 0; }
-:root .nt .pg-court { flex: 1 1 0; position: relative; min-height: 170px; margin: 0 calc(-1 * var(--pad)); overflow: hidden; background: #14151A; }
-:root .nt .pg-floor { position: absolute; inset: 0; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-/* how the game runs: under the last line of the floor, or on the board where it is wide enough */
-:root .nt .pg-ctrl { position: absolute; z-index: 2; bottom: 10px; left: 0; right: 0; width: max-content; margin: 0 auto; display: flex; border-radius: 6px; overflow: hidden; background: rgba(11, 13, 17, 0.86); }
-:root .nt .pg-ctrl button { min-width: 44px; min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 16px/1 var(--cond); color: var(--ink); }
+/* the last play, always in the same place and always of the same height */
+:root .nt .pg-top { flex: none; position: relative; height: 158px; margin: 0 calc(-1 * var(--pad)); padding: 14px var(--pad) 12px; display: flex; gap: 14px; background: var(--card); color: var(--cink); box-shadow: inset 6px 0 0 var(--ink3); }
+:root .nt .pg-top.up { box-shadow: inset 6px 0 0 #2F8F55; }
+:root .nt .pg-top.dn { box-shadow: inset 6px 0 0 var(--red); }
+:root .nt .pg-face.lg { align-self: center; width: 84px; height: 78px; }
+:root .nt .pg-top > div { flex: 1; min-width: 0; }
+:root .nt .pg-top > div > span { min-height: 26px; display: flex; align-items: center; gap: 8px; font: 700 17px/1.2 var(--cond); color: #4A4438; font-variant-numeric: tabular-nums; }
+:root .nt .pg-top em { padding: 2px 9px 3px; border-radius: 3px; font-style: normal; background: var(--cink); color: var(--card); }
+:root .nt .pg-top p { margin: 6px 0 0; display: grid; gap: 3px; animation: pg-say 0.22s ease-out; }
+:root .nt .pg-top p b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 400 23px/1.18 var(--head); }
+:root .nt .pg-top p span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 700 17px/1.2 var(--cond); color: #4A4438; }
+:root .nt .pg-top .see { position: absolute; top: 4px; right: 6px; min-height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 7px; font: 700 18px/1 var(--cond); color: var(--cink); }
+:root .nt .pg-top .see svg { height: 15px; fill: var(--red); }
+@keyframes pg-say { from { opacity: 0; transform: translateY(-6px); } }
+/* everything before it */
+:root .nt .pg-tape { position: relative; flex: 1 1 0; min-height: 88px; margin: 0 calc(-1 * var(--pad)); overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+:root .nt .pg-tape:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); }
+:root .nt .pg-tape ol { margin: 0; padding: 0; list-style: none; }
+:root .nt .pg-tape .row { width: 100%; min-height: 44px; padding: 5px 12px 5px 18px; display: grid; grid-template-columns: 42px 34px minmax(0, 1fr) auto 14px; align-items: center; column-gap: 10px; text-align: left; border-bottom: 1px solid var(--rule); box-shadow: inset 5px 0 0 var(--card); color: var(--ink); }
+:root .nt .pg-tape .row.him { box-shadow: inset 5px 0 0 var(--c), inset 6px 0 0 rgba(236, 230, 215, 0.28); }
+:root .nt .pg-tape .row i { font: 500 13px/1 var(--num); letter-spacing: -0.05em; font-style: normal; color: var(--ink2); }
+:root .nt .pg-tape .row u { width: 34px; }
+:root .nt .pg-tape .row > span:not(.pg-face):not(.visually-hidden) { grid-column: 3; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 9px; }
+:root .nt .pg-tape .row b { font: 700 18px/1.15 var(--cond); }
+:root .nt .pg-tape .row small { font: 600 15px/1.15 var(--cond); color: var(--ink2); }
+:root .nt .pg-tape .row.quiet b { font: 600 16px/1.15 var(--cond); color: var(--ink2); }
+:root .nt .pg-tape .row.got { background: var(--surf); }
+:root .nt .pg-tape .row strong { grid-column: 4; min-width: 66px; padding: 4px 7px 5px; border-radius: 3px; text-align: center; font: 400 17px/1.1 var(--head); font-variant-numeric: tabular-nums; background: var(--card); color: var(--cink); }
+:root .nt .pg-tape .row strong.him { background: var(--c); color: var(--k); box-shadow: inset 0 0 0 1px rgba(236, 230, 215, 0.16); }
+:root .nt .pg-tape .row > svg { grid-column: 5; width: 12px; fill: var(--ink3); }
+:root .nt .pg-tape .row.got > svg { fill: var(--gold); }
+:root .nt .pg-tape .note, :root .nt .pg-tape .quarter { padding: 9px 14px 10px 18px; font: 700 17px/1.25 var(--cond); border-bottom: 1px solid var(--rule); }
+:root .nt .pg-tape .note { padding-left: 114px; color: var(--gold); }
+:root .nt .pg-tape .note.up { color: var(--green); }
+:root .nt .pg-tape .note.dn { color: #F0747B; }
+:root .nt .pg-tape .quarter { display: flex; justify-content: space-between; align-items: baseline; font: 400 18px/1.2 var(--head); background: var(--surf2); }
+:root .nt .pg-tape .quarter b { min-width: 66px; margin-right: 22px; text-align: center; font: inherit; }
+@media (hover: hover) { :root .nt .pg-tape button.row:hover { background: var(--surf2); } :root .nt .pg-tape button.row:hover > svg { fill: var(--ink); } }
+/* how the game runs: under the plays, or on the board where it is wide enough */
+:root .nt .pg-ctrl { flex: none; margin: 0 calc(-1 * var(--pad)); display: flex; background: var(--surf2); }
+:root .nt .pg-ctrl button { flex: 1 1 auto; min-width: 44px; min-height: 46px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 16px/1 var(--cond); color: var(--ink); }
 :root .nt .pg-ctrl svg { display: block; height: 20px; width: auto; fill: currentColor; }
 :root .nt .pg-ctrl button.on { background: var(--card); color: var(--cink); }
 :root .nt .pg-ctrl .skip { padding: 0 12px; border-left: 1px solid var(--rule3); }
 :root .nt .pg-ctrl button:disabled { opacity: 0.45; }
 :root .nt .pg-ctrl .skip.on:disabled { opacity: 1; }
-:root .nt .pg-court > p { position: absolute; z-index: 1; left: 0; right: 0; bottom: 68px; width: max-content; margin: 0 auto; padding: 8px 18px 9px; border-radius: 4px; pointer-events: none; font: 400 24px/1.1 var(--head); text-transform: uppercase; background: var(--card); color: var(--cink); }
-/* one sentence, always in the same place and always of the same height */
-:root .nt .pg-line { flex: none; margin: 0 calc(-1 * var(--pad)); padding: 14px var(--pad) 16px; min-height: 126px; background: var(--card); color: var(--cink); box-shadow: inset 6px 0 0 var(--ink3); }
+/* one play, drawn, over everything */
+:root .nt .pg-sheet > div.pg-replay { max-width: 1120px; padding: 0; gap: 0; overflow: hidden; }
+:root .nt .pg-replay > .floor { position: relative; height: min(58dvh, 118vw); overflow: hidden; background: #14151A; }
+:root .nt .pg-replay > p { min-height: 92px; padding: 12px var(--pad) 14px; display: grid; gap: 4px; align-content: start; background: var(--card); color: var(--cink); box-shadow: inset 6px 0 0 var(--ink3); }
+:root .nt .pg-replay > p.up { box-shadow: inset 6px 0 0 #2F8F55; }
+:root .nt .pg-replay > p.dn { box-shadow: inset 6px 0 0 var(--red); }
+:root .nt .pg-replay > p span { font: 700 17px/1.2 var(--cond); color: #4A4438; }
+:root .nt .pg-replay > p b { font: 400 25px/1.2 var(--head); }
+:root .nt .pg-replay > .pg-go { position: static; margin: 0; display: flex; gap: 10px; }
+/* where the shots come from */
+:root .nt .pg-map { display: grid; gap: 18px; }
+:root .nt .pg-half { min-width: 0; margin: 0; }
+:root .nt .pg-half figcaption { min-height: 23px; margin-bottom: 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+:root .nt .pg-half figcaption b { flex: none; font: 700 17px/1.3 var(--cond); color: var(--ink); }
+:root .nt .pg-half figcaption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.3 var(--cond); color: var(--ink2); }
+:root .nt .pg-half svg { display: block; width: 100%; border-radius: 4px; background: #1A1714; touch-action: pan-y; cursor: crosshair; }
+:root .nt .pg-half .l { fill: none; stroke: rgba(236, 230, 215, 0.3); stroke-width: 0.22; }
+:root .nt .pg-half .hoop { fill: none; stroke: var(--card); stroke-width: 0.3; }
+:root .nt .pg-half .aim { fill: rgba(229, 192, 106, 0.13); }
+:root .nt .pg-half circle:not(.hoop) { fill: none; stroke: rgba(236, 230, 215, 0.5); stroke-width: 0.26; }
+:root .nt .pg-half circle.in { fill: var(--card); stroke: #1A1714; stroke-width: 0.2; }
+:root .nt .pg-half circle.last { stroke: var(--gold); stroke-width: 0.4; animation: pg-ring 0.5s ease-out; }
+:root .nt .pg-half circle.on { stroke: var(--gold); stroke-width: 0.5; }
+@keyframes pg-ring { from { stroke-width: 2.4; opacity: 0.2; } }
+:root .nt .pg-half dl { margin: 6px 0 0; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; }
+:root .nt .pg-half dl > div { display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
+:root .nt .pg-half dt { font: 600 15px/1.25 var(--cond); color: var(--ink2); }
+:root .nt .pg-half dd { margin: 0; font: 700 17px/1.25 var(--cond); font-variant-numeric: tabular-nums; color: var(--ink); }
+:root .nt .pg-half dl > .aim dt { color: var(--gold); }
+/* the sentence of a time-out */
+:root .nt .pg-line { flex: none; margin: 0 calc(-1 * var(--pad)); padding: 14px var(--pad) 16px; background: var(--card); color: var(--cink); box-shadow: inset 6px 0 0 var(--ink3); }
 :root .nt .pg-line.up { box-shadow: inset 6px 0 0 #2F8F55; }
 :root .nt .pg-line.dn { box-shadow: inset 6px 0 0 var(--red); }
-:root .nt .pg-line p { margin: 0; display: grid; gap: 5px; animation: pg-say 0.3s ease-out; }
+:root .nt .pg-line p { margin: 0; display: grid; gap: 5px; }
 :root .nt .pg-line b { font: 400 25px/1.2 var(--head); }
 :root .nt .pg-line span { font: 700 19px/1.25 var(--cond); color: #4A4438; }
-/* nothing but the game: the floor and the sentence share the room */
-:root .nt .pg-play.bare .pg-court { flex: 0 0 min(122vw, 60dvh); }
-:root .nt .pg-play.bare .pg-line { flex: 1 0 126px; display: grid; align-content: center; }
-:root .nt .pg-play.bare .pg-line b { font-size: 30px; }
-:root .nt .pg-play.bare .pg-line span { font-size: 21px; }
-@keyframes pg-say { from { opacity: 0; transform: translateY(6px); } }
 :root .nt .pg-play .pg-watch { margin-top: 8px; }
 :root .nt .pg-watch { flex: none; width: 100%; border-collapse: collapse; table-layout: fixed; font: 600 16px/1.25 var(--cond); font-variant-numeric: tabular-nums; }
 :root .nt .pg-watch th { text-align: left; }
@@ -148,16 +206,12 @@
 :root .nt .pg-watch td:last-child { font-weight: 600; color: var(--ink2); }
 :root .nt .pg-watch tr.up td:nth-child(2) { color: var(--green); }
 :root .nt .pg-watch tr.dn td:nth-child(2) { color: var(--red); }
-:root .nt .pg-feed { flex: 0 1 132px; min-height: 0; overflow: hidden; margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; mask-image: linear-gradient(#000 60%, transparent); }
-:root .nt .pg-feed li { flex: none; padding-left: 10px; display: grid; grid-template-columns: 44px minmax(0, 1fr); font: 500 15px/1.4 var(--sans); color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
-:root .nt .pg-feed li.him { box-shadow: inset 3px 0 0 var(--c), inset 4px 0 0 rgba(236, 230, 215, 0.25); }
-:root .nt .pg-feed li.quiet, :root .nt .pg-feed li:nth-child(n + 3) { color: var(--ink2); }
-:root .nt .pg-feed span { font: 500 13px/1.6 var(--num); letter-spacing: -0.05em; color: var(--ink2); }
 :root .nt .pg-go { position: sticky; bottom: 0; z-index: 4; flex: none; margin: 0 calc(-1 * var(--pad)); padding: 10px var(--pad) calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: stretch; gap: 10px; background: linear-gradient(transparent, var(--bg) 14px); }
 :root .nt .pg-go .btn { flex: 1; min-height: 52px; margin: 0 !important; padding: 12px 10px; font-size: 19px; }
 :root .nt .pg-go .btn.go { flex: 1.8; display: flex; align-items: center; justify-content: center; gap: 10px; }
 :root .nt .pg-go .btn.go small { font: 700 16px/1 var(--cond); text-transform: none; }
 :root .nt .pg-go .btn.line { background: var(--bg); }
+:root .nt .pg-play .pg-go .btn:disabled { opacity: 0.45; }
 :root .nt .pg-offer { flex-wrap: wrap; background: var(--surf2); box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.45); animation: pg-up 0.25s ease-out; }
 :root .nt .pg-offer p { flex: 1 0 100%; margin: 0; font: 600 17px/1.3 var(--cond); color: var(--ink2); }
 :root .nt .pg-offer p b { color: var(--ink); }
@@ -322,23 +376,34 @@
   :root .nt .pg-own li > b, :root .nt .pg-five b { font-size: 14px; }
   :root .nt .pg-watch th:nth-child(2), :root .nt .pg-watch th:nth-child(3), :root .nt .pg-watch td { width: 90px; }
 }
-/* a short phone with the numbers and the plays in words: everything a little flatter, nothing to scroll */
-@media (max-height: 760px) and (max-width: 699px) {
-  :root .nt .pg-play:not(.bare) .pg-court { min-height: 130px; }
-  :root .nt .pg-play:not(.bare) .pg-line { min-height: 92px; padding-top: 10px; padding-bottom: 10px; }
-  :root .nt .pg-play:not(.bare) .pg-line b { font-size: 22px; }
-  :root .nt .pg-play:not(.bare) .pg-line span { font-size: 17px; }
+/* a low phone: one line less on top */
+@media (max-height: 700px) and (max-width: 699px) {
+  :root .nt .pg-top { height: 140px; padding-top: 8px; padding-bottom: 8px; }
+  :root .nt .pg-top p b { font-size: 21px; }
 }
 @media (min-width: 700px) {
-  :root .nt .pg-play.bare .pg-court { flex: 1 1 0; }
-  :root .nt .pg-play.bare .pg-line { flex: 0 0 auto; min-height: 150px; }
   :root .nt .pg-bug { margin: 0; border-radius: 0 0 6px 6px; }
   :root .nt .pg-sheet { align-items: center; }
   :root .nt .pg-sheet > div { border-radius: 8px; }
   :root .nt .pg-sheet > div.pg-whole { max-width: 760px; height: min(94dvh, 900px); padding: 22px 26px; }
   :root .nt .pg-box .w { display: table-cell; }
-  :root .nt .pg-court, :root .nt .pg-line { margin-left: 0; margin-right: 0; }
+  :root .nt .pg-line, :root .nt .pg-top, :root .nt .pg-tape, :root .nt .pg-ctrl { margin-left: 0; margin-right: 0; }
   :root .nt .pg-line { border-radius: 0 0 6px 6px; padding: 16px 22px 18px; }
+  :root .nt .pg-top { height: 162px; padding: 16px 22px 14px; gap: 20px; }
+  :root .nt .pg-face.lg { width: 124px; height: 116px; }
+  :root .nt .pg-top p b { font-size: 29px; }
+  :root .nt .pg-top p span { font-size: 20px; }
+  :root .nt .pg-top .see { top: 8px; right: 10px; }
+  :root .nt .pg-tape .row { grid-template-columns: 48px 34px minmax(0, 1fr) auto 16px; column-gap: 14px; padding-left: 22px; padding-right: 18px; }
+  :root .nt .pg-tape .row b { font-size: 19px; }
+  :root .nt .pg-tape .row small { font-size: 16px; }
+  :root .nt .pg-tape .note { padding-left: 132px; }
+  :root .nt .pg-tape .quarter { padding-left: 22px; }
+  :root .nt .pg-tape .quarter b { margin-right: 34px; }
+  :root .nt .pg-map { grid-template-columns: 1fr 1fr; gap: 24px; }
+  :root .nt .pg-replay > .floor { height: min(66dvh, 60vw); }
+  :root .nt .pg-replay > p { padding-left: 22px; padding-right: 22px; }
+  :root .nt .pg-replay > .pg-go { padding: 12px 22px 16px; }
   :root .nt .pg-line b { font-size: 30px; }
   :root .nt .pg-line span { font-size: 21px; }
   :root .nt .pg-stop .pg-line b { font-size: 26px; }
@@ -353,7 +418,6 @@
   :root .nt .pg-before[data-step] .first, :root .nt .pg-plan header button { display: none; }
   :root .nt .pg-plan header { min-height: 64px; }
   :root .nt .pg-before .pg-go { grid-column: 2; }
-  :root .nt .pg-play .pg-feed { mask-image: linear-gradient(#000 85%, transparent); }
   :root .nt .pg-opts { gap: 10px; }
   :root .nt .pg-sketch { width: 74px; }
   :root .nt .pg-opt { padding: 10px 12px; gap: 14px; min-height: 86px; }
@@ -361,27 +425,19 @@
   :root .nt .pg-opt em, :root .nt .pg-opt small { font-size: 16px; }
   :root .nt .pg-play { max-width: 1000px; }
   :root .nt .pg-play .pg-bug { width: 100%; }
-  :root .nt .pg-line { min-height: 112px; }
-  :root .nt .pg-play.bare .pg-court { flex: 1 1 0; }
-  :root .nt .pg-play.bare .pg-line { flex: 0 0 auto; }
   :root .nt .pg-play { position: relative; }
-  :root .nt .pg-play > .pg-ctrl { z-index: 6; top: 3px; bottom: auto; right: auto; left: calc(var(--pad) + 4px); background: none; }
-  :root .nt .pg-play .pg-court > p { bottom: 18px; }
-  /* the whole game in numbers beside the floor */
-  :root .nt .pg-play.side { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto minmax(0, calc(min(100vw, 1400px) - 490px)) auto minmax(0, 1fr) auto; column-gap: 28px; }
-  :root .nt .pg-play.side .pg-bug { grid-column: 1 / -1; margin-bottom: 14px; }
-  :root .nt .pg-play.side .pg-court { grid-column: 1; border-radius: 6px 6px 0 0; }
-  :root .nt .pg-play.side .pg-line { grid-column: 1; }
-  :root .nt .pg-play.side .pg-go { grid-column: 1; grid-row: 5; }
-  /* the last plays in words, where there is room under the floor: whole lines, or none */
-  :root .nt .pg-play.side .pg-feed { grid-column: 1; grid-row: 4; margin: 0; flex-flow: column wrap; gap: 0; mask-image: none; }
-  :root .nt .pg-play.side .pg-feed li { width: 100%; margin-top: 10px; padding-left: 22px; grid-template-columns: 52px minmax(0, 1fr); font: 600 17px/1.3 var(--cond); }
-  :root .nt .pg-play.side .pg-feed span { line-height: 22px; }
-  :root .nt .pg-live { grid-column: 2; grid-row: 2 / 6; min-height: 0; padding-bottom: 12px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+  :root .nt .pg-play > .pg-ctrl { position: absolute; z-index: 6; top: 3px; left: calc(var(--pad) + 4px); margin: 0; background: none; }
+  :root .nt .pg-play .pg-top { margin-top: 14px; border-radius: 6px; }
+  /* the shots and the whole game in numbers beside the plays */
+  :root .nt .pg-play.side { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(480px, 44vw, 620px); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 28px; }
+  :root .nt .pg-play.side .pg-bug { grid-column: 1 / -1; }
+  :root .nt .pg-play.side .pg-top, :root .nt .pg-play.side .pg-tape { grid-column: 1; }
+  :root .nt .pg-play.side .pg-go { grid-column: 1; grid-row: 4; }
+  :root .nt .pg-live { grid-column: 2; grid-row: 2 / 5; min-height: 0; padding: 14px 0 12px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; }
   :root .nt .pg-live .pg-page { min-height: 0; overflow: auto; display: grid; align-content: start; gap: 14px; overscroll-behavior: contain; }
   :root .nt .pg-live .pg-tabs button { min-height: 44px; }
   :root .nt .pg-live .pg-box .w { display: none; }
-  :root .nt .pg-live .pg-lead svg { height: clamp(70px, calc(26dvh - 120px), 260px); }
+  :root .nt .pg-live .pg-lead svg { height: clamp(60px, calc(26dvh - 150px), 200px); }
   :root .nt .pg-live .pg-lead > span { padding: 4px 0; }
   :root .nt .pg-stop { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 16px 48px; }
   :root .nt .pg-stop > * { grid-column: 1; }
@@ -395,7 +451,7 @@
   :root .nt .pg-sheet > div > div.pg-page[data-page="game"], :root .nt .pg-sheet > div > div.pg-page[data-page="players"] { grid-template-columns: 1fr 1fr; gap: 44px; }
   :root .nt .pg-lead svg { height: 230px; }
 }
-@media (min-width: 1100px) and (min-height: 1150px) {
+@media (min-width: 1100px) and (min-height: 1400px) {
   :root .nt .pg-live .pg-teams > tbody:not(.plan) th, :root .nt .pg-live .pg-teams > tbody:not(.plan) td { padding: 11px 0 12px; }
 }
 /* a low window: the same rows, closer together */
@@ -413,8 +469,8 @@
   :root .nt .pg-live .pg-teams tbody.plan tr:last-child td { padding-bottom: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { :root .nt.pg *, :root .nt.pg *::before { animation: none !important; transition: none !important; } }
-/* a very big screen: the floor grows with it */
+/* a very big screen: everything grows with it */
 @media (min-width: 1800px) and (min-height: 1100px) {
   :root .nt .pg-play { max-width: 1440px; }
-  :root .nt .pg-play.side { max-width: 1800px; grid-template-columns: minmax(0, 1fr) 480px; grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  :root .nt .pg-play.side { max-width: 1700px; grid-template-columns: minmax(0, 1fr) 720px; }
 }
