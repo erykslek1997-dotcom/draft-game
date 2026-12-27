@@ -54,6 +54,7 @@ export function talkDefense(five: Lineup, foes: Lineup, d: DefenseFocus, aim: Ai
   if (d === 'leave') {
     if (!him) return 'He sits right now. It starts when he comes in.';
     const l = nameOf(him), by = nameOf(on[at].by);
+    if (leftAt(him) !== 'shooter' && offenseRating(him) >= 90) return `${l} is too good to be left alone. He scores with nobody on him.`;
     return { shooter: `${l} makes open threes. This is a gift for him.`, rim: `${l} never leaves the rim. Help off him and he dunks.`, high: `${l} can't shoot from out there, but he has time to pass.`, drop: `${l} can't shoot. ${by} waits under the rim instead.` }[leftAt(him)];
   }
   if (d === 'hack') {

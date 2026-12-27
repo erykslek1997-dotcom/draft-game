@@ -658,7 +658,7 @@ export const FOCUS = {
   /** Everybody doubles and runs: the most balls lost, and breaks off them. The price: threes, second shots, fouls and legs. */
   scramble: { lost: 0.35, steal: 1.18, runs: 1.25, threeRate: 1.16, open: 0.1, rim: 0.03, oreb: 1.12, foul: 1.15 },
   /** Nobody guards him: he shoots more, his man stands in the lane. How it goes is up to where he plays (`leftAt`). */
-  leave: { shots: 0.5, open: 0.12, crowd: 0.09, rimShare: 0.1, feeds: 0.45, lob: 0.09, oreb: 1.16 },
+  leave: { shots: 0.5, open: 0.06, clean: 0.24, scores: 0.2, crowd: 0.065, rimShare: 0.08, feeds: 0.45, lob: 0.09, oreb: 1.16 },
   /** A foul on purpose as soon as he is on the floor, this often a trip. `cold`: the others stand around and lose their rhythm. */
   hack: { often: 0.24, cold: 0.03 },
   /** Everybody back: fewer breaks against you, and fewer of your own and fewer second shots. */
@@ -918,10 +918,12 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
       const k = F.leave, at = leftAt(left);
       if (p === left) {
         c.shotShare *= 1 + k.shots * (at === 'rim' ? 0.4 : at === 'high' ? 0.7 : 1);
+        // a man who can score does not only stand there: with nobody on him he takes what he likes
+        makes *= 1 + k.scores * Math.max(0, Math.min(1, (computeOffensiveTalent(p) - 72) / 22));
         if (at === 'rim') {
           moveRim(c, 1.15);
           c.twoPct *= 1 + k.lob;
-        } else open(at === 'shooter' ? 1.3 : 1.45, k.open);
+        } else open(at === 'shooter' ? 1.4 : 1.45, k.open + k.clean * shooterOf(p));
         if (at === 'high') feeds += k.feeds;
       } else {
         const s = at === 'rim' ? 0.7 : 1;

@@ -10,11 +10,11 @@ import { chaser } from '../engine/defenderFile';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
 import PlanBoard from './PlanBoard';
-import { Face, Heat, years, type Draft, type Rival } from './PlanPieces';
+import { Face, Heat, Sketch, years, type Draft, type Rival } from './PlanPieces';
 import { useWide } from './PlanPlay';
 import { ordinal, type Scout } from './planScout';
 import Subs from './PlanSubs';
-import { COACH, levelOf, MOST, nameOf, teamNumbers } from './planWords';
+import { COACH, COACH_SAYS, levelOf, MOST, nameOf, teamNumbers } from './planWords';
 import PlayerPage, { type End, type PlayerRow } from './PlayerPage';
 import { TeamLogo } from './TeamLogo';
 
@@ -130,8 +130,24 @@ function Bench({ match, scout, open }: { match: Match; scout?: Scout; open: Open
 }
 /** What the man on their bench always does. */
 function Habits({ match }: { match: Match }) {
-  const c = coachOf(match);
-  return <Facts of={[['Opens with', COACH.defense[c.opens]], ['Attacks with', COACH.attack[c.plays]], ['When 8 behind', COACH.defense[c.behind]], ['In a time-out', COACH.temper[c.temper]]]} />;
+  const c = coachOf(match), rows = [
+    ['Opens with', COACH.defense[c.opens], `d-${c.opens}`, COACH_SAYS.defense[c.opens]],
+    ['Attacks with', COACH.attack[c.plays], `a-${c.plays}`, COACH_SAYS.attack[c.plays]],
+    ['When 8 behind', COACH.defense[c.behind], `d-${c.behind}`, COACH_SAYS.defense[c.behind]],
+    ['In a time-out', COACH.temper[c.temper], null, COACH_SAYS.temper[c.temper]],
+  ] as const;
+  return (
+    <ul className="pg-habits">
+      {rows.map(([when, what, sketch, says]) => (
+        <li key={when} className={cx(!sketch && 'plain')}>
+          {sketch && <Sketch on={sketch} />}
+          <small>{when}</small>
+          <b>{what}</b>
+          <span>{says}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
   const won = scout.met.filter(([a, b]) => a > b).length;
@@ -245,7 +261,7 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
           ))}
         </div>
       )}
-      {(wide || page !== 'season') && <p className="pg-tap">Tap a player to open his profile</p>}
+      {(wide || (page !== 'season' && page !== 'coach')) && <p className="pg-tap">Tap a player to open his profile</p>}
       {wide ? (
         <div className="pg-all">
           {pages.map((k) => (

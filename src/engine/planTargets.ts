@@ -1,7 +1,7 @@
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { computeOffensiveTalent } from './talent';
-import { chasedBy, floorEdge, handlerOf, NO_FOCUS, onWhom, OPEN, pickEdge, RIM, shooterOf, type AttackFocus, type DefenseFocus, type Focus, type Orders } from './liveGame';
+import { chasedBy, floorEdge, handlerOf, leftAt, NO_FOCUS, onWhom, OPEN, pickEdge, RIM, shooterOf, type AttackFocus, type DefenseFocus, type Focus, type Orders } from './liveGame';
 import { STARTER_SLOTS } from './positions';
 import { offenseRating } from './ratingScale';
 
@@ -25,9 +25,9 @@ const men = (five: Lineup): PlayerSpan[] => STARTER_SLOTS.map((s) => five[s]!);
 export const BAD_LINE = 0.6;
 /** Their best scorers first. */
 export const scorers = (l: PlayerSpan[]) => [...l].sort((a, b) => offenseRating(b) - offenseRating(a));
-/** The one you can leave alone: he neither shoots nor scores much. */
+/** The one you can leave alone: he neither shoots nor scores much, and does not wait at the rim for a lob (weights measured over 400 fives). */
 export const leaveOf = (l: PlayerSpan[]) => l.reduce((x, p) => (safeToLeave(p) > safeToLeave(x) ? p : x));
-export const safeToLeave = (p: PlayerSpan) => 90 - computeOffensiveTalent(p) - 45 * shooterOf(p);
+const safeToLeave = (p: PlayerSpan) => 90 - computeOffensiveTalent(p) - 23 * shooterOf(p) - (leftAt(p) === 'rim' ? 29 : 0) + (p.primaryPosition === 'C' || p.primaryPosition === 'PF' ? 6 : 0);
 /** The one to foul on purpose, if there is one. */
 export function hackOf(l: PlayerSpan[]): PlayerSpan | undefined {
   const p = l.reduce((x, q) => (q.box.ftPct < x.box.ftPct ? q : x));
