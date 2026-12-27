@@ -421,14 +421,14 @@ const PRE_LINE_THREE: Record<Position, { rate: [number, number]; pct: [number, n
 };
 const PRE3_ON = true;
 /** 2026-12-27 (the user: "ci starsi mają mały bonus do trójek a im bliżej obecnych czasów tym mocniej"): the odds that a shot is a
- * three grow by `old` for a window starting in 1980 up to `now` for one starting in 2025. Before, everybody was moved to today's
+ * three grow by `old` for a window starting in 1980 up to `now` for one starting in `full` or later (up to 2 in 2025 gave Shai 10 a match, 5 in the NBA). Before, everybody was moved to today's
  * volume at once: Magic took 9 threes a game (3 in the NBA). `drop` = off his make rate per doubling of his share. `keep`: a man who
- * shoots less beside stars gives up his twos first (McGrady 22 shots -> 14, his threes 4.8 -> 5.1). `preLine` = the part of a modern
+ * shoots less beside stars gives up his twos first (McGrady 22 shots -> 14). `preLine` = the part of a modern
  * shooter's rate a man from before the line gets. Whole seasons: 26 threes a team (32 before), records move as between two seeds. */
-const THREES = { old: 1.05, now: 2, drop: 0.02, keep: 1, preLine: 0.5, top: 0.75 };
+const THREES = { old: 1.05, now: 1.5, full: 2002, drop: 0.02, keep: 1, preLine: 0.5, top: 0.75 };
 /** The share of threes from which a man counts as a full shooter. */
 export const SHOOTER_RATE = 0.2;
-const threeBonus = (spanLabel: string) => THREES.old + (THREES.now - THREES.old) * Math.max(0, Math.min(1, (Number(spanLabel.slice(0, 4)) - 1980) / 45));
+const threeBonus = (spanLabel: string) => THREES.old + (THREES.now - THREES.old) * Math.max(0, Math.min(1, (Number(spanLabel.slice(0, 4)) - 1980) / (THREES.full - 1980)));
 const keptThrees = (rate: number, l: { usage: number; originalUsage: number }) => Math.max(rate, Math.min(THREES.top, rate * Math.max(1, l.originalUsage / Math.max(0.01, l.usage)) ** THREES.keep));
 const gameThreeCache = new WeakMap<PlayerSpan, { rate: number; pct: number }>();
 export function gameThree(span: PlayerSpan): { rate: number; pct: number } {
