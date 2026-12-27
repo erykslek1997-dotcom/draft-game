@@ -5,13 +5,14 @@
  */
 import { happened } from '../src/broadcast/highlights';
 import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf } from '../src/components/planWords';
-import { manOf, shownOf, tableOf, targetsOf, threatsOf, type Call } from '../src/components/planMan';
+import { aheadOf, copes, menUnder, spentOf, threat, type Call } from '../src/components/planAhead';
 import { place, tripOf } from '../src/components/planFloor';
 import { Sim } from '../src/components/planMoves';
 import { shotsOf } from '../src/components/planShots';
-import { talkAttack, talkDefense, type Talk } from '../src/components/planTalk';
+import { talkAttack, talkDefense } from '../src/components/planTalk';
+import type { Lineup } from '../src/engine/bestFive';
 import { dealMatch } from '../src/engine/planDeal';
-import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, whereFrom, type Move, type State } from '../src/engine/planGame';
+import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, tripsIn, whereFrom, type Match, type Move, type State } from '../src/engine/planGame';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
 const n = Number(process.argv[2] ?? 6);
@@ -21,41 +22,50 @@ const ok = (what: string, v: boolean, more = '') => {
   if (!v && bad++ < 12) console.error(`✗ ${what} ${more}`);
 };
 const word = (where: string, l: (string | null | undefined)[]) => l.forEach((x) => x !== null && ok(`words: ${where}`, !!x && !/undefined|NaN|null|\[object/.test(x), String(x)));
-/** What a plan gives and costs: whole sentences, no man twice in one of them, short enough for a tile and for two lines under it. */
-const talk = (where: string, t: Talk) => {
-  word(`the plan ${where}`, [t.own, t.up, t.down]);
-  ok(`the plan ${where} fits`, t.own.length <= 76 && t.up.length <= 125 && t.down.length <= 125, `${t.own} / ${t.up} / ${t.down}`);
-  ok(`the plan ${where} reads well`, [t.own, t.up, t.down].every((x) => /^[A-Z0-9].*\.$/.test(x) && !/ {2}|\.\.|\band \.|(\b[A-Z][\w'-]+) and \1\b/.test(x)), `${t.own} / ${t.up} / ${t.down}`);
+/** A whole sentence, no man twice in it, and short enough for its place. */
+const line = (where: string, x: string, most: number) => {
+  word(where, [x]);
+  ok(`fits: ${where}`, x.length <= most, x);
+  ok(`reads well: ${where}`, /^[A-Z0-9].*\.$/.test(x) && !/ {2}|\.\.|\band \.|(\b[A-Z][\w'-]+) and \1\b/.test(x), x);
 };
+/** What to expect of a plan: two things at each end once it is chosen, about these ten, and each of them can say whether it came true. */
+const expected = (where: string, m: Match, fives: [Lineup, Lineup], c: Call, t?: State) => {
+  const l = aheadOf(m, fives, c), all = l.flat();
+  ok('something to expect at both ends', l.every((x) => x.length >= 1 && x.length <= 2) && (!c.defense || (c.defense === 'star' && !menOf(fives[1]).some((p) => p.id === c.stop)) || l[0].length === 2) && (!c.attack || l[1].length === 2), where);
+  ok('nothing is said twice', new Set(all.map((x) => x.key)).size === all.length && new Set(all.map((x) => x.text)).size === all.length, `${where}: ${all.map((x) => x.text).join(' ')}`);
+  for (const x of all) {
+    line('what to expect', x.text, 48);
+    line('why', x.why, 84);
+    if (!t) continue;
+    const { yes, facts } = x.check(spentOf(t, usualOf(m, 1), 0, t.live!.moments.length));
+    came.push([x.sure, yes]);
+    line('what came of it', facts, 60);
+  }
+};
+const came: [string, boolean][] = [];
 const misses: number[] = [];
 for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0); g++) {
   const m = dealMatch(`test-${g}`), rng = mulberry32(hashSeed(`test-moves-${g}`)), any = <T,>(l: readonly T[]) => l[Math.floor(rng() * l.length)], men = everybody(m), u = usualOf(m, 2), moves: Move[] = [];
   ok('sixteen different men', men.size === 16);
   for (const t of m.teams) {
     menOf(t.five).forEach((p) => ok('where he scores from adds up', Math.abs(Object.values(whereFrom(p)).reduce((a, b) => a + b, 0) - 1) < 1e-9 && Object.values(whereFrom(p)).every((v) => v >= 0)));
-    // the panel of his page: with any of the five on him and any call it is a whole night, and the numbers go where the choice sends them
-    for (const p of t.men) {
-      const x = tableOf(m, p)!, s = x.side, who = p.playerName, calls: (Call | null)[] = [null, ...(s ? (['paint', 'threes', 'star', 'breaks'] as const) : (['star', 'inside', 'threes', 'hunt'] as const))];
-      const sane = (y: ReturnType<typeof shownOf>, more: string) => {
-        const { now: a } = y, l = [a.pts, a.fga, a.tpa, a.rim, a.inRim, a.inMid, a.inThree, ...a.to, ...y.mates.flatMap((k) => [k.from, k.more])];
-        ok('the panel has numbers', l.every(Number.isFinite) && a.pts > 1 && a.pts < 75, `${who} ${more} ${l.map((v) => v.toFixed(1))}`);
-        ok('his shots add up', a.tpa + a.rim <= a.fga + 1e-6 && a.inRim <= a.rim + 1e-6 && a.inThree <= a.tpa + 1e-6 && a.inMid <= a.fga - a.tpa - a.rim + 1e-6 && a.pts >= 2 * (a.inRim + a.inMid) + 3 * a.inThree - 0.02, `${who} ${more}`);
-        ok('four teammates, and no pass to himself', y.mates.length === 4 && y.mates.every((k) => k.p !== p && k.from >= 0) && a.to[x.men[s].indexOf(p)] === 0, `${who} ${more}`);
-      };
-      for (const c of calls) sane(shownOf(x, p, null, c), String(c));
-      for (const d of x.men[1 - s]) {
-        const y = shownOf(x, p, d, null);
-        sane(y, d.playerName);
-        ok('the one you chose has him', y.by === d && (y.left === null) === (shownOf(x, p, null, null).by === d) && y.left?.p !== p, `${who} ${d.playerName}`);
-      }
-      ok('nothing changes when nothing is chosen', Math.abs(shownOf(x, p, null, null).now.pts - shownOf(x, p, null, null).was.pts) < 1e-9, who);
-      ok('two men on him cost him points', !s || shownOf(x, p, null, 'star').now.pts < shownOf(x, p, null, null).now.pts, who);
-      ok('he gets more when the ball goes through him', !!s || shownOf(x, p, null, 'star').now.pts > shownOf(x, p, null, null).now.pts, who);
-      ok('he guards one of theirs', x.men[1 - s].includes(manOf(x, p)) && shownOf(x, manOf(x, p), p, 'hunt').now.pts > shownOf(x, manOf(x, p), p, null).now.pts, who);
-    }
   }
-  // what the report says of a man's night is what the usual nights look like, less the minutes he sits
-  const w = usualOf(m), off = [...threatsOf(m).map((x, i) => x.pts - 0.92 * w.lines[1][menOf(m.teams[1].five)[i].id].pts), ...targetsOf(m).map((x) => x.pts - 0.92 * w.lines[0][x.p.id].pts)];
+  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], [own, foes] = fives.map(menOf), base: Call = { stop: foes[4].id, star: own[0].id, hunt: foes[0].id };
+  // whoever has whom, the five are the five, and the board says how each of them copes
+  for (const [a, b] of [[0, 1], [1, 4], [2, 3]]) {
+    const order = own.map((_, i) => (i === a ? b : i === b ? a : i)), guard = Object.fromEntries(foes.map((p, i) => [p.id, own[order[i]].id])), l = menUnder(200, fives, { ...base, guard })[1];
+    ok('the ones you chose have them', l.every((x, i) => x.by === own[order[i]]), `${a}${b}`);
+    word('how he copes', [...l.map((x) => copes(x.by, x.p, x.tough).text), ...foes.map((p) => threat(p, foes))]);
+    ok('a night is a night', l.every((x) => x.now.pts > 1 && x.now.pts < 90 && x.now.tpa <= x.now.fga + 1e-6));
+    expected('your pairs', m, fives, { ...base, guard });
+    expected('your pairs and a star', m, fives, { ...base, guard, defense: 'star', attack: 'star' });
+  }
+  ok('nothing changes when nothing is chosen', menUnder(200, fives, base).flat().every((x) => Math.abs(x.more) < 1e-9));
+  for (const p of foes) ok('two men on him cost him points', menUnder(200, fives, { ...base, defense: 'star', stop: p.id })[1].find((x) => x.p === p)!.more < 0, p.playerName);
+  for (const p of own) ok('he gets more when the ball goes through him', menUnder(200, fives, { ...base, attack: 'star', star: p.id })[0].find((x) => x.p === p)!.more > 0, p.playerName);
+  for (const defense of DEFENSES) for (const attack of ATTACKS) expected(`${defense} and ${attack}`, m, fives, { ...base, defense, attack });
+  // the night they are measured against is what the usual nights look like
+  const w = usualOf(m), off = menUnder(tripsIn(m), fives, base).flatMap((l, s) => l.map((x) => x.was.pts - w.lines[s as 0 | 1][x.p.id].pts));
   misses.push(...off.map(Math.abs));
   word('numbers', Object.values(teamNumbers(u, 1, menOf(m.teams[1].five))).map(String));
   let t = stateOf(m, moves), tried = 0;
@@ -126,8 +136,8 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     word('a weak man on a shooter', looseIn(p).map((x) => x && looseFact(x)));
     if (looseIn(p)[1]) loose++;
     says('who hurts you', hurtsLine(m, now, u));
-    DEFENSES.forEach((d) => talk(d, talkDefense(p.fives[0], p.fives[1], d, p.plans[0].stop)));
-    ATTACKS.forEach((a) => talk(a, talkAttack(p.fives[0], p.fives[1], a, p.plans[0].star, p.plans[0].hunt)));
+    DEFENSES.forEach((d) => line(`the plan ${d}`, talkDefense(p.fives[0], p.fives[1], d, p.plans[0]), 76));
+    ATTACKS.forEach((a) => line(`the plan ${a}`, talkAttack(p.fives[0], p.fives[1], a, p.plans[0]), 76));
   };
   for (let guard = 0; t.phase !== 'over' && guard < 120; guard++) {
     const was = t;
@@ -156,7 +166,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
       continue;
     }
     const five = t.parts.length ? fiveNow(m, t, 0) : m.teams[0].five, draw = drawsUp(t);
-    const plan = { defense: any(DEFENSES), attack: any(ATTACKS), stop: any(menOf(m.teams[1].five)).id, star: any(menOf(five)).id, hunt: any(menOf(m.teams[1].five)).id };
+    const plan = { defense: any(DEFENSES), attack: any(ATTACKS), stop: any(menOf(m.teams[1].five)).id, star: any(menOf(five)).id, hunt: any(menOf(m.teams[1].five)).id, ...(rng() < 0.4 ? { guard: Object.fromEntries(menOf(m.teams[1].five).map((p, i, l) => [p.id, menOf(five)[(i + 1) % l.length].id])) } : {}) };
     if (draw) drawn++;
     moves.push({ kind: 'plan', plan, ...(draw ? { last: any(menOf(t.ball ? fiveNow(m, t, 1) : five)).id } : {}) });
     t = stateOf(m, moves);
@@ -165,6 +175,9 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     look(was, t);
   }
   ok('the game ends', t.phase === 'over', t.phase);
+  expected('after the game', m, t.parts[0].fives, t.parts[0].plans[0], t);
+  // whom the board shows is whom they guard on the floor
+  for (const p of t.parts) if (p.plans[0].guard && menOf(p.fives[0]).every((x) => Object.values(p.plans[0].guard!).includes(x.id)) && menOf(p.fives[1]).every((x) => p.plans[0].guard![x.id])) ok('your pairs hold in the game', menUnder(200, p.fives, p.plans[0])[1].every((x) => x.by.id === p.plans[0].guard![x.p.id]));
   ok('somebody wins', t.score[0] !== t.score[1]);
   const periods = t.live!.quarters[0].length;
   for (const s of [0, 1] as const) {
@@ -179,6 +192,6 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   ok('the same moves, the same game', JSON.stringify(stateOf({ ...m }, moves).score) === JSON.stringify(t.score));
 }
 const miss = misses.reduce((a, b) => a + b, 0) / misses.length;
-ok('the report’s points are what they score', miss < 3, miss.toFixed(2));
+ok('the usual night is what they score', miss < 3, miss.toFixed(2));
 if (bad) throw new Error(`${bad} of ${checks} checks failed`);
-console.log(`✓ ${n} matches with a plan: ${checks} checks, the report’s points off by ${miss.toFixed(1)}, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; the longest sentence: "${longest}"`);
+console.log(`✓ ${n} matches with a plan: ${checks} checks, a usual night off by ${miss.toFixed(1)}, ${came.filter((x) => x[1]).length} of ${came.length} things came true, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; the longest sentence: "${longest}"`);

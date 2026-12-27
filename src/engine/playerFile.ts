@@ -12,7 +12,7 @@ import { isRimProtector, skill, type Skill } from './skills';
 /**
  * What kind of player he is and how he plays, from his real numbers in the years on his card and from what he shoots in this game. Plain
  * sentences with a reason in them (2026-12-27, the user: "przydałaby się większa analiza pod naszą grę i mniej AI vibes"); what he does
- * against the other five is in `components/planMan.ts`.
+ * against the other five is in `components/planAhead.ts`.
  */
 export interface PlayerFile {
   badges: { text: string; bad: boolean }[];

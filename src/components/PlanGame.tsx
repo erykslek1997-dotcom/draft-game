@@ -3,15 +3,16 @@ import { wakeAudio } from '../audio/context';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
-import { drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, weakOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { drawsUp, elapsed, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, weakOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { timeoutVoice } from '../engine/deskSeries';
-import { onWhom } from '../engine/liveGame';
 import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import '../night/plan.css';
 import { buzz, cx, H3 } from '../night/ui';
-import { attackSeen, changes, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, playsHow, reportOf, stopsWhat, theirFive, theirMen, timeOf, whenOf, type Men } from './planWords';
-import { Bug, Choices, Face, Men5, rivalOf, rows, Watch, type Draft, type Rival } from './PlanPieces';
+import { attackSeen, changes, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, playsHow, stopsWhat, theirFive, theirMen, timeOf, whenOf, type Men, type Spell } from './planWords';
+import { aheadOf, spentOf } from './planAhead';
+import PlanBoard, { CameTrue, Pairs } from './PlanBoard';
+import { Bug, Face, Men5, rivalOf, type Draft, type Rival } from './PlanPieces';
 import Play, { loadView, saveView, useWide, type View } from './PlanPlay';
 import PlanReport from './PlanReport';
 import type { Scout } from './planScout';
@@ -100,15 +101,31 @@ export default function PlanGame({ game }: { game?: Counted }) {
   );
 }
 
+/** After fewer minutes nobody can say whether a plan works. */
+const TELLS = 4;
+/** What was to be expected of a plan when it began. */
+const expected = (m: Match, t: State, x: Spell) => aheadOf(m, t.parts.find((p) => p.from >= x.from)!.fives, x.plan).flat();
+
 /* ------------------------------ a time-out ------------------------------ */
 function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
   const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), here = foes.filter((p) => menOf(theirs).includes(p)), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto), [subs, setSubs] = useState(false);
   const [plan, setPlan] = useState<Draft>({ ...was, stop: was.defense === 'star' ? was.stop : scorerOf(t, 1, here.length ? here : foes).id, hunt: was.attack === 'hunt' && menOf(theirs).some((p) => p.id === was.hunt) ? was.hunt : weakOf(theirs).id }), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
   const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
   const [stats, setStats] = useState(false), own = t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
-  const all = t.live!.moments.length, spell = useMemo(() => planLog(t, 0).pop()!, [t]), report = useMemo(() => (wide && usual && all > spell.from ? reportOf(match, t, spell.plan, usual, spell.from, all) : null), [match, t, usual, all, spell, wide]), marks = useMemo(() => (usual && stats ? marksOf(match, t, spell, usual, all) : undefined), [match, t, spell, usual, all, stats]);
+  const all = t.live!.moments.length, spell = useMemo(() => planLog(t, 0).pop()!, [t]), so = useMemo(() => (usual && all > spell.from ? spentOf(t, usual, spell.from, all) : null), [t, usual, all, spell]), marks = useMemo(() => (usual && stats ? marksOf(match, t, spell, usual, all) : undefined), [match, t, spell, usual, all, stats]);
   // one of the experts, who is not always right
   const said = usual && timeoutVoice(match.seed, t.stops.length, hurts?.who ?? null, lead, [starOf(menOf(mine)), starOf(menOf(theirs))]);
+  const board = { match, mine, his: theirs, foes, plan, set: (x: Partial<Plan>) => setPlan((p) => ({ ...p, ...x })), t, setFive: wide ? setMine : undefined };
+  const row = (
+    <button type="button" className="pg-subs" onClick={() => setSubs(true)}>
+      <span className="faces">{menOf(mine).map((p) => <Face key={p.id} p={p} size="sm" />)}</span>
+      <span>
+        <b>{trouble ? `${nameOf(trouble)}: 5 fouls` : (sub ?? 'Your five')}</b>
+        <small>Energy {legsOf(t, 0, menOf(mine))}</small>
+      </span>
+      <u>Subs</u>
+    </button>
+  );
   const drawn = (
     <section>
       <h2>
@@ -138,7 +155,14 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
           <Voice {...said} />
         </ul>
       )}
-      {wide && <Watch plan={was} report={report} men={men} since={spell.from ? whenOf(spell.at) : undefined} />}
+      {so && so.minutes >= TELLS && (
+        <section className="pg-so">
+          <h2>
+            Your plan so far <span>{spell.from ? `since ${whenOf(spell.at)}` : 'since tip-off'}</span>
+          </h2>
+          <CameTrue l={expected(match, t, spell)} spent={so} />
+        </section>
+      )}
       {numbers && !wide && (
         <table className="pg-theirs">
           <thead>
@@ -165,19 +189,8 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
           </tbody>
         </table>
       )}
-      {draw ? <div className="pg-choices">{drawn}</div> : <Choices mine={mine} his={theirs} foes={foes} plan={plan} set={(x) => setPlan((p) => ({ ...p, ...x }))} />}
-      {wide ? (
-        <Pairs match={match} t={t} five={mine} his={theirs} plan={plan} set={setMine} />
-      ) : (
-        <button type="button" className="pg-subs" onClick={() => setSubs(true)}>
-          <span className="faces">{menOf(mine).map((p) => <Face key={p.id} p={p} size="sm" />)}</span>
-          <span>
-            <b>{trouble ? `${nameOf(trouble)}: 5 fouls` : (sub ?? 'Your five')}</b>
-            <small>Energy {legsOf(t, 0, menOf(mine))}</small>
-          </span>
-          <u>Subs</u>
-        </button>
-      )}
+      {draw ? <div className="pg-board">{drawn}</div> : <PlanBoard {...board} apart={wide} under={!wide && row} />}
+      {wide ? <Pairs {...board} /> : draw && row}
       <div className="pg-go">
         <button type="button" className="btn go" onClick={() => (buzz(12), onCall({ kind: 'plan', plan: plan as Plan, ...(menOf(mine).some((p, i) => p !== menOf(auto)[i]) ? { five: mine } : {}), ...(draw && last ? { last } : {}) }))}>
           {moved ? 'Play it this way' : 'Play on'}
@@ -203,85 +216,21 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
 }
 
 /* ------------------------------ who plays ------------------------------ */
-/** Two taps change two men: one of the five and one of the bench, or two of the five who change places. */
+/** Two taps change two men: one of the five and one of the bench. */
 function useSubs(match: Match, five: Lineup, set: (f: Lineup) => void) {
   const [held, setHeld] = useState<string | null>(null), slotOf = (id: string) => STARTER_SLOTS.find((s) => five[s]!.id === id), man = (id: string) => match.teams[0].men.find((p) => p.id === id)!, bench = match.teams[0].men.filter((p) => !slotOf(p.id));
   const tap = (p: PlayerSpan) => {
     buzz(8);
     if (!held || held === p.id) return setHeld(held === p.id ? null : p.id);
     const a = slotOf(held), b = slotOf(p.id);
-    if (!a && !b) return setHeld(p.id);
-    const now: Lineup = { ...five };
-    if (a) now[a] = p;
-    if (b) now[b] = man(held);
-    set(now);
+    if (!a === !b) return setHeld(p.id);
+    set({ ...five, [(a ?? b)!]: a ? p : man(held) });
     setHeld(null);
   };
   const hint = held ? (slotOf(held) ? `Tap who comes in for ${nameOf(man(held))}.` : `Tap who sits down for ${nameOf(man(held))}.`) : null;
-  return { held, tap, slotOf, man, bench, hint, can: (p: PlayerSpan) => !!held && held !== p.id && !!(slotOf(p.id) || slotOf(held)) };
+  return { held, tap, slotOf, man, bench, hint };
 }
 const foulsWord = (f: number) => (f === 1 ? '1 foul' : `${f} fouls`);
-/** Beside the plan on a wide screen: your five and the man each of them guards, under the plan you are choosing, and who can come in. */
-function Pairs({ match, t, five, his, plan, set }: { match: Match; t: State; five: Lineup; his: Lineup; plan: Draft; set: (f: Lineup) => void }) {
-  const { held, tap, bench, hint, can } = useSubs(match, five, set), foes = menOf(his), on = onWhom(foes, menOf(five), { defense: plan.defense, stop: plan.stop });
-  const legs = (side: Side, p: PlayerSpan) => {
-    const e = Math.round(t.energy[side][p.id]);
-    return (
-      <i className={cx('legs', e < 45 ? 'dn' : e < 65 && 'mid')} role="img" aria-label={`Energy ${e}`} title={`Energy ${e}`}>
-        <em style={{ width: `${e}%` }} />
-      </i>
-    );
-  };
-  const half = (side: Side, p: PlayerSpan, off = false) => {
-    const f = foulsOf(t, side, p.id);
-    return (
-      <>
-        <Face p={p} size="sm" />
-        <span>
-          <b>{nameOf(p)}</b>
-          <small>
-            {off ? <em className="dn">out of place</em> : `${t.lines[side][p.id]?.pts ?? 0} pts`}
-            {f > 0 && <em className={cx(f >= 4 && 'dn')}>, {foulsWord(f)}</em>}
-          </small>
-          {legs(side, p)}
-        </span>
-      </>
-    );
-  };
-  return (
-    <section className="pg-whom">
-      <h2>
-        Who guards whom <span>{hint ?? 'To change it, tap two men.'}</span>
-      </h2>
-      {STARTER_SLOTS.map((s) => {
-        const p = five[s]!, foe = foes[on.findIndex((x) => x.by === p)];
-        return (
-          <div key={s}>
-            <button type="button" className={cx(held === p.id && 'on', can(p) && 'can')} aria-pressed={held === p.id} onClick={() => tap(p)}>
-              {half(0, p, positionFitMultiplier(p, s) < 0.9)}
-            </button>
-            <u aria-hidden />
-            <div>{foe && half(1, foe)}</div>
-          </div>
-        );
-      })}
-      <div className="bench" role="group" aria-label="Your bench">
-        {bench.map((p) => {
-          const out = isOut(t, 0, p.id);
-          return (
-            <button key={p.id} type="button" className={cx(held === p.id && 'on', can(p) && 'can')} disabled={out} aria-pressed={held === p.id} onClick={() => tap(p)}>
-              <Face p={p} size="sm" />
-              <span>
-                <b>{nameOf(p)}</b>
-                {out ? <small>fouled out</small> : legs(0, p)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 function Subs({ match, t, five: was, onClose }: { match: Match; t: State; five: Lineup; onClose: (f: Lineup) => void }) {
   const [five, setFive] = useState(was), { held, tap, slotOf, man, bench, hint } = useSubs(match, five, setFive), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -294,7 +243,7 @@ function Subs({ match, t, five: was, onClose }: { match: Match; t: State; five: 
   const row = (p: PlayerSpan, slot?: Position) => {
     const out = isOut(t, 0, p.id), l = t.lines[0][p.id], f = foulsOf(t, 0, p.id), e = Math.round(t.energy[0][p.id]), target = held && held !== p.id ? (slot ?? slotOf(held)) : slot, mover = held && held !== p.id && slot && !slotOf(held) ? man(held) : p, off = target && positionFitMultiplier(mover, target) < 0.9;
     return (
-      <button key={p.id} type="button" className={cx('pg-row', held === p.id && 'on', held && held !== p.id && (slot || slotOf(held)) && 'can')} disabled={out} aria-pressed={held === p.id} onClick={() => tap(p)}>
+      <button key={p.id} type="button" className={cx('pg-row', held === p.id && 'on', held && held !== p.id && !slot === !!slotOf(held) && 'can')} disabled={out} aria-pressed={held === p.id} onClick={() => tap(p)}>
         <span className={cx('pos', off && 'dn')}>{slot ?? p.primaryPosition}</span>
         <Face p={p} />
         <span className="mid">
@@ -345,8 +294,9 @@ function useSettled(ms = 600) {
     if (performance.now() - since.current > ms) f();
   };
 }
+const minutesOf = (t: State, x: Spell) => (elapsed({ quarter: t.live!.moments[x.to - 1].quarter, left: t.live!.moments[x.to - 1].left }) - elapsed(x.at)) / 60;
 function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: State; rival: Rival; men: Men; usual: Usual | null; game?: Counted; drawn: { again: () => void; other: () => void } }) {
-  const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, spells = planLog(t, 0).filter((s) => s.to - s.from > 12), settled = useSettled();
+  const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, log = planLog(t, 0), long = log.filter((x) => minutesOf(t, x) >= TELLS), spells = long.length ? long : log.slice(-1), settled = useSettled();
   return (
     <main className="pg-end">
       <header className={cx(won && 'won')}>
@@ -357,37 +307,15 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
       <Lead live={t.live!} upTo={t.live!.moments.length} rival={rival} />
       <div className="pg-boxes">
         <section>
-          <H3>What your plan did</H3>
-          <table className="pg-watch">
-            {spells.map((x) => {
-              const r = usual && reportOf(match, t, x.plan, usual, x.from, x.to);
-              return (
-                <Fragment key={x.from}>
-                  <thead>
-                    <tr>
-                      <th scope="col">{whenOf(x.at)}</th>
-                      <th scope="col">You</th>
-                      <th scope="col">Usually</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="plan">
-                      <th scope="row" colSpan={3}>
-                        Stop {stopsWhat(x.plan, men)}
-                      </th>
-                    </tr>
-                    {rows(r?.defense)}
-                    <tr className="plan">
-                      <th scope="row" colSpan={3}>
-                        Play {playsHow(x.plan, men)}
-                      </th>
-                    </tr>
-                    {rows(r?.attack)}
-                  </tbody>
-                </Fragment>
-              );
-            })}
-          </table>
+          <H3>What you expected</H3>
+          {spells.map((x) => (
+            <Fragment key={x.from}>
+              <p className="pg-was">
+                <b>{whenOf(x.at)}</b> You stop {stopsWhat(x.plan, men)} and {x.plan.attack === 'hunt' ? 'go' : 'play'} {playsHow(x.plan, men)}
+              </p>
+              {usual && <CameTrue l={expected(match, t, x)} spent={spentOf(t, usual, x.from, x.to)} />}
+            </Fragment>
+          ))}
         </section>
         <section>
           <H3>What {rival.team} did</H3>

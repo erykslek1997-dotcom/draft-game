@@ -34,7 +34,7 @@ export interface Loose {
   by: PlayerSpan;
 }
 /** The one who matters most among them, if there is one, under the plan of the defense. */
-export function looseShooter(off: Lineup, def: Lineup, d: Pick<Partial<Plan>, 'defense' | 'stop'>): Loose | null {
+export function looseShooter(off: Lineup, def: Lineup, d: Pick<Partial<Plan>, 'defense' | 'stop' | 'guard'>): Loose | null {
   const men = menOf(off), on = onWhom(men, menOf(def), d), worth = (i: number) => (on[i].tough <= -1.2 && gameThree(men[i]).pct >= 0.35 && gameThree(men[i]).rate >= 0.15 ? -on[i].tough * gameThree(men[i]).rate * gameThree(men[i]).pct : 0);
   const i = men.reduce((b, _, k) => (worth(k) > worth(b) ? k : b), 0);
   return worth(i) ? { p: men[i], by: on[i].by } : null;
@@ -215,7 +215,7 @@ export function quarterLine(live: NonNullable<State['live']>, q: number, report:
 export function hurtsLine(m: Match, t: Pick<State, 'lines'>, u: Usual): Line & { who?: PlayerSpan } {
   const l = theirMen(m, t, u).map((x) => ({ ...x, over: x.usually ? x.line.pts - (u.lines[1][x.p.id].pts * x.line.min) / Math.max(1, u.lines[1][x.p.id].min) : 0 })), hot = [...l].sort((a, b) => b.over - a.over)[0], top = [...l].sort((a, b) => b.line.pts - a.line.pts)[0];
   const hurts = hot.over >= 3, who = hurts ? hot : top;
-  return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : who.line.pts ? `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}` : 'Nobody has scored on you yet', more: who.line.pts ? `${who.line.fgm}/${who.line.fga} from the floor.${who.usually ? ` Usually ${Math.round(who.line.pts - who.over)} points by now.` : ''}` : undefined, tone: hurts ? 'dn' : undefined, ...(hurts ? { who: who.p } : {}) };
+  return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : who.line.pts ? `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}` : 'Nobody has scored on you yet', more: who.line.pts ? `${who.line.fgm}/${who.line.fga} from the floor.${who.usually ? ` Usually ${Math.round(who.line.pts - who.over)} by now.` : ''}` : undefined, tone: hurts ? 'dn' : undefined, ...(hurts ? { who: who.p } : {}) };
 }
 
 /* ------------------------------ what one sees from the bench ------------------------------ */

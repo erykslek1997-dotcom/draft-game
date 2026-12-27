@@ -4,7 +4,6 @@ import { getHeightInches } from '../data/heightLookup';
 import { headshotUrl } from '../data/headshots';
 import { surnameOf } from '../data/nicknames';
 import type { BoxLineStats } from '../engine/liveGame';
-import type { Match } from '../engine/planGame';
 import { groupOf, ownPlays, ownShots, playsLike, type Compared } from '../engine/playerFacts';
 import { playerFile } from '../engine/playerFile';
 import { realSpan } from '../engine/realAdvancedLookup';
@@ -12,7 +11,6 @@ import { spanAwards } from '../engine/spanAwards';
 import { teamsForSpan } from '../engine/spanTeams';
 import '../night/player.css';
 import { bandStyle, cx } from '../night/ui';
-import PlayerMatch from './PlayerMatch';
 import { Face } from './PlanPieces';
 import { ordinal, RANKED, type Scout } from './planScout';
 import { nameOf } from './planWords';
@@ -85,9 +83,9 @@ function Bars({ title, rows }: { title: string; rows: Compared[] }) {
 }
 /**
  * Everything about one player on a page of his own (2026-12-27, the user: "po kliknięciu w profil gracza może otworzyć się nowa strona"):
- * his season, what he means for this match to try out (`PlayerMatch.tsx`), how he plays and who plays like him, and all his numbers.
+ * his season, how he plays and who plays like him, and all his numbers. Who guards him is up to the board of the plan (`PlanBoard.tsx`).
  */
-export default function PlayerPage({ p, rows, ranks, match, onClose }: { p: PlayerSpan; rows: PlayerRow[]; ranks?: Scout['ranks'][string]; match: Match; onClose: () => void }) {
+export default function PlayerPage({ p, rows, ranks, onClose }: { p: PlayerSpan; rows: PlayerRow[]; ranks?: Scout['ranks'][string]; onClose: () => void }) {
   useEffect(() => {
     const y = window.scrollY, esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.scrollTo(0, 0);
@@ -113,7 +111,6 @@ export default function PlayerPage({ p, rows, ranks, match, onClose }: { p: Play
         {src && <img src={src} alt="" />}
       </header>
       {mean && <Season line={mean.line} ranks={ranks} />}
-      <PlayerMatch key={p.id} match={match} p={p} />
       <article>
         <h2>How he plays</h2>
         <ul className="pp-traits" aria-label="What he is known for">

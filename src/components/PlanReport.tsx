@@ -1,22 +1,24 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { defenderProfile, guardQuality } from '../engine/liveDefense';
-import { focusFits } from '../engine/liveGame';
+import { focusFits, type BoxLineStats } from '../engine/liveGame';
 import { brief } from '../engine/playerFile';
 import { menOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import { STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
-import { Choices, Face, Heat, years, type Draft, type Rival } from './PlanPieces';
-import { targetsOf, threatsOf, rested } from './planMan';
+import PlanBoard from './PlanBoard';
+import { Face, Heat, years, type Draft, type Rival } from './PlanPieces';
+import { useWide } from './PlanPlay';
 import { ordinal, type Scout } from './planScout';
 import { levelOf, MOST, nameOf, teamNumbers } from './planWords';
 import PlayerPage, { type PlayerRow } from './PlayerPage';
 import { TeamLogo } from './TeamLogo';
 
 /**
- * Before the tip: what your scouts know about them, then your plan. Facts, not advice (2026-12-26, the user: "rozszerz scouting report"):
- * how they score, how they defend, who comes in, and how they got here. One of the four at a time.
+ * Before the tip two screens (2026-12-27, the user: "przeglądamy co wiemy o przeciwniku i powinniśmy mieć kolejny ekran gdzie wszystko
+ * sobie ustawiamy"). First what your scouts know about them, facts and not advice: how they score, how they defend, who comes in, and how
+ * they got here, one of the four at a time on a phone. Then your plan (`PlanBoard.tsx`).
  */
 type Page = 'attack' | 'defense' | 'bench' | 'season';
 const PAGE: Record<Page, string> = { attack: 'Attack', defense: 'Defense', bench: 'Bench', season: 'Season' };
@@ -36,6 +38,8 @@ function Numbers({ of }: { of: [name: string, big: ReactNode, unit: string, more
     </dl>
   );
 }
+/** A usual night of `usualOf`, where nobody is ever taken out, with the minutes a starter really gets. */
+const rested = (l: BoxLineStats) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, v * 0.92])) as unknown as BoxLineStats;
 type Open = (p: PlayerSpan) => void;
 function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; right: [ReactNode, string]; heat?: boolean; open: Open }) {
   return (
@@ -59,29 +63,27 @@ function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; r
 }
 function Attack({ match, usual, scout, open }: { match: Match; usual: Usual | null; scout?: Scout; open: Open }) {
   const his = menOf(match.teams[1].five), n = usual && teamNumbers(usual, 1, his), most = (v: number) => `most teams ${v}`;
-  const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual?.lines[1][p.id]), all = useMemo(() => threatsOf(match), [match]), show = (v?: number) => (v === undefined ? ' ' : Math.round(v));
+  const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual?.lines[1][p.id]), show = (v?: number) => (v === undefined ? ' ' : Math.round(v));
   return (
     <>
       <ul className="pg-men">
-        {his.map((p, i) => {
-          const x = all[i];
-          return <Man key={p.id} p={p} line={<>{brief(p, 'attack')}<i>{nameOf(x.by)} guards him: about {Math.round(x.pts)} points{x.plan && `, ${Math.round(x.pts - x.less)} if you guard the ${x.plan}`}</i></>} right={[show(of(p)?.pts), scout ? 'season' : 'usually']} heat open={open} />;
-        })}
+        {his.map((p) => (
+          <Man key={p.id} p={p} line={brief(p, 'attack')} right={[show(of(p)?.pts), 'points']} heat open={open} />
+        ))}
       </ul>
       <Numbers of={[['At the rim', show(n?.rim), 'shots', most(MOST.rim)], ['From three', show(n?.threes), 'shots', most(MOST.threes)], ['On the break', show(n?.breaks), 'points', most(MOST.breaks)]]} />
     </>
   );
 }
 function Defense({ match, open }: { match: Match; open: Open }) {
-  const his = menOf(match.teams[1].five), all = useMemo(() => targetsOf(match), [match]), weak = weakOf(match.teams[1].five), fit = focusFits(his), best = (f: (p: PlayerSpan) => number) => nameOf(his.reduce((x, p) => (f(p) > f(x) ? p : x)));
+  const his = menOf(match.teams[1].five), weak = weakOf(match.teams[1].five), fit = focusFits(his), best = (f: (p: PlayerSpan) => number) => nameOf(his.reduce((x, p) => (f(p) > f(x) ? p : x)));
   const rim = best((p) => defenderProfile(p).rim), arc = best((p) => guardQuality(p, STARTER_SLOTS[his.indexOf(p)]));
   return (
     <>
       <ul className="pg-men">
-        {his.map((p, i) => {
-          const x = all[i];
-          return <Man key={p.id} p={p} line={<>{p === weak ? 'Their weakest defender' : brief(p, 'defense')}<i>Guards {nameOf(x.p)}: about {Math.round(x.pts)} points, {Math.round(x.hunted)} if you attack him</i></>} right={[defenseRatingGrade(p), 'defense']} open={open} />;
-        })}
+        {his.map((p) => (
+          <Man key={p.id} p={p} line={p === weak ? 'Their weakest defender' : brief(p, 'defense')} right={[defenseRatingGrade(p), 'defense']} open={open} />
+        ))}
       </ul>
       <dl className="pg-kv">
         {(
@@ -156,7 +158,7 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
 }
 
 export default function PlanReport({ match, rival, usual, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; scout?: Scout; onStart: (p: Plan) => void; other: { label: string; go: () => void } }) {
-  const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), [page, setPage] = useState<Page>('attack');
+  const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), [page, setPage] = useState<Page>('attack'), wide = useWide();
   // in a series your last plan is still on the board
   const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: weakOf(b.five).id, ...match.seen }), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
   const pages = (Object.keys(PAGE) as Page[]).filter((k) => k !== 'season' || scout);
@@ -164,26 +166,43 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
   if (who) {
     const mean = scout ? scout.lines[who.id] : usual?.lines[b.men.includes(who) ? 1 : 0][who.id];
     const rows: PlayerRow[] = [...(mean ? [{ name: scout ? 'Season' : 'Usually', line: scout ? mean : rested(mean), mean: true }] : []), ...(scout?.nights ?? []).flatMap((g) => g.lines.filter((l) => l.spanId === who.id).map((l) => ({ name: `Game ${g.game}`, line: l.line })))];
-    return <PlayerPage p={who} rows={rows} ranks={scout?.ranks[who.id]} match={match} onClose={close} />;
+    return <PlayerPage p={who} rows={rows} ranks={scout?.ranks[who.id]} onClose={close} />;
   }
+  const show: Record<Page, () => ReactNode> = { attack: () => <Attack match={match} usual={usual} scout={scout} open={setWho} />, defense: () => <Defense match={match} open={setWho} />, bench: () => <Bench match={match} scout={scout} open={setWho} />, season: () => <Season scout={scout!} rival={rival} /> };
+  if (step)
+    return (
+      <main className="pg-before pg-plan">
+        <h1>Game plan</h1>
+        {match.seen && <p className="pg-seen">They prepare for what you did last.</p>}
+        <PlanBoard match={match} mine={a.five} his={b.five} plan={plan} set={(x) => setPlan((p) => ({ ...p, ...x }))} open={setWho} />
+        <div className="pg-go">
+          <button type="button" className="btn go" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan))}>
+            Tip off
+          </button>
+          <button type="button" className="btn line" onClick={() => to(0)}>
+            Back
+          </button>
+        </div>
+      </main>
+    );
   return (
-    <main className="pg-before" data-step={step}>
-      <section className="pg-report">
-        <header>
-          <TeamLogo name={rival.team} size={64} />
-          <div>
-            <h1>Scouting report</h1>
+    <main className="pg-before pg-report">
+      <header>
+        <TeamLogo name={rival.team} size={64} />
+        <div>
+          <h1>Scouting report</h1>
+          <p>
+            <b>{rival.team}</b>
+            {rival.alias && !scout && `, coached by ${rival.alias}`}
+          </p>
+          {scout && (
             <p>
-              <b>{rival.team}</b>
-              {rival.alias && !scout && `, coached by ${rival.alias}`}
+              {scout.title}. {scout.status}
             </p>
-            {scout && (
-              <p>
-                {scout.title}. {scout.status}
-              </p>
-            )}
-          </div>
-        </header>
+          )}
+        </div>
+      </header>
+      {!wide && (
         <div className="pg-tabs" role="tablist" aria-label="Scouting report" style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}>
           {pages.map((k) => (
             <button key={k} type="button" role="tab" aria-selected={k === page} className={cx(k === page && 'on')} onClick={() => (buzz(8), setPage(k))}>
@@ -191,41 +210,23 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
             </button>
           ))}
         </div>
-        {page !== 'season' && <p className="pg-tap">Tap a player to open his profile</p>}
-        {page === 'attack' ? <Attack match={match} usual={usual} scout={scout} open={setWho} /> : page === 'defense' ? <Defense match={match} open={setWho} /> : page === 'bench' ? <Bench match={match} scout={scout} open={setWho} /> : <Season scout={scout!} rival={rival} />}
-      </section>
-      <section className="pg-plan">
-        <header>
-          <h1>Your plan</h1>
-          <button type="button" onClick={() => to(0)}>
-            Report
-          </button>
-        </header>
-        {match.seen && <p className="pg-seen">They prepare for what you did last.</p>}
-        <ul className="pg-own" aria-label="Your five">
-          {menOf(a.five).map((p) => (
-            <li key={p.id}>
-              <button type="button" onClick={() => (buzz(8), setWho(p))}>
-                <Face p={p} />
-                <b>{nameOf(p)}</b>
-                <span>
-                  OFF <b>{offenseRatingGrade(p)}</b>
-                </span>
-                <span>
-                  DEF <b>{defenseRatingGrade(p)}</b>
-                </span>
-              </button>
-            </li>
+      )}
+      {(wide || page !== 'season') && <p className="pg-tap">Tap a player to open his profile</p>}
+      {wide ? (
+        <div className="pg-all">
+          {pages.map((k) => (
+            <section key={k}>
+              <h2>{PAGE[k]}</h2>
+              {show[k]()}
+            </section>
           ))}
-        </ul>
-        <Choices mine={a.five} his={b.five} plan={plan} set={(x) => setPlan((p) => ({ ...p, ...x }))} />
-      </section>
+        </div>
+      ) : (
+        show[page]()
+      )}
       <div className="pg-go">
-        <button type="button" className="btn go first" onClick={() => (buzz(8), to(1))}>
+        <button type="button" className="btn go" onClick={() => (buzz(8), to(1))}>
           Make the plan
-        </button>
-        <button type="button" className="btn go second" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan))}>
-          Tip off
         </button>
         <button type="button" className="btn line" onClick={other.go}>
           {other.label}

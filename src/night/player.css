@@ -42,64 +42,9 @@
 :root .nt .pp tr > th:first-child { padding-left: 0; text-align: left; white-space: nowrap; }
 :root .nt .pp .wide { display: none; }
 
-/* ---- this match, to try out (components/PlayerMatch.tsx) ---- */
-:root .nt .pp .pm { gap: 16px; padding: 18px 16px 20px; margin: 0 -16px; background: var(--surf); }
-:root .nt .pm > header { display: grid; gap: 12px; }
-:root .nt .pm .pg-tabs { grid-template-columns: 1fr 1fr; }
-:root .nt .pm-body, :root .nt .pm-body > div { min-width: 0; display: grid; gap: 14px; align-content: start; }
-:root .nt .pm-body { gap: 20px; }
-:root .nt .pm-out { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: end; }
-:root .nt .pm-out p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
-:root .nt .pm-out p > span { flex-basis: 100%; font: 700 18px/1.2 var(--cond); color: var(--ink); }
-:root .nt .pm-out p > b { font: 400 60px/1 var(--head); color: var(--ink); font-variant-numeric: tabular-nums; }
-:root .nt .pm-out em { font: 400 26px/1 var(--head); }
-:root .nt .pm-out dl { margin: 0 0 4px; display: flex; gap: 16px; text-align: right; }
-:root .nt .pm-out dt { font: 600 15px/1.2 var(--cond); color: var(--ink2); }
-:root .nt .pm-out dd { margin: 0; font: 400 26px/1.15 var(--head); color: var(--ink); }
-:root .nt .pm em { font-style: normal; color: var(--ink2); }
-:root .nt .pm em:not(.up, .down) { font: 600 16px/1.1 var(--cond); }
-:root .nt .pm em.up { color: var(--green); }
-:root .nt .pm em.down { color: #F0787F; }
-:root .nt .pm-floor { min-width: 0; margin: 0; display: grid; gap: 8px; }
-:root .nt .pm-floor svg { display: block; width: 100%; border-radius: 4px; background: #1A1714; }
-:root .nt .pm-floor .l { fill: none; stroke: rgba(236, 230, 215, 0.3); stroke-width: 0.22; }
-:root .nt .pm-floor .hoop { fill: none; stroke: var(--card); stroke-width: 0.3; }
-:root .nt .pm-floor .d { fill: #1A1714; stroke: rgba(236, 230, 215, 0.6); stroke-width: 0.28; transition: transform 0.55s cubic-bezier(0.3, 0, 0.15, 1), fill 0.3s, stroke 0.3s, opacity 0.35s; }
-:root .nt .pm-floor .d.in { fill: var(--gold); stroke: var(--gold); }
-:root .nt .pm-floor .d.off { opacity: 0; }
-:root .nt .pm-floor figcaption { display: flex; justify-content: space-between; gap: 8px; font: 600 16px/1.25 var(--cond); color: var(--ink2); }
-:root .nt .pm-floor figcaption b { color: var(--ink); font-variant-numeric: tabular-nums; }
-:root .nt .pp .pm-side > h3:not(:first-child) { margin-top: 6px; }
-:root .nt .pm-men { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-:root .nt .pm-men.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-:root .nt .pm-man { min-width: 0; padding: 0 0 8px; display: grid; justify-items: center; align-content: start; gap: 3px; border-radius: 4px; overflow: hidden; background: var(--surf2); color: var(--ink); text-align: center; }
-:root .nt .pm-man .pg-face { width: 100%; height: 50px; border-radius: 0; }
-:root .nt .pm-man > span:not(.pg-face) { max-width: 100%; padding: 3px 3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.2 var(--cond); }
-:root .nt .pm-man > b { font: 400 22px/1.05 var(--head); }
-:root .nt .pm-man > em { font: 700 15px/1 var(--cond); }
-:root .nt .pm-man.on { background: var(--card); color: var(--cink); }
-:root .nt .pm-man.on em { color: #5A5443; }
-:root .nt .pm-man.on em.up { color: #1F6B3E; }
-:root .nt .pm-man.on em.down { color: #A8242D; }
-:root .nt .pm-calls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-:root .nt .pm-calls:not(.two) > :first-child { grid-column: 1 / -1; }
-:root .nt .pm-call { min-width: 0; min-height: 46px; padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 4px; background: var(--surf2); color: var(--ink); font: 700 17px/1.15 var(--cond); text-align: left; }
-:root .nt .pm-call em { flex: none; font: 400 20px/1 var(--head); }
-:root .nt .pm-call.on { background: var(--card); color: var(--cink); }
-:root .nt .pm-call.on em { color: #5A5443; }
-:root .nt .pm-call.on em.up { color: #1F6B3E; }
-:root .nt .pm-call.on em.down { color: #A8242D; }
-:root .nt .pm-left { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--ink2); }
-:root .nt .pm-mates { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-:root .nt .pm-mates li { min-width: 0; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
-:root .nt .pm-mates .pg-face { width: 100%; height: 44px; }
-:root .nt .pm-mates li > span:not(.pg-face) { max-width: 100%; padding-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.2 var(--cond); color: var(--ink); }
-:root .nt .pm-mates b { font: 400 22px/1.05 var(--head); color: var(--ink); }
-:root .nt .pm-mates em { font: 700 15px/1.1 var(--cond); }
-@media (hover: hover) { :root .nt .pm-man:is(button):not(.on):hover, :root .nt .pm-call:not(.on):hover { background: #2C313C; } }
 @media (min-width: 860px) {
   :root .nt .pp { padding: 0 32px 48px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px 56px; }
-  :root .nt .pp > header, :root .nt .pp-season, :root .nt .pp > .pm, :root .nt .pp-all { grid-column: 1 / -1; }
+  :root .nt .pp > header, :root .nt .pp-season, :root .nt .pp-all { grid-column: 1 / -1; }
   :root .nt .pp > header { margin: 0 -32px; min-height: 320px; padding: 60px 32px 28px; }
   :root .nt .pp > header > button { left: 18px; top: 10px; }
   :root .nt .pp > header > div { padding-right: 380px; }
@@ -122,24 +67,5 @@
   :root .nt .pp-bars dd b { font-size: 25px; }
   :root .nt .pp .wide { display: table-cell; }
   :root .nt .pp th, :root .nt .pp td { padding: 13px 0; font-size: 18px; }
-  :root .nt .pp .pm { margin: 0; padding: 24px 28px 28px; border-radius: 6px; gap: 20px; }
-  :root .nt .pm > header { grid-template-columns: minmax(0, 1fr) 340px; align-items: center; }
-  :root .nt .pm-body { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 32px; }
-  :root .nt .pm-out p > span { font-size: 21px; }
-  :root .nt .pm-out p > b { font-size: 92px; }
-  :root .nt .pm-out em { font-size: 36px; }
-  :root .nt .pm-out dl { gap: 24px; }
-  :root .nt .pm-out dt { font-size: 18px; }
-  :root .nt .pm-out dd { font-size: 38px; }
-  :root .nt .pm-floor figcaption { font-size: 18px; }
-  :root .nt .pm-man .pg-face { height: 66px; }
-  :root .nt .pm-man > span:not(.pg-face) { font-size: 16px; }
-  :root .nt .pm-man > b { font-size: 26px; }
-  :root .nt .pm-man > em { font-size: 16px; }
-  :root .nt .pm-mates .pg-face { height: 60px; }
-  :root .nt .pm-mates li > span:not(.pg-face) { font-size: 16px; }
-  :root .nt .pm-mates b { font-size: 26px; }
-  :root .nt .pm-mates em { font-size: 16px; }
 }
 @media (min-width: 1184px) { :root .nt .pp > header { margin: 0; border-radius: 0 0 6px 6px; } }
-@media (max-width: 379px) { :root .nt .pm-man > span:not(.pg-face), :root .nt .pm-mates li > span:not(.pg-face) { font-size: 14px; } }

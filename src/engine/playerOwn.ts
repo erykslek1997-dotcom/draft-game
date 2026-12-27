@@ -3,7 +3,7 @@ import type { TraitKey } from './playerTalk';
 /**
  * The biggest names, written by hand: one thing you may not know, and what it means on the floor (2026-12-27, the user: "dalej brzmi sztywno
  * i pisze oczywiste rzeczy"). Nothing the page already shows in numbers. `from`, `to`: the seasons (their end years) the text fits. What he
- * means for a match comes from the engine (`components/planMan.ts`).
+ * means for a match comes from the engine (`components/planAhead.ts`).
  */
 export interface OwnPage {
   from: number;

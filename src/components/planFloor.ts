@@ -81,7 +81,7 @@ export function tripOf(live: Live, parts: State['parts'], shots: Shot[], i: numb
   const tries = shots.filter((s) => s.i === i && s.side === off).map((s): Try => ({ seat: men[off].indexOf(s.k), zone: s.zone, made: s.made, x: s.x, y: s.y })).filter((s) => s.seat >= 0);
   // the one that fell is the last; after that the one the words are about
   tries.sort((a, b) => Number(a.made) - Number(b.made) || Number(a.seat === actor) - Number(b.seat === actor));
-  const plan = part.plans[def], foes = men[off].map((k) => live.players[off][k]), own = men[def].map((k) => live.players[def][k]), on = onWhom(foes, own, { defense: plan.defense, stop: plan.stop }), line = who(off, 'fta'), lost = who(off, 'tov'), reb = who(def, 'reb') >= 0 ? { side: def, seat: who(def, 'reb') } : who(off, 'reb') >= 0 ? { side: off, seat: who(off, 'reb') } : null;
+  const plan = part.plans[def], foes = men[off].map((k) => live.players[off][k]), own = men[def].map((k) => live.players[def][k]), on = onWhom(foes, own, { defense: plan.defense, stop: plan.stop, guard: plan.guard }), line = who(off, 'fta'), lost = who(off, 'tov'), reb = who(def, 'reb') >= 0 ? { side: def, seat: who(def, 'reb') } : who(off, 'reb') >= 0 ? { side: off, seat: who(off, 'reb') } : null;
   const kept = tries.slice(-2), pass = one(off, 'ast'), luck = mulberry32(hashSeed(`${live.moments.length ? live.labels[0][0] : ''}:how:${i}:${text}`))();
   return {
     i,

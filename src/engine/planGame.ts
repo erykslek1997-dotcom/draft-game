@@ -26,6 +26,8 @@ export interface Plan {
   star: string;
   /** Their defender to go at. */
   hunt: string;
+  /** Who guards whom, by their man: yours, if you said so. Without it, or while one of the two sits, your assistant decides. */
+  guard?: Record<string, string>;
 }
 /** What a team is built for: no two rivals play alike. */
 export type Kind = 'shooters' | 'bigs' | 'runners' | 'star';
@@ -192,7 +194,7 @@ export const drawsUp = (t: Pick<State, 'phase' | 'clock' | 'score'>) => t.phase 
 /** The plan with these ten men: when the star sits, the ball goes through the best man who is there, and when their weak man sits, you go at the next one. */
 const focusOf = (p: Plan, own: Lineup, foes: Lineup): Focus => {
   const there = (l: Lineup, id: string) => menOf(l).some((x) => x.id === id);
-  return { defense: p.defense, attack: p.attack, stop: p.stop, star: there(own, p.star) ? p.star : starOf(menOf(own)).id, hunt: there(foes, p.hunt) ? p.hunt : weakOf(foes).id };
+  return { ...(p.guard ? { guard: p.guard } : {}), defense: p.defense, attack: p.attack, stop: p.stop, star: there(own, p.star) ? p.star : starOf(menOf(own)).id, hunt: there(foes, p.hunt) ? p.hunt : weakOf(foes).id };
 };
 /** What two plans are worth against each other from the bench, in points a hundred trips for your side. */
 export function edgeOf(t: State, fives: [Lineup, Lineup], plans: [Plan, Plan]): number {
@@ -249,7 +251,8 @@ export function seenOf(t: Pick<State, 'live' | 'parts'>, upTo: number): Seen {
   }
   return out;
 }
-export const samePlan = (a: Plan, b: Plan) => a.defense === b.defense && a.attack === b.attack && (a.defense !== 'star' || a.stop === b.stop) && (a.attack !== 'star' || a.star === b.star) && (a.attack !== 'hunt' || a.hunt === b.hunt);
+const sameGuard = (a?: Record<string, string>, b?: Record<string, string>) => a === b || Object.keys({ ...a, ...b }).every((k) => a?.[k] === b?.[k]);
+export const samePlan = (a: Plan, b: Plan) => sameGuard(a.guard, b.guard) && a.defense === b.defense && a.attack === b.attack && (a.defense !== 'star' || a.stop === b.stop) && (a.attack !== 'star' || a.star === b.star) && (a.attack !== 'hunt' || a.hunt === b.hunt);
 /** His half of a trip that was drawn up: who shoots, or whom two men go after. */
 function hisDraw(m: Match, t: State, fives: [Lineup, Lineup]): string {
   const rng = dice(m, t, 'draw'), men = menOf(fives[t.ball]), l = [scorerOf(t, t.ball, men), starOf(men), ...[...men].sort((a, b) => offenseRating(b) - offenseRating(a))].filter((p, i, a) => a.indexOf(p) === i);
