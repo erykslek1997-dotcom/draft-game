@@ -1,15 +1,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { wakeAudio } from '../audio/context';
-import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
-import { drawsUp, elapsed, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, preyOf, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { drawsUp, elapsed, fiveNow, linesOf, menOf, NIGHTS, outsLeft, samePlan, seenOf, starOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { timeoutVoice } from '../engine/deskSeries';
-import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
-import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
+import { planOn } from '../engine/planTargets';
 import '../night/plan.css';
 import { buzz, cx, H3 } from '../night/ui';
-import { attackSeen, changes, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, playsHow, stopsWhat, theirFive, theirMen, timeOf, whenOf, type Men, type Spell } from './planWords';
+import { attackSeen, attacksHow, capital, changes, defendsHow, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, theirFive, theirMen, timeOf, whenOf, type Men, type Spell } from './planWords';
 import { aheadOf, spentOf } from './planAhead';
 import PlanBoard, { CameTrue, Pairs } from './PlanBoard';
 import { Bug, Face, Men5, rivalOf, type Draft, type Rival } from './PlanPieces';
@@ -18,6 +16,7 @@ import PlanReport from './PlanReport';
 import type { Scout } from './planScout';
 import { shotsOf } from './planShots';
 import PlanStats, { BoxTable, Lead } from './PlanStats';
+import Subs from './PlanSubs';
 import { Voice } from './SeriesDesk';
 
 /**
@@ -89,7 +88,7 @@ export default function PlanGame({ game }: { game?: Counted }) {
   return (
     <div className="nt pg" style={{ '--c': rival.bg, '--k': rival.fg } as CSSProperties}>
       {phase === 'before' ? (
-        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} scout={game?.scout} onStart={(plan) => (wakeAudio(), call([{ kind: 'plan', plan }], 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
+        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} scout={game?.scout} onStart={(plan, close) => (wakeAudio(), call([{ kind: 'plan', plan, ...(close ? { close } : {}) }], 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
       ) : phase === 'play' ? (
         <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} from={held} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l, at) => (setHeld(at), call(l, 'stop'))} onDone={(l) => call(l, 'end')} />
       ) : phase === 'stop' ? (
@@ -108,14 +107,14 @@ const expected = (m: Match, t: State, x: Spell) => aheadOf(m, t.parts.find((p) =
 
 /* ------------------------------ a time-out ------------------------------ */
 function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
-  const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), here = foes.filter((p) => menOf(theirs).includes(p)), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto), [subs, setSubs] = useState(false);
-  const [plan, setPlan] = useState<Draft>({ ...was, stop: was.defense === 'star' ? was.stop : scorerOf(t, 1, here.length ? here : foes).id, hunt: was.attack === 'hunt' && menOf(theirs).some((p) => p.id === was.hunt) ? was.hunt : preyOf(auto, theirs).id }), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
+  const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto), [subs, setSubs] = useState(false);
+  const [plan, setPlan] = useState<Draft>(() => ({ ...was, ...(was.defense === 'trap' ? { stop: planOn(was, auto, theirs).stop } : {}) })), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
   const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
   const [stats, setStats] = useState(false), own = t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
   const all = t.live!.moments.length, spell = useMemo(() => planLog(t, 0).pop()!, [t]), so = useMemo(() => (usual && all > spell.from ? spentOf(t, usual, spell.from, all) : null), [t, usual, all, spell]), marks = useMemo(() => (usual && stats ? marksOf(match, t, spell, usual, all) : undefined), [match, t, spell, usual, all, stats]);
   // one of the experts, who is not always right
   const said = usual && timeoutVoice(match.seed, t.stops.length, hurts?.who ?? null, lead, [starOf(menOf(mine)), starOf(menOf(theirs))]);
-  const board = { match, mine, his: theirs, foes, plan, set: (x: Partial<Plan>) => setPlan((p) => ({ ...p, ...x })), t, setFive: wide ? setMine : undefined };
+  const board = { match, mine, his: theirs, foes, plan, theirs: seen.defense === undefined ? undefined : his, set: (x: Partial<Plan>) => setPlan((p) => ({ ...p, ...x })), t, setFive: wide ? setMine : undefined };
   const row = (
     <button type="button" className="pg-subs" onClick={() => setSubs(true)}>
       <span className="faces">{menOf(mine).map((p) => <Face key={p.id} p={p} size="sm" />)}</span>
@@ -215,76 +214,6 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
   );
 }
 
-/* ------------------------------ who plays ------------------------------ */
-/** Two taps change two men: one of the five and one of the bench. */
-function useSubs(match: Match, five: Lineup, set: (f: Lineup) => void) {
-  const [held, setHeld] = useState<string | null>(null), slotOf = (id: string) => STARTER_SLOTS.find((s) => five[s]!.id === id), man = (id: string) => match.teams[0].men.find((p) => p.id === id)!, bench = match.teams[0].men.filter((p) => !slotOf(p.id));
-  const tap = (p: PlayerSpan) => {
-    buzz(8);
-    if (!held || held === p.id) return setHeld(held === p.id ? null : p.id);
-    const a = slotOf(held), b = slotOf(p.id);
-    if (!a === !b) return setHeld(p.id);
-    set({ ...five, [(a ?? b)!]: a ? p : man(held) });
-    setHeld(null);
-  };
-  const hint = held ? (slotOf(held) ? `Tap who comes in for ${nameOf(man(held))}.` : `Tap who sits down for ${nameOf(man(held))}.`) : null;
-  return { held, tap, slotOf, man, bench, hint };
-}
-const foulsWord = (f: number) => (f === 1 ? '1 foul' : `${f} fouls`);
-function Subs({ match, t, five: was, onClose }: { match: Match; t: State; five: Lineup; onClose: (f: Lineup) => void }) {
-  const [five, setFive] = useState(was), { held, tap, slotOf, man, bench, hint } = useSubs(match, five, setFive), box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    box.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose(was);
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const row = (p: PlayerSpan, slot?: Position) => {
-    const out = isOut(t, 0, p.id), l = t.lines[0][p.id], f = foulsOf(t, 0, p.id), e = Math.round(t.energy[0][p.id]), target = held && held !== p.id ? (slot ?? slotOf(held)) : slot, mover = held && held !== p.id && slot && !slotOf(held) ? man(held) : p, off = target && positionFitMultiplier(mover, target) < 0.9;
-    return (
-      <button key={p.id} type="button" className={cx('pg-row', held === p.id && 'on', held && held !== p.id && !slot === !!slotOf(held) && 'can')} disabled={out} aria-pressed={held === p.id} onClick={() => tap(p)}>
-        <span className={cx('pos', off && 'dn')}>{slot ?? p.primaryPosition}</span>
-        <Face p={p} />
-        <span className="mid">
-          <b>{nameOf(p)}</b>
-          <span>
-            OFF <b>{offenseRatingGrade(p)}</b> DEF <b>{defenseRatingGrade(p)}</b>
-            {off && <em>out of place</em>}
-          </span>
-        </span>
-        <span className="num">
-          <span>{l?.pts ?? 0} pts</span>
-          {out ? <em className="dn">fouled out</em> : f > 0 && <em className={cx(f >= 4 && 'dn')}>{foulsWord(f)}</em>}
-        </span>
-        <span className={cx('legs', e < 45 ? 'dn' : e < 65 && 'mid')}>
-          {e}
-          <i>
-            <em style={{ width: `${e}%` }} />
-          </i>
-        </span>
-      </button>
-    );
-  };
-  return (
-    <div className="pg-sheet" role="dialog" aria-modal="true" aria-label="Subs" onClick={(e) => e.target === e.currentTarget && onClose(five)}>
-      <div ref={box} tabIndex={-1}>
-        <header>
-          <h2>Subs</h2>
-          <span>Energy</span>
-        </header>
-        <p>{hint ?? 'Your assistant rests tired men by himself. To change it, tap two men.'}</p>
-        <div>{STARTER_SLOTS.map((s) => row(five[s]!, s))}</div>
-        <H3>Bench</H3>
-        <div>{bench.map((p) => row(p))}</div>
-        <button type="button" className="btn go" onClick={() => onClose(five)}>
-          Done
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /* ------------------------------ after the game ------------------------------ */
 /** The buttons of a new screen lie where the last ones were: a tap meant for those does nothing. */
 function useSettled(ms = 600) {
@@ -311,7 +240,7 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
           {spells.map((x) => (
             <Fragment key={x.from}>
               <p className="pg-was">
-                <b>{whenOf(x.at)}</b> You stop {stopsWhat(x.plan, men)} and {x.plan.attack === 'hunt' ? 'go' : 'play'} {playsHow(x.plan, men)}
+                <b>{whenOf(x.at)}</b> You {defendsHow(x.plan, men)} and {attacksHow(x.plan, men)}
               </p>
               {usual && <CameTrue l={expected(match, t, x)} spent={spentOf(t, usual, x.from, x.to)} />}
             </Fragment>
@@ -323,8 +252,8 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
             {planLog(t, 1).map(({ plan, at }) => (
               <li key={`${at.quarter}${at.left}`}>
                 <span>{whenOf(at)}</span>
-                <b>Stop {stopsWhat(plan, men)}</b>
-                <b>Play {playsHow(plan, men)}</b>
+                <b>{capital(defendsHow(plan, men))}</b>
+                <b>{capital(attacksHow(plan, men))}</b>
               </li>
             ))}
           </ol>

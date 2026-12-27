@@ -28,6 +28,7 @@
 :root .nt .pg-sketch circle.dim { fill: rgba(244, 239, 227, 0.42); }
 :root .nt .pg-sketch circle.foe { fill: var(--red); }
 :root .nt .pg-sketch circle.own { fill: var(--gold); }
+:root .nt .pg-sketch circle.line { fill: none; }
 :root .nt .pg-sketch .line { stroke: var(--gold); stroke-width: 1.8; }
 :root .nt .pg-sketch .dash { stroke-dasharray: 3 3; }
 :root .nt .pg-sketch .area { fill: rgba(229, 192, 106, 0.24); }
@@ -88,6 +89,14 @@
 :root .nt .pg-opt small { grid-column: 1 / -1; font: 600 15px/1.2 var(--cond); color: var(--ink2); overflow-wrap: anywhere; }
 :root .nt .pg-opt.on { background: var(--rule); box-shadow: 0 0 0 2px var(--gold); }
 :root .nt .pg-opt:active { transform: scale(0.985); }
+:root .nt .pg-opt.wide, :root .nt .pg-aim, :root .nt .pg-chips { grid-column: 1 / -1; }
+/* right under the row: whom it is about, or what goes with it */
+:root .nt .pg-aim { display: grid; gap: 6px; }
+:root .nt .pg-aim p { margin: 0; font: 700 16px/1.2 var(--cond); color: var(--gold); }
+:root .nt .pg-aim .pg-five + p { margin-top: 4px; }
+:root .nt .pg-chips { display: flex; flex-wrap: wrap; gap: 6px; animation: pg-in 0.2s ease-out; }
+:root .nt .pg-chips button { flex: 1 1 auto; min-height: 44px; padding: 4px 12px; border-radius: 4px; background: var(--surf2); font: 700 17px/1.1 var(--cond); color: var(--ink); }
+:root .nt .pg-chips button.on { background: var(--card); color: var(--cink); }
 /* one of the experts in a time-out */
 :root .nt .pg-said { margin: 0; padding: 0; }
 :root .nt .pg-said .vx { padding: 0; }

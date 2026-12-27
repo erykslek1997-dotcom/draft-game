@@ -61,7 +61,20 @@ const AIR: Record<Zone, number> = { rim: 0.4, mid: 0.75, three: 1 };
 /** How long before the shot its play begins. */
 const LEAD: Record<How, number> = { drive: 3, post: 3.5, pull: 2.8, step: 3, catch: 2.6, kick: 2.9, cut: 2, roll: 3.5, lob: 2.1 };
 /** How far a defender drops off a man without the ball, how far towards the ball, and how close he is to the man who has it. */
-const SAG: Record<Plan['defense'], { rim: number; ball: number; gap: number }> = { paint: { rim: 0.5, ball: 0.1, gap: 5.4 }, threes: { rim: 0.12, ball: 0.04, gap: 3.4 }, star: { rim: 0.26, ball: 0.08, gap: 4 }, breaks: { rim: 0.28, ball: 0.08, gap: 4.4 } };
+const SAG: Record<Plan['defense'], { rim: number; ball: number; gap: number }> = {
+  man: { rim: 0.16, ball: 0.03, gap: 3.4 },
+  paint: { rim: 0.5, ball: 0.1, gap: 5.4 },
+  threes: { rim: 0.12, ball: 0.04, gap: 3.4 },
+  breaks: { rim: 0.28, ball: 0.08, gap: 4.4 },
+  trap: { rim: 0.32, ball: 0.14, gap: 3 },
+  scramble: { rim: 0.3, ball: 0.2, gap: 3 },
+  box: { rim: 0.26, ball: 0.08, gap: 4.6 },
+  triangle: { rim: 0.26, ball: 0.08, gap: 4.6 },
+  leave: { rim: 0.24, ball: 0.07, gap: 4 },
+  hack: { rim: 0.24, ball: 0.07, gap: 3.6 },
+};
+/** Where the men of a zone stand, guards first: four of them in a box, or three in a triangle. */
+const ZONE: Partial<Record<Plan['defense'], Pt[]>> = { box: [[-7.5, 16], [7.5, 16], [-7, 5], [7, 5]], triangle: [[0, 16.5], [-7.5, 6], [7.5, 6]] };
 
 /** The ten and the ball. `start` a trip with the seconds it has, then `step` to a second of it. */
 export class Sim {
@@ -97,13 +110,22 @@ export class Sim {
   }
 
   /* ------------------------------ what will happen in it ------------------------------ */
+  /** So many seconds a trip needs to be seen from one end to the other: they run up the floor, the play, the shot, the whistle. */
+  least(trip: Trip, after: Trip | null): number {
+    if (!after) return 2.4;
+    const off = trip.off, rim = place(off, 0, 0), got = this.first(after, off), way = Math.max(0, far(got ? this.men[off][got.seat].at : this.ball().at, rim) - 26), line = trip.line ? (trip.line.of - 1) * 1.5 + 2.2 : 0, two = trip.shots.length > 1 ? 1.8 : 0;
+    // whoever ends it has to get there himself
+    const his = trip.shots[0]?.seat ?? trip.line?.seat ?? trip.lost ?? 0, runs = far(this.men[off][his].at, rim) / 17 + 1.6;
+    if (after.off === off) return Math.max(2.6, runs) + line + two;
+    return line + two + Math.max(runs, trip.brk ? 2 + way / 20 : (got ? 0.6 : 1.4) + way / 17.5 + 3);
+  }
   /** `after` is the trip before it, when everybody is still where it left them. */
   start(trip: Trip, long: number, after: Trip | null) {
     const rng = mulberry32(hashSeed(`${this.seed}:floor:${trip.i}`)), off = trip.off, def = (1 - off) as Side, D = Math.max(1.2, long), cues: Cue[] = [], G = (p: Pt) => place(off, p[0], p[1]), own = (x: number, y: number) => place(def, x, y);
     const last = trip.shots[trip.shots.length - 1], ended = trip.line ? 'line' : trip.lost !== null ? 'lost' : last ? 'shot' : 'none', ball = this.ball().at, rim = G([0, 0]), any = (l: number[]) => l[Math.floor(rng() * l.length)], coin = () => (rng() < 0.5 ? -1 : 1);
     // the same basket again: they are all here
     const near = (this.near = !!after && after.off === off), got = after && this.first(after, off), quick = trip.brk && D < 10.5;
-    this.cut = !after || D < 2 || (D < 4.5 && !near && far(got ? this.men[off][got.seat].at : ball, rim) > 40);
+    this.cut = !after || D < 2;
     const placed = (this.cut && (!!after || D < 11)) || D < 2;
     if (!after) this.stand(off);
     this.trip = trip;
@@ -182,7 +204,7 @@ export class Sim {
       const at = Math.atan2(y, x), a = clamp((at < -1.6 ? at + 2 * Math.PI : at) + by, -0.15, Math.PI + 0.15);
       return [clamp(r * Math.cos(a), -23, 23), Math.max(-3.5, r * Math.sin(a))];
     };
-    const bigs = [4, 3].filter((k) => k !== main && k !== trip.pass), guardOf = (k: number) => trip.guard[k], helps = [4, 3, 2].map((k) => trip.guard[k]).find((k) => k !== guardOf(main) && k !== guardOf(trip.pass ?? -1)) ?? guardOf(4);
+    const bigs = [...(trip.roll >= 0 ? [trip.roll] : []), 4, 3].filter((k) => k !== main && k !== trip.pass), guardOf = (k: number) => trip.guard[k], helps = [4, 3, 2].map((k) => trip.guard[k]).find((k) => k !== guardOf(main) && k !== guardOf(trip.pass ?? -1)) ?? guardOf(4);
     /** A big man stands in the way of whoever guards the ball. */
     const pick = (seat: number, from: number, till: number, by: Pt, to: Pt) => {
       const a = toward(by, [0, 0], 3), d = Math.max(1, far(by, to)), spot: Pt = [a[0] + ((to[0] - by[0]) / d) * 2.6, a[1] + ((to[1] - by[1]) / d) * 1.4];
@@ -205,7 +227,7 @@ export class Sim {
         const from = s.zone === 'rim' || far(at, [0, 0]) < 13 ? arc(s.x || side, Math.max(4, s.y) + 6, coin() * (0.25 + rng() * 0.6), 25.5) : arc(s.x, s.y, 0.3 * coin(), 26), x = runs(from, at), bend = coin() * 3.5, m = mix(from, at, 0.5), d = Math.max(1, far(from, at)), via: Pt = [m[0] - ((at[1] - from[1]) / d) * bend, m[1] + ((at[0] - from[0]) / d) * bend];
         fixed[k] = from;
         plays.push(() => {
-          if (screens && rng() < 0.55) pick(big!, T(2.3), T(x - 0.45), from, via);
+          if (screens && rng() < (trip.attack === 'pick' ? 1 : trip.attack === 'iso' ? 0 : 0.55)) pick(big!, T(2.3), T(x - 0.45), from, via);
           path(off, k, T(x), let_, G(at), { via: G(via), stop: s.zone !== 'rim' });
           // the nearest big man leaves his own and meets him at the rim
           go(def, helps, T(x * 0.62), let_ + 0.3, () => mix(rim, this.men[off][k].at, s.made ? 0.3 : 0.5), RUN.up);
@@ -232,7 +254,7 @@ export class Sim {
         plays.push(() => {
           if (how === 'pull') {
             const x = Math.min(1.9, runs(from, at) + 0.25), via = arc((from[0] + at[0]) / 2, (from[1] + at[1]) / 2, 0, Math.max(Math.hypot(from[0], from[1]), Math.hypot(s.x, s.y)) + 1);
-            if (screens) pick(big!, T(2.3), T(x - 0.6), from, at);
+            if (screens && trip.attack !== 'iso') pick(big!, T(2.3), T(x - 0.6), from, at);
             path(off, k, T(x), T(0.2), G(at), { via: G(via), stop: true, till: let_ + 0.2 });
           } else {
             // he goes at him, and jumps back
@@ -407,7 +429,7 @@ export class Sim {
     const closestTo = (side: Side, p: Pt) => this.men[side].reduce((b, m, k) => (far(m.at, p) < far(this.men[side][b].at, p) ? k : b), 0);
 
     /* where the others wait */
-    const inside = trip.attack === 'inside' || trip.attack === 'glass', style = SPOTS[trip.attack === 'threes' ? 'five' : inside ? 'two' : 'four'], flip = coin(), taken = fixed.filter((p): p is Pt => !!p), slots: Pt[] = [];
+    const inside = trip.attack === 'inside' || trip.attack === 'glass', style = SPOTS[trip.attack === 'threes' || trip.attack === 'iso' || trip.attack === 'move' ? 'five' : inside ? 'two' : 'four'], flip = coin(), taken = fixed.filter((p): p is Pt => !!p), slots: Pt[] = [];
     // the shooter needs room where he shoots
     if (last && ended === 'shot') taken.push([last.x, last.y]);
     for (const k of [0, 1, 2, 3, 4]) {
@@ -440,7 +462,7 @@ export class Sim {
       if (Math.hypot(...slots[k]) > 14) go(off, k, t, t + 0.85, G([slots[k][0] * 0.3, 7]), RUN.up);
     }
     /* the ball goes round until the play begins */
-    const at = (k: number, t: number) => this.slot(k, t), n = quick ? 0 : clamp(Math.floor(room / 2.3), 0, 3);
+    const at = (k: number, t: number) => this.slot(k, t), n = quick ? 0 : clamp(Math.floor(room / (trip.attack === 'move' ? 1.4 : 2.3)), 0, trip.attack === 'move' ? 6 : trip.attack === 'iso' ? 1 : 3);
     for (let j = 0; j < n; j++) {
       const t = set + (room * (j + 0.55 + rng() * 0.35)) / (n + 1), l = [0, 1, 2, 3, 4].filter((k) => k !== has && (j < n - 1 || k !== first) && far(at(k, t), at(has, t)) < 32 && Math.hypot(...at(k, t)) > 11), to = any(l);
       if (to !== undefined && !this.orders[off][to].some((o) => t > o.from - 0.5 && t < o.till)) pass(t - 0.2 - far(at(to, t), at(has, t)) / 60, t, to);
@@ -587,6 +609,14 @@ export class Sim {
       if (far(man.at, rim) < 24) return { to: toward(man.at, shot.land, Math.min(2.8, far(man.at, shot.land) * 0.5)), fast: RUN.up };
       return { to: toward(my, shot.land, 2), fast: RUN.jog };
     }
+    // nobody goes out to him: his man waits in the lane, and comes a step closer only when he has the ball
+    if (x.left === his && d > 7) return { to: has ? toward(rim, a, Math.min(d * 0.45, 9)) : mix(toward(rim, a, Math.min(d * 0.25, 5)), ball, 0.12), fast: RUN.up };
+    // a zone guards places, and leans to the ball; the nearest of them steps out to it
+    const spots = ZONE[x.defense];
+    if (spots && !x.chased.includes(his)) {
+      const zone = [0, 1, 2, 3, 4].filter((k) => !x.chased.includes(x.guard.indexOf(k))), n = zone.indexOf(seat), at = (i: number): Pt => mix(place(off, (off ? -1 : 1) * spots[i][0], spots[i][1]), ball, 0.2), lead = w?.[0] === off && !x.chased.includes(w[1]) ? spots.map((_, i) => far(at(i), ball)) : [];
+      if (n >= 0 && n < spots.length) return lead.length && lead[n] === Math.min(...lead) ? { to: toward(ball, rim, Math.min(5.5, far(ball, rim) * 0.5)), fast: 18 } : { to: at(n), fast: RUN.up };
+    }
     if (has) {
       const stuck = this.picks.some((p) => t > p.from && t < p.till + 0.3 && p.seat !== his && far(this.men[off][p.seat].at, my) < 4.2);
       return { to: toward(a, rim, Math.min(d < 13 ? 2.6 : plan.gap, d * 0.5)), fast: stuck ? 7 : 18 };
@@ -594,13 +624,13 @@ export class Sim {
     // the big man whose own sets the screen waits a step below it
     const pick = this.picks.find((p) => p.seat === his && t > p.from - 0.3 && t < p.till + 0.5);
     if (pick && w) return { to: toward(mix(this.men[w[0]][w[1]].at, a, 0.5), rim, x.defense === 'threes' ? 4 : 8), fast: RUN.up };
-    // two men on the one they stop: the nearest of the others comes too
-    if (x.defense === 'star' && x.stop >= 0) {
-      if (his === x.stop) return { to: toward(a, mix(ball, rim, 0.4), Math.min(3, d * 0.5)), fast: 18 };
-      if (w?.[0] === off && w[1] === x.stop && t > this.up) {
-        const s = this.men[off][x.stop].at, l = this.men[def].map((m, k) => (x.guard.indexOf(k) === x.stop ? Infinity : far(m.at, s))), second = l.indexOf(Math.min(...l));
-        if (second === seat && l[second] < 26) return { to: toward(s, mix(rim, a, 0.35), 3.6), fast: RUN.up };
-      }
+    // one man follows him wherever he goes
+    if (x.chased.includes(his)) return { to: toward(a, mix(ball, rim, 0.4), Math.min(3, d * 0.5)), fast: 18 };
+    // two men at the ball: the nearest of the others comes too; when they scramble, whoever has it
+    const two = x.defense === 'scramble' ? (w?.[0] === off ? w[1] : -1) : x.trapped;
+    if (two >= 0 && w?.[0] === off && w[1] === two && t > this.up - (x.trapped >= 0 ? 1 : 0)) {
+      const s = this.men[off][two].at, l = this.men[def].map((m, k) => (x.guard.indexOf(k) === two ? Infinity : far(m.at, s))), second = l.indexOf(Math.min(...l));
+      if (second === seat && l[second] < 26) return { to: toward(s, mix(rim, a, 0.35), 3.4), fast: RUN.up };
     }
     // the ball, his man and he: the farther the ball, the deeper he stands; when it is in the lane he comes a step closer
     const away = far(a, ball), deep = far(ball, rim) < 15 && w?.[0] === off ? (x.defense === 'threes' ? 0.06 : 0.16) : 0, k = Math.min(0.74, Math.max(3.6 / d, plan.rim * (away > 25 ? 1.3 : 0.75) + deep)), p = mix(a, rim, k), near = mix(p, ball, away > 14 ? plan.ball + deep * 0.4 : 0);

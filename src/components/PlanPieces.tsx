@@ -7,7 +7,7 @@ import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { whereFrom, type Plan } from '../engine/planGame';
 import { bandInk } from '../night/color';
 import { bandStyle, buzz, cx } from '../night/ui';
-import { nameOf, playsHow, stopsWhat, type Men, type Report, type Row } from './planWords';
+import { attacksHow, defendsHow, nameOf, type Men, type Report, type Row } from './planWords';
 
 /** The pieces of the match with a plan that more than one of its screens has: a man, the score, half a floor, the two choices. */
 export const years = (s: string) => s.replace(/^\d\d(\d\d)[-–](\d\d)$/, '$1–$2');
@@ -62,14 +62,23 @@ export function Heat({ p }: { p: PlayerSpan }) {
 /** A choice drawn on half a floor. */
 export function Sketch({ on }: { on: `d-${DefenseFocus}` | `a-${AttackFocus}` }) {
   const dots = (l: [number, number][], c?: string) => l.map(([x, y]) => <circle key={`${x}.${y}`} cx={x} cy={y} r="3.400" className={c} />);
+  const foes = (l: [number, number][], r = 4) => l.map(([x, y]) => <circle key={`f${x}.${y}`} cx={x} cy={y} r={r} className="foe" />);
   const art: Record<typeof on, ReactNode> = {
     'd-paint': <><path className="area" d="M19 1h22v20H19z" />{dots([[17, 16], [43, 16], [24, 25], [36, 25], [30, 13]])}</>,
     'd-threes': <><path className="line" d="M8 5v7a22 22 0 0 0 44 0V5" />{dots([[8, 12], [13, 27], [30, 36], [47, 27], [52, 12]])}</>,
-    'd-star': <><circle cx="30" cy="26" r="5" className="foe" />{dots([[21, 20], [39, 20]])}<path className="line" d="M24 21.500l3 2M36 21.500l-3 2" /></>,
+    'd-man': <>{foes([[12, 18], [48, 18], [14, 38], [46, 38], [30, 42]])}{dots([[18.500, 15], [41.500, 15], [19.500, 33], [40.500, 33], [30, 33]])}</>,
+    'd-trap': <>{foes([[30, 38]], 5)}{dots([[21, 34], [39, 34]])}<path className="line" d="M24 35.200l2 .8M36 35.200l-2 .8" />{dots([[15, 16], [30, 13], [45, 16]], 'dim')}</>,
+    'd-scramble': <>{foes([[13, 30], [47, 30]])}{dots([[30, 14], [20, 23], [40, 23], [23, 41], [37, 41]])}<path className="line dash" d="M27 18 18 26M33 18l9 8M27 40 17 33M33 40l10-7" /></>,
+    'd-box': <>{dots([[20, 13], [40, 13], [20, 28], [40, 28]])}<path className="line dash" d="M20 13h20v15H20z" />{foes([[30, 42]], 5)}{dots([[36.500, 36.500]])}</>,
+    'd-triangle': <>{dots([[30, 13], [20, 27], [40, 27]])}<path className="line dash" d="M30 13 20 27h20z" />{foes([[12, 42], [48, 42]])}{dots([[17.500, 36.500], [42.500, 36.500]])}</>,
+    'd-leave': <>{foes([[50, 34]], 5)}<circle cx="50" cy="34" r="8.200" className="line dash" />{dots([[17, 14], [30, 12], [16, 28], [28, 34], [36, 22]])}</>,
+    'd-hack': <>{foes([[30, 21]], 5)}<path className="line dash" d="M30 15V10" />{dots([[36.500, 27.500]])}<path className="line" d="M42 24.500l4-2M42.500 28.500h4.500M40.500 32.500l3.500 2.500" /></>,
     'd-breaks': <>{dots([[17, 20], [30, 16], [43, 20]])}<path className="line" d="M17 45V29m-4 4.500 4-4.500 4 4.500M30 45V25m-4 4.500 4-4.500 4 4.500M43 45V29m-4 4.500 4-4.500 4 4.500" /></>,
     'a-inside': <>{dots([[15, 41], [45, 41]])}<path className="line" d="M17 36 27 15m-5 3 5-3 1.500 5.500M43 36 33 15m-1.500 5.500L33 15l5 3" /></>,
     'a-threes': <>{dots([[7, 16], [30, 43], [53, 16]])}<path className="line dash" d="M9 12Q18-1 27 7M51 12Q42-1 33 7M30 37V13" /></>,
-    'a-star': <><circle cx="30" cy="34" r="5.500" className="own" /><path className="line" d="M30 27V13m-4 5 4-5 4 5" />{dots([[8, 20], [52, 20], [12, 42], [48, 42]], 'dim')}</>,
+    'a-iso': <><circle cx="30" cy="34" r="5.500" className="own" /><path className="line" d="M30 27V13m-4 5 4-5 4 5" />{dots([[8, 20], [52, 20], [12, 42], [48, 42]], 'dim')}</>,
+    'a-pick': <><circle cx="19" cy="38" r="4.200" className="own" />{dots([[33, 33]])}<path className="line" d="M27.500 29.500v8M35 29 32 16m-2.800 4.300L32 16l4.500 2.800" /><path className="line dash" d="M22 42Q38 50 43 34" /></>,
+    'a-move': <>{dots([[8, 18], [16, 40], [44, 40], [52, 18], [30, 20]])}<path className="line dash" d="M9 23 14 35M21 41h18M46 35l5-12M47 18.500 35 20" /></>,
     'a-hunt': <><circle cx="30" cy="22" r="5" className="foe" /><circle cx="30" cy="22" r="1.600" />{dots([[10, 42], [30, 45], [50, 42]])}<path className="line" d="M13 38 23.500 27m-5 .5 5-.5-.5 5M30 40V30m-3 3.500 3-3.500 3 3.500M47 38 36.500 27m.5 5-.5-5 5 .5" /></>,
     'a-glass': <>{dots([[19, 27], [41, 27], [30, 34]])}<path className="line" d="M21 23 27 13m-4.500 2.500L27 13l.5 5M39 23 33 13m-.5 5 .5-5 4.500 2.500M30 30V15" /><path className="line dash" d="M8 14Q18 0 28 6" /></>,
     'a-fast': <>{dots([[14, 45], [30, 47], [46, 45]])}<path className="line" d="M14 39V17m-4 5 4-5 4 5M30 41V15m-4 5 4-5 4 5M46 39V17m-4 5 4-5 4 5" /></>,
@@ -83,26 +92,29 @@ export function Sketch({ on }: { on: `d-${DefenseFocus}` | `a-${AttackFocus}` })
   );
 }
 /** A plan: what it is, and what your own men have for it. */
-export function Option({ on, name, own, picked, onPick, onLook }: { on: Parameters<typeof Sketch>[0]['on']; name: string; own: string; picked: boolean; onPick: () => void; onLook: (at: boolean) => void }) {
+export function Option({ on, name, own, picked, wide, onPick, onLook }: { on: Parameters<typeof Sketch>[0]['on']; name: string; own: string; picked: boolean; wide?: boolean; onPick: () => void; onLook: (at: boolean) => void }) {
   return (
-    <button type="button" className={cx('pg-opt', picked && 'on')} aria-pressed={picked} onClick={onPick} onPointerEnter={(e) => e.pointerType === 'mouse' && onLook(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && onLook(false)}>
+    <button type="button" className={cx('pg-opt', picked && 'on', wide && 'wide')} aria-pressed={picked} onClick={onPick} onPointerEnter={(e) => e.pointerType === 'mouse' && onLook(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && onLook(false)}>
       <Sketch on={on} />
       <b>{name}</b>
       <small>{own}</small>
     </button>
   );
 }
-/** One of five men. */
-export function Men5({ men, id, label, on, onPick }: { men: PlayerSpan[]; id?: string; label: string; /** Who is on the floor now, if that is not all of them. */ on?: PlayerSpan[]; onPick: (id: string) => void }) {
+/** One of five men, or two of them. */
+export function Men5({ men, id, label, on, say, onPick }: { men: PlayerSpan[]; id?: string | (string | undefined)[]; label: string; /** Who is on the floor now, if that is not all of them. */ on?: PlayerSpan[]; /** What matters of him here. */ say?: (p: PlayerSpan) => string; onPick: (id: string) => void }) {
   return (
     <div className="pg-five" role="group" aria-label={label}>
-      {men.map((p) => (
-        <button key={p.id} type="button" className={cx(p.id === id && 'on', on && !on.includes(p) && 'sits')} aria-pressed={p.id === id} onClick={() => (buzz(8), onPick(p.id))}>
-          <Face p={p} />
-          <b>{nameOf(p)}</b>
-          {on && !on.includes(p) && <small>rests</small>}
-        </button>
-      ))}
+      {men.map((p) => {
+        const picked = Array.isArray(id) ? id.includes(p.id) : p.id === id, sits = on && !on.includes(p);
+        return (
+          <button key={p.id} type="button" className={cx(picked && 'on', sits && 'sits')} aria-pressed={picked} onClick={() => (buzz(8), onPick(p.id))}>
+            <Face p={p} />
+            <b>{nameOf(p)}</b>
+            {(sits || say) && <small>{sits ? 'rests' : say!(p)}</small>}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -122,7 +134,7 @@ export function Watch({ plan, report, men, since }: { plan: Plan; report: Report
     <table className="pg-watch">
       <thead>
         <tr>
-          <th scope="col">You stop {stopsWhat(plan, men)}</th>
+          <th scope="col">You {defendsHow(plan, men)}</th>
           <th scope="col">{since ? `Since ${since}` : 'Now'}</th>
           <th scope="col">Usually</th>
         </tr>
@@ -131,7 +143,7 @@ export function Watch({ plan, report, men, since }: { plan: Plan; report: Report
       <thead>
         <tr>
           <th scope="col" colSpan={3}>
-            You play {playsHow(plan, men)}
+            You {attacksHow(plan, men)}
           </th>
         </tr>
       </thead>

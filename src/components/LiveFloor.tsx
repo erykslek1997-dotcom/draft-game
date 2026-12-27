@@ -20,9 +20,12 @@ export interface Board {
 /** From above, ten men with their faces, the ball, and a dot for every shot so far: full for a basket, empty for a miss. */
 const EDGE = 1.6, CREAM = '#ECE6D7', GOLD = '#E5C06A', DARK = '#1A1714', RED = '#E0525A';
 /** Faster than this nobody could follow them: only the dots stay. */
-const SEEN = 12;
-/** A trip is shown at most so many times faster than real; for more its beginning is left out. */
-const FASTEST = 6;
+const SEEN = 24;
+/**
+ * At more than this they don't run faster still, they play a shorter trip: up the floor, one play, the shot (2026-12-27, the user:
+ * "brakuje tego że gra przechodzi z jednej połowy na drugą"). Before, the beginning of the trip was left out, and with it the run.
+ */
+const FASTEST = 5;
 interface Fx {
   at: Pt;
   born: number;
@@ -225,8 +228,8 @@ export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed,
         // the clock is on to the next trip already
         if (goes) over(t);
         if (next) {
-          const long = now.from - now.to;
-          sim.start(next, long, goes ? trip : null);
+          const long = now.from - now.to, had = goes ? trip : null;
+          sim.start(next, Math.max(sim.least(next, had), Math.min(long, (long * FASTEST) / l.speed)), had);
           if (!goes || sim.cut) shown = t;
           trip = next;
           left = -1;
@@ -235,10 +238,10 @@ export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed,
       if (men && now && trip && trip.i === now.i) {
         const clock = Math.max(now.to, Math.min(now.from, board.c.left)), long = now.from - now.to;
         if (clock !== left) {
-          // so much of the trip can be seen at this speed, and it is the end of it
-          const window = Math.min(long, (long * FASTEST) / l.speed), k = long > 0 ? (now.from - clock) / long : 1, at = sim.long * (long > 0 ? (long - window * (1 - k)) / long : 1);
-          if (at - sim.t > 1.2 || at < sim.t) (sim.jump(at), (shown = t));
-          else sim.step(at);
+          const k = long > 0 ? (now.from - clock) / long : 1;
+          // a slow phone, or a page that was away: they are there without the way
+          if (sim.long * k - sim.t > 3 || sim.long * k < sim.t) (sim.jump(sim.long * k), (shown = t));
+          else sim.step(sim.long * k, l.speed > 6 ? 0.08 : 0.05);
           left = clock;
           dirty = true;
           if (k >= 1) over(t);

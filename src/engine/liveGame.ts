@@ -836,7 +836,7 @@ function moveRim(c: CourtPlayer, by: number): void {
 /** How much of a shooter he is, 0 to 1: you can't lose a man who neither takes threes nor makes them. */
 export const shooterOf = (p: PlayerSpan) => Math.max(0, Math.min(1, (gameThree(p).pct - 0.31) / 0.07)) * Math.min(1, gameThree(p).rate / SHOOTER_RATE);
 /** How much a trap or a scramble takes with these hands against this ball, 1 for a usual pair of fives. */
-const takes = (foes: PlayerSpan[], men: PlayerSpan[]) => 1 + FOCUS.hands * Math.max(-2, Math.min(2, 0.8 * focusFits(foes).hands - 0.6 * ((Math.max(...men.map(handlerScore)) - REF_HANDLER.mean) / REF_HANDLER.sd)));
+export const takes = (foes: PlayerSpan[], men: PlayerSpan[]) => 1 + FOCUS.hands * Math.max(-2, Math.min(2, 0.8 * focusFits(foes).hands - 0.6 * ((Math.max(...men.map(handlerScore)) - REF_HANDLER.mean) / REF_HANDLER.sd)));
 /** The match with a plan: a real night's percentages, and what both plans make of them, man by man. */
 function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
   const F = FOCUS, a = own.focus!, d = other.focus!, men = court.map((c) => c.player.span), mine = focusFits(men), theirs = focusFits(foes), guard = guardNow(men, foes, other), pairs = pairsIn(d, men), tough = toughness(guard, foes).map((x, i) => x * pairs[i]);

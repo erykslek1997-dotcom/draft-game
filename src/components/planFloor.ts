@@ -1,6 +1,7 @@
 import { floors } from '../broadcast/floor';
-import { onWhom } from '../engine/liveGame';
+import { chasedBy, onWhom } from '../engine/liveGame';
 import { menOf, type Plan, type Side, type State } from '../engine/planGame';
+import { planOn } from '../engine/planTargets';
 import { hashSeed, mulberry32 } from '../engine/rng';
 import type { Shot, Zone } from './planShots';
 
@@ -50,9 +51,13 @@ export interface Trip {
   guard: number[];
   defense: Plan['defense'];
   attack: Plan['attack'];
-  /** Seats: the man the defense stops, and the one the ball goes through. */
-  stop: number;
+  /** Seats of the offense: whom one man follows everywhere, whom two men jump at, whom they leave alone. */
+  chased: number[];
+  trapped: number;
+  left: number;
+  /** The one the ball goes through, and who screens for him. */
   star: number;
+  roll: number;
   /** His last shot is what the trip ends with, unless he is fouled or the ball is lost. */
   shots: Try[];
   how: How;
@@ -81,7 +86,7 @@ export function tripOf(live: Live, parts: State['parts'], shots: Shot[], i: numb
   const tries = shots.filter((s) => s.i === i && s.side === off).map((s): Try => ({ seat: men[off].indexOf(s.k), zone: s.zone, made: s.made, x: s.x, y: s.y })).filter((s) => s.seat >= 0);
   // the one that fell is the last; after that the one the words are about
   tries.sort((a, b) => Number(a.made) - Number(b.made) || Number(a.seat === actor) - Number(b.seat === actor));
-  const plan = part.plans[def], foes = men[off].map((k) => live.players[off][k]), own = men[def].map((k) => live.players[def][k]), on = onWhom(foes, own, { defense: plan.defense, stop: plan.stop, guard: plan.guard }), line = who(off, 'fta'), lost = who(off, 'tov'), reb = who(def, 'reb') >= 0 ? { side: def, seat: who(def, 'reb') } : who(off, 'reb') >= 0 ? { side: off, seat: who(off, 'reb') } : null;
+  const foes = men[off].map((k) => live.players[off][k]), own = men[def].map((k) => live.players[def][k]), plan = planOn(part.plans[def], part.fives[def], part.fives[off]), his = planOn(part.plans[off], part.fives[off], part.fives[def]), on = onWhom(foes, own, plan), seat = (id?: string) => foes.findIndex((p) => p.id === id), line = who(off, 'fta'), lost = who(off, 'tov'), reb = who(def, 'reb') >= 0 ? { side: def, seat: who(def, 'reb') } : who(off, 'reb') >= 0 ? { side: off, seat: who(off, 'reb') } : null;
   const kept = tries.slice(-2), pass = one(off, 'ast'), luck = mulberry32(hashSeed(`${live.moments.length ? live.labels[0][0] : ''}:how:${i}:${text}`))();
   return {
     i,
@@ -89,9 +94,12 @@ export function tripOf(live: Live, parts: State['parts'], shots: Shot[], i: numb
     men,
     guard: on.map((x) => own.indexOf(x.by)),
     defense: plan.defense,
-    attack: part.plans[off].attack,
-    stop: foes.findIndex((p) => p.id === plan.stop),
-    star: foes.findIndex((p) => p.id === part.plans[off].star),
+    attack: his.attack,
+    chased: chasedBy(plan).map(seat).filter((k) => k >= 0),
+    trapped: plan.defense === 'trap' ? seat(plan.stop) : -1,
+    left: plan.defense === 'leave' ? seat(plan.stop) : -1,
+    star: his.attack === 'iso' || his.attack === 'pick' ? seat(his.star) : -1,
+    roll: his.attack === 'pick' ? seat(his.roll) : -1,
     shots: kept,
     how: kept.length ? howOf(kept.length > 1 ? '' : text, kept[0], pass !== null && kept.length < 2, luck) : 'drive',
     line: line >= 0 ? { seat: line, of: more(off, men[off][line], 'fta'), made: more(off, men[off][line], 'ftm') } : null,

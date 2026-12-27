@@ -16,7 +16,7 @@ import { Film, Replay, Tape, Top, type Note } from './PlanFeed';
 import { Bug, Watch, type Rival } from './PlanPieces';
 import { shotsOf } from './planShots';
 import PlanStats, { LiveStats } from './PlanStats';
-import { factOf, looseIn, marksOf, nameOf, planLog, playLine, playsHow, quarterLine, quarterName, reportOf, signalsOf, stopsWhat, tell, timeOf, whenOf, type Line, type Men } from './planWords';
+import { attacksHow, capital, defendsHow, factOf, looseIn, marksOf, nameOf, planLog, playLine, quarterLine, quarterName, reportOf, signalsOf, tell, timeOf, whenOf, type Line, type Men } from './planWords';
 
 /** The match with a plan while it runs: every play in words, one after another, until somebody takes a time-out. */
 
@@ -191,7 +191,7 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
     return { at: t.parts[k].from - 1, t, k };
   });
   const [board] = useState<Board>(() => ({ c: from ?? now.t.parts[now.k].began }));
-  const [head, setHead] = useState<Head>(() => ({ i: null, text: `Stop ${stopsWhat(now.t.parts[now.k].plans[0], men)}. Play ${playsHow(now.t.parts[now.k].plans[0], men)}.` })), [called, setCalled] = useState(false), [offer, setOffer] = useState(false);
+  const [head, setHead] = useState<Head>(() => ({ i: null, text: `${capital(defendsHow(now.t.parts[now.k].plans[0], men))}. ${capital(attacksHow(now.t.parts[now.k].plans[0], men))}.` })), [called, setCalled] = useState(false), [offer, setOffer] = useState(false);
   /** The men as they are drawn, and the plays that can be: looked for once, when somebody could want to see them. */
   const [cast] = useState(() => castOf(now.t.live!, { height: getHeightInches, weight: getBodyWeightLbs, photo: (n) => headshotUrl(n) ?? silhouette() })), lab = useRef<Lab | null>(null);
   const filmOf = useCallback((live: NonNullable<State['live']>, i: number): Highlight | null => {

@@ -1,17 +1,20 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { defenderProfile } from '../engine/liveDefense';
 import { focusFits, type BoxLineStats } from '../engine/liveGame';
 import { brief } from '../engine/playerFile';
-import { menOf, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
+import { coachOf, menOf, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
+import type { Lineup } from '../engine/bestFive';
+import { aimOf } from '../engine/planTargets';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
 import PlanBoard from './PlanBoard';
 import { Face, Heat, years, type Draft, type Rival } from './PlanPieces';
 import { useWide } from './PlanPlay';
 import { ordinal, type Scout } from './planScout';
+import Subs from './PlanSubs';
 import { chaser } from './planTalk';
-import { levelOf, MOST, nameOf, teamNumbers } from './planWords';
+import { COACH, levelOf, MOST, nameOf, teamNumbers } from './planWords';
 import PlayerPage, { type PlayerRow } from './PlayerPage';
 import { TeamLogo } from './TeamLogo';
 
@@ -20,8 +23,8 @@ import { TeamLogo } from './TeamLogo';
  * sobie ustawiamy"). First what your scouts know about them, facts and not advice: how they score, how they defend, who comes in, and how
  * they got here, one of the four at a time on a phone. Then your plan (`PlanBoard.tsx`).
  */
-type Page = 'attack' | 'defense' | 'bench' | 'season';
-const PAGE: Record<Page, string> = { attack: 'Attack', defense: 'Defense', bench: 'Bench', season: 'Season' };
+type Page = 'attack' | 'defense' | 'bench' | 'coach' | 'season';
+const PAGE: Record<Page, string> = { attack: 'Attack', defense: 'Defense', bench: 'Bench', coach: 'Coach', season: 'Season' };
 
 function Numbers({ of }: { of: [name: string, big: ReactNode, unit: string, more: string][] }) {
   return (
@@ -75,6 +78,18 @@ function Attack({ match, usual, scout, open }: { match: Match; usual: Usual | nu
     </>
   );
 }
+function Facts({ of }: { of: readonly (readonly [string, ReactNode])[] }) {
+  return (
+    <dl className="pg-kv">
+      {of.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 function Defense({ match, open }: { match: Match; open: Open }) {
   const his = menOf(match.teams[1].five), weak = weakOf(match.teams[1].five), fit = focusFits(his), best = (f: (p: PlayerSpan) => number) => nameOf(his.reduce((x, p) => (f(p) > f(x) ? p : x)));
   const rim = best((p) => defenderProfile(p).rim), arc = best(chaser);
@@ -85,20 +100,13 @@ function Defense({ match, open }: { match: Match; open: Open }) {
           <Man key={p.id} p={p} line={p === weak ? 'Their weakest defender' : brief(p, 'defense')} right={[defenseRatingGrade(p), 'defense']} open={open} />
         ))}
       </ul>
-      <dl className="pg-kv">
-        {(
-          [
-            ['At the rim', { strong: `${rim} closes the lane`, fair: `${rim} helps there, and not much more`, weak: 'Nobody protects it' }[levelOf(fit.paint)]],
-            ['On shooters', { strong: `They chase everybody, ${arc} most of all`, fair: `${arc} chases his man, the others less`, weak: 'They lose them' }[levelOf(fit.arc)]],
-            ['Getting back', { strong: 'They run back every time', fair: 'Most of the time', weak: 'They take their time' }[levelOf(fit.back)]],
-          ] as const
-        ).map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts
+        of={[
+          ['At the rim', { strong: `${rim} closes the lane`, fair: `${rim} helps there, and not much more`, weak: 'Nobody protects it' }[levelOf(fit.paint)]],
+          ['On shooters', { strong: `They chase everybody, ${arc} most of all`, fair: `${arc} chases his man, the others less`, weak: 'They lose them' }[levelOf(fit.arc)]],
+          ['Getting back', { strong: 'They run back every time', fair: 'Most of the time', weak: 'They take their time' }[levelOf(fit.back)]],
+        ]}
+      />
     </>
   );
 }
@@ -112,6 +120,11 @@ function Bench({ match, scout, open }: { match: Match; scout?: Scout; open: Open
       })}
     </ul>
   );
+}
+/** What the man on their bench always does. */
+function Habits({ match }: { match: Match }) {
+  const c = coachOf(match);
+  return <Facts of={[['Opens with', COACH.defense[c.opens]], ['Attacks with', COACH.attack[c.plays]], ['When 8 behind', COACH.defense[c.behind]], ['In a time-out', COACH.temper[c.temper]]]} />;
 }
 function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
   const won = scout.met.filter(([a, b]) => a > b).length;
@@ -133,21 +146,14 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
           ))}
         </ol>
       )}
-      <dl className="pg-kv">
-        {(
-          [
-            ['Season', `${scout.wins}–${scout.losses}, ${ordinal(scout.seed)} seed`],
-            [`${rival.code} score`, `${scout.scores.v.toFixed(1)} a game, ${ordinal(scout.scores.rank)} in the league`],
-            [`${rival.code} allow`, `${scout.allows.v.toFixed(1)} a game, ${ordinal(scout.allows.rank)} in the league`],
-            ['Against you', scout.met.length ? `You won ${won} of ${scout.met.length}` : 'No games'],
-          ] as const
-        ).map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts
+        of={[
+          ['Season', `${scout.wins}–${scout.losses}, ${ordinal(scout.seed)} seed`],
+          [`${rival.code} score`, `${scout.scores.v.toFixed(1)} a game, ${ordinal(scout.scores.rank)} in the league`],
+          [`${rival.code} allow`, `${scout.allows.v.toFixed(1)} a game, ${ordinal(scout.allows.rank)} in the league`],
+          ['Against you', scout.met.length ? `You won ${won} of ${scout.met.length}` : 'No games'],
+        ]}
+      />
       {scout.matchup.map((x) => (
         <p key={x} className="pg-fact">
           {x}
@@ -157,10 +163,12 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
   );
 }
 
-export default function PlanReport({ match, rival, usual, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; scout?: Scout; onStart: (p: Plan) => void; other: { label: string; go: () => void } }) {
+export default function PlanReport({ match, rival, usual, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; scout?: Scout; onStart: (p: Plan, close?: string[]) => void; other: { label: string; go: () => void } }) {
   const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), [page, setPage] = useState<Page>('attack'), wide = useWide();
   // in a series your last plan is still on the board
   const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...match.seen }), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
+  // before the tip you know what their coach always does, not what he will do tonight
+  const theirs = useMemo((): Plan => ({ defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
   const pages = (Object.keys(PAGE) as Page[]).filter((k) => k !== 'season' || scout);
   const [who, setWho] = useState<PlayerSpan | null>(null), close = useCallback(() => setWho(null), []);
   if (who) {
@@ -168,21 +176,40 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
     const rows: PlayerRow[] = [...(mean ? [{ name: scout ? 'Season' : 'Usually', line: scout ? mean : rested(mean), mean: true }] : []), ...(scout?.nights ?? []).flatMap((g) => g.lines.filter((l) => l.spanId === who.id).map((l) => ({ name: `Game ${g.game}`, line: l.line })))];
     return <PlayerPage p={who} rows={rows} ranks={scout?.ranks[who.id]} onClose={close} />;
   }
-  const show: Record<Page, () => ReactNode> = { attack: () => <Attack match={match} usual={usual} scout={scout} open={setWho} />, defense: () => <Defense match={match} open={setWho} />, bench: () => <Bench match={match} scout={scout} open={setWho} />, season: () => <Season scout={scout!} rival={rival} /> };
+  const show: Record<Page, () => ReactNode> = { attack: () => <Attack match={match} usual={usual} scout={scout} open={setWho} />, defense: () => <Defense match={match} open={setWho} />, bench: () => <Bench match={match} scout={scout} open={setWho} />, coach: () => <Habits match={match} />, season: () => <Season scout={scout!} rival={rival} /> };
   if (step)
     return (
       <main className="pg-before pg-plan">
         <h1>Game plan</h1>
         {match.seen && <p className="pg-seen">They prepare for what you did last.</p>}
-        <PlanBoard match={match} mine={a.five} his={b.five} plan={plan} set={(x) => setPlan((p) => ({ ...p, ...x }))} open={setWho} />
+        <PlanBoard
+          match={match}
+          mine={a.five}
+          his={b.five}
+          plan={plan}
+          theirs={theirs}
+          set={(x) => setPlan((p) => ({ ...p, ...x }))}
+          open={setWho}
+          under={
+            <button type="button" className="pg-subs" onClick={() => setSubs(true)}>
+              {last && <span className="faces">{menOf(last).map((p) => <Face key={p.id} p={p} size="sm" />)}</span>}
+              <span>
+                <b>Closing five</b>
+                <small>{last ? 'The last six minutes, if it is close' : 'Your assistant picks it'}</small>
+              </span>
+              <u>Change</u>
+            </button>
+          }
+        />
         <div className="pg-go">
-          <button type="button" className="btn go" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan))}>
+          <button type="button" className="btn go" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan, last && menOf(last).map((p) => p.id)))}>
             Tip off
           </button>
           <button type="button" className="btn line" onClick={() => to(0)}>
             Back
           </button>
         </div>
+        {subs && <Subs match={match} five={last ?? a.five} onClose={(f) => (setSubs(false), menOf(f).some((p, i) => p !== menOf(a.five)[i]) || last ? setLast(f) : undefined)} />}
       </main>
     );
   return (
