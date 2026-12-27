@@ -12,7 +12,9 @@ import { shotsOf } from '../src/components/planShots';
 import { talkAttack, talkDefense } from '../src/components/planTalk';
 import type { Lineup } from '../src/engine/bestFive';
 import { dealMatch } from '../src/engine/planDeal';
-import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, tripsIn, whereFrom, type Match, type Move, type State } from '../src/engine/planGame';
+import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type State } from '../src/engine/planGame';
+import { onWhom } from '../src/engine/liveGame';
+import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
 const n = Number(process.argv[2] ?? 6);
@@ -55,11 +57,14 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   for (const [a, b] of [[0, 1], [1, 4], [2, 3]]) {
     const order = own.map((_, i) => (i === a ? b : i === b ? a : i)), guard = Object.fromEntries(foes.map((p, i) => [p.id, own[order[i]].id])), l = menUnder(200, fives, { ...base, guard })[1];
     ok('the ones you chose have them', l.every((x, i) => x.by === own[order[i]]), `${a}${b}`);
-    word('how he copes', [...l.map((x) => copes(x.by, x.p, x.tough).text), ...foes.map((p) => threat(p, foes))]);
+    word('how he copes', [...l.map((x) => copes(x.by, x.p, x).text), ...foes.map((p) => threat(p, foes))]);
     ok('a night is a night', l.every((x) => x.now.pts > 1 && x.now.pts < 90 && x.now.tpa <= x.now.fga + 1e-6));
     expected('your pairs', m, fives, { ...base, guard });
     expected('your pairs and a star', m, fives, { ...base, guard, defense: 'star', attack: 'star' });
   }
+  // a weak defender hurts most against a man who can use it: the same one on a scorer and on a man who waits for the ball
+  const weak = weakOf(m.teams[0].five), soft = onWhom(foes, own, { guard: Object.fromEntries(foes.map((p, i) => [p.id, own[(i + own.indexOf(weak)) % 5].id])) });
+  ok('a weak defender is felt less by a weak scorer', soft.every((x, i) => (x.tough >= 0 ? x.felt === x.tough : Math.abs(x.felt) <= 1.3 * Math.abs(x.tough) + 1e-9 && (offenseRating(foes[i]) >= 78 || x.felt >= x.tough))));
   ok('nothing changes when nothing is chosen', menUnder(200, fives, base).flat().every((x) => Math.abs(x.more) < 1e-9));
   for (const p of foes) ok('two men on him cost him points', menUnder(200, fives, { ...base, defense: 'star', stop: p.id })[1].find((x) => x.p === p)!.more < 0, p.playerName);
   for (const p of own) ok('he gets more when the ball goes through him', menUnder(200, fives, { ...base, attack: 'star', star: p.id })[0].find((x) => x.p === p)!.more > 0, p.playerName);

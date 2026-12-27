@@ -2,7 +2,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { rimShareOf } from './contextStats';
 import { guardQuality } from './liveDefense';
-import { floorEdge, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Until } from './liveGame';
+import { floorEdge, gameThree, NO_FOCUS, onWhom, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
@@ -124,6 +124,10 @@ export const menOf = (five: Lineup): PlayerSpan[] => STARTER_SLOTS.map((s) => fi
 export const other = (side: Side) => (1 - side) as Side;
 export const elapsed = (c: Clock) => (c.quarter < 4 ? 2880 - c.left : 2880 + 300 * (c.quarter - 3) - c.left);
 /** Who defends worst among them, each at his place. */
+/** Whom to go at: the one whose own man makes the most of him. A weak defender on a man who does not score is hidden well. */
+export function preyOf(own: Lineup, foes: Lineup): PlayerSpan {
+  return onWhom(menOf(own), menOf(foes), {}).reduce((x, y) => (y.felt < x.felt ? y : x)).by;
+}
 export const weakOf = (five: Lineup) => menOf(five).reduce((x, p, i, l) => (guardQuality(p, STARTER_SLOTS[i]) < guardQuality(x, STARTER_SLOTS[l.indexOf(x)]) ? p : x));
 export const starOf = (men: PlayerSpan[]) => men.reduce((x, p) => (offenseRating(p) > offenseRating(x) ? p : x));
 const dice = (m: Match, t: State, what: string) => mulberry32(hashSeed(`${m.seed}:${what}:${t.trip}:${t.stops.length}`));
@@ -194,7 +198,7 @@ export const drawsUp = (t: Pick<State, 'phase' | 'clock' | 'score'>) => t.phase 
 /** The plan with these ten men: when the star sits, the ball goes through the best man who is there, and when their weak man sits, you go at the next one. */
 const focusOf = (p: Plan, own: Lineup, foes: Lineup): Focus => {
   const there = (l: Lineup, id: string) => menOf(l).some((x) => x.id === id);
-  return { ...(p.guard ? { guard: p.guard } : {}), defense: p.defense, attack: p.attack, stop: p.stop, star: there(own, p.star) ? p.star : starOf(menOf(own)).id, hunt: there(foes, p.hunt) ? p.hunt : weakOf(foes).id };
+  return { ...(p.guard ? { guard: p.guard } : {}), defense: p.defense, attack: p.attack, stop: p.stop, star: there(own, p.star) ? p.star : starOf(menOf(own)).id, hunt: there(foes, p.hunt) ? p.hunt : preyOf(own, foes).id };
 };
 /** What two plans are worth against each other from the bench, in points a hundred trips for your side. */
 export function edgeOf(t: State, fives: [Lineup, Lineup], plans: [Plan, Plan]): number {
@@ -208,8 +212,8 @@ const HABITS: Record<Kind, AttackFocus> = { shooters: 'threes', bigs: 'inside', 
 const starts = (m: Match): [Lineup, Lineup] => [m.teams[0].five, m.teams[1].five];
 /** Before the tip he plays what his team is built for, and stops what yours is built for, if he reads it. */
 function hisFirst(m: Match, t: State): Plan {
-  const rng = dice(m, t, 'first'), fives = starts(m), attack = HABITS[m.teams[1].kind], stop = starOf(menOf(fives[0])).id, star = starOf(menOf(fives[1])).id, hunt = weakOf(fives[0]).id;
-  const mine: Plan = m.seen ?? { defense: 'paint', attack: HABITS[m.teams[0].kind], stop: star, star: stop, hunt: weakOf(fives[1]).id };
+  const rng = dice(m, t, 'first'), fives = starts(m), attack = HABITS[m.teams[1].kind], stop = starOf(menOf(fives[0])).id, star = starOf(menOf(fives[1])).id, hunt = preyOf(fives[1], fives[0]).id;
+  const mine: Plan = m.seen ?? { defense: 'paint', attack: HABITS[m.teams[0].kind], stop: star, star: stop, hunt: preyOf(fives[0], fives[1]).id };
   const l = DEFENSES.map((defense) => ({ defense, v: edgeOf(t, fives, [mine, { defense, attack, stop, star, hunt }]) })).sort((x, y) => x.v - y.v), defense = l[rng() < m.skill ? 0 : 1 + Math.floor(rng() * 3)].defense;
   // what he always does, unless your weak man or his own big men are too good a chance
   const worth = (a: AttackFocus) => edgeOf(t, fives, [mine, { defense, attack: a, stop, star, hunt }]), other = (['hunt', 'glass'] as const).map((a) => ({ a, v: worth(a) })).sort((x, y) => x.v - y.v)[0];
@@ -222,7 +226,7 @@ function hisNext(m: Match, t: State): Plan {
   const fives = t.parts[t.parts.length - 1].fives;
   let from = t.parts.length;
   while (from > 0 && samePlan(t.parts[from - 1].plans[1], his)) from--;
-  const e = endsOf(t.live!, t.parts[Math.min(from, t.parts.length - 1)].from, t.live!.moments.length), out: Plan = { ...his, stop: scorerOf(t, 0, menOf(fives[0])).id, star: starOf(menOf(fives[1])).id, hunt: weakOf(fives[0]).id };
+  const e = endsOf(t.live!, t.parts[Math.min(from, t.parts.length - 1)].from, t.live!.moments.length), out: Plan = { ...his, stop: scorerOf(t, 0, menOf(fives[0])).id, star: starOf(menOf(fives[1])).id, hunt: preyOf(fives[1], fives[0]).id };
   if (his.defense === 'star' && t.lines[0][his.stop]) out.stop = his.stop;
   if (e.trips[1] >= 8 && e.points[1] / e.trips[1] < WORKS.attack) {
     const l = ATTACKS.filter((a) => a !== his.attack).map((attack) => ({ attack, v: edgeOf(t, fives, [mine, { ...out, attack }]) })).sort((x, y) => x.v - y.v);

@@ -628,9 +628,9 @@ export const FOCUS = {
   level: { pull: 0.35, two: 0.945, three: 1.03, foul: 0.68, shares: 0.88, worst: 0.76, best: 1.05 },
   /**
    * `arc`: a good man on him runs a shooter off the line. `open`: a weak one loses him, and he gets threes he would not have had, a
-   * specialist as many as a star (a share of his own few shots would be nothing); `clean`: they are better ones too.
+   * specialist nearly as many as a star (a share of his own few shots would be nothing); `clean`: they are better ones too.
    */
-  guard: { makes: 0.03, shots: 0.03, arc: 0.06, open: 0.05, clean: 0.01 },
+  guard: { makes: 0.03, shots: 0.03, arc: 0.06, open: 0.04, clean: 0.01 },
   fit: 0.25,
   /**
    * For every point of luck a side has had, its next shot is this much worse, or better: one night says more about the plan than about the
@@ -736,10 +736,14 @@ const toughness = (guard: number[], def: PlayerSpan[]) => guard.map((j, i) => Ma
 export function usualGuard(off: PlayerSpan[], def: PlayerSpan[], named?: Record<string, string>): Record<string, string> {
   return Object.fromEntries(toldGuard(off, def, named).map((j, i) => [off[i].id, def[j].id]));
 }
-/** The man each of them has on him under a plan, and how tough he is there, in tens of D-TAL over a usual one. */
-export function onWhom(off: PlayerSpan[], def: PlayerSpan[], focus: Focus): { by: PlayerSpan; tough: number }[] {
+/** What a man makes of a weak defender, 1 for a usual starter: a scorer goes at him all night, a man who waits in the corner hardly does. */
+const goesAt = (p: PlayerSpan) => Math.max(0.2, Math.min(1.3, (computeOffensiveTalent(p) - 45) / 31));
+/** How tough his defender is on this very man: Carter is no great defender, and against Danny Green it does not show. */
+const felt = (p: PlayerSpan, tough: number) => (tough < 0 ? tough * goesAt(p) : tough);
+/** The man each of them has on him under a plan, how tough he is there, in tens of D-TAL over a usual one, and how much of it this man feels. */
+export function onWhom(off: PlayerSpan[], def: PlayerSpan[], focus: Focus): { by: PlayerSpan; tough: number; felt: number }[] {
   const guard = toldGuard(off, def, assistantGuard(off, def, focus)), tough = toughness(guard, def);
-  return guard.map((j, i) => ({ by: def[j], tough: tough[i] }));
+  return guard.map((j, i) => ({ by: def[j], tough: tough[i], felt: felt(off[i], tough[i]) }));
 }
 /** What going to a man has over his defender: his offense against the defense in front of him, about -2 to 2. */
 export const goEdge = (p: PlayerSpan, tough: number) => Math.max(-2, Math.min(2, (computeOffensiveTalent(p) - 70) / 12 - tough / 1.5));
@@ -763,19 +767,19 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
   const mean = court.reduce((v, c) => v + c.shotShare, 0) / court.length, at = men.findIndex((p) => p.id === d.stop), on = d.defense === 'star' && at >= 0 ? strength(tough[at]) : 0;
   const lost = court.reduce((v, c) => v + c.turnoverShare, 0);
   court.forEach((c, i) => {
-    const p = men[i], form = own.form[p.id] ?? 0, two = twoPointPct(p), three = gameThree(p).pct;
+    const p = men[i], form = own.form[p.id] ?? 0, two = twoPointPct(p), three = gameThree(p).pct, hard = felt(p, tough[i]);
     c.shotShare = mean * (c.shotShare / mean) ** F.level.shares;
     c.twoPct = (two + F.level.pull * (c.twoPct - two)) * F.level.two;
     c.threePct = (three + F.level.pull * (c.threePct - three)) * F.level.three;
     c.foul *= F.level.foul;
     let makes = (1 - COACH.tired.shoot * legsOf(own, p.id)) * (1 + form), feeds = 1, tov = 1;
-    c.shotShare *= Math.max(0.5, 1 - F.guard.shots * tough[i]) * (1 + COACH.hot * form) * (1 - COACH.tired.shots * legsOf(own, p.id));
+    c.shotShare *= Math.max(0.5, 1 - F.guard.shots * hard) * (1 + COACH.hot * form) * (1 - COACH.tired.shots * legsOf(own, p.id));
     if (tough[i] > 0) c.threeRate *= 1 - F.guard.arc * tough[i];
     else {
-      const left = mean * F.guard.open * -tough[i] * shooterOf(p) * Math.min(1, mean / c.shotShare);
+      const left = mean * F.guard.open * (-(tough[i] + hard) / 2) * shooterOf(p) * Math.min(1, mean / c.shotShare);
       c.threeRate = Math.min(0.9, (c.threeRate * c.shotShare + left) / (c.shotShare + left));
       c.shotShare += left;
-      c.threePct *= 1 + F.guard.clean * -tough[i];
+      c.threePct *= 1 + F.guard.clean * -hard;
     }
     const inner = (1 - c.threeRate) * c.rimShare, outer = c.threeRate;
     if (d.defense === 'paint') {
@@ -828,7 +832,7 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
       const k = F.hunt;
       if (i === prey) {
         c.shotShare *= 1 + k.shots;
-        makes *= 1 - k.fit * tough[i] - (d.defense === 'paint' ? k.helped : 0);
+        makes *= 1 - k.fit * hard - (d.defense === 'paint' ? k.helped : 0);
         c.foul *= k.foul;
       } else makes *= 1 - k.stand;
     }
@@ -849,7 +853,7 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
 function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, other }: Told): Clash {
   const F = FOCUS, a = own.focus!, d = other.focus!, spans = def.map((x) => x.player.span), men = off.map((x) => x.player.span), fit = focusFits(spans), tough = toughness(c.guard, spans), keys = ['rim', 'mid', 'three'] as const;
   const mods = c.mods.map((m, i) => {
-    const out = { ...m }, worn = (1 + COACH.tired.guard * legsOf(other, spans[c.guard[i]].id)) * (1 - F.guard.makes * tough[i]);
+    const out = { ...m }, worn = (1 + COACH.tired.guard * legsOf(other, spans[c.guard[i]].id)) * (1 - F.guard.makes * felt(men[i], tough[i]));
     for (const k of keys) out[k] = softCap(m[k] * worn);
     if (d.defense === 'paint') out.rim *= 1 - F.paint.rim * strength(fit.paint);
     if (d.defense === 'threes') out.rim *= 1 + F.threes.rim * price(strength(fit.arc));

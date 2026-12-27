@@ -147,9 +147,12 @@ export function playerFile(p: PlayerSpan): PlayerFile {
   const some = own?.traits ?? [...up.slice(0, 3), ...down.slice(0, up.length > 1 ? 1 : 2)].map((x) => x.key), badges = some.map((k) => ({ text: TRAITS[k].text, bad: !!TRAITS[k].bad }));
   return { badges, text: own ? [own.text] : told(p) };
 }
-/** What he is, in a few words for the report: with the ball, or without it. What he does well comes first. */
+/** The one or two things he is known for with the ball, or without it. What he does well comes first. */
+export const knownFor = (p: PlayerSpan, end: 'attack' | 'defense'): TraitKey[] =>
+  (ownPage(p)?.traits ?? traitsOf(p).map((x) => x.key)).filter((k) => BACK.includes(k) === (end === 'defense')).slice(0, 2).sort((a, b) => Number(!!TRAITS[a].bad) - Number(!!TRAITS[b].bad));
+/** The same in a few words for the report. */
 export function brief(p: PlayerSpan, end: 'attack' | 'defense'): string {
-  const own = ownPage(p)?.traits, l = (own ?? traitsOf(p).map((x) => x.key)).filter((k) => BACK.includes(k) === (end === 'defense')).slice(0, 2).sort((a, b) => Number(!!TRAITS[a].bad) - Number(!!TRAITS[b].bad)), g = ratingGrade(defenseRating(p))[0];
+  const l = knownFor(p, end), g = ratingGrade(defenseRating(p))[0];
   if (!l.length) return end === 'attack' ? TRAITS.steady.text : g === 'S' || g === 'A' ? 'Strong defender' : g === 'B' ? 'Solid defender' : g === 'C' ? 'Average defender' : TRAITS.weakd.text;
   return l.map((k, i) => (i ? TRAITS[k].text[0].toLowerCase() + TRAITS[k].text.slice(1) : TRAITS[k].text)).join(', ');
 }

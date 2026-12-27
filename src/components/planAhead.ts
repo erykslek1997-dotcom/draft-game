@@ -3,10 +3,12 @@ import { getHeightInches } from '../data/heightLookup';
 import type { Lineup } from '../engine/bestFive';
 import { defenderProfile } from '../engine/liveDefense';
 import { focusFits, goEdge, NO_FOCUS, nightsOf, onWhom, shooterOf, type BoxLineStats, type Focus, type Night, type Orders } from '../engine/liveGame';
-import { breakPoints, elapsed, linesOf, menOf, secondsOf, starOf, tripsIn, whereFrom, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { breakPoints, elapsed, linesOf, menOf, secondsOf, starOf, tripsIn, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { knownFor } from '../engine/playerFile';
+import type { TraitKey } from '../engine/playerTalk';
 import { STARTER_SLOTS } from '../engine/positions';
 import { offenseRating } from '../engine/ratingScale';
-import { runs } from './planTalk';
+import { duel, runs } from './planTalk';
 import { looseShooter, nameOf } from './planWords';
 
 /**
@@ -58,7 +60,10 @@ export function spentOf(t: Pick<State, 'live'>, u: Usual, from: number, upTo: nu
 /* ------------------------------ who has whom ------------------------------ */
 const SLOT = Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, i])) as Record<string, number>;
 /** How a man copes with the one he guards, in two or three words. `tough`: tens of D-TAL over a usual defender there. */
-export function copes(by: PlayerSpan, p: PlayerSpan, tough: number): { text: string; tone?: 'up' | 'dn' } {
+export function copes(by: PlayerSpan, p: PlayerSpan, on: { tough: number; felt: number }): { text: string; tone?: 'up' | 'dn' } {
+  const tough = duel(p, on.felt);
+  // he never beats anybody off the dribble, but he does not need to: nobody comes out to him
+  if (tough > -1.4 && on.tough <= -1.2 && shooterOf(p) >= 0.6 && offenseRating(p) < 74) return { text: 'leaves him open', tone: 'dn' };
   if (tough >= 1.4) return { text: 'locks him up', tone: 'up' };
   if (tough >= 0.5) return { text: 'makes it hard', tone: 'up' };
   if (tough > -0.6) return { text: 'stays with him' };
@@ -71,12 +76,15 @@ function whyNot(by: PlayerSpan, p: PlayerSpan): string {
 }
 /** What he does to you if you let him. */
 export function threat(p: PlayerSpan, his: PlayerSpan[]): string {
-  const w = whereFrom(p);
   if (p === starOf(his)) return 'their star';
-  if (offenseRating(p) < 62) return 'no scorer';
-  if (w.three >= 0.33 && shooterOf(p) >= 0.6) return 'shooter';
-  return w.rim >= 0.5 ? 'scores inside' : w.mid >= 0.5 ? 'mid-range' : 'from anywhere';
+  const [key] = knownFor(p, 'attack'), what = key && KNOWN[key];
+  return offenseRating(p) < 62 && what !== 'shooter' ? 'no scorer' : (what ?? 'role player');
 }
+/** What the report says of him, in a word or two. */
+const KNOWN: Partial<Record<TraitKey, string>> = {
+  deep: 'shooter', catch: 'shooter', move: 'off the ball', create: 'one on one', mid: 'mid-range', post: 'post scorer', rim: 'drives', finish: 'finisher', line: 'draws fouls',
+  pass: 'playmaker', bigpass: 'passing big', board: 'second shots', score: 'scorer', stretch: 'shooting big',
+};
 
 /* ------------------------------ what to expect ------------------------------ */
 export type Call = Pick<Plan, 'stop' | 'star' | 'hunt'> & Partial<Pick<Plan, 'defense' | 'attack' | 'guard'>>;
@@ -88,7 +96,9 @@ interface Man {
   p: PlayerSpan;
   i: number;
   by: PlayerSpan;
+  /** How good the man on him is, and how much of it he feels. */
   tough: number;
+  felt: number;
   was: Night;
   now: Night;
   more: number;
@@ -103,7 +113,7 @@ export function menUnder(trips: number, fives: [Lineup, Lineup], c: Call): [Man[
     const on = onWhom(l[s], l[1 - s], s ? mine : {});
     return l[s].map((p, i) => {
       const a = scaled(was[s][i]), b = scaled(now[s][i]), x = !s && c.attack === 'hunt' && on[i].by.id === c.hunt ? toward(a, b, HUNTED) : b;
-      return { p, i, by: on[i].by, tough: on[i].tough, was: a, now: x, more: x.pts - a.pts };
+      return { p, i, by: on[i].by, tough: on[i].tough, felt: on[i].felt, was: a, now: x, more: x.pts - a.pts };
     });
   }) as [Man[], Man[]];
 }
@@ -144,7 +154,7 @@ function theirs(l: Man[], fives: [Lineup, Lineup], c: Call): Ahead[] {
     out.push({ key: `rim:${up.p.id}`, sure: 'risk', text: `${nameOf(up.p)} gets easy baskets.`, why: `Everybody is out on the shooters. ${nameOf(up.by)} is alone with him.`, check: pointsOf(up, 1, 1) });
   } else if (c.defense === 'star' && at) {
     const next = top(l.filter((x) => x !== at), (x) => x.now.fga - x.was.fga);
-    out.push(low(at, at.tough >= 0.5 ? `${nameOf(at.by)} is all over him, and a second man helps.` : `${nameOf(at.by)} can't do it alone, but two men can.`));
+    out.push(low(at, duel(at.p, at.felt) >= 0.5 ? `${nameOf(at.by)} is all over him, and a second man helps.` : `${nameOf(at.by)} can't do it alone, but two men can.`));
     out.push({ key: `next:${next.p.id}`, sure: 'risk', text: `${nameOf(next.p)} gets more shots.`, why: `Two men stand around ${nameOf(at.p)}, so somebody is open.`, check: shotsOf(next, 1, 1) });
   } else if (c.defense === 'breaks') {
     const run = focusFits(l.map((x) => x.p)).fast;
@@ -152,15 +162,15 @@ function theirs(l: Man[], fives: [Lineup, Lineup], c: Call): Ahead[] {
     out.push({ key: `free:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} gets all his shots.`, why: `Once they set up, ${nameOf(star.by)} has no help with him.`, check: pointsOf(star, 1, 1, 0.92) });
   }
   // the pair that worries you most, unless the plan looks after him
-  const worry = top(l, (x) => (x.p.id === c.stop && c.defense === 'star' ? 0 : -x.tough * (x.now.pts - 8))), risk = -worry.tough * (worry.now.pts - 8);
+  const worry = top(l, (x) => (x.p.id === c.stop && c.defense === 'star' ? 0 : -x.felt * (x.now.pts - 8))), risk = -worry.felt * (worry.now.pts - 8);
   const over: Ahead = { key: `over:${worry.p.id}`, sure: 'risk', text: worry.now.pts >= 22 ? `${nameOf(worry.p)} could take over the game.` : `${nameOf(worry.p)} could have a big night.`, why: `${nameOf(worry.by)} ${whyNot(worry.by, worry.p)}.`, check: pointsOf(worry, 1, 1, 1.15) };
   // a shooter whom his man loses gets threes he would not have had
   const lost = looseShooter(fives[1], fives[0], c), free = lost && l.find((x) => x.p === lost.p)!;
-  if (worry.tough <= -1 && risk >= 14 && (out.length < 2 || (risk >= 24 && !out[0].key.endsWith(worry.p.id)))) out[Math.min(1, out.length)] = over;
+  if (worry.felt <= -1 && risk >= 14 && (out.length < 2 || (risk >= 24 && !out[0].key.endsWith(worry.p.id)))) out[Math.min(1, out.length)] = over;
   else if (free && !out.some((x) => x.key.endsWith(free.p.id))) out[Math.min(1, out.length)] = { key: `open:${free.p.id}`, sure: 'risk', text: `${nameOf(free.p)} gets open threes.`, why: `${nameOf(free.by)} loses him again and again.`, check: deepOf(free, 1, 1) };
   if (!out.length) {
-    const held = top(l, (x) => x.tough * (x.now.pts - 8));
-    out.push(held.tough >= 0.5 ? { key: `held:${held.p.id}`, sure: 'likely', text: `${nameOf(held.p)} has to work for his points.`, why: `${nameOf(held.by)} makes every shot hard.`, check: pointsOf(held, 1, -1, 1) } : { key: `free:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} gets what he wants.`, why: 'Nobody helps on him yet.', check: pointsOf(star, 1, 1, 1) });
+    const held = top(l, (x) => x.felt * (x.now.pts - 8));
+    out.push(held.felt >= 0.5 ? { key: `held:${held.p.id}`, sure: 'likely', text: `${nameOf(held.p)} has to work for his points.`, why: `${nameOf(held.by)} makes every shot hard.`, check: pointsOf(held, 1, -1, 1) } : { key: `free:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} gets what he wants.`, why: 'Nobody helps on him yet.', check: pointsOf(star, 1, 1, 1) });
   }
   return out;
 }
@@ -179,7 +189,7 @@ function yours(l: Man[], them: Man[], c: Call): Ahead[] {
     ];
   }
   if (c.attack === 'hunt' && prey) {
-    const weak = -prey.tough;
+    const weak = -prey.felt;
     return [
       weak >= 1 ? { key: `hunt:${prey.p.id}`, sure: 'chance', text: `${nameOf(prey.p)} scores at will.`, why: `${nameOf(prey.by)} has to guard him alone, and can't.`, check: pointsOf(prey, 0, 1) } : { key: `hunt:${prey.p.id}`, sure: weak >= 0 ? 'likely' : 'risk', text: weak >= 0 ? `${nameOf(prey.p)} gets a lot of shots.` : `${nameOf(prey.p)} forces bad shots.`, why: weak >= 0 ? `You bring him to ${nameOf(prey.by)} every time.` : `${nameOf(prey.by)} is no weak defender.`, check: weak >= 0 ? pointsOf(prey, 0, 1) : missesOf(prey) },
       others(l, prey, `They stand and watch ${nameOf(prey.p)}.`),
@@ -208,8 +218,8 @@ function yours(l: Man[], them: Man[], c: Call): Ahead[] {
       { key: 'lost', sure: 'risk', text: 'Your men lose more balls.', why: 'They run all night, and tired men make mistakes.', check: (s) => ({ yes: s.team(0, 'tov') >= (12.5 * s.minutes) / 48, facts: `${n(s.team(0, 'tov'), 'ball')} lost. Usually ${Math.round((12.8 * s.minutes) / 48)}.` }) },
     ];
   // nothing chosen yet: where they are weak
-  const gift = top(l, (x) => -x.tough * offenseRating(x.p));
-  return [gift.tough <= -0.6 ? { key: `gift:${gift.p.id}`, sure: 'chance', text: `${nameOf(gift.by)} has to guard ${nameOf(gift.p)}.`, why: gift.tough <= -1.4 ? `He ${whyNot(gift.by, gift.p)}.`.replace("He can't guard him", "And he can't") : 'And that is hard for him.', check: pointsOf(gift, 0, 1, 1) } : { key: 'none', sure: 'risk', text: 'Nobody there is easy to beat.', why: 'All of them can guard their man.', check: twosOf(l) }];
+  const gift = top(l, (x) => -x.felt * offenseRating(x.p));
+  return [gift.felt <= -0.6 ? { key: `gift:${gift.p.id}`, sure: 'chance', text: `${nameOf(gift.by)} has to guard ${nameOf(gift.p)}.`, why: gift.felt <= -1.4 ? `He ${whyNot(gift.by, gift.p)}.`.replace("He can't guard him", "And he can't") : 'And that is hard for him.', check: pointsOf(gift, 0, 1, 1) } : { key: 'none', sure: 'risk', text: 'Nobody there is easy to beat.', why: 'All of them can guard their man.', check: twosOf(l) }];
 }
 /** With one man in the middle of everything the other four shoot less. */
 const others = (l: Man[], but: Man, why: string): Ahead => {

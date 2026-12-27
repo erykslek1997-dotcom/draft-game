@@ -1,16 +1,16 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
-import { defenderProfile, guardQuality } from '../engine/liveDefense';
+import { defenderProfile } from '../engine/liveDefense';
 import { focusFits, type BoxLineStats } from '../engine/liveGame';
 import { brief } from '../engine/playerFile';
-import { menOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
-import { STARTER_SLOTS } from '../engine/positions';
+import { menOf, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
 import PlanBoard from './PlanBoard';
 import { Face, Heat, years, type Draft, type Rival } from './PlanPieces';
 import { useWide } from './PlanPlay';
 import { ordinal, type Scout } from './planScout';
+import { chaser } from './planTalk';
 import { levelOf, MOST, nameOf, teamNumbers } from './planWords';
 import PlayerPage, { type PlayerRow } from './PlayerPage';
 import { TeamLogo } from './TeamLogo';
@@ -77,7 +77,7 @@ function Attack({ match, usual, scout, open }: { match: Match; usual: Usual | nu
 }
 function Defense({ match, open }: { match: Match; open: Open }) {
   const his = menOf(match.teams[1].five), weak = weakOf(match.teams[1].five), fit = focusFits(his), best = (f: (p: PlayerSpan) => number) => nameOf(his.reduce((x, p) => (f(p) > f(x) ? p : x)));
-  const rim = best((p) => defenderProfile(p).rim), arc = best((p) => guardQuality(p, STARTER_SLOTS[his.indexOf(p)]));
+  const rim = best((p) => defenderProfile(p).rim), arc = best(chaser);
   return (
     <>
       <ul className="pg-men">
@@ -160,7 +160,7 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
 export default function PlanReport({ match, rival, usual, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; scout?: Scout; onStart: (p: Plan) => void; other: { label: string; go: () => void } }) {
   const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), [page, setPage] = useState<Page>('attack'), wide = useWide();
   // in a series your last plan is still on the board
-  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: weakOf(b.five).id, ...match.seen }), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
+  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...match.seen }), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
   const pages = (Object.keys(PAGE) as Page[]).filter((k) => k !== 'season' || scout);
   const [who, setWho] = useState<PlayerSpan | null>(null), close = useCallback(() => setWho(null), []);
   if (who) {

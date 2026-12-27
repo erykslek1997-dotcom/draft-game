@@ -3,7 +3,7 @@ import { wakeAudio } from '../audio/context';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
-import { drawsUp, elapsed, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, weakOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { drawsUp, elapsed, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, preyOf, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { timeoutVoice } from '../engine/deskSeries';
 import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
@@ -109,7 +109,7 @@ const expected = (m: Match, t: State, x: Spell) => aheadOf(m, t.parts.find((p) =
 /* ------------------------------ a time-out ------------------------------ */
 function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
   const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), here = foes.filter((p) => menOf(theirs).includes(p)), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto), [subs, setSubs] = useState(false);
-  const [plan, setPlan] = useState<Draft>({ ...was, stop: was.defense === 'star' ? was.stop : scorerOf(t, 1, here.length ? here : foes).id, hunt: was.attack === 'hunt' && menOf(theirs).some((p) => p.id === was.hunt) ? was.hunt : weakOf(theirs).id }), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
+  const [plan, setPlan] = useState<Draft>({ ...was, stop: was.defense === 'star' ? was.stop : scorerOf(t, 1, here.length ? here : foes).id, hunt: was.attack === 'hunt' && menOf(theirs).some((p) => p.id === was.hunt) ? was.hunt : preyOf(auto, theirs).id }), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
   const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
   const [stats, setStats] = useState(false), own = t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
   const all = t.live!.moments.length, spell = useMemo(() => planLog(t, 0).pop()!, [t]), so = useMemo(() => (usual && all > spell.from ? spentOf(t, usual, spell.from, all) : null), [t, usual, all, spell]), marks = useMemo(() => (usual && stats ? marksOf(match, t, spell, usual, all) : undefined), [match, t, spell, usual, all, stats]);

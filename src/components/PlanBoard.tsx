@@ -85,7 +85,7 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
         )}
       </p>
       {theirs.map((foe, i) => {
-        const p = on[i].by, says = copes(p, foe, on[i].tough), lost = positionFitMultiplier(p, slot(p)) < 0.9;
+        const p = on[i].by, says = copes(p, foe, on[i]), lost = positionFitMultiplier(p, slot(p)) < 0.9;
         return (
           <div key={foe.id}>
             <button key={p.id} type="button" className={cx(now === p && 'on', can(p) && 'can')} aria-pressed={now === p} onClick={() => tap(p)}>
