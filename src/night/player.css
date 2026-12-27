@@ -8,6 +8,9 @@
 :root .nt .pp h1 span { display: block; margin-bottom: 3px; font: 700 22px/1.1 var(--cond); text-transform: none; }
 :root .nt .pp > header p { margin: 8px 0 0; font: 600 17px/1.3 var(--cond); color: rgba(255, 255, 255, 0.92); }
 :root .nt .pp > header p.won { margin-top: 2px; font-weight: 700; color: #fff; }
+/* next to the photo, not over it, and no award broken in two */
+:root .nt .pp > header p.won span { white-space: nowrap; }
+@media (max-width: 599px) { :root .nt .pp > header p.won { max-width: 186px; } }
 :root .nt .pp h2 { margin: 0; font: 400 32px/1.12 var(--head); color: var(--ink); text-wrap: balance; }
 :root .nt .pp h3 { margin: 0; padding: 0; border: 0; font: 700 18px/1.25 var(--cond); letter-spacing: 0; text-transform: none; color: var(--ink2); }
 /* the season in big numbers */

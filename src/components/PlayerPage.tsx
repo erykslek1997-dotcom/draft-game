@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { getHeightInches } from '../data/heightLookup';
 import { headshotUrl } from '../data/headshots';
@@ -187,7 +187,7 @@ export default function PlayerPage({ p, rows, ranks, first: from = 'attack', onC
             <span>{first}</span> {last}
           </h1>
           <p>{facts.join(' · ')}</p>
-          {awards.length > 0 && <p className="won">{awards.join(' · ')}</p>}
+          {awards.length > 0 && <p className="won">{awards.map((x, i) => <Fragment key={x}>{i > 0 && ' '}<span>{x}{i < awards.length - 1 && ' ·'}</span></Fragment>)}</p>}
         </div>
         {src && <img src={src} alt="" />}
       </header>
