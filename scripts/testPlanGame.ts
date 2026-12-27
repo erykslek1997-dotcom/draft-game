@@ -14,7 +14,7 @@ import type { Lineup } from '../src/engine/bestFive';
 import { dealMatch } from '../src/engine/planDeal';
 import { ATTACKS, coachOf, DEFENSES, drawsUp, closes, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
 import { attacksFor, defensesFor, hisFirst } from '../src/engine/planCoach';
-import { canDefend, hackOf, planOn } from '../src/engine/planTargets';
+import { canDefend, defenseKey, hackOf, planOn } from '../src/engine/planTargets';
 import { chasedBy, onWhom, OPEN, RIM } from '../src/engine/liveGame';
 import { ATTACK_NAME, COACH, DEFENSE_NAME, setOf, TAKES_NAME } from '../src/components/planNames';
 import { offenseRating } from '../src/engine/ratingScale';
@@ -158,7 +158,9 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     const here = menOf(p.fives[1]), his = planOn(p.plans[1], p.fives[1], p.fives[0]);
     defensesFor(p.fives[1]).forEach((d) => line(`the plan ${d.defense}`, talkDefense(p.fives[0], p.fives[1], d.defense, d), 76));
     attacksFor(p.fives[0], p.fives[1], p.plans[1]).forEach((a) => line(`the plan ${a.attack}`, talkAttack(p.fives[0], p.fives[1], a.attack, a, p.plans[1]), 76));
-    ok('he can do what he does', canDefend(his.defense, menOf(p.fives[0])) && chasedBy(his).every((id) => menOf(p.fives[0]).some((x) => x.id === id)), his.defense);
+    // a man they foul may rest later on; he is there when they start with it
+    const began = t.parts[t.parts.findIndex((x, i) => t.parts.slice(i, t.parts.indexOf(p) + 1).every((y) => defenseKey(y.plans[1]) === defenseKey(p.plans[1])))];
+    ok('he can do what he does', (his.defense !== 'hack' || menOf(began.fives[0]).some((x) => x.id === his.stop)) && canDefend(his.defense, menOf(began.fives[0])) && chasedBy(his).every((id) => menOf(p.fives[0]).some((x) => x.id === id)), his.defense);
     // the one you sent to the line all the time does not stay out there
     if (now.away.length && was.phase !== 'tip') ok('he takes out the man you foul', !here.some((x) => now.away.includes(x.id)) || m.teams[1].men.filter((x) => !isOut(was, 1, x.id)).length <= 5, now.away.join());
   };

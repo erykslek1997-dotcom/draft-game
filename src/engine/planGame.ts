@@ -4,8 +4,8 @@ import { rimShareOf } from './contextStats';
 import { staysWith } from './liveDefense';
 import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
-import { hisDraw, hisFirst, hisNext } from './planCoach';
-import { attackKey, defenseKey, edgeWith, focusOf, preyIn, type Plan } from './planTargets';
+import { coachOf, hisDraw, hisFirst, hisNext } from './planCoach';
+import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, preyIn, type Plan } from './planTargets';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
 import { offenseRating } from './ratingScale';
@@ -390,10 +390,13 @@ function step(m: Match, t: State, move: Move): State {
   }
   if (t.phase === 'over' || (move.kind === 'plan') !== (t.phase !== 'on')) return t;
   if (move.kind === 'on') return played(m, t, { plans: t.plans!, fives: [fiveNow(m, t, 0), fiveNow(m, t, 1)], until: untilNext(m, t) });
-  const his = t.phase === 'tip' ? hisFirst(m, t) : hisNext(m, t), was = t.parts[t.parts.length - 1]?.plans[0], ids = move.five && menOf(move.five).map((p) => p.id), plans: [Plan, Plan] = [move.plan, his];
+  const his = t.phase === 'tip' ? hisFirst(m, t) : hisNext(m, t), was = t.parts[t.parts.length - 1]?.plans[0], ids = move.five && menOf(move.five).map((p) => p.id);
   // whom you send out at the end of a close game is your closing five from then on; a man you foul on purpose sits down
   const now: State = { ...t, ...(ids ? { wanted: ids } : {}), closing: ids && closes(t) && t.phase !== 'tip' ? ids : (move.close ?? t.closing), away: was?.defense === 'hack' ? [was.stop] : [] };
   const fives: [Lineup, Lineup] = t.phase === 'tip' ? [move.five ?? m.teams[0].five, m.teams[1].five] : [move.five ?? fiveNow(m, now, 0), fiveNow(m, now, 1)];
+  // you sat down the man they wanted to foul: they foul another one, or go back to what they do first
+  const mine = menOf(fives[0]), gone = his.defense === 'hack' && !mine.some((p) => p.id === his.stop), then: DefenseFocus = canDefend('hack', mine) ? 'hack' : coachOf(m).opens;
+  const plans: [Plan, Plan] = [move.plan, gone ? { ...his, defense: then, ...aimOf(then, mine) } : his];
   if (!drawsUp(t)) return played(m, now, { plans, fives, until: untilNext(m, t) });
   const him = hisDraw(m, t, fives), last = t.ball ? { ball: t.ball, pick: him, guess: move.last } : { ball: t.ball, pick: move.last, guess: him };
   return last.pick ? played(m, now, { plans, fives, until: 'next', last }) : played(m, now, { plans, fives, until: untilNext(m, t) });
