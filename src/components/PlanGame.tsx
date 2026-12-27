@@ -3,13 +3,13 @@ import { wakeAudio } from '../audio/context';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
-import { drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, stateOf, usualOf, weakOf, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, stateOf, usualOf, weakOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { onWhom } from '../engine/liveGame';
 import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import '../night/plan.css';
 import { buzz, cx, H3 } from '../night/ui';
-import { attackSeen, changes, clockOf, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, playsHow, quarterName, reportOf, stopsWhat, theirFive, theirMen, whenOf, type Men } from './planWords';
+import { attackSeen, changes, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, playsHow, reportOf, stopsWhat, theirFive, theirMen, timeOf, whenOf, type Men } from './planWords';
 import { Bug, Choices, Face, Men5, rivalOf, rows, Watch, type Draft, type Rival } from './PlanPieces';
 import Play, { loadView, saveView, useWide, type View } from './PlanPlay';
 import PlanReport from './PlanReport';
@@ -68,11 +68,12 @@ export interface Counted {
 type Phase = 'before' | 'play' | 'stop' | 'end';
 export default function PlanGame({ game }: { game?: Counted }) {
   const [match, setMatch] = useState<Match>(() => game?.match ?? fresh()), [moves, setMoves] = useState<Move[]>(game?.moves ?? []), [phase, setPhase] = useState<Phase>(() => (!moves.length ? 'before' : moves[moves.length - 1].kind === 'timeout' ? 'stop' : 'play'));
-  const [view, setView0] = useState(loadView), setView = (v: View) => (saveView(v), setView0(v)), rival = useMemo(() => game?.rival ?? rivalOf(match.teams[1].code), [match, game?.rival]), men = useMemo(() => everybody(match), [match]), usual = useUsual(match);
+  const [view, setView0] = useState(loadView), setView = (v: View) => (saveView(v), setView0(v)), rival = useMemo(() => game?.rival ?? rivalOf(match.teams[1].code), [match, game?.rival]), men = useMemo(() => everybody(match), [match]), usual = useUsual(match), [held, setHeld] = useState<Clock>();
   const go = (p: Phase) => (setPhase(p), window.scrollTo(0, 0));
   const start = (m: Match) => {
     setMatch(m);
     setMoves([]);
+    setHeld(undefined);
     go('before');
   };
   const call = (l: Move[], p: Phase) => {
@@ -87,9 +88,9 @@ export default function PlanGame({ game }: { game?: Counted }) {
       {phase === 'before' ? (
         <PlanReport key={match.seed} match={match} rival={rival} usual={usual} scout={game?.scout} onStart={(plan) => (wakeAudio(), call([{ kind: 'plan', plan }], 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
       ) : phase === 'play' ? (
-        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l) => call(l, 'stop')} onDone={(l) => call(l, 'end')} />
+        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} from={held} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l, at) => (setHeld(at), call(l, 'stop'))} onDone={(l) => call(l, 'end')} />
       ) : phase === 'stop' ? (
-        <Stopped key={moves.length} match={match} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
+        <Stopped key={moves.length} match={match} clock={held} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
       ) : (
         <End match={match} t={stateOf(match, moves)} rival={rival} men={men} usual={usual} game={game} drawn={drawn} />
       )}
@@ -98,7 +99,7 @@ export default function PlanGame({ game }: { game?: Counted }) {
 }
 
 /* ------------------------------ a time-out ------------------------------ */
-function Stopped({ match, moves, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
+function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
   const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), here = foes.filter((p) => menOf(theirs).includes(p)), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto), [subs, setSubs] = useState(false);
   const [plan, setPlan] = useState<Draft>({ ...was, stop: was.defense === 'star' ? was.stop : scorerOf(t, 1, here.length ? here : foes).id, hunt: was.attack === 'hunt' && menOf(theirs).some((p) => p.id === was.hunt) ? was.hunt : weakOf(theirs).id }), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
   const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
@@ -116,7 +117,7 @@ function Stopped({ match, moves, numbers, rival, men, usual, onCall }: { match: 
   );
   return (
     <main className="pg-stop">
-      <Bug score={t.score} when={`${quarterName(t.clock.quarter)} ${clockOf(t.clock)}`} rival={rival} />
+      <Bug score={t.score} when={timeOf(clock ?? t.clock)} rival={rival} />
       <header>
         <h1>{own ? 'Time-out' : 'Their time-out'}</h1>
         <span>{outsLeft(t.stops, 0, t.clock)} left</span>

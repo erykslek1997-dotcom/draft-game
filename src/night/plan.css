@@ -152,10 +152,11 @@
 @media (hover: hover) { :root .nt .pg-tape button.row:hover { background: var(--surf2); } :root .nt .pg-tape button.row:hover > svg { fill: var(--ink); } }
 /* how the game runs: under the plays, or on the board where it is wide enough */
 :root .nt .pg-ctrl { flex: none; margin: 0 calc(-1 * var(--pad)); display: flex; background: var(--surf2); }
-:root .nt .pg-ctrl button { flex: 1 1 auto; min-width: 44px; min-height: 46px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 16px/1 var(--cond); color: var(--ink); }
+:root .nt .pg-ctrl button { flex: 1 1 auto; min-width: 44px; min-height: 46px; padding: 0 4px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 18px/1 var(--cond); font-variant-numeric: tabular-nums; color: var(--ink); }
 :root .nt .pg-ctrl svg { display: block; height: 20px; width: auto; fill: currentColor; }
 :root .nt .pg-ctrl button.on { background: var(--card); color: var(--cink); }
-:root .nt .pg-ctrl .skip { padding: 0 12px; border-left: 1px solid var(--rule3); }
+:root .nt .pg-ctrl .skip { min-width: 52px; flex-direction: column-reverse; gap: 2px; padding: 0 3px; border-left: 1px solid var(--rule3); font-size: 13px; }
+:root .nt .pg-ctrl .skip svg { height: 17px; }
 :root .nt .pg-ctrl button:disabled { opacity: 0.45; }
 :root .nt .pg-ctrl .skip.on:disabled { opacity: 1; }
 /* one play, drawn, over everything */
@@ -425,8 +426,10 @@
   :root .nt .pg-opt em, :root .nt .pg-opt small { font-size: 16px; }
   :root .nt .pg-play { max-width: 1000px; }
   :root .nt .pg-play .pg-bug { width: 100%; }
+  :root .nt .pg-bug > i { font-size: 22px; }
   :root .nt .pg-play { position: relative; }
   :root .nt .pg-play > .pg-ctrl { position: absolute; z-index: 6; top: 3px; left: calc(var(--pad) + 4px); margin: 0; background: none; }
+  :root .nt .pg-play > .pg-ctrl .skip { margin-left: 4px; border-left: 0; }
   :root .nt .pg-play .pg-top { margin-top: 14px; border-radius: 6px; }
   /* the shots and the whole game in numbers beside the plays */
   :root .nt .pg-play.side { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(480px, 44vw, 620px); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 28px; }

@@ -330,6 +330,8 @@ export const clockOf = (c: Clock) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 export const quarterName = (q: number) => (q < 4 ? `Q${q + 1}` : q === 4 ? 'OT' : `${q - 3}OT`);
+/** As the scoreboard has it. */
+export const timeOf = (c: Clock) => `${quarterName(c.quarter)} ${clockOf(c)}`;
 /** Which plans a side had: from which moment to which, and when that was. */
 export interface Spell {
   plan: Plan;
@@ -346,4 +348,4 @@ export const planLog = (t: Pick<State, 'parts'>, side: Side): Spell[] => {
   }
   return out;
 };
-export const whenOf = (c: Clock) => (c.quarter === 0 && c.left === 2880 ? 'Tip-off' : `${quarterName(c.quarter)} ${clockOf(c)}`);
+export const whenOf = (c: Clock) => (c.quarter === 0 && c.left === 2880 ? 'Tip-off' : timeOf(c));
