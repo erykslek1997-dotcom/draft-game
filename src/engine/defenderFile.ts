@@ -1,7 +1,7 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { defenderProfile, staysWith } from './liveDefense';
 import { ratingGrade, defenseRating } from './ratingScale';
-import { brief, guarding, knownFor } from './playerFile';
+import { brief, guarding, knownFor, voted } from './playerFile';
 import { TRAITS } from './playerTalk';
 
 /**
@@ -45,6 +45,7 @@ export function defenderFile(p: PlayerSpan): DefenderFile {
   if (steals && attack.length < 3) attack.push('Don’t hold the ball in front of him. He takes it.');
   if (own >= 0.5 && attack.length < 3) attack.push('Don’t run your offense at him. Somebody else on that team is easier.');
   if (tall !== null && tall <= -1.8 && own > -0.6 && attack.length < 2) attack.push('Give the ball to somebody taller when he is on him.');
+  if (!attack.length && voted(p) && own > -0.6) attack.push('He has no weak spot to go for. Attack somebody else.');
   if (!attack.length) attack.push('There is nothing special to go for. Run your offense and he won’t change much.');
   const known = knownFor(p, 'defense'), badges = known.length ? known.map((k) => ({ text: TRAITS[k].text, bad: !!TRAITS[k].bad })) : [{ text: brief(p, 'defense'), bad: /^(D|F|C-)/.test(ratingGrade(defenseRating(p))) }];
   return { badges, text: guarding(p), guards, attack: attack.slice(0, 3) };

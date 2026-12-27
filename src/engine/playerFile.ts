@@ -1,3 +1,4 @@
+import { allDefenseSelections } from './defensiveAccolades';
 import type { PlayerSpan, Position } from '../data/schema';
 import { predatesThreePointLine, spanEndYears } from './era';
 import { defenderProfile } from './liveDefense';
@@ -128,12 +129,17 @@ function habits(p: PlayerSpan): string[] {
     n >= 16 ? said(p, `He took ${n} shots a game, and few plays ended without him.`, `With ${n} shots a game he was the first choice of his team.`) : n <= 6 ? said(p, `He took ${n} shots a game and stayed out of the way.`, `With ${n} shots a game he was never the first choice.`) : `He took ${n} shots a game.`,
   ].filter(Boolean);
 }
+/** All-Defense, first or second team, in the years of this card. */
+export const voted = (p: PlayerSpan) => allDefenseSelections(p) > 0;
 /** What a team gets from him at that end, in one sentence. */
 export function guarding(p: PlayerSpan): string {
   const g = ratingGrade(defenseRating(p))[0], role = p.defensiveRole, rim = isRimProtector(p), ball = role === 'Point of Attack' || role === 'Chaser', fouls = defenderProfile(p).foulIndex >= 1.3, weak = traitsOf(p).some((x) => x.key === 'weakd'), man = ball ? 'guard' : 'wing';
   const what =
     weak || g === 'D' || g === 'F' ? said(p, 'On defense he is the one teams look for', 'On defense he needs somebody behind him')
       : g === 'S' || g === 'A' ? (rim ? said(p, 'On defense he turns drives into jumpers, because nobody likes to finish over him', 'With him at the rim the other four can press up on their men') : ball || role === 'Wing Stopper' ? said(p, `On defense he takes the best ${man}, and that ${man} works for every shot`, `Put him on the best ${man} and forget about it`) : said(p, 'On defense he needs no help and has time to give some', 'On defense he covers for the mistakes of others'))
+      // voted among the best at it, and good here: more than "holds his own"
+      : g === 'B' && voted(p) ? (rim ? 'The league voted him All-Defense for what he does at the rim' : said(p, 'The league voted him All-Defense, and few men get past him', 'He made the All-Defense team, and you have to work for a shot over him'))
+      : g === 'C' && voted(p) ? 'He made the All-Defense team, but a top scorer still gets past him'
       : g === 'B' ? (rim ? 'On defense he holds the rim' : said(p, 'On defense he can be left alone with most players', 'On defense he holds his own'))
       : said(p, 'On defense he does his job and no more', 'On defense he neither helps nor hurts much');
   return `${what}${fouls ? ', but he fouls a lot' : ''}.`;
