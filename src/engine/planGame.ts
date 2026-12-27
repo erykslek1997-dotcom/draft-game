@@ -349,18 +349,36 @@ function start(m: Match): State {
   const energy = m.teams.map((c) => Object.fromEntries(c.men.map((p) => [p.id, 100]))) as State['energy'];
   return { phase: 'tip', clock: { quarter: 0, left: 2880 }, trip: 0, ball: 0, live: null, score: [0, 0], parts: [], plans: null, wanted: [], stops: [], energy, lines: [{}, {}], stretches: [], before: null };
 }
+/**
+ * The engine gives every trip the same fourteen seconds. On the clock a break takes half of that and a shot at the end of the shot clock
+ * all of it: the moment between two trips moves, the game stays as it was. Not in the last minute, where every second counts. What you
+ * have `seen` keeps its time.
+ */
+export function clocked<M extends { quarter: number; left: number; play?: { text: string } | null }>(l: M[], seed: string, seen: { left: number }[] = []): M[] {
+  const is = (m: M | undefined, what: RegExp) => !!m?.play && what.test(m.play.text), out = l.map((m, i) => (seen[i] ? { ...m, left: seen[i].left } : m));
+  for (let i = Math.min(seen.length, l.length); i + 1 < l.length; i++) {
+    const m = l[i], next = l[i + 1], top = (3 - m.quarter) * 720 + 720, was = i && l[i - 1].quarter === m.quarter ? out[i - 1].left : m.quarter < 4 ? top : 300, own = (i && l[i - 1].quarter === m.quarter ? l[i - 1].left : was) - m.left, then = m.left - next.left;
+    if (next.quarter !== m.quarter || own < 10 || then < 10 || (m.quarter >= 3 && next.left < 60)) continue;
+    const late = /shot.clock|late-clock/, by = is(next, /on the break/) ? 7.2 : (is(m, late) ? 3.5 : 0) - (is(next, late) ? 3.5 : 0), luck = (mulberry32(hashSeed(`${seed}:clock:${i}`))() - 0.5) * 4;
+    const left = Math.max(was - 24, next.left + 6, Math.min(was - 6, m.left - by - luck));
+    if (left < was && left > next.left) out[i] = { ...m, left };
+  }
+  return out;
+}
 interface Next {
   plans: [Plan, Plan];
   fives: [Lineup, Lineup];
   until: Until;
   cut?: number;
   last?: Part['last'];
+  /** What was already shown of this part, when a time-out ends it. */
+  seen?: { left: number }[];
 }
 function play(m: Match, t: State, x: Next): State {
   const form = forms(m), focus = ([0, 1] as const).map((s): Focus => (x.last ? (s === x.last.ball ? { last: true, star: x.last.pick } : x.last.guess ? { last: true, stop: x.last.guess } : {}) : focusOf(x.plans[s], x.fives[s], x.fives[1 - s])));
   const orders = focus.map((f, s): Orders => ({ ...NO_FOCUS, energy: t.energy[s], form: form[s], focus: f })) as [Orders, Orders];
   const stretches: CoachStretch[] = [...t.stretches, { fives: x.fives, orders, until: x.until, ...(x.cut === undefined ? {} : { cut: x.cut }) }];
-  const live = playCoached([m.teams[0].men, m.teams[1].men], stretches, tripsIn(m), m.seed, m.edge), w = live.waiting, last = live.moments[live.moments.length - 1];
+  const game = playCoached([m.teams[0].men, m.teams[1].men], stretches, tripsIn(m), m.seed, m.edge), live = { ...game, moments: clocked(game.moments, m.seed, x.seen ?? t.live?.moments) }, last = live.moments[live.moments.length - 1], w = live.waiting && (last?.quarter === live.waiting.quarter ? { ...live.waiting, left: last.left } : live.waiting);
   const extra = !!w && w.quarter >= 4 && w.left >= 300, ended: Clock = w && !extra ? { quarter: w.quarter, left: w.left } : { quarter: last.quarter, left: last.quarter < 3 ? last.left : 0 };
   const part: Part = { plans: x.plans, fives: x.fives, energy: t.energy, from: t.live?.moments.length ?? 0, to: live.moments.length, began: t.clock, ended, ...(x.last ? { last: x.last } : {}) };
   return {
@@ -418,7 +436,7 @@ function step(m: Match, t: State, move: Move): State {
     const at = i > p.from ? l[i - 1] : l[l.length - 1], stopped = t.phase === 'stop' ? t.stops.slice(0, -1) : t.stops;
     if (outsLeft(stopped, 0, { quarter: at.quarter, left: at.left }) < 1) return t;
     const s = t.stretches[t.stretches.length - 1], cut = i < 0 ? (s.cut ?? t.trip) : move.trip;
-    const now = play(m, b, { plans: p.plans, fives: p.fives, until: s.until, cut });
+    const now = play(m, b, { plans: p.plans, fives: p.fives, until: s.until, cut, seen: l });
     return now.phase === 'over' ? t : breather(now, 0);
   }
   if (t.phase === 'over' || (move.kind === 'plan') !== (t.phase !== 'on')) return t;

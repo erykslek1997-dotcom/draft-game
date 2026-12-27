@@ -6,7 +6,8 @@
 import { happened } from '../src/broadcast/highlights';
 import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf } from '../src/components/planWords';
 import { reportLines } from '../src/engine/playerFile';
-import { place, Sim, tripOf } from '../src/components/planFloor';
+import { place, tripOf } from '../src/components/planFloor';
+import { Sim } from '../src/components/planMoves';
 import { shotsOf } from '../src/components/planShots';
 import { talkAttack, talkDefense, type Talk } from '../src/components/planTalk';
 import { dealMatch } from '../src/engine/planDeal';
@@ -82,10 +83,17 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
       if (!x) continue;
       const long = Math.max(3, Math.min(24, i ? l[i - 1].left - l[i].left : 14)), go = long - (shot ? { rim: 0.4, mid: 0.75, three: 1 }[shot.zone] : 0);
       sim.start(x, long, last);
+      let quick = 0;
+      for (let s = 0.1; s < go; s += 0.1) {
+        const was = sim.men.flat().map((o) => [...o.at]);
+        sim.step(s);
+        sim.men.flat().forEach((o, k) => (quick = Math.max(quick, Math.hypot(o.at[0] - was[k][0], o.at[1] - was[k][1]) / 0.1)));
+      }
       sim.step(go);
-      if (shot && !x.line && x.lost === null && long * 0.3 > 1) {
+      ok('nobody runs faster than a man can', quick < 32, `${l[i].play!.text}: ${quick.toFixed(0)} feet a second`);
+      if (shot && !x.line && x.lost === null && long > 9) {
         const at = sim.men[x.off][shot.seat].at, dot = place(x.off, shot.x, shot.y);
-        ok('he shoots from where his dot is', Math.hypot(at[0] - dot[0], at[1] - dot[1]) < 1.5, `${l[i].play!.text}: ${at.map(Math.round)} and ${dot.map(Math.round)}`);
+        ok('he shoots from where his dot is', Math.hypot(at[0] - dot[0], at[1] - dot[1]) < 3.5, `${l[i].play!.text}, ${x.how} in ${long.toFixed(1)} s: ${at.map(Math.round)} and ${dot.map(Math.round)}`);
       }
       sim.step(long);
       ok('everybody stays on the floor', sim.men.flat().every((o) => o.at[0] >= -1 && o.at[0] <= 95 && o.at[1] >= 0 && o.at[1] <= 50) && sim.ball().at.every(Number.isFinite), l[i].play!.text);

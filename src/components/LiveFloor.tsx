@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { headshotUrl } from '../data/headshots';
 import type { Clock, Plan, Side, State } from '../engine/planGame';
 import { cx } from '../night/ui';
-import { FLOOR, place, Sim, tripOf, type Pt, type Trip } from './planFloor';
+import { FLOOR, place, tripOf, type Pt, type Trip } from './planFloor';
+import { Sim } from './planMoves';
 import { aimOf, SAID, ZONES } from './PlanMap';
 import type { Rival } from './PlanPieces';
 import { shotsOf, type Shot, type Zone } from './planShots';
@@ -226,7 +227,7 @@ export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed,
         if (next) {
           const long = now.from - now.to;
           sim.start(next, long, goes ? trip : null);
-          if (!goes) shown = t;
+          if (!goes || sim.cut) shown = t;
           trip = next;
           left = -1;
         }
