@@ -233,10 +233,10 @@ export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [
   if (a.attack === 'threes' && three) return made ? one(`${We} look for the three, and ${by} makes it`, `Another three: ${by} makes it`) : say(`${We} look for the three: ${by} misses`);
   return { ...say(made ? `${by} ${MAKES[w.kind] ?? 'scores'}` : three ? `${by} misses the three` : `${by} misses the jumper`), plain: true };
 }
-/** The engine's own line for the list: what he did, without the dashes, and who else was in it. */
-export function tell(text: string): { text: string; more?: string } {
-  const m = /^(.*?)(?: — (.+ rebound)| \((.+ assist)\))(.*)$/.exec(text), flat = (s: string) => s.replace(/ — /g, ', ');
-  return m ? { text: flat(m[1] + m[4]), more: m[2] ?? m[3] } : { text: flat(text) };
+/** The engine's own line for the list, without the dashes: what he did, `by` whose pass or into whose hands, and `more`: that, and what it did to the score. */
+export function tell(text: string): { text: string; by?: string; more?: string } {
+  const m = /^(.*?)(?: — (.+ rebound)| \((.+ assist)\))(.*)$/.exec(text), by = m ? (m[2] ?? m[3]) : undefined, all = (m ? m[1] + m[4] : text).replace(/ — /g, ', '), x = /^(.+), (cuts it to \d+|ties it|go-ahead|fouled on purpose)$/.exec(all);
+  return { text: x ? x[1] : all, by, more: [by, x?.[2]].filter(Boolean).join(', ') || undefined };
 }
 /** Whose play it is: his place in the roster. */
 export function actorOf(live: NonNullable<State['live']>, i: number): number {
@@ -245,9 +245,9 @@ export function actorOf(live: NonNullable<State['live']>, i: number): number {
 }
 /** Under the play on top of the list: who gave him the ball or got the miss, and how much he has by now. */
 export function factOf(live: NonNullable<State['live']>, i: number): string {
-  const m = live.moments[i], p = m.play!, k = actorOf(live, i), l = k < 0 ? null : m.lines[p.side][k], { more } = tell(p.text), got = m.score[p.side] > (live.moments[i - 1]?.score[p.side] ?? 0);
+  const m = live.moments[i], p = m.play!, k = actorOf(live, i), l = k < 0 ? null : m.lines[p.side][k], { by } = tell(p.text), got = m.score[p.side] > (live.moments[i - 1]?.score[p.side] ?? 0);
   const has = !l ? null : got ? `${l.pts} point${l.pts === 1 ? '' : 's'}` : / blocks /.test(p.text) && l.blk > 1 ? `${l.blk} blocks` : / steals /.test(p.text) && l.stl > 1 ? `${l.stl} steals` : /turnover/.test(p.text) && l.tov > 2 ? `${l.tov} balls lost` : null;
-  return [has, more].filter(Boolean).join(', ');
+  return [has, by].filter(Boolean).join(', ');
 }
 /** A quarter is over: how it went, and what your plan has done so far. */
 export function quarterLine(live: NonNullable<State['live']>, q: number, report: Report | null): Line {
