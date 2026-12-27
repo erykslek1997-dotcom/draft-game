@@ -314,6 +314,8 @@ function habit(span: PlayerSpan, kind: 0 | 1): number {
   if (!h) return 1;
   return Math.max(HABITS.min, Math.min(HABITS.max, (Math.max(1, h[kind]) / PBP_HABITS.league[kind]) ** HABITS.power));
 }
+/** How often a man is the one who finishes a fast break, over a usual one (1 when nobody counted). */
+export const breakShare = (p: PlayerSpan) => habit(p, 0);
 function duoBoost(passer: PlayerSpan, scorer: PlayerSpan): number {
   const n = PBP_HABITS.passers[normalizePlayerName(scorer.playerName)]?.[normalizePlayerName(passer.playerName)];
   return n ? 1 + HABITS.duoBoost * Math.min(1, n / HABITS.duoFull) : 1;
@@ -610,6 +612,7 @@ export const COACH = {
  * The match with a plan. Its shooting is a real night's (the all-time fives of the other modes make 61% of their twos), and a focus does
  * more than it would in the league, so that it can be read off the box score of one game. Every focus takes something and gives something.
  * `fit`: how much more it does for a five made for it, per step of `focusFit` (-2 to 2). Tuned with scripts/simFocus.ts.
+ * What the screen says each of them gives and costs is in components/planTalk.ts: a change here may make it untrue.
  */
 export const FOCUS = {
   /** `pull`: how much of what a great five adds to a man's own percentages is left; the rest are shares of the usual game. */

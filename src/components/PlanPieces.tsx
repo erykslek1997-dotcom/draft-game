@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FRANCHISES, franchiseByName, franchiseName, type Franchise } from '../data/franchises';
 import { GMS } from '../data/gms';
 import { headshotUrl } from '../data/headshots';
@@ -8,7 +8,8 @@ import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { ATTACKS, DEFENSES, menOf, whereFrom, type Plan } from '../engine/planGame';
 import { bandInk } from '../night/color';
 import { bandStyle, buzz, cx } from '../night/ui';
-import { ATTACK_NAME, ATTACK_PRICE, attackFit, DEFENSE_NAME, DEFENSE_PRICE, defenseFit, looseFact, looseShooter, nameOf, playsHow, stopsWhat, type Fit, type Men, type Report, type Row } from './planWords';
+import { talkAttack, talkDefense, type Talk } from './planTalk';
+import { ATTACK_NAME, DEFENSE_NAME, looseFact, looseShooter, nameOf, playsHow, stopsWhat, type Fit, type Men, type Report, type Row } from './planWords';
 
 /** The pieces of the match with a plan that more than one of its screens has: a man, the score, half a floor, the two choices. */
 export const years = (s: string) => s.replace(/^\d\d(\d\d)[-–](\d\d)$/, '$1–$2');
@@ -83,17 +84,31 @@ export function Sketch({ on }: { on: `d-${DefenseFocus}` | `a-${AttackFocus}` })
     </svg>
   );
 }
-export const FIT: Record<Fit['level'], string> = { strong: 'Strong', fair: 'Fair', weak: 'Weak' };
-export function Option({ on, name, fit, picked, onPick }: { on: Parameters<typeof Sketch>[0]['on']; name: string; fit: Fit; picked: boolean; onPick: () => void }) {
+export const FIT: Record<Fit, string> = { strong: 'Strong', fair: 'Fair', weak: 'Weak' };
+/** A plan: what it is, and what your own men have for it. */
+export function Option({ on, name, own, picked, onPick, onLook }: { on: Parameters<typeof Sketch>[0]['on']; name: string; own: string; picked: boolean; onPick: () => void; onLook: (at: boolean) => void }) {
   return (
-    <button type="button" className={cx('pg-opt', picked && 'on')} aria-pressed={picked} onClick={onPick}>
+    <button type="button" className={cx('pg-opt', picked && 'on')} aria-pressed={picked} onClick={onPick} onPointerEnter={(e) => e.pointerType === 'mouse' && onLook(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && onLook(false)}>
       <Sketch on={on} />
-      <span>
-        <b>{name}</b>
-        <em className={fit.level}>{FIT[fit.level]}</em>
-        <small>{fit.who}</small>
-      </span>
+      <b>{name}</b>
+      <small>{own}</small>
     </button>
+  );
+}
+/** What the plan under the mouse gives and what it costs, or the one you picked. */
+function Deal({ name, talk }: { name?: string; talk?: Talk }) {
+  return (
+    <dl className={cx('pg-deal', !talk && 'none')} aria-live="polite">
+      {talk ? (
+        <>
+          <dt>{name}</dt>
+          <dd className="up">{talk.up}</dd>
+          <dd className="dn">{talk.down}</dd>
+        </>
+      ) : (
+        <dt>Point at a plan to see what you gain and what you give up.</dt>
+      )}
+    </dl>
   );
 }
 /** One of five men. */
@@ -111,42 +126,36 @@ export function Men5({ men, id, label, on, onPick }: { men: PlayerSpan[]; id?: s
   );
 }
 export type Draft = Partial<Plan> & Pick<Plan, 'stop' | 'star' | 'hunt'>;
-/** The two choices. Which of them is right is for you to find out: here is only how your men fit, and what it costs. */
+/** The two choices. Which of them is right is for you to find out: here is what your men have for each, what it gives and what it costs. */
 export function Choices({ mine, his, foes = menOf(his), plan, set }: { mine: Lineup; his: Lineup; foes?: PlayerSpan[]; plan: Draft; set: (p: Partial<Plan>) => void }) {
   // who can't stay with whom, with the plan you have picked so far
   const own = menOf(mine), theirs = looseShooter(his, mine, { defense: plan.defense, stop: plan.stop }), ours = looseShooter(mine, his, {});
+  const [look, setLook] = useState<{ d?: DefenseFocus; a?: AttackFocus }>({}), d = look.d ?? plan.defense, a = look.a ?? plan.attack;
+  const defense = (x: DefenseFocus) => talkDefense(mine, his, x, plan.stop), attack = (x: AttackFocus) => talkAttack(mine, his, x, plan.star, plan.hunt);
   return (
     <div className="pg-choices">
       <section>
         <h2>What do you take away?</h2>
         {theirs && <p className="pg-loose dn">{looseFact(theirs)}</p>}
         <div className="pg-opts">
-          {DEFENSES.map((d) => (
-            <Option key={d} on={`d-${d}`} name={DEFENSE_NAME[d]} fit={defenseFit(mine, his, d, plan.stop)} picked={plan.defense === d} onPick={() => (buzz(8), set({ defense: d }))} />
+          {DEFENSES.map((x) => (
+            <Option key={x} on={`d-${x}`} name={DEFENSE_NAME[x]} own={defense(x).own} picked={plan.defense === x} onPick={() => (buzz(8), set({ defense: x }))} onLook={(at) => setLook(at ? { d: x } : {})} />
           ))}
         </div>
+        <Deal name={d && DEFENSE_NAME[d]} talk={d && defense(d)} />
         {plan.defense === 'star' && <Men5 men={foes} on={menOf(his)} id={plan.stop} label="Whom do you stop?" onPick={(stop) => set({ stop })} />}
-        {plan.defense && (
-          <p className="pg-price">
-            <b>The price</b> {DEFENSE_PRICE[plan.defense]}
-          </p>
-        )}
       </section>
       <section>
         <h2>How do you play?</h2>
         {ours && <p className="pg-loose up">{looseFact(ours)}</p>}
         <div className="pg-opts">
-          {ATTACKS.map((a) => (
-            <Option key={a} on={`a-${a}`} name={ATTACK_NAME[a]} fit={attackFit(mine, his, a, plan.star, plan.hunt)} picked={plan.attack === a} onPick={() => (buzz(8), set({ attack: a }))} />
+          {ATTACKS.map((x) => (
+            <Option key={x} on={`a-${x}`} name={ATTACK_NAME[x]} own={attack(x).own} picked={plan.attack === x} onPick={() => (buzz(8), set({ attack: x }))} onLook={(at) => setLook(at ? { a: x } : {})} />
           ))}
         </div>
+        <Deal name={a && ATTACK_NAME[a]} talk={a && attack(a)} />
         {plan.attack === 'star' && <Men5 men={own} id={plan.star} label="Through whom do you play?" onPick={(star) => set({ star })} />}
         {plan.attack === 'hunt' && <Men5 men={menOf(his)} id={plan.hunt} label="At whom do you go?" onPick={(hunt) => set({ hunt })} />}
-        {plan.attack && (
-          <p className="pg-price">
-            <b>The price</b> {ATTACK_PRICE[plan.attack]}
-          </p>
-        )}
       </section>
     </div>
   );

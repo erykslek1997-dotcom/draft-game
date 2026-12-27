@@ -4,9 +4,10 @@
  * `npx tsx scripts/testPlanGame.ts [matches]`
  */
 import { happened } from '../src/broadcast/highlights';
-import { actorOf, attackFit, attackSeen, changes, defenseFit, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf, wherePhrase } from '../src/components/planWords';
+import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf, wherePhrase } from '../src/components/planWords';
 import { place, Sim, tripOf } from '../src/components/planFloor';
 import { shotsOf } from '../src/components/planShots';
+import { talkAttack, talkDefense, type Talk } from '../src/components/planTalk';
 import { dealMatch } from '../src/engine/planDeal';
 import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, whereFrom, type Move, type State } from '../src/engine/planGame';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
@@ -18,6 +19,12 @@ const ok = (what: string, v: boolean, more = '') => {
   if (!v && bad++ < 12) console.error(`✗ ${what} ${more}`);
 };
 const word = (where: string, l: (string | null | undefined)[]) => l.forEach((x) => x !== null && ok(`words: ${where}`, !!x && !/undefined|NaN|null|\[object/.test(x), String(x)));
+/** What a plan gives and costs: whole sentences, no man twice in one of them, short enough for a tile and for two lines under it. */
+const talk = (where: string, t: Talk) => {
+  word(`the plan ${where}`, [t.own, t.up, t.down]);
+  ok(`the plan ${where} fits`, t.own.length <= 76 && t.up.length <= 125 && t.down.length <= 125, `${t.own} / ${t.up} / ${t.down}`);
+  ok(`the plan ${where} reads well`, [t.own, t.up, t.down].every((x) => /^[A-Z0-9].*\.$/.test(x) && !/ {2}|\.\.|\band \.|(\b[A-Z][\w'-]+) and \1\b/.test(x)), `${t.own} / ${t.up} / ${t.down}`);
+};
 for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0); g++) {
   const m = dealMatch(`test-${g}`), rng = mulberry32(hashSeed(`test-moves-${g}`)), any = <T,>(l: readonly T[]) => l[Math.floor(rng() * l.length)], men = everybody(m), u = usualOf(m, 2), moves: Move[] = [];
   ok('sixteen different men', men.size === 16);
@@ -86,8 +93,8 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     word('a weak man on a shooter', looseIn(p).map((x) => x && looseFact(x)));
     if (looseIn(p)[1]) loose++;
     says('who hurts you', hurtsLine(m, now, u));
-    DEFENSES.forEach((d) => word('fit', [defenseFit(p.fives[0], p.fives[1], d, p.plans[0].stop).who]));
-    ATTACKS.forEach((a) => word('fit', [attackFit(p.fives[0], p.fives[1], a, p.plans[0].star, p.plans[0].hunt).who]));
+    DEFENSES.forEach((d) => talk(d, talkDefense(p.fives[0], p.fives[1], d, p.plans[0].stop)));
+    ATTACKS.forEach((a) => talk(a, talkAttack(p.fives[0], p.fives[1], a, p.plans[0].star, p.plans[0].hunt)));
   };
   for (let guard = 0; t.phase !== 'over' && guard < 120; guard++) {
     const was = t;

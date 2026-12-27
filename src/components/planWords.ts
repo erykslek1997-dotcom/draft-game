@@ -2,11 +2,8 @@ import type { Happened } from '../broadcast/highlights';
 import type { PlayerSpan } from '../data/schema';
 import { nicknameFor, surnameOf } from '../data/nicknames';
 import type { Lineup } from '../engine/bestFive';
-import { defenderProfile, guardQuality } from '../engine/liveDefense';
-import { assistantGuard, focusFits, gameThree, onWhom, paceOf, type AttackFocus, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
-import { STARTER_SLOTS } from '../engine/positions';
-import { offenseRating } from '../engine/ratingScale';
-import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, secondsOf, seenOf, shotsOver, weakOf, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { gameThree, onWhom, type AttackFocus, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
+import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, secondsOf, seenOf, shotsOver, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 
 /** What the match with a plan says: the choices by name, how a squad fits them, what comes out of them, and what one sees from the bench. */
 /** As `lastName` of the night edition, without its styles: the tests read these words too. */
@@ -41,37 +38,8 @@ export function teamNumbers(u: Usual, side: Side, five: PlayerSpan[]): typeof MO
 /* ------------------------------ the two choices ------------------------------ */
 export const DEFENSE_NAME: Record<DefenseFocus, string> = { paint: 'The paint', threes: 'Threes', star: 'One star', breaks: 'Fast breaks' };
 export const ATTACK_NAME: Record<AttackFocus, string> = { inside: 'Inside', threes: 'Threes', star: 'The star', hunt: 'One defender', glass: 'Second shots', fast: 'Run' };
-export const DEFENSE_PRICE: Record<DefenseFocus, string> = { paint: 'Their shooters get more room.', threes: 'The way to the rim is open.', star: 'The other four get better shots.', breaks: 'Fewer second shots for you.' };
-export const ATTACK_PRICE: Record<AttackFocus, string> = { inside: 'Fewer threes, more balls lost.', threes: 'Fewer second shots.', star: 'The others hardly touch the ball.', hunt: 'The others stand and watch.', glass: 'Nobody is back, so they run.', fast: 'Tired legs, more balls lost.' };
-export interface Fit {
-  level: 'strong' | 'fair' | 'weak';
-  who: string;
-}
-export const levelOf = (v: number): Fit['level'] => (v >= 0.6 ? 'strong' : v <= -0.6 ? 'weak' : 'fair');
-/** How your five fits a defense, and who does the work. */
-export function defenseFit(five: Lineup, foes: Lineup, d: DefenseFocus, stop: string): Fit {
-  const own = menOf(five), f = focusFits(own);
-  if (d === 'paint') return { level: levelOf(f.paint), who: `${both(best(own, (p) => defenderProfile(p).rim))} at the rim` };
-  if (d === 'threes') return { level: levelOf(f.arc), who: `${both(best(own, (p) => defenderProfile(p).perimeter, 2))}` };
-  if (d === 'breaks') return { level: levelOf(f.back), who: f.back >= 0.6 ? 'Quick legs' : f.back <= -0.6 ? 'Slow legs' : 'Average legs' };
-  const his = menOf(foes), at = his.findIndex((p) => p.id === stop), g = own.find((p) => p.id === assistantGuard(his, own, { defense: 'star', stop })[stop]);
-  return at < 0 || !g ? { level: 'fair', who: 'He sits right now' } : { level: levelOf((guardQuality(g, STARTER_SLOTS[at]) - 58) / 10), who: `${nameOf(g)} takes him` };
-}
-/** The same for an attack. */
-export function attackFit(five: Lineup, foes: Lineup, a: AttackFocus, star: string, hunt: string): Fit {
-  const own = menOf(five), f = focusFits(own);
-  if (a === 'inside') return { level: levelOf(f.inside), who: both(best(own, (p) => whereFrom(p).rim * offenseRating(p), 2)) };
-  if (a === 'threes') return { level: levelOf(f.threes), who: both(best(own, (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / 0.35), 2)) };
-  if (a === 'fast') return { level: levelOf(f.fast), who: both(best(own, paceOf, 2)) };
-  if (a === 'glass') return { level: levelOf(f.glass), who: both(best(own, (p) => defenderProfile(p).oreb36, 2)) };
-  if (a === 'hunt') {
-    // the game goes at the weakest one there while the one you named sits, and so does this line
-    const his = menOf(foes), prey = his.find((p) => p.id === hunt) ?? weakOf(foes), on = onWhom(own, his, {}), i = Math.max(0, on.findIndex((x) => x.by.id === prey.id));
-    return { level: levelOf((-on[i].tough - 0.5) * 0.7), who: `${nameOf(prey)} guards ${nameOf(own[i])}` };
-  }
-  const p = own.find((x) => x.id === star) ?? best(own, offenseRating)[0];
-  return { level: levelOf((offenseRating(p) - 88) / 8), who: nameOf(p) };
-}
+export type Fit = 'strong' | 'fair' | 'weak';
+export const levelOf = (v: number): Fit => (v >= 0.6 ? 'strong' : v <= -0.6 ? 'weak' : 'fair');
 /** A shooter and the weak defender who has to chase him: he gets more threes, and better ones. */
 export interface Loose {
   p: PlayerSpan;
@@ -259,7 +227,7 @@ export function quarterLine(live: NonNullable<State['live']>, q: number, report:
 export function hurtsLine(m: Match, t: Pick<State, 'lines'>, u: Usual): Line {
   const l = theirMen(m, t, u).map((x) => ({ ...x, over: x.usually ? x.line.pts - (u.lines[1][x.p.id].pts * x.line.min) / Math.max(1, u.lines[1][x.p.id].min) : 0 })), hot = [...l].sort((a, b) => b.over - a.over)[0], top = [...l].sort((a, b) => b.line.pts - a.line.pts)[0];
   const hurts = hot.over >= 3, who = hurts ? hot : top;
-  return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}`, more: `${who.line.fgm}/${who.line.fga} from the floor.${who.usually ? ` Usually ${Math.round(who.line.pts - who.over)} points by now.` : ''}`, tone: hurts ? 'dn' : undefined };
+  return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : who.line.pts ? `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}` : 'Nobody has scored on you yet', more: `${who.line.fgm}/${who.line.fga} from the floor.${who.usually ? ` Usually ${Math.round(who.line.pts - who.over)} points by now.` : ''}`, tone: hurts ? 'dn' : undefined };
 }
 
 /* ------------------------------ what one sees from the bench ------------------------------ */
