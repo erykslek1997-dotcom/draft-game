@@ -2,9 +2,9 @@ import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { assistantGuard, onWhom, OPEN, openMan, RIM, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
-import { ATTACKS, foulsOf, isOut, menOf, scorerOf, type Match, type Plan, type Side, type State } from '../engine/planGame';
+import { ATTACKS, foulsOf, isOut, menOf, scorerOf, seated, type Match, type Plan, type Side, type State } from '../engine/planGame';
 import { aimOf, BAD_LINE, canDefend, pairOf, planOn, preyIn, scorers } from '../engine/planTargets';
-import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
+import { STARTER_SLOTS } from '../engine/positions';
 import { buzz, cx } from '../night/ui';
 import { aheadOf, copes, SURE, threat, type Ahead, type Spent } from './planAhead';
 import { Face, Men5, Option, type Draft } from './PlanPieces';
@@ -44,9 +44,9 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
     const guard = Object.fromEntries(theirs.map((foe, i) => [foe.id, (on[i].by === p ? now : on[i].by === now ? p : on[i].by).id])), usual = assistantGuard(theirs, own, { ...call, guard: undefined });
     if (own.includes(p) && own.includes(now)) set({ guard: theirs.every((foe) => guard[foe.id] === usual[foe.id]) ? undefined : guard });
     else {
-      // he who comes in takes the place, and the man, of the one who sits down
+      // he who comes in takes the man of the one who sits down, if you said who has whom; all five play where they belong
       const [out, comes] = own.includes(p) ? [p, now] : [now, p];
-      setFive!({ ...mine, [STARTER_SLOTS.find((s) => mine[s] === out)!]: comes });
+      setFive!(seated({ ...mine, [STARTER_SLOTS.find((s) => mine[s] === out)!]: comes }));
       if (plan.guard) set({ guard: Object.fromEntries(Object.entries(plan.guard).map(([foe, by]) => [foe, by === out.id ? comes.id : by])) });
     }
     setHeld(null);
@@ -75,7 +75,7 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
       </>
     );
   };
-  const slot = (p: PlayerSpan) => STARTER_SLOTS.find((s) => mine[s] === p)!, hint = now ? (own.includes(now) ? `Now tap who takes ${nameOf(theirs[on.findIndex((x) => x.by === now)])}` : `Now tap who sits down for ${nameOf(now)}`) : 'To change it, tap two of your men';
+  const hint = now ? (own.includes(now) ? `Now tap who takes ${nameOf(theirs[on.findIndex((x) => x.by === now)])}` : `Now tap who sits down for ${nameOf(now)}`) : 'To change it, tap two of your men';
   return (
     <div className="pg-whom">
       <h2>Who guards whom</h2>
@@ -88,11 +88,11 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
         )}
       </p>
       {theirs.map((foe, i) => {
-        const p = on[i].by, says = copes(p, foe, on[i]), lost = positionFitMultiplier(p, slot(p)) < 0.9;
+        const p = on[i].by, says = copes(p, foe, on[i]);
         return (
           <div key={foe.id}>
             <button key={p.id} type="button" className={cx(now === p && 'on', can(p) && 'can')} aria-pressed={now === p} onClick={() => tap(p)}>
-              {half(0, p, lost ? <em className="dn">out of place</em> : <em className={says.tone}>{says.text}</em>)}
+              {half(0, p, <em className={says.tone}>{says.text}</em>)}
             </button>
             <u aria-hidden />
             {open ? (

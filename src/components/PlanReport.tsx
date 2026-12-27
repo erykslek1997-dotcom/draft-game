@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { gameThree, type BoxLineStats } from '../engine/liveGame';
 import { inShort } from '../engine/playerNumbers';
-import { coachOf, menOf, NIGHTS, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
+import { coachOf, meantFor, menOf, NIGHTS, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import type { Lineup } from '../engine/bestFive';
 import { aimOf } from '../engine/planTargets';
 import { chaser } from '../engine/defenderFile';
@@ -49,7 +49,7 @@ function Numbers({ of }: { of: [name: string, big: ReactNode, unit: string, more
  */
 const rested = (l: BoxLineStats, p: PlayerSpan) => {
   const tpm = l.tpa ? (l.tpa * (l.tpm * NIGHTS + SURE * gameThree(p).pct)) / (l.tpa * NIGHTS + SURE) : 0, off = tpm - l.tpm;
-  return Object.fromEntries(Object.entries({ ...l, tpm, fgm: l.fgm + off, pts: l.pts + 3 * off }).map(([k, v]) => [k, v * 0.92])) as unknown as BoxLineStats;
+  return Object.fromEntries(Object.entries({ ...l, tpm, fgm: l.fgm + off, pts: l.pts + 3 * off }).map(([k, v]) => [k, (v * (meantFor(p) + 2)) / 48])) as unknown as BoxLineStats;
 };
 const SURE = 150;
 type Open = (p: PlayerSpan) => void;
@@ -75,7 +75,7 @@ function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; r
 }
 function Attack({ match, usual, scout, open }: { match: Match; usual: Usual | null; scout?: Scout; open: Open }) {
   const his = menOf(match.teams[1].five), n = usual && teamNumbers(usual, 1, his), most = (v: number) => `most teams ${v}`;
-  const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual?.lines[1][p.id]), show = (v?: number) => (v === undefined ? ' ' : Math.round(v));
+  const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual ? rested(usual.lines[1][p.id], p) : undefined), show = (v?: number) => (v === undefined ? ' ' : Math.round(v));
   return (
     <>
       <ul className="pg-men">

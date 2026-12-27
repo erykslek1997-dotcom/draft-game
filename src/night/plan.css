@@ -149,6 +149,7 @@
 :root .nt .pg-tape .row.got > svg { fill: var(--gold); }
 :root .nt .pg-tape .note, :root .nt .pg-tape .quarter { padding: 9px 14px 10px 18px; font: 700 17px/1.25 var(--cond); border-bottom: 1px solid var(--rule); }
 :root .nt .pg-tape .note { padding-left: 114px; color: var(--gold); }
+:root .nt .pg-tape .note.sub { padding-top: 6px; padding-bottom: 7px; font-weight: 600; font-size: 16px; color: var(--ink2); }
 :root .nt .pg-tape .note.up { color: var(--green); }
 :root .nt .pg-tape .note.dn { color: #F0747B; }
 :root .nt .pg-tape .quarter { display: flex; justify-content: space-between; align-items: baseline; font: 400 18px/1.2 var(--head); background: var(--surf2); }

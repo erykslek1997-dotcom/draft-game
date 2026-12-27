@@ -12,11 +12,12 @@ import { shotsOf } from '../src/components/planShots';
 import { talkAttack, talkDefense } from '../src/components/planTalk';
 import type { Lineup } from '../src/engine/bestFive';
 import { dealMatch } from '../src/engine/planDeal';
-import { ATTACKS, coachOf, DEFENSES, drawsUp, closes, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
+import { ATTACKS, AUTO, coachOf, DEFENSES, drawsUp, closes, fiveNow, isOut, menOf, OUTS, outsLeft, seated, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
 import { attacksFor, defensesFor, hisFirst } from '../src/engine/planCoach';
 import { canDefend, defenseKey, hackOf, planOn } from '../src/engine/planTargets';
 import { chasedBy, onWhom, OPEN, RIM } from '../src/engine/liveGame';
 import { ATTACK_NAME, COACH, DEFENSE_NAME, setOf, TAKES_NAME } from '../src/components/planNames';
+import { STARTER_SLOTS } from '../src/engine/positions';
 import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
@@ -145,8 +146,8 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
       ok('nobody runs faster than a man can', quick < 32, `${l[i].play!.text}: ${quick.toFixed(0)} feet a second`);
       if (shot && !x.line && x.lost === null && long > 9) {
         const at = sim.men[x.off][shot.seat].at, dot = place(x.off, shot.x, shot.y);
-        // after a miss they got back he may still be on his way
-        ok('he shoots from where his dot is', Math.hypot(at[0] - dot[0], at[1] - dot[1]) < (x.shots.length > 1 ? 6 : 3.5), `${l[i].play!.text}, ${x.how} in ${long.toFixed(1)} s: ${at.map(Math.round)} and ${dot.map(Math.round)}`);
+        // after a miss they got back he may still be on his way, and a lob he meets in the air
+        ok('he shoots from where his dot is', Math.hypot(at[0] - dot[0], at[1] - dot[1]) < (x.shots.length > 1 ? 6 : x.how === 'lob' ? 5 : 3.5), `${l[i].play!.text}, ${x.how} in ${long.toFixed(1)} s: ${at.map(Math.round)} and ${dot.map(Math.round)}`);
       }
       sim.step(long);
       ok('everybody stays on the floor', sim.men.flat().every((o) => o.at[0] >= -1 && o.at[0] <= 95 && o.at[1] >= 0 && o.at[1] <= 50) && sim.ball().at.every(Number.isFinite), l[i].play!.text);
@@ -215,7 +216,26 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     ok('the log covers the game', log[0].from === 0 && log[log.length - 1].to === t.live!.moments.length);
     word('log', log.map((x) => whenOf(x.at)));
   }
+  // no quarter goes by without a time-out while somebody has one, and nobody stands there all night
+  const autos = t.stops.filter((x) => x.auto);
+  for (const q of [0, 1, 2, 3]) {
+    const here = t.stops.filter((x) => x.at.quarter === q);
+    ok('every quarter stops', here.length > 0 || outsLeft(t.stops, 0, { quarter: q, left: AUTO.left }) < 1, `match ${g}, Q${q + 1}`);
+    ok('it stops by itself once a quarter, when nobody has', here.filter((x) => x.auto).length <= 1 && (!here.some((x) => x.auto) || (here[0].auto === true && here[0].at.left - (3 - q) * 720 <= AUTO.left + 10)), `match ${g}, Q${q + 1}: ${here.map((x) => `${x.auto ? 'auto' : x.side} ${Math.round(x.at.left - (3 - q) * 720)}`).join(', ')}`);
+  }
+  ok('never by itself in overtime', autos.every((x) => x.at.quarter < 4));
+  if (periods === 4) ok('your bench plays', m.teams[0].men.filter((p) => (t.lines[0][p.id]?.min ?? 0) >= 4).length >= 7, m.teams[0].men.map((p) => Math.round(t.lines[0][p.id]?.min ?? 0)).join());
   ok('the same moves, the same game', JSON.stringify(stateOf({ ...m }, moves).score) === JSON.stringify(t.score));
+}
+// whoever comes in for whomever, all five of them play and no guard ends up at center
+for (let g = 0; g < 12; g++) {
+  const m = dealMatch(`seat-${g}-${process.argv[3] ?? 0}`), team = m.teams[0], five = menOf(team.five);
+  for (const p of team.men.filter((x) => !five.includes(x)))
+    for (const s of STARTER_SLOTS) {
+      const f = seated({ ...team.five, [s]: p }), men = menOf(f);
+      ok('the five you sent out', new Set(men).size === 5 && men.includes(p) && !men.includes(team.five[s]!) && men.every((x) => x === p || five.includes(x)));
+      ok('no guard at center', !['PG', 'SG'].includes(f.C!.primaryPosition), `${p.playerName} for the ${s}`);
+    }
 }
 // what the report says their coach always does is what he does
 let opened = 0, behind = 0, was = 0, ended = 0;

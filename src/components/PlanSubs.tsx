@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
-import { foulsOf, isOut, type Match, type State } from '../engine/planGame';
+import { foulsOf, isOut, seated, type Match, type State } from '../engine/planGame';
 import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx, H3 } from '../night/ui';
@@ -16,16 +16,16 @@ function useSubs(match: Match, five: Lineup, set: (f: Lineup) => void) {
     if (!held || held === p.id) return setHeld(held === p.id ? null : p.id);
     const a = slotOf(held), b = slotOf(p.id);
     if (!a === !b) return setHeld(p.id);
-    set({ ...five, [(a ?? b)!]: a ? p : man(held) });
+    set(seated({ ...five, [(a ?? b)!]: a ? p : man(held) }));
     setHeld(null);
   };
   const hint = held ? (slotOf(held) ? `Tap who comes in for ${nameOf(man(held))}.` : `Tap who sits down for ${nameOf(man(held))}.`) : null;
-  return { held, tap, slotOf, man, bench, hint };
+  return { held, tap, slotOf, bench, hint };
 }
 const foulsWord = (f: number) => (f === 1 ? '1 foul' : `${f} fouls`);
 /** In a time-out: who plays from here on. Without `t`, before the tip: who plays the end of a close game. */
 export default function Subs({ match, t, five: was, onClose }: { match: Match; t?: State; five: Lineup; onClose: (f: Lineup) => void }) {
-  const [five, setFive] = useState(was), { held, tap, slotOf, man, bench, hint } = useSubs(match, five, setFive), box = useRef<HTMLDivElement>(null);
+  const [five, setFive] = useState(was), { held, tap, slotOf, bench, hint } = useSubs(match, five, setFive), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.focus();
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose(was);
@@ -34,7 +34,7 @@ export default function Subs({ match, t, five: was, onClose }: { match: Match; t
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const row = (p: PlayerSpan, slot?: Position) => {
-    const out = !!t && isOut(t, 0, p.id), l = t?.lines[0][p.id], f = t ? foulsOf(t, 0, p.id) : 0, e = Math.round(t?.energy[0][p.id] ?? 100), target = held && held !== p.id ? (slot ?? slotOf(held)) : slot, mover = held && held !== p.id && slot && !slotOf(held) ? man(held) : p, off = target && positionFitMultiplier(mover, target) < 0.9;
+    const out = !!t && isOut(t, 0, p.id), l = t?.lines[0][p.id], f = t ? foulsOf(t, 0, p.id) : 0, e = Math.round(t?.energy[0][p.id] ?? 100), off = slot && positionFitMultiplier(p, slot) < 0.9;
     return (
       <button key={p.id} type="button" className={cx('pg-row', held === p.id && 'on', held && held !== p.id && !slot === !!slotOf(held) && 'can')} disabled={out} aria-pressed={held === p.id} onClick={() => tap(p)}>
         <span className={cx('pos', off && 'dn')}>{slot ?? p.primaryPosition}</span>
@@ -43,7 +43,7 @@ export default function Subs({ match, t, five: was, onClose }: { match: Match; t
           <b>{nameOf(p)}</b>
           <span>
             OFF <b>{offenseRatingGrade(p)}</b> DEF <b>{defenseRatingGrade(p)}</b>
-            {off && <em>out of place</em>}
+            {off && <em>{p.primaryPosition} playing {slot}</em>}
           </span>
         </span>
         {t && (

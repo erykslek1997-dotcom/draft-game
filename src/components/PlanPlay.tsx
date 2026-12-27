@@ -8,7 +8,7 @@ import { createPlayer } from '../broadcast/player';
 import { createLab, type Lab } from '../broadcast/stage';
 import { headshotUrl } from '../data/headshots';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
-import { drawsUp, outsLeft, stateOf, type Clock, type Match, type Move, type State, type Stop, type Usual } from '../engine/planGame';
+import { drawsUp, fiveNow, outsLeft, stateOf, type Clock, type Match, type Move, type State, type Stop, type Usual } from '../engine/planGame';
 import { buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
 import LiveFloor, { type Board } from './LiveFloor';
@@ -16,7 +16,7 @@ import { Film, Replay, Tape, Top, type Note } from './PlanFeed';
 import { Bug, Watch, type Rival } from './PlanPieces';
 import { shotsOf } from './planShots';
 import PlanStats, { LiveStats } from './PlanStats';
-import { attacksHow, capital, defendsHow, factOf, looseIn, marksOf, nameOf, planLog, playLine, quarterLine, quarterName, reportOf, signalsOf, tell, timeOf, whenOf, type Line, type Men } from './planWords';
+import { attacksHow, capital, changes, defendsHow, factOf, looseIn, marksOf, nameOf, planLog, playLine, quarterLine, quarterName, reportOf, signalsOf, tell, timeOf, whenOf, type Line, type Men } from './planWords';
 
 /** The match with a plan while it runs: every play in words, one after another, until somebody takes a time-out. */
 
@@ -147,8 +147,8 @@ function Ticker({ board }: { board: Board }) {
   }, [board]);
   return <>{text}</>;
 }
-/** The clock says when the next play comes. A play with more to read holds it back a little: at least so many ms, up to 12 times; the rest is how long he waits for you in his time-out. */
-const HOLD = { play: 600, big: 1500, word: 2000, quarter: 2600, offer: 10000 }, READ = 12;
+/** The clock says when the next play comes. A play with more to read holds it back a little: at least so many ms, up to 12 times; the rest is how long he waits for you in his time-out, and in one that nobody called. */
+const HOLD = { play: 600, big: 1500, word: 2000, quarter: 2600, offer: 10000, auto: 7000 }, READ = 12;
 /** From here on a play is a big one, and the hall is up. */
 const BIG = 3.9;
 /** A reason your plan gives is said once in so many plays. */
@@ -382,7 +382,7 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
           return;
         }
         if (t.phase === 'stop') {
-          // his time-out: you may use it too, and if you don't the game goes on. On the way to the end of the quarter only the last shot stops you.
+          // his time-out, or one nobody called: you may use it too, and if you don't the game goes on. On the way to the end of the quarter only the last shot stops you.
           if (me.skip !== null && !drawsUp(t)) {
             moves.current = [...moves.current, { kind: 'plan', plan: t.plans![0] }];
             onMoves?.(moves.current);
@@ -393,7 +393,7 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
           setOffer(true);
           let yes: boolean | null = null;
           answer.current = (v) => (yes = v);
-          await nap(drawsUp(t) ? 2 * HOLD.offer : HOLD.offer, () => yes !== null);
+          await nap(drawsUp(t) ? 2 * HOLD.offer : t.stops[t.stops.length - 1].auto ? HOLD.auto : HOLD.offer, () => yes !== null);
           answer.current = null;
           if (!alive.current) return;
           setOffer(false);
@@ -420,13 +420,20 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
   const spell = useMemo(() => planLog({ parts: t.parts.slice(0, k + 1) }, 0).pop()!, [t, k]), shots = useMemo(() => shotsOf(live, match.seed), [live, match]);
   /** What is worth a line of its own between the plays: what one sees from the bench, and the time-outs. */
   const notes = useMemo(() => {
-    const out: Note[] = t.stops.map((s) => ({ i: s.moment - 1, text: `Time-out, ${s.side ? rival.code : 'you'}` }));
+    const out: Note[] = t.stops.map((s) => ({ i: s.moment - 1, text: s.auto ? 'Automatic time-out' : `Time-out, ${s.side ? rival.code : 'you'}` }));
+    // who came in, at the first play they are there for
+    t.parts.forEach((p, j) => ([0, 1] as const).forEach((s) => {
+      const who = j ? changes(t.parts[j - 1].fives[s], p.fives[s]) : null;
+      if (who) out.push({ i: p.from - 1, text: s ? `${rival.code}: ${who}` : who, sub: true });
+    }));
     t.parts.forEach((_, j) => signalsOf(match, t, j, rival.code).forEach((n) => out.some((o) => o.text === n.text && n.i - o.i < 40) || out.push(n)));
     return out;
   }, [match, t, rival]);
   const numbers = view.numbers && !wide, marks = useMemo(() => (usual && (panel || sheet === 'stats') ? marksOf(match, t, spell, usual, upTo) : undefined), [match, t, spell, usual, upTo, panel, sheet]);
   const report = useMemo(() => (numbers && usual && at >= spell.from ? reportOf(match, t, part.plans[0], usual, spell.from, upTo) : null), [match, t, part, usual, at, upTo, spell, numbers]);
   const taken: Stop[] = t.stops.filter((s) => s.moment <= part.from), outs = outsLeft(taken, 0, clock), over = t.phase === 'over' && at >= part.to - 1, can = !offer && !called && !skips && !shown && !part.last && outs > 0 && !over;
+  /** Whom your assistant sends in after this time-out. */
+  const fresh = offer && t.phase === 'stop' ? changes(part.fives[0], fiveNow(match, t, 0)) : null;
   const quarter = live.moments[at + 1]?.quarter ?? t.clock.quarter, pause = () => (buzz(8), setPaused((v) => !v)), skip = () => (buzz(8), (run.current.skip = quarter), setSkips(true), setPaused(false));
   /** The list moves while a hand is on its way: a click right after that means the play that stood there. */
   const look = useCallback((i: number) => {
@@ -456,7 +463,7 @@ export default function Play({ match, start, from, rival, men, usual, view, onVi
       {offer ? (
         <div className="pg-go pg-offer" role="alert">
           <p>
-            <b>{rival.team} take a time-out.</b> {drawsUp(t) ? 'They draw up the last shot.' : 'You may change something too.'}
+            <b>{t.stops[t.stops.length - 1].auto ? 'Automatic time-out.' : `${rival.team} take a time-out.`}</b> {drawsUp(t) ? 'They draw up the last shot.' : fresh ? `${fresh}.` : t.stops[t.stops.length - 1].auto ? 'Your five stay in.' : 'You may change something too.'}
           </p>
           <button type="button" className="btn go" onClick={() => (buzz(12), answer.current?.(true))}>
             {drawsUp(t) ? 'Whom do you stop?' : 'Change the plan'}

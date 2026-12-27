@@ -58,6 +58,8 @@ export default function SeasonMatch({
     if (now?.game === fixture.seed)
       try {
         moves = unpacked(now.moves, match);
+        // the rules have changed since: a time-out that is none any more, and the game begins again
+        if (moves[moves.length - 1]?.kind === 'timeout' && stateOf(match, moves).phase !== 'stop') moves = [];
         stateOf(match, moves);
       } catch {
         moves = [];

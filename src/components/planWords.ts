@@ -286,7 +286,8 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
 /** Who came in and who sat down, in one line. */
 export function changes(was: Lineup, now: Lineup): string | null {
   const a = menOf(was), b = menOf(now), on = b.filter((p) => !a.some((q) => q.id === p.id)), off = a.filter((p) => !b.some((q) => q.id === p.id));
-  return on.length ? `${both(on)} in for ${both(off)}` : null;
+  const all = (l: PlayerSpan[]) => l.map(nameOf).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  return on.length ? `${all(on)} in, ${all(off)} out` : null;
 }
 export const inTrouble = (t: State, five: PlayerSpan[]): PlayerSpan | undefined => five.find((p) => foulsOf(t, 0, p.id) === 5);
 export const legsOf = (t: Pick<State, 'energy'>, side: Side, five: PlayerSpan[]) => Math.round(five.reduce((v, p) => v + t.energy[side][p.id], 0) / 5);

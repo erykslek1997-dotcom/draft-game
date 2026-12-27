@@ -62,6 +62,8 @@ export interface Stop {
   side: Side;
   at: Clock;
   moment: number;
+  /** Nobody called it: the quarter went on too long without one. */
+  auto?: true;
 }
 export interface State {
   /** `on`: the game goes on by itself; `stop`: somebody took a time-out, both may change something. */
@@ -90,8 +92,18 @@ export type Move = { kind: 'plan'; plan: Plan; five?: Lineup; last?: string; clo
 
 /** As in the league: seven a game, four of them at most in the last quarter and two in its last three minutes, two in an overtime. */
 export const OUTS = { game: 7, fourth: 4, late: 2, lateFrom: 180, overtime: 2 };
+/**
+ * As in the league, no quarter goes by without a time-out (2026-12-27, the user: "przydałyby się automatyczne przerwy jeśli nie
+ * korzystamy"): when nobody has called one with so many seconds left in it, the next whistle is one, and it is one of yours while you
+ * have any.
+ */
+export const AUTO = { left: 420 };
 /** The assistant looks at his men this many times a game. */
-const PARTS = 8;
+const PARTS = 16;
+/** How much of a game a man is meant for: a starter as much as he really played, inside these. Past that he is `cost` points worse for every minute, and more and more; the five you sent out yourself get some more. */
+const LOAD = { least: 33, most: 41, usual: 36, slack: 1.5, cost: 5, wanted: 5 };
+/** The minutes a starter is meant for. */
+export const meantFor = (p: PlayerSpan) => Math.max(LOAD.least, Math.min(LOAD.most, estimatedMinutesPerGame(p) ?? LOAD.usual));
 /** The end of a close game: a time-out this late draws up the next trip. */
 export const DRAW = { left: 40, by: 3 };
 /** What a minute costs, and what sitting down gives back. */
@@ -232,15 +244,16 @@ export function runAt(live: LiveGameResult, i: number, from = 0): { side: Side; 
 
 /* ------------------------------ who plays ------------------------------ */
 /** What a PRIME point is worth against a point of energy. */
-const BENCH = { from: 85, legs: 0.45, stay: 1, wanted: 14, trouble: 9, late: 25, deep: 60 };
+const BENCH = { from: 85, legs: 0.45, stay: 1, wanted: 14, trouble: 9, late: 25, deep: 60, spare: 0.6 };
 /** The five a careful assistant sends out: the best men at their places, unless they are tired or a foul away from trouble. With fewer than five left, those with six fouls play on, as everywhere in the game. */
 export function restedFive(team: Team, t: Pick<State, 'clock' | 'energy' | 'lines'>, side: Side, on: Lineup, wanted: string[] = []): Lineup {
   const gone = elapsed(t.clock) / 60, late = gone >= 40, from = gone >= 36 ? BENCH.from - BENCH.late : BENCH.from, now = new Set(menOf(on).map((p) => p.id));
   const able = team.men.filter((p) => !isOut(t, side, p.id)), men = able.length >= 5 ? able : team.men;
+  const over = (p: PlayerSpan) => Math.max(0, (t.lines[side][p.id]?.min ?? 0) - (meantFor(p) * gone) / 48 - LOAD.slack - (wanted.includes(p.id) ? LOAD.wanted : 0));
   const value = men.map((p) => {
     const e = t.energy[side][p.id], f = foulsOf(t, side, p.id);
-    const base = -BENCH.legs * Math.max(0, from - e) + (now.has(p.id) ? BENCH.stay : 0) + (wanted.includes(p.id) ? BENCH.wanted : 0) - (f >= FOUL_OUT ? 200 : 0) - (team.deep?.includes(p.id) && !wanted.includes(p.id) ? BENCH.deep : 0) - (!late && f >= TROUBLE[Math.min(3, t.clock.quarter)] ? BENCH.trouble : 0);
-    return STARTER_SLOTS.map((s) => primeOf(p) * positionFitMultiplier(p, s) + base);
+    const base = -BENCH.legs * Math.max(0, from - e) + (now.has(p.id) ? BENCH.stay : 0) + (wanted.includes(p.id) ? BENCH.wanted : 0) - (f >= FOUL_OUT ? 200 : 0) - (team.deep?.includes(p.id) && !wanted.includes(p.id) ? BENCH.deep : 0) - (!late && f >= TROUBLE[Math.min(3, t.clock.quarter)] ? BENCH.trouble : 0) - (late ? 0 : over(p) * (LOAD.cost + over(p)));
+    return STARTER_SLOTS.map((_, i) => primeOf(p) * asWell(p, i) + base);
   });
   let best: number[] = [], most = -Infinity;
   const go = (i: number, pick: number[], v: number) => {
@@ -252,6 +265,20 @@ export function restedFive(team: Team, t: Pick<State, 'clock' | 'energy' | 'line
   };
   go(0, [], 0);
   return Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, men[best[i]]])) as Record<Position, PlayerSpan>;
+}
+/** What he is worth at a place, of what he is at his own. With one guard on the roster somebody still has to bring the ball up while he sits: a man from the next place can. */
+const asWell = (p: PlayerSpan, i: number) => Math.max(positionFitMultiplier(p, STARTER_SLOTS[i]), Math.abs(i - STARTER_SLOTS.indexOf(p.primaryPosition)) === 1 ? BENCH.spare : 0);
+/** These five, each where he is worth most: a man who comes in for a guard is not a guard because of that. Where nothing is gained they stay as they are. */
+export function seated(five: Lineup): Lineup {
+  // without a center the biggest of them is one, and never a guard
+  const men = menOf(five), worth = (p: PlayerSpan, i: number) => primeOf(p) * asWell(p, i) - 10 * Math.max(0, Math.abs(i - STARTER_SLOTS.indexOf(p.primaryPosition)) - 1) ** 2;
+  let best = men, most = men.reduce((v, p, i) => v + worth(p, i), 0) + 1e-6;
+  const go = (l: PlayerSpan[], v: number) => {
+    if (l.length === 5) return void (v > most && ([most, best] = [v, l]));
+    for (const p of men) if (!l.includes(p)) go([...l, p], v + worth(p, l.length));
+  };
+  go([], 0);
+  return Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, best[i]])) as Lineup;
 }
 /** Is it the end of a close game? */
 export const closes = (t: Pick<State, 'clock' | 'score'>) => (t.clock.quarter >= 4 || (t.clock.quarter === 3 && t.clock.left <= CLOSING.from)) && Math.abs(t.score[0] - t.score[1]) <= CLOSING.by;
@@ -353,9 +380,9 @@ const untilNext = (m: Match, t: State): Until => {
   return stop === undefined ? 'end' : { trip: stop };
 };
 /** Somebody takes a time-out: everybody gets his breath back. */
-const breather = (t: State, side: Side): State => {
+const breather = (t: State, side: Side, auto = false): State => {
   const on = t.parts[t.parts.length - 1].fives, up = (s: Side) => Object.fromEntries(Object.entries(t.energy[s]).map(([id, v]) => [id, Math.min(100, v + (menOf(on[s]).some((p) => p.id === id) ? ENERGY.timeout : 0))]));
-  return { ...t, phase: 'stop', stops: [...t.stops, { side, at: t.clock, moment: t.live!.moments.length }], energy: [up(0), up(1)] };
+  return { ...t, phase: 'stop', stops: [...t.stops, { side, at: t.clock, moment: t.live!.moments.length, ...(auto ? { auto } : {}) }], energy: [up(0), up(1)] };
 };
 /** Where he stops the game: before which trip, or nowhere in this part. */
 function hisStop(m: Match, t: State, x: Next, whole: State): number | null {
@@ -370,10 +397,22 @@ function hisStop(m: Match, t: State, x: Next, whole: State): number | null {
   }
   return null;
 }
-/** He sees it coming and stops the game himself, if it hurts enough. */
+/** The first whistle late enough in a quarter nobody has stopped yet: before which trip, and whose time-out it is. */
+function autoStop(t: State, whole: State): { trip: number; side: Side } | null {
+  const l = whole.live!.moments, part = whole.parts[whole.parts.length - 1];
+  for (let i = part.from; i < part.to - 1; i++) {
+    const at: Clock = { quarter: l[i].quarter, left: l[i].left };
+    if (at.quarter > 3 || at.left - (3 - at.quarter) * 720 > AUTO.left || l[i + 1].trip === l[i].trip || l[i + 1].quarter !== at.quarter || t.stops.some((s) => s.at.quarter === at.quarter)) continue;
+    const side = ([0, 1] as const).find((s) => outsLeft(t.stops, s, at) > 0);
+    return side === undefined ? null : { trip: l[i].trip! + 1, side };
+  }
+  return null;
+}
+/** He sees it coming and stops the game himself, if it hurts enough; and if nobody does, it stops by itself once a quarter. */
 function played(m: Match, t: State, x: Next): State {
-  const whole = play(m, t, x), cut = x.last ? null : hisStop(m, t, x, whole);
-  return cut === null ? whole : breather(play(m, t, { ...x, cut }), 1);
+  const whole = play(m, t, x), his = x.last ? null : hisStop(m, t, x, whole), auto = x.last ? null : autoStop(t, whole);
+  if (auto && (his === null || auto.trip < his)) return breather(play(m, t, { ...x, cut: auto.trip }), auto.side, true);
+  return his === null ? whole : breather(play(m, t, { ...x, cut: his }), 1);
 }
 function step(m: Match, t: State, move: Move): State {
   if (move.kind === 'timeout') {

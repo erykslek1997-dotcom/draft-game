@@ -61,17 +61,19 @@ export function talkDefense(five: Lineup, foes: Lineup, d: DefenseFocus, aim: Ai
   }
 }
 
+/** Two lines on a phone: the whole of it, or what matters more. */
+const short = (whole: string, less: string) => (whole.length <= 76 ? whole : less);
 /** Your attack against these five, with the men you would name for it. `theirs`: how they defend, if you know it. */
 export function talkAttack(five: Lineup, foes: Lineup, a: AttackFocus, { star, roll, hunt }: Pick<Plan, 'star' | 'roll' | 'hunt'>, theirs?: Plan): string {
   const own = menOf(five), his = menOf(foes), on = onWhom(own, his, theirs ?? {}), man = (id?: string) => own.find((p) => p.id === id);
   switch (a) {
     case 'inside': {
       const [x, y] = top(own, inside, 2);
-      return `${fromField(x)}, ${nameOf(y)} ${Math.round(y.box.fgPct * 100)}%. ${blocks(his)}`;
+      return short(`${fromField(x)}, ${nameOf(y)} ${Math.round(y.box.fgPct * 100)}%. ${blocks(his)}`, `${fromField(x)}. ${blocks(his)}`);
     }
     case 'threes': {
       const l = guns(own);
-      return l.length ? `${COUNT[l.length]} of your men can shoot. ${shooters(l)}` : `None of your five is a shooter. ${fromThree(top(own, (p) => deep(p).v)[0])}.`;
+      return l.length ? short(`${COUNT[l.length]} of your men can shoot. ${shooters(l)}`, shooters(l)) : `None of your five is a shooter. ${fromThree(top(own, (p) => deep(p).v)[0])}.`;
     }
     case 'iso': {
       const s = man(star) ?? top(own, offenseRating)[0], g = on[own.indexOf(s)].by;

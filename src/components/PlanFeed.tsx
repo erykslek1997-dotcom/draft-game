@@ -25,6 +25,8 @@ export interface Note {
   i: number;
   text: string;
   tone?: 'up' | 'dn';
+  /** Only who came in. */
+  sub?: true;
 }
 const gotAt = (live: Live, i: number): [number, number] => {
   const m = live.moments[i].score, b = live.moments[i - 1]?.score ?? [0, 0];
@@ -97,7 +99,7 @@ export function Tape({ live, upTo, code, notes, films, calm, onWatch }: { live: 
     const m = live.moments[i], next = live.moments[i + 1];
     if (next && next.quarter !== m.quarter) rows.push(<li key={`q${m.quarter}`} className="quarter">{`End of ${quarterName(m.quarter)}`}<b>{m.score.join(':')}</b></li>);
     // what was said after a play stands over it
-    for (const n of notes) if (n.i === i) rows.push(<li key={`n${i}${n.text}`} className={cx('note', n.tone)}>{n.text}</li>);
+    for (const n of notes) if (n.i === i) rows.push(<li key={`n${i}${n.text}`} className={cx('note', n.tone, n.sub && 'sub')}>{n.text}</li>);
     if (m.play) rows.push(<li key={i}><Row live={live} i={i} code={code} film={films(i)} onWatch={onWatch} /></li>);
   }
   return (
