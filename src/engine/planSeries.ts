@@ -36,16 +36,23 @@ export function matchOf(you: Team, opp: Team, margin: number, seed: string, code
 
 /* ------------------------------ what is kept of it ------------------------------ */
 /** A move without its players' cards: a game is some twenty of them, and the browser keeps every one you played. */
-export type Kept = [plan: string, five?: string[], last?: string] | number | 0;
-const PLAN = ['defense', 'attack', 'stop', 'star', 'hunt'] as const;
-export const packed = (moves: Move[]): Kept[] => moves.map((m) => (m.kind === 'on' ? 0 : m.kind === 'timeout' ? m.trip : [PLAN.map((k) => m.plan[k]).join('|'), ...(m.five || m.last ? [m.five ? menOf(m.five).map((p) => p.id) : []] : []), ...(m.last ? [m.last] : [])] as Kept));
+export type Kept = [plan: string, five?: string[], last?: string, close?: string[]] | number | 0;
+/** Plans kept before 2026-12-27 were five words in this order. */
+const PLAN = ['defense', 'attack', 'stop', 'star', 'hunt'] as const, WAS: Record<string, Partial<Plan>> = { defense: { defense: 'box' }, attack: { attack: 'iso' } };
+const readPlan = (s: string): Plan => (s.startsWith('{') ? (JSON.parse(s) as Plan) : (Object.assign({}, ...s.split('|').map((v, i) => (v === 'star' && WAS[PLAN[i]]) || { [PLAN[i]]: v })) as Plan));
+export const packed = (moves: Move[]): Kept[] =>
+  moves.map((m): Kept => {
+    if (m.kind !== 'plan') return m.kind === 'on' ? 0 : m.trip;
+    const l: [string, string[], string, string[]] = [JSON.stringify(m.plan), m.five ? menOf(m.five).map((p) => p.id) : [], m.last ?? '', m.close ?? []];
+    return l.slice(0, 1 + l.reduce((k, x, i) => (x.length ? i : k), 0)) as Kept;
+  });
 export function unpacked(kept: Kept[], m: Match): Move[] {
   const men = new Map<string, PlayerSpan>(m.teams[0].men.map((p) => [p.id, p]));
   return kept.map((x): Move => {
     if (x === 0) return { kind: 'on' };
     if (typeof x === 'number') return { kind: 'timeout', trip: x };
-    const plan = Object.fromEntries(x[0].split('|').map((v, i) => [PLAN[i], v])) as unknown as Extract<Move, { kind: 'plan' }>['plan'];
-    return { kind: 'plan', plan, ...(x[1]?.length ? { five: Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, men.get(x[1]![i])!])) as Lineup } : {}), ...(x[2] ? { last: x[2] } : {}) };
+    const [plan, five, last, close] = x;
+    return { kind: 'plan', plan: readPlan(plan), ...(five?.length ? { five: Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, men.get(five[i])!])) as Lineup } : {}), ...(last ? { last } : {}), ...(close?.length ? { close } : {}) };
   });
 }
 /** Its score and lines as the bracket counts them, team A first. */

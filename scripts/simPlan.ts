@@ -7,17 +7,19 @@
  *   bad    the worst plan, and no time-outs
  */
 import { dealMatch } from '../src/engine/planDeal';
-import { ATTACKS, DEFENSES, drawsUp, edgeOf, endsOf, fiveNow, menOf, outsLeft, runAt, samePlan, scorerOf, seenOf, starOf, stateOf, weakOf, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
+import { attacksFor, defensesFor } from '../src/engine/planCoach';
+import { coachOf, drawsUp, edgeOf, endsOf, fiveNow, menOf, outsLeft, runAt, samePlan, scorerOf, seenOf, stateOf, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
+import { aimOf } from '../src/engine/planTargets';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
 export type Who = 'good' | 'still' | 'plain' | 'blind' | 'bad';
 export function playMatch(m: Match, who: Who, look?: (t: State) => void): { moves: Move[]; t: State } {
   const rng = mulberry32(hashSeed(`${m.seed}:${who}`)), [a, b] = m.teams, moves: Move[] = [];
   let t = stateOf(m, moves), stopped = 0, answered: Plan | null = null;
-  const habit = ({ shooters: 'threes', bigs: 'inside', runners: 'fast', star: 'star' } as const)[b.kind];
+  const his0 = (): Plan => ({ defense: coachOf(m).opens, ...aimOf(coachOf(m).opens, menOf(a.five)), ...attacksFor(b.five, a.five).find((x) => x.attack === coachOf(m).plays)! });
   const every = (t: State): Plan[] => {
-    const mine = menOf(t.parts.length ? fiveNow(m, t, 0) : a.five), his = menOf(t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five);
-    return DEFENSES.flatMap((defense) => ATTACKS.map((attack): Plan => ({ defense, attack, stop: scorerOf(t, 1, his).id, star: starOf(mine).id, hunt: weakOf(t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five).id })));
+    const mine = t.parts.length ? fiveNow(m, t, 0) : a.five, his = t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five;
+    return defensesFor(his).flatMap((d) => attacksFor(mine, his, t.plans?.[1]).map((x): Plan => ({ ...x, ...d })));
   };
   const ranked = (t: State, his: Plan[]) => {
     const fives = [t.parts.length ? fiveNow(m, t, 0) : a.five, t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five] as [typeof a.five, typeof b.five];
@@ -54,9 +56,11 @@ export function playMatch(m: Match, who: Who, look?: (t: State) => void): { move
     }
     if (t.live) stopped = t.live.moments.length;
     let plan: Plan;
-    if (who === 'blind') plan = every(t)[Math.floor(rng() * DEFENSES.length * ATTACKS.length)];
+    const any = who === 'blind' ? every(t) : [];
+    if (who === 'blind') plan = any[Math.floor(rng() * any.length)];
     else if (t.phase === 'tip') {
-      const guess = DEFENSES.map((defense): Plan => ({ defense, attack: habit, stop: starOf(menOf(a.five)).id, star: starOf(menOf(b.five)).id, hunt: weakOf(a.five).id })), l = ranked(t, guess);
+      // the report says how he opens
+      const l = ranked(t, [his0()]);
       plan = (who === 'bad' ? l[l.length - 1] : l[who === 'good' || who === 'still' ? 0 : Math.floor(rng() * 5)]).p;
     } else {
       const l = who === 'good' ? ranked(t, [t.plans![1]]) : [];
@@ -73,9 +77,10 @@ if (typeof process !== 'undefined' && process.argv[1]?.includes('simPlan')) {
   const n = Number(process.argv[2] ?? 20), from = Number(process.argv[3] ?? 0), whos = (process.argv[4] ?? 'good,plain,blind,bad').split(',') as Who[];
   for (const who of whos) {
     let won = 0, outs = 0, his = 0, pts = 0, hisPts = 0, ot = 0, drawn = 0, changes = 0, by = 0;
-    const began = Date.now(), margins: number[] = [];
+    const began = Date.now(), margins: number[] = [], log: Record<string, number> = {};
     for (let i = from; i < from + n; i++) {
       const { t } = playMatch(dealMatch(`sim-${i}`), who);
+      for (const p of t.parts) for (const k of [`his D ${p.plans[1].defense}`, `his A ${p.plans[1].attack}`]) log[k] = (log[k] ?? 0) + 1;
       won += t.score[0] > t.score[1] ? 1 : 0;
       by += t.score[0] - t.score[1];
       outs += t.stops.filter((s) => !s.side).length;
@@ -87,6 +92,7 @@ if (typeof process !== 'undefined' && process.argv[1]?.includes('simPlan')) {
       changes += t.parts.filter((p, k) => k && JSON.stringify(p.plans[1]) !== JSON.stringify(t.parts[k - 1].plans[1])).length;
       margins.push(Math.abs(t.score[0] - t.score[1]));
     }
+    if (process.env.LOG) console.log(Object.entries(log).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', '));
     console.log(`${who}: won ${won} of ${n} (${Math.round((100 * won) / n)}%), ${(pts / n).toFixed(0)}:${(hisPts / n).toFixed(0)}, ${(by / n).toFixed(1)} a game, time-outs ${(outs / n).toFixed(1)} and his ${(his / n).toFixed(1)}, he changed ${(changes / n).toFixed(1)} times, drawn up ${(drawn / n).toFixed(2)}, overtimes ${ot}, usually by ${margins.sort((x, y) => x - y)[n >> 1]}; ${((Date.now() - began) / n).toFixed(0)} ms a match`);
   }
 }

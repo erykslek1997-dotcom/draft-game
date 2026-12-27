@@ -2,8 +2,10 @@ import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { rimShareOf } from './contextStats';
 import { guardQuality } from './liveDefense';
-import { floorEdge, gameThree, NO_FOCUS, onWhom, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Until } from './liveGame';
+import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
+import { hisDraw, hisFirst, hisNext } from './planCoach';
+import { attackKey, defenseKey, edgeWith, focusOf, preyIn, type Plan } from './planTargets';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
 import { offenseRating } from './ratingScale';
@@ -15,20 +17,9 @@ import { hashSeed, mulberry32 } from './rng';
  * the plan shows in what the men do, and only a time-out stops it. Both coaches have seven, and in any of them both may change
  * something. Everything follows from the seed and from what you did so far.
  */
+export { ATTACKS, coachOf, DEFENSES, endsOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
+export { attackKey, defenseKey, type Plan } from './planTargets';
 export type Side = 0 | 1;
-export const DEFENSES: DefenseFocus[] = ['paint', 'threes', 'star', 'breaks'];
-export const ATTACKS: AttackFocus[] = ['inside', 'threes', 'star', 'hunt', 'glass', 'fast'];
-export interface Plan {
-  defense: DefenseFocus;
-  attack: AttackFocus;
-  /** Their man to stop, and the man of your own the ball goes through. */
-  stop: string;
-  star: string;
-  /** Their defender to go at. */
-  hunt: string;
-  /** Who guards whom, by their man: yours, if you said so. Without it, or while one of the two sits, your assistant decides. */
-  guard?: Record<string, string>;
-}
 /** What a team is built for: no two rivals play alike. */
 export type Kind = 'shooters' | 'bigs' | 'runners' | 'star';
 export interface Team {
@@ -85,6 +76,9 @@ export interface State {
   plans: [Plan, Plan] | null;
   /** The five you sent out yourself; the assistant leaves them there while they can stand. */
   wanted: string[];
+  /** The five for the end of a close game, if you named one, and their men who sit because you foul them on purpose. */
+  closing: string[];
+  away: string[];
   stops: Stop[];
   energy: [Of<number>, Of<number>];
   lines: [Of<BoxLineStats>, Of<BoxLineStats>];
@@ -92,7 +86,7 @@ export interface State {
   /** Before the last part: a time-out in the middle of it goes back there. */
   before: State | null;
 }
-export type Move = { kind: 'plan'; plan: Plan; five?: Lineup; last?: string } | { kind: 'on' } | { kind: 'timeout'; trip: number };
+export type Move = { kind: 'plan'; plan: Plan; five?: Lineup; last?: string; close?: string[] } | { kind: 'on' } | { kind: 'timeout'; trip: number };
 
 /** As in the league: seven a game, four of them at most in the last quarter and two in its last three minutes, two in an overtime. */
 export const OUTS = { game: 7, fourth: 4, late: 2, lateFrom: 180, overtime: 2 };
@@ -101,7 +95,11 @@ const PARTS = 8;
 /** The end of a close game: a time-out this late draws up the next trip. */
 export const DRAW = { left: 40, by: 3 };
 /** What a minute costs, and what sitting down gives back. */
-const ENERGY = { run: 2, star: 0.5, chase: 0.4, fast: 0.6, rest: 4.5, quarter: 3, half: 12, timeout: 4 };
+const ENERGY = { run: 2, iso: 0.7, pick: 0.35, chase: 0.5, rest: 4.5, quarter: 3, half: 12, timeout: 4 };
+/** What a plan costs all five of them on top of that. */
+export const COSTS: Partial<Record<DefenseFocus | AttackFocus, number>> = { trap: 0.35, scramble: 1, box: 0.1, triangle: 0.15, hack: -0.3, fast: 0.6, move: 0.15 };
+/** The end of a close game: from here on your closing five plays, while it is this close. */
+export const CLOSING = { from: 372, by: 12 };
 /**
  * A man's night, good or bad: a twenty-sided die before the tip. Nobody is told, you see it in what he scores. Who guards him moves his
  * chances, the die decides: a great defender does not rule out the night of a man's life, it only takes a 20.
@@ -115,22 +113,14 @@ export const FOUL_OUT = 6;
 export const TROUBLE = [2, 3, 4, 5];
 /** When the other coach stops the game: a run, a bad stretch, and not twice in a row. */
 const HIS = { run: 8, runTrips: 8, slide: 11, slideTrips: 14 };
-/** How often he changes something in a time-out of yours. */
-const IN_YOURS = 0.35;
-/** Points a trip: with more he leaves his attack alone, with fewer against him his defense. */
-const WORKS = { attack: 1.24, defense: 1.14 };
-
 export const menOf = (five: Lineup): PlayerSpan[] => STARTER_SLOTS.map((s) => five[s]!);
 export const other = (side: Side) => (1 - side) as Side;
 export const elapsed = (c: Clock) => (c.quarter < 4 ? 2880 - c.left : 2880 + 300 * (c.quarter - 3) - c.left);
+/** Whom to go at among these five. */
+export const preyOf = (own: Lineup, foes: Lineup): PlayerSpan => preyIn(menOf(own), menOf(foes));
 /** Who defends worst among them, each at his place. */
-/** Whom to go at: the one whose own man makes the most of him. A weak defender on a man who does not score is hidden well. */
-export function preyOf(own: Lineup, foes: Lineup): PlayerSpan {
-  return onWhom(menOf(own), menOf(foes), {}).reduce((x, y) => (y.felt < x.felt ? y : x)).by;
-}
 export const weakOf = (five: Lineup) => menOf(five).reduce((x, p, i, l) => (guardQuality(p, STARTER_SLOTS[i]) < guardQuality(x, STARTER_SLOTS[l.indexOf(x)]) ? p : x));
 export const starOf = (men: PlayerSpan[]) => men.reduce((x, p) => (offenseRating(p) > offenseRating(x) ? p : x));
-const dice = (m: Match, t: State, what: string) => mulberry32(hashSeed(`${m.seed}:${what}:${t.trip}:${t.stops.length}`));
 
 /* ------------------------------ the scouting report ------------------------------ */
 /** Where his shots come from: at the rim, from mid-range, behind the arc. They add up to 1. */
@@ -179,9 +169,6 @@ export const linesOf = (live: LiveGameResult | null, upTo?: number): State['line
 };
 export const foulsOf = (t: Pick<State, 'lines'>, side: Side, id: string) => t.lines[side][id]?.pf ?? 0;
 export const isOut = (t: Pick<State, 'lines'>, side: Side, id: string) => foulsOf(t, side, id) >= FOUL_OUT;
-export const pointsOf = (t: Pick<State, 'lines'>, side: Side, id: string) => t.lines[side][id]?.pts ?? 0;
-/** The scorer everybody looks at: by what he has tonight, and by name before that. */
-export const scorerOf = (t: Pick<State, 'lines'>, side: Side, men: PlayerSpan[]) => [...men].sort((a, b) => pointsOf(t, side, b.id) * 100 + offenseRating(b) - pointsOf(t, side, a.id) * 100 - offenseRating(a))[0];
 /** Time-outs a side can still take at this point of the game. */
 export function outsLeft(stops: Stop[], side: Side, at: Clock): number {
   const own = stops.filter((s) => s.side === side);
@@ -194,50 +181,9 @@ export function outsLeft(stops: Stop[], side: Side, at: Clock): number {
 /** Is the next trip one to draw up? */
 export const drawsUp = (t: Pick<State, 'phase' | 'clock' | 'score'>) => t.phase === 'stop' && t.clock.quarter >= 3 && t.clock.left <= DRAW.left && Math.abs(t.score[0] - t.score[1]) <= DRAW.by;
 
-/* ------------------------------ what a plan means on the floor ------------------------------ */
-/** The plan with these ten men: when the star sits, the ball goes through the best man who is there, and when their weak man sits, you go at the next one. */
-const focusOf = (p: Plan, own: Lineup, foes: Lineup): Focus => {
-  const there = (l: Lineup, id: string) => menOf(l).some((x) => x.id === id);
-  return { ...(p.guard ? { guard: p.guard } : {}), defense: p.defense, attack: p.attack, stop: p.stop, star: there(own, p.star) ? p.star : starOf(menOf(own)).id, hunt: there(foes, p.hunt) ? p.hunt : preyOf(own, foes).id };
-};
 /** What two plans are worth against each other from the bench, in points a hundred trips for your side. */
-export function edgeOf(t: State, fives: [Lineup, Lineup], plans: [Plan, Plan]): number {
-  return floorEdge(fives[0], fives[1], plans.map((p, s): Orders => ({ ...NO_FOCUS, energy: t.energy[s], focus: focusOf(p, fives[s], fives[1 - s]) })) as [Orders, Orders]);
-}
+export const edgeOf = (t: State, fives: [Lineup, Lineup], plans: [Plan, Plan]): number => edgeWith(t.energy, fives, plans);
 
-/* ------------------------------ the man on the other bench ------------------------------ */
-/** Points a hundred trips that make him leave his habit. */
-const CHANCE = 1;
-const HABITS: Record<Kind, AttackFocus> = { shooters: 'threes', bigs: 'inside', runners: 'fast', star: 'star' };
-const starts = (m: Match): [Lineup, Lineup] => [m.teams[0].five, m.teams[1].five];
-/** Before the tip he plays what his team is built for, and stops what yours is built for, if he reads it. */
-function hisFirst(m: Match, t: State): Plan {
-  const rng = dice(m, t, 'first'), fives = starts(m), attack = HABITS[m.teams[1].kind], stop = starOf(menOf(fives[0])).id, star = starOf(menOf(fives[1])).id, hunt = preyOf(fives[1], fives[0]).id;
-  const mine: Plan = m.seen ?? { defense: 'paint', attack: HABITS[m.teams[0].kind], stop: star, star: stop, hunt: preyOf(fives[0], fives[1]).id };
-  const l = DEFENSES.map((defense) => ({ defense, v: edgeOf(t, fives, [mine, { defense, attack, stop, star, hunt }]) })).sort((x, y) => x.v - y.v), defense = l[rng() < m.skill ? 0 : 1 + Math.floor(rng() * 3)].defense;
-  // what he always does, unless your weak man or his own big men are too good a chance
-  const worth = (a: AttackFocus) => edgeOf(t, fives, [mine, { defense, attack: a, stop, star, hunt }]), other = (['hunt', 'glass'] as const).map((a) => ({ a, v: worth(a) })).sort((x, y) => x.v - y.v)[0];
-  return { defense, attack: rng() < m.skill && other.v < worth(attack) - CHANCE ? other.a : attack, stop, star, hunt };
-}
-/** In a time-out he keeps what works and changes what does not; in one of yours he mostly listens. He knows what you did until now, not what you change. */
-function hisNext(m: Match, t: State): Plan {
-  const [mine, his] = t.plans!, rng = dice(m, t, 'next');
-  if (!t.stops[t.stops.length - 1].side && rng() > IN_YOURS) return his;
-  const fives = t.parts[t.parts.length - 1].fives;
-  let from = t.parts.length;
-  while (from > 0 && samePlan(t.parts[from - 1].plans[1], his)) from--;
-  const e = endsOf(t.live!, t.parts[Math.min(from, t.parts.length - 1)].from, t.live!.moments.length), out: Plan = { ...his, stop: scorerOf(t, 0, menOf(fives[0])).id, star: starOf(menOf(fives[1])).id, hunt: preyOf(fives[1], fives[0]).id };
-  if (his.defense === 'star' && t.lines[0][his.stop]) out.stop = his.stop;
-  if (e.trips[1] >= 8 && e.points[1] / e.trips[1] < WORKS.attack) {
-    const l = ATTACKS.filter((a) => a !== his.attack).map((attack) => ({ attack, v: edgeOf(t, fives, [mine, { ...out, attack }]) })).sort((x, y) => x.v - y.v);
-    if (rng() < 0.8) out.attack = l[rng() < m.skill ? 0 : 1].attack;
-  }
-  if (e.trips[0] >= 8 && e.points[0] / e.trips[0] > WORKS.defense) {
-    const stop = scorerOf(t, 0, menOf(fives[0])).id, l = DEFENSES.filter((d) => d !== his.defense || (d === 'star' && his.stop !== stop)).map((defense) => ({ defense, v: edgeOf(t, fives, [mine, { ...out, defense, stop }]) })).sort((x, y) => x.v - y.v);
-    if (rng() < 0.8) Object.assign(out, { defense: l[rng() < m.skill ? 0 : 1].defense, stop });
-  }
-  return out;
-}
 /** What you can know of his plan: both halves of it once they have been on the floor for a while, and from which moment. */
 export const SEEN = 5;
 export interface Seen {
@@ -247,33 +193,18 @@ export interface Seen {
 export function seenOf(t: Pick<State, 'live' | 'parts'>, upTo: number): Seen {
   const out: Seen = {}, k = t.parts.findIndex((p) => upTo <= p.to), now = t.parts[k < 0 ? t.parts.length - 1 : k];
   if (!now) return out;
-  for (const end of ['defense', 'attack'] as const) {
+  for (const [end, key] of [['defense', defenseKey], ['attack', attackKey]] as const) {
     let from = t.parts.indexOf(now);
-    while (from > 0 && samePlan(t.parts[from - 1].plans[1], { ...now.plans[1], ...(end === 'defense' ? { attack: t.parts[from - 1].plans[1].attack, star: t.parts[from - 1].plans[1].star, hunt: t.parts[from - 1].plans[1].hunt } : { defense: t.parts[from - 1].plans[1].defense, stop: t.parts[from - 1].plans[1].stop }) })) from--;
+    while (from > 0 && key(t.parts[from - 1].plans[1]) === key(now.plans[1])) from--;
     const trips = new Set<number>(), l = t.live!.moments, side = end === 'defense' ? 0 : 1;
     for (let i = t.parts[from].from; i < upTo && out[end] === undefined; i++) if (l[i].play && l[i].trip! % 2 === side && trips.add(l[i].trip!).size === SEEN) out[end] = i;
   }
   return out;
 }
 const sameGuard = (a?: Record<string, string>, b?: Record<string, string>) => a === b || Object.keys({ ...a, ...b }).every((k) => a?.[k] === b?.[k]);
-export const samePlan = (a: Plan, b: Plan) => sameGuard(a.guard, b.guard) && a.defense === b.defense && a.attack === b.attack && (a.defense !== 'star' || a.stop === b.stop) && (a.attack !== 'star' || a.star === b.star) && (a.attack !== 'hunt' || a.hunt === b.hunt);
-/** His half of a trip that was drawn up: who shoots, or whom two men go after. */
-function hisDraw(m: Match, t: State, fives: [Lineup, Lineup]): string {
-  const rng = dice(m, t, 'draw'), men = menOf(fives[t.ball]), l = [scorerOf(t, t.ball, men), starOf(men), ...[...men].sort((a, b) => offenseRating(b) - offenseRating(a))].filter((p, i, a) => a.indexOf(p) === i);
-  return l[rng() < 0.6 ? 0 : 1 + Math.floor(rng() * 2)].id;
-}
+export const samePlan = (a: Plan, b: Plan) => sameGuard(a.guard, b.guard) && defenseKey(a) === defenseKey(b) && attackKey(a) === attackKey(b);
 
 /* ------------------------------ how it goes ------------------------------ */
-/** Points and trips of each side between two moments. */
-export interface Ends {
-  points: [number, number];
-  trips: [number, number];
-}
-export function endsOf(live: LiveGameResult, from: number, to: number): Ends {
-  const l = live.moments, seen = [new Set<number>(), new Set<number>()], was = from ? l[from - 1].score : [0, 0], now = to > from ? l[to - 1].score : was;
-  for (let i = from; i < to; i++) if (l[i].trip !== undefined && l[i].play) seen[l[i].trip! % 2].add(l[i].trip!);
-  return { points: [now[0] - was[0], now[1] - was[1]], trips: [seen[0].size, seen[1].size] };
-}
 /** Second shots of a side, and the shots over one of the other side's men, between two moments. */
 export function secondsOf(live: LiveGameResult, side: Side, from = 0, to = live.moments.length): number {
   let v = 0;
@@ -322,16 +253,25 @@ export function restedFive(team: Team, t: Pick<State, 'clock' | 'energy' | 'line
   go(0, [], 0);
   return Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, men[best[i]]])) as Record<Position, PlayerSpan>;
 }
-/** Who your assistant would send out now. */
-export const fiveNow = (m: Match, t: State, side: Side): Lineup => restedFive(m.teams[side], t, side, t.parts.length ? t.parts[t.parts.length - 1].fives[side] : m.teams[side].five, side ? [] : t.wanted);
+/** Is it the end of a close game? */
+export const closes = (t: Pick<State, 'clock' | 'score'>) => (t.clock.quarter >= 4 || (t.clock.quarter === 3 && t.clock.left <= CLOSING.from)) && Math.abs(t.score[0] - t.score[1]) <= CLOSING.by;
+/** Who your assistant would send out now: at the end of a close game the five you named for it, while none of them has fouled out. */
+export function fiveNow(m: Match, t: State, side: Side): Lineup {
+  const team = m.teams[side], on = t.parts.length ? t.parts[t.parts.length - 1].fives[side] : team.five;
+  if (side) return restedFive(t.away.length ? { ...team, deep: [...(team.deep ?? []), ...t.away] } : team, t, side, on);
+  const last = closes(t) && t.closing.length === 5 && !t.closing.some((id) => isOut(t, side, id));
+  return restedFive(last ? { ...team, men: team.men.filter((p) => t.closing.includes(p.id)) } : team, t, side, on, t.wanted);
+}
 /** What a real 40-minute man loses in a minute, against one who sat for half of his games. */
 const wind = (p: PlayerSpan) => Math.max(0.85, Math.min(1.2, 34 / (estimatedMinutesPerGame(p) ?? 32)));
-function energyAfter(energy: Of<number>, men: PlayerSpan[], five: Lineup, plan: Plan, a: Clock, b: Clock): Of<number> {
-  const on = menOf(five), star = on.some((p) => p.id === plan.star) ? plan.star : starOf(on).id, stopper = plan.defense === 'star', minutes = (elapsed(b) - elapsed(a)) / 60;
+function energyAfter(energy: Of<number>, men: PlayerSpan[], five: Lineup, their: Lineup, plan: Plan, a: Clock, b: Clock): Of<number> {
+  const on = menOf(five), star = on.some((p) => p.id === plan.star) ? plan.star : starOf(on).id, minutes = (elapsed(b) - elapsed(a)) / 60, all = (COSTS[plan.defense] ?? 0) + (COSTS[plan.attack] ?? 0);
+  // whoever chases a star around all night
+  const chasers = Object.entries(assistantGuard(menOf(their), on, focusOf(plan, five, their))).filter(([id]) => chasedBy(focusOf(plan, five, their)).includes(id)).map(([, by]) => by);
   const breaks = a.quarter === b.quarter ? 0 : b.quarter === 2 ? ENERGY.half : ENERGY.quarter;
   return Object.fromEntries(
     men.map((p) => {
-      const work = ENERGY.run + (plan.attack === 'star' && p.id === star ? ENERGY.star : 0) + (stopper ? ENERGY.chase / 2 : 0) + (plan.attack === 'fast' ? ENERGY.fast : 0);
+      const work = ENERGY.run + all + (p.id === star ? (plan.attack === 'iso' ? ENERGY.iso : plan.attack === 'pick' ? ENERGY.pick : 0) : 0) + (chasers.includes(p.id) ? ENERGY.chase : 0);
       return [p.id, Math.max(0, Math.min(100, energy[p.id] + minutes * (on.includes(p) ? -work * wind(p) : ENERGY.rest) + breaks))];
     }),
   );
@@ -343,7 +283,7 @@ const grid = (trips: number) => Array.from({ length: PARTS - 1 }, (_, i) => Math
 const tripsCache = new WeakMap<Match, number>();
 export function tripsIn(m: Match): number {
   let v = tripsCache.get(m);
-  if (!v) tripsCache.set(m, (v = tripsOf(starts(m))));
+  if (!v) tripsCache.set(m, (v = tripsOf([m.teams[0].five, m.teams[1].five])));
   return v;
 }
 export function forms(m: Match): [Of<number>, Of<number>] {
@@ -354,7 +294,7 @@ export function forms(m: Match): [Of<number>, Of<number>] {
 }
 function start(m: Match): State {
   const energy = m.teams.map((c) => Object.fromEntries(c.men.map((p) => [p.id, 100]))) as State['energy'];
-  return { phase: 'tip', clock: { quarter: 0, left: 2880 }, trip: 0, ball: 0, live: null, score: [0, 0], parts: [], plans: null, wanted: [], stops: [], energy, lines: [{}, {}], stretches: [], before: null };
+  return { phase: 'tip', clock: { quarter: 0, left: 2880 }, trip: 0, ball: 0, live: null, score: [0, 0], parts: [], plans: null, wanted: [], closing: [], away: [], stops: [], energy, lines: [{}, {}], stretches: [], before: null };
 }
 /**
  * The engine gives every trip the same fourteen seconds. On the clock a break takes half of that and a shot at the end of the shot clock
@@ -398,8 +338,10 @@ function play(m: Match, t: State, x: Next): State {
     parts: [...t.parts, part],
     plans: x.plans,
     wanted: t.wanted,
+    closing: t.closing,
+    away: t.away,
     stops: t.stops,
-    energy: ([0, 1] as const).map((s) => energyAfter(t.energy[s], m.teams[s].men, x.fives[s], x.plans[s], t.clock, ended)) as State['energy'],
+    energy: ([0, 1] as const).map((s) => energyAfter(t.energy[s], m.teams[s].men, x.fives[s], x.fives[1 - s], x.plans[s], t.clock, ended)) as State['energy'],
     lines: linesOf(live),
     stretches,
     before: t,
@@ -448,13 +390,15 @@ function step(m: Match, t: State, move: Move): State {
   }
   if (t.phase === 'over' || (move.kind === 'plan') !== (t.phase !== 'on')) return t;
   if (move.kind === 'on') return played(m, t, { plans: t.plans!, fives: [fiveNow(m, t, 0), fiveNow(m, t, 1)], until: untilNext(m, t) });
-  const his = t.phase === 'tip' ? hisFirst(m, t) : hisNext(m, t), now: State = move.five ? { ...t, wanted: menOf(move.five).map((p) => p.id) } : t, plans: [Plan, Plan] = [move.plan, his];
-  const fives: [Lineup, Lineup] = t.phase === 'tip' ? [move.five ?? m.teams[0].five, m.teams[1].five] : [move.five ?? fiveNow(m, t, 0), fiveNow(m, t, 1)];
+  const his = t.phase === 'tip' ? hisFirst(m, t) : hisNext(m, t), was = t.parts[t.parts.length - 1]?.plans[0], ids = move.five && menOf(move.five).map((p) => p.id), plans: [Plan, Plan] = [move.plan, his];
+  // whom you send out at the end of a close game is your closing five from then on; a man you foul on purpose sits down
+  const now: State = { ...t, ...(ids ? { wanted: ids } : {}), closing: ids && closes(t) && t.phase !== 'tip' ? ids : (move.close ?? t.closing), away: was?.defense === 'hack' ? [was.stop] : [] };
+  const fives: [Lineup, Lineup] = t.phase === 'tip' ? [move.five ?? m.teams[0].five, m.teams[1].five] : [move.five ?? fiveNow(m, now, 0), fiveNow(m, now, 1)];
   if (!drawsUp(t)) return played(m, now, { plans, fives, until: untilNext(m, t) });
   const him = hisDraw(m, t, fives), last = t.ball ? { ball: t.ball, pick: him, guess: move.last } : { ball: t.ball, pick: move.last, guess: him };
   return last.pick ? played(m, now, { plans, fives, until: 'next', last }) : played(m, now, { plans, fives, until: untilNext(m, t) });
 }
-const keyOf = (move: Move) => (move.kind === 'plan' ? JSON.stringify([move.plan, move.five && menOf(move.five).map((p) => p.id), move.last]) : JSON.stringify(move));
+const keyOf = (move: Move) => (move.kind === 'plan' ? JSON.stringify([move.plan, move.five && menOf(move.five).map((p) => p.id), move.last, move.close]) : JSON.stringify(move));
 /** The game after `moves`: everything that was played, and what both benches know now. */
 export function stateOf(m: Match, moves: Move[]): State {
   let key = `${m.seed}|${m.skill}|${m.edge ?? 0}|${m.seen ? JSON.stringify(m.seen) : ''}|${m.teams.map((c) => c.men.map((p) => p.id).join()).join('|')}`, t = kept.get(key) ?? start(m);
