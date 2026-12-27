@@ -8,7 +8,7 @@ import { STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
 import { Choices, Face, Heat, years, type Draft, type Rival } from './PlanPieces';
-import { targetsOf, threatsOf } from './planMan';
+import { targetsOf, threatsOf, rested } from './planMan';
 import { ordinal, type Scout } from './planScout';
 import { levelOf, MOST, nameOf, teamNumbers } from './planWords';
 import PlayerPage, { type PlayerRow } from './PlayerPage';
@@ -162,8 +162,8 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
   const [who, setWho] = useState<PlayerSpan | null>(null), close = useCallback(() => setWho(null), []);
   if (who) {
     const mean = scout ? scout.lines[who.id] : usual?.lines[b.men.includes(who) ? 1 : 0][who.id];
-    const rows: PlayerRow[] = [...(mean ? [{ name: scout ? 'Season' : 'Usually', line: mean, mean: true }] : []), ...(scout?.nights ?? []).flatMap((g) => g.lines.filter((l) => l.spanId === who.id).map((l) => ({ name: `Game ${g.game}`, line: l.line })))];
-    return <PlayerPage p={who} rows={rows} match={match} onClose={close} />;
+    const rows: PlayerRow[] = [...(mean ? [{ name: scout ? 'Season' : 'Usually', line: scout ? mean : rested(mean), mean: true }] : []), ...(scout?.nights ?? []).flatMap((g) => g.lines.filter((l) => l.spanId === who.id).map((l) => ({ name: `Game ${g.game}`, line: l.line })))];
+    return <PlayerPage p={who} rows={rows} ranks={scout?.ranks[who.id]} match={match} onClose={close} />;
   }
   return (
     <main className="pg-before" data-step={step}>

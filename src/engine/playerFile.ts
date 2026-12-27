@@ -3,6 +3,7 @@ import { predatesThreePointLine, spanEndYears } from './era';
 import { defenderProfile } from './liveDefense';
 import { gameThree } from './liveGame';
 import { whereFrom } from './planGame';
+import { aloneOf, clubOf, likes } from './playerFacts';
 import { OWN_PAGES, type OwnPage } from './playerOwn';
 import { TRAITS, type TraitKey } from './playerTalk';
 import { defenseRating, offenseRating, ratingGrade } from './ratingScale';
@@ -82,52 +83,69 @@ const list = (l: string[]) => l.join(', ').replace(/, ([^,]*)$/, ' and $1');
 /** How many of his shots here are threes, in words: a man in a five of stars takes a few less than his own rate says. */
 const threesHere = (rate: number) => (rate >= 0.62 ? 'most' : rate >= 0.45 ? 'about half' : rate >= 0.3 ? 'about a third' : rate >= 0.18 ? 'about a fifth' : 'a few');
 const realThree = (p: PlayerSpan) => (predatesThreePointLine(p.spanLabel) ? 0 : p.box.threePA / Math.max(1, p.fga));
-/** What he did in the years on his card, and where he did it from. Where from is only in words: for the old years it is an estimate. */
-function scoring(p: PlayerSpan): string {
-  const b = p.box, w = whereFrom(p), three = realThree(p), rim = ((1 - three) * w.rim) / Math.max(0.01, w.rim + w.mid), mid = 1 - three - rim;
-  const l = ([['at the rim', rim], ['from mid-range', mid], ['from three', three]] as [string, number][]).sort((x, y) => y[1] - x[1]), [[a, most], [c]] = l;
-  const did = list([`${Math.round(b.ppg)} points`, ...(b.rpg >= 8 ? [`${Math.round(b.rpg)} rebounds`] : []), ...(b.apg >= 5 ? [`${Math.round(b.apg)} assists`] : [])]);
-  return `He averaged ${did} a game. ${most >= 0.55 ? `Most of his shots came ${a}` : most - l[2][1] < 0.14 ? 'He shot from everywhere on the floor' : `His shots came mostly ${a} and ${c}`}.`;
+/** One of a few ways to say the same thing, always the same one for him: a team's pages are read one after another. */
+const said = (p: PlayerSpan, ...ways: string[]) => ways[[...p.playerName].reduce((v, c) => (v * 31 + c.charCodeAt(0)) >>> 0, 7) % ways.length];
+/** The company his numbers keep. */
+function company(p: PlayerSpan): string | null {
+  const c = clubOf(p);
+  if (!c) return null;
+  return c.others.length ? `Of all the players here, only ${list(c.others)} also averaged at least ${c.what}.` : `Nobody else here averaged at least ${c.what}.`;
 }
+/** Where his baskets come from, and what a defense can do about it. */
 function making(p: PlayerSpan): string | null {
-  const s = (k: Skill) => skill(p, k) ?? 50, own = s('selfCreation'), big = isBig(p.primaryPosition);
-  if (own >= 88 && p.box.ppg >= 17) return p.offensiveArchetype === 'Post Scorer' && big ? 'He can get a shot by himself in the post.' : 'He gets his own shot and doesn’t need a play for it.';
-  if (s('offBall') >= 90) return 'He gets open by moving without the ball, so his man has to follow him all the time.';
-  return own <= 35 ? 'He rarely creates a shot himself and needs somebody to find him.' : null;
+  const s = (k: Skill) => skill(p, k) ?? 50, own = aloneOf(p), lead = s('selfCreation'), big = isBig(p.primaryPosition);
+  if (own != null ? own >= 0.58 && p.box.ppg >= 15 : lead >= 88 && p.box.ppg >= 17)
+    return big ? said(p, 'Give him the ball in the post and he gets a shot, with or without help.', 'One man rarely stops him once he has turned to the basket.') : said(p, 'He needs no play and no pass, so the best moment to stop him is before he has the ball.', 'He can start from nothing. Good defenses make him give the ball up early.', 'When a play breaks down, he is the one who gets the ball.');
+  if (s('offBall') >= 90) return said(p, 'He is most dangerous when he doesn’t have the ball, because he never stands still.', 'Lose sight of him for a second and he is already behind a screen.');
+  if (own != null ? own <= 0.3 : lead <= 35) return big ? said(p, 'He finishes what others start, so take away the pass first.', 'Most of his work is done before he gets the ball, and the pass has to come on time.') : said(p, 'He waits for the pass. If nobody around him can create, he won’t either.', 'He is only as good as the man who passes him the ball.');
+  return null;
 }
-/** The three-point shot: his own, and what he does with it here, if that is another thing. */
-function threes(p: PlayerSpan): string {
-  const t = gameThree(p), old = predatesThreePointLine(p.spanLabel), took = p.box.threePA, more = t.rate - realThree(p) >= 0.15, here = `Here ${threesHere(t.rate)} of his shots are threes, and he should make about ${pct(t.pct)}.`;
-  if (t.rate < 0.06) return old ? 'He played before the three-point line and doesn’t shoot threes here, either.' : 'He doesn’t shoot threes, so his man can leave him and help inside.';
-  if (old) return `There was no three-point line in his day. ${here}`;
-  const means = p.box.threePct <= 0.315 || t.pct <= 0.3 ? 'so teams can leave him open there' : p.box.threePct >= 0.375 && took >= 2.5 ? 'so his man can’t leave him' : null, a = took < 0.95 ? null : Math.round(took);
-  const own = a ? `He made ${pct(p.box.threePct)} of his ${a === 1 ? 'one three' : `${a} threes`} a game${means ? `, ${means}` : ''}.` : `He hardly shot threes${p.box.threePct < 0.33 ? ', so his man can leave him and help inside' : ''}.`;
-  return more ? `${own} ${here}` : own;
+/** The three-point shot, where there is something to know about it: here it is often another thing than it really was. */
+function threes(p: PlayerSpan): string | null {
+  const t = gameThree(p), old = predatesThreePointLine(p.spanLabel), took = p.box.threePA, many = Math.round(took), here = `Here ${threesHere(t.rate)} of his shots are threes, and he should make about ${pct(t.pct)}.`;
+  if (t.rate < 0.06) return old ? 'He played before the three-point line and won’t shoot from there now, either.' : said(p, 'He doesn’t shoot threes, so his man can stand in the lane.', 'Nobody has to follow him to the three-point line.');
+  if (old) return `He never had a three-point line. ${here}`;
+  if (t.rate - realThree(p) >= 0.15) return `${took < 0.95 ? 'In the NBA he hardly took a three.' : `In the NBA he took ${many === 1 ? 'one three' : `${many} threes`} a game.`} ${here}`;
+  if (p.box.threePct <= 0.315 || t.pct <= 0.3) return said(p, 'Teams are happy when he takes a three.', 'He takes threes, but nobody runs out to stop them.');
+  return p.box.threePct >= 0.395 && took >= 2.5 ? said(p, 'His man can’t leave him, not even for a second.', 'Whoever helps off him usually sees the ball go in.') : null;
 }
 function more(p: PlayerSpan): string[] {
   const all = traitsOf(p).map((x) => x.key), is = (k: TraitKey) => all.includes(k), out: string[] = [], ft = pct(p.box.ftPct);
-  if (is('pass') || is('bigpass')) out.push('He passes well, so a double-team leaves somebody else open.');
-  if (is('bricks')) out.push(`He made only ${ft} of his free throws, so a foul costs less than a layup.`);
-  else if (is('line')) out.push(`He draws a lot of fouls and made ${ft} of his free throws.`);
-  if (is('board')) out.push('He goes after missed shots, and somebody has to box him out.');
-  if (is('hole') && !out.length) out.push('He rarely passes once he has the ball.');
+  if (is('pass') || is('bigpass')) out.push(said(p, 'Send two men at him and he finds the one who is open.', 'He sees the help coming and passes before it gets there.', 'A second man on him is a gift to one of his teammates.'));
+  if (is('bricks')) out.push(`A foul costs less than a layup with him: he made ${ft} of his free throws.`);
+  else if (is('line')) out.push(said(p, 'He gets to the line a lot, so whoever guards him has to watch his own fouls.', 'He is good at getting his man into foul trouble.'));
+  if (is('board')) out.push(said(p, 'Somebody has to box him out on every shot.', 'A miss is only half a stop when he is under the rim.'));
+  if (is('hole')) out.push('The ball rarely leaves his hands again, so a second man on him costs little.');
   return out;
 }
+/** For somebody there is little to tell about: where his shots came from, in words, because for the old years it is an estimate, and how many. */
+function habits(p: PlayerSpan): string[] {
+  const w = whereFrom(p), three = realThree(p), rim = ((1 - three) * w.rim) / Math.max(0.01, w.rim + w.mid), n = Math.round(p.fga), shot = likes(p);
+  const [[a, most], [b], [, least]] = ([['at the rim', rim], ['from mid-range', 1 - three - rim], ['from three', three]] as [string, number][]).sort((x, y) => y[1] - x[1]);
+  return [
+    most >= 0.55 ? `Most of his shots came ${a}.` : most - least < 0.14 ? 'He shot from everywhere, so there is no one spot to take away.' : `His shots came mostly ${a} and ${b}.`,
+    shot ? said(p, `He likes the ${shot}.`, `The ${shot} is the shot to take away from him.`, `When he can choose, he takes the ${shot}.`) : '',
+    n >= 16 ? said(p, `He took ${n} shots a game, and few plays ended without him.`, `With ${n} shots a game he was the first choice of his team.`) : n <= 6 ? said(p, `He took ${n} shots a game and stayed out of the way.`, `With ${n} shots a game he was never the first choice.`) : `He took ${n} shots a game.`,
+  ].filter(Boolean);
+}
 function guarding(p: PlayerSpan): string {
-  const g = ratingGrade(defenseRating(p))[0], role = p.defensiveRole, rim = isRimProtector(p), ball = role === 'Point of Attack' || role === 'Chaser', fouls = defenderProfile(p).foulIndex >= 1.3;
+  const g = ratingGrade(defenseRating(p))[0], role = p.defensiveRole, rim = isRimProtector(p), ball = role === 'Point of Attack' || role === 'Chaser', fouls = defenderProfile(p).foulIndex >= 1.3, weak = traitsOf(p).some((x) => x.key === 'weakd'), man = ball ? 'guard' : 'wing';
   const what =
-    g === 'S' || g === 'A'
-      ? rim ? 'On defense he protects the rim, and shots there get harder with him on the floor' : ball ? 'On defense he takes the best guard and makes his shots harder' : role === 'Wing Stopper' ? 'On defense he takes the best wing and makes his shots harder' : 'He is a very good defender, both on his man and in help'
-      : g === 'B' ? (rim ? 'On defense he protects the rim' : 'He is a solid defender')
-      : g === 'C' ? 'He is an average defender'
-      : 'He is a weak defender, and the man he guards gets good shots';
-  return `${what}${fouls ? '. He also fouls a lot' : ''}.`;
+    weak || g === 'D' || g === 'F' ? said(p, 'On defense he is the one teams look for', 'On defense he needs somebody behind him')
+      : g === 'S' || g === 'A' ? (rim ? said(p, 'On defense he turns drives into jumpers, because nobody likes to finish over him', 'With him at the rim the other four can press up on their men') : ball || role === 'Wing Stopper' ? said(p, `On defense he takes the best ${man}, and that ${man} works for every shot`, `Put him on the best ${man} and forget about it`) : said(p, 'On defense he needs no help and has time to give some', 'On defense he covers for the mistakes of others'))
+      : g === 'B' ? (rim ? 'On defense he holds the rim' : said(p, 'On defense he can be left alone with most players', 'On defense he holds his own'))
+      : said(p, 'On defense he does his job and no more', 'On defense he neither helps nor hurts much');
+  return `${what}${fouls ? ', but he fouls a lot' : ''}.`;
+}
+function told(p: PlayerSpan): string[] {
+  const l = [company(p), making(p), threes(p), ...more(p).slice(0, 2)].filter((x): x is string => !!x);
+  return [...habits(p).slice(0, Math.max(0, 3 - l.length)), ...l, guarding(p)];
 }
 export function playerFile(p: PlayerSpan): PlayerFile {
   const all = traitsOf(p), up = all.filter((x) => !TRAITS[x.key].bad), down = all.filter((x) => TRAITS[x.key].bad), own = ownPage(p);
   // three good things at most and one or two bad ones, as they stand out
   const some = own?.traits ?? [...up.slice(0, 3), ...down.slice(0, up.length > 1 ? 1 : 2)].map((x) => x.key), badges = some.map((k) => ({ text: TRAITS[k].text, bad: !!TRAITS[k].bad }));
-  return { badges, text: own ? [own.text] : [scoring(p), making(p), threes(p), ...more(p).slice(0, 2), guarding(p)].filter((x): x is string => !!x) };
+  return { badges, text: own ? [own.text] : told(p) };
 }
 /** What he is, in a few words for the report: with the ball, or without it. What he does well comes first. */
 export function brief(p: PlayerSpan, end: 'attack' | 'defense'): string {

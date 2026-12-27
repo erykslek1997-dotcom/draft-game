@@ -288,6 +288,11 @@ function movesFor(slot: Position, atRim: boolean): string[] {
  * game — stay as they were; a window without data keeps its position's moves.
  */
 const SHOT_TENDENCIES = shotTendencyData as { phrases: string[]; spans: Record<string, number[][]> };
+/** What his shots were by name, at the rim, from mid-range and from three: the commonest few of each and their percent (play-by-play since 1996-97). */
+export const shotNames = (span: PlayerSpan): [name: string, percent: number][][] | null => {
+  const l = SHOT_TENDENCIES.spans[span.id];
+  return l ? l.map((flat) => flat.flatMap((x, i): [string, number][] => (i % 2 ? [] : [[SHOT_TENDENCIES.phrases[x], flat[i + 1]]]))) : null;
+};
 function tendencyPhrase(span: PlayerSpan, bucket: 0 | 1 | 2, r: number): string | null {
   const flat = SHOT_TENDENCIES.spans[span.id]?.[bucket];
   if (!flat?.length) return null;
@@ -1209,6 +1214,8 @@ function setupEdge(habit: { two: number; three: number }): { two: number; three:
 }
 const UNASSISTED_TWOS = buildSelfCreationYearMap('unassisted2Pt');
 const UNASSISTED_THREES = buildSelfCreationYearMap('unassisted3Pt');
+/** The share of his real twos and threes he made without a pass, where somebody counted (since 1996-97). */
+export const madeAlone = (span: PlayerSpan) => ({ two: measuredSelfCreationForSpan(span, UNASSISTED_TWOS), three: measuredSelfCreationForSpan(span, UNASSISTED_THREES) });
 const habitCache = new WeakMap<PlayerSpan, { two: number; three: number }>();
 function setupHabit(span: PlayerSpan, originalUsage: number): { two: number; three: number } {
   let h = habitCache.get(span);
@@ -1673,12 +1680,10 @@ interface TripFouls {
   soft: number[];
   bonus: number;
 }
-/** What each of the five gets out of a mean trip: points, shots and threes. */
-export interface Each {
-  pts: number;
-  fga: number;
-  tpa: number;
-}
+/** What each of the five gets out of a mean trip: points, shots, threes and shots at the rim, what goes in from the rim, mid-range and three, and his makes off a pass. */
+export type Each = Record<(typeof EACH)[number], number>;
+const EACH = ['pts', 'fga', 'tpa', 'rim', 'inRim', 'inMid', 'inThree', 'fed'] as const;
+const nothing = () => Object.fromEntries(EACH.map((k) => [k, 0])) as Each;
 function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, number>, scale: number, trouble?: TripFouls, each?: { half: Each[]; break: Each[] }): TripOdds {
   const shots = off.reduce((s, c) => s + c.shotShare, 0) || 1;
   const lateWeights = off.map((c) => c.shotShare * c.ownShare ** LATE_TUNING.creatorPower);
@@ -1706,18 +1711,25 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
     fouls.push(((1 - cl.lateP) * c.shotShare / shots + (cl.lateP * lateWeights[i]) / lateTotal) * (foulP + andOnes));
     rimFouls.push(foulP / (foulP + andOnes) * rimPart);
     // Normal trips at his average; late ones his own shot, minus the clock.
-    for (const [w, p3, p2] of [
-      [((1 - cl.lateP) * c.shotShare) / shots, (c.threePct * m.three + RIM_TUNING.collapse * cl.rimZ * Math.min(0.97, c.setup3 / (1 - LATE_TUNING.share))) * t * hunted, two * t * hunted],
-      [(cl.lateP * lateWeights[i]) / lateTotal, Math.max(0.05, c.threePct * m.three - c.edge3 * Math.min(0.97, c.setup3 / (1 - LATE_TUNING.share)) - LATE_TUNING.penalty) * t, Math.max(0.05, two - c.edge2 * Math.min(0.97, c.setup2 / (1 - LATE_TUNING.share)) - LATE_TUNING.penalty) * t],
+    for (const [w, p3, p2, fed] of [
+      [((1 - cl.lateP) * c.shotShare) / shots, (c.threePct * m.three + RIM_TUNING.collapse * cl.rimZ * Math.min(0.97, c.setup3 / (1 - LATE_TUNING.share))) * t * hunted, two * t * hunted, 1 / (1 - LATE_TUNING.share)],
+      [(cl.lateP * lateWeights[i]) / lateTotal, Math.max(0.05, c.threePct * m.three - c.edge3 * Math.min(0.97, c.setup3 / (1 - LATE_TUNING.share)) - LATE_TUNING.penalty) * t, Math.max(0.05, two - c.edge2 * Math.min(0.97, c.setup2 / (1 - LATE_TUNING.share)) - LATE_TUNING.penalty) * t, 0],
     ]) {
       const field = r3 * cl.threeWorth * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * ft) / 2);
       value += w * ((1 - foulP) * field + foulP * line);
       miss += w * (1 - foulP) * (r3 * (1 - p3) + (1 - r3) * (1 - p2));
       if (each) {
-        const e = (each.half[i] ??= { pts: 0, fga: 0, tpa: 0 });
+        // a late shot is never set up
+        const e = (each.half[i] ??= nothing()), up = (x: number) => Math.min(0.97, x * fed);
         e.pts += w * ((1 - foulP) * field + foulP * line);
         e.fga += w * (1 - foulP);
         e.tpa += w * (1 - foulP) * r3;
+        e.rim += w * (1 - foulP) * (1 - r3) * c.rimShare;
+        const close = (c.rimShare * c.rimPct * m.rim) / Math.max(0.001, two), ins = w * (1 - foulP) * (1 - r3) * p2;
+        e.inThree += w * (1 - foulP) * r3 * p3;
+        e.inRim += ins * close;
+        e.inMid += ins * (1 - close);
+        e.fed += w * (1 - foulP) * (r3 * p3 * up(c.setup3) + (1 - r3) * p2 * up(c.setup2));
       }
     }
   });
@@ -1747,7 +1759,10 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
     const field = r3 * cl.threeWorth * p3 + (1 - r3) * 2 * p2 * (1 + (AND_ONE * BREAK_FOUL * ft) / 2);
     breakValue += w * ((1 - foulP) * field + foulP * (r3 * 3 + (1 - r3) * 2) * ft);
     breakMiss += w * (1 - foulP) * (r3 * (1 - p3) + (1 - r3) * (1 - p2));
-    if (each) each.break[i] = { pts: w * ((1 - foulP) * field + foulP * (r3 * 3 + (1 - r3) * 2) * ft), fga: w * (1 - foulP), tpa: w * (1 - foulP) * r3 };
+    if (each) {
+      const n = w * (1 - foulP), up = (x: number) => Math.min(0.97, x / (1 - LATE_TUNING.share));
+      each.break[i] = { pts: w * ((1 - foulP) * field + foulP * (r3 * 3 + (1 - r3) * 2) * ft), fga: n, tpa: n * r3, rim: n * (1 - r3), inRim: n * (1 - r3) * p2, inMid: 0, inThree: n * r3 * p3, fed: n * (r3 * p3 * up(c.setup3) + (1 - r3) * p2 * up(c.setup2)) };
+    }
   });
   const breakTov = tov * 0.5;
   // How the trip ends, for the other side's next one: a steal, or a missed shot it rebounds.
@@ -1757,8 +1772,9 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
     const more = ((1 - bonus) * (1 - tov)) / again, late = (1 - breakTov) * breakMiss * cl.oreb * more;
     each.half.forEach((h, i) => {
       const b = each.break[i], foul = (bonus * 2 * off[i].shotShare * off[i].player.span.box.ftPct) / shots;
-      each.break[i] = { pts: (1 - breakTov) * b.pts + late * h.pts, fga: (1 - breakTov) * b.fga + late * h.fga, tpa: (1 - breakTov) * b.tpa + late * h.tpa };
-      each.half[i] = { pts: more * h.pts + foul, fga: more * h.fga, tpa: more * h.tpa };
+      const both = (f: (k: keyof Each) => number) => Object.fromEntries(EACH.map((k) => [k, f(k)])) as Each;
+      each.break[i] = both((k) => (1 - breakTov) * b[k] + late * h[k]);
+      each.half[i] = both((k) => more * h[k] + (k === 'pts' ? foul : 0));
     });
   }
   return {
@@ -2811,16 +2827,22 @@ export function floorEdge(yours: Lineup, theirs: Lineup, orders: [Orders, Orders
   }
   return gap(orders) - usual;
 }
-/** What each of the ten is worth a hundred trips when both sides have these orders: points, shots and threes, the five of each side from PG to C. */
-export function nightsOf(fives: [Lineup, Lineup], orders: [Orders, Orders] = USUAL_FOCUS): [Each[], Each[]] {
+/** A man's hundred trips: what he scores and from where, and how many baskets each of his four gets from him (`to`, PG to C). */
+export interface Night extends Each {
+  to: number[];
+}
+/** What each of the ten is worth a hundred trips when both sides have these orders, the five of each side from PG to C. */
+export function nightsOf(fives: [Lineup, Lineup], orders: [Orders, Orders] = USUAL_FOCUS): [Night[], Night[]] {
   const setup = gameSetup([plain(fives[0]), plain(fives[1])], false, 48, undefined, 8, orders), odds = ([0, 1] as const).map((s) => {
     const each = { half: [] as Each[], break: [] as Each[] };
     return { each, trip: expectedPossession(setup.starting[s], setup.clashFor(setup.starting[s], setup.starting[1 - s]), new Map(), 1, undefined, each) };
   });
   return ([0, 1] as const).map((s) => {
-    const { each } = odds[s], before = odds[1 - s].trip, runs = setup.runs[s] * (before.steal * BREAK_AFTER_STEAL + before.defRebound * BREAK_AFTER_REBOUND), of = (i: number, k: keyof Each) => 100 * ((1 - runs) * each.half[i][k] + runs * each.break[i][k]);
-    return setup.starting[s].map((_, i) => ({ pts: of(i, 'pts'), fga: of(i, 'fga'), tpa: of(i, 'tpa') }));
-  }) as [Each[], Each[]];
+    const { each } = odds[s], before = odds[1 - s].trip, runs = setup.runs[s] * (before.steal * BREAK_AFTER_STEAL + before.defRebound * BREAK_AFTER_REBOUND), of = (i: number, k: keyof Each) => 100 * ((1 - runs) * each.half[i][k] + runs * each.break[i][k]), men = setup.starting[s];
+    // who the pass is from, as the game picks him
+    const gives = men.map((to, j) => { const l = men.map((c, i) => (i === j ? 0 : (passerWeight(c.player.span) ** PASSER_POWER + 0.2) * duoBoost(c.player.span, to.player.span) * (c.feeds ?? 1))), all = l.reduce((a, b) => a + b, 0); return l.map((v) => v / all); });
+    return men.map((_, i) => ({ ...(Object.fromEntries(EACH.map((k) => [k, of(i, k)])) as Each), to: men.map((_, j) => of(j, 'fed') * gives[j][i]) }));
+  }) as [Night[], Night[]];
 }
 let coached: { table: string; all: [Player[], Player[]]; trips: number; takes: Map<string, number>; done: { key: string; part: PreparedGame; start: number; take: number; game: LiveGameResult }[] } = { table: '', all: [[], []], trips: 0, takes: new Map(), done: [] };
 const nudges = new Map<string, number>();

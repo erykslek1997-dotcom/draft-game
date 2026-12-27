@@ -5,7 +5,7 @@
  */
 import { happened } from '../src/broadcast/highlights';
 import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf } from '../src/components/planWords';
-import { manWords, targetsOf, threatsOf } from '../src/components/planMan';
+import { manOf, shownOf, tableOf, targetsOf, threatsOf, type Call } from '../src/components/planMan';
 import { place, tripOf } from '../src/components/planFloor';
 import { Sim } from '../src/components/planMoves';
 import { shotsOf } from '../src/components/planShots';
@@ -33,9 +33,25 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   ok('sixteen different men', men.size === 16);
   for (const t of m.teams) {
     menOf(t.five).forEach((p) => ok('where he scores from adds up', Math.abs(Object.values(whereFrom(p)).reduce((a, b) => a + b, 0) - 1) < 1e-9 && Object.values(whereFrom(p)).every((v) => v >= 0)));
+    // the panel of his page: with any of the five on him and any call it is a whole night, and the numbers go where the choice sends them
     for (const p of t.men) {
-      const l = manWords(m, p), fair = (x: string) => /^[A-Z0-9].*\.$/.test(x) && !/ {2}|\.\.|NaN|undefined|about (0|-)/.test(x);
-      ok('a sheet for everybody', l.length >= 5 && l.every(([k, v]) => k.length <= 26 && v.length <= 190 && fair(v)), `${p.playerName}: ${l.map((x) => x.join(': ')).join(' / ')}`);
+      const x = tableOf(m, p)!, s = x.side, who = p.playerName, calls: (Call | null)[] = [null, ...(s ? (['paint', 'threes', 'star', 'breaks'] as const) : (['star', 'inside', 'threes', 'hunt'] as const))];
+      const sane = (y: ReturnType<typeof shownOf>, more: string) => {
+        const { now: a } = y, l = [a.pts, a.fga, a.tpa, a.rim, a.inRim, a.inMid, a.inThree, ...a.to, ...y.mates.flatMap((k) => [k.from, k.more])];
+        ok('the panel has numbers', l.every(Number.isFinite) && a.pts > 1 && a.pts < 75, `${who} ${more} ${l.map((v) => v.toFixed(1))}`);
+        ok('his shots add up', a.tpa + a.rim <= a.fga + 1e-6 && a.inRim <= a.rim + 1e-6 && a.inThree <= a.tpa + 1e-6 && a.inMid <= a.fga - a.tpa - a.rim + 1e-6 && a.pts >= 2 * (a.inRim + a.inMid) + 3 * a.inThree - 0.02, `${who} ${more}`);
+        ok('four teammates, and no pass to himself', y.mates.length === 4 && y.mates.every((k) => k.p !== p && k.from >= 0) && a.to[x.men[s].indexOf(p)] === 0, `${who} ${more}`);
+      };
+      for (const c of calls) sane(shownOf(x, p, null, c), String(c));
+      for (const d of x.men[1 - s]) {
+        const y = shownOf(x, p, d, null);
+        sane(y, d.playerName);
+        ok('the one you chose has him', y.by === d && (y.left === null) === (shownOf(x, p, null, null).by === d) && y.left?.p !== p, `${who} ${d.playerName}`);
+      }
+      ok('nothing changes when nothing is chosen', Math.abs(shownOf(x, p, null, null).now.pts - shownOf(x, p, null, null).was.pts) < 1e-9, who);
+      ok('two men on him cost him points', !s || shownOf(x, p, null, 'star').now.pts < shownOf(x, p, null, null).now.pts, who);
+      ok('he gets more when the ball goes through him', !!s || shownOf(x, p, null, 'star').now.pts > shownOf(x, p, null, null).now.pts, who);
+      ok('he guards one of theirs', x.men[1 - s].includes(manOf(x, p)) && shownOf(x, manOf(x, p), p, 'hunt').now.pts > shownOf(x, manOf(x, p), p, null).now.pts, who);
     }
   }
   // what the report says of a man's night is what the usual nights look like, less the minutes he sits

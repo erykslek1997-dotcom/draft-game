@@ -28,6 +28,8 @@ export interface Scout {
   allows: { v: number; rank: number };
   /** Season averages by player, of both teams. */
   lines: Record<string, Average>;
+  /** Where they stand in the league, if among its first ten. */
+  ranks: Record<string, Partial<Record<Ranked, number>>>;
   /** The season's games between the two: yours, then theirs. */
   met: [number, number][];
   games: SeriesGame[];
@@ -35,6 +37,13 @@ export interface Scout {
   nights: { game: number; lines: SeasonGameTop[] }[];
   /** What each team does best, and what the other one has against it. */
   matchup: string[];
+}
+export const RANKED = ['pts', 'reb', 'ast', 'stl', 'blk'] as const;
+export type Ranked = (typeof RANKED)[number];
+function ranksOf(season: LiveSeasonResult): Scout['ranks'] {
+  const out: Scout['ranks'] = {}, most = Math.max(...season.players.map((l) => l.games)), l = season.players.filter((x) => x.games >= most / 2);
+  for (const k of RANKED) [...l].sort((a, b) => b.totals[k] / b.games - a.totals[k] / a.games).slice(0, 10).forEach((x, i) => ((out[x.span.id] ??= {})[k] = i + 1));
+  return out;
 }
 export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, title: string, status: string, games: SeriesGame[], nights: Scout['nights']): Scout {
   const at = season.standings.findIndex((r) => r.teamId === oppId), row = season.standings[at];
@@ -48,6 +57,7 @@ export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, 
     scores: { v: own.scores, rank: 1 + all.filter((t) => t.scores > own.scores).length },
     allows: { v: own.allows, rank: 1 + all.filter((t) => t.allows < own.allows).length },
     lines: Object.fromEntries(season.players.filter((l) => (l.teamId === oppId || l.teamId === youId) && l.games).map((l) => [l.span.id, { ...(Object.fromEntries(Object.entries(l.totals).map(([k, v]) => [k, v / l.games])) as unknown as BoxLineStats), games: l.games }])),
+    ranks: ranksOf(season),
     met: season.games.flatMap((g): [number, number][] => (g.aId === youId && g.bId === oppId ? [[g.final[0], g.final[1]]] : g.aId === oppId && g.bId === youId ? [[g.final[1], g.final[0]]] : [])),
     games,
     nights,
