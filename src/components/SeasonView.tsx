@@ -21,7 +21,8 @@ import {
   type SimProgress,
 } from '../engine/liveSeason';
 import { gameWinProbability, projectMatchup, seriesWinProbability } from '../engine/matchup';
-import { seasonStory, seriesPreview, seriesVerdict } from '../engine/seasonStory';
+import { seriesDesk, type SeriesSide } from '../engine/deskSeries';
+import { seasonStory, seriesVerdict } from '../engine/seasonStory';
 import { generateRosterInsights, insightContextFor, type RosterInsight } from '../engine/insights';
 import { buildTeamFeatureSnapshot } from '../engine/insightMapper';
 import { rankTeams, scoreTeam, talentOnDefenseScale } from '../engine/scoring';
@@ -29,7 +30,9 @@ import { teamMetricValues } from '../engine/teamMetrics';
 import { RivalEdge } from './AllMetrics';
 import { teamNickname } from '../engine/teamNames';
 import { primeOf } from '../engine/prime';
+import { franchiseByName } from '../data/franchises';
 import LiveGameNight from '../night/LiveGameNight';
+import { SeriesDesk } from './SeriesDesk';
 import { LeagueMark, TeamContext } from '../night/league';
 import { FiveCard, LeaderBoards, PlayerPoster, SeasonFace, SeasonName, teamPanel } from '../night/seasonPieces';
 import { NSelect, Actions, Btn, Dialog, FaceContext, FitName, H3, Mast, NFace, NightGame, Prompt, RosterList, SLOTS, SubNote, Tally, cx, fitForms } from '../night/ui';
@@ -1658,7 +1661,11 @@ function PlayoffsChapter({
     const opp = oppOf(yourSeries);
     const side = yourSeries.teamAId === youId ? 0 : 1;
     const p = seriesWinProbability(gameWinProbability(side === 0 ? yourSeries.margin : -yourSeries.margin));
-    const preview = seriesPreview(season, youId, opp);
+    const side0 = (id: string): SeriesSide => {
+      const team = byId.get(id)!, name = mascot(team);
+      return { name: franchiseByName(team.name) ? `the ${name}` : name, five: primaryStarters(team).map((x) => x.player), men: team.roster, usual: Object.fromEntries(season.players.filter((l) => l.teamId === id && l.games).map((l) => [l.span.id, l.totals.pts / l.games])) };
+    };
+    const voices = seriesDesk({ seed: yourSeries.games[0].seed, chance: p, teams: [side0(youId), side0(opp)], games: yourSeries.games.slice(0, live.game).map((g) => (side ? { final: [g.final[1], g.final[0]], lines: [g.lines[1], g.lines[0]] } : { final: g.final, lines: g.lines })) });
     const row = (id: string) => season.standings.find((r) => r.teamId === id)!;
     const status = simming && live.game === 6 ? 'Game 7, winner takes it' : yw === ow ? (live.game === 0 ? 'Best of seven' : `Series tied, game ${live.game + 1} next`) : yw > ow ? 'You lead the series' : 'You trail the series';
     const play = () => setWatching({ round: live.round, series: run.index, game: live.game, mine: true });
@@ -1762,16 +1769,8 @@ function PlayoffsChapter({
         </div>
         <div className="split">
           <section>
-            <H3 note={`series odds ${Math.round(p * 100)}%`}>The matchup</H3>
-            {preview.map((line, i) => {
-              const them = line.startsWith('Their');
-              return (
-                <p key={i} className="sh-edge">
-                  <i className={them ? 'dn' : 'up'}>{them ? '−' : '+'}</i>
-                  {line}
-                </p>
-              );
-            })}
+            <H3 note={`series odds ${Math.round(p * 100)}%`}>The desk</H3>
+            <SeriesDesk voices={voices} team={mascot(byId.get(opp))} />
           </section>
           <section>
             <H3 note="points a night, this season">Starting fives</H3>

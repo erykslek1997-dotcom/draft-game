@@ -3,7 +3,8 @@ import { wakeAudio } from '../audio/context';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
-import { drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, stateOf, usualOf, weakOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { drawsUp, fiveNow, foulsOf, isOut, linesOf, menOf, NIGHTS, outsLeft, samePlan, scorerOf, seenOf, starOf, stateOf, usualOf, weakOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { timeoutVoice } from '../engine/deskSeries';
 import { onWhom } from '../engine/liveGame';
 import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
@@ -16,6 +17,7 @@ import PlanReport from './PlanReport';
 import type { Scout } from './planScout';
 import { shotsOf } from './planShots';
 import PlanStats, { BoxTable, Lead } from './PlanStats';
+import { Voice } from './SeriesDesk';
 
 /**
  * The match with a plan (2026-12-26, the user: a scouting report, one focus on each end, and a game that runs by itself until somebody
@@ -105,6 +107,8 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
   const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
   const [stats, setStats] = useState(false), own = t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
   const all = t.live!.moments.length, spell = useMemo(() => planLog(t, 0).pop()!, [t]), report = useMemo(() => (wide && usual && all > spell.from ? reportOf(match, t, spell.plan, usual, spell.from, all) : null), [match, t, usual, all, spell, wide]), marks = useMemo(() => (usual && stats ? marksOf(match, t, spell, usual, all) : undefined), [match, t, spell, usual, all, stats]);
+  // one of the experts, who is not always right
+  const said = usual && timeoutVoice(match.seed, t.stops.length, hurts?.who ?? null, lead, [starOf(menOf(mine)), starOf(menOf(theirs))]);
   const drawn = (
     <section>
       <h2>
@@ -129,6 +133,11 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
           {hurts && <span>{known}</span>}
         </p>
       </div>
+      {said && (
+        <ul className="pg-said">
+          <Voice {...said} />
+        </ul>
+      )}
       {wide && <Watch plan={was} report={report} men={men} since={spell.from ? whenOf(spell.at) : undefined} />}
       {numbers && !wide && (
         <table className="pg-theirs">

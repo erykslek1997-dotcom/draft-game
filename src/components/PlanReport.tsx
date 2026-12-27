@@ -130,6 +130,11 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
           </div>
         ))}
       </dl>
+      {scout.matchup.map((x) => (
+        <p key={x} className="pg-fact">
+          {x}
+        </p>
+      ))}
     </>
   );
 }

@@ -74,6 +74,7 @@
 :root .nt .pg-series span { font: 600 16px/1.2 var(--cond); color: var(--ink2); }
 :root .nt .pg-series b { font: 400 20px/1.2 var(--head); color: var(--ink); }
 :root .nt .pg-series small { grid-column: 2; margin-top: 3px; font: 600 16px/1.35 var(--cond); color: var(--ink2); }
+:root .nt .pg-fact { margin: 0; font: 600 17px/1.32 var(--cond); color: var(--ink2); }
 :root .nt .pg-seen { margin: 0; font: 700 18px/1.3 var(--cond); color: var(--gold); }
 :root .nt .pg-kv { margin: 0; }
 :root .nt .pg-kv > div { padding: 10px 0 11px; display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--rule); }
@@ -91,6 +92,9 @@
 :root .nt .pg-opt small { grid-column: 1 / -1; font: 600 15px/1.2 var(--cond); color: var(--ink2); overflow-wrap: anywhere; }
 :root .nt .pg-opt.on { background: var(--rule); box-shadow: 0 0 0 2px var(--gold); }
 :root .nt .pg-opt:active { transform: scale(0.985); }
+/* one of the experts in a time-out */
+:root .nt .pg-said { margin: 0; padding: 0; }
+:root .nt .pg-said .vx { padding: 0; }
 /* who can't stay with whom: a fact, right above the choice it is about */
 :root .nt .pg-loose { margin: -4px 0 0; font: 700 18px/1.25 var(--cond); color: var(--green); }
 :root .nt .pg-loose.dn { color: #F0747B; }
@@ -465,10 +469,10 @@
   :root .nt .pg-live .pg-box .w { display: none; }
   :root .nt .pg-live .pg-lead svg { height: clamp(60px, calc(26dvh - 150px), 200px); }
   :root .nt .pg-live .pg-lead > span { padding: 4px 0; }
-  :root .nt .pg-stop { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 16px 48px; }
+  :root .nt .pg-stop { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto; gap: 16px 48px; }
   :root .nt .pg-stop > * { grid-column: 1; }
   :root .nt .pg-stop .pg-bug { grid-column: 1 / -1; width: 100%; max-width: 760px; margin: 0 auto 6px; }
-  :root .nt .pg-stop .pg-choices { grid-column: 2; grid-row: 2 / 6; }
+  :root .nt .pg-stop .pg-choices { grid-column: 2; grid-row: 2 / 7; }
   :root .nt .pg-stop .pg-go { grid-column: 2; }
   :root .nt .pg-stop .pg-whom { align-self: start; margin-top: 6px; }
   :root .nt .pg-end { max-width: 1080px; }

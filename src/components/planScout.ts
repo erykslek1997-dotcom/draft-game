@@ -1,6 +1,7 @@
 import { surnameOf } from '../data/nicknames';
 import type { PlayerSpan } from '../data/schema';
 import type { LiveSeasonResult, SeasonGameTop } from '../engine/liveSeason';
+import { seriesPreview } from '../engine/seasonStory';
 
 /** What there is to know about a playoff rival of the all-time draft from the season and from the series: facts for the scouting report. */
 export interface Average {
@@ -33,6 +34,8 @@ export interface Scout {
   /** The season's games between the two: yours, then theirs. */
   met: [number, number][];
   games: SeriesGame[];
+  /** What each team does best, and what the other one has against it. */
+  matchup: string[];
 }
 export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, title: string, status: string, games: SeriesGame[]): Scout {
   const at = season.standings.findIndex((r) => r.teamId === oppId), row = season.standings[at];
@@ -48,6 +51,7 @@ export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, 
     lines: Object.fromEntries(season.players.filter((l) => l.teamId === oppId && l.games).map((l) => [l.span.id, { games: l.games, min: l.totals.min / l.games, pts: l.totals.pts / l.games, reb: l.totals.reb / l.games, ast: l.totals.ast / l.games }])),
     met: season.games.flatMap((g): [number, number][] => (g.aId === youId && g.bId === oppId ? [[g.final[0], g.final[1]]] : g.aId === oppId && g.bId === youId ? [[g.final[1], g.final[0]]] : [])),
     games,
+    matchup: seriesPreview(season, youId, oppId),
   };
 }
 /** Who scored most of a side's men in one game. */
