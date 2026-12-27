@@ -4,7 +4,7 @@
  * `npx tsx scripts/testPlanGame.ts [matches]`
  */
 import { happened } from '../src/broadcast/highlights';
-import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, playsHow, quarterLine, reportOf, signalsOf, stopsWhat, teamNumbers, tell, theirMen, whenOf } from '../src/components/planWords';
+import { actorOf, attackSeen, changes, defenseSeen, everybody, factOf, hurtsLine, looseFact, looseIn, planLog, playLine, attacksHow, quarterLine, reportOf, signalsOf, defendsHow, teamNumbers, tell, theirMen, whenOf } from '../src/components/planWords';
 import { aheadOf, copes, menUnder, spentOf, threat, type Call } from '../src/components/planAhead';
 import { place, tripOf } from '../src/components/planFloor';
 import { Sim } from '../src/components/planMoves';
@@ -12,8 +12,11 @@ import { shotsOf } from '../src/components/planShots';
 import { talkAttack, talkDefense } from '../src/components/planTalk';
 import type { Lineup } from '../src/engine/bestFive';
 import { dealMatch } from '../src/engine/planDeal';
-import { ATTACKS, DEFENSES, drawsUp, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type State } from '../src/engine/planGame';
-import { onWhom } from '../src/engine/liveGame';
+import { ATTACKS, coachOf, DEFENSES, drawsUp, closes, fiveNow, isOut, menOf, OUTS, outsLeft, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
+import { attacksFor, defensesFor, hisFirst } from '../src/engine/planCoach';
+import { canDefend, hackOf, planOn } from '../src/engine/planTargets';
+import { chasedBy, onWhom, OPEN, RIM } from '../src/engine/liveGame';
+import { ATTACK_NAME, COACH, DEFENSE_NAME, setOf, TAKES_NAME } from '../src/components/planNames';
 import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
@@ -33,7 +36,7 @@ const line = (where: string, x: string, most: number) => {
 /** What to expect of a plan: two things at each end once it is chosen, about these ten, and each of them can say whether it came true. */
 const expected = (where: string, m: Match, fives: [Lineup, Lineup], c: Call, t?: State) => {
   const l = aheadOf(m, fives, c), all = l.flat();
-  ok('something to expect at both ends', l.every((x) => x.length >= 1 && x.length <= 2) && (!c.defense || (c.defense === 'star' && !menOf(fives[1]).some((p) => p.id === c.stop)) || l[0].length === 2) && (!c.attack || l[1].length === 2), where);
+  ok('something to expect at both ends', l.every((x) => x.length >= 1 && x.length <= 2) && (!c.defense || l[0].length === 2) && (!c.attack || l[1].length === 2), where);
   ok('nothing is said twice', new Set(all.map((x) => x.key)).size === all.length && new Set(all.map((x) => x.text)).size === all.length, `${where}: ${all.map((x) => x.text).join(' ')}`);
   for (const x of all) {
     line('what to expect', x.text, 48);
@@ -45,14 +48,17 @@ const expected = (where: string, m: Match, fives: [Lineup, Lineup], c: Call, t?:
   }
 };
 const came: [string, boolean][] = [];
-const misses: number[] = [];
+const misses: number[] = [], used = new Set<string>();
 for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0); g++) {
   const m = dealMatch(`test-${g}`), rng = mulberry32(hashSeed(`test-moves-${g}`)), any = <T,>(l: readonly T[]) => l[Math.floor(rng() * l.length)], men = everybody(m), u = usualOf(m, 2), moves: Move[] = [];
   ok('sixteen different men', men.size === 16);
   for (const t of m.teams) {
     menOf(t.five).forEach((p) => ok('where he scores from adds up', Math.abs(Object.values(whereFrom(p)).reduce((a, b) => a + b, 0) - 1) < 1e-9 && Object.values(whereFrom(p)).every((v) => v >= 0)));
   }
-  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], [own, foes] = fives.map(menOf), base: Call = { stop: foes[4].id, star: own[0].id, hunt: foes[0].id };
+  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], [own, foes] = fives.map(menOf), base: Call = { stop: foes[4].id, star: own[0].id, hunt: foes[0].id }, coach = coachOf(m), theirs: Plan = { defense: coach.opens, attack: 'inside', star: foes[0].id, hunt: own[0].id, ...defensesFor(fives[0]).find((x) => x.defense === coach.opens)! };
+  word('his ways', [COACH.defense[coach.opens], COACH.attack[coach.plays], COACH.defense[coach.behind], COACH.temper[coach.temper]].map((x) => (typeof x === 'string' ? x : JSON.stringify(x))));
+  ok('the same coach every time', JSON.stringify(coachOf({ ...m })) === JSON.stringify(coach));
+  word('names', [...DEFENSES.flatMap((d) => [DEFENSE_NAME[setOf(d)!], ...(setOf(d) === 'man' ? [TAKES_NAME[d as keyof typeof TAKES_NAME]] : [])]), ...ATTACKS.map((a) => ATTACK_NAME[a])]);
   // whoever has whom, the five are the five, and the board says how each of them copes
   for (const [a, b] of [[0, 1], [1, 4], [2, 3]]) {
     const order = own.map((_, i) => (i === a ? b : i === b ? a : i)), guard = Object.fromEntries(foes.map((p, i) => [p.id, own[order[i]].id])), l = menUnder(200, fives, { ...base, guard })[1];
@@ -60,15 +66,23 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     word('how he copes', [...l.map((x) => copes(x.by, x.p, x).text), ...foes.map((p) => threat(p, foes))]);
     ok('a night is a night', l.every((x) => x.now.pts > 1 && x.now.pts < 90 && x.now.tpa <= x.now.fga + 1e-6));
     expected('your pairs', m, fives, { ...base, guard });
-    expected('your pairs and a star', m, fives, { ...base, guard, defense: 'star', attack: 'star' });
+    expected('your pairs and a star', m, fives, { ...base, guard, defense: 'box', attack: 'iso' });
   }
   // a weak defender hurts most against a man who can use it: the same one on a scorer and on a man who waits for the ball
   const weak = weakOf(m.teams[0].five), soft = onWhom(foes, own, { guard: Object.fromEntries(foes.map((p, i) => [p.id, own[(i + own.indexOf(weak)) % 5].id])) });
   ok('a weak defender is felt less by a weak scorer', soft.every((x, i) => (x.tough >= 0 ? x.felt === x.tough : Math.abs(x.felt) <= 1.3 * Math.abs(x.tough) + 1e-9 && (offenseRating(foes[i]) >= 78 || x.felt >= x.tough))));
   ok('nothing changes when nothing is chosen', menUnder(200, fives, base).flat().every((x) => Math.abs(x.more) < 1e-9));
-  for (const p of foes) ok('two men on him cost him points', menUnder(200, fives, { ...base, defense: 'star', stop: p.id })[1].find((x) => x.p === p)!.more < 0, p.playerName);
-  for (const p of own) ok('he gets more when the ball goes through him', menUnder(200, fives, { ...base, attack: 'star', star: p.id })[0].find((x) => x.p === p)!.more > 0, p.playerName);
-  for (const defense of DEFENSES) for (const attack of ATTACKS) expected(`${defense} and ${attack}`, m, fives, { ...base, defense, attack });
+  for (const p of foes) ok('a man of his own costs him points', menUnder(200, fives, { ...base, defense: 'box', stop: p.id })[1].find((x) => x.p === p)!.more < 0, p.playerName);
+  for (const p of own) ok('he gets more when the ball goes through him', menUnder(200, fives, { ...base, attack: 'iso', star: p.id })[0].find((x) => x.p === p)!.more > 0, p.playerName);
+  const ways = attacksFor(...fives, theirs);
+  ok('everything can be chosen', new Set(ways.map((x) => x.attack)).size === ATTACKS.length && new Set(defensesFor(fives[1]).map((x) => x.defense)).size === DEFENSES.length - (hackOf(foes) ? 0 : 1));
+  // each defense with the men it names itself, and with any other man of theirs
+  for (const d of defensesFor(fives[1])) for (const stop of [d.stop, foes[(g + 1) % 5].id]) for (const a of stop === d.stop ? ways : [any(ways)]) {
+    const c = { ...base, ...a, ...d, stop, also: d.also === stop ? d.stop : d.also, theirs };
+    expected(`${d.defense} and ${a.attack} (${a.hunt})`, m, fives, c);
+    line(`the plan ${d.defense}`, talkDefense(...fives, d.defense, c), 76);
+    line(`the plan ${a.attack}`, talkAttack(...fives, a.attack, c, theirs), 76);
+  }
   // the night they are measured against is what the usual nights look like
   const w = usualOf(m), off = menUnder(tripsIn(m), fives, base).flatMap((l, s) => l.map((x) => x.was.pts - w.lines[s as 0 | 1][x.p.id].pts));
   misses.push(...off.map(Math.abs));
@@ -90,7 +104,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     const r = reportOf(m, now, p.plans[0], u, 0, l.length), q = reportOf(m, now, p.plans[0], u, p.from, l.length);
     word('the plan at work', [...r.defense, ...r.attack, ...q.defense, ...q.attack].flatMap((x) => [x.what, x.today, x.usually]));
     word('their men', theirMen(m, now, u).map((x) => `${x.line.fgm}/${x.line.fga} ${x.usually ? x.usually.fga : '·'}`));
-    word('his plan', [defenseSeen(p.plans[1], men), attackSeen(p.plans[1], men), stopsWhat(p.plans[1], men), playsHow(p.plans[1], men), changes(m.teams[0].five, p.fives[0])]);
+    word('his plan', [defenseSeen(p.plans[1], men), attackSeen(p.plans[1], men), defendsHow(p.plans[0], men), attacksHow(p.plans[0], men), changes(m.teams[0].five, p.fives[0])]);
     // the sentence on top of the list: about every play, and about every quarter
     const says = (where: string, x: { text: string; more?: string }) => (word(where, [x.text, ...(x.more === undefined ? [] : [x.more])]), ok(`fits: ${where}`, x.text.length <= 72 && (x.more ?? '').length <= 72, `${x.text} / ${x.more}`), x.text.length > longest.length && (longest = x.text));
     for (let i = p.from; i < p.to; i++) {
@@ -141,8 +155,12 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     word('a weak man on a shooter', looseIn(p).map((x) => x && looseFact(x)));
     if (looseIn(p)[1]) loose++;
     says('who hurts you', hurtsLine(m, now, u));
-    DEFENSES.forEach((d) => line(`the plan ${d}`, talkDefense(p.fives[0], p.fives[1], d, p.plans[0]), 76));
-    ATTACKS.forEach((a) => line(`the plan ${a}`, talkAttack(p.fives[0], p.fives[1], a, p.plans[0]), 76));
+    const here = menOf(p.fives[1]), his = planOn(p.plans[1], p.fives[1], p.fives[0]);
+    defensesFor(p.fives[1]).forEach((d) => line(`the plan ${d.defense}`, talkDefense(p.fives[0], p.fives[1], d.defense, d), 76));
+    attacksFor(p.fives[0], p.fives[1], p.plans[1]).forEach((a) => line(`the plan ${a.attack}`, talkAttack(p.fives[0], p.fives[1], a.attack, a, p.plans[1]), 76));
+    ok('he can do what he does', canDefend(his.defense, menOf(p.fives[0])) && chasedBy(his).every((id) => menOf(p.fives[0]).some((x) => x.id === id)), his.defense);
+    // the one you sent to the line all the time does not stay out there
+    if (now.away.length && was.phase !== 'tip') ok('he takes out the man you foul', !here.some((x) => now.away.includes(x.id)) || m.teams[1].men.filter((x) => !isOut(was, 1, x.id)).length <= 5, now.away.join());
   };
   for (let guard = 0; t.phase !== 'over' && guard < 120; guard++) {
     const was = t;
@@ -171,8 +189,9 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
       continue;
     }
     const five = t.parts.length ? fiveNow(m, t, 0) : m.teams[0].five, draw = drawsUp(t);
-    const plan = { defense: any(DEFENSES), attack: any(ATTACKS), stop: any(menOf(m.teams[1].five)).id, star: any(menOf(five)).id, hunt: any(menOf(m.teams[1].five)).id, ...(rng() < 0.4 ? { guard: Object.fromEntries(menOf(m.teams[1].five).map((p, i, l) => [p.id, menOf(five)[(i + 1) % l.length].id])) } : {}) };
+    const his = t.parts.length ? fiveNow(m, t, 1) : m.teams[1].five, plan: Plan = { ...any(attacksFor(five, his, t.parts[t.parts.length - 1]?.plans[1])), ...any(defensesFor(his)), ...(rng() < 0.4 ? { guard: Object.fromEntries(menOf(m.teams[1].five).map((p, i, l) => [p.id, menOf(five)[(i + 1) % l.length].id])) } : {}) };
     if (draw) drawn++;
+    used.add(plan.defense), used.add(plan.attack === 'hunt' && (plan.hunt === RIM || plan.hunt === OPEN) ? plan.hunt : plan.attack);
     moves.push({ kind: 'plan', plan, ...(draw ? { last: any(menOf(t.ball ? fiveNow(m, t, 1) : five)).id } : {}) });
     t = stateOf(m, moves);
     const had = was.live?.moments.length ?? 0;
@@ -196,7 +215,31 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   }
   ok('the same moves, the same game', JSON.stringify(stateOf({ ...m }, moves).score) === JSON.stringify(t.score));
 }
+// what the report says their coach always does is what he does
+let opened = 0, behind = 0, was = 0, ended = 0;
+const COACHES = 60;
+for (let g = 0; g < COACHES; g++) {
+  const m = dealMatch(`coach-${g}`), first = hisFirst(m, stateOf(m, []));
+  opened += +(first.defense === coachOf(m).opens);
+}
+ok('he opens as they say', opened >= COACHES * 0.65, `${opened} of ${COACHES}`);
+for (let g = 0; g < 3 * n; g++) {
+  // the bench ends the close games, because you said so, and he is behind at some point in most of them
+  const m = dealMatch(`close-${g}-${process.argv[3] ?? 0}`), team = m.teams[0], five = menOf(team.five), out = five.reduce((x, p) => (offenseRating(p) > offenseRating(x) ? p : x)), sub = team.men.find((p) => !five.includes(p))!;
+  const close = [...five.filter((x) => x !== out), sub].map((p) => p.id), moves: Move[] = [{ kind: 'plan', plan: { ...defensesFor(m.teams[1].five)[0], ...attacksFor(team.five, m.teams[1].five)[0] }, close }];
+  let t = stateOf(m, moves);
+  for (let k = 0; t.phase !== 'over' && k < 60; k++) {
+    const late = closes(t), able = close.every((id) => !isOut(t, 0, id)), had = t.parts.length;
+    moves.push(t.phase === 'on' ? { kind: 'on' } : { kind: 'plan', plan: moves[0].kind === 'plan' ? moves[0].plan : (null as never) });
+    t = stateOf(m, moves);
+    if (!late || !able || t.parts.length === had) continue;
+    ended++;
+    ok('your closing five plays the end', menOf(t.parts[t.parts.length - 1].fives[0]).every((p) => close.includes(p.id)), `match ${g}`);
+  }
+  const c = coachOf(m), down = t.parts.findIndex((p, i) => i > 0 && p.from > 0 && t.live!.moments[p.from - 1].score[0] - t.live!.moments[p.from - 1].score[1] >= 8);
+  if (down > 0) was++, (behind += +t.parts.slice(down).some((p) => p.plans[1].defense === c.behind));
+}
 const miss = misses.reduce((a, b) => a + b, 0) / misses.length;
 ok('the usual night is what they score', miss < 3, miss.toFixed(2));
 if (bad) throw new Error(`${bad} of ${checks} checks failed`);
-console.log(`✓ ${n} matches with a plan: ${checks} checks, a usual night off by ${miss.toFixed(1)}, ${came.filter((x) => x[1]).length} of ${came.length} things came true, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; the longest sentence: "${longest}"`);
+console.log(`✓ ${n} matches with a plan: ${checks} checks, a usual night off by ${miss.toFixed(1)}, ${came.filter((x) => x[1]).length} of ${came.length} things came true, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; ${used.size} different settings played; their coach opened as the report says in ${opened} of ${COACHES}, and when behind in ${behind} of ${was}; ${ended} ends with your closing five; the longest sentence: "${longest}"`);

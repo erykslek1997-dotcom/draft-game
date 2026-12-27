@@ -29,8 +29,8 @@ export interface Board {
   /** In a time-out: fouls, points and legs, and with `setFive` who comes in. */
   t?: State;
   setFive?: (f: Lineup) => void;
-  /** Opens his page. */
-  open?: (p: PlayerSpan) => void;
+  /** Opens his page, at the end of the floor it is about here. */
+  open?: (p: PlayerSpan, end: 'attack' | 'defense') => void;
 }
 const foulsWord = (f: number) => (f === 1 ? '1 foul' : `${f} fouls`);
 
@@ -82,7 +82,7 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
       <p>
         {hint}
         {now && open && (
-          <button type="button" className="who" onClick={() => open(now)}>
+          <button type="button" className="who" onClick={() => open(now, 'defense')}>
             About {nameOf(now)}
           </button>
         )}
@@ -96,7 +96,7 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
             </button>
             <u aria-hidden />
             {open ? (
-              <button type="button" className="him" aria-label={`About ${nameOf(foe)}`} onClick={() => (buzz(8), open(foe))}>
+              <button type="button" className="him" aria-label={`About ${nameOf(foe)}`} onClick={() => (buzz(8), open(foe, 'attack'))}>
                 {half(1, foe, threat(foe, theirs))}
               </button>
             ) : (

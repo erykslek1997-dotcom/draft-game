@@ -1,16 +1,17 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { getHeightInches } from '../data/heightLookup';
 import { headshotUrl } from '../data/headshots';
 import { surnameOf } from '../data/nicknames';
 import type { BoxLineStats } from '../engine/liveGame';
-import { groupOf, ownPlays, ownShots, playsLike, type Compared } from '../engine/playerFacts';
+import { defenderFile } from '../engine/defenderFile';
+import { groupOf, ownPlays, ownShots, ownStops, playsLike, type Compared } from '../engine/playerFacts';
 import { playerFile } from '../engine/playerFile';
 import { realSpan } from '../engine/realAdvancedLookup';
 import { spanAwards } from '../engine/spanAwards';
 import { teamsForSpan } from '../engine/spanTeams';
 import '../night/player.css';
-import { bandStyle, cx } from '../night/ui';
+import { bandStyle, buzz, cx } from '../night/ui';
 import { Face } from './PlanPieces';
 import { ordinal, RANKED, type Scout } from './planScout';
 import { nameOf } from './planWords';
@@ -60,39 +61,119 @@ function Season({ line, ranks }: { line: BoxLineStats; ranks?: Scout['ranks'][st
     </dl>
   );
 }
-/** Him and the others at his position in the same years: a bar for him, a line where they are. */
-function Bars({ title, rows }: { title: string; rows: Compared[] }) {
+/** One row of a scale that is the same for all of them: the middle is a usual man, the dot is he. */
+interface Row {
+  what: string;
+  /** -1 to 1. */
+  at: number;
+  word: string;
+  says: string;
+}
+const WORDS = (z: number) => (z >= 1.8 ? 'Far more' : z >= 0.6 ? 'More' : z > -0.6 ? 'Usual' : z > -1.8 ? 'Less' : 'Far less');
+const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+const compared = (l: Compared[]): Row[] => l.map((x) => ({ what: x.what, at: clamp(x.z / 2.4), word: WORDS(x.z), says: x.says }));
+function Scale({ title, ends, rows, judged }: { title?: string; ends: [string, string, string]; rows: Row[]; /** The right end is good and the left one bad: not only more or less. */ judged?: boolean }) {
   if (!rows.length) return null;
-  const top = Math.max(...rows.flatMap((x) => [x.his, x.others])) * 1.04;
   return (
-    <div className="pp-bars">
-      <h3>{title}</h3>
+    <div className="pp-scale">
+      {title && <h3>{title}</h3>}
+      <p aria-hidden>
+        {ends.map((x) => (
+          <span key={x}>{x}</span>
+        ))}
+      </p>
       <dl>
         {rows.map((x) => (
-          <div key={x.what}>
+          <div key={x.what} className={cx(judged && (x.at >= 0.16 ? 'up' : x.at <= -0.2 && 'dn'))}>
             <dt>{x.what}</dt>
-            <dd>
-              <b>{share(x.his)}</b> <span>others {share(x.others)}</span>
-            </dd>
-            <i aria-hidden style={{ ['--v' as string]: x.his / top, ['--o' as string]: x.others / top }} />
+            <dd>{x.word}</dd>
+            <i aria-hidden style={{ ['--a' as string]: `${50 + Math.min(0, x.at) * 50}%`, ['--w' as string]: `${Math.abs(x.at) * 50}%`, ['--d' as string]: `${50 + x.at * 50}%` }} />
+            <dd className="says">{x.says}</dd>
           </div>
         ))}
       </dl>
     </div>
   );
 }
+/** Whom he can guard, how he helps, and how to attack him. */
+function Defends({ p }: { p: PlayerSpan }) {
+  const file = useMemo(() => defenderFile(p), [p]), stops = useMemo(() => ownStops(p), [p]);
+  return (
+    <>
+      <article>
+        <h2>How he defends</h2>
+        <Traits of={file.badges} />
+        <p>{file.text}</p>
+        <h3>How to attack him</h3>
+        <ol className="pp-ways">
+          {file.attack.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ol>
+      </article>
+      <section>
+        <h2>Whom he can guard</h2>
+        <Scale ends={['trouble', 'usual', 'strong']} judged rows={file.guards.map((x) => ({ what: x.who, at: clamp(x.v / 3), word: x.v >= 0.5 ? 'Strong' : x.v > -0.6 ? 'Usual' : x.v > -1.8 ? 'Some trouble' : 'Big trouble', says: x.says }))} />
+      </section>
+      <section className="pp-row">
+        <h2>{`Next to other ${groupOf(p)}`}</h2>
+        <Scale ends={['less', 'usual', 'more']} rows={compared(stops)} />
+      </section>
+    </>
+  );
+}
+const Traits = ({ of }: { of: { text: string; bad: boolean }[] }) => (
+  <ul className="pp-traits" aria-label="What he is known for">
+    {of.map((x) => (
+      <li key={x.text} className={cx(x.bad && 'bad')}>
+        {x.text}
+      </li>
+    ))}
+  </ul>
+);
+function Plays({ p }: { p: PlayerSpan }) {
+  const file = useMemo(() => playerFile(p), [p]), shots = useMemo(() => ownShots(p), [p]), plays = useMemo(() => ownPlays(p), [p]), like = useMemo(() => playsLike(p), [p]);
+  return (
+    <>
+      <article>
+        <h2>How he plays</h2>
+        <Traits of={file.badges} />
+        <p>{file.text.join(' ')}</p>
+        <h3>Who played like him</h3>
+        <ul className="pp-like">
+          {like.map((x) => (
+            <li key={x.id}>
+              <Face p={x} />
+              <b>{nameOf(x)}</b>
+              <small>{x.spanLabel.replace('-', '–')}</small>
+            </li>
+          ))}
+        </ul>
+      </article>
+      {shots.length + plays.length > 0 && (
+        <section>
+          <h2>{`Next to other ${groupOf(p)}`}</h2>
+          <Scale title="Shots he takes" ends={['less', 'usual', 'more']} rows={compared(shots)} />
+          <Scale title="Alone and for the others" ends={['less', 'usual', 'more']} rows={compared(plays)} />
+        </section>
+      )}
+    </>
+  );
+}
+export type End = 'attack' | 'defense';
+const ENDS: Record<End, string> = { attack: 'Attack', defense: 'Defense' };
 /**
  * Everything about one player on a page of his own (2026-12-27, the user: "po kliknięciu w profil gracza może otworzyć się nowa strona"):
- * his season, how he plays and who plays like him, and all his numbers. Who guards him is up to the board of the plan (`PlanBoard.tsx`).
+ * his season, how he plays and who plays like him, how he defends and how to attack him, and all his numbers. Who guards him is up to the board of the plan (`PlanBoard.tsx`).
  */
-export default function PlayerPage({ p, rows, ranks, onClose }: { p: PlayerSpan; rows: PlayerRow[]; ranks?: Scout['ranks'][string]; onClose: () => void }) {
+export default function PlayerPage({ p, rows, ranks, first: from = 'attack', onClose }: { p: PlayerSpan; rows: PlayerRow[]; ranks?: Scout['ranks'][string]; /** Which end you came to read about. */ first?: End; onClose: () => void }) {
+  const [end, setEnd] = useState<End>(from);
   useEffect(() => {
     const y = window.scrollY, esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.scrollTo(0, 0);
     window.addEventListener('keydown', esc);
     return () => (window.removeEventListener('keydown', esc), window.scrollTo(0, y));
   }, [onClose]);
-  const file = useMemo(() => playerFile(p), [p]), shots = useMemo(() => ownShots(p), [p]), plays = useMemo(() => ownPlays(p), [p]), like = useMemo(() => playsLike(p), [p]);
   const last = surnameOf(p.playerName), first = p.playerName.slice(0, p.playerName.lastIndexOf(last)).trim(), src = headshotUrl(p.playerName), tall = getHeightInches(p.playerName), awards = spanAwards(p.playerName, p.spanLabel), years = p.spanLabel.replace('-', '–'), mean = rows.find((x) => x.mean);
   const facts = [p.primaryPosition, tall && `${Math.floor(tall / 12)}′${tall % 12}″`, [...new Set(teamsForSpan(p).map((t) => t.code))].join(', '), years].filter(Boolean);
   return (
@@ -111,34 +192,14 @@ export default function PlayerPage({ p, rows, ranks, onClose }: { p: PlayerSpan;
         {src && <img src={src} alt="" />}
       </header>
       {mean && <Season line={mean.line} ranks={ranks} />}
-      <article>
-        <h2>How he plays</h2>
-        <ul className="pp-traits" aria-label="What he is known for">
-          {file.badges.map((x) => (
-            <li key={x.text} className={cx(x.bad && 'bad')}>
-              {x.text}
-            </li>
-          ))}
-        </ul>
-        <p>{file.text.join(' ')}</p>
-        <h3>Who played like him</h3>
-        <ul className="pp-like">
-          {like.map((x) => (
-            <li key={x.id}>
-              <Face p={x} />
-              <b>{nameOf(x)}</b>
-              <small>{x.spanLabel.replace('-', '–')}</small>
-            </li>
-          ))}
-        </ul>
-      </article>
-      {shots.length + plays.length > 0 && (
-        <section>
-          <h2>{`Next to other ${groupOf(p)}`}</h2>
-          <Bars title="Of all his shots" rows={shots} />
-          <Bars title="Alone and for the others" rows={plays} />
-        </section>
-      )}
+      <div className="pg-tabs pp-ends" role="tablist" aria-label="Which end of the floor" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        {(Object.keys(ENDS) as End[]).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={k === end} className={cx(k === end && 'on')} onClick={() => (buzz(8), setEnd(k))}>
+            {ENDS[k]}
+          </button>
+        ))}
+      </div>
+      {end === 'attack' ? <Plays p={p} /> : <Defends p={p} />}
       <section className="pp-all">
         <h2>His numbers</h2>
         <table>

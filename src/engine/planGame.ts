@@ -1,7 +1,7 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { rimShareOf } from './contextStats';
-import { guardQuality } from './liveDefense';
+import { staysWith } from './liveDefense';
 import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 import { hisDraw, hisFirst, hisNext } from './planCoach';
@@ -119,7 +119,7 @@ export const elapsed = (c: Clock) => (c.quarter < 4 ? 2880 - c.left : 2880 + 300
 /** Whom to go at among these five. */
 export const preyOf = (own: Lineup, foes: Lineup): PlayerSpan => preyIn(menOf(own), menOf(foes));
 /** Who defends worst among them, each at his place. */
-export const weakOf = (five: Lineup) => menOf(five).reduce((x, p, i, l) => (guardQuality(p, STARTER_SLOTS[i]) < guardQuality(x, STARTER_SLOTS[l.indexOf(x)]) ? p : x));
+export const weakOf = (five: Lineup) => menOf(five).reduce((x, p, i, l) => (staysWith(p, STARTER_SLOTS[i]) < staysWith(x, STARTER_SLOTS[l.indexOf(x)]) ? p : x));
 export const starOf = (men: PlayerSpan[]) => men.reduce((x, p) => (offenseRating(p) > offenseRating(x) ? p : x));
 
 /* ------------------------------ the scouting report ------------------------------ */

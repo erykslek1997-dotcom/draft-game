@@ -1,5 +1,6 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { isRimProtector, isPerimeterDefender } from './skills';
+import { getHeightInches } from '../data/heightLookup';
 import defenseData from '../data/spanDefense.json';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { computeOffensiveTalent } from './talent';
@@ -91,6 +92,22 @@ function guardFit(defender: PlayerSpan, slot: Position): number {
 
 /** What `defender` is worth on a man at `slot`: his D-TAL there. */
 export const guardQuality = (defender: PlayerSpan, slot: Position): number => (50 + 10 * defenderProfile(defender).dtal) * guardFit(defender, slot);
+
+/**
+ * What he is worth on a man at `slot` when you put him there yourself (matches with a plan, 2026-12-27). `guardFit` asks where a man can
+ * *play*, and a man guards more than that: Garnett and Antetokounmpo stay with a small forward, Rodman had anybody. One position away and
+ * two, by what kind of a defender he is, and less against bigger men the shorter he is.
+ */
+const REACH: Record<PlayerSpan['defensiveRole'], [one: number, two: number]> = {
+  'Switch Big': [0.9, 0.78], 'Wing Stopper': [0.9, 0.75], 'Mobile Big': [0.88, 0.72], 'Point of Attack': [0.88, 0.68], Chaser: [0.78, 0.58], Helper: [0.72, 0.52], 'Anchor Big': [0.68, 0.48], 'Post Defender': [0.68, 0.48], 'Low Activity': [0.68, 0.45],
+};
+const TALL: Record<Position, number> = { PG: 74.5, SG: 77.5, SF: 79.5, PF: 81.5, C: 83.5 };
+export function staysWith(defender: PlayerSpan, slot: Position): number {
+  const away = STARTER_SLOTS.indexOf(slot) - STARTER_SLOTS.indexOf(defender.primaryPosition), [one, two] = REACH[defender.defensiveRole] ?? REACH.Helper, far = Math.abs(away);
+  const short = away > 0 ? Math.max(0, TALL[slot] - 2 - (getHeightInches(defender.playerName) ?? 78)) * 0.025 : 0;
+  const reach = far === 0 ? 1 : (far === 1 ? one : far === 2 ? two : two - 0.12 * (far - 2)) - short;
+  return (50 + 10 * defenderProfile(defender).dtal) * Math.max(0.25, reach, positionFitMultiplier(defender, slot));
+}
 
 const PERMUTATIONS: number[][] = (() => {
   const out: number[][] = [];

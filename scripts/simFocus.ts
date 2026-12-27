@@ -10,7 +10,8 @@
  */
 import type { Lineup } from '../src/engine/bestFive';
 import { dealMatch } from '../src/engine/planDeal';
-import { breakPoints, secondsOf, shotsOver, weakOf } from '../src/engine/planGame';
+import { ATTACKS, breakPoints, DEFENSES, secondsOf, shotsOver, weakOf } from '../src/engine/planGame';
+import { aimOf, pairOf } from '../src/engine/planTargets';
 import { computeOffensiveTalent } from '../src/engine/talent';
 import { floorEdge, FOCUS, focusFits, NO_FOCUS, playCoached, rawFits, tripsOf, type AttackFocus, type DefenseFocus, type Focus } from '../src/engine/liveGame';
 import { STARTER_SLOTS } from '../src/engine/positions';
@@ -58,12 +59,18 @@ if (what === 'level') {
   console.log(`the star: FG ${pc(stars.fgm, stars.fga).toFixed(1)}% (his own ${(100 * (real / n)).toFixed(1)}%), ${(stars.pts / n).toFixed(1)} pts on ${(stars.fga / n).toFixed(1)} shots | top scorer: usually ${tops[n >> 1]}, one in ten over ${tops[Math.floor(n * 0.9)]}, most ${tops[n - 1]}, shots ${avg(shots).toFixed(0)}`);
 }
 
+/** An attack with the men it is about. */
+const way = (attack: AttackFocus | undefined, fives: [Lineup, Lineup], star: string): Focus => {
+  if (!attack) return {};
+  const pair = attack === 'pick' ? pairOf(men(fives[0]), men(fives[1])).map((p) => p.id) : null;
+  return { attack, star: pair?.[0] ?? star, roll: pair?.[1], hunt: weakOf(fives[1]).id };
+};
 if (what === 'case') {
   const GOBERT = ['Jason Kidd', 'Klay Thompson', 'Scottie Pippen', 'Draymond Green', 'Rudy Gobert'], WEAK = ['Stephen Curry', 'Ray Allen', 'Carmelo Anthony', 'Dirk Nowitzki', 'Nikola Jokic'];
   const BIG = ['Steve Nash', 'Michael Jordan', 'Kevin Durant', 'Rashard Lewis', "Shaquille O'Neal"], DEEP = ['Stephen Curry', 'Ray Allen', 'Kevin Durant', 'Dirk Nowitzki', 'Brook Lopez'];
   const CASES: Record<string, [string[], string[], string]> = { gobert: [GOBERT, BIG, "Shaquille O'Neal"], weak: [WEAK, BIG, "Shaquille O'Neal"], deep: [['Gary Payton', 'Klay Thompson', 'Scottie Pippen', 'Kevin Garnett', 'Alonzo Mourning'], DEEP, 'Stephen Curry'] };
   CASES.rim = [GOBERT, ['Tony Parker', 'Michael Jordan', 'Giannis Antetokounmpo', 'Tim Duncan', "Shaquille O'Neal"], "Shaquille O'Neal"];
-  const only = (process.env.CASE ?? 'gobert,deep').split(','), plans = (process.env.PLANS ?? 'usual,paint,threes,star,breaks').split(',');
+  const only = (process.env.CASE ?? 'gobert,deep').split(','), plans = (process.env.PLANS ?? 'usual,man,paint,threes,box,trap,leave').split(',');
   for (const name of only) {
     const [x, y, who] = CASES[name], mine = five(x), them = five(y), stop = best(who).id, usual: Record<string, number[]> = {};
     console.log(`\n${name}: ${x.join(', ')} defend ${y.join(', ')} (${who}); fits paint ${focusFits(men(mine)).paint.toFixed(1)}, arc ${focusFits(men(mine)).arc.toFixed(1)}, back ${focusFits(men(mine)).back.toFixed(1)}`);
@@ -91,12 +98,12 @@ if (what === 'case') {
 }
 
 if (what === 'worth') {
-  const D: (DefenseFocus | undefined)[] = [undefined, 'paint', 'threes', 'star', 'breaks'], A: (AttackFocus | undefined)[] = [undefined, 'inside', 'threes', 'star', 'hunt', 'glass', 'fast'], sums = A.map(() => D.map(() => [] as number[]));
+  const D: (DefenseFocus | undefined)[] = [undefined, ...DEFENSES.filter((d) => d !== 'hack')], A: (AttackFocus | undefined)[] = [undefined, ...ATTACKS], sums = A.map(() => D.map(() => [] as number[]));
   let bestD: number[] = [], bestA: number[] = [];
   const won: Record<string, number> = {};
   for (let i = from; i < to; i++) {
     const fives = dealMatch(`worth-${i}`).teams.map((c) => c.five) as [Lineup, Lineup], star = starOf(fives[0]).id;
-    const at = A.map((atk) => D.map((d) => floorEdge(fives[0], fives[1], [{ ...NO_FOCUS, focus: { attack: atk, star, hunt: weakOf(fives[1]).id } }, { ...NO_FOCUS, focus: { defense: d, stop: star } }])));
+    const at = A.map((atk) => D.map((d) => floorEdge(fives[0], fives[1], [{ ...NO_FOCUS, focus: way(atk, fives, star) }, { ...NO_FOCUS, focus: d ? { defense: d, ...aimOf(d, men(fives[0])) } : {} }])));
     at.forEach((row, x) => row.forEach((v, y) => sums[x][y].push(v)));
     const ds = D.slice(1).map((_, y) => -avg(A.slice(1).map((__, x) => at[x + 1][y + 1]))), as = A.slice(1).map((_, x) => avg(D.slice(1).map((__, y) => at[x + 1][y + 1])));
     bestD = [...bestD, Math.max(...ds) - avg(ds)];
@@ -109,11 +116,11 @@ if (what === 'worth') {
 }
 
 if (what === 'wins') {
-  const D: DefenseFocus[] = ['paint', 'threes', 'star', 'breaks'], A: AttackFocus[] = ['inside', 'threes', 'star', 'hunt', 'glass', 'fast'], won: Record<string, number[]> = { best: [], random: [], worst: [] };
+  const D = DEFENSES.filter((d) => d !== 'hack'), A = ATTACKS, won: Record<string, number[]> = { best: [], random: [], worst: [] };
   for (let i = from; i < to; i++) {
     const fives = dealMatch(`wins-${i}`).teams.map((c) => c.five) as [Lineup, Lineup], [mine, his] = fives.map((l) => starOf(l).id);
-    const him: Focus = { defense: D[i % 4], attack: A[(i >> 2) % 6], stop: mine, star: his, hunt: weakOf(fives[0]).id };
-    const all = D.flatMap((d) => A.map((atk): Focus => ({ defense: d, attack: atk, stop: his, star: mine, hunt: weakOf(fives[1]).id }))).map((f) => ({ f, v: floorEdge(fives[0], fives[1], [{ ...NO_FOCUS, focus: f }, { ...NO_FOCUS, focus: him }]) })).sort((x, y) => y.v - x.v);
+    const him: Focus = { defense: D[i % D.length], ...aimOf(D[i % D.length], men(fives[0])), ...way(A[(i * 5) % A.length], [fives[1], fives[0]], his) };
+    const all = D.flatMap((d) => A.map((atk): Focus => ({ defense: d, ...aimOf(d, men(fives[1])), ...way(atk, fives, mine) }))).map((f) => ({ f, v: floorEdge(fives[0], fives[1], [{ ...NO_FOCUS, focus: f }, { ...NO_FOCUS, focus: him }]) })).sort((x, y) => y.v - x.v);
     for (const [k, f] of [['best', all[0].f], ['random', all[(i * 7) % all.length].f], ['worst', all[all.length - 1].f]] as const)
       for (let r = 0; r < 2; r++) {
         const g = play(fives[0], fives[1], [f, him], `w${i}.${r}`), [p, q] = g.lines.map((l) => l.reduce((v, x) => v + x.pts, 0));

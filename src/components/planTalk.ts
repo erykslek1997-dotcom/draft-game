@@ -1,5 +1,6 @@
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
+import { chaser } from '../engine/defenderFile';
 import { defenderProfile } from '../engine/liveDefense';
 import { breakShare, focusFits, gameThree, goEdge, handlerOf, leftAt, onWhom, OPEN, openMan, paceOf, pickEdge, RIM, SHOOTER_RATE, takes, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
 import { offenseRating } from '../engine/ratingScale';
@@ -17,8 +18,6 @@ const top = (l: PlayerSpan[], f: (p: PlayerSpan) => number, n: number) => [...l]
 const names = (l: PlayerSpan[]) => l.map(nameOf).join(' and ');
 
 const rimGuard = (p: PlayerSpan) => defenderProfile(p).rim;
-/** Who runs after shooters: a guard or a wing. A big man may be as good a defender, but nobody sends him out there. */
-export const chaser = (p: PlayerSpan) => defenderProfile(p).perimeter - (p.primaryPosition === 'C' ? 1.5 : p.primaryPosition === 'PF' ? 0.5 : 0);
 const boards = (p: PlayerSpan) => defenderProfile(p).oreb36;
 /** Who scores inside: Ben Wallace took nearly all his shots there, and hardly any. */
 const inside = (p: PlayerSpan) => whereFrom(p).rim * Math.max(0, offenseRating(p) - 45);

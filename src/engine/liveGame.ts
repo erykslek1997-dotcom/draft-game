@@ -28,7 +28,7 @@ import spanPaceData from '../data/spanPace.json';
 import { teamSpacingValue } from './midrangeGravity';
 import { fiveSwitchability, fitScore, FIT_WEIGHTS } from './fit';
 import { buildSelfCreationYearMap, measuredSelfCreationForSpan } from './selfCreationLookup';
-import { assignMatchups, defenderProfile, fiveDefense, guardQuality, REFERENCE, type DefenderProfile, type FiveDefense } from './liveDefense';
+import { assignMatchups, defenderProfile, fiveDefense, REFERENCE, staysWith, type DefenderProfile, type FiveDefense } from './liveDefense';
 
 /**
  * 2026-09-28, the user (Daily Slot Machine 2.0: "możemy zrobić symulacje live? Z statystami"):
@@ -766,7 +766,7 @@ export function assistantGuard(off: PlayerSpan[], def: PlayerSpan[], focus?: Foc
   for (const id of chasedBy(focus)) {
     const at = off.findIndex((p) => p.id === id);
     if (at < 0) continue;
-    const best = def.filter((p) => !busy.includes(p.id)).reduce((b, p) => (guardQuality(p, STARTER_SLOTS[at]) > guardQuality(b, STARTER_SLOTS[at]) ? p : b)).id, was = out[id];
+    const best = def.filter((p) => !busy.includes(p.id)).reduce((b, p) => (staysWith(p, STARTER_SLOTS[at]) > staysWith(b, STARTER_SLOTS[at]) ? p : b)).id, was = out[id];
     for (const k of Object.keys(out)) if (out[k] === best) out[k] = was;
     out[id] = best;
     busy.push(best);
@@ -805,7 +805,7 @@ const pairsIn = (f: Focus, off: PlayerSpan[]): number[] => {
   return off.map((p) => (f.defense === 'man' ? FOCUS.man.pairs : zone && !mine.includes(p.id) ? FOCUS.man.zone : 1));
 };
 /** How tough each man's defender is on him, over a usual one, in tens of D-TAL. */
-const toughness = (guard: number[], def: PlayerSpan[]) => guard.map((j, i) => Math.max(-3, Math.min(3, (guardQuality(def[j], STARTER_SLOTS[i]) - 50) / 10)));
+const toughness = (guard: number[], def: PlayerSpan[]) => guard.map((j, i) => Math.max(-3, Math.min(3, (staysWith(def[j], STARTER_SLOTS[i]) - 50) / 10)));
 /** Who a five would guard whom with, untold: the other side's man, then his own. */
 export function usualGuard(off: PlayerSpan[], def: PlayerSpan[], named?: Record<string, string>): Record<string, string> {
   return Object.fromEntries(toldGuard(off, def, named).map((j, i) => [off[i].id, def[j].id]));

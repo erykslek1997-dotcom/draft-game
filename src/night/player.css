@@ -26,15 +26,28 @@
 :root .nt .pp-like .pg-face { width: 100%; height: 74px; margin-bottom: 5px; }
 :root .nt .pp-like b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 17px/1.2 var(--cond); color: var(--ink); }
 :root .nt .pp-like small { font: 600 15px/1.2 var(--cond); color: var(--ink2); }
-:root .nt .pp-bars { display: grid; gap: 10px; }
-:root .nt .pp-bars + .pp-bars { margin-top: 8px; }
-:root .nt .pp-bars dl { margin: 0; display: grid; gap: 13px; }
-:root .nt .pp-bars dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; align-items: baseline; }
-:root .nt .pp-bars dt { font: 600 17px/1.2 var(--cond); color: var(--ink); }
-:root .nt .pp-bars dd { margin: 0; font: 600 15px/1.2 var(--cond); color: var(--ink2); font-variant-numeric: tabular-nums; }
-:root .nt .pp-bars dd b { margin-right: 4px; font: 400 21px/1 var(--head); color: var(--ink); }
-:root .nt .pp-bars i { position: relative; grid-column: 1 / -1; height: 10px; border-radius: 0 3px 3px 0; background: linear-gradient(var(--card), var(--card)) 0 0 / calc(var(--v) * 100%) 100% no-repeat, var(--surf2); }
-:root .nt .pp-bars i::after { content: ''; position: absolute; left: calc(var(--o) * 100%); top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--red); box-shadow: 0 0 0 2px var(--bg); }
+/* one scale for everything: the middle is a usual man at his position */
+:root .nt .pp-scale { display: grid; gap: 4px; }
+:root .nt .pp-scale + .pp-scale { margin-top: 12px; }
+:root .nt .pp-scale > p { margin: 0 0 4px; display: grid; grid-template-columns: repeat(3, 1fr); font: 600 15px/1.2 var(--cond); color: var(--ink2); }
+:root .nt .pp-scale > p span:nth-child(2) { text-align: center; }
+:root .nt .pp-scale > p span:nth-child(3) { text-align: right; }
+:root .nt .pp-scale dl { margin: 0; display: grid; gap: 18px; }
+:root .nt .pp-scale dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; align-items: baseline; }
+:root .nt .pp-scale dt { font: 700 19px/1.2 var(--cond); color: var(--ink); }
+:root .nt .pp-scale dd { margin: 0; font: 700 19px/1.2 var(--cond); color: var(--gold); }
+:root .nt .pp-scale .up dd:not(.says) { color: var(--green); }
+:root .nt .pp-scale .dn dd:not(.says) { color: #F0747B; }
+:root .nt .pp-scale dd.says { grid-column: 1 / -1; font: 600 17px/1.3 var(--cond); color: var(--ink2); }
+:root .nt .pp-scale i { position: relative; grid-column: 1 / -1; height: 8px; margin: 3px 7px; border-radius: 4px; background: linear-gradient(var(--ink3), var(--ink3)) 50% 0 / 2px 100% no-repeat, var(--rule); }
+:root .nt .pp-scale i::before { content: ''; position: absolute; left: var(--a); width: var(--w); top: 0; bottom: 0; background: var(--gold); }
+:root .nt .pp-scale i::after { content: ''; position: absolute; left: var(--d); top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 2px var(--bg); }
+:root .nt .pp-scale .up i::before { background: var(--green); }
+:root .nt .pp-scale .dn i::before { background: var(--red); }
+/* how to attack him */
+:root .nt .pp-ways { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+:root .nt .pp-ways li { padding: 11px 14px 12px; border-radius: 4px; background: var(--card); color: var(--cink); font: 600 18px/1.3 var(--cond); }
+:root .nt .pp-ends { width: 100%; }
 /* all of it */
 :root .nt .pp table { width: 100%; border-collapse: collapse; font: 500 16px/1.2 var(--num); font-variant-numeric: tabular-nums; letter-spacing: -0.05em; color: var(--ink); }
 :root .nt .pp th, :root .nt .pp td { padding: 11px 0 11px 5px; text-align: right; border-bottom: 1px solid var(--rule); }
@@ -44,7 +57,11 @@
 
 @media (min-width: 860px) {
   :root .nt .pp { padding: 0 32px 48px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px 56px; }
-  :root .nt .pp > header, :root .nt .pp-season, :root .nt .pp-all { grid-column: 1 / -1; }
+  :root .nt .pp > header, :root .nt .pp-season, :root .nt .pp-all, :root .nt .pp-ends { grid-column: 1 / -1; }
+  :root .nt .pp-ends { max-width: 420px; }
+  :root .nt .pp-row { grid-column: 1 / -1; }
+  :root .nt .pp-row .pp-scale > p { display: none; }
+  :root .nt .pp-row .pp-scale dl { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 40px; }
   :root .nt .pp > header { margin: 0 -32px; min-height: 320px; padding: 60px 32px 28px; }
   :root .nt .pp > header > button { left: 18px; top: 10px; }
   :root .nt .pp > header > div { padding-right: 380px; }
@@ -62,9 +79,9 @@
   :root .nt .pp-traits li { font-size: 18px; }
   :root .nt .pp-like .pg-face { height: 104px; }
   :root .nt .pp-like b { font-size: 19px; }
-  :root .nt .pp-bars dt { font-size: 18px; }
-  :root .nt .pp-bars dd { font-size: 17px; }
-  :root .nt .pp-bars dd b { font-size: 25px; }
+  :root .nt .pp-scale dt, :root .nt .pp-scale dd { font-size: 21px; }
+  :root .nt .pp-scale dd.says { font-size: 18px; }
+  :root .nt .pp-ways li { font-size: 19px; }
   :root .nt .pp .wide { display: table-cell; }
   :root .nt .pp th, :root .nt .pp td { padding: 13px 0; font-size: 18px; }
 }

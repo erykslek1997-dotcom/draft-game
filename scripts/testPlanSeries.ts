@@ -6,7 +6,8 @@ import { draftPool } from '../src/data/draftPool';
 import type { PlayerSpan } from '../src/data/schema';
 import { keepGame, keepMoves, replayOf, setOf, yourGames, type Fixture } from '../src/components/playedGames';
 import { simulateLivePlayoffs, type LivePlayInGame, type LivePlayoffSeries, type LiveStandingsRow, type PlayedGames } from '../src/engine/liveSeason';
-import { ATTACKS, DEFENSES, menOf, starOf, stateOf, weakOf, type Match, type Move, type State } from '../src/engine/planGame';
+import { attacksFor, defensesFor } from '../src/engine/planCoach';
+import { menOf, stateOf, type Match, type Move, type State } from '../src/engine/planGame';
 import { countedAs, lastPlanIn, packed, unpacked } from '../src/engine/planSeries';
 import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
@@ -34,7 +35,7 @@ function league(seed: string): Team[] {
 /** A game with some time-outs, as somebody would play it. */
 function played(m: Match, seed: string): { moves: Move[]; t: State } {
   const rng = mulberry32(hashSeed(seed)), any = <T,>(l: readonly T[]) => l[Math.floor(rng() * l.length)], moves: Move[] = [];
-  const plan = (): Move => ({ kind: 'plan', plan: { defense: any(DEFENSES), attack: any(ATTACKS), stop: starOf(menOf(m.teams[1].five)).id, star: starOf(menOf(m.teams[0].five)).id, hunt: weakOf(m.teams[1].five).id } });
+  const plan = (): Move => ({ kind: 'plan', plan: { ...any(defensesFor(m.teams[1].five)), ...any(attacksFor(m.teams[0].five, m.teams[1].five)) }, ...(rng() < 0.3 ? { close: menOf(m.teams[0].five).map((p) => p.id) } : {}) });
   moves.push(plan());
   for (;;) {
     const t = stateOf(m, moves);
@@ -65,6 +66,9 @@ for (let k = 0; k < Number(process.argv[2] ?? 2); k++) {
       const men = new Set((i ? f.b : f.a).roster.map((p) => p.id));
       ok('lines of the right team', l.every((x) => men.has(x.spanId)) && l.reduce((v, x) => v + x.line.pts, 0) === counted.final[i], `${f.seed} ${i}`);
     });
+    // a game kept before there were more ways to play
+    const [old] = unpacked([['star|star|a|b|c']], s.match), [older] = unpacked([['paint|hunt|a|b|c']], s.match);
+    ok('plans kept earlier still open', old.kind === 'plan' && old.plan.defense === 'box' && old.plan.attack === 'iso' && old.plan.stop === 'a' && old.plan.star === 'b' && older.kind === 'plan' && older.plan.defense === 'paint' && older.plan.attack === 'hunt' && older.plan.hunt === 'c');
     ok('the last plan is known', same(lastPlanIn([kept], s.match), [...moves].reverse().flatMap((x) => (x.kind === 'plan' ? [x.plan] : []))[0]));
     games++;
     return counted;

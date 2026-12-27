@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { defenderProfile } from '../engine/liveDefense';
-import { focusFits, type BoxLineStats } from '../engine/liveGame';
+import { focusFits, gameThree, type BoxLineStats } from '../engine/liveGame';
 import { brief } from '../engine/playerFile';
-import { coachOf, menOf, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
+import { coachOf, menOf, NIGHTS, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import type { Lineup } from '../engine/bestFive';
 import { aimOf } from '../engine/planTargets';
+import { chaser } from '../engine/defenderFile';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
 import PlanBoard from './PlanBoard';
@@ -13,9 +14,8 @@ import { Face, Heat, years, type Draft, type Rival } from './PlanPieces';
 import { useWide } from './PlanPlay';
 import { ordinal, type Scout } from './planScout';
 import Subs from './PlanSubs';
-import { chaser } from './planTalk';
 import { COACH, levelOf, MOST, nameOf, teamNumbers } from './planWords';
-import PlayerPage, { type PlayerRow } from './PlayerPage';
+import PlayerPage, { type End, type PlayerRow } from './PlayerPage';
 import { TeamLogo } from './TeamLogo';
 
 /**
@@ -41,8 +41,15 @@ function Numbers({ of }: { of: [name: string, big: ReactNode, unit: string, more
     </dl>
   );
 }
-/** A usual night of `usualOf`, where nobody is ever taken out, with the minutes a starter really gets. */
-const rested = (l: BoxLineStats) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, v * 0.92])) as unknown as BoxLineStats;
+/**
+ * A usual night of `usualOf`, where nobody is ever taken out, with the minutes a starter really gets. A dozen nights of three threes each
+ * can say 58% of a man who makes 39%: so few tries are weighed against what he makes over a career of them.
+ */
+const rested = (l: BoxLineStats, p: PlayerSpan) => {
+  const tpm = l.tpa ? (l.tpa * (l.tpm * NIGHTS + SURE * gameThree(p).pct)) / (l.tpa * NIGHTS + SURE) : 0, off = tpm - l.tpm;
+  return Object.fromEntries(Object.entries({ ...l, tpm, fgm: l.fgm + off, pts: l.pts + 3 * off }).map(([k, v]) => [k, v * 0.92])) as unknown as BoxLineStats;
+};
+const SURE = 150;
 type Open = (p: PlayerSpan) => void;
 function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; right: [ReactNode, string]; heat?: boolean; open: Open }) {
   return (
@@ -170,13 +177,13 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
   // before the tip you know what their coach always does, not what he will do tonight
   const theirs = useMemo((): Plan => ({ defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
   const pages = (Object.keys(PAGE) as Page[]).filter((k) => k !== 'season' || scout);
-  const [who, setWho] = useState<PlayerSpan | null>(null), close = useCallback(() => setWho(null), []);
+  const [read, setRead] = useState<{ p: PlayerSpan; end: End } | null>(null), who = read?.p, close = useCallback(() => setRead(null), []), setWho = (p: PlayerSpan, end: End = 'attack') => setRead({ p, end });
   if (who) {
     const mean = scout ? scout.lines[who.id] : usual?.lines[b.men.includes(who) ? 1 : 0][who.id];
-    const rows: PlayerRow[] = [...(mean ? [{ name: scout ? 'Season' : 'Usually', line: scout ? mean : rested(mean), mean: true }] : []), ...(scout?.nights ?? []).flatMap((g) => g.lines.filter((l) => l.spanId === who.id).map((l) => ({ name: `Game ${g.game}`, line: l.line })))];
-    return <PlayerPage p={who} rows={rows} ranks={scout?.ranks[who.id]} onClose={close} />;
+    const rows: PlayerRow[] = [...(mean ? [{ name: scout ? 'Season' : 'Usually', line: scout ? mean : rested(mean, who), mean: true }] : []), ...(scout?.nights ?? []).flatMap((g) => g.lines.filter((l) => l.spanId === who.id).map((l) => ({ name: `Game ${g.game}`, line: l.line })))];
+    return <PlayerPage p={who} rows={rows} ranks={scout?.ranks[who.id]} first={read!.end} onClose={close} />;
   }
-  const show: Record<Page, () => ReactNode> = { attack: () => <Attack match={match} usual={usual} scout={scout} open={setWho} />, defense: () => <Defense match={match} open={setWho} />, bench: () => <Bench match={match} scout={scout} open={setWho} />, coach: () => <Habits match={match} />, season: () => <Season scout={scout!} rival={rival} /> };
+  const show: Record<Page, () => ReactNode> = { attack: () => <Attack match={match} usual={usual} scout={scout} open={setWho} />, defense: () => <Defense match={match} open={(p) => setWho(p, 'defense')} />, bench: () => <Bench match={match} scout={scout} open={setWho} />, coach: () => <Habits match={match} />, season: () => <Season scout={scout!} rival={rival} /> };
   if (step)
     return (
       <main className="pg-before pg-plan">

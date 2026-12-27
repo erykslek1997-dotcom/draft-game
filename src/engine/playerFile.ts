@@ -128,7 +128,8 @@ function habits(p: PlayerSpan): string[] {
     n >= 16 ? said(p, `He took ${n} shots a game, and few plays ended without him.`, `With ${n} shots a game he was the first choice of his team.`) : n <= 6 ? said(p, `He took ${n} shots a game and stayed out of the way.`, `With ${n} shots a game he was never the first choice.`) : `He took ${n} shots a game.`,
   ].filter(Boolean);
 }
-function guarding(p: PlayerSpan): string {
+/** What a team gets from him at that end, in one sentence. */
+export function guarding(p: PlayerSpan): string {
   const g = ratingGrade(defenseRating(p))[0], role = p.defensiveRole, rim = isRimProtector(p), ball = role === 'Point of Attack' || role === 'Chaser', fouls = defenderProfile(p).foulIndex >= 1.3, weak = traitsOf(p).some((x) => x.key === 'weakd'), man = ball ? 'guard' : 'wing';
   const what =
     weak || g === 'D' || g === 'F' ? said(p, 'On defense he is the one teams look for', 'On defense he needs somebody behind him')

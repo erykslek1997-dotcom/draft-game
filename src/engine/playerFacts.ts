@@ -2,6 +2,7 @@ import { draftPool } from '../data/draftPool';
 import { getHeightInches } from '../data/heightLookup';
 import type { PlayerSpan } from '../data/schema';
 import { predatesThreePointLine } from './era';
+import { defenderProfile } from './liveDefense';
 import { gameThree, madeAlone, shotNames } from './liveGame';
 import { whereFrom } from './planGame';
 import { primeOf } from './prime';
@@ -85,17 +86,39 @@ export interface Compared {
   what: string;
   his: number;
   others: number;
+  /** Where he stands among them, in their own spread: 0 is a usual one, 2 is far more than nearly all of them. */
+  z: number;
+  /** Both numbers as people say them. */
+  says: string;
 }
+const PARTS: [number, string][] = [[0.05, '1 in 20'], [0.067, '1 in 15'], [0.083, '1 in 12'], [0.1, '1 in 10'], [0.125, '1 in 8'], [0.143, '1 in 7'], [0.167, '1 in 6'], [0.2, '1 in 5'], [0.25, '1 in 4'], [0.333, '1 in 3'], [0.4, '2 in 5'], [0.5, 'half'], [0.6, '3 in 5'], [0.667, '2 in 3'], [0.75, '3 in 4'], [0.85, '6 in 7'], [0.95, 'nearly all']];
+/** A share as people say it: 1 in 5. */
+export const part = (v: number) => (v < 0.038 ? 'hardly any' : PARTS.reduce((b, x) => (Math.abs(Math.log(x[0] / v)) < Math.abs(Math.log(b[0] / v)) ? x : b))[1]);
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+const spread = (l: number[], m: number) => Math.sqrt(mean(l.map((v) => (v - m) ** 2))) || 1;
+const compared = (what: string, his: number, l: number[], says: (his: number, others: number) => string): Compared => {
+  const others = mean(l);
+  return { what, his, others, z: (his - others) / spread(l, others), says: says(his, others) };
+};
+/** "1 in 5 of his shots. Others 1 in 14." */
+const shares = (of: string) => (his: number, others: number) => `${capital(part(his))} of ${of}. ${part(his) === part(others) ? 'Others about the same.' : `Others ${part(others)}.`}`;
 /** The shots that are his more than theirs, as a share of all shots. */
 export function ownShots(p: PlayerSpan, most = 3): Compared[] {
   const l = shotsOf(p), all = l && peers(p).flatMap((x) => shotsOf(x) ?? []);
-  if (!l || !all) return [];
-  return [...l].filter(([k, v]) => !PLAIN.has(k) && v >= 0.05).map(([k, his]) => ({ what: called(k), his, others: mean(all.map((x) => x.get(k) ?? 0)) })).filter((x) => x.his >= 1.5 * x.others).sort((a, b) => (b.his - b.others) * Math.min(4, b.his / Math.max(0.01, b.others)) - (a.his - a.others) * Math.min(4, a.his / Math.max(0.01, a.others))).slice(0, most);
+  if (!l || !all?.length) return [];
+  return [...l].filter(([k, v]) => !PLAIN.has(k) && v >= 0.05).map(([k, his]) => compared(called(k), his, all.map((x) => x.get(k) ?? 0), shares('his shots'))).filter((x) => x.his >= 1.5 * x.others).sort((a, b) => (b.his - b.others) * Math.min(4, b.his / Math.max(0.01, b.others)) - (a.his - a.others) * Math.min(4, a.his / Math.max(0.01, a.others))).slice(0, most);
 }
 /** How much he makes alone, and for the others. */
 export function ownPlays(p: PlayerSpan): Compared[] {
-  const l = peers(p), of = (what: string, f: (x: PlayerSpan) => number | null) => { const his = f(p); return his == null ? [] : [{ what, his, others: mean(l.map(f).filter((v): v is number => v != null)) }]; };
-  return [...of('His baskets without a pass', aloneOf), ...of('Teammates’ baskets from his passes', feeds), ...of('Plays he finishes himself', ends)];
+  const l = peers(p), of = (what: string, of: string, f: (x: PlayerSpan) => number | null) => { const his = f(p), all = l.map(f).filter((v): v is number => v != null); return his == null || !all.length ? [] : [compared(what, his, all, shares(of))]; };
+  return [...of('Makes his own shot', 'his baskets come without a pass', aloneOf), ...of('Sets up teammates', 'their baskets come from his passes', feeds), ...of('Finishes plays himself', 'his team’s plays end with him', ends)];
+}
+/** What he does on defense, a game, next to the others. Blocks and steals before 1973 were never counted. */
+export function ownStops(p: PlayerSpan): Compared[] {
+  const l = peers(p), game = (v: number) => (v >= 5 ? v.toFixed(0) : v.toFixed(1)), of = (what: string, f: (x: PlayerSpan) => number, all = l) => (all.length ? [compared(what, f(p), all.map(f), (his, others) => `${game(his)} a game. Others ${game(others)}.`)] : []);
+  const sure = counted(p) ? l.filter(counted) : [];
+  const fouls = l.length ? compared('Fouls', defenderProfile(p).foulIndex, l.map((x) => defenderProfile(x).foulIndex), (his, others) => { const more = Math.round((his / Math.max(0.1, others) - 1) * 20) * 5; return Math.abs(more) < 5 ? 'As many as the others.' : `${Math.abs(more)}% ${more > 0 ? 'more' : 'fewer'} than the others.`; }) : null;
+  return [...(['PF', 'C'].includes(p.primaryPosition) || p.box.bpg >= 0.5 ? of('Blocks', (x) => x.box.bpg, sure) : []), ...of('Steals', (x) => x.box.spg, sure), ...of('Rebounds', (x) => x.box.rpg), ...(fouls ? [fouls] : [])];
 }
 
 /* ------------------------------ who plays like him ------------------------------ */
