@@ -616,7 +616,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
           <div className="rn-place-h">
             <div>
               <h2>{PLACE[at.kind].name}{isGame(at) && !rival && at.kind !== 'boss' ? `: ${placeTitle(at)}` : ''}</h2>
-              <p>{PLACE[at.kind].line}</p>
+              <p>{at.kind === 'boss' && at.round === ROUNDS ? 'Win it and the run is yours.' : PLACE[at.kind].line}</p>
             </div>
             {open && (
               <div className="rn-back rn-desk">

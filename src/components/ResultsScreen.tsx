@@ -85,9 +85,10 @@ import { DUEL_SCORES, DuelCard, ShareNight, type PosterData } from '../night/Sha
 // browser is actually idle, so neither one competes with the results screen's own first paint.
 // `requestIdleCallback` isn't in Safari; a short `setTimeout` is a reasonable stand-in (still
 // yields to the current paint/interaction, just without the "only when truly idle" guarantee).
+// A second at most: with the ground moving (2026-12-28) a slow machine is never idle, and the season never started.
 function scheduleIdle(fn: () => void): number {
-  const w = window as typeof window & { requestIdleCallback?: (cb: () => void) => number };
-  return w.requestIdleCallback ? w.requestIdleCallback(fn) : window.setTimeout(fn, 300);
+  const w = window as typeof window & { requestIdleCallback?: (cb: () => void, o: { timeout: number }) => number };
+  return w.requestIdleCallback ? w.requestIdleCallback(fn, { timeout: 1000 }) : window.setTimeout(fn, 300);
 }
 function cancelIdle(handle: number): void {
   const w = window as typeof window & { cancelIdleCallback?: (handle: number) => void };

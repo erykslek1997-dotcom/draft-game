@@ -58,6 +58,9 @@ async function run(browser, name, device) {
     };
     if (!localStorage.getItem('draftverse.settings.v1')) localStorage.setItem('draftverse.settings.v1', JSON.stringify({ draftSpeed: 'instant', vibration: 'off', motion: 'full', shareData: 'off' }));
     Object.defineProperty(navigator, 'canShare', { value: undefined });
+    // a slow phone with the ground moving is never idle (2026-12-28: the season waited for that and never started)
+    window.requestIdleCallback = (fn, o) => (o?.timeout ? setTimeout(fn, o.timeout) : 0);
+    window.cancelIdleCallback = (x) => clearTimeout(x);
   }, SEED);
 
   let pics = 0;
