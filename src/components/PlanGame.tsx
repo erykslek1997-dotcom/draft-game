@@ -54,7 +54,10 @@ const meanOf = <T,>(l: T[]): T => {
 export interface Counted {
   match: Match;
   rival: Rival;
-  scout: Scout;
+  /** "Semifinals, game 3. Tied 1–1." */
+  head: string;
+  /** What the season says of them, once they have played enough of it. */
+  scout?: Scout;
   /** What was already played of it: the page was closed in the middle. */
   moves?: Move[];
   onMoves: (l: Move[]) => void;
@@ -87,7 +90,7 @@ export default function PlanGame({ game }: { game?: Counted }) {
   return (
     <div className="nt pg" style={{ '--c': rival.bg, '--k': rival.fg } as CSSProperties}>
       {phase === 'before' ? (
-        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} scout={game?.scout} onStart={(plan, close, sim) => (wakeAudio(), call([{ kind: 'plan', plan, ...(close ? { close } : {}), ...(sim ? { alone: true } : {}) }], sim ? 'sim' : 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
+        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} head={game?.head} scout={game?.scout} onStart={(plan, close, sim) => (wakeAudio(), call([{ kind: 'plan', plan, ...(close ? { close } : {}), ...(sim ? { alone: true } : {}) }], sim ? 'sim' : 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
       ) : phase === 'play' ? (
         <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} from={held} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l, at) => (setHeld(at), call(l, 'stop'))} onDone={(l) => call(l, 'end')} />
       ) : phase === 'sim' ? (

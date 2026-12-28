@@ -588,6 +588,8 @@ export interface Focus {
   stop?: string;
   /** How new this defense is to the other side: 1 they have not seen it tonight, 0 they know it, under 0 they wait for it (`freshOf` in planGame.ts). */
   fresh?: number;
+  /** What they have played all season they do a little better (`FOCUS.drill`). */
+  drill?: { defense?: boolean; attack?: boolean };
   /** The second star of a triangle and two. */
   also?: string;
   /** His own man the ball goes through, and the one who screens for him in the pick and roll. */
@@ -671,6 +673,8 @@ export const FOCUS = {
   zone131: { hands: 0.5, lost: 0.24, steal: 1.18, runs: 1.18, pass: 0.7, threeRate: 1.16, open: 0.1, rim: 0.02, oreb: 1.18, foul: 0.95 },
   /** A defense they have not seen tonight: so much off their shots and so many more balls lost, until they know it (`fresh`, 1 to under 0). */
   fresh: { makes: 0.035, lost: 0.08 },
+  /** Of the shots that go in: about a point and a half a game on each end. */
+  drill: 0.012,
   /** One man chases the star, four stand in a zone. The price: the others get threes, and better ones. */
   box: { shots: 0.44, makes: 0.25, feeds: 0.6, tov: 1.3, lost: 0.04, threeRate: 1.14, open: 0.14, rim: 0 },
   /** Two of them chased, three left to guard the rest. */
@@ -1124,7 +1128,7 @@ function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, oth
   const F = FOCUS, a = own.focus!, d = other.focus!, spans = def.map((x) => x.player.span), men = off.map((x) => x.player.span), fit = focusFits(spans), tough = toughUnder(d, c.guard, men, spans), keys = ['rim', 'mid', 'three'] as const;
   const chased = chasedBy(d), at = men.findIndex((p) => p.id === d.stop), left = d.defense === 'leave' && at >= 0 ? leftAt(men[at]) : undefined, take = takes(spans, men), reach = reaches(spans, men), doubled = d.defense === 'trap' ? (men.find((p) => p.id === d.stop) ?? handlerOf(men)) : undefined;
   const mods = c.mods.map((m, i) => {
-    const out = { ...m }, worn = 1 + COACH.tired.guard * legsOf(other, spans[c.guard[i]].id), pair = 1 - F.guard.makes * felt(men[i], tough[i]);
+    const out = { ...m }, worn = 1 + COACH.tired.guard * legsOf(other, spans[c.guard[i]].id), pair = (1 - F.guard.makes * felt(men[i], tough[i])) * (1 + (a.drill?.attack ? F.drill : 0) - (d.drill?.defense ? F.drill : 0));
     for (const k of keys) out[k] = softCap(m[k] * worn) * pair;
     if (d.defense === 'paint') out.rim *= 1 - F.paint.rim * strength(fit.paint);
     if (d.defense === 'threes') out.rim *= 1 + F.threes.rim * price(strength(fit.arc));
@@ -2316,6 +2320,28 @@ export function prepareTeamPairing(a: Team, b: Team, margin: number, weakLinks?:
   return { prepared: prepareRosters([rosterFromTeam(a), rosterFromTeam(b)], margin, true), weakLinks: weakLinks ?? [teamWeakLink(a), teamWeakLink(b)] };
 }
 
+/**
+ * The same pairing with a way to play (2026-12-28, the season's "How we play"; the user: "im lepiej dopasowany tym lepiej gramy").
+ * `margin` is what the engine expects when nobody has one. What the orders do on the floor is in the shots, the breaks and the turnovers;
+ * `weigh` says how much of it counts for the margin, in points a game for team `a`.
+ */
+export function prepareStyledPairing(a: Team, b: Team, margin: number, focus: [Focus, Focus], weigh: (raw: number) => number, weakLinks?: [string | null, string | null]): TeamPairing & { raw: number; worth: number } {
+  const rosters: [GameRoster, GameRoster] = [rosterFromTeam(a), rosterFromTeam(b)], both = (s: GameSetup, n: number, level: number) => s.meanPossession(0, 1 + level + n, 1 + level - n) + s.meanPossession(1, 1 + level - n, 1 + level + n);
+  const plainly = prepareRosters(rosters, margin, true), usual = prepareRosters(rosters, margin, true, 48, undefined, undefined, USUAL_FOCUS);
+  // with orders the engine counts a man's percentages more strictly: as many points as in every other game of the season
+  let level = 0;
+  for (let i = 0; i < 4; i++) {
+    const now = both(usual.setup, usual.nudge, level), up = both(usual.setup, usual.nudge, level + 0.01);
+    level += ((both(plainly.setup, plainly.nudge, 0) - now) / Math.max(1e-4, up - now)) * 0.01;
+  }
+  // a slow team has fewer trips in a game, and so has the other one; over a season half as much as on the night you call for it
+  const trips = focus.some((f) => f.tempo) ? 2 * Math.round(plainly.setup.possessions / (2 + focus.reduce((v, f) => v + (f.tempo ? (FOCUS[f.tempo].trip - 1) / 2 : 0), 0))) : undefined;
+  const setup = gameSetup(rosters, true, 48, undefined, trips, [{ ...NO_FOCUS, focus: focus[0] }, { ...NO_FOCUS, focus: focus[1] }]);
+  const gap = (s: GameSetup, n: number) => (s.possessions / 2) * (s.meanPossession(0, 1 + level + n, 1 + level - n) - s.meanPossession(1, 1 + level - n, 1 + level + n));
+  const had = gap(usual.setup, usual.nudge), raw = gap(setup, usual.nudge) - had, worth = weigh(raw);
+  return { prepared: { rosters, setup, nudge: nudgeTo((n) => gap(setup, n), had + worth), margin: margin + worth, level }, weakLinks: weakLinks ?? [teamWeakLink(a), teamWeakLink(b)], raw, worth };
+}
+
 /** One game of a prepared pairing — the same game `playTeamGame` plays for this seed. */
 export function playPairingGame(pairing: TeamPairing, seed: string, record = true): LiveGameResult {
   return playPrepared(pairing.prepared, seed, record, pairing.weakLinks);
@@ -2458,26 +2484,26 @@ interface PreparedGame {
   setup: GameSetup;
   nudge: number;
   margin: number;
+  /** On both sides' shooting (`prepareStyledPairing`). */
+  level?: number;
 }
 
 function prepareRosters(rosters: [GameRoster, GameRoster], margin: number, tiring: boolean, gameMinutes = 48, plans?: GamePlans, trips?: number, orders?: [Orders, Orders]): PreparedGame {
   const setup = gameSetup(rosters, tiring, gameMinutes, plans, trips, orders);
   const { gapAt } = setup;
-  const target = margin * GARBAGE_TUNING.aim;
-  let nudge: number;
-  if (gapAt(MAX_NUDGE) <= target) nudge = MAX_NUDGE;
-  else if (gapAt(-MAX_NUDGE) >= target) nudge = -MAX_NUDGE;
-  else {
-    let lo = -MAX_NUDGE;
-    let hi = MAX_NUDGE;
-    for (let i = 0; i < 18; i++) {
-      const mid = (lo + hi) / 2;
-      if (gapAt(mid) < target) lo = mid;
-      else hi = mid;
-    }
-    nudge = (lo + hi) / 2;
+  return { rosters, setup, nudge: nudgeTo(gapAt, margin * GARBAGE_TUNING.aim), margin };
+}
+function nudgeTo(gapAt: (n: number) => number, target: number): number {
+  if (gapAt(MAX_NUDGE) <= target) return MAX_NUDGE;
+  if (gapAt(-MAX_NUDGE) >= target) return -MAX_NUDGE;
+  let lo = -MAX_NUDGE;
+  let hi = MAX_NUDGE;
+  for (let i = 0; i < 18; i++) {
+    const mid = (lo + hi) / 2;
+    if (gapAt(mid) < target) lo = mid;
+    else hi = mid;
   }
-  return { rosters, setup, nudge, margin };
+  return (lo + hi) / 2;
 }
 
 function playRosters(
@@ -2515,7 +2541,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   const gameMinutes = gameSeconds / 60;
   // A foul-out rewrites this game's fives from that trip on, so each game gets its own copy.
   const schedule: GameSetup['schedule'] = [[...prepared.setup.schedule[0]], [...prepared.setup.schedule[1]]];
-  let makeScale: [number, number] = [1 + nudge, 1 - nudge];
+  let makeScale: [number, number] = [1 + (prepared.level ?? 0) + nudge, 1 + (prepared.level ?? 0) - nudge];
   // Called stretch by stretch: trip k belongs to a quarter, or to the last two minutes when those were called on their own.
   const starts = called?.starts, partOf = (k: number) => Math.min(3, Math.floor((k * 4) / POSSESSIONS));
   const stretchOf = (k: number) => (starts ? Math.max(0, starts.findIndex((_, i) => !(starts[i + 1] <= k))) : called && k * (gameSeconds / POSSESSIONS) >= gameSeconds - ENDGAME.seconds && called.parts[4] ? 4 : partOf(k));

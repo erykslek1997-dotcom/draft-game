@@ -1,7 +1,8 @@
 import type { LiveGameResult } from '../engine/liveGame';
-import type { LivePlayoffGame, PlayedGames } from '../engine/liveSeason';
+import type { LivePlayoffGame, LiveSeasonResult, PlayedGames, YourSeason } from '../engine/liveSeason';
 import { stateOf, type Before, type Match, type Plan } from '../engine/planGame';
 import { matchOf, unpacked, type Kept } from '../engine/planSeries';
+import { styleAt, styleKey, wayOf, type Style, type StyleFrom } from '../engine/seasonStyle';
 import type { Team } from '../engine/types';
 
 /**
@@ -17,8 +18,10 @@ interface Saved {
   seed: string;
   games: Record<string, YourGame> & PlayedGames;
   now: { game: string; moves: Kept[] } | null;
-  /** The plan you ended your last game with. */
+  /** The plan you ended your last playoff game with. */
   plan?: Plan;
+  /** How your team plays in the season, and from which night on ("How we play"). */
+  styles?: StyleFrom[];
 }
 const KEY = 'draftverse.playedGames.v1';
 /** Also when the browser keeps nothing: the games count as long as the page is open. */
@@ -42,14 +45,34 @@ function keep(s: Saved): void {
   }
 }
 export const keepMoves = (seed: string, game: string, moves: Kept[]): void => keep({ ...yourGames(seed), now: { game, moves } });
-export function keepGame(seed: string, game: string, played: YourGame): void {
+export function keepGame(seed: string, game: string, played: YourGame, playoffs = true): void {
   const s = yourGames(seed), mine = played.before?.plans[0];
-  keep({ ...s, games: { ...s.games, [game]: played }, now: null, ...(mine?.length ? { plan: mine[mine.length - 1].plan } : {}) });
+  keep({ ...s, games: { ...s.games, [game]: played }, now: null, ...(mine?.length && playoffs ? { plan: mine[mine.length - 1].plan } : {}) });
 }
 
 export const lastPlan = (seed: string): Plan | undefined => yourGames(seed).plan;
 
-/** One of your playoff games, as the bracket has it. */
+/** From this night on your team plays like this; what was played before stays. Without a style it plays as it comes. */
+export function keepStyle(seed: string, from: number, style: Style): void {
+  const s = yourGames(seed);
+  keep({ ...s, styles: [...(s.styles ?? []).filter((x) => x.from < from), { from, style }] });
+}
+/** Your part of the season for the engine: the games you played yourself, and how your team plays the others. */
+export const seasonPart = (seed: string, teamId: string): YourSeason => ({ teamId, played: yourGames(seed).games, way: wayOf(yourGames(seed).styles) });
+/** What your team plays on this night, if you have set it. */
+export const styleOnNight = (seed: string, round: number): Style | null => styleAt(yourGames(seed).styles, round);
+/** What your team played most in the season: it knows it best, and everybody has seen it. */
+export function seasonHome(season: LiveSeasonResult, seed: string, teamId: string): Style | null {
+  const l = yourGames(seed).styles, by = new Map<string, { style: Style; n: number }>();
+  if (!l?.length) return null;
+  for (const g of season.games) {
+    const style = g.aId === teamId || g.bId === teamId ? styleAt(l, g.round) : null;
+    if (style) by.set(styleKey(style), { style, n: (by.get(styleKey(style))?.n ?? 0) + 1 });
+  }
+  return [...by.values()].reduce<{ style: Style; n: number } | null>((x, y) => (y.n > (x?.n ?? 0) ? y : x), null)?.style ?? null;
+}
+
+/** One of your games, as the calendar or the bracket has it. */
 export interface Fixture {
   /** The game's seed, and the round for how good their coach is (0: the first one, and the play-in). */
   seed: string;
@@ -61,6 +84,8 @@ export interface Fixture {
   /** The engine's margin, team A's view. */
   margin: number;
   youId: string;
+  /** How your team plays, or played all season (`Match.home`). */
+  home?: Match['home'];
   /** The games of this series before this one. */
   before: { seed: string; final: [number, number]; lines: LivePlayoffGame['lines'] }[];
 }
@@ -72,7 +97,7 @@ interface Arranged {
 }
 export function setOf(f: Fixture, league: string): Arranged | null {
   const at = f.b.id === f.youId ? 1 : 0, [you, opp] = at ? [f.b, f.a] : [f.a, f.b], codes: [string, string] = at ? [f.codes[1], f.codes[0]] : f.codes, games = yourGames(league).games, kept = f.before.map((g): YourGame | undefined => games[g.seed]);
-  const match = matchOf(you, opp, at ? -f.margin : f.margin, f.seed, codes, f.round, kept.flatMap((g) => g?.before ?? []));
+  const match = matchOf(you, opp, at ? -f.margin : f.margin, f.seed, codes, f.round, kept.flatMap((g) => g?.before ?? []), f.home);
   return match && { match, at, kept };
 }
 /** The game you played, play by play again: you first. */

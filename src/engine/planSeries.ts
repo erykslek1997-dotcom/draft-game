@@ -29,9 +29,9 @@ const side = (team: Team, code: string): Side | null => {
   return { code, five, kind: kindOf(five), men: [...first, ...rest], deep: rest.filter((p) => !minutes.get(p.id)).map((p) => p.id) };
 };
 /** `margin`: what the engine expects of a game between the two, from your side. `round`: 0 for the first one and the play-in. */
-export function matchOf(you: Team, opp: Team, margin: number, seed: string, codes: [string, string], round = 0, before: Before[] = []): Match | null {
+export function matchOf(you: Team, opp: Team, margin: number, seed: string, codes: [string, string], round = 0, before: Before[] = [], home?: Match['home']): Match | null {
   const a = side(you, codes[0]), b = side(opp, codes[1]);
-  return a && b && { seed, teams: [a, b], skill: SKILL.first + SKILL.round * round, edge: margin - headToHeadMargin(a.five, b.five), ...(before.length ? { before } : {}) };
+  return a && b && { seed, teams: [a, b], skill: SKILL.first + SKILL.round * round, edge: margin - headToHeadMargin(a.five, b.five), ...(before.length ? { before } : {}), ...(home ? { home } : {}) };
 }
 
 /* ------------------------------ what is kept of it ------------------------------ */

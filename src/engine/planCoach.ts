@@ -3,6 +3,7 @@ import type { Lineup } from './bestFive';
 import { focusFits, handlerOf, isZone, OPEN, openMan, RIM, type AttackFocus, type DefenseFocus, type LiveGameResult, type Tempo } from './liveGame';
 import type { Kind, Match, Side, State } from './planGame';
 import { aimOf, attackKey, canDefend, carried, defenseKey, edgeWith, focusOf, freshAfter, guardsFor, pairOf, planOn, preyIn, scorers, seenFor, surprises, type Plan, type Stint } from './planTargets';
+import { styleOn } from './seasonStyle';
 import { STARTER_SLOTS } from './positions';
 import { offenseRating } from './ratingScale';
 import { hashSeed, mulberry32 } from './rng';
@@ -24,7 +25,7 @@ const TEMPER: Record<Temper, { yours: number; more: number; turns: number }> = {
 /** Points a trip: with more he leaves his attack alone, with fewer against him his defense. `used`: so much sooner once you know his defense. */
 const WORKS = { attack: 1.2, defense: 1.14, used: 0.12 };
 /** He opens as he always does this often. Behind by `behind` he does what he always does then. */
-const HABIT = { opens: 0.8, behind: 8, does: 0.9, chance: 4 };
+const HABIT = { opens: 0.8, ready: 0.4, behind: 8, does: 0.9, chance: 4 };
 const PLAYS: Record<Kind, AttackFocus[]> = { shooters: ['threes', 'move'], bigs: ['inside', 'glass'], runners: ['move', 'pick'], star: ['iso', 'pick'] };
 /** How often a team of this kind has a tempo of its own: legs push, big men walk. */
 const PACE: Record<Kind, Partial<Record<Tempo, number>>> = { shooters: { push: 0.2 }, bigs: { slow: 0.45 }, runners: { push: 0.85 }, star: { slow: 0.3 } };
@@ -69,9 +70,9 @@ export const defensesFor = (foes: Lineup, who?: PlayerSpan): Pick<Plan, 'defense
     return [{ defense, ...aim }, ...(defense === 'trap' && star !== handlerOf(men(foes)) ? [{ defense, stop: star.id }] : [])];
   });
 /** How new a defense of one side is to the other now: how long they have looked at it tonight, and in the games before. */
-export function freshOf(m: Pick<Match, 'before'>, parts: State['parts'], side: Side, d: DefenseFocus): number {
+export function freshOf(m: Pick<Match, 'before' | 'home'>, parts: State['parts'], side: Side, d: DefenseFocus): number {
   const min = (c: { quarter: number; left: number }) => (c.quarter < 4 ? 2880 - c.left : 2880 + 300 * (c.quarter - 3) - c.left) / 60;
-  return freshAfter(d, seenFor(d, parts.filter((p) => !p.last).map((p) => ({ defense: p.plans[side].defense, minutes: min(p.ended) - min(p.began) })), carried(d, (m.before ?? []).map((g) => g.plans[side]))));
+  return freshAfter(d, seenFor(d, parts.filter((p) => !p.last).map((p) => ({ defense: p.plans[side].defense, minutes: min(p.ended) - min(p.began) })), carried(d, [...(side === 0 && m.home?.known ? [[{ plan: m.home.style, minutes: 48 }]] : []), ...(m.before ?? []).map((g) => g.plans[side])])));
 }
 /** Who he puts on whom under this plan: everybody on his position, unless another way is clearly better against what you play. */
 function hisPairs(t: Pick<State, 'energy'>, fives: [Lineup, Lineup], mine: Plan, his: Plan, fresh: [number, number]): Plan {
@@ -152,12 +153,14 @@ export function rumorOf(m: Match, t: State): Rumor | null {
 /** Before the first game he plays as he always does, unless something else is too good a chance. */
 export function hisFirst(m: Match, t: State): Plan {
   if (m.before?.length) return hisAnswer(m, t);
+  // in the playoffs he has seen how you played all season, and thinks about that
+  const seen = m.home?.known ? styleOn(m.home.style, m.teams[0].five, m.teams[1].five) : undefined;
   const rng = dice(m, t, 'first'), c = coachOf(m), fives: [Lineup, Lineup] = [m.teams[0].five, m.teams[1].five], his = attacksFor(fives[1], fives[0]), usual = his.find((x) => x.attack === c.plays)!;
-  const mine: Plan = whole({ defense: 'man', stop: usual.star }, usualAttack(fives[0], fives[1], m.teams[0].kind));
+  const mine: Plan = seen ?? whole({ defense: 'man', stop: usual.star }, usualAttack(fives[0], fives[1], m.teams[0].kind));
   const new1 = (d: DefenseFocus): [number, number] => [freshOf(m, [], 0, mine.defense), freshOf(m, [], 1, d)];
   const all = defensesFor(fives[0]), ranked = () => all.map((d) => ({ d, v: edgeWith(t.energy, fives, [mine, whole(d, usual)], new1(d.defense)) })).sort((x, y) => x.v - y.v);
-  const d = rng() < HABIT.opens ? all.find((x) => x.defense === c.opens)! : ranked()[rng() < m.skill ? 0 : 1 + Math.floor(rng() * 3)].d;
-  const worth = (a: (typeof his)[number]) => edgeWith(t.energy, fives, [mine, whole(d, a)]), hunts = his.filter((x) => x.attack === 'hunt').map((x) => ({ x, v: worth(x) })).sort((x, y) => x.v - y.v)[0];
+  const d = rng() < (seen ? HABIT.ready : HABIT.opens) ? all.find((x) => x.defense === c.opens)! : ranked()[rng() < m.skill ? 0 : 1 + Math.floor(rng() * 3)].d;
+  const worth = (a: (typeof his)[number]) => edgeWith(t.energy, fives, [mine, whole(d, a)]), hunts = his.filter((x) => seen || x.attack === 'hunt').map((x) => ({ x, v: worth(x) })).sort((x, y) => x.v - y.v)[0];
   const out = whole(d, rng() < m.skill && hunts.v < worth(usual) - HABIT.chance ? hunts.x : usual);
   if (c.tempo) out.tempo = c.tempo;
   return rng() < m.skill ? hisPairs(t, fives, mine, out, new1(d.defense)) : out;

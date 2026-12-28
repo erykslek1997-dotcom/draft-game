@@ -6,6 +6,7 @@ import { coachOf, freshOf, longestOf, meantFor, menOf, NIGHTS, preyOf, rumorOf, 
 import type { Lineup } from '../engine/bestFive';
 import { aimOf, surprises } from '../engine/planTargets';
 import { chaser } from '../engine/defenderFile';
+import { styleOn } from '../engine/seasonStyle';
 import type { TeamFact } from '../engine/teamFacts';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { buzz, cx } from '../night/ui';
@@ -233,10 +234,10 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
   );
 }
 
-export default function PlanReport({ match, rival, usual, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; scout?: Scout; onStart: (p: Plan, close?: string[], sim?: boolean) => void; other: { label: string; go: () => void } }) {
+export default function PlanReport({ match, rival, usual, head, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; head?: string; scout?: Scout; onStart: (p: Plan, close?: string[], sim?: boolean) => void; other: { label: string; go: () => void } }) {
   const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
   // in a series your last plan is still on the board, and people talk about what they saw at practice
-  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
+  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(match.home && styleOn(match.home.style, a.five, b.five)), ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
   // before the tip you know what their coach always does, or did last time, not what he will do tonight
   const theirs = useMemo((): Plan => (last1 ? longestOf(last1.plans[1]) : { defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five, last1]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
   const pages = (Object.keys(PAGE) as Page[]).filter((k) => (k === 'season' ? scout : k === 'series' ? later : k !== 'coach' || !last1));
@@ -297,13 +298,9 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
           <h1>Scouting report</h1>
           <p>
             <b>{rival.team}</b>
-            {rival.alias && !scout && `, coached by ${rival.alias}`}
+            {rival.alias && !head && `, coached by ${rival.alias}`}
           </p>
-          {scout && (
-            <p>
-              {scout.title}. {scout.status}
-            </p>
-          )}
+          {head && <p>{head}</p>}
         </div>
       </header>
       {!wide && (

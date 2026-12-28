@@ -94,7 +94,7 @@ export interface Stint {
   minutes: number;
 }
 /** What is left of this defense from the games before this one. */
-export const carried = (d: DefenseFocus, games: Stint[][]) =>
+export const carried = (d: DefenseFocus, games: { plan: Pick<Plan, 'defense'>; minutes: number }[][]) =>
   Math.min(KNOWN.most, games.reduce((v, g) => v * KNOWN.fades + KNOWN.seen * Math.min(1, g.reduce((x, s) => x + alike(d, s.plan.defense) * s.minutes, 0) / KNOWN.long), 0));
 /** How many minutes of this defense the other side has in its head: `was` is what they have seen tonight, in order. */
 export const seenFor = (d: DefenseFocus, was: { defense: DefenseFocus; minutes: number }[], before = 0) =>

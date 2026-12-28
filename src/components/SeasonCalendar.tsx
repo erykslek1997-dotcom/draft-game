@@ -416,7 +416,7 @@ function readTonightAll(): boolean {
   }
 }
 
-export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onStats }: { season: LiveSeasonResult; day: number; you: Team; byId: Map<string, Team>; codes: Map<string, string>; spans: Map<string, PlayerSpan>; onWatch?: (g: LiveSeasonGame) => void; /** Opens the league leaders so far. */ onStats?: () => void }) {
+export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onStats, under }: { /** Your own settings, right under last night. */ under?: ReactNode; season: LiveSeasonResult; day: number; you: Team; byId: Map<string, Team>; codes: Map<string, string>; spans: Map<string, PlayerSpan>; onWatch?: (g: LiveSeasonGame) => void; /** Opens the league leaders so far. */ onStats?: () => void }) {
   const [openOthers, setOpenOthers] = useState(readTonightAll);
   const setOthers = (v: boolean) => {
     setOpenOthers(v);
@@ -509,6 +509,7 @@ export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onS
           </div>
         </section>
       )}
+      {under}
       <section>
         <H3 note={`${monthW}–${monthL} this month`}>{monthOf(iso)}</H3>
         <div className="sx-cal" style={{ '--cols': cols } as CSSProperties}>
@@ -578,7 +579,7 @@ export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onS
 
 /** A month break (mockup `#monthBreak`): your month, the standings' moves, the player and the game
  * of the month, the MVP ladder. */
-export function MonthBreak({ season, snap, you, byId, codes, spans }: { season: LiveSeasonResult; snap: SeasonSnapshot; you: Team; byId: Map<string, Team>; codes: Map<string, string>; spans: Map<string, PlayerSpan> }) {
+export function MonthBreak({ season, snap, you, byId, codes, spans, under }: { under?: ReactNode; season: LiveSeasonResult; snap: SeasonSnapshot; you: Team; byId: Map<string, Team>; codes: Map<string, string>; spans: Map<string, PlayerSpan> }) {
   const months = season.snapshots.filter((s) => s.kind === 'month');
   const i = months.indexOf(snap);
   const prev = i > 0 ? months[i - 1] : null;
@@ -622,6 +623,7 @@ export function MonthBreak({ season, snap, you, byId, codes, spans }: { season: 
           {climbed && climbed.move >= 3 && climbed.id !== you.id && ` The ${nick(byId.get(climbed.id))} climbed ${climbed.move} places.`}
         </p>
       </div>
+      {under}
       <div className="split">
         <StandMoves rows={stand} before={before} byId={byId} codes={codes} youId={you.id} head="Standings" note={from > 0 ? `after ${label} · move this month` : `after ${label}`} moves={from > 0} />
         <div className="stack">

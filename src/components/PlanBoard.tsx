@@ -186,6 +186,8 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
   const [their, your] = useMemo(() => aheadOf(match, [mine, his], { ...call(look.d, look.a), ...(look.t ? pace(look.t) : {}), theirs }), [match, mine, his, plan, look, theirs]); // eslint-disable-line react-hooks/exhaustive-deps
   // a defense they have not seen tonight works best in its first minutes; then it is time for another one
   const about = look.d ?? plan.defense, left = about && surprises(about) ? freshOf(match, t?.parts ?? [], 0, about) : null, news = left === null ? undefined : left > 0.75 * (about === 'leave' || about === 'switch' ? 0.5 : 1) ? 'New to them. It works best in its first minutes.' : left > 0 ? `They have seen it ${t ? 'tonight' : 'in this series'}. It works less and less.` : 'They know it by now, and they wait for it.';
+  // what you play all season your men know best, and in the playoffs so does everybody else
+  const home = match.home, habit = home && !t ? (home.known ? 'Your team has played it all season, and they have seen it.' : 'Your team plays it every night.') : undefined, known1 = home && about === home.style.defense ? habit : undefined, known2 = home && (look.a ?? plan.attack) === home.style.attack ? habit : undefined;
   const defense = (x: DefenseFocus, name: string, wide: boolean) => <Option key={x} on={`d-${x}`} name={name} own={talkDefense(mine, his, x, { ...aim(x), guard: plan.guard })} picked={plan.defense === x} wide={wide} onPick={() => (buzz(8), set({ defense: x, ...aim(x) }))} onLook={(at) => setLook(at ? { d: x } : {})} />;
   const as = (of: (typeof SETS)[number], first: DefenseFocus) => (setOf(plan.defense) === of ? plan.defense! : first), man = as('man', 'man'), zone = as('zone', 'zone23'), box = as('box', 'box');
   const others = SETS.filter((x) => x !== 'man' && (x !== 'hack' || canDefend(x, foes))).map((x): { x: DefenseFocus; name: string } => ({ x: x === 'zone' ? zone : x === 'box' ? box : x, name: x === 'box' && box === 'triangle' ? TWO_STARS : DEFENSE_NAME[x] }));
@@ -236,7 +238,7 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
           {plan.defense === man && <Chips of={MAN.map((x) => [x, TAKES_NAME[x]])} on={man} label="Man to man, and" onPick={(x) => set({ defense: x as DefenseFocus })} onLook={(x) => setLook(x ? { d: x as DefenseFocus } : {})} />}
           <Rows l={others.map(({ x, name }) => ({ key: setOf(x)!, picked: plan.defense === x, card: (wide) => defense(x, name, wide) }))} under={plan.defense && whom[plan.defense] && <div className="pg-aim">{whom[plan.defense]}</div>} />
         </div>
-        <Expect l={their} about="when they attack" more={news} />
+        <Expect l={their} about="when they attack" more={known1 ?? news} />
       </section>
       <section>
         <h2>How do you attack?</h2>
@@ -252,7 +254,7 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
         </div>
         <h2 className="pg-pace">How fast?</h2>
         <Chips of={Object.entries(TEMPO_NAME)} on={plan.tempo ?? 'usual'} label="How fast do you play?" onPick={(x) => set(pace(x))} onLook={(x) => setLook(x ? { t: x as keyof typeof TEMPO_NAME } : {})} />
-        <Expect l={your} about="when you attack" />
+        <Expect l={your} about="when you attack" more={known2} />
       </section>
     </div>
   );

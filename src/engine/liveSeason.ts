@@ -3,7 +3,8 @@ import type { Rotation, Team } from './types';
 import { STARTER_SLOTS, TEAM_COUNT } from './positions';
 import { projectMatchup } from './matchup';
 import { buildMatchupCache } from './seasonSimulation';
-import { playPairingGame, prepareTeamPairing, teamWeakLink, type BoxLineStats, type LiveGameResult } from './liveGame';
+import type { Lineup } from './bestFive';
+import { playPairingGame, prepareStyledPairing, prepareTeamPairing, teamWeakLink, type BoxLineStats, type Focus, type LiveGameResult, type TeamPairing } from './liveGame';
 import { hashSeed } from './rng';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { bestPrimaryAssignment, primaryStarters } from './rotation';
@@ -80,6 +81,21 @@ export interface LiveSeasonGame {
   lines: [SeasonGameTop[], SeasonGameTop[]];
   /** The game's seed: `playLiveSeasonGame` plays it again with its play-by-play. */
   seed: string;
+  /** You played it yourself (`YourSeason`). */
+  yours?: boolean;
+}
+
+/** What your team is told in a season game (`seasonStyle.ts`): its orders against these five, and what they count for in the margin. */
+export interface Way {
+  key: string;
+  focus: (own: Lineup, foes: Lineup) => Focus;
+  weigh: (raw: number) => number;
+}
+/** Your part in a season: the games you played yourself, and how your team plays the others from which night on. */
+export interface YourSeason {
+  teamId: string;
+  played?: PlayedGames;
+  way?: (round: number) => Way | null;
 }
 
 /** The players' season so far at a break: after `afterRound` (0-based) rounds have been played. */
@@ -117,10 +133,10 @@ export interface LiveSeasonResult {
   allStarGame: LiveAllStarGame | null;
 }
 
-/** Sum of one side's box score. */
-function sideTotals(box: Record<string, BoxLineStats>): BoxLineStats {
+/** Sum of one side's lines. */
+function sideTotals(lines: SeasonGameTop[]): BoxLineStats {
   const sum = zero();
-  for (const line of Object.values(box)) for (const stat of Object.keys(sum) as (keyof BoxLineStats)[]) sum[stat] += line[stat];
+  for (const { line } of lines) for (const stat of Object.keys(sum) as (keyof BoxLineStats)[]) sum[stat] += line[stat];
   return sum;
 }
 
@@ -315,16 +331,14 @@ export function playoffLinesShown(playoffs: LivePlayoffResult, shown: (round: nu
   return sumGameLines(games, playoffs.players);
 }
 
-function topLine(game: LiveGameResult, side: 0 | 1): SeasonGameTop | null {
+function topLine(lines: LiveSeasonGame['lines'], side: 0 | 1): SeasonGameTop | null {
   let best: SeasonGameTop | null = null;
   let bestKey = -Infinity;
-  game.players[side].forEach((span, k) => {
-    const line = game.box[side][game.labels[side][k]];
-    if (!line || line.min <= 0) return;
+  lines[side].forEach(({ spanId, line }) => {
     const key = line.pts * 100 + line.pts + 0.4 * line.fgm - 0.7 * line.fga + 0.3 * line.reb + 0.7 * line.ast + line.stl + 0.7 * line.blk - line.tov;
     if (key > bestKey) {
       bestKey = key;
-      best = { spanId: span.id, line: { ...line } };
+      best = { spanId, line: { ...line } };
     }
   });
   return best;
@@ -380,7 +394,7 @@ function playAllStarGame(sides: { teamId: string; span: PlayerSpan; pick: number
   const gameSeed = `${seed}:all-star`;
   const game = playPairingGame(prepareTeamPairing(teams[0], teams[1], 0, [null, null]), gameSeed, false);
   const winner: 0 | 1 = game.final[0] > game.final[1] ? 0 : 1;
-  const top = topLine(game, winner);
+  const top = topLine([gameLines(game, 0), gameLines(game, 1)], winner);
   const who = top ? sides[winner].find((x) => x.span.id === top.spanId) : undefined;
   return {
     sides: [sides[0], sides[1]] as LiveAllStarGame['sides'],
@@ -411,26 +425,7 @@ export function seasonSeed(teams: Team[]): string {
   return `season-${hashSeed(draft).toString(36)}`;
 }
 
-/** Adds one game's box score to the running player lines. */
-function addGame(lines: Map<string, SeasonPlayerLine>, teams: [Team, Team], game: LiveGameResult, starterIds: Set<string>): void {
-  for (const side of [0, 1] as const) {
-    const team = teams[side];
-    game.players[side].forEach((span, k) => {
-      const box = game.box[side][game.labels[side][k]];
-      if (box.min <= 0) return;
-      const key = `${team.id}|${span.id}`;
-      const line = lines.get(key) ?? { span, teamId: team.id, games: 0, totals: zero(), starter: starterIds.has(key), doubleDoubles: 0, tripleDoubles: 0 };
-      line.games++;
-      const tens = [box.pts, box.reb, box.ast, box.stl, box.blk].filter((v) => v >= 10).length;
-      if (tens >= 2) line.doubleDoubles++;
-      if (tens >= 3) line.tripleDoubles++;
-      for (const stat of Object.keys(line.totals) as (keyof BoxLineStats)[]) line.totals[stat] += box[stat];
-      lines.set(key, line);
-    });
-  }
-}
-
-/** The same from a game's lines (`gameLines`). */
+/** Adds one game's lines (`gameLines`) to the running player lines. */
 function addLines(lines: Map<string, SeasonPlayerLine>, teams: [Team, Team], game: PlayedGames[string]['lines'], starterIds: Set<string>): void {
   for (const side of [0, 1] as const) {
     const team = teams[side];
@@ -540,16 +535,34 @@ async function runStepsAsync<T>(steps: Generator<SimProgress, T>, onProgress?: (
   }
 }
 
-export function simulateLiveSeason(teams: Team[], seed: string = seasonSeed(teams), onProgress?: (p: SimProgress) => void): LiveSeasonResult {
-  return runSteps(seasonSteps(teams, seed), onProgress);
+export function simulateLiveSeason(teams: Team[], seed: string = seasonSeed(teams), onProgress?: (p: SimProgress) => void, yours?: YourSeason): LiveSeasonResult {
+  return runSteps(seasonSteps(teams, seed, yours), onProgress);
 }
 
 /** `simulateLiveSeason` without blocking the page — the same season for the same seed. */
-export function simulateLiveSeasonAsync(teams: Team[], seed: string = seasonSeed(teams), onProgress?: (p: SimProgress) => void, signal?: AbortSignal): Promise<LiveSeasonResult> {
-  return runStepsAsync(seasonSteps(teams, seed), onProgress, signal);
+export function simulateLiveSeasonAsync(teams: Team[], seed: string = seasonSeed(teams), onProgress?: (p: SimProgress) => void, signal?: AbortSignal, yours?: YourSeason): Promise<LiveSeasonResult> {
+  return runStepsAsync(seasonSteps(teams, seed, yours), onProgress, signal);
 }
 
-function* seasonSteps(teams: Team[], seed: string): Generator<SimProgress, LiveSeasonResult> {
+/** Season games already played, by seed and by how your team played them: with another way to play only your own games are new. */
+const seasonGames = new Map<string, PlayedGames[string]>();
+const SEASON_GAMES_MAX = 2000;
+function keepSeasonGame(key: string, game: PlayedGames[string]): void {
+  // too many: the ones with a way to play go first, the plain ones are the most work
+  if (seasonGames.size >= SEASON_GAMES_MAX) for (const k of [...seasonGames.keys()]) if (!k.endsWith('|')) seasonGames.delete(k);
+  if (seasonGames.size >= SEASON_GAMES_MAX) seasonGames.clear();
+  seasonGames.set(key, game);
+}
+const startersOf = (team: Team) => Object.fromEntries(primaryStarters(team).map((x) => [x.slot, x.player])) as Lineup;
+/** The pairing for one night: as the two teams are, or with your team told how to play. */
+function pairingOf(a: Team, b: Team, margin: number, weakLinks: [string | null, string | null], yours: YourSeason | undefined, way: Way | null): TeamPairing {
+  const [x, y] = [startersOf(a), startersOf(b)];
+  if (!way || [x, y].some((l) => STARTER_SLOTS.some((s) => !l[s]))) return prepareTeamPairing(a, b, margin, weakLinks);
+  return yours!.teamId === a.id ? prepareStyledPairing(a, b, margin, [way.focus(x, y), {}], way.weigh, weakLinks) : prepareStyledPairing(a, b, margin, [{}, way.focus(y, x)], (raw) => -way.weigh(-raw), weakLinks);
+}
+const wayIn = (yours: YourSeason | undefined, round: number, ...ids: string[]) => (yours && ids.includes(yours.teamId) ? (yours.way?.(round) ?? null) : null);
+
+function* seasonSteps(teams: Team[], seed: string, yours?: YourSeason): Generator<SimProgress, LiveSeasonResult> {
   const cache = buildMatchupCache(teams);
   const weak = new Map(teams.map((t) => [t.id, teamWeakLink(t)]));
   const record = new Map(teams.map((t) => [t.id, { teamId: t.id, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 }]));
@@ -561,7 +574,7 @@ function* seasonSteps(teams: Team[], seed: string): Generator<SimProgress, LiveS
   const total = schedule.reduce((n, r) => n + r.length, 0);
   const asgAfterRound = Math.min(schedule.length - 1, Math.round(schedule.length * 0.66) - 1);
   const dates = seasonDates(schedule.length, asgAfterRound);
-  const pairings = new Map<string, ReturnType<typeof prepareTeamPairing>>();
+  const pairings = new Map<string, TeamPairing>();
   const met = new Map<string, number>();
   const games: LiveSeasonGame[] = [];
   const snapshots: SeasonSnapshot[] = [];
@@ -574,18 +587,26 @@ function* seasonSteps(teams: Team[], seed: string): Generator<SimProgress, LiveS
       const a = teams[i];
       const b = teams[j];
       const key = `${a.id}:${b.id}`;
-      let pairing = pairings.get(key);
-      if (!pairing) {
-        const margin = projectMatchup(a, b, cache.get(a.id), cache.get(b.id), 'season').marginA;
-        pairing = prepareTeamPairing(a, b, margin, [weak.get(a.id) ?? null, weak.get(b.id) ?? null]);
-        pairings.set(key, pairing);
-      }
       const g = met.get(key) ?? 0;
       met.set(key, g + 1);
       const gameSeed = `${seed}:${a.id}:${b.id}:${g}`;
-      const game = playPairingGame(pairing, gameSeed, false);
+      const mine = yours?.played?.[gameSeed];
+      const way = mine ? null : wayIn(yours, round, a.id, b.id);
+      const kept = `${gameSeed}|${way?.key ?? ''}`;
+      let game = mine ?? (yours && seasonGames.get(kept));
+      if (!game) {
+        const pair = `${key}|${way?.key ?? ''}`;
+        let pairing = pairings.get(pair);
+        if (!pairing) {
+          const margin = projectMatchup(a, b, cache.get(a.id), cache.get(b.id), 'season').marginA;
+          pairings.set(pair, (pairing = pairingOf(a, b, margin, [weak.get(a.id) ?? null, weak.get(b.id) ?? null], yours, way)));
+        }
+        const played = playPairingGame(pairing, gameSeed, false);
+        game = { final: played.final, lines: [gameLines(played, 0), gameLines(played, 1)] };
+        if (yours) keepSeasonGame(kept, game);
+      }
       const [sa, sb] = game.final;
-      games.push({ round, aId: a.id, bId: b.id, final: [sa, sb], top: [topLine(game, 0), topLine(game, 1)], lines: [gameLines(game, 0), gameLines(game, 1)], seed: gameSeed });
+      games.push({ round, aId: a.id, bId: b.id, final: [sa, sb], top: [topLine(game.lines, 0), topLine(game.lines, 1)], lines: game.lines, seed: gameSeed, ...(mine ? { yours: true } : {}) });
       const ra = record.get(a.id)!;
       const rb = record.get(b.id)!;
       ra.pointsFor += sa;
@@ -599,11 +620,11 @@ function* seasonSteps(teams: Team[], seed: string): Generator<SimProgress, LiveS
         rb.wins++;
         ra.losses++;
       }
-      addGame(lines, [a, b], game, starterIds);
+      addLines(lines, [a, b], game.lines, starterIds);
       const ta = teamSeasons.get(a.id)!;
       const tb = teamSeasons.get(b.id)!;
-      const boxA = sideTotals(game.box[0]);
-      const boxB = sideTotals(game.box[1]);
+      const boxA = sideTotals(game.lines[0]);
+      const boxB = sideTotals(game.lines[1]);
       ta.games++;
       tb.games++;
       addTo(ta.for, boxA);
@@ -861,13 +882,19 @@ function* playoffSteps(teams: Team[], standings: LiveStandingsRow[], seed: strin
 }
 
 /** A regular-season game played again with its play-by-play — the same game the season counted. */
-export function playLiveSeasonGame(teams: Team[], game: LiveSeasonGame): LiveGameResult | null {
+export function playLiveSeasonGame(teams: Team[], game: LiveSeasonGame, yours?: YourSeason): LiveGameResult | null {
   const a = teams.find((t) => t.id === game.aId);
   const b = teams.find((t) => t.id === game.bId);
   if (!a || !b) return null;
   const cache = buildMatchupCache([a, b]);
   const margin = projectMatchup(a, b, cache.get(a.id), cache.get(b.id), 'season').marginA;
-  return playPairingGame(prepareTeamPairing(a, b, margin, [teamWeakLink(a), teamWeakLink(b)]), game.seed, true);
+  return playPairingGame(pairingOf(a, b, margin, [teamWeakLink(a), teamWeakLink(b)], yours, wayIn(yours, game.round, a.id, b.id)), game.seed, true);
+}
+/** What the engine expects of a season game when nobody has a plan, team A's view. */
+export function seasonMargin(teams: Team[], game: Pick<LiveSeasonGame, 'aId' | 'bId'>): number {
+  const [a, b] = [game.aId, game.bId].map((id) => teams.find((t) => t.id === id)!);
+  const cache = buildMatchupCache([a, b]);
+  return projectMatchup(a, b, cache.get(a.id), cache.get(b.id), 'season').marginA;
 }
 
 /** The MVP race's number: game score per game on a winning team, the record squared (as the award). */

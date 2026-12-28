@@ -2,6 +2,7 @@ import { initialAndSurname, nicknameIfNeeded } from '../data/nicknames';
 import { Fragment, createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Team } from '../engine/types';
 import type { PlayerSpan } from '../data/schema';
+import type { Lineup } from '../engine/bestFive';
 import {
   engineTeamViews,
   seasonSeed,
@@ -9,6 +10,7 @@ import {
   playLivePlayInGame,
   playLivePlayoffGame,
   playLiveSeasonGame,
+  seasonMargin,
   gameScorePerGame,
   playoffLinesShown,
   seasonLinesThrough,
@@ -40,7 +42,9 @@ import { primaryStarters } from '../engine/rotation';
 import { SpanCard } from './PlayerPeekModal';
 import type { SyncPlayoffs } from './ResultsScreen';
 import { ShareNight, type PosterData } from '../night/Share';
-import { replayOf, yourGames, type Fixture } from './playedGames';
+import HowWePlay, { SoFar, styleLine } from './HowWePlay';
+import { stretchesOf } from './styleTalk';
+import { keepStyle, replayOf, seasonHome, styleOnNight, yourGames, seasonPart, type Fixture } from './playedGames';
 import SeasonMatch, { simYours } from './SeasonMatch';
 import { AllStarBreak, AllStarDraft, CalendarDay, MonthBreak, StandRows, SeasonExtras, dateLabel, monthOf, standingsAt, teamGames } from './SeasonCalendar';
 
@@ -482,7 +486,7 @@ export default function SeasonView({
   sync?: SyncPlayoffs;
   help?: SeasonHelp;
   /** Your playoff games are played, not watched: after each one the bracket has to be counted again. */
-  onPlayed?: () => void;
+  onPlayed?: OnPlayed;
 }) {
   const seed = useMemo(() => seasonSeed(teams), [teams]);
   const [saved] = useState(() => readSeasonProgress(seed));
@@ -555,6 +559,8 @@ export default function SeasonView({
   );
 }
 
+/** One of your games was played, or your team plays another way from now on (`season`): the results that follow are counted again. */
+export type OnPlayed = (what?: 'season') => void | Promise<void>;
 interface CalendarState {
   day: number;
   setDay: (d: number | ((d: number) => number)) => void;
@@ -632,7 +638,7 @@ function SeasonBody({
   end?: SeasonEnd;
   help?: SeasonHelp;
   calendar: CalendarState;
-  onPlayed?: () => void;
+  onPlayed?: OnPlayed;
 }) {
   const byId = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const spans = useMemo(() => new Map(teams.flatMap((t) => t.roster.map((p) => [p.id, p] as const))), [teams]);
@@ -902,6 +908,7 @@ function SeasonBody({
             setTab('overview');
           }}
           onClose={onClose}
+          onPlayed={onPlayed}
         />
       </TeamContext.Provider>
 </FaceContext.Provider>
@@ -1525,7 +1532,7 @@ function PlayoffsChapter({
   playoffs: LivePlayoffResult;
   playInDone: boolean;
   setPlayInDone: (v: boolean) => void;
-  onPlayed?: () => void;
+  onPlayed?: OnPlayed;
   you: Team;
   reveal: Reveal;
   setReveal: (r: Reveal) => void;
@@ -1570,7 +1577,7 @@ function PlayoffsChapter({
   const sim = () => {
     if (!next || !live || !yourSeries || busy === next.seed) return;
     setBusy(next.seed);
-    void simYours(fixtureOf(yourSeries, live.game, byId, codes, youId), seasonSeed(teams)).then((done) => (done ? onPlayed!() : setReveal({ kind: 'live', round: live.round, game: live.game + 1 })));
+    void simYours(fixtureOf(yourSeries, live.game, byId, codes, youId, homeIn(season, teams, youId)), seasonSeed(teams)).then((done) => (done ? onPlayed!() : setReveal({ kind: 'live', round: live.round, game: live.game + 1 })));
   };
   const going = !!next && busy === next.seed;
   // A game you played yourself is behind you as soon as the bracket has it, whatever is on the screen (or was, when you left).
@@ -1620,7 +1627,7 @@ function PlayoffsChapter({
         key={watchKey}
         teams={teams}
         season={season}
-        fixture={fixtureOf(s, watching.game, byId, codes, youId)}
+        fixture={fixtureOf(s, watching.game, byId, codes, youId, homeIn(season, teams, youId))}
         title={`${s.roundLabel}, game ${watching.game + 1}`}
         status={!(w + l) ? 'Best of seven' : w === l ? `Tied ${w}–${l}` : `You ${w > l ? 'lead' : 'trail'} ${w}–${l}`}
         after={(won) => {
@@ -2252,7 +2259,7 @@ function Watch({
   onClose: () => void;
 }) {
   // one you played comes from your moves
-  const shown = (i: number) => (series.games[i]?.yours ? replayOf(fixtureOf(series, i, byId, codes, youId), seasonSeed(teams)) : playLivePlayoffGame(teams, series, i));
+  const shown = (i: number) => (series.games[i]?.yours ? replayOf(fixtureOf(series, i, byId, codes, youId, homeIn(season, teams, youId)), seasonSeed(teams)) : playLivePlayoffGame(teams, series, i));
   const game = useMemo(() => shown(gameIndex), [teams, series, gameIndex]); // eslint-disable-line react-hooks/exhaustive-deps
   const previous = useMemo(() => (gameIndex > 0 ? shown(gameIndex - 1) : null), [teams, series, gameIndex]); // eslint-disable-line react-hooks/exhaustive-deps
   const openCard = useContext(PlayerCardContext);
@@ -2351,6 +2358,7 @@ function CalendarChapter({
   overlay,
   onEnd,
   onClose,
+  onPlayed,
 }: {
   teams: Team[];
   codes: Map<string, string>;
@@ -2363,24 +2371,29 @@ function CalendarChapter({
   overlay: ReactNode;
   onEnd: () => void;
   onClose: () => void;
+  onPlayed?: OnPlayed;
 }) {
   const { day, setDay, seen, setSeen, noBreaks, setNoBreaks } = cal;
   const total = season.dates.length;
-  const [running, setRunning] = useState(true);
+  // 2026-12-28, the user: "każdy mecz bym dał Play albo SIM, RS czy PO bez znaczenia": where the games count the calendar waits for you
+  const league = seasonSeed(teams);
+  const [running, setRunning] = useState(!onPlayed);
+  const [playing, setPlaying] = useState<LiveSeasonGame | null>(null);
+  const [styling, setStyling] = useState(false);
   const [speed, setSpeed] = useState<(typeof CAL_SPEEDS)[number]>(1);
   const [watching, setWatching] = useState<{ kind: 'game'; game: LiveSeasonGame } | { kind: 'asg' } | null>(null);
   // The stats so far (playtest 2026-10-22): the season pauses while they're open.
   const [statsOpen, setStatsOpen] = useState(false);
   const pending = season.snapshots.find((s) => s.afterRound === day - 1 && !seen.includes(breakKey(s)) && (!noBreaks || s.kind === 'asg'));
   useEffect(() => {
-    if (!running || pending || watching || statsOpen || help?.open || day >= total) return;
+    if (!running || pending || watching || playing || styling || statsOpen || help?.open || day >= total) return;
     // Opening night stays a little longer: the first games and the roster are there to read.
     const t = window.setTimeout(() => setDay((d) => Math.min(total, d + 1)), (day === 0 ? 4000 : 1000) / speed);
     return () => window.clearTimeout(t);
-  }, [running, pending, watching, statsOpen, help?.open, day, total, speed, setDay]);
+  }, [running, pending, watching, playing, styling, statsOpen, help?.open, day, total, speed, setDay]);
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [pending, watching, statsOpen]);
+  }, [pending, watching, playing, styling, statsOpen]);
   const statsSoFar = useMemo(() => (statsOpen ? { ...season, players: seasonLinesThrough(season, day) } : null), [statsOpen, season, day]);
 
   const mine = teamGames(season, you.id);
@@ -2391,6 +2404,61 @@ function CalendarChapter({
   const next = mine.filter((x) => x.game.round >= day).slice(0, 2);
   const nextBreak = season.snapshots.find((s) => s.afterRound >= day && (!noBreaks || s.kind === 'asg') && !seen.includes(breakKey(s)));
   const iso = season.dates[Math.max(0, day - 1)];
+
+  /** Where the calendar stops once your game of this round is over: at a break if there is one before your next game. */
+  const dayAfter = (round: number) => {
+    const then = mine.find((x) => x.game.round > round)?.game.round ?? total, stop = season.snapshots.find((s) => s.afterRound >= round && s.afterRound < then && (!noBreaks || s.kind === 'asg') && !seen.includes(breakKey(s)));
+    return stop ? stop.afterRound + 1 : then === total ? total : round + 1;
+  };
+  // one of your games on the match with a plan; your board has the way your team plays that night on it
+  const fixture = (g: LiveSeasonGame): Fixture => {
+    const style = styleOnNight(league, g.round);
+    return { seed: g.seed, round: 0, a: byId.get(g.aId)!, b: byId.get(g.bId)!, codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], margin: seasonMargin(teams, g), youId: you.id, before: [], ...(style ? { home: { style } } : {}) };
+  };
+  const winsBefore = (g: LiveSeasonGame): [number, number] => {
+    const l = mine.filter((x) => x.game.round < g.round), w = l.filter((x) => x.won).length;
+    return [w, l.length - w];
+  };
+  if (playing && onPlayed) {
+    const [w, l] = winsBefore(playing), n = mine.findIndex((x) => x.game.seed === playing.seed) + 1, over = mine[n - 1]?.game.yours === true;
+    const leave = () => {
+      if (over) setDay((d) => Math.max(d, dayAfter(playing.round)));
+      setPlaying(null);
+    };
+    return (
+      <SeasonMatch
+        key={playing.seed}
+        teams={teams}
+        season={season}
+        fixture={fixture(playing)}
+        night={playing.round}
+        title={`${dateLabel(season.dates[playing.round])}, game ${n}`}
+        status={w + l ? `You are ${w}–${l}` : 'Opening night'}
+        after={(won) => `You are ${w + (won ? 1 : 0)}–${l + (won ? 0 : 1)} now`}
+        back="Back to the season"
+        counted={over}
+        onPlayed={() => onPlayed('season')}
+        onBack={leave}
+        fallback={<Btn onClick={() => (setPlaying(null), setWatching({ kind: 'game', game: playing }))}>Watch this game</Btn>}
+      />
+    );
+  }
+  const five = Object.fromEntries(primaryStarters(you).map((x) => [x.slot, x.player])) as Lineup, set = onPlayed && SLOTS.every((x) => five[x]), styles = yourGames(league).styles, style = styleOnNight(league, day);
+  if (styling && set)
+    return (
+      <HowWePlay
+        five={five}
+        now={style}
+        from={day ? dateLabel(season.dates[Math.min(total - 1, day)]) : undefined}
+        sofar={styles?.length ? stretchesOf(season, you.id, styles, day) : []}
+        onKeep={async (s) => {
+          keepStyle(league, day, s);
+          await onPlayed!('season');
+          setStyling(false);
+        }}
+        onBack={() => setStyling(false)}
+      />
+    );
 
   if (watching) {
     const back = () => setWatching(null);
@@ -2411,7 +2479,10 @@ function CalendarChapter({
       );
     }
     if (watching.kind === 'game') {
-      const g = watching.game;
+      const g0 = watching.game;
+      // one you played comes from your moves, you first
+      const turned = g0.yours === true && g0.bId === you.id;
+      const g = turned ? { ...g0, aId: g0.bId, bId: g0.aId, final: [g0.final[1], g0.final[0]] as [number, number] } : g0;
       const [a, b] = [byId.get(g.aId), byId.get(g.bId)];
       // The record before this game, and after it once it's over (it read "3–3 before tonight" on the
       // final, the day having moved on; playtest 2026-10-22).
@@ -2419,9 +2490,9 @@ function CalendarChapter({
       const wonIt = g.aId === you.id ? g.final[0] > g.final[1] : g.final[1] > g.final[0];
       return (
         <GameWatch
-          build={() => playLiveSeasonGame(teams, g)}
-          sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], you: g.bId === you.id ? 1 : 0 }}
-          title={`${dateLabel(season.dates[g.round])} · game ${mine.findIndex((x) => x.game === g) + 1}`}
+          build={() => (g.yours ? replayOf(fixture(g0), league) : playLiveSeasonGame(teams, g, onPlayed && seasonPart(league, you.id)))}
+          sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], you: turned || g.bId !== you.id ? 0 : 1 }}
+          title={`${dateLabel(season.dates[g.round])} · game ${mine.findIndex((x) => x.game.round === g.round) + 1}`}
           status={`${prior.filter((x) => x.won).length}–${prior.filter((x) => !x.won).length} before tonight`}
           finalStatus={`now ${prior.filter((x) => x.won).length + (wonIt ? 1 : 0)}–${prior.filter((x) => !x.won).length + (wonIt ? 0 : 1)}`}
           overlay={overlay}
@@ -2434,9 +2505,33 @@ function CalendarChapter({
     }
   }
 
+  // Your month (playtest 2026-10-22): the month in review at a break, else the month so far.
+  const monthSnaps = season.snapshots.filter((s) => s.kind === 'month');
+  const reviewing = pending?.kind === 'month' ? pending : null;
+  const monthFrom = reviewing
+    ? (monthSnaps.filter((s) => s.afterRound < reviewing.afterRound).pop()?.afterRound ?? -1) + 1
+    : season.dates.findIndex((d) => d.slice(0, 7) === iso.slice(0, 7));
+  const monthTo = reviewing ? reviewing.afterRound + 1 : day;
+  const way = set && (
+    <section className="cal-way">
+      <H3>How we play</H3>
+      {pending && styles?.length ? <SoFar l={stretchesOf(season, you.id, styles, monthTo, monthFrom)} /> : <p>{style ? styleLine(style) : 'Nothing set yet. Pick a defense, an attack and a tempo.'}</p>}
+      <Btn kind="line" onClick={() => setStyling(true)}>
+        {style ? 'Change it' : 'Set it'}
+      </Btn>
+    </section>
+  );
+  const toBreak = nextBreak ? (nextBreak.kind === 'asg' ? 'the All-Star break' : 'the month break') : 'the end', upNext = onPlayed && !running && !statsOpen ? next[0]?.game : undefined;
+  const nightButtons = upNext && (
+    <>
+      <Btn onClick={() => setPlaying(upNext)}>{`▶ ${yourGames(league).now?.game === upNext.seed ? 'Finish' : 'Play'} game ${played.length + 1}`}</Btn>
+      <Btn kind="line" onClick={() => setDay(dayAfter(upNext.round))}>{`Sim game ${played.length + 1}`}</Btn>
+      <Btn kind="line" onClick={() => setRunning(true)}>{`Sim to ${toBreak}`}</Btn>
+    </>
+  );
   const goOn = () => {
     if (pending) setSeen([...seen, breakKey(pending)]);
-    setRunning(true);
+    setRunning(!onPlayed);
   };
   const nextMonth = pending && pending.kind === 'month' ? season.dates[Math.min(total - 1, pending.afterRound + 1)] : null;
   const breakButtons = pending ? (
@@ -2451,7 +2546,7 @@ function CalendarChapter({
       </>
     ) : (
       <>
-        <Btn onClick={goOn}>Play {nextMonth ? new Date(`${nextMonth}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }) : 'on'}</Btn>
+        <Btn onClick={goOn}>{onPlayed ? 'On to' : 'Play'} {nextMonth ? new Date(`${nextMonth}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }) : onPlayed ? 'the next night' : 'on'}</Btn>
         <Btn
           kind="line"
           onClick={() => {
@@ -2465,13 +2560,6 @@ function CalendarChapter({
     )
   ) : null;
   const ended = day >= total && !pending;
-  // Your month (playtest 2026-10-22): the month in review at a break, else the month so far.
-  const monthSnaps = season.snapshots.filter((s) => s.kind === 'month');
-  const reviewing = pending?.kind === 'month' ? pending : null;
-  const monthFrom = reviewing
-    ? (monthSnaps.filter((s) => s.afterRound < reviewing.afterRound).pop()?.afterRound ?? -1) + 1
-    : season.dates.findIndex((d) => d.slice(0, 7) === iso.slice(0, 7));
-  const monthTo = reviewing ? reviewing.afterRound + 1 : day;
   const monthMine = mine.filter((x) => x.game.round >= monthFrom && x.game.round < monthTo);
   const monthTop = monthMine.length
     ? seasonLinesThrough(season, monthTo, monthFrom)
@@ -2494,6 +2582,10 @@ function CalendarChapter({
           <div className="stackb">
             <Btn onClick={onEnd}>The final standings →</Btn>
           </div>
+        </section>
+      ) : nightButtons ? (
+        <section className="keep">
+          <div className="stackb">{nightButtons}</div>
         </section>
       ) : (
         <section className="keep">
@@ -2558,7 +2650,7 @@ function CalendarChapter({
             {statsOpen ? 'Back to the calendar' : 'Stats so far'}
           </Btn>
         )}
-        {!pending && next[0] && (
+        {!pending && !onPlayed && next[0] && (
           <Btn kind="line" onClick={() => setWatching({ kind: 'game', game: next[0].game })}>
             Watch the next game
           </Btn>
@@ -2579,13 +2671,14 @@ function CalendarChapter({
   );
   let main: ReactNode;
   if (pending?.kind === 'asg') main = <AllStarBreak season={season} you={you} codes={codes} />;
-  else if (pending) main = <MonthBreak season={season} snap={pending} you={you} byId={byId} codes={codes} spans={spans} />;
+  else if (pending) main = <MonthBreak season={season} snap={pending} you={you} byId={byId} codes={codes} spans={spans} under={way} />;
   else if (day === 0)
     main = (
       <>
         <Prompt eb={`Opening night · ${dateLabel(season.dates[0])}`} title="The season starts" now>
-          82 games for every team, a night at a time. A stop at the end of each month and at the All-Star break; watch any of your games on the way.
+          {onPlayed ? '82 games for every team. Play yours or sim them, one by one or a month at a time.' : '82 games for every team, a night at a time. A stop at the end of each month and at the All-Star break; watch any of your games on the way.'}
         </Prompt>
+        {way}
         {/* 2026-12-25: a phone showed the headline alone on an empty screen. */}
         <section>
           <H3>First games</H3>
@@ -2614,15 +2707,15 @@ function CalendarChapter({
         </section>
       </>
     );
-  else main = <CalendarDay season={season} day={day} you={you} byId={byId} codes={codes} spans={spans} onWatch={(g) => setWatching({ kind: 'game', game: g })} onStats={() => setStatsOpen(true)} />;
+  else main = <CalendarDay under={way} season={season} day={day} you={you} byId={byId} codes={codes} spans={spans} onWatch={(g) => setWatching({ kind: 'game', game: g })} onStats={() => setStatsOpen(true)} />;
   if (statsSoFar) main = <Stats teams={teams} season={statsSoFar} playoffs={null} youId={you.id} codes={codes} through={{ label: dateLabel(iso), share: day / total }} />;
   return (
     <NightGame aside={aside} overlay={overlay}>
       {main}
-      <div className="btn2 phone-only">
+      <div className={cx('btn2 phone-only', nightButtons && !pending && !ended && 'playsim')}>
         {statsOpen ? (
           <Btn onClick={() => setStatsOpen(false)}>Back to the calendar</Btn>
-        ) : pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings →</Btn> : (
+        ) : pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings →</Btn> : nightButtons ? nightButtons : (
           <>
             <Btn kind="line" onClick={() => setRunning((r) => !r)}>
               {running ? 'Pause' : 'Play'}
@@ -2692,7 +2785,13 @@ function GameWatch({
 }
 
 /** A game of your series, for the match with a plan. */
-const fixtureOf = (s: LivePlayoffSeries, i: number, byId: Map<string, Team>, codes: Map<string, string>, youId: string): Fixture => ({
+/** In the playoffs everybody has seen how you played all season (`Match.home`). */
+const homeIn = (season: LiveSeasonResult, teams: Team[], youId: string): Pick<Fixture, 'home'> => {
+  const style = seasonHome(season, seasonSeed(teams), youId);
+  return style ? { home: { style, known: true } } : {};
+};
+const fixtureOf = (s: LivePlayoffSeries, i: number, byId: Map<string, Team>, codes: Map<string, string>, youId: string, home: Pick<Fixture, 'home'>): Fixture => ({
+  ...home,
   seed: s.games[i].seed,
   round: s.round - 1,
   a: byId.get(s.teamAId)!,
@@ -2722,7 +2821,7 @@ function PlayInScreen({
 }: {
   playIn: LivePlayInGame[];
   season: LiveSeasonResult;
-  onPlayed?: () => void;
+  onPlayed?: OnPlayed;
   teams: Team[];
   byId: Map<string, Team>;
   codes: Map<string, string>;
@@ -2747,7 +2846,7 @@ function PlayInScreen({
   const yourNext = yours.find((g) => playIn.indexOf(g) >= shown);
   const yourLast = [...yours].reverse().find((g) => playIn.indexOf(g) < shown);
   const mine = playing && playIn.find((g) => g.kind === playing);
-  const fixture = (g: LivePlayInGame): Fixture => ({ seed: g.seed, round: 0, a: byId.get(g.teamAId)!, b: byId.get(g.teamBId)!, codes: [codes.get(g.teamAId) ?? '', codes.get(g.teamBId) ?? ''], margin: g.margin, youId: you.id, before: [] });
+  const fixture = (g: LivePlayInGame): Fixture => ({ ...homeIn(season, teams, you.id), seed: g.seed, round: 0, a: byId.get(g.teamAId)!, b: byId.get(g.teamBId)!, codes: [codes.get(g.teamAId) ?? '', codes.get(g.teamBId) ?? ''], margin: g.margin, youId: you.id, before: [] });
   // the game to play is played here, or watched where it can't be
   const start = (g: LivePlayInGame) => (onPlayed ? setPlaying(g.kind) : setWatching(g));
   if (mine && onPlayed && !watching)

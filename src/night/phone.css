@@ -626,3 +626,9 @@
   :root .nt .m2-mast.f3-bar .m2-you > svg, :root .nt .m2-mast.f3-bar .m2-ic:last-of-type { flex: none; }
   :root .nt .m2-mast.f3-bar::after { display: none; }
 }
+/* the calendar where your games count: play it, sim it, or sim to the break (2026-12-28) */
+@media (max-width: 600px) {
+  .nt main > .btn2.phone-only.playsim { grid-template-columns: 1fr 1fr; }
+  .nt .btn2.playsim > .btn:nth-child(3) { grid-column: 1 / -1; }
+  .nt main:has(> .btn2.playsim) { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+}

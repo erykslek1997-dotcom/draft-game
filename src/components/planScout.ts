@@ -1,7 +1,7 @@
 import { surnameOf } from '../data/nicknames';
 import type { PlayerSpan } from '../data/schema';
 import type { BoxLineStats } from '../engine/liveGame';
-import type { LiveSeasonResult, SeasonGameTop } from '../engine/liveSeason';
+import { seasonLinesThrough, type LiveSeasonResult, type LiveTeamSeason, type SeasonGameTop } from '../engine/liveSeason';
 import { teamFacts, type TeamFact } from '../engine/teamFacts';
 
 /** What there is to know about a playoff rival of the all-time draft from the season and from the series: facts for the scouting report. */
@@ -16,9 +16,6 @@ export interface SeriesGame {
   top: { name: string; pts: number } | null;
 }
 export interface Scout {
-  /** "Semifinals · Game 3", and how it stands. */
-  title: string;
-  status: string;
   seed: number;
   wins: number;
   losses: number;
@@ -36,6 +33,20 @@ export interface Scout {
   /** What they stood out with this season, and what you did. */
   facts: [yours: TeamFact[], theirs: TeamFact[]];
 }
+/** The season as it is after so many nights: nobody knows more on the way. */
+export function seasonSoFar(season: LiveSeasonResult, rounds: number): LiveSeasonResult {
+  const games = season.games.filter((g) => g.round < rounds), rows = new Map(season.teamSeasons.map((t) => [t.teamId, { teamId: t.teamId, games: 0, wins: 0, diff: 0, for: {} as Record<string, number>, against: {} as Record<string, number> }]));
+  for (const g of games)
+    for (const k of [0, 1] as const) {
+      const row = rows.get(k ? g.bId : g.aId)!;
+      row.games++;
+      row.diff += g.final[k] - g.final[k ? 0 : 1];
+      if (g.final[k] > g.final[k ? 0 : 1]) row.wins++;
+      for (const [to, l] of [[row.for, g.lines[k]], [row.against, g.lines[k ? 0 : 1]]] as const) for (const { line } of l) for (const [x, v] of Object.entries(line)) to[x] = (to[x] ?? 0) + (v as number);
+    }
+  const standings = season.standings.map((r) => ({ ...r, wins: rows.get(r.teamId)!.wins, losses: rows.get(r.teamId)!.games - rows.get(r.teamId)!.wins })).sort((x, y) => y.wins - x.wins || x.losses - y.losses || rows.get(y.teamId)!.diff - rows.get(x.teamId)!.diff);
+  return { ...season, games, standings, players: seasonLinesThrough(season, rounds), teamSeasons: season.teamSeasons.map((t) => ({ ...t, games: rows.get(t.teamId)!.games, for: { ...rows.get(t.teamId)!.for }, against: { ...rows.get(t.teamId)!.against } }) as unknown as LiveTeamSeason) };
+}
 export const RANKED = ['pts', 'reb', 'ast', 'stl', 'blk'] as const;
 export type Ranked = (typeof RANKED)[number];
 function ranksOf(season: LiveSeasonResult): Scout['ranks'] {
@@ -43,12 +54,10 @@ function ranksOf(season: LiveSeasonResult): Scout['ranks'] {
   for (const k of RANKED) [...l].sort((a, b) => b.totals[k] / b.games - a.totals[k] / a.games).slice(0, 10).forEach((x, i) => ((out[x.span.id] ??= {})[k] = i + 1));
   return out;
 }
-export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, title: string, status: string, games: SeriesGame[], nights: Scout['nights'], called: (id: string) => string): Scout {
+export function scoutOf(season: LiveSeasonResult, youId: string, oppId: string, games: SeriesGame[], nights: Scout['nights'], called: (id: string) => string): Scout {
   const at = season.standings.findIndex((r) => r.teamId === oppId), row = season.standings[at];
   const all = season.teamSeasons.map((t) => ({ id: t.teamId, scores: t.for.pts / Math.max(1, t.games), allows: t.against.pts / Math.max(1, t.games) })), own = all.find((t) => t.id === oppId)!;
   return {
-    title,
-    status,
     seed: at + 1,
     wins: row.wins,
     losses: row.losses,

@@ -5,6 +5,7 @@ import { staysWith } from './liveDefense';
 import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Tempo, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 import { coachOf, freshOf, hisDraw, hisFirst, hisNext, scorerOf } from './planCoach';
+import type { Style } from './seasonStyle';
 import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, preyIn, type Plan, type Stint } from './planTargets';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
@@ -39,6 +40,8 @@ export interface Match {
   edge?: number;
   /** The games of the series before this one, as both benches have seen them. */
   before?: Before[];
+  /** How your team has played all season. `known`: in the playoffs their coach has watched it. */
+  home?: { style: Style; known?: boolean };
 }
 export interface Before {
   /** What each side played, yours first, in order. */
@@ -216,6 +219,11 @@ export function outsLeft(stops: Stop[], side: Side, at: Clock): number {
 export const drawsUp = (t: Pick<State, 'phase' | 'clock' | 'score'>) => t.phase === 'stop' && t.clock.quarter >= 3 && t.clock.left <= DRAW.left && Math.abs(t.score[0] - t.score[1]) <= DRAW.by;
 
 /** What two plans are worth against each other from the bench, in points a hundred trips for your side. */
+/** What of this plan your team has done all season, and so does a little better. */
+export function drillOf(m: Match, p: Partial<Plan>): Pick<Focus, 'drill'> {
+  const s = m.home?.style, drill = { ...(s && s.defense === p.defense ? { defense: true } : {}), ...(s && s.attack === p.attack ? { attack: true } : {}) };
+  return drill.defense || drill.attack ? { drill } : {};
+}
 export const edgeOf = (t: State, fives: [Lineup, Lineup], plans: [Plan, Plan], m?: Match): number => edgeWith(t.energy, fives, plans, m && [freshOf(m, t.parts, 0, plans[0].defense), freshOf(m, t.parts, 1, plans[1].defense)]);
 
 /** What you can know of his plan: both halves of it once they have been on the floor for a while, and from which moment. */
@@ -387,7 +395,7 @@ interface Next {
   seen?: { left: number }[];
 }
 function play(m: Match, t: State, x: Next): State {
-  const form = forms(m), focus = ([0, 1] as const).map((s): Focus => (x.last ? (s === x.last.ball ? { last: true, star: x.last.pick } : x.last.guess ? { last: true, stop: x.last.guess } : {}) : { ...focusOf(x.plans[s], x.fives[s], x.fives[1 - s]), fresh: freshOf(m, t.parts, s, x.plans[s].defense) }));
+  const form = forms(m), focus = ([0, 1] as const).map((s): Focus => (x.last ? (s === x.last.ball ? { last: true, star: x.last.pick } : x.last.guess ? { last: true, stop: x.last.guess } : {}) : { ...focusOf(x.plans[s], x.fives[s], x.fives[1 - s]), fresh: freshOf(m, t.parts, s, x.plans[s].defense), ...(s === 0 ? drillOf(m, x.plans[0]) : {}) }));
   const orders = focus.map((f, s): Orders => ({ ...NO_FOCUS, energy: t.energy[s], form: form[s], focus: f })) as [Orders, Orders];
   const stretches: CoachStretch[] = [...t.stretches, { fives: x.fives, orders, until: x.until, ...(x.cut === undefined ? {} : { cut: x.cut }) }];
   const game = playCoached([m.teams[0].men, m.teams[1].men], stretches, tripsIn(m), m.seed, m.edge), live = { ...game, moments: clocked(game.moments, m.seed, x.seen ?? t.live?.moments) }, last = live.moments[live.moments.length - 1], w = live.waiting && (last?.quarter === live.waiting.quarter ? { ...live.waiting, left: last.left } : live.waiting);
@@ -485,7 +493,7 @@ export const nextAlone = (m: Match, t: State): Move => (t.phase === 'on' ? { kin
 const keyOf = (move: Move) => (move.kind === 'plan' ? JSON.stringify([move.plan, move.five && menOf(move.five).map((p) => p.id), move.last, move.close, move.alone]) : JSON.stringify(move));
 /** The game after `moves`: everything that was played, and what both benches know now. */
 export function stateOf(m: Match, moves: Move[]): State {
-  let key = `${m.seed}|${m.skill}|${m.edge ?? 0}|${m.before ? JSON.stringify(m.before) : ''}|${m.teams.map((c) => c.men.map((p) => p.id).join()).join('|')}`, t = kept.get(key) ?? start(m);
+  let key = `${m.seed}|${m.skill}|${m.edge ?? 0}|${m.before ? JSON.stringify(m.before) : ''}${m.home ? JSON.stringify(m.home) : ''}|${m.teams.map((c) => c.men.map((p) => p.id).join()).join('|')}`, t = kept.get(key) ?? start(m);
   if (kept.size > 120) kept.clear();
   kept.set(key, t);
   for (const move of moves) {

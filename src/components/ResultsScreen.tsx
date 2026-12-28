@@ -43,8 +43,8 @@ import AllMetrics, { RivalEdge } from './AllMetrics';
 import { teamMetricValues, type TeamMetricValues } from '../engine/teamMetrics';
 
 import { shortenName } from './ShotChip';
-import { yourGames } from './playedGames';
-import SeasonView, { seasonPlayed, type SeasonState } from './SeasonView';
+import { seasonPart, yourGames } from './playedGames';
+import SeasonView, { seasonPlayed, type OnPlayed, type SeasonState } from './SeasonView';
 import { bestNight } from './SeasonCalendar';
 import { teamNickname } from '../engine/teamNames';
 import {
@@ -764,6 +764,11 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const leagueEval = preciseLeagueEval ?? fastLeagueEval;
   const leagueEvalByTeamId = useMemo(() => new Map(leagueEval.map((entry) => [entry.teamId, entry])), [leagueEval]);
 
+  /** The games you played and how your team plays the others (`playedGames.ts`), where there is one team of yours. */
+  const mySeason = (seed: string) => {
+    const me = scoredTeams.filter((t) => t.isHuman);
+    return me.length === 1 ? seasonPart(seed, me[0].id) : undefined;
+  };
   useEffect(() => {
     const abort = new AbortController();
     setSeasonState({ status: 'running', progress: null });
@@ -777,7 +782,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     };
     const seed = seasonSeed(scoredTeams);
     const handle = scheduleIdle(() => {
-      simulateLiveSeasonAsync(scoredTeams, seed, onProgress, abort.signal)
+      simulateLiveSeasonAsync(scoredTeams, seed, onProgress, abort.signal, mySeason(seed))
         .then(async (season) => {
           const playoffs = await simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, abort.signal, yourGames(seed).games);
           setSeasonState({ status: 'done', season, playoffs });
@@ -792,11 +797,12 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     };
   }, [scoredTeams]);
 
-  // A playoff game you played yourself (2026-12-26, the match with a plan): the rest of the bracket follows from its result.
-  const recount = () => {
+  // A game you played yourself, or another way to play from tonight on (2026-12-26 and 12-28, the match with a plan): the rest follows from it.
+  const recount: OnPlayed = async (what) => {
     if (seasonState.status !== 'done') return;
-    const { season } = seasonState, seed = seasonSeed(scoredTeams);
-    void simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, undefined, yourGames(seed).games).then((playoffs) => setSeasonState((s) => (s.status === 'done' && s.season === season ? { ...s, playoffs } : s)));
+    const seed = seasonSeed(scoredTeams), season = what === 'season' ? await simulateLiveSeasonAsync(scoredTeams, seed, undefined, undefined, mySeason(seed)) : seasonState.season;
+    const playoffs = await simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, undefined, yourGames(seed).games);
+    setSeasonState((s) => (s.status === 'done' && s.season === seasonState.season ? { status: 'done', season, playoffs } : s));
   };
 
   // The one roster this screen exists to show off — the player's own, or (a defensive fallback for
