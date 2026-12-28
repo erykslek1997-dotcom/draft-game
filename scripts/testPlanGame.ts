@@ -13,10 +13,10 @@ import { talkAttack, talkDefense } from '../src/components/planTalk';
 import type { Lineup } from '../src/engine/bestFive';
 import { dealMatch } from '../src/engine/planDeal';
 import { ATTACKS, AUTO, coachOf, DEFENSES, drawsUp, edgeOf, freshOf, closes, fiveNow, isOut, menOf, OUTS, outsLeft, seated, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
-import { attacksFor, defensesFor, hisFirst } from '../src/engine/planCoach';
+import { attacksFor, defensesFor, hisFirst, TEMPOS } from '../src/engine/planCoach';
 import { canDefend, defenseKey, guardsFor, hackOf, planOn, surprises } from '../src/engine/planTargets';
 import { chasedBy, onWhom, OPEN, RIM } from '../src/engine/liveGame';
-import { ATTACK_NAME, COACH, DEFENSE_NAME, setOf, TAKES_NAME, ZONE_NAME } from '../src/components/planNames';
+import { ATTACK_NAME, COACH, DEFENSE_NAME, setOf, TAKES_NAME, TEMPO_NAME, ZONE_NAME } from '../src/components/planNames';
 import { STARTER_SLOTS } from '../src/engine/positions';
 import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
@@ -37,7 +37,7 @@ const line = (where: string, x: string, most: number) => {
 /** What to expect of a plan: two things at each end once it is chosen, about these ten, and each of them can say whether it came true. */
 const expected = (where: string, m: Match, fives: [Lineup, Lineup], c: Call, t?: State) => {
   const l = aheadOf(m, fives, c), all = l.flat();
-  ok('something to expect at both ends', l.every((x) => x.length >= 1 && x.length <= 2) && (!c.defense || l[0].length === 2) && (!c.attack || l[1].length === 2), where);
+  ok('something to expect at both ends', l.every((x) => x.length >= 1 && x.length <= 4) && (!c.defense || l[0].length === 2) && (!c.attack || l[1].length === (c.tempo ? 4 : 2)), where);
   ok('nothing is said twice', new Set(all.map((x) => x.key)).size === all.length && new Set(all.map((x) => x.text)).size === all.length, `${where}: ${all.map((x) => x.text).join(' ')}`);
   for (const x of all) {
     line('what to expect', x.text, 48);
@@ -57,9 +57,9 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     menOf(t.five).forEach((p) => ok('where he scores from adds up', Math.abs(Object.values(whereFrom(p)).reduce((a, b) => a + b, 0) - 1) < 1e-9 && Object.values(whereFrom(p)).every((v) => v >= 0)));
   }
   const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], [own, foes] = fives.map(menOf), base: Call = { stop: foes[4].id, star: own[0].id, hunt: foes[0].id }, coach = coachOf(m), theirs: Plan = { defense: coach.opens, attack: 'inside', star: foes[0].id, hunt: own[0].id, ...defensesFor(fives[0]).find((x) => x.defense === coach.opens)! };
-  word('his ways', [COACH.defense[coach.opens], COACH.attack[coach.plays], COACH.defense[coach.behind], COACH.temper[coach.temper]].map((x) => (typeof x === 'string' ? x : JSON.stringify(x))));
+  word('his ways', [COACH.defense[coach.opens], COACH.attack[coach.plays], COACH.defense[coach.behind], COACH.temper[coach.temper], ...(coach.tempo ? [COACH.tempo[coach.tempo]] : [])].map((x) => (typeof x === 'string' ? x : JSON.stringify(x))));
   ok('the same coach every time', JSON.stringify(coachOf({ ...m })) === JSON.stringify(coach));
-  word('names', [...DEFENSES.flatMap((d) => [DEFENSE_NAME[setOf(d)!], ...(setOf(d) === 'man' ? [TAKES_NAME[d as keyof typeof TAKES_NAME]] : setOf(d) === 'zone' ? [ZONE_NAME[d as keyof typeof ZONE_NAME]] : [])]), ...ATTACKS.map((a) => ATTACK_NAME[a])]);
+  word('names', [...DEFENSES.flatMap((d) => [DEFENSE_NAME[setOf(d)!], ...(setOf(d) === 'man' ? [TAKES_NAME[d as keyof typeof TAKES_NAME]] : setOf(d) === 'zone' ? [ZONE_NAME[d as keyof typeof ZONE_NAME]] : [])]), ...ATTACKS.map((a) => ATTACK_NAME[a]), ...Object.values(TEMPO_NAME)]);
   // whoever has whom, the five are the five, and the board says how each of them copes
   for (const [a, b] of [[0, 1], [1, 4], [2, 3]]) {
     const order = own.map((_, i) => (i === a ? b : i === b ? a : i)), guard = Object.fromEntries(foes.map((p, i) => [p.id, own[order[i]].id])), l = menUnder(200, fives, { ...base, guard })[1];
@@ -68,6 +68,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     ok('a night is a night', l.every((x) => x.now.pts > 1 && x.now.pts < 90 && x.now.tpa <= x.now.fga + 1e-6));
     expected('your pairs', m, fives, { ...base, guard });
     expected('your pairs and a star', m, fives, { ...base, guard, defense: 'box', attack: 'iso' });
+    for (const tempo of ['slow', 'push'] as const) expected(`your pairs and ${tempo}`, m, fives, { ...base, guard, defense: 'paint', attack: 'move', tempo });
   }
   // a weak defender hurts most against a man who can use it: the same one on a scorer and on a man who waits for the ball
   const weak = weakOf(m.teams[0].five), soft = onWhom(foes, own, { guard: Object.fromEntries(foes.map((p, i) => [p.id, own[(i + own.indexOf(weak)) % 5].id])) });
@@ -201,7 +202,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
       continue;
     }
     const five = t.parts.length ? fiveNow(m, t, 0) : m.teams[0].five, draw = drawsUp(t);
-    const his = t.parts.length ? fiveNow(m, t, 1) : m.teams[1].five, plan: Plan = { ...any(attacksFor(five, his, t.parts[t.parts.length - 1]?.plans[1])), ...any(defensesFor(his)), ...(rng() < 0.4 ? { guard: Object.fromEntries(menOf(m.teams[1].five).map((p, i, l) => [p.id, menOf(five)[(i + 1) % l.length].id])) } : {}) };
+    const his = t.parts.length ? fiveNow(m, t, 1) : m.teams[1].five, plan: Plan = { ...any(attacksFor(five, his, t.parts[t.parts.length - 1]?.plans[1])), ...any(defensesFor(his)), tempo: any(TEMPOS), ...(rng() < 0.4 ? { guard: Object.fromEntries(menOf(m.teams[1].five).map((p, i, l) => [p.id, menOf(five)[(i + 1) % l.length].id])) } : {}) };
     if (draw) drawn++;
     used.add(plan.defense), used.add(plan.attack === 'hunt' && (plan.hunt === RIM || plan.hunt === OPEN) ? plan.hunt : plan.attack);
     moves.push({ kind: 'plan', plan, ...(draw ? { last: any(menOf(t.ball ? fiveNow(m, t, 1) : five)).id } : {}) });

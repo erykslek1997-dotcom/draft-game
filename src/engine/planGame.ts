@@ -2,7 +2,7 @@ import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { rimShareOf } from './contextStats';
 import { staysWith } from './liveDefense';
-import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Until } from './liveGame';
+import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Tempo, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
 import { coachOf, freshOf, hisDraw, hisFirst, hisNext } from './planCoach';
 import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, preyIn, type Plan } from './planTargets';
@@ -70,6 +70,8 @@ export interface State {
   phase: 'tip' | 'on' | 'stop' | 'over';
   clock: Clock;
   trip: number;
+  /** The same in trips of a usual game: a slow one has fewer of them. */
+  spot: number;
   /** Who has the ball next. */
   ball: Side;
   live: LiveGameResult | null;
@@ -109,7 +111,9 @@ export const DRAW = { left: 40, by: 3 };
 /** What a minute costs, and what sitting down gives back. */
 const ENERGY = { run: 2, iso: 0.7, pick: 0.35, chase: 0.5, rest: 4.5, quarter: 3, half: 12, timeout: 4 };
 /** What a plan costs all five of them on top of that. */
-export const COSTS: Partial<Record<DefenseFocus | AttackFocus, number>> = { trap: 0.35, scramble: 1, box: 0.1, triangle: 0.15, hack: -0.3, zone23: -0.25, zone32: -0.2, zone131: 0.3, switch: -0.1, fast: 0.6, move: 0.15 };
+export const COSTS: Partial<Record<DefenseFocus | AttackFocus, number>> = { trap: 0.35, scramble: 1, box: 0.1, triangle: 0.15, hack: -0.3, zone23: -0.25, zone32: -0.2, zone131: 0.3, switch: -0.1, move: 0.15 };
+/** The same for the tempo: what your own costs you, and what theirs costs you, who have to run back with them. */
+export const LEGS: Record<Tempo, { own: number; theirs: number }> = { push: { own: 0.6, theirs: 0.25 }, slow: { own: -0.3, theirs: -0.12 } };
 /** The end of a close game: from here on your closing five plays, while it is this close. */
 export const CLOSING = { from: 372, by: 12 };
 /**
@@ -142,6 +146,8 @@ export function whereFrom(p: PlayerSpan): { rim: number; mid: number; three: num
 }
 /** What a night of these two fives looks like when nobody is told anything: the average of a few of them. */
 export interface Usual {
+  /** How many trips such a night has, both sides together. */
+  trips: number;
   lines: [Of<BoxLineStats>, Of<BoxLineStats>];
   /** Points on the break, a game. */
   breaks: [number, number];
@@ -155,8 +161,13 @@ export const breakPoints = (g: LiveGameResult, side: Side, from = 0, to = g.mome
   return v;
 };
 export const NIGHTS = 12;
+/** How fast a part of the game went, 1 for a usual one: who takes his time gets fewer shots, and that says nothing about a defense. */
+export function paceIn(live: LiveGameResult, u: Pick<Usual, 'trips'>, from: number, upTo: number): number {
+  const a = from ? live.moments[from - 1] : null, b = live.moments[upTo - 1], trips = (b.trip ?? 0) - (a?.trip ?? -1), minutes = (elapsed(b) - (a ? elapsed(a) : 0)) / 60;
+  return minutes < 2 ? 1 : (trips * 48) / (u.trips * minutes);
+}
 export function usualOf(m: Match, nights = NIGHTS, first = 0): Usual {
-  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], out: Usual = { lines: [{}, {}], breaks: [0, 0], seconds: [0, 0], over: [{}, {}] };
+  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], out: Usual = { trips: tripsIn(m), lines: [{}, {}], breaks: [0, 0], seconds: [0, 0], over: [{}, {}] };
   for (let i = first; i < first + nights; i++) {
     const g = usualGame(fives, tripsIn(m), `${m.seed}:usual:${i}`, m.edge), end = g.moments[g.moments.length - 1].lines;
     for (const s of [0, 1] as const) {
@@ -214,7 +225,7 @@ export function seenOf(t: Pick<State, 'live' | 'parts'>, upTo: number): Seen {
   return out;
 }
 const sameGuard = (a?: Record<string, string>, b?: Record<string, string>) => a === b || Object.keys({ ...a, ...b }).every((k) => a?.[k] === b?.[k]);
-export const samePlan = (a: Plan, b: Plan) => sameGuard(a.guard, b.guard) && defenseKey(a) === defenseKey(b) && attackKey(a) === attackKey(b);
+export const samePlan = (a: Plan, b: Plan) => a.tempo === b.tempo && sameGuard(a.guard, b.guard) && defenseKey(a) === defenseKey(b) && attackKey(a) === attackKey(b);
 
 /* ------------------------------ how it goes ------------------------------ */
 /** Second shots of a side, and the shots over one of the other side's men, between two moments. */
@@ -291,8 +302,8 @@ export function fiveNow(m: Match, t: State, side: Side): Lineup {
 }
 /** What a real 40-minute man loses in a minute, against one who sat for half of his games. */
 const wind = (p: PlayerSpan) => Math.max(0.85, Math.min(1.2, 34 / (estimatedMinutesPerGame(p) ?? 32)));
-function energyAfter(energy: Of<number>, men: PlayerSpan[], five: Lineup, their: Lineup, plan: Plan, a: Clock, b: Clock): Of<number> {
-  const on = menOf(five), star = on.some((p) => p.id === plan.star) ? plan.star : starOf(on).id, minutes = (elapsed(b) - elapsed(a)) / 60, all = (COSTS[plan.defense] ?? 0) + (COSTS[plan.attack] ?? 0);
+function energyAfter(energy: Of<number>, men: PlayerSpan[], five: Lineup, their: Lineup, plan: Plan, theirs: Plan, a: Clock, b: Clock): Of<number> {
+  const on = menOf(five), star = on.some((p) => p.id === plan.star) ? plan.star : starOf(on).id, minutes = (elapsed(b) - elapsed(a)) / 60, all = (COSTS[plan.defense] ?? 0) + (COSTS[plan.attack] ?? 0) + (plan.tempo ? LEGS[plan.tempo].own : 0) + (theirs.tempo ? LEGS[theirs.tempo].theirs : 0);
   // whoever chases a star around all night
   const chasers = Object.entries(assistantGuard(menOf(their), on, focusOf(plan, five, their))).filter(([id]) => chasedBy(focusOf(plan, five, their)).includes(id)).map(([, by]) => by);
   const breaks = a.quarter === b.quarter ? 0 : b.quarter === 2 ? ENERGY.half : ENERGY.quarter;
@@ -321,7 +332,7 @@ export function forms(m: Match): [Of<number>, Of<number>] {
 }
 function start(m: Match): State {
   const energy = m.teams.map((c) => Object.fromEntries(c.men.map((p) => [p.id, 100]))) as State['energy'];
-  return { phase: 'tip', clock: { quarter: 0, left: 2880 }, trip: 0, ball: 0, live: null, score: [0, 0], parts: [], plans: null, wanted: [], closing: [], away: [], stops: [], energy, lines: [{}, {}], stretches: [], before: null };
+  return { phase: 'tip', clock: { quarter: 0, left: 2880 }, trip: 0, spot: 0, ball: 0, live: null, score: [0, 0], parts: [], plans: null, wanted: [], closing: [], away: [], stops: [], energy, lines: [{}, {}], stretches: [], before: null };
 }
 /**
  * The engine gives every trip the same fourteen seconds. On the clock a break takes half of that and a shot at the end of the shot clock
@@ -359,6 +370,7 @@ function play(m: Match, t: State, x: Next): State {
     phase: w ? 'on' : 'over',
     clock: w ? { quarter: w.quarter, left: w.left } : ended,
     trip: w?.trip ?? t.trip,
+    spot: live.waiting && live.waiting.quarter < 4 ? tripsIn(m) * (1 - live.waiting.left / 2880) : t.spot,
     ball: w?.side ?? 0,
     live,
     score: live.final,
@@ -368,7 +380,7 @@ function play(m: Match, t: State, x: Next): State {
     closing: t.closing,
     away: t.away,
     stops: t.stops,
-    energy: ([0, 1] as const).map((s) => energyAfter(t.energy[s], m.teams[s].men, x.fives[s], x.fives[1 - s], x.plans[s], t.clock, ended)) as State['energy'],
+    energy: ([0, 1] as const).map((s) => energyAfter(t.energy[s], m.teams[s].men, x.fives[s], x.fives[1 - s], x.plans[s], x.plans[1 - s], t.clock, ended)) as State['energy'],
     lines: linesOf(live),
     stretches,
     before: t,
@@ -376,7 +388,7 @@ function play(m: Match, t: State, x: Next): State {
 }
 /** The next few minutes: until the assistant looks at his men again, or the end. */
 const untilNext = (m: Match, t: State): Until => {
-  const stop = t.clock.quarter >= 4 ? undefined : grid(tripsIn(m)).find((k) => k - t.trip >= 5);
+  const stop = t.clock.quarter >= 4 ? undefined : grid(tripsIn(m)).find((k) => k - t.spot >= 5 - 1e-6);
   return stop === undefined ? 'end' : { trip: stop };
 };
 /** Somebody takes a time-out: everybody gets his breath back. */

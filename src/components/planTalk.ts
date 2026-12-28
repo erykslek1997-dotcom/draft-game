@@ -1,7 +1,7 @@
 import { getHeightInches } from '../data/heightLookup';
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
-import { handlerOf, leftAt, onWhom, OPEN, openMan, paceOf, RIM, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
+import { handlerOf, leftAt, onWhom, OPEN, openMan, RIM, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
 import { menOf, preyOf, whereFrom, type Plan } from '../engine/planGame';
 import { aimOf, pairOf, planOn } from '../engine/planTargets';
 import { chaser } from '../engine/defenderFile';
@@ -111,10 +111,6 @@ export function talkAttack(five: Lineup, foes: Lineup, a: AttackFocus, { star, r
       const mine = top(own, (p) => p.box.rpg, 2), [big] = top(his, (p) => p.box.rpg);
       return `${boards(mine)} ${nameOf(big)} had ${one(big.box.rpg)} for them.`;
     }
-    case 'fast': {
-      const [x, y] = top(own, runs, 2), slow = own.filter((p) => paceOf(p) <= -0.3).length;
-      return `${names([x, y])} like to run.${slow > 2 ? ` ${COUNT[slow]} of your men played on slow teams.` : ''}`;
-    }
     default: {
       if (hunt === RIM) return blocks(his);
       if (hunt === OPEN) {
@@ -173,5 +169,5 @@ export function coachAttacks(foes: Lineup, five: Lineup, a: AttackFocus): string
   if (a === 'pick') return `${names(pairOf(his, own))} run it.`;
   if (a === 'threes') return guns(his).length ? shooters(guns(his)) : `${fromThree(top(his, (p) => deep(p).v)[0])}.`;
   if (a === 'inside') return `${nameOf(top(his, inside)[0])} takes ${inTen(top(his, inside)[0], 'rim')} of 10 shots at the rim.`;
-  return a === 'move' ? assists(top(his, passes, 2)) : a === 'glass' ? boards(top(his, (p) => p.box.rpg, 2)) : `${names(top(his, runs, 2))} like to run.`;
+  return a === 'move' ? assists(top(his, passes, 2)) : boards(top(his, (p) => p.box.rpg, 2));
 }

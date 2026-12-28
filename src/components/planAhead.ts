@@ -3,7 +3,7 @@ import type { Lineup } from '../engine/bestFive';
 import { chaser } from '../engine/defenderFile';
 import { defenderProfile } from '../engine/liveDefense';
 import { chasedBy, focusFits, goEdge, handlerOf, isZone, leftAt, NO_FOCUS, nightsOf, onWhom, OPEN, openMan, pickEdge, reaches, RIM, shooterOf, takes, type BoxLineStats, type Focus, type Night, type Orders } from '../engine/liveGame';
-import { breakPoints, elapsed, linesOf, menOf, secondsOf, starOf, tripsIn, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { breakPoints, elapsed, linesOf, menOf, paceIn, secondsOf, starOf, tripsIn, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { planOn } from '../engine/planTargets';
 import { knownFor } from '../engine/playerFile';
 import type { TraitKey } from '../engine/playerTalk';
@@ -33,7 +33,9 @@ export interface Came {
 }
 /** What happened in a part of the game, and what is usual there. */
 export interface Spent {
+  /** Minutes of a usual game with as many trips, and so is what a man's `line` says of his. */
   minutes: number;
+  trips: [now: number, usually: number];
   line: (side: Side, id: string) => BoxLineStats | undefined;
   team: (side: Side, k: keyof BoxLineStats) => number;
   points: (side: Side) => number;
@@ -44,13 +46,15 @@ export interface Spent {
 }
 export function spentOf(t: Pick<State, 'live'>, u: Usual, from: number, upTo: number): Spent {
   const live = t.live!, had = from ? linesOf(live, from) : null, till = linesOf(live, upTo), last = live.moments[upTo - 1], first = from ? live.moments[from - 1] : null;
-  const minutes = Math.max(0.1, (elapsed({ quarter: last.quarter, left: last.left }) - (first ? elapsed({ quarter: first.quarter, left: first.left }) : 0)) / 60), share = minutes / 48;
+  const minutes = Math.max(0.1, (elapsed({ quarter: last.quarter, left: last.left }) - (first ? elapsed({ quarter: first.quarter, left: first.left }) : 0)) / 60) * paceIn(live, u, from, upTo), share = minutes / 48, pace = paceIn(live, u, from, upTo);
   const line = (side: Side, id: string) => {
     const l = till[side][id], was = had?.[side][id];
-    return l && was ? (Object.fromEntries(Object.entries(l).map(([k, v]) => [k, v - (was as unknown as Record<string, number>)[k]])) as unknown as BoxLineStats) : l;
+    const now = l && was ? (Object.fromEntries(Object.entries(l).map(([k, v]) => [k, v - (was as unknown as Record<string, number>)[k]])) as unknown as BoxLineStats) : l;
+    return now && { ...now, min: now.min * pace };
   };
   return {
     minutes,
+    trips: [share * u.trips, (share * u.trips) / pace],
     line,
     team: (side, k) => Object.keys(till[side]).reduce((v, id) => v + line(side, id)![k], 0),
     points: (side) => last.score[side] - (first?.score[side] ?? 0),
@@ -87,7 +91,7 @@ const KNOWN: Partial<Record<TraitKey, string>> = {
 
 /* ------------------------------ what to expect ------------------------------ */
 /** `theirs`: how they defend, if you know it. */
-export type Call = Pick<Plan, 'stop' | 'star' | 'hunt'> & Partial<Pick<Plan, 'defense' | 'attack' | 'guard' | 'also' | 'roll'>> & { theirs?: Plan };
+export type Call = Pick<Plan, 'stop' | 'star' | 'hunt'> & Partial<Pick<Plan, 'defense' | 'attack' | 'guard' | 'also' | 'roll' | 'tempo'>> & { theirs?: Plan };
 const top = <T,>(l: T[], f: (x: T) => number) => l.reduce((b, x) => (f(x) > f(b) ? x : b));
 const n = (v: number, one: string) => `${Math.round(v)} ${one}${Math.round(v) === 1 ? '' : 's'}`;
 /** A man of one side: what he does with nobody told anything, and what he does now, in a whole game. */
@@ -288,11 +292,6 @@ function yours(l: Man[], them: Man[], c: Call, fives: [Lineup, Lineup]): Ahead[]
       { key: 'seconds', sure: 'likely', text: 'You get second shots after your misses.', why: boards([...own].sort((a, b) => b.box.rpg - a.box.rpg).slice(0, 2)), check: (s) => { const [now, was] = s.seconds(0); return { yes: now >= was * 1.15, facts: `${n(now, 'second shot')}. Usually ${Math.round(was)}.` }; } },
       { key: 'theyrun', sure: 'risk', text: 'They run on you.', why: `${nameOf(top(foes, runs))} is gone when you miss, and nobody of yours is back.`, check: breaksOf(1, 1.15, 1) },
     ];
-  if (c.attack === 'fast')
-    return [
-      fit.fast >= 0.6 ? { key: 'few:run', sure: 'likely', text: 'This adds only a little.', why: `${names([...own].sort((a, b) => runs(b) - runs(a)).slice(0, 2))} run anyway.`, check: breaksOf(0, 1.25, -1) } : { key: 'run', sure: 'likely', text: 'You get easy baskets on the break.', why: `${nameOf(top(own, runs))} is the first one down the floor.`, check: breaksOf(0, 1.1, 1) },
-      { key: 'lost', sure: 'risk', text: 'Your men lose more balls.', why: 'Nobody gets to rest.', check: (s) => ({ yes: s.team(0, 'tov') >= (12.5 * s.minutes) / 48, facts: `${n(s.team(0, 'tov'), 'ball')} lost. Usually ${Math.round((12.8 * s.minutes) / 48)}.` }) },
-    ];
   // nothing chosen yet: where they are weak
   const gift = top(l, (x) => -x.felt * offenseRating(x.p)), soft = foes.reduce((x, p) => (defenseRating(p) < defenseRating(x) ? p : x));
   return [gift.felt <= -0.6 ? { key: `gift:${gift.p.id}`, sure: 'chance', text: `${nameOf(gift.p)} has a good matchup.`, why: trouble(gift.by, gift.p), check: pointsOf(gift, 0, 1, 1) } : { key: 'none', sure: 'risk', text: 'Nobody there is easy to beat.', why: `Their weakest defender is ${nameOf(soft)}, ${guardWord(soft)}.`, check: twosOf(l) }];
@@ -321,8 +320,21 @@ const makesOf = (l: Man[]) => (s: Spent): Came => {
   const made = s.team(0, 'tpm'), all = s.team(0, 'tpa'), usual = l.reduce((v, x) => v + x.was.inThree, 0) / l.reduce((v, x) => v + x.was.tpa, 0);
   return { yes: made < all * usual, facts: `Your threes: ${made} of ${all}.` };
 };
+/** Your tempo: whom it suits, and what it costs. */
+function pace(l: Man[], them: Man[], c: Call): Ahead[] {
+  const own = l.map((x) => x.p), foes = them.map((x) => x.p), legs = focusFits(own).fast, theirs = focusFits(foes).fast, two = (of: PlayerSpan[]) => names([...of].sort((a, b) => runs(b) - runs(a)).slice(0, 2));
+  if (c.tempo === 'push')
+    return [
+      legs <= -0.6 ? { key: 'walk', sure: 'risk', text: 'Your men are no runners.', why: `${names([...own].sort((a, b) => runs(a) - runs(b)).slice(0, 2))} are still on the way when you shoot.`, check: breaksOf(0, 1.25, -1) } : { key: 'run', sure: 'likely', text: 'You get easy baskets on the break.', why: `${two(own)} are the first ones down the floor.`, check: breaksOf(0, 1.1, 1) },
+      theirs >= 0.6 ? { key: 'runtoo', sure: 'risk', text: 'They run too.', why: `${two(foes)} like a fast game.`, check: breaksOf(1, 1.05, 1) } : { key: 'lost', sure: 'risk', text: 'Your men lose more balls, and tire.', why: 'Nobody gets to rest.', check: teamOf(0, 'tov', 1, 1, 'turnover') },
+    ];
+  return [
+    theirs >= 0.3 && c.defense !== 'breaks' ? { key: 'fewbreaks', sure: 'likely', text: 'They get few easy baskets on the break.', why: `${two(foes)} like to run, and now you are back in time.`, check: breaksOf(1, 0.85, -1) } : { key: 'short', sure: 'likely', text: 'Everybody gets fewer shots.', why: 'In a short game a few good shots decide more.', check: (s) => ({ yes: s.trips[0] < s.trips[1] * 0.96, facts: `${Math.round(s.trips[0] / 2)} times down the floor. Usually ${Math.round(s.trips[1] / 2)}.` }) },
+    legs >= 0.6 ? { key: 'norun', sure: 'risk', text: 'You give up your own easy baskets.', why: `${two(own)} like to run.`, check: breaksOf(0, 0.8, -1) } : { key: 'late', sure: 'risk', text: 'Some of your shots come late.', why: `${nameOf(top(l, (x) => goEdge(x.p, x.tough)).p)} gets the ball when the clock runs out.`, check: twosOf(l) },
+  ];
+}
 /** Two things about their attack and two about yours; with nothing chosen yet, what the pairs alone say. */
 export function aheadOf(m: Match, fives: [Lineup, Lineup], c: Call): [Ahead[], Ahead[]] {
   const [mine, his] = menUnder(tripsIn(m), fives, c);
-  return [theirs(his, fives, c), yours(mine, his, c, fives)];
+  return [theirs(his, fives, c), [...yours(mine, his, c, fives), ...(c.tempo ? pace(mine, his, c) : [])]];
 }

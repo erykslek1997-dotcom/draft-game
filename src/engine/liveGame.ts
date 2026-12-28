@@ -577,10 +577,13 @@ export interface Orders {
 }
 /** What a team takes away, and how it plays (2026-12-26, the user: "decydujemy na czym się skupiamy i to ma być widać w symulacji"). */
 export type DefenseFocus = 'man' | 'paint' | 'threes' | 'breaks' | 'switch' | 'drop' | 'zone23' | 'zone32' | 'zone131' | 'trap' | 'scramble' | 'box' | 'triangle' | 'leave' | 'hack';
-export type AttackFocus = 'hunt' | 'iso' | 'pick' | 'move' | 'inside' | 'threes' | 'glass' | 'fast';
+export type AttackFocus = 'hunt' | 'iso' | 'pick' | 'move' | 'inside' | 'threes' | 'glass';
+/** How long a team takes for its trips; nothing said is the usual way. */
+export type Tempo = 'slow' | 'push';
 export interface Focus {
   defense?: DefenseFocus;
   attack?: AttackFocus;
+  tempo?: Tempo;
   /** The other side's man this defense is about: whom the box chases, whom two men jump, who is left open or sent to the line (span ids). */
   stop?: string;
   /** How new this defense is to the other side: 1 they have not seen it tonight, 0 they know it, under 0 they wait for it (`freshOf` in planGame.ts). */
@@ -695,7 +698,15 @@ export const FOCUS = {
   /** The ball finds the free man: everybody shoots, nobody holds it. */
   move: { even: 0.6, setup: 1.22, makes: 0.006, fit: 0.028, lost: 1.05 },
   /** `own`: how much more a five that runs is off on breaks untold; `finish`: what a break is worth on top of a shot at the rim. */
-  fast: { breaks: 1.8, lost: 1.09, own: 0.5, finish: 0.1 },
+  fast: { own: 0.5, finish: 0.1 },
+  /**
+   * The clock (2026-12-28, the user: attack, defense and tempo for a season and for a game). `trip`: how long one of theirs takes, in
+   * usual ones, so a slow game has fewer of them and luck counts for more. `runs`: how often they are off on a break, `back`: how often
+   * the others are; `lost`: balls; `set`: their shots; `legs`:
+   * how much of it hangs on whether these five run or walk; `fit`: a man who beats his man alone needs the time.
+   */
+  push: { trip: 0.82, runs: 1.5, back: 1.15, lost: 1.09, set: -0.004, legs: 0.012 },
+  slow: { trip: 1.2, runs: 0.5, back: 0.72, lost: 0.95, set: -0.002, legs: -0.012, fit: 0.012 },
   /**
    * Go at one defender: his man shoots, the others bring him over by a screen (`often`), and he has to foul (`foul`). It works as far as he
    * is weak. The rest stand and watch (`stand`), and with the paint full somebody is there to help him.
@@ -929,6 +940,7 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
       c.threePct *= 1 + by;
     };
     makes *= fresh;
+    if (a.tempo) makes *= 1 + F[a.tempo].set + F[a.tempo].legs * focusFits(men).fast + (a.tempo === 'slow' ? F.slow.fit * goEdge(p, tough[i]) : 0);
     makes *= 1 + answer - (d.defense === 'man' ? F.man.stay : 0) - (d.defense === 'hack' && d.stop !== p.id && men.some((x) => x.id === d.stop) ? F.hack.cold : 0);
     if (d.defense === 'man') {
       c.setup2 *= F.man.setup;
@@ -1132,12 +1144,12 @@ function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, oth
   });
   const lost = d.defense === 'paint' ? F.paint.lost : d.defense === 'threes' ? F.threes.lost : d.defense === 'zone23' ? F.zone23.lost : d.defense === 'zone32' ? F.zone32.lost : d.defense === 'zone131' ? F.zone131.lost * reach : d.defense === 'trap' ? F.trap.lost * take * (doubled === handlerOf(men) ? 1 : F.trap.away) : d.defense === 'scramble' ? F.scramble.lost * take : chased.some((id) => men.some((p) => p.id === id)) ? (d.defense === 'box' ? F.box.lost : F.triangle.lost) : 0;
   const prey = a.attack === 'hunt' ? spans.findIndex((p) => p.id === a.hunt) : -1, boards = d.defense === 'paint' || d.defense === 'drop' ? F.glass.paint : d.defense === 'threes' || d.defense === 'zone32' ? F.glass.threes : 1, glass = a.attack === 'glass' ? (1 + F.glass.oreb * strength(focusFits(men).glass)) * boards : 1;
-  const care = a.attack === 'inside' ? F.inside.lost : a.attack === 'fast' ? F.fast.lost : a.attack === 'iso' ? F.iso.lost : a.attack === 'pick' ? F.pick.lost : a.attack === 'move' ? F.move.lost * (1 + 0.04 * fit.hands) : a.attack === 'hunt' ? (a.hunt === RIM ? F.rim.lost : F.hunt.lost) : 1;
+  const care = a.attack === 'inside' ? F.inside.lost : a.attack === 'iso' ? F.iso.lost : a.attack === 'pick' ? F.pick.lost : a.attack === 'move' ? F.move.lost * (1 + 0.04 * fit.hands) : a.attack === 'hunt' ? (a.hunt === RIM ? F.rim.lost : F.hunt.lost) : 1;
   return {
     ...c,
     mods,
     finish: F.fast.finish,
-    tovMul: c.tovMul * (1 + lost) * care * (1 + F.fresh.lost * (d.fresh ?? 0)),
+    tovMul: c.tovMul * (1 + lost) * care * (a.tempo ? F[a.tempo].lost : 1) * (1 + F.fresh.lost * (d.fresh ?? 0)),
     stealShare: Math.min(0.85, c.stealShare * (d.defense === 'trap' || d.defense === 'scramble' || d.defense === 'zone131' ? F[d.defense].steal : 1)),
     foulRate: c.foulRate * (d.defense === 'scramble' || d.defense === 'zone23' || d.defense === 'zone32' || d.defense === 'zone131' ? F[d.defense].foul : 1),
     oreb: c.oreb * (a.defense === 'breaks' ? F.breaks.oreb : 1) * (a.attack === 'threes' ? F.arc.oreb : glass) * (d.defense === 'scramble' || d.defense === 'zone23' || d.defense === 'zone32' || d.defense === 'zone131' || d.defense === 'drop' ? F[d.defense].oreb : left === 'rim' ? F.leave.oreb : 1),
@@ -1149,7 +1161,7 @@ function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, oth
 function focusRuns(own: Orders, other: Orders, men: PlayerSpan[], foes: PlayerSpan[]): number {
   const a = own.focus!, d = other.focus!, F = FOCUS;
   const usual = Math.max(0.4, 1 + F.fast.own * focusFits(men).fast);
-  return usual * (d.attack === 'glass' ? 1 + (F.glass.runs - 1) * strength(focusFits(men).fast) : 1) * (a.attack === 'fast' ? 1 + (F.fast.breaks - 1) * strength(focusFits(men).fast) : 1) * (a.defense === 'breaks' ? F.breaks.mine : a.defense === 'scramble' || a.defense === 'zone131' ? F[a.defense].runs : 1) * (d.defense === 'breaks' ? 1 - (1 - F.breaks.theirs) * Math.min(1.25, strength(focusFits(foes).back)) : 1);
+  return usual * (d.attack === 'glass' ? 1 + (F.glass.runs - 1) * strength(focusFits(men).fast) : 1) * (a.tempo === 'push' ? 1 + (F.push.runs - 1) * strength(focusFits(men).fast) : a.tempo ? F.slow.runs : 1) * (d.tempo ? F[d.tempo].back : 1) * (a.defense === 'breaks' ? F.breaks.mine : a.defense === 'scramble' || a.defense === 'zone131' ? F[a.defense].runs : 1) * (d.defense === 'breaks' ? 1 - (1 - F.breaks.theirs) * Math.min(1.25, strength(focusFits(foes).back)) : 1);
 }
 function applyOrders(court: CourtPlayer[], { own, other, foes }: Told): void {
   const t = own.tactics, d = other.tactics, men = court.map((c) => c.player.span), two = court.find((c) => c.player.span.id === d.double), e = edgesOn(men, foes), them = edgesOn(foes, men);
@@ -2419,7 +2431,7 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
   };
   const perTeam = POSSESSIONS / 2;
   const gapAt = (n: number) => perTeam * (meanPossession(0, 1 + n, 1 - n) - meanPossession(1, 1 - n, 1 + n));
-  return { courts, starting, possessionMinutes, schedule, tired, clashFor, runs, gapAt, meanPossession, possessions: POSSESSIONS, gameSeconds, told: Boolean(orders?.[0].focus) };
+  return { courts, starting, possessionMinutes, schedule, tired, clashFor, runs, gapAt, meanPossession, possessions: POSSESSIONS, pace: orders?.some((o) => o.focus?.tempo) ? orders.map((o) => (o.focus?.tempo ? FOCUS[o.focus.tempo].trip : 1)) : undefined, gameSeconds, told: Boolean(orders?.[0].focus) };
 }
 
 /**
@@ -2507,6 +2519,15 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   // Called stretch by stretch: trip k belongs to a quarter, or to the last two minutes when those were called on their own.
   const starts = called?.starts, partOf = (k: number) => Math.min(3, Math.floor((k * 4) / POSSESSIONS));
   const stretchOf = (k: number) => (starts ? Math.max(0, starts.findIndex((_, i) => !(starts[i + 1] <= k))) : called && k * (gameSeconds / POSSESSIONS) >= gameSeconds - ENDGAME.seconds && called.parts[4] ? 4 : partOf(k));
+  /** Where trip k begins, in usual trips: k itself, unless somebody takes more or less time for his. A quarter ends when it ends. */
+  const spots = called?.parts.some((p) => p.setup.pace) ? [0] : null, spotOf = (k: number): number => {
+    if (!spots) return k;
+    for (let j = spots.length - 1; j < k; j++) {
+      const by = called!.parts[Math.min(stretchOf(j), called!.parts.length - 1)].setup.pace?.[j % 2] ?? 1, was = spots[j], end = (POSSESSIONS / 4) * (Math.floor((was * 4) / POSSESSIONS) + 1);
+      spots.push(by === 1 || was + by < end - by / 3 ? was + by : end);
+    }
+    return spots[k];
+  };
   const courtsAt = (side: GameSide, k: number) => (called ? called.parts[Math.min(stretchOf(k), called.parts.length - 1)].setup.courts[side] : courts[side]);
   const enter = (i: number) => {
     const part = called!.parts[i];
@@ -2532,7 +2553,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   const quarters: [number[], number[]] = [[0, 0, 0, 0], [0, 0, 0, 0]];
   const teamFouls: [number[], number[]] = [[0, 0, 0, 0], [0, 0, 0, 0]];
   const lateFouls: [number[], number[]] = [[0, 0, 0, 0], [0, 0, 0, 0]];
-  const lateInQuarter = (k: number) => ((k * 4) / POSSESSIONS) % 1 >= 1 - LATE_PERIOD_SHARE;
+  const lateInQuarter = (k: number) => ((spotOf(k) * 4) / POSSESSIONS) % 1 >= 1 - LATE_PERIOD_SHARE;
   const fouledOut = [new Set<Player>(), new Set<Player>()];
   // A break the other way: set by a steal or a defensive rebound, used by that team's next trip.
   const breakNext: [number, number] = [0, 0];
@@ -2624,7 +2645,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   };
   let garbage = false;
   const garbageCut = (k: number) => {
-    const minutesLeft = gameMinutes - ((k + 1) * gameMinutes) / POSSESSIONS;
+    const minutesLeft = gameMinutes - (spotOf(k + 1) * gameMinutes) / POSSESSIONS;
     return GARBAGE_TUNING.lead.find(([m]) => minutesLeft >= m)?.[1] ?? Infinity;
   };
 
@@ -2854,8 +2875,8 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     finish(o, quarter, pts, play, leftAfter);
   };
 
-  const quarterOf = (k: number) => Math.min(3, Math.floor((k * 4) / POSSESSIONS));
-  const leftBefore = (k: number) => gameSeconds - (k * gameSeconds) / POSSESSIONS;
+  const quarterOf = (k: number) => Math.min(3, Math.floor((spotOf(k) * 4) / POSSESSIONS));
+  const leftBefore = (k: number) => gameSeconds - (spotOf(k) * gameSeconds) / POSSESSIONS;
   // 2026-11-11 (the user: "2-for-one w końcówce kwarty", "rzuty na koniec kwarty"): the trip before
   // a quarter's last may go early (`END_OF_QUARTER.twoForOne`) for one more short trip at the end;
   // otherwise the last trip of a quarter holds for the final shot.
@@ -2874,7 +2895,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     }
     return stopped;
   };
-  for (; k < POSSESSIONS; k++) {
+  for (; spotOf(k) < POSSESSIONS; k++) {
     const quarter = quarterOf(k);
     if (called && !starts && partOf(k) !== stretch) {
       stretch = partOf(k);
@@ -2887,12 +2908,12 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     // The last minutes of the fourth are played on the clock (`closeOut`).
     if (quarter === 3 && leftBefore(k) <= ENDGAME.seconds) break;
     if (holdUp((k % 2) as GameSide, leftBefore(k), quarter)) break;
-    if (k >= (POSSESSIONS * 3) / 4) updateGarbage(garbageCut(k));
+    if (spotOf(k) >= (POSSESSIONS * 3) / 4) updateGarbage(garbageCut(k));
     const both = fivesAt(k);
     lastCourt = both;
-    addMinutes(both, possessionMinutes);
+    addMinutes(both, possessionMinutes * (spotOf(k + 1) - spotOf(k)));
     const o = (k % 2) as GameSide;
-    const clutch = k >= POSSESSIONS * (1 - CLUTCH_TUNING.minutes / gameMinutes) && Math.abs(score[o] - score[1 - o]) <= CLUTCH_TUNING.margin;
+    const clutch = spotOf(k) >= POSSESSIONS * (1 - CLUTCH_TUNING.minutes / gameMinutes) && Math.abs(score[o] - score[1 - o]) <= CLUTCH_TUNING.margin;
     const lastOfQuarter = quarter < 3 && quarterOf(k + 1) !== quarter;
     const secondLast = quarter < 3 && !lastOfQuarter && quarterOf(k + 2) !== quarter;
     let mode: TripMode = {};
@@ -2901,7 +2922,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
       extraFor = o;
     }
     if (lastOfQuarter && extraFor === null) mode = { lastShot: true, buzzer: true };
-    const leftAfter = gameSeconds - ((k + 1) * gameSeconds) / POSSESSIONS;
+    const leftAfter = leftBefore(k + 1);
     // After a 2-for-1 the other side's trip leaves the few seconds the extra trip plays.
     trip(k, o, both, quarter, clutch, lateInQuarter(k), leftAfter + (lastOfQuarter && extraFor !== null ? END_OF_QUARTER.extraSeconds : 0), mode);
     if (lastOfQuarter && extraFor !== null) {
@@ -2988,7 +3009,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
     if (called.parts[4]) enter(4);
     else stopped = Math.abs(score[0] - score[1]) <= CLOSE_GAME;
   }
-  if (!stopped) closeOut(3, k < POSSESSIONS ? leftBefore(k) : 0, (k % 2) as GameSide);
+  if (!stopped) closeOut(3, spotOf(k) < POSSESSIONS ? leftBefore(k) : 0, (k % 2) as GameSide);
   // 2026-11-11: overtime — five minutes on the clock, a jump ball, the bonus from the fourth foul.
   for (let ot = 0; !stopped && ot < MAX_OVERTIMES && score[0] === score[1]; ot++) {
     for (const side of [0, 1] as GameSide[]) {
@@ -3095,7 +3116,7 @@ export function playStretches(squad: PlayerSpan[], rival: Lineup, stretches: Str
 let lately: { table: string; all: Player[]; him: GameRoster; trips: number; done: { key: string; part: PreparedGame; take: number; game: LiveGameResult }[] } = { table: '', all: [], him: null as unknown as GameRoster, trips: 0, done: [] };
 
 /* ------------------------------ a game you coach ------------------------------ */
-/** Until when a part is played: a trip, the last two minutes of a close game, the next trip, or the end of the period. */
+/** Until when a part is played: a trip of a usual game, the last two minutes of a close game, the next trip, or the end of the period. */
 export type Until = { trip: number } | 'close' | 'next' | 'end';
 export interface CoachStretch {
   fives: [Lineup, Lineup];
@@ -3183,7 +3204,7 @@ export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: Coa
     if (nudge === undefined) nudges.set(pair, (nudge = prepareRosters([plain(fives[0]), plain(fives[1])], (margin * NUDGE_TRIPS) / trips, false, 48, undefined, NUDGE_TRIPS, orders[0].focus ? USUAL_FOCUS : USUAL).nudge));
     const part: PreparedGame = { rosters, setup: gameSetup(rosters, false, 48, undefined, trips, orders), nudge, margin }, parts = [...now.done.map((d) => d.part), part], starts = [...now.done.map((d) => d.start), start], takes = now.done.map((d) => d.take);
     const over = (at: Waiting, lead: number) => {
-      if (typeof until === 'object') return at.trip >= until.trip;
+      if (typeof until === 'object') return at.quarter >= 4 || trips * (1 - at.left / GAME_SECONDS) >= until.trip - 1e-6;
       const extra = at.quarter >= 4 && at.left >= OVERTIME_SECONDS;
       return until === 'next' || extra || (until === 'close' && at.quarter >= 3 && at.left <= LAST.seconds && Math.abs(lead) <= LAST.close);
     };

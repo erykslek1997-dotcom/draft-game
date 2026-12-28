@@ -39,7 +39,9 @@ export function matchOf(you: Team, opp: Team, margin: number, seed: string, code
 export type Kept = [plan: string, five?: string[], last?: string, close?: string[]] | number | 0;
 /** Plans kept before 2026-12-27 were five words in this order. */
 const PLAN = ['defense', 'attack', 'stop', 'star', 'hunt'] as const, WAS: Record<string, Partial<Plan>> = { defense: { defense: 'box' }, attack: { attack: 'iso' } };
-const readPlan = (s: string): Plan => (s.startsWith('{') ? (JSON.parse(s) as Plan) : (Object.assign({}, ...s.split('|').map((v, i) => (v === 'star' && WAS[PLAN[i]]) || { [PLAN[i]]: v })) as Plan));
+/** Until 2026-12-28 running was an attack of its own. */
+const ran = (p: Plan): Plan => ((p.attack as string) === 'fast' ? { ...p, attack: 'move', tempo: 'push' } : p);
+const readPlan = (s: string): Plan => ran(s.startsWith('{') ? (JSON.parse(s) as Plan) : (Object.assign({}, ...s.split('|').map((v, i) => (v === 'star' && WAS[PLAN[i]]) || { [PLAN[i]]: v })) as Plan));
 export const packed = (moves: Move[]): Kept[] =>
   moves.map((m): Kept => {
     if (m.kind !== 'plan') return m.kind === 'on' ? 0 : m.trip;

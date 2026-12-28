@@ -86,7 +86,6 @@ export function Sketch({ on }: { on: `d-${DefenseFocus}` | `a-${AttackFocus}` })
     'a-move': <>{dots([[8, 18], [16, 40], [44, 40], [52, 18], [30, 20]])}<path className="line dash" d="M9 23 14 35M21 41h18M46 35l5-12M47 18.500 35 20" /></>,
     'a-hunt': <><circle cx="30" cy="22" r="5" className="foe" /><circle cx="30" cy="22" r="1.600" />{dots([[10, 42], [30, 45], [50, 42]])}<path className="line" d="M13 38 23.500 27m-5 .5 5-.5-.5 5M30 40V30m-3 3.500 3-3.500 3 3.500M47 38 36.500 27m.5 5-.5-5 5 .5" /></>,
     'a-glass': <>{dots([[19, 27], [41, 27], [30, 34]])}<path className="line" d="M21 23 27 13m-4.500 2.500L27 13l.5 5M39 23 33 13m-.5 5 .5-5 4.500 2.500M30 30V15" /><path className="line dash" d="M8 14Q18 0 28 6" /></>,
-    'a-fast': <>{dots([[14, 45], [30, 47], [46, 45]])}<path className="line" d="M14 39V17m-4 5 4-5 4 5M30 41V15m-4 5 4-5 4 5M46 39V17m-4 5 4-5 4 5" /></>,
   };
   return (
     <svg className="pg-sketch" viewBox="0 0 60 52" aria-hidden>

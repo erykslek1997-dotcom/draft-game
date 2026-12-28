@@ -133,7 +133,7 @@ function Bench({ match, scout, open }: { match: Match; scout?: Scout; open: Open
 function Habits({ match }: { match: Match }) {
   const c = coachOf(match), [a, b] = match.teams, rows = [
     ['Opens with', COACH.defense[c.opens], `d-${c.opens}`, coachDefends(b.five, a.five, c.opens)],
-    ['Attacks with', COACH.attack[c.plays], `a-${c.plays}`, coachAttacks(b.five, a.five, c.plays)],
+    ['Attacks with', `${COACH.attack[c.plays]}${c.tempo ? `. ${COACH.tempo[c.tempo]}` : ''}`, `a-${c.plays}`, coachAttacks(b.five, a.five, c.plays)],
     ['When 8 behind', COACH.defense[c.behind], `d-${c.behind}`, coachDefends(b.five, a.five, c.behind)],
     ['In a time-out', COACH.temper[c.temper], null, null],
   ] as const;

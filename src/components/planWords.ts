@@ -2,9 +2,9 @@ import type { Happened } from '../broadcast/highlights';
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { chasedBy, gameThree, onWhom, OPEN, RIM, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
-import { breakPoints, elapsed, foulsOf, freshOf, linesOf, menOf, runAt, samePlan, secondsOf, seenOf, shotsOver, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { breakPoints, elapsed, foulsOf, freshOf, linesOf, menOf, paceIn, runAt, samePlan, secondsOf, seenOf, shotsOver, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { surprises } from '../engine/planTargets';
-import { attackSeen, defenseSeen, nameOf, type Men } from './planNames';
+import { attackSeen, defenseSeen, nameOf, tempoSeen, type Men } from './planNames';
 
 /** What the match with a plan says: the choices by name, how a squad fits them, what comes out of them, and what one sees from the bench. */
 export * from './planNames';
@@ -68,14 +68,14 @@ export interface Mark {
   note: string;
   tone?: Row['tone'];
 }
-/** From one moment to another: what came of it, against what is usual here in as many minutes. */
+/** From one moment to another: what came of it, against what is usual here in as many trips. */
 export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual, from: number, upTo: number): Report {
   const live = t.live!, had = from ? linesOf(live, from) : null, till = linesOf(live, upTo), last = live.moments[upTo - 1], first = from ? live.moments[from - 1] : null;
   const lines = till.map((l, s) => Object.fromEntries(Object.entries(l).map(([id, x]) => [id, had ? (Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v - (had[s][id] as unknown as Record<string, number>)[k]])) as unknown as BoxLineStats) : x]))) as State['lines'];
-  const minutes = Math.max(0.1, (elapsed({ quarter: last.quarter, left: last.left }) - (first ? elapsed({ quarter: first.quarter, left: first.left }) : 0)) / 60), men = everybody(m), base = m.teams.map((c) => menOf(c.five)) as [PlayerSpan[], PlayerSpan[]];
+  const minutes = Math.max(0.1, (elapsed({ quarter: last.quarter, left: last.left }) - (first ? elapsed({ quarter: first.quarter, left: first.left }) : 0)) / 60), men = everybody(m), base = m.teams.map((c) => menOf(c.five)) as [PlayerSpan[], PlayerSpan[]], pace = paceIn(live, u, from, upTo), share = (minutes * pace) / 48;
   const usual = (side: Side, id: string): BoxLineStats | undefined => {
     const l = u.lines[side][id], own = lines[side][id];
-    return l && own && (Object.fromEntries(Object.entries(l).map(([k, v]) => [k, (v * own.min) / Math.max(1, l.min)])) as unknown as BoxLineStats);
+    return l && own && (Object.fromEntries(Object.entries(l).map(([k, v]) => [k, (v * own.min * pace) / Math.max(1, l.min)])) as unknown as BoxLineStats);
   };
   const shotRow = (side: Side, what: string, now: Shot, was: Shot, value: number, enough: number): Row => ({ what, today: shots(now), usually: shots(was), tone: toned(side, (now.fgm - was.fgm) * value - (now.fga - was.fga) * 1.02, enough, minutes) });
   const man = (side: Side, id: string): Row | null => {
@@ -85,7 +85,7 @@ export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual,
     // for the man you wanted to stop, a shot he does not take is a point for you
     return { ...row, today: `${shots(now)}${now.tov > 1 ? `, ${now.tov} lost` : ''}`, usually: `${shots(was)}${was.tov >= 1.5 ? `, ${Math.round(was.tov)} lost` : ''}`, tone: toned(side, now.pts - was.pts - (now.tov - was.tov) - (side ? 0 : 0.6 * (now.fga - was.fga)), 2.5, minutes) };
   };
-  const share = minutes / 48, team = (side: Side, what: string, f: (x: BoxLineStats) => Shot, value: number, enough: number, skip?: string): Row => {
+  const team = (side: Side, what: string, f: (x: BoxLineStats) => Shot, value: number, enough: number, skip?: string): Row => {
     const ids = Object.keys(lines[side]).filter((id) => id !== skip), was = total(base[side].filter((p) => p.id !== skip).map((p) => u.lines[side][p.id]), f);
     return shotRow(side, what, total(ids.map((id) => lines[side][id]), f), { fgm: was.fgm * share, fga: was.fga * share }, value, enough);
   };
@@ -97,7 +97,7 @@ export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual,
   const over = (side: Side, id: string): Row | null => {
     const now = shotsOver(live, side, id, from, upTo), own = lines[side][id], all = u.lines[side][id], was = u.over[side][id];
     if (!own || !all || !was) return null;
-    const k = own.min / Math.max(1, all.min);
+    const k = (own.min * pace) / Math.max(1, all.min);
     return shotRow(side ? 0 : 1, `Shots over ${nameOf(men.get(id)!)}`, now, { fgm: was.fgm * k, fga: was.fga * k }, 2.2, 3);
   };
   const fouls = (side: Side, id: string): Row | null => (lines[side][id] ? { what: `Fouls on ${nameOf(men.get(id)!)}`, today: String(Math.round(lines[side][id].pf)), usually: String(Math.round(usual(side, id)?.pf ?? 0)), tone: undefined } : null);
@@ -118,11 +118,11 @@ export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual,
     }[plan.defense](),
     attack: {
       hunt: () => (hunts ? some(over(1, hunts), fouls(1, hunts)) : plan.hunt === RIM ? some(team(0, 'Your twos', twos, 2, 4), lost(0)) : some(points(0), lost(0))), iso: () => some(man(0, plan.star), four(0, plan.star)), pick: () => some(man(0, plan.star), plan.roll ? man(0, plan.roll) : null), move: () => some(assists(0), points(0)),
-      inside: () => some(team(0, 'Your twos', twos, 2, 4), lost(0)), threes: () => some(team(0, 'Your threes', threes, 3, 4), points(0)), glass: () => some(count(0, 'Your second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2), breaks(1)), fast: () => some(breaks(0), lost(0)),
+      inside: () => some(team(0, 'Your twos', twos, 2, 4), lost(0)), threes: () => some(team(0, 'Your threes', threes, 3, 4), points(0)), glass: () => some(count(0, 'Your second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2), breaks(1)),
     }[plan.attack](),
     aim: [
       { man: () => ({ ...assists(1), what: 'Assists' }), paint: () => team(1, 'Twos', twos, 2, 4), threes: () => team(1, 'Threes', threes, 3, 4), breaks: () => ({ ...breaks(1), what: 'On the break' }), switch: () => ({ ...assists(1), what: 'Assists' }), drop: () => man(1, inner), zone23: () => team(1, 'Twos', twos, 2, 4), zone32: () => team(1, 'Threes', threes, 3, 4), zone131: () => ({ ...lost(1), what: 'Balls lost' }), trap: () => ({ ...lost(1), what: 'Balls lost' }), scramble: () => ({ ...lost(1), what: 'Balls lost' }), box: () => man(1, plan.stop), triangle: () => man(1, plan.stop), leave: () => man(1, plan.stop), hack: () => line(plan.stop) }[plan.defense](),
-      { hunt: () => (hunts ? over(1, hunts) : plan.hunt === RIM ? team(0, 'Twos', twos, 2, 4) : null), iso: () => man(0, plan.star), pick: () => (plan.roll ? man(0, plan.roll) : null), move: () => ({ ...assists(0), what: 'Assists' }), inside: () => team(0, 'Twos', twos, 2, 4), threes: () => team(0, 'Threes', threes, 3, 4), glass: () => count(0, 'Second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2), fast: () => ({ ...breaks(0), what: 'On the break' }) }[plan.attack](),
+      { hunt: () => (hunts ? over(1, hunts) : plan.hunt === RIM ? team(0, 'Twos', twos, 2, 4) : null), iso: () => man(0, plan.star), pick: () => (plan.roll ? man(0, plan.roll) : null), move: () => ({ ...assists(0), what: 'Assists' }), inside: () => team(0, 'Twos', twos, 2, 4), threes: () => team(0, 'Threes', threes, 3, 4), glass: () => count(0, 'Second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2) }[plan.attack](),
     ],
   };
 }
@@ -143,11 +143,14 @@ export interface ManRow {
   p: PlayerSpan;
   line: BoxLineStats;
   usually: Shot | null;
+  /** What he usually has by now. */
+  pts: number;
 }
-export function theirMen(m: Match, t: Pick<State, 'lines'>, u: Usual): ManRow[] {
+export function theirMen(m: Match, t: Pick<State, 'lines' | 'live'>, u: Usual): ManRow[] {
+  const pace = t.live ? paceIn(t.live, u, 0, t.live.moments.length) : 1;
   return theirFive(m, t).map((p) => {
-    const line = t.lines[1][p.id], was = u.lines[1][p.id], share = was ? line.min / Math.max(1, was.min) : 0;
-    return { p, line, usually: was ? { fgm: was.fgm * share, fga: was.fga * share } : null };
+    const line = t.lines[1][p.id], was = u.lines[1][p.id], share = was ? (line.min * pace) / Math.max(1, was.min) : 0;
+    return { p, line, pts: was ? was.pts * share : 0, usually: was ? { fgm: was.fgm * share, fga: was.fga * share } : null };
   });
 }
 
@@ -170,18 +173,18 @@ export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [
   if (d.defense === 'scramble' && w.kind === 'steal') return one(`Hands everywhere: ${other} steals it from ${by}`, `${by} looks for the free man, and ${other} takes the ball`);
   if (d.defense === 'zone131' && w.kind === 'steal') return one(`A hand in the lane: ${other} takes the pass from ${by}`, `${other} waits for the pass, and takes it from ${by}`);
   if (doubled) return made ? one(`${by} never gets a free step, and it still goes in`, `${by} scores with a man all over him`) : w.kind === 'steal' ? one(`${other} follows ${by} everywhere, and steals the ball`, `${by} can't shake ${other}, who takes the ball`) : w.kind === 'block' ? say(`${by} shoots over his shadow, and ${other} blocks it`) : one(`${by} can't get free: the shot misses`, `${by} shoots with a man on him and misses`);
-  if (w.kind === 'steal') return a.attack === 'fast' ? say(`${We} run too fast: ${other} steals it from ${by}`) : a.attack === 'iso' && a.star === p.id ? say(`${by} goes alone, and ${other} steals the ball`) : { ...say(`${other} steals it from ${by}`), plain: true };
+  if (w.kind === 'steal') return a.tempo === 'push' && w.i % 2 ? say(`${We} run too fast: ${other} steals it from ${by}`) : a.attack === 'iso' && a.star === p.id ? say(`${by} goes alone, and ${other} steals the ball`) : { ...say(`${other} steals it from ${by}`), plain: true };
   if (w.kind === 'block') return d.defense === 'drop' ? one(`${other} waits under the basket and blocks ${by}`, `${by} comes off the screen, and ${other} blocks him`) : d.defense === 'zone23' ? one(`Three men under the basket, and ${other} blocks ${by}`, `${by} goes into the zone, and ${other} blocks him`) : d.defense === 'paint' ? one(`The paint is closed: ${other} blocks ${by}`, `${other} waits at the rim and blocks ${by}`) : { ...say(`${other} blocks ${by}`), plain: true };
   // the last shot of the trip, and the man it went over
   const m = live.moments[w.i], tested = m?.over?.length ? live.players[w.side ? 0 : 1][m.over[m.over.length - 1][0]] : undefined, prey = a.attack === 'hunt' && tested?.id === a.hunt ? nameOf(tested) : null;
   if (prey && !w.brk) return made ? one(`${We} go at ${prey}, and ${by} scores over him`, `${by} takes ${prey} on and scores`, `${prey} again, and ${by} scores`) : one(`${We} go at ${prey}, but ${by} misses`, `${by} takes ${prey} on: no good`);
   if (made && !w.brk && a.attack === 'glass' && (m?.second ?? 0) > 0) return w.kind === 'putback' ? one(`${by} gets the miss back and scores`, `${We} go for every miss: ${by} puts it in`) : one(`Second shot, and ${by} makes it`, `${We} get the miss back, and ${by} scores`);
-  if (w.brk && d.attack === 'glass' && a.attack !== 'fast') return one(`${Them} all went for the rebound, and ${by} runs: two points`, `Nobody is back, and ${by} scores`);
+  if (w.brk && d.attack === 'glass' && a.tempo !== 'push') return one(`${Them} all went for the rebound, and ${by} runs: two points`, `Nobody is back, and ${by} scores`);
   // a weak man on a shooter: that is why he is open
   const late = three && loose[w.side]?.p.id === p.id ? nameOf(loose[w.side]!.by) : null;
   if (late) return made ? one(`${by} loses ${late} and makes the three`, `${late} is late, and ${by} makes the three`) : one(`${by} loses ${late}, but the three misses`, `${late} is late, but ${by} misses the three`);
   // your own attack first: you called it
-  if (a.attack === 'fast' && w.brk) return one(`${We} run, and ${by} scores before ${mine ? 'they' : 'you'} are back`, `${We} are off again: ${by} on the break`, `Nobody is back in time, and ${by} scores`);
+  if (a.tempo === 'push' && w.brk) return one(`${We} run, and ${by} scores before ${mine ? 'they' : 'you'} are back`, `${We} are off again: ${by} on the break`, `Nobody is back in time, and ${by} scores`);
   if (a.attack === 'iso' && a.star === p.id) return made ? one(`Everybody clears out, and ${by} scores`, `${by} takes his man alone and scores`, `${by} again, and it is good`) : one(`Everybody clears out, but ${by} misses`, `${by} takes his man alone: no good`);
   if (left) return made ? one(`${Them} leave ${by} alone, and he makes it`, `Nobody goes out to ${by}, and it falls`) : one(`${Them} leave ${by} alone, and he misses`, `Nobody goes out to ${by}: no good`);
   if (a.attack === 'pick' && (p.id === a.star || p.id === a.roll)) {
@@ -231,8 +234,8 @@ export function quarterLine(live: NonNullable<State['live']>, q: number, report:
   return { text: `${quarterName(q)}: ${a === b ? `${a}:${b}` : a > b ? `${a}:${b} for you` : `${b}:${a} for them`}`, more: fact && `${fact.what}: ${fact.today}. Usually ${fact.usually}.`, tone: a - b >= 4 ? 'up' : b - a >= 4 ? 'dn' : undefined };
 }
 /** The one thing to know about them in a time-out: who hurts you, or that nobody does. */
-export function hurtsLine(m: Match, t: Pick<State, 'lines'>, u: Usual): Line & { who?: PlayerSpan } {
-  const l = theirMen(m, t, u).map((x) => ({ ...x, over: x.usually ? x.line.pts - (u.lines[1][x.p.id].pts * x.line.min) / Math.max(1, u.lines[1][x.p.id].min) : 0 })), hot = [...l].sort((a, b) => b.over - a.over)[0], top = [...l].sort((a, b) => b.line.pts - a.line.pts)[0];
+export function hurtsLine(m: Match, t: Pick<State, 'lines' | 'live'>, u: Usual): Line & { who?: PlayerSpan } {
+  const l = theirMen(m, t, u).map((x) => ({ ...x, over: x.usually ? x.line.pts - x.pts : 0 })), hot = [...l].sort((a, b) => b.over - a.over)[0], top = [...l].sort((a, b) => b.line.pts - a.line.pts)[0];
   const hurts = hot.over >= 3, who = hurts ? hot : top;
   return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : who.line.pts ? `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}` : 'Nobody has scored on you yet', more: who.line.pts ? `${who.line.fgm}/${who.line.fga} from the floor.${who.usually ? ` Usually ${Math.round(who.line.pts - who.over)} by now.` : ''}` : undefined, tone: hurts ? 'dn' : undefined, ...(hurts ? { who: who.p } : {}) };
 }
@@ -287,6 +290,8 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
     if (now <= 0 && was > 0 && (!side || seen.defense !== undefined)) out.push({ i: Math.min(p.to - 1, p.from + 2), text: side ? `You know their ${THING[d]} by now` : `They know your ${THING[d]} by now`, tone: side ? 'up' : 'dn' });
   }
   if (seen.attack !== undefined && seen.attack >= p.from) out.push({ i: seen.attack, text: `${attackSeen(his, men)}.` });
+  // how fast they play shows after a few trips
+  if (his.tempo !== t.parts[k - 1]?.plans[1].tempo) out.push({ i: Math.min(p.to - 1, p.from + 7), text: `${tempoSeen(his)}.` });
   // your own men: fouls and legs
   menOf(p.fives[0]).forEach((man) => {
     const x = live.players[0].findIndex((q) => q.id === man.id), had = before?.[0][x].pf ?? 0;

@@ -205,8 +205,8 @@ export class Sim {
     }
     since = cues[cues.length - 1].t;
     /** So long he needs to get up the floor. */
-    const way = far(this.men[off][brings].at, rim) - 26, need = since + 0.5 + Math.max(0, way) / (quick || trip.attack === 'fast' ? 20 : 17.5);
-    const up = (this.up = placed ? 0.4 : near ? Math.min(since + 0.6, D * 0.3) : quick ? Math.min(need, D - 1.5) : Math.min(D - 1.6, Math.max(need, Math.min(6.2, D * 0.42) * (trip.attack === 'fast' ? 0.75 : 1))));
+    const way = far(this.men[off][brings].at, rim) - 26, need = since + 0.5 + Math.max(0, way) / (quick || trip.tempo === 'push' ? 20 : 17.5);
+    const up = (this.up = placed ? 0.4 : near ? Math.min(since + 0.6, D * 0.3) : quick ? Math.min(need, D - 1.5) : Math.min(D - 1.6, Math.max(need, Math.min(6.2, D * 0.42) * (trip.tempo ? { push: 0.75, slow: 1.2 }[trip.tempo] : 1))));
     const set = Math.max(since + 0.1, up + 0.1);
 
     /* how it ends: from the last second of it back to where its play begins */

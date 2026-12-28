@@ -51,6 +51,7 @@ export interface Trip {
   guard: number[];
   defense: Plan['defense'];
   attack: Plan['attack'];
+  tempo?: Plan['tempo'];
   /** Seats of the offense: whom one man follows everywhere, whom two men jump at, whom they leave alone. */
   chased: number[];
   trapped: number;
@@ -95,6 +96,7 @@ export function tripOf(live: Live, parts: State['parts'], shots: Shot[], i: numb
     guard: on.map((x) => own.indexOf(x.by)),
     defense: plan.defense,
     attack: his.attack,
+    tempo: his.tempo,
     chased: chasedBy(plan).map(seat).filter((k) => k >= 0),
     trapped: plan.defense === 'trap' ? seat(plan.stop) : -1,
     left: plan.defense === 'leave' ? seat(plan.stop) : -1,

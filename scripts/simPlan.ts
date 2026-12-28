@@ -8,7 +8,7 @@
  *   bad    the worst plan, and no time-outs
  */
 import { dealMatch } from '../src/engine/planDeal';
-import { attacksFor, defensesFor } from '../src/engine/planCoach';
+import { attacksFor, defensesFor, TEMPOS } from '../src/engine/planCoach';
 import { coachOf, drawsUp, edgeOf, endsOf, fiveNow, menOf, outsLeft, runAt, samePlan, scorerOf, seenOf, stateOf, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
 import { aimOf, guardsFor } from '../src/engine/planTargets';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
@@ -18,7 +18,7 @@ export function playMatch(m: Match, he: Who, look?: (t: State) => void): { moves
   const who = he === 'pairs' ? 'good' : he;
   const rng = mulberry32(hashSeed(`${m.seed}:${who}`)), [a, b] = m.teams, moves: Move[] = [];
   let t = stateOf(m, moves), stopped = 0, answered: Plan | null = null;
-  const his0 = (): Plan => ({ defense: coachOf(m).opens, ...aimOf(coachOf(m).opens, menOf(a.five)), ...attacksFor(b.five, a.five).find((x) => x.attack === coachOf(m).plays)! });
+  const his0 = (): Plan => ({ defense: coachOf(m).opens, ...aimOf(coachOf(m).opens, menOf(a.five)), ...attacksFor(b.five, a.five).find((x) => x.attack === coachOf(m).plays)!, tempo: coachOf(m).tempo });
   const every = (t: State): Plan[] => {
     const mine = t.parts.length ? fiveNow(m, t, 0) : a.five, his = t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five;
     return defensesFor(his).flatMap((d) => attacksFor(mine, his, t.plans?.[1]).map((x): Plan => ({ ...x, ...d })));
@@ -26,6 +26,12 @@ export function playMatch(m: Match, he: Who, look?: (t: State) => void): { moves
   const ranked = (t: State, his: Plan[]) => {
     const fives = [t.parts.length ? fiveNow(m, t, 0) : a.five, t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five] as [typeof a.five, typeof b.five];
     return every(t).map((p) => ({ p, v: his.reduce((v, h) => v + edgeOf(t, fives, [p, h], m), 0) })).sort((x, y) => y.v - x.v);
+  };
+  /** The best tempo for a plan against his, or the worst: running costs legs, and walking saves some. */
+  const paced = (t: State, plan: Plan, his: Plan, way: 1 | -1 = 1): Plan => {
+    if (process.env.TEMPO === '0') return plan;
+    const fives = [t.parts.length ? fiveNow(m, t, 0) : a.five, t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five] as [typeof a.five, typeof b.five], l = TEMPOS.map((tempo) => ({ p: { ...plan, tempo }, v: way * (edgeOf(t, fives, [{ ...plan, tempo }, his], m) - (tempo === 'push' ? 1.2 : tempo ? -0.6 : 0)) + (tempo === plan.tempo ? 0.8 : 0) }));
+    return l.reduce((x, y) => (y.v > x.v ? y : x)).p;
   };
   while (t.phase !== 'over' && moves.length < 90) {
     look?.(t);
@@ -59,14 +65,16 @@ export function playMatch(m: Match, he: Who, look?: (t: State) => void): { moves
     if (t.live) stopped = t.live.moments.length;
     let plan: Plan;
     const any = who === 'blind' ? every(t) : [];
-    if (who === 'blind') plan = any[Math.floor(rng() * any.length)];
+    if (who === 'blind') plan = { ...any[Math.floor(rng() * any.length)], tempo: TEMPOS[Math.floor(rng() * 3)] };
     else if (t.phase === 'tip') {
       // the report says how he opens
       const l = ranked(t, [his0()]);
       plan = (who === 'bad' ? l[l.length - 1] : l[who === 'good' || who === 'still' ? 0 : Math.floor(rng() * 5)]).p;
+      if (who !== 'plain') plan = paced(t, plan, his0(), who === 'bad' ? -1 : 1);
     } else {
       const l = who === 'good' ? ranked(t, [t.plans![1]]) : [];
-      plan = l.length && l[0].v - (l.find((x) => samePlan(x.p, t.plans![0]))?.v ?? -9) > 1.5 ? l[0].p : t.plans![0];
+      plan = l.length && l[0].v - (l.find((x) => samePlan(x.p, t.plans![0]))?.v ?? -9) > 1.5 ? { ...l[0].p, tempo: t.plans![0].tempo } : t.plans![0];
+      if (who === 'good') plan = paced(t, plan, t.plans![1]);
     }
     if (he === 'pairs') {
       const f = [t.parts.length ? fiveNow(m, t, 0) : a.five, t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five] as [typeof a.five, typeof b.five], his = t.plans?.[1] ?? his0(), v = (p: Plan) => edgeOf(t, f, [p, his], m), bare = { ...plan };

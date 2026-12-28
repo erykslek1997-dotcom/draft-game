@@ -101,6 +101,7 @@
 :root .nt .pg-chips { display: flex; flex-wrap: wrap; gap: 6px; animation: pg-in 0.2s ease-out; }
 :root .nt .pg-chips button { flex: 1 1 auto; min-height: 44px; text-align: center; padding: 4px 12px; border-radius: 4px; background: var(--surf2); font: 700 17px/1.1 var(--cond); color: var(--ink); }
 :root .nt .pg-chips button.on { background: var(--card); color: var(--cink); }
+:root .nt .pg-board .pg-pace { margin-top: 10px; }
 /* one of the experts in a time-out */
 :root .nt .pg-said { margin: 0; padding: 0; }
 :root .nt .pg-said .vx { padding: 0; }

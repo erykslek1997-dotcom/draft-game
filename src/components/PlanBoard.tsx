@@ -9,7 +9,7 @@ import { buzz, cx } from '../night/ui';
 import { aheadOf, copes, SURE, threat, type Ahead, type Spent } from './planAhead';
 import { Face, Men5, Option, type Draft } from './PlanPieces';
 import { talkAttack, talkDefense } from './planTalk';
-import { ATTACK_NAME, DEFENSE_NAME, MAN, nameOf, SETS, setOf, TAKES_NAME, TWO_STARS, ZONE_NAME, ZONES } from './planWords';
+import { ATTACK_NAME, DEFENSE_NAME, MAN, nameOf, SETS, setOf, TAKES_NAME, TEMPO_NAME, TWO_STARS, ZONE_NAME, ZONES } from './planWords';
 
 /**
  * The game plan on one screen (2026-12-27, the user: "powinniśmy mieć kolejny ekran gdzie wszystko sobie ustawiamy. I to powinno bardziej
@@ -163,7 +163,7 @@ function Rows({ l, under }: { l: { key: string; card: (wide: boolean) => ReactNo
  * comes right after them.
  */
 export default function PlanBoard({ apart, under, ...b }: Board & { apart?: boolean; under?: ReactNode }) {
-  const { match, mine, his, foes = menOf(his), plan, theirs, t } = b, own = menOf(mine), here = menOf(his), [look, setLook] = useState<{ d?: DefenseFocus; a?: AttackFocus }>({});
+  const { match, mine, his, foes = menOf(his), plan, theirs, t } = b, own = menOf(mine), here = menOf(his), [look, setLook] = useState<{ d?: DefenseFocus; a?: AttackFocus; t?: keyof typeof TEMPO_NAME }>({}), pace = (t: string | undefined): Pick<Plan, 'tempo'> => ({ tempo: t === 'slow' || t === 'push' ? t : undefined });
   // whom you named for a plan stays with it while you look at the others
   const aims = useRef<Partial<Record<DefenseFocus, Aim>>>({}), ways = useRef<Partial<Record<AttackFocus, Way>>>({});
   const set = (x: Partial<Plan>) => {
@@ -183,7 +183,7 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
     return ways.current[a] ?? { star: one?.id ?? (own.some((p) => p.id === plan.star) && plan.attack !== 'pick' ? plan.star : scorers(own)[0].id), roll: two?.id, hunt: preyIn(own, here, theirs).id };
   };
   const call = (d?: DefenseFocus, a?: AttackFocus): Draft => ({ ...plan, ...(d ? { defense: d, ...aim(d) } : {}), ...(a ? { attack: a, ...way(a) } : {}) });
-  const [their, your] = useMemo(() => aheadOf(match, [mine, his], { ...call(look.d, look.a), theirs }), [match, mine, his, plan, look, theirs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [their, your] = useMemo(() => aheadOf(match, [mine, his], { ...call(look.d, look.a), ...(look.t ? pace(look.t) : {}), theirs }), [match, mine, his, plan, look, theirs]); // eslint-disable-line react-hooks/exhaustive-deps
   // a defense they have not seen tonight works best in its first minutes; then it is time for another one
   const about = look.d ?? plan.defense, left = about && surprises(about) ? freshOf(match, t?.parts ?? [], 0, about) : null, news = left === null ? undefined : left > 0.75 * (about === 'leave' || about === 'switch' ? 0.5 : 1) ? 'New to them. It works best in its first minutes.' : left > 0 ? 'They have seen it tonight. It works less and less.' : 'They know it by now, and they wait for it.';
   const defense = (x: DefenseFocus, name: string, wide: boolean) => <Option key={x} on={`d-${x}`} name={name} own={talkDefense(mine, his, x, { ...aim(x), guard: plan.guard })} picked={plan.defense === x} wide={wide} onPick={() => (buzz(8), set({ defense: x, ...aim(x) }))} onLook={(at) => setLook(at ? { d: x } : {})} />;
@@ -245,11 +245,13 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
             l={ATTACKS.map((x) => ({
               key: x,
               picked: plan.attack === x,
-              card: () => <Option on={`a-${x}`} name={ATTACK_NAME[x]} own={talkAttack(mine, his, x, way(x), theirs)} picked={plan.attack === x} onPick={() => (buzz(8), set({ attack: x, ...way(x) }))} onLook={(at) => setLook(at ? { a: x } : {})} />,
+              card: (wide) => <Option wide={wide} on={`a-${x}`} name={ATTACK_NAME[x]} own={talkAttack(mine, his, x, way(x), theirs)} picked={plan.attack === x} onPick={() => (buzz(8), set({ attack: x, ...way(x) }))} onLook={(at) => setLook(at ? { a: x } : {})} />,
             }))}
             under={plan.attack && who[plan.attack] && <div className="pg-aim">{who[plan.attack]}</div>}
           />
         </div>
+        <h2 className="pg-pace">How fast?</h2>
+        <Chips of={Object.entries(TEMPO_NAME)} on={plan.tempo ?? 'usual'} label="How fast do you play?" onPick={(x) => set(pace(x))} onLook={(x) => setLook(x ? { t: x as keyof typeof TEMPO_NAME } : {})} />
         <Expect l={your} about="when you attack" />
       </section>
     </div>

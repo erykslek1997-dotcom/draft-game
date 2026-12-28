@@ -1,6 +1,6 @@
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from './bestFive';
-import { focusFits, handlerOf, isZone, OPEN, openMan, RIM, type AttackFocus, type DefenseFocus, type LiveGameResult } from './liveGame';
+import { focusFits, handlerOf, isZone, OPEN, openMan, RIM, type AttackFocus, type DefenseFocus, type LiveGameResult, type Tempo } from './liveGame';
 import type { Kind, Match, Side, State } from './planGame';
 import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, freshAfter, guardsFor, pairOf, preyIn, scorers, seenFor, surprises, type Plan } from './planTargets';
 import { STARTER_SLOTS } from './positions';
@@ -15,6 +15,7 @@ export type Temper = 'stubborn' | 'calm' | 'restless';
 export interface Coach {
   opens: DefenseFocus;
   plays: AttackFocus;
+  tempo?: Tempo;
   behind: DefenseFocus;
   temper: Temper;
 }
@@ -24,12 +25,17 @@ const TEMPER: Record<Temper, { yours: number; more: number; turns: number }> = {
 const WORKS = { attack: 1.2, defense: 1.14, used: 0.12 };
 /** He opens as he always does this often, and less when he has seen how you play. Behind by `behind` he does what he always does then. */
 const HABIT = { opens: 0.8, seen: 0.6, behind: 8, does: 0.9, chance: 4 };
-const PLAYS: Record<Kind, AttackFocus[]> = { shooters: ['threes', 'move'], bigs: ['inside', 'glass'], runners: ['fast', 'pick'], star: ['iso', 'pick'] };
+const PLAYS: Record<Kind, AttackFocus[]> = { shooters: ['threes', 'move'], bigs: ['inside', 'glass'], runners: ['move', 'pick'], star: ['iso', 'pick'] };
+/** How often a team of this kind has a tempo of its own: legs push, big men walk. */
+const PACE: Record<Kind, Partial<Record<Tempo, number>>> = { shooters: { push: 0.2 }, bigs: { slow: 0.45 }, runners: { push: 0.85 }, star: { slow: 0.3 } };
+/** `least`: another tempo is worth it from so many points a hundred trips; with so many minutes left a lead is held, and one behind him hurries. */
+const CLOCK = { least: 1, legs: 1.2, late: 8, lead: 6 };
 const OPENS: DefenseFocus[] = ['man', 'paint', 'threes', 'breaks', 'switch', 'drop', 'zone23', 'trap', 'box'], BEHIND: DefenseFocus[] = ['trap', 'scramble', 'box', 'triangle', 'zone32', 'zone131', 'leave', 'hack'];
 /** His own pairs instead of everybody on his position: worth it from so many points a hundred trips. */
 const PAIRS = { least: 1.2, look: 4 };
 export const DEFENSES: DefenseFocus[] = ['man', 'paint', 'threes', 'breaks', 'switch', 'drop', 'zone23', 'zone32', 'zone131', 'trap', 'scramble', 'box', 'triangle', 'leave', 'hack'];
-export const ATTACKS: AttackFocus[] = ['hunt', 'iso', 'pick', 'move', 'inside', 'threes', 'glass', 'fast'];
+export const ATTACKS: AttackFocus[] = ['hunt', 'iso', 'pick', 'move', 'inside', 'threes', 'glass'];
+export const TEMPOS: (Tempo | undefined)[] = ['slow', undefined, 'push'];
 const men = (five: Lineup): PlayerSpan[] => STARTER_SLOTS.map((s) => five[s]!);
 
 /* ------------------------------ how it goes ------------------------------ */
@@ -86,8 +92,8 @@ export function coachOf(m: Match): Coach {
   if (c) return c;
   const [you, him] = m.teams, rng = mulberry32(hashSeed(`${him.code}:${men(him.five).map((p) => p.id).join()}:coach`)), fives: [Lineup, Lineup] = [you.five, him.five], energy = fresh(m), a = usualAttack(you.five, him.five, you.kind), k = rng() < 0.5 ? 0 : 1, his = usualAttack(him.five, you.five, him.kind, k);
   const ranked = defensesFor(you.five).map((d) => ({ d: d.defense, v: edgeWith(energy, fives, [whole({ defense: 'man', stop: his.star }, a), whole(d, his)]) })).sort((x, y) => x.v - y.v).map((x) => x.d);
-  const one = (of: DefenseFocus[]) => ranked.filter((d) => of.includes(d))[Math.floor(rng() ** 1.4 * 4)], opens = one(OPENS), behind = one(BEHIND.filter((d) => d !== opens)), roll = rng();
-  coaches.set(m, (c = { opens, plays: PLAYS[him.kind][k], behind, temper: roll < 0.3 ? 'stubborn' : roll < 0.65 ? 'calm' : 'restless' }));
+  const one = (of: DefenseFocus[]) => ranked.filter((d) => of.includes(d))[Math.floor(rng() ** 1.4 * 4)], opens = one(OPENS), behind = one(BEHIND.filter((d) => d !== opens)), roll = rng(), roll2 = rng();
+  coaches.set(m, (c = { opens, plays: PLAYS[him.kind][k], behind, tempo: roll2 < (PACE[him.kind].push ?? 0) ? 'push' : roll2 > 1 - (PACE[him.kind].slow ?? 0) ? 'slow' : undefined, temper: roll < 0.3 ? 'stubborn' : roll < 0.65 ? 'calm' : 'restless' }));
   return c;
 }
 const dice = (m: Match, t: State, what: string) => mulberry32(hashSeed(`${m.seed}:${what}:${t.trip}:${t.stops.length}`));
@@ -100,7 +106,15 @@ export function hisFirst(m: Match, t: State): Plan {
   const d = rng() < (m.seen ? HABIT.seen : HABIT.opens) ? all.find((x) => x.defense === c.opens)! : ranked()[rng() < m.skill ? 0 : 1 + Math.floor(rng() * 3)].d;
   const worth = (a: (typeof his)[number]) => edgeWith(t.energy, fives, [mine, whole(d, a)]), hunts = his.filter((x) => x.attack === 'hunt').map((x) => ({ x, v: worth(x) })).sort((x, y) => x.v - y.v)[0];
   const out = whole(d, rng() < m.skill && hunts.v < worth(usual) - HABIT.chance ? hunts.x : usual);
+  if (c.tempo) out.tempo = c.tempo;
   return rng() < m.skill ? hisPairs(t, fives, mine, out, new1(d.defense)) : out;
+}
+/** Is there a better tempo for him? What it does to the shots and the breaks, and what it takes out of the legs: a point of energy a minute is worth `legs`. */
+function hisTempo(t: State, fives: [Lineup, Lineup], mine: Plan, his: Plan, fresh: [number, number], usual?: Tempo): Tempo | undefined {
+  const lead = t.score[1] - t.score[0], late = t.clock.quarter === 3 && t.clock.left <= CLOCK.late * 60;
+  if (late && Math.abs(lead) >= CLOCK.lead) return lead > 0 ? 'slow' : 'push';
+  const v = (tempo?: Tempo) => edgeWith(t.energy, fives, [mine, { ...his, tempo }], fresh) + (tempo === 'push' ? CLOCK.legs : 0) - (tempo === usual ? CLOCK.least : 0);
+  return TEMPOS.map((x) => ({ x, v: v(x) })).reduce((x, y) => (y.v < x.v ? y : x)).x;
 }
 /** In a time-out he keeps what works and changes what does not; how fast, that is his temper. He knows what you did until now, not what you change. */
 export function hisNext(m: Match, t: State): Plan {
@@ -121,6 +135,7 @@ export function hisNext(m: Match, t: State): Plan {
     delete out.roll;
     Object.assign(out, l[rng() < m.skill ? 0 : 1].x);
   }
+  if (rng() < m.skill * k.turns) out.tempo = hisTempo(t, fives, mine, out, new1(his.defense), c.tempo);
   const habit = all.find((x) => x.defense === c.behind);
   // behind, he does what he always does then, once
   if (behind && habit && his.defense !== c.behind && !t.parts.some((p) => p.plans[1].defense === c.behind) && rng() < HABIT.does) return put(habit), pairs(out);

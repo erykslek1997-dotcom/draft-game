@@ -1,7 +1,7 @@
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { computeOffensiveTalent } from './talent';
-import { chasedBy, floorEdge, handlerOf, leftAt, NO_FOCUS, onWhom, OPEN, pickEdge, RIM, shooterOf, type AttackFocus, type DefenseFocus, type Focus, type Orders } from './liveGame';
+import { chasedBy, floorEdge, handlerOf, leftAt, NO_FOCUS, onWhom, OPEN, pickEdge, RIM, shooterOf, type AttackFocus, type DefenseFocus, type Focus, type Orders, type Tempo } from './liveGame';
 import { STARTER_SLOTS } from './positions';
 import { offenseRating } from './ratingScale';
 
@@ -9,6 +9,8 @@ import { offenseRating } from './ratingScale';
 export interface Plan {
   defense: DefenseFocus;
   attack: AttackFocus;
+  /** Slow it down, or push it; the usual way when it is not there. */
+  tempo?: Tempo;
   /** Their man the defense is about: chased, doubled, left open or sent to the line. `also`: the second one of a triangle and two. */
   stop: string;
   also?: string;
