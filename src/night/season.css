@@ -142,7 +142,7 @@
 /* a face on his team's colour, wherever his stretch is known; not over a poster's own shade */
 .nt.nt.nt img.nf, .nt.nt.nt .ini.nf { background: var(--team); }
 .nt.nt.nt .ini.nf { color: var(--team-ink, #fff); }
-.nt.nt.nt .sx-po img, .nt.nt.nt .sx-star img, .nt.nt.nt .sx-star .ini { background: none; }
+.nt.nt.nt .sx-po img, .nt.nt.nt .sx-star img, .nt.nt.nt .sx-star .ini, .nt.nt.nt .sx-po .ini, .nt.nt.nt .sx-win .ini, .nt.nt.nt .pm-win .ini, .nt.nt.nt .pr-ph .ini { background: none; }
 /* your team is one colour all season */
 .sx-root .nt { --you-bg: var(--yc); --you-ink: var(--yi); --you-ink2: var(--yi); --you-tint: var(--yt); }
 .sx-root .nt .you .tm { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }

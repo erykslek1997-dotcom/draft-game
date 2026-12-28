@@ -54,7 +54,7 @@ function storyStats(season: LiveSeasonResult, teamId: string): StoryStat[] {
     { key: 'offense', place: placeOf((t) => t.offense), of: n, value: me.offense, text: `${f1(me.offense)} points per 100 possessions` },
     { key: 'defense', place: placeOf((t) => t.defense, true), of: n, value: me.defense, text: `${f1(me.defense)} allowed per 100 possessions` },
     { key: 'threes', place: placeOf((t) => t.threes), of: n, value: me.threes, text: `${f1(me.threes)} threes a game at ${f1(100 * me.threePct)}%` },
-    { key: 'boards', place: placeOf((t) => t.boards), of: n, value: me.boards, text: `${me.boards >= 0 ? '+' : ''}${f1(me.boards)} rebounds a game` },
+    { key: 'boards', place: placeOf((t) => t.boards), of: n, value: me.boards, text: `${f1(Math.abs(me.boards))} ${me.boards >= 0 ? 'more' : 'fewer'} rebounds a game than the other team` },
     { key: 'bench', place: placeOf((t) => t.bench), of: n, value: me.bench, text: `${f1(me.bench)} points a night from the bench` },
     ...(closeGames >= 6
       ? [{ key: 'close' as const, place: placeOf(closePct), of: n, value: closePct(me), text: `${me.closeW}-${me.closeL} in games decided by five or fewer` }]
@@ -127,7 +127,7 @@ export function seasonStory(season: LiveSeasonResult, teamId: string, report: Ro
   const best = rest.find(isTop);
   const worst = [...rest].reverse().find(isBottom);
   if (best) out.push(`${up(best.text)}, ${ord(best.place)} in the league.`);
-  if (worst && out.length < 4) out.push(`${up(worst.text)}, only ${ord(worst.place)} of ${worst.of}.`);
+  if (worst && out.length < 4) out.push(`${up(worst.text)}, ${worst.place === worst.of ? 'last' : ord(worst.place)} in the league.`);
   return out.slice(0, 4);
 }
 
