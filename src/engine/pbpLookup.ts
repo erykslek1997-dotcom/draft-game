@@ -8,23 +8,21 @@ import data from '../data/pbpPlayer.json';
  * 2026-11-25 (docs/pbp-plan.md): pbpstats season totals (2000-01 on) for a span — counts summed over its
  * seasons, shares weighted by minutes, null without coverage. Built by scripts/buildPbpPlayer.ts.
  */
+/** What the game reads: the page is sent only these columns (`READ_PBP` in compactJson.ts), the Node scripts have all of `KEYS`. */
 export interface PbpSpan {
-  minutes: number;
-  offPoss: number;
-  usage: number;
-  atRimFga: number; atRimFgm: number; shortMidFga: number; shortMidFgm: number; longMidFga: number; longMidFgm: number;
-  corner3Fga: number; corner3Fgm: number; arc3Fga: number; arc3Fgm: number;
-  atRimAssisted: number; corner3Assisted: number; arc3Assisted: number; assisted2s: number; assisted3s: number;
-  fta: number; and1: number; foulsDrawn2: number; foulsDrawn3: number; nonShootingDrawn: number;
-  fouls: number; shootingFouls: number; turnovers: number; liveBallTurnovers: number; assists: number; putbackPts: number; selfOreb: number;
-  onOffRtg: number; onDefRtg: number;
+  atRimFga: number;
+  longMidFga: number;
+  corner3Fgm: number;
+  and1: number;
+  turnovers: number;
+  putbackPts: number;
 }
-const KEYS: (keyof PbpSpan)[] = ['minutes', 'offPoss', 'usage', 'atRimFga', 'atRimFgm', 'shortMidFga', 'shortMidFgm', 'longMidFga', 'longMidFgm',
+const KEYS = ['minutes', 'offPoss', 'usage', 'atRimFga', 'atRimFgm', 'shortMidFga', 'shortMidFgm', 'longMidFga', 'longMidFgm',
   'corner3Fga', 'corner3Fgm', 'arc3Fga', 'arc3Fgm', 'atRimAssisted', 'corner3Assisted', 'arc3Assisted', 'assisted2s', 'assisted3s',
   'fta', 'and1', 'foulsDrawn2', 'foulsDrawn3', 'nonShootingDrawn', 'fouls', 'shootingFouls', 'turnovers', 'liveBallTurnovers', 'assists', 'putbackPts', 'selfOreb',
   'onOffRtg', 'onDefRtg'];
 /** Shares (weighted by minutes) — everything else is a count (summed). */
-const SHARES = new Set<keyof PbpSpan>(['usage', 'atRimAssisted', 'corner3Assisted', 'arc3Assisted', 'assisted2s', 'assisted3s', 'onOffRtg', 'onDefRtg']);
+const SHARES = new Set(['usage', 'atRimAssisted', 'corner3Assisted', 'arc3Assisted', 'assisted2s', 'assisted3s', 'onOffRtg', 'onDefRtg']);
 const players = (data as unknown as { players: Record<string, Record<string, (number | null)[]>> }).players;
 const cache = new Map<string, PbpSpan | null>();
 
