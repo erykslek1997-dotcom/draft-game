@@ -277,19 +277,11 @@
 :root .nt .pg-row.can { background: var(--surf2); }
 :root .nt .pg-row:disabled { opacity: 0.5; }
 :root .nt .pg-row .pos { flex: none; width: 24px; font: 700 15px/1 var(--cond); }
+:root .nt .pg-row .pos.dn { color: var(--red); }
 :root .nt .pg-row .mid { flex: 1; min-width: 0; display: grid; }
 :root .nt .pg-row .mid > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 18px/1.2 var(--cond); color: var(--ink); }
 :root .nt .pg-row .mid span b { color: var(--ink); }
 :root .nt .pg-row .mid em { margin-left: 7px; font-style: normal; color: var(--red); }
-:root .nt .pg-row .num { flex: none; display: grid; justify-items: end; }
-:root .nt .pg-row .num span { font: 700 16px/1.2 var(--cond); color: var(--ink); }
-:root .nt .pg-row .num em { font-style: normal; }
-:root .nt .pg-row .legs { flex: none; width: 42px; display: grid; gap: 4px; text-align: right; font: 700 16px/1 var(--cond); color: var(--ink); }
-:root .nt .pg-row .legs i { height: 5px; border-radius: 3px; background: var(--rule3); overflow: hidden; }
-:root .nt .pg-row .legs em { display: block; height: 100%; background: var(--green); }
-:root .nt .pg-row .legs.mid em { background: var(--gold); }
-:root .nt .pg-row .legs.dn em { background: var(--red); }
-:root .nt .pg-row .pos.dn, :root .nt .pg-row .num em.dn, :root .nt .pg-row .legs.dn { color: var(--red); }
 
 /* ---- who guards whom, beside the plan ---- */
 :root .nt .pg-whom { display: grid; gap: 5px; align-content: start; }
@@ -578,4 +570,61 @@
   :root .nt .cal-way { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; }
   :root .nt .cal-way > :first-child { grid-column: 1 / -1; }
   :root .nt .cal-way > .btn { width: auto; min-width: 180px; align-self: start; }
+}
+
+/* ---- one part at a time, where there is no room for two (2026-12-28, the phone audit) ---- */
+:root .nt .pg-tabs button b { max-width: 100%; font: 700 18px/1.1 var(--cond); }
+:root .nt .pg-tabs button small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.2 var(--cond); color: var(--gold); }
+:root .nt .pg-tabs button.on small { color: #6B5210; }
+:root .nt .pg-tabs button small.dn { color: #F0747B; }
+:root .nt .pg-tabs button.on small.dn { color: #A8242D; }
+:root .nt .pg-tabs:has(small) button { min-height: 52px; align-content: center; gap: 1px; }
+:root .nt .pg-before h1 { display: flex; align-items: center; }
+:root .nt .pg-up { flex: none; width: 44px; height: 44px; margin: -6px 0 -6px -14px; display: grid; place-items: center; background: none; color: var(--ink); }
+:root .nt .pg-up svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+:root .nt .pg-report header .pg-up { margin-right: -10px; }
+/* every choice at once: the drawing and the name; what it means here stands under them */
+:root .nt .pg-opts.tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+:root .nt .pg-opts.tiles .pg-opt { min-height: 82px; padding: 7px 3px 6px; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 5px; text-align: center; }
+:root .nt .pg-opts.tiles .pg-opt b { font-size: 14px; line-height: 1.15; }
+:root .nt .pg-opts.tiles .pg-opt small { display: none; }
+:root .nt .pg-opts.tiles .pg-sketch { width: 46px; }
+:root .nt .pg-says { min-height: 42px; margin: 2px 0; font: 600 17px/1.25 var(--cond); color: var(--ink); }
+:root .nt .pg-says em { font-style: normal; color: var(--gold); }
+/* what to expect stays in sight, right over the buttons */
+:root .nt .pg-dock { position: sticky; bottom: 0; z-index: 4; margin: auto calc(-1 * var(--pad)) 0; padding: 14px var(--pad) 0; background: linear-gradient(transparent, var(--bg) 14px); }
+:root .nt .pg-dock .pg-go { position: static; background: none; }
+:root .nt .pg-ahead.short { width: 100%; padding: 9px 30px 10px 12px; position: relative; display: block; text-align: left; }
+:root .nt .pg-ahead.short ul { gap: 4px; }
+:root .nt .pg-ahead.short li, :root .nt .pg-ahead.short li:last-child { min-height: 0; grid-template-columns: 84px minmax(0, 1fr); }
+:root .nt .pg-ahead.short b { font-size: 17px; }
+:root .nt .pg-ahead.short u { position: absolute; right: 13px; top: 15px; width: 9px; height: 9px; border: solid var(--cink); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.15s ease; }
+:root .nt .pg-ahead.short:not(.why) u { transform: rotate(-135deg); top: 19px; }
+:root .nt .pg-ahead.short.why ul { gap: 9px; }
+@media (max-width: 1099px) {
+  :root .nt .pg-stop { min-height: 100dvh; }
+  :root .nt .pg-stop, :root .nt .pg-plan { gap: 12px; }
+  :root .nt .pg-aim .pg-five .pg-face { height: 42px; }
+  :root .nt .pg-aim .pg-five button { padding-bottom: 4px; }
+  :root .nt .pg-aim .pg-five b { margin-top: 3px; }
+  :root .nt .pg-stop > .pg-board > .pg-line { margin: 0; }
+}
+@media (max-width: 380px) {
+  :root .nt .pg-opts.tiles .pg-opt b { font-size: 13px; }
+  :root .nt .pg-tabs button b { font-size: 17px; }
+  :root .nt .pg-tabs button small { font-size: 13px; }
+}
+/* in a time-out all ten and your bench fit over what to expect */
+@media (max-width: 1099px) {
+  :root .nt .pg-stop .pg-board .pg-whom h2 { display: none; }
+  :root .nt .pg-stop .pg-board .pg-whom button, :root .nt .pg-stop .pg-board .pg-whom > div > div { min-height: 46px; padding-top: 3px; padding-bottom: 3px; }
+  :root .nt .pg-stop .pg-board .pg-whom .bench { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root .nt .pg-end { min-height: 100dvh; }
+  :root .nt .pg-end .pg-go { margin-top: auto; }
+}
+@media (max-width: 380px) {
+  :root .nt .pg-ahead.short { padding-right: 26px; }
+  :root .nt .pg-ahead.short li, :root .nt .pg-ahead.short li:last-child { grid-template-columns: 68px minmax(0, 1fr); }
+  :root .nt .pg-ahead.short i { font-size: 15px; }
+  :root .nt .pg-ahead.short b { font-size: 16px; }
 }

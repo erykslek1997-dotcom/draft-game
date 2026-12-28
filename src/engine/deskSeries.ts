@@ -305,6 +305,6 @@ export function benchFacts(t: Pick<SeriesTalk, 'teams'>, lines: SeriesNight['lin
       if (!x.five && x.l.pts >= 7) say('bench', x.l.pts / 6, `${called(x.p)} has ${wordOf(x.l.pts)} off the bench.`);
     }
   }
-  if (out.length < 2) for (const s of [1, 0] as const) if (sums[s].fga) out.push({ topic: 'inside', loud: 0.5, text: `${N(s)} have made ${wordOf(sums[s].fgm)} of ${wordOf(sums[s].fga)} shots.` });
+  if (out.length < 2) for (const s of [1, 0] as const) if (sums[s].fga >= 6) out.push({ topic: 'inside', loud: 0.5, text: `${N(s)} have made ${wordOf(sums[s].fgm)} of ${wordOf(sums[s].fga)} shots.` });
   return out.sort((x, y) => y.loud - x.loud);
 }

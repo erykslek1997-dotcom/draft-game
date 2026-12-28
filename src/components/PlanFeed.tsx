@@ -4,6 +4,7 @@ import type { Highlight } from '../broadcast/highlights';
 import { createPlayer } from '../broadcast/player';
 import { createStage, type Stage } from '../broadcast/stage';
 import type { Side, State } from '../engine/planGame';
+import { useBack } from '../night/back';
 import { cx } from '../night/ui';
 import { reducedMotion } from '../settings';
 import { Face, type Rival } from './PlanPieces';
@@ -113,6 +114,7 @@ export function Tape({ live, upTo, code, notes, films, calm, onWatch }: { live: 
 export function Replay({ x, when, score, colours, line, before, auto, onClose }: { x: Highlight; when: string; /** On the board before it and after it. */ score: [string, string]; colours: { a: string; b: string }; line: Line; before?: string; auto?: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null), floor = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), close = useRef(onClose), [seen, setSeen] = useState(!auto), [done, setDone] = useState(false);
   close.current = onClose;
+  useBack(onClose);
   useEffect(() => {
     let alive = true;
     const s: Stage = createStage({ root: floor.current!, cast: x.spec.men!, faces: { plain: silhouette() }, colours, calm: reducedMotion(), onPlay: (p) => h.onPlay(p), onStep: (a, b) => h.onStep(a, b), onHit: () => (setSeen(true), h.react((x.what.pts ? x.what.side === 0 : x.what.side === 1) ? 'a' : 'b', auto ? 1 : 0.6)), onDone: () => alive && setDone(true) }), h = createPlayer(s.lab, 'a', 0);

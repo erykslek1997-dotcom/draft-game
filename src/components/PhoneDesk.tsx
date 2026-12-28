@@ -3,6 +3,7 @@ import { maskName, maskText, maskYears } from './bombMask';
 import type { PlayerSpan } from '../data/schema';
 import { DESK_CAST, type DeskLine } from '../engine/desk';
 import { CALLS_PER_DRAFT, type CallId, type CallOption, type CallResult } from '../engine/deskCalls';
+import { useBack } from '../night/back';
 import { Btn, CapI, Dialog, NFace, fmtCaps } from '../night/ui';
 
 /**
@@ -123,6 +124,7 @@ export function CallWindow({
   onStarAll: (players: PlayerSpan[]) => void;
   onClose: () => void;
 }) {
+  useBack(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);

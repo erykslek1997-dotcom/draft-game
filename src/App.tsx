@@ -1,10 +1,11 @@
 import { trackEvent } from './online/telemetry';
 import { ModeIntro, introSkipped } from './night/ModeIntro';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import './night/index.css';
 import { BRAND } from './brand';
 import { NightMenu } from './night/Menu';
+import { useBack, useBackButton } from './night/back';
 import { NightConfirm } from './night/Dialogs';
 import { stepDone } from './components/pathProgress';
 import { RULES } from './components/runRules';
@@ -292,11 +293,8 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
-  // 2026-12-24 (pre-launch QA): the phone's Back button in a game left the site, and a Mini Draft with it. A game is
-  // one step in the history: Back from the All-Time Draft or The Run (both saved) goes to the menu; from anything else it asks first.
-  const viewRef = useRef(view);
-  viewRef.current = view;
-  const skipPop = useRef(false);
+  // 2026-12-24 (pre-launch QA): the phone's Back button in a game left the site, and a Mini Draft with it. Back closes what is
+  // open first (`night/back.ts`). Then the All-Time Draft and The Run (both saved) go to the menu; anything else asks.
   const [backAsk, setBackAsk] = useState(false);
   const toMenu = useCallback(() => {
     setRoomCode(null);
@@ -304,32 +302,8 @@ function App() {
     setBackAsk(false);
     setView('intro');
   }, []);
-  useEffect(() => {
-    const inGame = view !== 'intro';
-    const marked = (window.history.state as { pbGame?: boolean } | null)?.pbGame === true;
-    if (inGame && !marked) window.history.pushState({ ...(window.history.state ?? {}), pbGame: true }, '');
-    else if (!inGame && marked) {
-      skipPop.current = true;
-      window.history.back();
-    }
-  }, [view]);
-  useEffect(() => {
-    const onPop = () => {
-      if (skipPop.current) {
-        skipPop.current = false;
-        return;
-      }
-      if (viewRef.current === 'intro') return;
-      if (viewRef.current === 'game' || viewRef.current === 'run') {
-        toMenu();
-        return;
-      }
-      window.history.pushState({ ...(window.history.state ?? {}), pbGame: true }, '');
-      setBackAsk(true);
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, [toMenu]);
+  useBackButton();
+  useBack(view !== 'intro' && (() => (view === 'game' || view === 'run' ? toMenu() : setBackAsk(true))));
   // 2026-09-24: start downloading the player data as soon as the menu is up — by the time the
   // player has read the modes and picked a team name, most or all of it is already here.
   useEffect(() => {
@@ -414,9 +388,9 @@ function App() {
             confirmNewDraft && savedDraft ? (
               <NightConfirm
                 title="Start a new draft?"
-                lead={`Your draft in progress (${savedDraft.teamName}, ${savedDraft.humanPicks} of ${savedDraft.rosterSize} picks) will be discarded.`}
+                lead={savedDraft.season ? `Your season with the ${savedDraft.teamName} will be discarded.` : `Your draft in progress (${savedDraft.teamName}, ${savedDraft.humanPicks} of ${savedDraft.rosterSize} picks) will be discarded.`}
                 yes="Start new draft"
-                no="Continue that draft"
+                no={savedDraft.season ? 'Continue that season' : 'Continue that draft'}
                 onYes={startNewDraft}
                 onNo={continueDraft}
               />

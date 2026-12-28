@@ -279,9 +279,10 @@ export function NightMenu({
             {savedDraft && (
               <div className="m2-resume">
                 <span>
-                  <small>Draft in progress</small>
+                  <small>{savedDraft.season ? 'Season in progress' : 'Draft in progress'}</small>
                   <b>
-                    {savedDraft.teamName} · {savedDraft.humanPicks} of {savedDraft.rosterSize} picks
+                    {savedDraft.teamName}
+                    {!savedDraft.season && ` · ${savedDraft.humanPicks} of ${savedDraft.rosterSize} picks`}
                   </b>
                 </span>
                 <button type="button" onClick={onContinue}>

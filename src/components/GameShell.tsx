@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createDraft,
   leaguePickSteps,
@@ -360,7 +360,9 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   // assignment (see DraftLottery.tsx's own docstring — the randomization itself isn't new, only
   // this reveal step is) runs once, right after Start Draft, before the real board appears.
   // A draft whose lottery already ran on the intro (App.tsx's early lottery) starts on the board.
-  const [phase, setPhase] = useState<Phase>(mp || resumed || preset ? 'draft' : 'lottery');
+  const [phase, setPhase] = useState<Phase>(resumed?.season ? 'results' : mp || resumed || preset ? 'draft' : 'lottery');
+  // the season of a free draft is kept from its first look to its last game
+  const [inSeason, setInSeason] = useState(resumed?.season === true);
   const mpPicks = mp?.picks;
   const mpSwaps = mp?.swaps;
   // Swaps already on this board (by id). A swap goes in where the log says: normally right now
@@ -398,7 +400,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     const t = window.setInterval(() => setTick((n) => n + 1), 1000);
     return () => window.clearInterval(t);
   }, [mp]);
-  const [finalTeams, setFinalTeams] = useState<Team[] | null>(null);
+  const [finalTeams, setFinalTeams] = useState<Team[] | null>(resumed?.season ? resumed.state.teams : null);
   // Owned here (not inside DraftBoard) so live in-draft reactions survive the phase transition
   // into ResultsScreen's export — see FeedbackToggle's own docstring for why this replaced the
   // old too_high/too_low dropdown flow.
@@ -562,7 +564,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   // working in the Team tab, still phase 'draft', until they hit Submit), so without a separate
   // guard this effect would re-fire on every render once `draftState.complete` goes true —
   // each firing produces a NEW `draftState` object, which would just re-trigger itself forever.
-  const [aiTeamsFinalized, setAiTeamsFinalized] = useState(false);
+  const [aiTeamsFinalized, setAiTeamsFinalized] = useState(resumed?.season === true);
   useEffect(() => {
     if (!draftState.complete || aiTeamsFinalized) return;
     let cancelled = false;
@@ -600,12 +602,13 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   }, [phase]);
 
   // 2026-09-24: autosave after every pick (and the post-draft AI finalization) while drafting;
-  // a submitted team is finished, so its save is dropped.
+  // a submitted team is finished, so its save is dropped, until its season begins.
   useEffect(() => {
     if (commissionerMode || daily?.testing || mp) return;
-    if (phase === 'results') clearDraftSave(saveSlotFor(draftState));
+    if (phase === 'results' && inSeason && finalTeams) saveDraft({ ...draftState, teams: finalTeams }, challenger, true);
+    else if (phase === 'results') clearDraftSave(saveSlotFor(draftState));
     else if (phase === 'draft' && draftState.history.length > 0) saveDraft(draftState, challenger);
-  }, [draftState, phase, challenger, commissionerMode, daily, mp]);
+  }, [draftState, phase, challenger, commissionerMode, daily, mp, inSeason, finalTeams]);
 
   function handlePick(playerId: string) {
     buzz();
@@ -708,6 +711,12 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     onExit();
   }
 
+  /** The season has begun, or it is over and nothing is left to come back to. */
+  const keepSeason = useCallback((on: boolean) => {
+    setInSeason(on);
+    if (!on) clearDraftSave();
+  }, []);
+
   /** 2026-09-24: "New draft" / "Rematch this board" on the results screen. With `seed` it's the
    * same board (same draft slots, same CPU tie-breaks) — the deliberate replacement for the old
    * accidental replay through a URL param that never went away; without, a fresh random draft. */
@@ -721,6 +730,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     setChallenger(undefined);
     setFinalTeams(null);
     setAiTeamsFinalized(false);
+    setInSeason(false);
     setPickReactions({});
     setPickReasoning({});
     setPhase('lottery');
@@ -876,6 +886,8 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           howToPlay={howToPlay}
           challenger={challenger}
           online={Boolean(mp)}
+          inSeason={inSeason}
+          onSeason={mp || daily || commissionerMode ? undefined : keepSeason}
           syncPlayoffs={mp?.playoffs}
           daily={daily}
           bomb={daily?.bomb && draftBombSpan(draftState) ? { span: draftBombSpan(draftState)!, gem: daily.bomb.gem, named: bombNamed, onNamed: () => {

@@ -3,9 +3,11 @@ import type { Lineup } from '../engine/bestFive';
 import type { AttackFocus, DefenseFocus, Tempo } from '../engine/liveGame';
 import { ATTACKS } from '../engine/planGame';
 import { styleKey, type Style } from '../engine/seasonStyle';
-import { buzz, cx } from '../night/ui';
+import { useBack } from '../night/back';
+import { buzz } from '../night/ui';
 import '../night/plan.css';
-import { Option } from './PlanPieces';
+import { Chips, Option, Tabs, Up } from './PlanPieces';
+import { useWide } from './useWide';
 import { ATTACK_NAME, DEFENSE_NAME, MAN, setOf, TAKES_NAME, TEMPO_NAME, ZONE_NAME, ZONES } from './planNames';
 import { styleAttacks, styleDefends, styleNames, styleRuns, type Stretch } from './styleTalk';
 
@@ -35,32 +37,63 @@ export function SoFar({ l }: { l: Stretch[] }) {
   );
 }
 const REST = ['zone', 'trap', 'scramble', 'leave'] as const, NAMES: Record<(typeof REST)[number], string> = { zone: DEFENSE_NAME.zone, trap: 'Double the ball', scramble: DEFENSE_NAME.scramble, leave: 'Leave one open' };
-function Chips({ of, on, label, onPick }: { of: [string, string][]; on?: string; label: string; onPick: (x: string) => void }) {
-  return (
-    <div className="pg-chips" role="group" aria-label={label}>
-      {of.map(([x, name]) => (
-        <button key={x} type="button" className={cx(on === x && 'on')} aria-pressed={on === x} onClick={() => (buzz(8), onPick(x))}>
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-}
-function Board({ five, now, set }: { five: Lineup; now: Partial<Style>; set: (s: Partial<Style>) => void }) {
+function Board({ five, now, set, sofar }: { five: Lineup; now: Partial<Style>; set: (s: Partial<Style>) => void; sofar: Stretch[] }) {
+  const wide = useWide(), [page, setPage] = useState<'d' | 'a' | 'so'>('d');
   const [last, setLast] = useState<{ man: DefenseFocus; zone: DefenseFocus }>({ man: 'man', zone: 'zone23' }), of = setOf(now.defense), none = () => {};
   const defend = (d: DefenseFocus) => (setLast({ ...last, ...(setOf(d) === 'man' ? { man: d } : setOf(d) === 'zone' ? { zone: d } : {}) }), set({ ...now, defense: d }));
   const zone = of === 'zone' ? now.defense! : last.zone, man = of === 'man' ? now.defense! : last.man;
   const card = (d: DefenseFocus, name: string, wide?: boolean) => <Option key={d} on={`d-${d}`} name={name} own={styleDefends(five, d)} picked={now.defense === d} wide={wide} onPick={() => (buzz(8), defend(d))} onLook={none} />;
   const attack = (a: AttackFocus, wide?: boolean) => <Option key={a} on={`a-${a}`} name={ATTACK_NAME[a]} own={styleAttacks(five, a)} picked={now.attack === a} wide={wide} onPick={() => (buzz(8), set({ ...now, attack: a }))} onLook={none} />;
+  const mans = of === 'man' && <Chips of={MAN.map((x) => [x, TAKES_NAME[x]])} on={man} label="Man to man, and" onPick={(x) => defend(x as DefenseFocus)} />, zones = of === 'zone' && <Chips of={ZONES.map((x) => [x, ZONE_NAME[x]])} on={zone} label="Which zone" onPick={(x) => defend(x as DefenseFocus)} />;
+  const paces = <Chips of={Object.entries(TEMPO_NAME)} on={now.tempo ?? 'usual'} label="How fast do you play?" onPick={(x) => set({ ...now, tempo: x === 'usual' ? undefined : (x as Tempo) })} />;
+  if (!wide)
+    return (
+      <>
+        <Tabs
+          label="How we play"
+          on={page}
+          onPick={setPage}
+          of={[
+            { k: 'd', name: 'Defense', now: now.defense ? styleNames(now as Style).defense : 'Pick one' },
+            { k: 'a', name: 'Attack', now: now.attack ? ATTACK_NAME[now.attack] : 'Pick one' },
+            ...(sofar.length ? [{ k: 'so' as const, name: 'So far', now: `${sofar[sofar.length - 1].won}–${sofar[sofar.length - 1].lost} now` }] : []),
+          ]}
+        />
+        <div className="pg-board">
+          {page === 'so' ? (
+            <SoFar l={sofar} />
+          ) : page === 'd' ? (
+            <section>
+              <div className="pg-opts tiles">
+                {card(man, DEFENSE_NAME.man)}
+                {REST.map((x) => card(x === 'zone' ? zone : x, NAMES[x]))}
+              </div>
+              {now.defense && <p className="pg-says">{styleDefends(five, now.defense)}</p>}
+              {mans || zones}
+            </section>
+          ) : (
+            <section>
+              <div className="pg-opts tiles">{ATTACKS.map((a) => attack(a))}</div>
+              {now.attack && <p className="pg-says">{styleAttacks(five, now.attack)}</p>}
+              <div className="pg-aim">
+                <p>How fast?</p>
+                {paces}
+                <p className="pg-legs">{styleRuns(five)}</p>
+              </div>
+            </section>
+          )}
+        </div>
+      </>
+    );
   return (
     <div className="pg-board">
       <section>
         <h2>How do you defend?</h2>
         <div className="pg-opts">
           {card(man, DEFENSE_NAME.man, true)}
-          {of === 'man' && <Chips of={MAN.map((x) => [x, TAKES_NAME[x]])} on={man} label="Man to man, and" onPick={(x) => defend(x as DefenseFocus)} />}
+          {mans}
           {REST.slice(0, 2).map((x) => card(x === 'zone' ? zone : x, NAMES[x]))}
-          {of === 'zone' && <Chips of={ZONES.map((x) => [x, ZONE_NAME[x]])} on={zone} label="Which zone" onPick={(x) => defend(x as DefenseFocus)} />}
+          {zones}
           {REST.slice(2).map((x) => card(x as DefenseFocus, NAMES[x]))}
         </div>
       </section>
@@ -68,7 +101,7 @@ function Board({ five, now, set }: { five: Lineup; now: Partial<Style>; set: (s:
         <h2>How do you attack?</h2>
         <div className="pg-opts">{ATTACKS.map((a, i) => attack(a, i === ATTACKS.length - 1 && ATTACKS.length % 2 === 1))}</div>
         <h2 className="pg-pace">How fast?</h2>
-        <Chips of={Object.entries(TEMPO_NAME)} on={now.tempo ?? 'usual'} label="How fast do you play?" onPick={(x) => set({ ...now, tempo: x === 'usual' ? undefined : (x as Tempo) })} />
+        {paces}
         <p className="pg-legs">{styleRuns(five)}</p>
       </section>
     </div>
@@ -77,20 +110,27 @@ function Board({ five, now, set }: { five: Lineup; now: Partial<Style>; set: (s:
 /** The whole page: what it brought so far, and the three settings. Nothing changes until you say so. */
 export default function HowWePlay({ five, now, from, sofar, onKeep, onBack }: { five: Lineup; now: Style | null; /** "Nov 12", or nothing before the first night. */ from?: string; sofar: Stretch[]; onKeep: (s: Style) => Promise<void>; onBack: () => void }) {
   const [s, setS] = useState<Partial<Style>>(now ?? {}), [busy, setBusy] = useState(false), whole = s.defense && s.attack ? (s as Style) : null, same = !!whole && !!now && styleKey(whole) === styleKey(now);
+  useBack(!busy && onBack);
+  const wide = useWide();
   return (
     <div className="nt pg">
       <main className="pg-before">
-        <h1>How we play</h1>
+        <h1>
+          {!wide && <Up onBack={onBack} />}
+          How we play
+        </h1>
         <p className="pg-seen">{from ? `From ${from} on. The games before that stay as they are.` : 'All season, or until you change it.'}</p>
-        {sofar.length > 0 && <SoFar l={sofar} />}
-        <Board five={five} now={s} set={setS} />
+        {wide && sofar.length > 0 && <SoFar l={sofar} />}
+        <Board five={five} now={s} set={setS} sofar={sofar} />
         <div className="pg-go">
           <button type="button" className="btn go" disabled={!whole || same || busy} onClick={() => (buzz(12), setBusy(true), void onKeep(whole!).finally(() => setBusy(false)))}>
             {busy ? 'Telling the team…' : same ? 'This is how you play' : 'Play like this'}
           </button>
-          <button type="button" className="btn line" disabled={busy} onClick={onBack}>
-            Back
-          </button>
+          {wide && (
+            <button type="button" className="btn line" disabled={busy} onClick={onBack}>
+              Back
+            </button>
+          )}
         </div>
       </main>
     </div>

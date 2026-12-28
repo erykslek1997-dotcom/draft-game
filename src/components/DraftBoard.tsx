@@ -41,6 +41,7 @@ import { BOMB_MIN_MINUTES } from '../engine/dailyBomb';
 import { PlayerPeekModal } from './PlayerPeekModal';
 import { CallSheet, CallWindow, PhoneChip, WarRoomBanner } from './PhoneDesk';
 import { CALLS_PER_DRAFT, EMPTY_CALL_LOG, callOptions, logCall, placeCall, type CallId, type CallLog, type CallResult } from '../engine/deskCalls';
+import { useBack } from '../night/back';
 import { NSelect, Actions, Btn, CapBar, ClockBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
 import { CapsBar, LoadMore, Notice, PickLog, PlayerTable, PosTabs, type NightRow } from '../night/draft';
 import { BoardGrid, NineSlots, StretchTable } from '../night/alltime';
@@ -395,6 +396,8 @@ export default function DraftBoard({
     saveBigBoard(bigBoard.includes(name) ? bigBoard.filter((n) => n !== name) : [...bigBoard, name]);
   }
   const [activeTab, setActiveTab] = useState<AtTab>('draft');
+  // on a phone the role, the sort and the caps wait behind one button, so the players start higher (2026-12-28)
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // 2026-10-14 (playtest: "po skończonym drafcie mogłoby przenosić automatycznie do zakładki Team"):
   // the last pick in, the Team tab opens — your years and rotation are what's left to do.
   useEffect(() => {
@@ -407,6 +410,7 @@ export default function DraftBoard({
   const closeHelp = useCallback(() => setHelpOpen(false), []);
   // The draft board over the list, one button away (mockup `#board`).
   const [boardShown, setBoardShown] = useState(false);
+  useBack((boardShown || (activeTab === 'team' && !state.complete)) && (() => (setBoardShown(false), setActiveTab('draft'))));
   const closeExitDialog = useCallback(() => setConfirmExit(false), []);
   // Collision-safe team codes for the Overview grid's broadcast-style chips — must be computed
   // across the whole `state.teams` list at once, not per-team, since `teamCodes` resolves
@@ -1060,6 +1064,7 @@ export default function DraftBoard({
 
   // The years view (from the list or the team): one player's stretches.
   const [yearsFor, setYearsFor] = useState<{ name: string; from: 'draft' | 'team' } | null>(null);
+  useBack(yearsFor && (() => setYearsFor(null)));
   useEffect(() => setYearsFor((y) => (y?.from === 'draft' ? null : y)), [state.history.length]);
   useEffect(() => {
     if (yearsFor) window.scrollTo({ top: 0 });
@@ -1637,7 +1642,7 @@ export default function DraftBoard({
         over: !ghost && !state.complete && target.fga > humanBudget.maxThisPick,
       };
     });
-    const open = STARTER_SLOTS.filter((sl) => !humanAssignment[sl]);
+    const open = STARTER_SLOTS.filter((sl) => !humanAssignment[sl]), filtersOn = +!!roleFilter + +(boardSort !== 'best') + +(Number(fgaMin) > 0 || (Number(fgaMax) || CAPS_TOP) < CAPS_TOP);
     main = (
       <>
         {boardShown && board}
@@ -1709,7 +1714,7 @@ export default function DraftBoard({
           </div>
         )}
         {!state.complete && (
-          <section>
+          <section className={cx(!filtersOpen && 'f-shut')}>
             {callLog.warRoomPick === callPickNo && callLog.warRoom && youOnClock && (
               <WarRoomBanner count={callLog.warRoom.length} showAll={warRoomShowAll} onToggle={() => setWarRoomShowAll((v) => !v)} />
             )}
@@ -1727,22 +1732,27 @@ export default function DraftBoard({
               search={search}
               onSearch={setSearch}
               extra={
-                <span className="pt-more">
-                  <span>Role</span>
-                  <NSelect label="Role" value={roleFilter ?? ''} onChange={(v) => setRoleFilter(v || null)} options={[{ value: '', label: 'Any' }, ...Object.keys(ROLE_FILTERS).filter(roleFits).map((role) => ({ value: role, label: role }))]} />
-                  <span>Sort</span>
-                  <NSelect
-                    label="Sort"
-                    value={boardSort}
-                    onChange={setBoardSort}
-                    options={[
-                      { value: 'best', label: 'Best first' },
-                      { value: 'value', label: 'Most for the caps' },
-                      { value: 'cheapest', label: 'Cheapest first' },
-                      { value: 'priciest', label: 'Most caps first' },
-                    ]}
-                  />
-                </span>
+                <>
+                  <button type="button" className="pt-fil" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+                    Filters{filtersOn > 0 && ` · ${filtersOn}`}
+                  </button>
+                  <span className="pt-more">
+                    <span>Role</span>
+                    <NSelect label="Role" value={roleFilter ?? ''} onChange={(v) => setRoleFilter(v || null)} options={[{ value: '', label: 'Any' }, ...Object.keys(ROLE_FILTERS).filter(roleFits).map((role) => ({ value: role, label: role }))]} />
+                    <span>Sort</span>
+                    <NSelect
+                      label="Sort"
+                      value={boardSort}
+                      onChange={setBoardSort}
+                      options={[
+                        { value: 'best', label: 'Best first' },
+                        { value: 'value', label: 'Most for the caps' },
+                        { value: 'cheapest', label: 'Cheapest first' },
+                        { value: 'priciest', label: 'Most caps first' },
+                      ]}
+                    />
+                  </span>
+                </>
               }
             />
             <CapsBar

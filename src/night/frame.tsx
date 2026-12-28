@@ -1,5 +1,6 @@
 import { Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
+import { useBack } from './back';
 import { getSettings, reducedMotion } from '../settings';
 import './index.css';
 
@@ -387,6 +388,7 @@ export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick
 
 /** A modal over the screen: a dim layer and the dialog (`.dlg` in the mockups). */
 export function Dialog({ title, onClose, children, small, className }: { title: ReactNode; onClose?: () => void; children: ReactNode; small?: boolean; className?: string }) {
+  useBack(onClose);
   useEffect(() => {
     if (!onClose) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

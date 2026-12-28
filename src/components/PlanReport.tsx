@@ -9,10 +9,11 @@ import { chaser } from '../engine/defenderFile';
 import { styleOn } from '../engine/seasonStyle';
 import type { TeamFact } from '../engine/teamFacts';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
+import { useBack } from '../night/back';
 import { buzz, cx } from '../night/ui';
 import PlanBoard from './PlanBoard';
-import { Face, Heat, Sketch, years, type Draft, type Rival } from './PlanPieces';
-import { useWide } from './PlanPlay';
+import { Face, Heat, Sketch, Tabs, Up, years, type Draft, type Rival } from './PlanPieces';
+import { useWide } from './useWide';
 import { ordinal, type Scout } from './planScout';
 import Subs from './PlanSubs';
 import { blocks, getsBack, guardWord, names, runs, top } from './planFacts';
@@ -238,6 +239,7 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
   const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
   // in a series your last plan is still on the board, and people talk about what they saw at practice
   const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(match.home && styleOn(match.home.style, a.five, b.five)), ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
+  useBack(step === 1 && (() => to(0)));
   // before the tip you know what their coach always does, or did last time, not what he will do tonight
   const theirs = useMemo((): Plan => (last1 ? longestOf(last1.plans[1]) : { defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five, last1]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
   const pages = (Object.keys(PAGE) as Page[]).filter((k) => (k === 'season' ? scout : k === 'series' ? later : k !== 'coach' || !last1));
@@ -248,10 +250,29 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
     return <PlayerPage p={who} rows={rows} ranks={scout?.ranks[who.id]} first={read!.end} onClose={close} />;
   }
   const show: Record<Page, () => ReactNode> = { series: () => <Series match={match} scout={scout} />, attack: () => <Attack match={match} usual={usual} scout={scout} open={setWho} />, defense: () => <Defense match={match} open={(p) => setWho(p, 'defense')} />, bench: () => <Bench match={match} scout={scout} open={setWho} />, coach: () => <Habits match={match} />, season: () => <Season scout={scout!} rival={rival} /> };
+  const tip = (sim?: boolean) => (buzz(12), onStart(plan as Plan, last && menOf(last).map((p) => p.id), sim));
+  const go = (
+    <div className="pg-go">
+      <button type="button" className="btn go" disabled={!ready} onClick={() => tip()}>
+        Tip off
+      </button>
+      <button type="button" className="btn line" disabled={!ready} onClick={() => tip(true)}>
+        Sim
+      </button>
+      {wide && (
+        <button type="button" className="btn line" onClick={() => to(0)}>
+          Back
+        </button>
+      )}
+    </div>
+  );
   if (step)
     return (
       <main className="pg-before pg-plan">
-        <h1>Game plan</h1>
+        <h1>
+          {!wide && <Up onBack={() => to(0)} />}
+          Game plan
+        </h1>
         {rumor && (
           <p className="pg-seen">
             Rumor from their practice: they {rumor.end === 'defense' ? defendsHow(rumor.plan, everybody(match)) : attacksHow({ ...rumor.plan, tempo: undefined }, everybody(match))}.
@@ -275,25 +296,17 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
               <u>Change</u>
             </button>
           }
+          go={go}
         />
-        <div className="pg-go">
-          <button type="button" className="btn go" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan, last && menOf(last).map((p) => p.id)))}>
-            Tip off
-          </button>
-          <button type="button" className="btn line" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan, last && menOf(last).map((p) => p.id), true))}>
-            Sim
-          </button>
-          <button type="button" className="btn line" onClick={() => to(0)}>
-            Back
-          </button>
-        </div>
+        {wide && go}
         {subs && <Subs match={match} five={last ?? a.five} onClose={(f) => (setSubs(false), menOf(f).some((p, i) => p !== menOf(a.five)[i]) || last ? setLast(f) : undefined)} />}
       </main>
     );
   return (
     <main className="pg-before pg-report">
       <header>
-        <TeamLogo name={rival.team} size={64} />
+        {!wide && <Up onBack={other.go} />}
+        <TeamLogo name={rival.team} size={wide ? 64 : 52} />
         <div>
           <h1>Scouting report</h1>
           <p>
@@ -304,13 +317,7 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
         </div>
       </header>
       {!wide && (
-        <div className="pg-tabs" role="tablist" aria-label="Scouting report" style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}>
-          {pages.map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={k === page} className={cx(k === page && 'on')} onClick={() => (buzz(8), setPage(k))}>
-              {PAGE[k]}
-            </button>
-          ))}
-        </div>
+        <Tabs label="Scouting report" of={pages.map((k) => ({ k, name: PAGE[k] }))} on={page} onPick={setPage} />
       )}
       {(wide || (page !== 'season' && page !== 'coach' && page !== 'series')) && <p className="pg-tap">Tap a player to open his profile</p>}
       {wide ? (
@@ -329,9 +336,18 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
         <button type="button" className="btn go" onClick={() => (buzz(8), to(1))}>
           Make the plan
         </button>
-        <button type="button" className="btn line" onClick={other.go}>
-          {other.label}
-        </button>
+        {wide ? (
+          <button type="button" className="btn line" onClick={other.go}>
+            {other.label}
+          </button>
+        ) : (
+          // what you play all season, or played last time, is on the board already
+          ready && (
+            <button type="button" className="btn line" onClick={() => tip()}>
+              Tip off
+            </button>
+          )
+        )}
       </div>
     </main>
   );

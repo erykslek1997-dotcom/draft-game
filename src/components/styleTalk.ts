@@ -9,7 +9,7 @@ import { pairOf, scorers } from '../engine/planTargets';
 import { defenseRating, defenseRatingGrade, offenseRating } from '../engine/ratingScale';
 import { styleAt, styleKey, type Style, type StyleFrom } from '../engine/seasonStyle';
 import { assists, blocks, boards, canShoot, deep, fromField, fromThree, getsBack, names, passes, rimGuard, runs, scored, shooters, thefts, top } from './planFacts';
-import { ATTACK_NAME, nameOf, setOf, TAKES_NAME, TEMPO_NAME, ZONE_NAME } from './planNames';
+import { ATTACK_NAME, defenseName, nameOf, TEMPO_NAME } from './planNames';
 
 /**
  * What your own five have for each way to play a season (2026-12-28, "How we play"): a name and a number, as on the plan of one game
@@ -81,14 +81,11 @@ export function styleRuns(five: Lineup): string {
   return `${names(l.slice(0, 2))} like to run${runs(last) < -0.5 ? `, ${nameOf(last)} doesn’t` : ''}.`;
 }
 /** The three settings in a word or two. */
-export const styleNames = (s: Style): { defense: string; attack: string; tempo: string } => {
-  const set = setOf(s.defense);
-  return {
-    defense: set === 'man' ? (s.defense === 'man' ? 'Man to man' : TAKES_NAME[s.defense as keyof typeof TAKES_NAME]) : set === 'zone' ? `${ZONE_NAME[s.defense as keyof typeof ZONE_NAME]} zone` : s.defense === 'trap' ? 'Double the ball' : s.defense === 'leave' ? 'Leave one open' : 'Scramble',
-    attack: ATTACK_NAME[s.attack],
-    tempo: TEMPO_NAME[s.tempo ?? 'usual'],
-  };
-};
+export const styleNames = (s: Style): { defense: string; attack: string; tempo: string } => ({
+  defense: s.defense === 'trap' ? 'Double the ball' : s.defense === 'leave' ? 'Leave one open' : defenseName(s.defense),
+  attack: ATTACK_NAME[s.attack],
+  tempo: TEMPO_NAME[s.tempo ?? 'usual'],
+});
 /** What a way to play brought: the games you played with it. */
 export interface Stretch {
   style: Style | null;

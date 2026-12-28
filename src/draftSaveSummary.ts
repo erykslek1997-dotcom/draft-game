@@ -28,6 +28,8 @@ export interface DraftSaveSummary {
   savedAt: number;
   /** The daily's date (YYYY-MM-DD) — the daily slot only. */
   day?: string;
+  /** The draft is over and its season has begun (2026-12-28: a closed tab took a season of played games with it). */
+  season?: boolean;
 }
 
 export function readDraftSaveSummary(slot: DraftSaveSlot = 'draft'): DraftSaveSummary | null {

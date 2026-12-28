@@ -237,7 +237,7 @@ export function quarterLine(live: NonNullable<State['live']>, q: number, report:
 export function hurtsLine(m: Match, t: Pick<State, 'lines' | 'live'>, u: Usual): Line & { who?: PlayerSpan } {
   const l = theirMen(m, t, u).map((x) => ({ ...x, over: x.usually ? x.line.pts - x.pts : 0 })), hot = [...l].sort((a, b) => b.over - a.over)[0], top = [...l].sort((a, b) => b.line.pts - a.line.pts)[0];
   const hurts = hot.over >= 3, who = hurts ? hot : top;
-  return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : who.line.pts ? `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}` : 'Nobody has scored on you yet', more: who.line.pts ? `${who.line.fgm}/${who.line.fga} from the floor.${who.usually ? ` Usually ${Math.round(who.line.pts - who.over)} by now.` : ''}` : undefined, tone: hurts ? 'dn' : undefined, ...(hurts ? { who: who.p } : {}) };
+  return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : who.line.pts ? `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}` : 'Nobody has scored on you yet', more: who.line.fga ? `${who.line.fgm}/${who.line.fga} from the floor.${who.usually && who.line.pts - who.over >= 2 ? ` Usually ${Math.round(who.line.pts - who.over)} by now.` : ''}` : undefined, tone: hurts ? 'dn' : undefined, ...(hurts ? { who: who.p } : {}) };
 }
 
 /* ------------------------------ what one sees from the bench ------------------------------ */

@@ -3,6 +3,7 @@ import { updateSettings, useSettings, type DraftSpeed, type Settings } from '../
 import { deckSoundsMuted, setDeckSoundsMuted } from '../components/deckSounds';
 import { PHOTO_CREDITS } from '../data/photoCredits';
 import { headshotUrl } from '../data/headshots';
+import { useBack } from './back';
 import { Btn, Dialog } from './frame';
 
 /** Settings → Photo credits: who took the Wikimedia Commons photos, the license, the source and what we changed. */
@@ -156,6 +157,7 @@ export function NightHowTo({ lead, rules, onClose }: { lead: ReactNode; rules: [
 
 /** A yes / no question (mockup `alltime.html#leave`). */
 export function NightConfirm({ title, lead, yes, no, onYes, onNo }: { title: ReactNode; lead: ReactNode; yes: string; no: string; onYes: () => void; onNo: () => void }) {
+  useBack(onNo);
   return (
     <Dialog title={title} small>
       <p className="lead">{lead}</p>

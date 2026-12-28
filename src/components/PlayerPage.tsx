@@ -12,6 +12,7 @@ import { realSpan } from '../engine/realAdvancedLookup';
 import { spanAwards } from '../engine/spanAwards';
 import { teamsForSpan } from '../engine/spanTeams';
 import '../night/player.css';
+import { useBack } from '../night/back';
 import { bandStyle, buzz, cx } from '../night/ui';
 import { Face } from './PlanPieces';
 import { ordinal, RANKED, type Scout } from './planScout';
@@ -187,6 +188,7 @@ const ENDS: Record<End, string> = { attack: 'Attack', defense: 'Defense' };
  */
 export default function PlayerPage({ p, rows, ranks, first: from = 'attack', onClose }: { p: PlayerSpan; rows: PlayerRow[]; ranks?: Scout['ranks'][string]; /** Which end you came to read about. */ first?: End; onClose: () => void }) {
   const [end, setEnd] = useState<End>(from);
+  useBack(onClose);
   useEffect(() => {
     const y = window.scrollY, esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.scrollTo(0, 0);

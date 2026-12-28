@@ -7,9 +7,10 @@ import { aimOf, BAD_LINE, canDefend, pairOf, planOn, preyIn, scorers, surprises 
 import { STARTER_SLOTS } from '../engine/positions';
 import { buzz, cx } from '../night/ui';
 import { aheadOf, copes, SURE, threat, type Ahead, type Spent } from './planAhead';
-import { Face, Men5, Option, type Draft } from './PlanPieces';
+import { Chips, Face, Men5, Option, Tabs, type Draft } from './PlanPieces';
 import { talkAttack, talkDefense } from './planTalk';
-import { ATTACK_NAME, DEFENSE_NAME, MAN, nameOf, SETS, setOf, TAKES_NAME, TEMPO_NAME, TWO_STARS, ZONE_NAME, ZONES } from './planWords';
+import { useWide } from './useWide';
+import { ATTACK_NAME, DEFENSE_NAME, defenseName, MAN, nameOf, SETS, setOf, TAKES_NAME, TEMPO_NAME, TWO_STARS, ZONE_NAME, ZONES } from './planWords';
 
 /**
  * The game plan on one screen (2026-12-27, the user: "powinniśmy mieć kolejny ekran gdzie wszystko sobie ustawiamy. I to powinno bardziej
@@ -145,6 +146,24 @@ function Expect({ l, about, more }: { l: Ahead[]; about: string; more?: string }
     </section>
   );
 }
+/** The same on a phone: always in sight over the buttons, a line each. A tap, and it says why. */
+function Short({ l }: { l: Ahead[] }) {
+  const [why, setWhy] = useState(false);
+  return (
+    <button type="button" className={cx('pg-ahead short', why && 'why')} aria-expanded={why} onClick={() => setWhy(!why)}>
+      <ul aria-live="polite">
+        {l.map((x) => (
+          <li key={x.key + x.text} className={x.sure}>
+            <i>{SURE[x.sure]}</i>
+            <b>{x.text}</b>
+            {why && <span>{x.why}</span>}
+          </li>
+        ))}
+      </ul>
+      <u aria-hidden />
+    </button>
+  );
+}
 type Aim = Pick<Plan, 'stop' | 'also'>;
 type Way = Pick<Plan, 'star' | 'roll' | 'hunt'>;
 /** Two cards in a row, and right under the row whom the picked one is about. */
@@ -162,7 +181,8 @@ function Rows({ l, under }: { l: { key: string; card: (wide: boolean) => ReactNo
  * tutaj powinno być"). Which plan is right is for you to find out. `apart`: the pairs lie somewhere else on the screen; `under`: what
  * comes right after them.
  */
-export default function PlanBoard({ apart, under, ...b }: Board & { apart?: boolean; under?: ReactNode }) {
+export default function PlanBoard({ apart, under, first, five, go, ...b }: Board & { apart?: boolean; under?: ReactNode; /** On a phone: a page before the others, what to say of the five, and the buttons, which lie under what to expect. */ first?: ReactNode; five?: { name: string; now?: string; warn?: boolean }; go?: ReactNode }) {
+  const wide = useWide(), [page, setPage] = useState<'so' | 'd' | 'a' | 'five'>(first ? 'so' : 'd');
   const { match, mine, his, foes = menOf(his), plan, theirs, t } = b, own = menOf(mine), here = menOf(his), [look, setLook] = useState<{ d?: DefenseFocus; a?: AttackFocus; t?: keyof typeof TEMPO_NAME }>({}), pace = (t: string | undefined): Pick<Plan, 'tempo'> => ({ tempo: t === 'slow' || t === 'push' ? t : undefined });
   // whom you named for a plan stays with it while you look at the others
   const aims = useRef<Partial<Record<DefenseFocus, Aim>>>({}), ways = useRef<Partial<Record<AttackFocus, Way>>>({});
@@ -189,6 +209,8 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
   // what you play all season your men know best, and in the playoffs so does everybody else
   const home = match.home, habit = home && !t ? (home.known ? 'Your team has played it all season, and they have seen it.' : 'Your team plays it every night.') : undefined, known1 = home && about === home.style.defense ? habit : undefined, known2 = home && (look.a ?? plan.attack) === home.style.attack ? habit : undefined;
   const defense = (x: DefenseFocus, name: string, wide: boolean) => <Option key={x} on={`d-${x}`} name={name} own={talkDefense(mine, his, x, { ...aim(x), guard: plan.guard })} picked={plan.defense === x} wide={wide} onPick={() => (buzz(8), set({ defense: x, ...aim(x) }))} onLook={(at) => setLook(at ? { d: x } : {})} />;
+  const attack = (x: AttackFocus, wide: boolean) => <Option key={x} wide={wide} on={`a-${x}`} name={ATTACK_NAME[x]} own={talkAttack(mine, his, x, way(x), theirs)} picked={plan.attack === x} onPick={() => (buzz(8), set({ attack: x, ...way(x) }))} onLook={(at) => setLook(at ? { a: x } : {})} />;
+  const paces = <Chips of={Object.entries(TEMPO_NAME)} on={plan.tempo ?? 'usual'} label="How fast do you play?" onPick={(x) => set(pace(x))} onLook={(x) => setLook(x ? { t: x as keyof typeof TEMPO_NAME } : {})} />;
   const as = (of: (typeof SETS)[number], first: DefenseFocus) => (setOf(plan.defense) === of ? plan.defense! : first), man = as('man', 'man'), zone = as('zone', 'zone23'), box = as('box', 'box');
   const others = SETS.filter((x) => x !== 'man' && (x !== 'hack' || canDefend(x, foes))).map((x): { x: DefenseFocus; name: string } => ({ x: x === 'zone' ? zone : x === 'box' ? box : x, name: x === 'box' && box === 'triangle' ? TWO_STARS : DEFENSE_NAME[x] }));
   /** One star or two: a tap adds the second one, or takes him away; with two of them a third one takes the place of the first. */
@@ -199,6 +221,7 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
       <Men5 men={foes} on={here} id={[plan.stop, plan.defense === 'triangle' ? plan.also : undefined]} label="Whom does a man of yours follow everywhere?" onPick={stars} />
     </>
   );
+  const mans = <Chips of={MAN.map((x) => [x, TAKES_NAME[x]])} on={man} label="Man to man, and" onPick={(x) => set({ defense: x as DefenseFocus })} onLook={(x) => setLook(x ? { d: x as DefenseFocus } : {})} />;
   const zones = <Chips of={ZONES.map((x) => [x, ZONE_NAME[x]])} on={zone} label="Which zone" onPick={(x) => set({ defense: x as DefenseFocus })} onLook={(x) => setLook(x ? { d: x as DefenseFocus } : {})} />;
   const whom: Partial<Record<DefenseFocus, ReactNode>> = {
     zone23: zones,
@@ -227,6 +250,69 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
       </>
     ),
   };
+  if (!wide) {
+    // one half at a time (2026-12-28, the user: "popracował nad ux na telefonie"; the whole of it was four screens long)
+    const chosen = plan.defense && setOf(plan.defense) === 'man' ? man : plan.defense, says = { d: chosen && talkDefense(mine, his, chosen, { ...aim(chosen), guard: plan.guard }), a: plan.attack && talkAttack(mine, his, plan.attack, way(plan.attack), theirs) }, note = { d: known1 ?? news, a: known2 };
+    const half = (at: 'd' | 'a', cards: ReactNode, more: ReactNode) => (
+      <section>
+        <div className="pg-opts tiles">{cards}</div>
+        {says[at] && (
+          <p className="pg-says" aria-live="polite">
+            {says[at]} {note[at] && <em>{note[at]}</em>}
+          </p>
+        )}
+        {more}
+      </section>
+    );
+    return (
+      <>
+        <Tabs
+          label="Your plan"
+          on={page}
+          onPick={setPage}
+          of={[
+            ...(first ? [{ k: 'so' as const, name: 'So far' }] : []),
+            { k: 'd', name: 'Defense', now: plan.defense ? defenseName(plan.defense) : 'Pick one' },
+            { k: 'a', name: 'Attack', now: plan.attack ? ATTACK_NAME[plan.attack] : 'Pick one' },
+            { k: 'five', ...(five ?? { name: 'Matchups', now: plan.guard ? 'Your own' : 'As usual' }) },
+          ]}
+        />
+        <div className="pg-board">
+          {page === 'so' ? (
+            first
+          ) : page === 'five' ? (
+            <section>
+              <Pairs {...b} />
+              {under}
+            </section>
+          ) : page === 'd' ? (
+            half(
+              'd',
+              <>
+                {defense(man, DEFENSE_NAME.man, false)}
+                {others.map(({ x, name }) => defense(x, name, false))}
+              </>,
+              setOf(plan.defense) === 'man' ? mans : plan.defense && whom[plan.defense] && <div className="pg-aim">{whom[plan.defense]}</div>,
+            )
+          ) : (
+            half(
+              'a',
+              ATTACKS.map((x) => attack(x, false)),
+              <div className="pg-aim">
+                {plan.attack && who[plan.attack]}
+                <p>How fast?</p>
+                {paces}
+              </div>,
+            )
+          )}
+        </div>
+        <div className="pg-dock">
+          {page !== 'so' && <Short l={page === 'a' ? your : their} />}
+          {go}
+        </div>
+      </>
+    );
+  }
   return (
     <div className="pg-board">
       <section>
@@ -235,7 +321,7 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
         <h2>How do you defend?</h2>
         <div className="pg-opts">
           {defense(man, DEFENSE_NAME.man, true)}
-          {plan.defense === man && <Chips of={MAN.map((x) => [x, TAKES_NAME[x]])} on={man} label="Man to man, and" onPick={(x) => set({ defense: x as DefenseFocus })} onLook={(x) => setLook(x ? { d: x as DefenseFocus } : {})} />}
+          {plan.defense === man && mans}
           <Rows l={others.map(({ x, name }) => ({ key: setOf(x)!, picked: plan.defense === x, card: (wide) => defense(x, name, wide) }))} under={plan.defense && whom[plan.defense] && <div className="pg-aim">{whom[plan.defense]}</div>} />
         </div>
         <Expect l={their} about="when they attack" more={known1 ?? news} />
@@ -247,31 +333,18 @@ export default function PlanBoard({ apart, under, ...b }: Board & { apart?: bool
             l={ATTACKS.map((x) => ({
               key: x,
               picked: plan.attack === x,
-              card: (wide) => <Option wide={wide} on={`a-${x}`} name={ATTACK_NAME[x]} own={talkAttack(mine, his, x, way(x), theirs)} picked={plan.attack === x} onPick={() => (buzz(8), set({ attack: x, ...way(x) }))} onLook={(at) => setLook(at ? { a: x } : {})} />,
+              card: (wide) => attack(x, wide),
             }))}
             under={plan.attack && who[plan.attack] && <div className="pg-aim">{who[plan.attack]}</div>}
           />
         </div>
         <h2 className="pg-pace">How fast?</h2>
-        <Chips of={Object.entries(TEMPO_NAME)} on={plan.tempo ?? 'usual'} label="How fast do you play?" onPick={(x) => set(pace(x))} onLook={(x) => setLook(x ? { t: x as keyof typeof TEMPO_NAME } : {})} />
+        {paces}
         <Expect l={your} about="when you attack" more={known2} />
       </section>
     </div>
   );
 }
-/** Small choices in a row. */
-function Chips({ of, on, label, onPick, onLook }: { of: [string, string][]; on?: string; label: string; onPick: (x: string) => void; onLook?: (x: string | null) => void }) {
-  return (
-    <div className="pg-chips" role="group" aria-label={label}>
-      {of.map(([x, name]) => (
-        <button key={x} type="button" className={cx(on === x && 'on')} aria-pressed={on === x} onClick={() => (buzz(8), onPick(x))} onPointerEnter={(e) => e.pointerType === 'mouse' && onLook?.(x)} onPointerLeave={(e) => e.pointerType === 'mouse' && onLook?.(null)}>
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Afterwards, or in the middle of it: which of them came true. */
 export function CameTrue({ l, spent }: { l: Ahead[]; spent: Spent }) {
   return (

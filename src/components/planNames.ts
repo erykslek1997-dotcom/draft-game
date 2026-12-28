@@ -19,6 +19,11 @@ export const DEFENSE_NAME: Record<(typeof SETS)[number], string> = { man: 'Man t
 export const TWO_STARS = 'Triangle and two';
 export const ZONE_NAME: Record<(typeof ZONES)[number], string> = { zone23: '2-3', zone32: '3-2', zone131: '1-3-1' };
 export const TAKES_NAME: Record<(typeof MAN)[number], string> = { man: 'Nobody helps', paint: 'Help in the paint', threes: 'Stay on shooters', breaks: 'Get back first', switch: 'Switch screens', drop: 'Drop the big' };
+/** One defense in two or three words: on a tab, and in a season's style. */
+export const defenseName = (d: DefenseFocus): string => {
+  const set = setOf(d)!;
+  return set === 'man' && d !== 'man' ? TAKES_NAME[d as keyof typeof TAKES_NAME] : set === 'zone' ? `${ZONE_NAME[d as keyof typeof ZONE_NAME]} zone` : d === 'triangle' ? TWO_STARS : DEFENSE_NAME[set];
+};
 export const ATTACK_NAME: Record<AttackFocus, string> = { hunt: 'Hunt the weak spot', iso: 'Iso ball', pick: 'Pick and roll', move: 'Move the ball', inside: 'Go inside', threes: 'Shoot threes', glass: 'Second shots' };
 export const TEMPO_NAME = { slow: 'Slow it down', usual: 'Usual pace', push: 'Push the ball' } as const;
 

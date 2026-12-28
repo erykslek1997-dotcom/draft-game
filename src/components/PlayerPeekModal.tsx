@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { isPickLegal, type DraftState } from '../engine/draft';
 import type { Team } from '../engine/types';
+import { useBack } from '../night/back';
 import { PlayerPoster } from '../night/seasonPieces';
 import { CapI, TagChips, fmtCaps } from '../night/ui';
 import { NOT_YET, STEALS_BLOCKS_NOTE, THREE_POINT_LINE_NOTE, hadStealsBlocksRecorded, hadThreePointLine } from './eraNotes';
@@ -129,6 +130,7 @@ export function PlayerPeekModal({
   onPick?: (id: string) => void;
 }) {
   const readOnly = !state || !currentTeam || !onPick;
+  useBack(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);

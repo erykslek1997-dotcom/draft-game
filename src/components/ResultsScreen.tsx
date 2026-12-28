@@ -130,6 +130,10 @@ interface Props {
   /** The draft's rules, for the ? on this screen and in the season. */
   howToPlay?: ReadonlyArray<{ title: string; body: string }>;
   syncPlayoffs?: SyncPlayoffs;
+  /** You came back to a season you had begun. */
+  inSeason?: boolean;
+  /** Your season goes on, or it is over: whether there is something to come back to (a free draft only). */
+  onSeason?: (on: boolean) => void;
   /** Online: no rematch, the room is over. */
   online?: boolean;
   teams: Team[];
@@ -693,7 +697,7 @@ const GROUP_LABEL: Record<ScoreGroup, string> = { starpower: 'Starpower', offens
 const GROUP_PARTS: Record<ScoreGroup, string[]> = { starpower: ['Talent'], offense: ['Spacing'], defense: [], chemistry: ['Bench', 'Fit', 'Rotation'] };
 const INFO_ROWS = ['Spacing', 'Rotation'];
 
-export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, league, unranked, howToPlay = [], challenger, daily, bomb, syncPlayoffs, online }: Props) {
+export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, league, unranked, howToPlay = [], inSeason, onSeason, challenger, daily, bomb, syncPlayoffs, online }: Props) {
   const onRematch = online ? undefined : rematchProp;
   const [held, setHeld] = useState(false);
   const [helpOpen, setHelpOpen] = useState<'howto' | 'settings' | null>(null);
@@ -714,7 +718,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // own playoff games): played in the background as soon as this screen opens — a few seconds,
   // in slices, so the page stays usable — and opened from the hero's "Your season".
   const [seasonState, setSeasonState] = useState<SeasonState>({ status: 'running', progress: null });
-  const [seasonOpen, setSeasonOpen] = useState(false);
+  const [seasonOpen, setSeasonOpen] = useState(inSeason === true);
   const seasonOpenRef = useRef(false);
   seasonOpenRef.current = seasonOpen;
   // Scores, ranking and matchup simulation must all read the same corrected rotations as the
@@ -1007,6 +1011,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // a daily player who never plays it gets the draft's points only). Read from the saved progress
   // each render, so closing the season view brings it in.
   const seasonDone = seasonState.status === 'done' && seasonState.playoffs !== null && seasonPlayed(scoredTeams);
+  const goesOn = (seasonOpen || inSeason === true) && !seasonDone;
+  useEffect(() => onSeason?.(goesOn), [goesOn, onSeason]);
 
   // 2026-10-09, descriptions plan: once the season has been played, one line on whether it agreed
   // with the grade — within two places of the draft rank, or not.
@@ -1364,7 +1370,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     return (
       <>
         {held && syncPlayoffs && <div className="mp-busy">The room plays the playoffs together: the next round opens when {syncPlayoffs.waiting ?? 'everyone'} has seen this one.</div>}
-        <SeasonView teams={scoredTeams} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} onPlayed={syncPlayoffs ? undefined : recount} end={{ onMenu: onRestart, onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
+        <SeasonView teams={scoredTeams} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} onPlayed={syncPlayoffs ? undefined : recount} end={{ onMenu: () => (seasonPlayed(scoredTeams) && onSeason?.(false), onRestart()), onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
         {helpWindow && <div className="nt">{helpWindow}</div>}
       </>
     );

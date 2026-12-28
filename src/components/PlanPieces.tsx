@@ -105,6 +105,41 @@ export function Option({ on, name, own, picked, wide, onPick, onLook }: { on: Pa
     </button>
   );
 }
+/** The parts of a screen that is too narrow to show them side by side. `now`: what is set there. */
+export function Tabs<K extends string>({ of, on, label, onPick }: { of: { k: K; name: string; now?: string; warn?: boolean }[]; on: K; label: string; onPick: (k: K) => void }) {
+  return (
+    <div className="pg-tabs" role="tablist" aria-label={label} style={{ gridTemplateColumns: `repeat(${of.length}, minmax(0, 1fr))` }}>
+      {of.map(({ k, name, now, warn }) => (
+        <button key={k} type="button" role="tab" aria-selected={k === on} className={cx(k === on && 'on')} onClick={() => (buzz(8), onPick(k))}>
+          <b>{name}</b>
+          {now && <small className={cx(warn && 'dn')}>{now}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+/** On a phone the way back lies at the top, as everywhere else in the game. */
+export function Up({ onBack }: { onBack: () => void }) {
+  return (
+    <button type="button" className="pg-up" aria-label="Back" onClick={onBack}>
+      <svg viewBox="0 0 24 24" aria-hidden>
+        <path d="M15 6l-6 6 6 6" />
+      </svg>
+    </button>
+  );
+}
+/** Small choices in a row. */
+export function Chips({ of, on, label, onPick, onLook }: { of: [string, string][]; on?: string; label: string; onPick: (x: string) => void; onLook?: (x: string | null) => void }) {
+  return (
+    <div className="pg-chips" role="group" aria-label={label}>
+      {of.map(([x, name]) => (
+        <button key={x} type="button" className={cx(on === x && 'on')} aria-pressed={on === x} onClick={() => (buzz(8), onPick(x))} onPointerEnter={(e) => e.pointerType === 'mouse' && onLook?.(x)} onPointerLeave={(e) => e.pointerType === 'mouse' && onLook?.(null)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
 /** One of five men, or two of them. */
 export function Men5({ men, id, label, on, say, onPick }: { men: PlayerSpan[]; id?: string | (string | undefined)[]; label: string; /** Who is on the floor now, if that is not all of them. */ on?: PlayerSpan[]; /** What matters of him here. */ say?: (p: PlayerSpan) => string; onPick: (id: string) => void }) {
   return (

@@ -5,18 +5,19 @@ import { dealMatch } from '../engine/planDeal';
 import { drawsUp, elapsed, fiveNow, linesOf, menOf, nextAlone, NIGHTS, outsLeft, samePlan, secondsOf, seenOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { benchFacts, timeoutVoice, type SeriesLine, type SeriesSide } from '../engine/deskSeries';
 import '../night/plan.css';
+import { useBack } from '../night/back';
 import { buzz, cx, H3 } from '../night/ui';
 import { attackSeen, attacksHow, capital, changes, defendsHow, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, tempoSeen, theirFive, theirMen, timeOf, whenOf, type Men, type Spell } from './planWords';
 import { aheadOf, spentOf } from './planAhead';
 import PlanBoard, { CameTrue, Pairs } from './PlanBoard';
-import { Bug, Face, Men5, rivalOf, type Draft, type Rival } from './PlanPieces';
-import Play, { loadView, saveView, useWide, type View } from './PlanPlay';
+import { Bug, Face, Men5, rivalOf, Tabs, type Draft, type Rival } from './PlanPieces';
+import Play, { loadView, saveView, type View } from './PlanPlay';
 import PlanReport from './PlanReport';
 import type { Scout } from './planScout';
 import { shotsOf } from './planShots';
 import PlanStats, { BoxTable, Lead } from './PlanStats';
-import Subs from './PlanSubs';
 import { Voice } from './SeriesDesk';
+import { useWide } from './useWide';
 
 /**
  * The match with a plan (2026-12-26, the user: a scouting report, one focus on each end, and a game that runs by itself until somebody
@@ -74,6 +75,8 @@ export default function PlanGame({ game }: { game?: Counted }) {
   const [match, setMatch] = useState<Match>(() => game?.match ?? fresh()), [moves, setMoves] = useState<Move[]>(game?.moves ?? []), [phase, setPhase] = useState<Phase>(() => (!moves.length ? 'before' : moves[moves.length - 1].kind === 'timeout' ? 'stop' : 'play'));
   const [view, setView0] = useState(loadView), setView = (v: View) => (saveView(v), setView0(v)), rival = useMemo(() => game?.rival ?? rivalOf(match.teams[1].code), [match, game?.rival]), men = useMemo(() => everybody(match), [match]), usual = useUsual(match), [held, setHeld] = useState<Clock>();
   const go = (p: Phase) => (setPhase(p), window.scrollTo(0, 0));
+  // a running game first asks (`Play`), and one that just ended has to be counted
+  useBack(game && (() => (phase === 'end' && !game.ready ? undefined : game.onBack())));
   const start = (m: Match) => {
     setMatch(m);
     setMoves([]);
@@ -132,7 +135,7 @@ const expected = (m: Match, t: State, x: Spell) => aheadOf(m, t.parts.find((p) =
 
 /* ------------------------------ a time-out ------------------------------ */
 function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
-  const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto), [subs, setSubs] = useState(false);
+  const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto);
   const [plan, setPlan] = useState<Draft>(was), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
   const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men), seen.attack !== undefined && his.tempo && tempoSeen(his)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
   const [stats, setStats] = useState(false), own = !!t.stops[t.stops.length - 1].auto || t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
@@ -142,17 +145,7 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
     const now = linesOf(t.live), men = [0, 1].map((s) => t.live!.players[s]), sides = match.teams.map((x, s) => ({ name: s ? 'they' : 'you', five: menOf(x.five), men: men[s], usual: Object.fromEntries(men[s].map((p) => [p.id, p.box.ppg])) })) as [SeriesSide, SeriesSide];
     return usual && timeoutVoice(match.seed, t.stops.length, benchFacts({ teams: sides }, men.map((l, s) => l.map((p) => ({ spanId: p.id, line: now[s][p.id] }))) as [SeriesLine[], SeriesLine[]], [secondsOf(t.live!, 0), secondsOf(t.live!, 1)], hurts?.who));
   }, [usual, match, t, hurts?.who]);
-  const board = { match, mine, his: theirs, foes, plan, theirs: seen.defense === undefined ? undefined : his, set: (x: Partial<Plan>) => setPlan((p) => ({ ...p, ...x })), t, setFive: wide ? setMine : undefined };
-  const row = (
-    <button type="button" className="pg-subs" onClick={() => setSubs(true)}>
-      <span className="faces">{menOf(mine).map((p) => <Face key={p.id} p={p} size="sm" />)}</span>
-      <span>
-        <b>{trouble ? `${nameOf(trouble)}: 5 fouls` : (sub ?? 'Your five')}</b>
-        <small>Energy {legsOf(t, 0, menOf(mine))}</small>
-      </span>
-      <u>Subs</u>
-    </button>
-  );
+  const board = { match, mine, his: theirs, foes, plan, theirs: seen.defense === undefined ? undefined : his, set: (x: Partial<Plan>) => setPlan((p) => ({ ...p, ...x })), t, setFive: setMine };
   const drawn = (
     <section>
       <h2>
@@ -163,13 +156,9 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
       <p className="pg-price">{t.ball ? 'Guess right and he has to shoot over two. Guess wrong and he is open.' : 'They send two men at one of yours. The one they forget is open.'}</p>
     </section>
   );
-  return (
-    <main className="pg-stop">
-      <Bug score={t.score} when={timeOf(clock ?? t.clock)} rival={rival} />
-      <header>
-        <h1>{own ? 'Time-out' : 'Their time-out'}</h1>
-        <span>{outsLeft(t.stops, 0, t.clock)} left</span>
-      </header>
+  // what they do to you, what the experts say and how your plan does
+  const news = (
+    <>
       <div className={cx('pg-line', hurts?.tone)}>
         <p>
           <b>{hurts?.text ?? known}</b>
@@ -216,28 +205,36 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
           </tbody>
         </table>
       )}
-      {draw ? <div className="pg-board">{drawn}</div> : <PlanBoard {...board} apart={wide} under={!wide && row} />}
-      {wide ? <Pairs {...board} /> : draw && row}
-      <div className="pg-go">
-        <button type="button" className="btn go" onClick={() => (buzz(12), onCall({ kind: 'plan', plan: plan as Plan, ...(menOf(mine).some((p, i) => p !== menOf(auto)[i]) ? { five: mine } : {}), ...(draw && last ? { last } : {}) }))}>
-          {moved ? 'Play it this way' : 'Play on'}
-        </button>
-        <button type="button" className="btn line" onClick={() => setStats(true)}>
-          Stats
-        </button>
-      </div>
-      {stats && <PlanStats match={match} live={t.live!} upTo={all} rival={rival} marks={marks} shots={shotsOf(t.live!, match.seed)} plan={was} onClose={() => setStats(false)} />}
-      {subs && (
-        <Subs
-          match={match}
-          t={t}
-          five={mine}
-          onClose={(f) => {
-            setSubs(false);
-            setMine(f);
-          }}
-        />
+    </>
+  );
+  const go = (
+    <div className="pg-go">
+      <button type="button" className="btn go" onClick={() => (buzz(12), onCall({ kind: 'plan', plan: plan as Plan, ...(menOf(mine).some((p, i) => p !== menOf(auto)[i]) ? { five: mine } : {}), ...(draw && last ? { last } : {}) }))}>
+        {moved ? 'Play it this way' : 'Play on'}
+      </button>
+      <button type="button" className="btn line" onClick={() => setStats(true)}>
+        Stats
+      </button>
+    </div>
+  );
+  return (
+    <main className="pg-stop">
+      <Bug score={t.score} when={timeOf(clock ?? t.clock)} rival={rival} />
+      <header>
+        <h1>{own ? 'Time-out' : 'Their time-out'}</h1>
+        <span>{outsLeft(t.stops, 0, t.clock)} left</span>
+      </header>
+      {wide || draw ? (
+        <>
+          {news}
+          {draw ? <div className="pg-board">{drawn}</div> : <PlanBoard {...board} apart />}
+          <Pairs {...board} />
+          {go}
+        </>
+      ) : (
+        <PlanBoard {...board} first={news} five={{ name: 'Your five', now: trouble ? `${nameOf(trouble)}: 5 fouls` : `Energy ${legsOf(t, 0, menOf(mine))}`, warn: !!trouble }} under={sub && <p className="pg-says">{sub}.</p>} go={go} />
       )}
+      {stats && <PlanStats match={match} live={t.live!} upTo={all} rival={rival} marks={marks} shots={shotsOf(t.live!, match.seed)} plan={was} onClose={() => setStats(false)} />}
     </main>
   );
 }
@@ -253,7 +250,8 @@ function useSettled(ms = 600) {
 }
 const minutesOf = (t: State, x: Spell) => (elapsed({ quarter: t.live!.moments[x.to - 1].quarter, left: t.live!.moments[x.to - 1].left }) - elapsed(x.at)) / 60;
 function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: State; rival: Rival; men: Men; usual: Usual | null; game?: Counted; drawn: { again: () => void; other: () => void } }) {
-  const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, log = planLog(t, 0), long = log.filter((x) => minutesOf(t, x) >= TELLS), spells = long.length ? long : log.slice(-1), settled = useSettled();
+  const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, log = planLog(t, 0), long = log.filter((x) => minutesOf(t, x) >= TELLS), spells = long.length ? long : log.slice(-1), settled = useSettled(), wide = useWide(), [page, setPage] = useState<'game' | 'you' | 'them'>('game');
+  const box = (side: Side) => <BoxTable match={match} lines={lines} side={side} />;
   return (
     <main className="pg-end">
       <header className={cx(won && 'won')}>
@@ -261,40 +259,49 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
         <Bug score={t.score} when={quarters[0].length > 4 ? 'Final OT' : 'Final'} rival={rival} />
         {game && <p>{game.after}</p>}
       </header>
-      <Lead live={t.live!} upTo={t.live!.moments.length} rival={rival} />
-      <div className="pg-boxes">
-        <section>
-          <H3>What you expected</H3>
-          {spells.map((x) => (
-            <Fragment key={x.from}>
-              <p className="pg-was">
-                <b>{whenOf(x.at)}</b> You {defendsHow(x.plan, men)} and {attacksHow(x.plan, men)}
-              </p>
-              {usual && <CameTrue l={expected(match, t, x)} spent={spentOf(t, usual, x.from, x.to)} />}
-            </Fragment>
-          ))}
-        </section>
-        <section>
-          <H3>What {rival.team} did</H3>
-          <ol className="pg-log">
-            {planLog(t, 1).map(({ plan, at }) => (
-              <li key={`${at.quarter}${at.left}`}>
-                <span>{whenOf(at)}</span>
-                <b>{capital(defendsHow(plan, men))}</b>
-                <b>{capital(attacksHow(plan, men))}</b>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </div>
-      <div className="pg-boxes">
-        {([0, 1] as const).map((side: Side) => (
-          <section key={side}>
-            <H3>{side ? rival.team : 'Your team'}</H3>
-            <BoxTable match={match} lines={lines} side={side} />
-          </section>
-        ))}
-      </div>
+      {!wide && <Tabs label="The game" of={[{ k: 'game', name: 'The game' }, { k: 'you', name: 'Your team' }, { k: 'them', name: rival.code }]} on={page} onPick={setPage} />}
+      {!wide && page !== 'game' ? (
+        box(page === 'you' ? 0 : 1)
+      ) : (
+        <>
+          <Lead live={t.live!} upTo={t.live!.moments.length} rival={rival} />
+          <div className="pg-boxes">
+            <section>
+              <H3>What you expected</H3>
+              {spells.map((x) => (
+                <Fragment key={x.from}>
+                  <p className="pg-was">
+                    <b>{whenOf(x.at)}</b> You {defendsHow(x.plan, men)} and {attacksHow(x.plan, men)}
+                  </p>
+                  {usual && <CameTrue l={expected(match, t, x)} spent={spentOf(t, usual, x.from, x.to)} />}
+                </Fragment>
+              ))}
+            </section>
+            <section>
+              <H3>What {rival.team} did</H3>
+              <ol className="pg-log">
+                {planLog(t, 1).map(({ plan, at }) => (
+                  <li key={`${at.quarter}${at.left}`}>
+                    <span>{whenOf(at)}</span>
+                    <b>{capital(defendsHow(plan, men))}</b>
+                    <b>{capital(attacksHow(plan, men))}</b>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+          {wide && (
+            <div className="pg-boxes">
+              {([0, 1] as const).map((side: Side) => (
+                <section key={side}>
+                  <H3>{side ? rival.team : 'Your team'}</H3>
+                  {box(side)}
+                </section>
+              ))}
+            </div>
+          )}
+        </>
+      )}
       <div className="pg-go">
         {game ? (
           <button type="button" className="btn go" disabled={!game.ready} onClick={settled(game.onBack)}>

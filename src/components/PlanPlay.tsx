@@ -9,6 +9,7 @@ import { createLab, type Lab } from '../broadcast/stage';
 import { headshotUrl } from '../data/headshots';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
 import { drawsUp, fiveNow, outsLeft, stateOf, type Clock, type Match, type Move, type State, type Stop, type Usual } from '../engine/planGame';
+import { useBack } from '../night/back';
 import { buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
 import LiveFloor, { type Board } from './LiveFloor';
@@ -16,6 +17,7 @@ import { Film, Replay, Tape, Top, type Note } from './PlanFeed';
 import { Bug, Watch, type Rival } from './PlanPieces';
 import { shotsOf } from './planShots';
 import PlanStats, { LiveStats } from './PlanStats';
+import { useWide } from './useWide';
 import { attacksHow, capital, changes, defendsHow, factOf, looseIn, marksOf, nameOf, planLog, playLine, quarterLine, quarterName, reportOf, signalsOf, tell, timeOf, whenOf, type Line, type Men } from './planWords';
 
 /** The match with a plan while it runs: every play in words, one after another, until somebody takes a time-out. */
@@ -33,17 +35,6 @@ export interface View {
   panel: boolean;
 }
 const VIEW: View = { speed: 12, numbers: false, floor: true, panel: true }, KEY = 'pb-match-view';
-/** Is there room for something beside the plays? As the styles have it. */
-const WIDE = '(min-width: 1100px)';
-export function useWide(): boolean {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
-  useEffect(() => {
-    const m = window.matchMedia(WIDE), on = () => setWide(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return wide;
-}
 export function loadView(): View {
   try {
     const v = { ...VIEW, ...(JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as Partial<View>) };
@@ -75,6 +66,7 @@ function Pick<T extends string | number>({ label, value, of, onPick }: { label: 
 }
 function ViewSheet({ view, wide, set, onClose, onLeave }: { view: View; wide: boolean; set: (v: View) => void; onClose: () => void; onLeave?: () => void }) {
   const box = useRef<HTMLDivElement>(null), [muted, setMuted] = useState(soundMuted), yes: [number, string][] = [[1, 'On'], [0, 'Off']];
+  useBack(onClose);
   useEffect(() => {
     box.current?.focus();
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose(), off = onSoundMuted(() => setMuted(soundMuted()));
@@ -181,6 +173,8 @@ interface Shown {
 }
 export default function Play({ match, start, from, rival, men, usual, view, onView, onMoves, onLeave, onStop, onDone }: { match: Match; start: Move[]; /** What the clock said when the game was stopped. */ from?: Clock; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onMoves?: (l: Move[]) => void; onLeave?: () => void; onStop: (l: Move[], at: Clock) => void; onDone: (l: Move[]) => void }) {
   const calm = reducedMotion(), alive = useRef(true), moves = useRef(start), answer = useRef<((v: boolean) => void) | null>(null), [sheet, setSheet] = useState<'view' | 'stats' | null>(null), wide = useWide(), panel = wide && view.panel, [paused, setPaused] = useState(false), [skips, setSkips] = useState(false), [shown, setShown] = useState<Shown | null>(null);
+  // Back stops the game and asks; the way out lies there too
+  useBack(onLeave && (() => setSheet('view')));
   // what the running game looks at, whatever is drawn
   const run = useRef({ view, usual, waits: false, called: false, skip: null as number | null, moved: 0 }), hall = useRef<ReturnType<typeof createPlayer> | null>(null);
   run.current.view = view;

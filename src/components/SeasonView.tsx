@@ -33,6 +33,7 @@ import { RivalEdge } from './AllMetrics';
 import { teamNickname, theTeam } from '../engine/teamNames';
 import { teamFacts } from '../engine/teamFacts';
 import { primeOf } from '../engine/prime';
+import { useBack } from '../night/back';
 import LiveGameNight from '../night/LiveGameNight';
 import { SeriesDesk } from './SeriesDesk';
 import { LeagueMark, TeamContext } from '../night/league';
@@ -488,6 +489,7 @@ export default function SeasonView({
   /** Your playoff games are played, not watched: after each one the bracket has to be counted again. */
   onPlayed?: OnPlayed;
 }) {
+  useBack(onClose);
   const seed = useMemo(() => seasonSeed(teams), [teams]);
   const [saved] = useState(() => readSeasonProgress(seed));
   const [chapter, setChapter] = useState<Chapter>(saved?.chapter ?? 'calendar');
@@ -1688,7 +1690,7 @@ function PlayoffsChapter({
     const status = simming && live.game === 6 ? 'Game 7, winner takes it' : yw === ow ? (live.game === 0 ? 'Best of seven' : `Series tied, game ${live.game + 1} next`) : yw > ow ? 'You lead the series' : 'You trail the series';
     const play = () => setWatching({ round: live.round, series: run.index, game: live.game, mine: true });
     // one you left in the middle has to be finished
-    const open = Boolean(onPlayed) && yourGames(seasonSeed(teams)).now?.game === yourSeries.games[live.game].seed, playWord = `▶ ${open ? 'Finish' : 'Play'} game ${live.game + 1}`;
+    const open = Boolean(onPlayed) && yourGames(seasonSeed(teams)).now?.game === yourSeries.games[live.game].seed, playWord = `▶ ${open ? 'Finish' : 'Play'} game ${live.game + 1}`, simWord = simming ? 'Stop after this one' : live.game === 0 ? 'Sim the series' : 'Sim the rest';
     const buttons = (
       <>
         <Btn onClick={play} disabled={simming || going}>
@@ -1700,7 +1702,7 @@ function PlayoffsChapter({
           </Btn>
         )}
         <Btn kind="line" onClick={() => setSimming(!simming)} disabled={open}>
-          {simming ? 'Stop after this one' : live.game === 0 ? 'Sim the series' : 'Sim the rest'}
+          {simWord}
         </Btn>
         <Btn kind="line" onClick={() => setReveal({ kind: 'all' })} disabled={open}>
           Sim to the end
@@ -1771,7 +1773,7 @@ function PlayoffsChapter({
               return (
                 <div key={i} className="sh-g next">
                   <span>G{i + 1}</span>
-                  <b>{simming || going ? 'Playing…' : 'Next'}</b>
+                  <b>{simming || going ? 'Now' : 'Next'}</b>
                 </div>
               );
             return (
@@ -1782,19 +1784,18 @@ function PlayoffsChapter({
             );
           })}
         </div>
-        <div className="btn2 phone-only">
+        <div className={cx('btn2 phone-only', onPlayed && !simming && 'playsim')}>
           <Btn onClick={play} disabled={simming || going}>
             {playWord}
           </Btn>
-          {onPlayed && !simming ? (
+          {onPlayed && !simming && (
             <Btn kind="line" onClick={sim} disabled={going || open}>
               Sim game {live.game + 1}
             </Btn>
-          ) : (
-            <Btn kind="line" onClick={() => setSimming(!simming)} disabled={open}>
-              {simming ? 'Stop after this one' : 'Sim the series'}
-            </Btn>
           )}
+          <Btn kind="line" onClick={() => setSimming(!simming)} disabled={open}>
+            {simWord}
+          </Btn>
         </div>
         <div className="split">
           <section>
@@ -2262,6 +2263,7 @@ function Watch({
   const shown = (i: number) => (series.games[i]?.yours ? replayOf(fixtureOf(series, i, byId, codes, youId, homeIn(season, teams, youId)), seasonSeed(teams)) : playLivePlayoffGame(teams, series, i));
   const game = useMemo(() => shown(gameIndex), [teams, series, gameIndex]); // eslint-disable-line react-hooks/exhaustive-deps
   const previous = useMemo(() => (gameIndex > 0 ? shown(gameIndex - 1) : null), [teams, series, gameIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  useBack(onBack);
   const openCard = useContext(PlayerCardContext);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -2384,6 +2386,7 @@ function CalendarChapter({
   const [watching, setWatching] = useState<{ kind: 'game'; game: LiveSeasonGame } | { kind: 'asg' } | null>(null);
   // The stats so far (playtest 2026-10-22): the season pauses while they're open.
   const [statsOpen, setStatsOpen] = useState(false);
+  useBack(statsOpen && (() => setStatsOpen(false)));
   const pending = season.snapshots.find((s) => s.afterRound === day - 1 && !seen.includes(breakKey(s)) && (!noBreaks || s.kind === 'asg'));
   useEffect(() => {
     if (!running || pending || watching || playing || styling || statsOpen || help?.open || day >= total) return;
@@ -2764,6 +2767,7 @@ function GameWatch({
   onClose: () => void;
 }) {
   const game = useMemo(build, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useBack(onDone);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onDone();
     window.addEventListener('keydown', onKey);

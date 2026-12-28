@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BoxLineStats } from '../engine/liveGame';
 import { breakPoints, elapsed, linesOf, secondsOf, type Match, type Plan, type Side, type State } from '../engine/planGame';
+import { useBack } from '../night/back';
 import { buzz, cx, H3 } from '../night/ui';
 import ShotMap from './PlanMap';
 import type { Rival } from './PlanPieces';
@@ -282,6 +283,7 @@ export const LiveStats = memo(function LiveStats({ floor, ...x }: Seen & { floor
 });
 /** Over the plays, while the game waits. */
 export default function PlanStats({ onClose, ...x }: Seen & { onClose: () => void }) {
+  useBack(onClose);
   const box = useRef<HTMLDivElement>(null), m = boardAt(x.live, x.upTo);
   useEffect(() => {
     box.current?.focus();
