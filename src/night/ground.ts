@@ -2,38 +2,68 @@ import { reducedMotion, subscribeSettings } from '../settings';
 
 /**
  * The ground under every screen (2026-12-28, the user: "czarne tło można by zastąpić jakąś animacją w stylu takiego backgroundu, tylko
- * jakiś koszykarski ton", then "myślałem bardziej coś subtelnego"): black folds with a thin lit edge that move very slowly. The only
- * basketball in them: the leather of a ball, seen where the light falls, and one edge in its orange ("delikatną pomarańczową linię").
+ * jakiś koszykarski ton", then "coś subtelnego"; after a look at the first one: calmer greys, an orange that stands out, the leather of a
+ * ball you can see, more movement). Black folds with a thin lit edge travel slowly outwards, over the pebbled leather of a basketball;
+ * every eighth edge is the ball's orange and a glint runs along it.
  *
- * One WebGL triangle, 24 pictures a second, nothing at all while the tab is hidden, a still picture with reduced motion, and the plain
+ * One WebGL triangle, 30 pictures a second, nothing at all while the tab is hidden, a still picture with reduced motion, and the plain
  * black it was before wherever the browser would have to draw it without the graphics chip.
  */
 const VERT = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 const FRAG = `#version 300 es
-precision highp float;uniform vec2 r;uniform float t,px;out vec4 o;
-const vec3 BASE=vec3(.028,.031,.040),WARM=vec3(1.,.965,.89),SEAM=vec3(.96,.46,.16);
-float pebble(vec2 p){vec2 i=floor(p),f=fract(p);float m=1.;
-  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),h=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453);m=min(m,length(g+.5+.55*(h-.5)-f));}
-  return smoothstep(.62,.18,m);}
-float field(vec2 u){
-  u-=vec2(-.10,.50);
-  u+=vec2(.085*sin(u.y*3.1+t*.050),.045*sin(u.x*4.3-t*.041));
-  u.x+=.20*smoothstep(.15,-.75,u.y)*smoothstep(-.1,.5,u.x+.25);
-  float d=length(u*vec2(1.18,.80));
-  return d*11.5+1.15*sin(d*9.-t*.045+1.2*u.y)+.42*sin(d*21.+u.x*2.1+t*.032);}
+precision highp float;uniform vec2 r;uniform float t;uniform sampler2D skin;out vec4 o;
+const vec3 BASE=vec3(.026,.029,.036),WARM=vec3(1.,.96,.88),ORANGE=vec3(1.,.44,.10);
 void main(){
   float m=max(r.x*1.55,r.y*.80);vec2 u=gl_FragCoord.xy/m;u.y+=(1.12-r.y/m)*.5;
-  /* the field is cut into steps: each has a lit edge, and the light dies away behind it */
-  float f=field(u);vec2 g=vec2(dFdx(f),dFdy(f)),L=normalize(vec2(.62+.2*sin(t*.06),.55));
+  vec2 q=u-vec2(-.10,.50);
+  q+=vec2(.100*sin(q.y*3.1+t*.23),.055*sin(q.x*4.3-t*.19));
+  q.x+=.20*smoothstep(.15,-.75,q.y)*smoothstep(-.1,.5,q.x+.25);
+  float d=length(q*vec2(1.18,.80));
+  /* the field is cut into steps, and it runs outwards: each step has a lit edge, and the light dies away behind it */
+  float f=d*11.5+.85*sin(d*9.-t*.17+1.2*q.y)+.12*sin(d*21.+q.x*2.1+t*.13)-t*.11;
+  vec2 g=vec2(dFdx(f),dFdy(f)),L=normalize(vec2(.62+.35*sin(t*.21),.55));
   float w=max(length(g),1e-5),fr=fract(f),facing=.5+.5*dot(g/w,L),thin=smoothstep(.55,.12,w);
-  float line=(1.-smoothstep(0.,1.4,min(fr,1.-fr)/w))*(.12+.88*facing*facing)*thin,shade=exp(-fr*2.1)*facing*thin;
-  float glow=.30+.70*smoothstep(1.05,.15,length((u-vec2(.42+.08*sin(t*.05),.62))*vec2(1.1,.85)));
-  float seam=1.-step(.5,abs(floor(f+.5)-6.));
-  vec3 c=BASE*.78+WARM*glow*shade*(.062+.034*(pebble(gl_FragCoord.xy/(px*4.6))-.5))+mix(WARM*.19,SEAM*.52,seam)*line*mix(glow,.55+.45*glow,seam);
+  float edge=min(fr,1.-fr)/w,shade=exp(-fr*2.1)*facing*thin;
+  float ball=1.-step(.5,abs(mod(floor(f+.5),8.)-3.)),after=1.-step(.5,abs(mod(floor(f),8.)-3.));
+  float glow=.30+.70*smoothstep(1.05,.15,length((u-vec2(.42+.16*sin(t*.16),.62+.10*sin(t*.11)))*vec2(1.1,.85)));
+  /* the leather: the light on each pebble's side */
+  vec2 n=texture(skin,gl_FragCoord.xy/256.).rg*2.-1.;float bump=dot(n,L);
+  vec3 c=BASE*.72+mix(WARM*.050,ORANGE*.085,after)*shade*glow+(WARM*.9+ORANGE*after*.6)*bump*(.036+.185*shade)*glow;
+  float line=(1.-smoothstep(0.,1.4,edge))*(.12+.88*facing*facing)*thin*glow*(1.-ball);
+  float run=pow(.5+.5*sin(atan(q.y,q.x)*1.5+t*.55),6.);
+  float seam=(1.-smoothstep(.5,2.1,edge))*(.54+.46*run)+exp(-edge*.16)*(.07+.13*run);
+  c+=WARM*.145*line+ORANGE*.80*seam*ball*(.55+.45*glow)*smoothstep(.6,.2,w);
   float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
   o=vec4(c+grain*.006,1.);}`;
-const FPS = 24;
+const FPS = 30, TILE = 256;
+
+/** A tile of the leather, once: round pebbles packed tightly, as the slope of their sides (x in red, y in green). */
+function leather(scale: number): Uint8Array {
+  const cells = Math.max(8, Math.round(TILE / (6.2 * scale))), size = TILE / cells, at: [number, number, number][] = [];
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < cells * cells; i++) at.push([0.5 + 0.42 * (rnd() - 0.5) + (Math.floor(i / cells) % 2) * 0.5, 0.5 + 0.42 * (rnd() - 0.5), 0.44 + 0.13 * rnd()]);
+  const height = (x: number, y: number) => {
+    const cx = Math.floor(x / size), cy = Math.floor(y / size);
+    let best = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -2; i <= 1; i++) {
+      const [px, py, r] = at[((cy + j + cells) % cells) * cells + ((cx + i + 2 * cells) % cells)];
+      const off = Math.hypot(cx + i + px - x / size, cy + j + py - y / size) / r;
+      if (off < 1) best = Math.max(best, Math.sqrt(1 - off * off));
+    }
+    return best;
+  };
+  const out = new Uint8Array(TILE * TILE * 2), h = new Float32Array(TILE * TILE);
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) h[y * TILE + x] = height(x, y);
+  const slope = (a: number, b: number) => Math.max(0, Math.min(255, Math.round(127.5 + 105 * (h[a] - h[b]))));
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+    const row = y * TILE, i = row + x;
+    out[2 * i] = slope(row + ((x + 1) % TILE), row + ((x + TILE - 1) % TILE));
+    out[2 * i + 1] = slope(((y + 1) % TILE) * TILE + x, ((y + TILE - 1) % TILE) * TILE + x);
+  }
+  return out;
+}
 
 export function layGround(): void {
   const canvas = document.createElement('canvas');
@@ -56,14 +86,23 @@ export function layGround(): void {
   const at = gl.getAttribLocation(program, 'p');
   gl.enableVertexAttribArray(at);
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  const [R, T, PX] = ['r', 't', 'px'].map((name) => gl.getUniformLocation(program, name));
+  const R = gl.getUniformLocation(program, 'r'), T = gl.getUniformLocation(program, 't');
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  let skinned = 0;
 
   canvas.className = 'ground';
   canvas.setAttribute('aria-hidden', 'true');
   document.body.prepend(canvas);
   let frame = 0, drawn = -1e9, clock = 40_000;
   const draw = () => {
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
+    const scale = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
+    if (scale !== skinned) {
+      skinned = scale;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, TILE, TILE, 0, gl.RG, gl.UNSIGNED_BYTE, leather(scale));
+    }
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -71,7 +110,6 @@ export function layGround(): void {
     }
     gl.uniform2f(R, w, h);
     gl.uniform1f(T, clock / 1000);
-    gl.uniform1f(PX, scale);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const tick = (now: number) => {
