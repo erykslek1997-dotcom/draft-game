@@ -208,10 +208,10 @@ export function NightLottery({
         </>
       }
     >
-      <Prompt eb="Draft lottery" title={done ? `You pick ${ordinal(slot)}` : started ? 'The balls are out' : 'The lottery'}>
+      <Prompt title={done ? `You pick ${ordinal(slot)}` : 'Draft lottery'}>
         {done ? (
           <>
-            {teamLabel(human)}. In a snake draft that’s picks <b className="w">{picks.join(' · ')}</b>.
+            {teamLabel(human)}. In a snake draft that’s picks <b className="w">{picks.join(', ')}</b>.
           </>
         ) : (
           status
@@ -238,7 +238,7 @@ export function NightLottery({
                 <span className="lot-k">Your picks:</span>{' '}
                 {picks.map((p, i) => (
                   <span key={i}>
-                    {i > 0 && <i className="lot-sep"> · </i>}
+                    {i > 0 && <i className="lot-sep">, </i>}
                     {/* the round, on a phone only, where the picks stand in a grid beside the ball (2026-12-24) */}
                     <em className="lot-rd">Rd {i + 1}</em>
                     <b>{p}</b>
@@ -248,7 +248,7 @@ export function NightLottery({
             )}
           </div>
           <section>
-            <H3 note="round 1 · reverses each round">Draft order</H3>
+            <H3 note="round 1, reverses each round">Draft order</H3>
             <div className="order16-cols">
               {columns.map((col, c) => (
                 <ol key={c} className="order16 one">
@@ -278,13 +278,13 @@ export function NightLottery({
           done
             ? [
                 ...(onStudy ? [{ label: 'Study the board', onClick: onStudy }] : [{ label: 'Menu', onClick: () => links.onMenu?.() }]),
-                { label: '▶ Start the draft', go: true, onClick: onDone },
+                { label: 'Start the draft', go: true, onClick: onDone },
               ]
             : !started
               ? [
                   { label: 'Menu', onClick: () => links.onMenu?.() },
                   {
-                    label: '▶ Draw the lottery',
+                    label: 'Draw the lottery',
                     go: true,
                     onClick: () => {
                       setStarted(true);

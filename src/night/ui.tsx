@@ -160,7 +160,7 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
                   <NFace name={starter.span.playerName} span={starter.span} />
                 </span>
                 <span className="rc-main">
-                  <b>{maskName(starter.span.playerName)}</b> <span className="rc-meta">{shortYears(maskYears(starter.span.playerName, starter.span.spanLabel))} · {minLabel(starter.minutes, -1, roles)}</span>
+                  <b>{maskName(starter.span.playerName)}</b> <span className="rc-meta">{shortYears(maskYears(starter.span.playerName, starter.span.spanLabel))}, {minLabel(starter.minutes, -1, roles)}</span>
                 </span>
                 <span className="rc-bench">
                   {bench.map((b) => (
@@ -170,7 +170,7 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
                         <NFace name={b.span.playerName} span={b.span} />
                       </span>
                       <span className="rc-bt">
-                        <span className="rc-bn">{maskName(b.span.playerName)}</span> <span className="rc-meta">{shortYears(maskYears(b.span.playerName, b.span.spanLabel))} · {minLabel(b.minutes, bench.indexOf(b), roles)}</span>
+                        <span className="rc-bn">{maskName(b.span.playerName)}</span> <span className="rc-meta">{shortYears(maskYears(b.span.playerName, b.span.spanLabel))}, {minLabel(b.minutes, bench.indexOf(b), roles)}</span>
                       </span>
                     </span>
                   ))}
@@ -197,7 +197,7 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
                 <span className="rl-main">
                   <FitShortName as="b" name={starter.span.playerName} />
                   <span>
-                    {maskYears(starter.span.playerName, starter.span.spanLabel)} · {minLabel(starter.minutes, -1, roles)}
+                    {maskYears(starter.span.playerName, starter.span.spanLabel)}, {minLabel(starter.minutes, -1, roles)}
                   </span>
                 </span>
               </span>
@@ -211,7 +211,7 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
                       <span className="rl-main">
                         <FitShortName as="b" name={b.span.playerName} />
                         <span>
-                          {maskYears(b.span.playerName, b.span.spanLabel)} · {minLabel(b.minutes, bench.indexOf(b), roles)}
+                          {maskYears(b.span.playerName, b.span.spanLabel)}, {minLabel(b.minutes, bench.indexOf(b), roles)}
                         </span>
                       </span>
                     </span>
@@ -248,17 +248,10 @@ export function phoneSlotForms(shown: string): string[] {
 }
 
 /** The desk's lines as printed voices (mockup `mini.html#results` "The room"). */
-/** A stable small number from a string (the room's reply / like counts and post ages). */
-function seeded(text: string, salt: number): number {
-  let h = 2166136261 ^ salt;
-  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return (h >>> 0) / 4294967296;
-}
-const countLabel = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n));
 const handleOf = (name: string) => `@${name.toLowerCase().replace(/[^a-z]+/g, '')}`;
 /** 2026-10-29 (the user: "the room looks uninviting — drop the odd asides, make it a discussion
  * straight off X"): stage cues (*nods*) are dropped, the tag line goes, and each voice is a post —
- * avatar, name, handle, age, text, reply / repost / like counts; a reply hangs off the post above. */
+ * avatar, name, handle, text; a reply hangs off the post above. 2026-12-28: no invented likes or ages. */
 const withoutCues = (text: string) =>
   text.replace(/\*[^*]+\*/g, ' ').replace(/\s+([.,!?…])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 
@@ -273,13 +266,6 @@ export function NightVoices({ voices, cast, fold }: { voices: { who: string; kin
     while (cut < posts.length && posts[cut].reply) cut += 1;
   }
   const rest = posts.length - cut;
-  // How long ago each post went up: a reply is always newer than the post it answers (QA 2026-12-24: "11m", then a
-  // reply "46m").
-  const ages: number[] = [];
-  posts.forEach((v, i) => {
-    const raw = 1 + Math.floor(58 * seeded(v.text, 2));
-    ages.push(v.reply && i > 0 ? Math.max(0, Math.min(raw, ages[i - 1] - 1 - Math.floor(4 * seeded(v.text, 5)))) : raw);
-  });
   // 2026-10-30, the user ("the room jest długi i nie ma opcji zwinięcia w topie"): an opened room
   // folds back from the top as well as the bottom.
   const foldable = open && fold != null && posts.length > fold + 1;
@@ -295,7 +281,6 @@ export function NightVoices({ voices, cast, fold }: { voices: { who: string; kin
         const x = cast[v.who];
         const name = x?.name ?? v.who;
         const next = posts[i + 1];
-        const likes = Math.round(4 + 1800 * seeded(v.text, 1) ** 3);
         return (
           <article key={i} className={cx('xpost', v.reply && 'reply', next?.reply && i + 1 < cut && 'thread')}>
             <span className="xav" style={{ background: `hsl(${x?.hue ?? 210} 42% 36%)` }} aria-hidden="true">
@@ -305,15 +290,8 @@ export function NightVoices({ voices, cast, fold }: { voices: { who: string; kin
               <div className="xhead">
                 <b>{name}</b>
                 <span>{handleOf(name)}</span>
-                <small>· {ages[i] > 0 ? `${ages[i]}m` : 'now'}</small>
               </div>
               <p>{v.text}</p>
-              <div className="xact" aria-hidden="true">
-                <span>💬 {countLabel(Math.round(likes * (0.05 + 0.1 * seeded(v.text, 3))))}</span>
-                <span>⟲ {countLabel(Math.round(likes * (0.08 + 0.2 * seeded(v.text, 4))))}</span>
-                {/* A post praising the roster is one you liked (the user, 2026-10-29). */}
-                <span className={v.kind === 'praise' ? 'liked' : undefined}>{v.kind === 'praise' ? '♥' : '♡'} {countLabel(likes + (v.kind === 'praise' ? 1 : 0))}</span>
-              </div>
             </div>
           </article>
         );

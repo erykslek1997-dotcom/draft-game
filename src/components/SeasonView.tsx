@@ -219,7 +219,7 @@ function TeamWindow({
           <div className="wl">
             {last5.length ? (
               last5.map((x) => (
-                <i key={x.game.round} className={x.won ? 'w' : 'l'} title={`${dateLabel(season.dates[x.game.round])} · ${x.won ? 'beat' : 'lost to'} the ${mascot(byId.get(x.opp))} ${x.us}–${x.them}`}>
+                <i key={x.game.round} className={x.won ? 'w' : 'l'} title={`${dateLabel(season.dates[x.game.round])}, ${x.won ? 'beat' : 'lost to'} the ${mascot(byId.get(x.opp))} ${x.us}–${x.them}`}>
                   {x.won ? 'W' : 'L'}
                 </i>
               ))
@@ -271,7 +271,7 @@ function TeamWindow({
             </>
           ) : (
             <>
-              <H3 note={`series ${series}% · best of 7`}>You vs them</H3>
+              <H3 note={`series ${series}%, best of 7`}>You vs them</H3>
               <RivalEdge nick={nick} scores={edge} metrics={() => ({ theirs: teamMetricValues(team), mine: teamMetricValues(you) })} />
               <p className="empty-note" style={{ marginTop: 10 }}>
                 {meetings.length ? `Season series ${mw}–${meetings.length - mw}.` : 'You haven’t met yet.'} Series odds are your chance to beat them in a best-of-7.
@@ -337,15 +337,15 @@ function SeasonPlayerCard({
         </span>
         {pick !== null && (
           <span>
-            Drafted <b>#{pick}</b> · round {round + 1}
+            Drafted <b>#{pick}</b>, round {round + 1}
           </span>
         )}
         <span>
           {line.starter ? 'Starter' : 'Bench'}
           {rank >= 0 && rank < 30 && (
             <>
-              {' '}
-              · <b>{ord(rank + 1)}</b> in the league in points
+              
+, <b>{ord(rank + 1)}</b> in the league in points
             </>
           )}
         </span>
@@ -355,11 +355,11 @@ function SeasonPlayerCard({
           assists big, then the shooting, then the rest in small — with the playoffs under each
           number when he played them. */}
       <p className="pc-gm">
-        <b>{line.games}</b> games · <b>{f1(per(line, 'min'))}</b> min
+        <b>{line.games}</b> games, <b>{f1(per(line, 'min'))}</b> min
         {po && po.games > 0 && (
           <>
-            {' '}
-            · playoffs <b>{po.games}</b> · <b>{f1(per(po, 'min'))}</b> min
+            
+, playoffs <b>{po.games}</b>, <b>{f1(per(po, 'min'))}</b> min
           </>
         )}
       </p>
@@ -420,7 +420,7 @@ function SeasonPlayerCard({
       <p className="pc-real">
         His real {span.spanLabel}:{' '}
         <b>
-          {span.box.ppg.toFixed(1)} pts · {span.box.rpg.toFixed(1)} reb · {span.box.apg.toFixed(1)} ast
+          {span.box.ppg.toFixed(1)} pts, {span.box.rpg.toFixed(1)} reb, {span.box.apg.toFixed(1)} ast
         </b>{' '}
         a game.
       </p>
@@ -594,7 +594,7 @@ function Playing({ progress, onClose, help }: { progress: SimProgress | null; on
     <NightGame
       aside={
         <>
-          <Mast title="Your Season" sub={progress ? `${progress.played} of ${progress.total} games · simulating` : 'Tip-off · simulating'} />
+          <Mast title="Your Season" sub={progress ? `${progress.played} of ${progress.total} games, simulating` : 'Tip-off, simulating'} />
           <div className="sprog keep">
             <i style={{ width: `${Math.round(share * 100)}%` }} />
           </div>
@@ -602,8 +602,8 @@ function Playing({ progress, onClose, help }: { progress: SimProgress | null; on
         </>
       }
     >
-      <Prompt eb="Regular season · live" title="Playing the season…" now>
-        82 games for every team, each one played on the game engine. Then the top eight play the playoffs.
+      <Prompt title="Playing the season">
+        82 games for every team, then the playoffs for the top eight.
       </Prompt>
     </NightGame>
   );
@@ -687,15 +687,15 @@ function SeasonBody({
     const row = st[pos - 1];
     if (!row) return '';
     const rec = `${row.wins}–${row.losses}`;
-    if (chapter === 'calendar') return teamRounds === 0 ? 'Opening night' : `${ord(pos)} · ${rec} · through ${dateLabel(season.dates[teamRounds - 1])}`;
-    const head = `${ord(pos)} seed · ${rec}`;
+    if (chapter === 'calendar') return teamRounds === 0 ? 'Opening night' : `${ord(pos)}, ${rec}, through ${dateLabel(season.dates[teamRounds - 1])}`;
+    const head = `${ord(pos)} seed, ${rec}`;
     if (!playoffs || !finalsDone) return head;
-    if (playoffs.championId === id) return `${head} · champions`;
+    if (playoffs.championId === id) return `${head}, champions`;
     const runs = playoffs.rounds.flat().filter((x) => x.teamAId === id || x.teamBId === id);
     const out = runs[runs.length - 1];
-    if (!out) return `${head} · missed the playoffs`;
+    if (!out) return `${head}, missed the playoffs`;
     const [w, l] = out.teamAId === id ? [out.gamesWonA, out.gamesWonB] : [out.gamesWonB, out.gamesWonA];
-    return `${head} · lost the ${out.roundLabel.replace(/s$/, '')} ${w}–${l} to the ${mascot(byId.get(out.winnerId))}`;
+    return `${head}, lost the ${out.roundLabel.replace(/s$/, '')} ${w}–${l} to the ${mascot(byId.get(out.winnerId))}`;
   };
   // A face opens his season card: during the calendar the season through tonight, nothing later.
   const openFace = (span: PlayerSpan) => {
@@ -756,15 +756,15 @@ function SeasonBody({
     ['Assists', 'ast'],
     ['Blocks', 'blk'],
   ];
-  const playoffsLabel = reveal.kind === 'none' ? (rank <= 8 ? 'Playoffs →' : 'See the playoffs →') : finalsDone ? 'The playoffs →' : 'Back to the playoffs →';
+  const playoffsLabel = reveal.kind === 'none' ? (rank <= 8 ? 'Playoffs' : 'See the playoffs') : finalsDone ? 'The playoffs' : 'Back to the playoffs';
   const aside = (extra?: ReactNode, buttons?: ReactNode) => (
     <>
-      <Mast title="Your Season" sub={finalsDone ? 'Regular season + playoffs · final' : `82 games · ${teams.length} teams · a play-in for 7 to 10`} />
+      <Mast title="Your Season" sub={finalsDone ? 'Final' : `82 games, ${teams.length} teams, a play-in for 7 to 10`} />
       {finalsDone ? (
         <>
           <Tally you={`${record.wins}–${record.losses}`} mid={champ === you.id ? '🏆' : lastRun ? lastRun.roundLabel.replace('Quarterfinals', 'QF').replace('Semifinals', 'Semis') : '—'} ai={yourRuns.length ? `${poW}–${poL}` : '—'} youK="Season" midK="Result" aiK="Playoffs" plain small />
           <SubNote>
-            <b>{result}</b> · {ord(rank)} seed
+            <b>{result}</b>, {ord(rank)} seed
           </SubNote>
         </>
       ) : (
@@ -819,7 +819,7 @@ function SeasonBody({
               Main menu
             </Btn>
             <button type="button" className="lk-inline back-res" onClick={onClose}>
-              ← Back to the results
+              Back to the results
             </button>
           </>
         ) : (
@@ -1021,10 +1021,10 @@ function Overview({
   const gap = made ? record.wins - (ninth?.wins ?? 0) : (eighth?.wins ?? 0) - record.wins;
   const sentence = [
     rank === 1
-      ? `The ${name} own the regular season.`
-      : `The ${mascot(byId.get(top.teamId))} took the one seed at ${top.wins}–${top.losses}.`,
-    rank <= 6 ? 'Straight into the playoffs.' : rank <= 10 ? `Into the play-in as the ${ord(rank)} seed${made ? ', and through it.' : ', and out there.'}` : gap > 0 ? `${plural(gap, 'game')} out of the play-in.` : 'Out on the tiebreak.',
-    best && `${best.span.playerName} led the way with ${f1(per(best, 'pts'))} a night.`,
+      ? `The ${name} finish first.`
+      : `The ${mascot(byId.get(top.teamId))} finish first at ${top.wins}–${top.losses}.`,
+    rank <= 6 ? 'You are in the playoffs.' : rank <= 10 ? `You were the ${ord(rank)} seed ${made ? 'and won your way in through the play-in.' : 'and lost in the play-in.'}` : gap > 0 ? `You missed the play-in by ${plural(gap, 'game')}.` : 'You missed the play-in on the tiebreak.',
+    best && `${best.span.playerName} averaged ${f1(per(best, 'pts'))} points.`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -1041,7 +1041,7 @@ function Overview({
   ];
   return (
     <>
-      <Prompt eb="Regular season · final" title={`${record.wins}–${record.losses}, ${ORD_WORDS[rank - 1] ?? ord(rank)}`}>
+      <Prompt eb="Regular season" title={`${record.wins}–${record.losses}, ${ORD_WORDS[rank - 1] ?? ord(rank)}`}>
         {sentence}
         {story.length > 0 && ` ${story.join(' ')}`}
       </Prompt>
@@ -1062,7 +1062,7 @@ function Overview({
               );
             }}
           />
-          <div className="cutnote">Top six straight in · seeds 7 to 10 play in</div>
+          <div className="cutnote">Top six straight in, seeds 7 to 10 play in</div>
         </section>
         <div className="stack">
           <section>
@@ -1095,7 +1095,7 @@ function Overview({
                 <span>Best player</span>
                 <b>
                   <PlayerName line={best}>
-                    {lastName(best.span.playerName)} · {f1(per(best, 'pts'))} pts
+                    {lastName(best.span.playerName)}, {f1(per(best, 'pts'))} pts
                   </PlayerName>
                 </b>
               </div>
@@ -1114,7 +1114,7 @@ function Overview({
               <div className="kv">
                 <span>First round</span>
                 <b>
-                  #{season.standings.findIndex((r) => r.teamId === opp) + 1} {mascot(byId.get(opp))} · {oppRow.wins}–{oppRow.losses}
+                  #{season.standings.findIndex((r) => r.teamId === opp) + 1} {mascot(byId.get(opp))}, {oppRow.wins}–{oppRow.losses}
                 </b>
               </div>
             )}
@@ -1129,7 +1129,7 @@ function FullStandings({ season, byId, youId, views, mark }: { season: LiveSeaso
   const open = useContext(TeamContext);
   return (
     <>
-      <Prompt eb="Regular season · final" title="Standings">
+      <Prompt title="Standings">
         Top eight make the playoffs. Proj W is the wins the draft grade expected.
       </Prompt>
       <section>
@@ -1173,7 +1173,7 @@ function FullStandings({ season, byId, youId, views, mark }: { season: LiveSeaso
             })}
           </tbody>
         </table>
-        <div className="cutnote">Top six straight in · seeds 7 to 10 play in</div>
+        <div className="cutnote">Top six straight in, seeds 7 to 10 play in</div>
       </section>
     </>
   );
@@ -1243,7 +1243,7 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
   ];
   return (
     <>
-      <Prompt eb={playoffPhase ? (playoffsSoFar ? 'Playoffs · so far' : 'Playoffs') : through ? `Regular season · through ${through.label}` : 'Regular season'} title={through ? 'The league so far' : 'Who ran the league'}>
+      <Prompt eb={playoffPhase ? (playoffsSoFar ? 'Playoffs so far' : 'Playoffs') : through ? `Through ${through.label}` : undefined} title="League leaders">
         Per game, your players in your colour. Tap a player for his season card.
       </Prompt>
       <div className="ptabs" role="tablist">
@@ -1339,7 +1339,7 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
             </table>
           </div>
           <div className="more">
-            Showing {shown.length} of {rows.length} ·{' '}
+            Showing {shown.length} of {rows.length}, {' '}
             <button
               type="button"
               className="lk-inline"
@@ -1352,13 +1352,13 @@ function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }
             </button>
             {rows.length > ROWS_SHOWN && (
               <>
-                {' · '}
+                {', '}
                 <button type="button" className="lk-inline" onClick={() => setShowAll(!showAll)}>
                   {showAll ? 'fewer players' : `all ${rows.length} players`}
                 </button>
               </>
             )}
-            {' · '}tap a column to sort
+            {', '}tap a column to sort
           </div>
         </section>
       )}
@@ -1379,9 +1379,9 @@ function allStarTeams(stars: SeasonPlayerLine[]): { captain: SeasonPlayerLine; p
 function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonResult; playoffs: LivePlayoffResult | null; byId: Map<string, Team>; youId: string; codes: Map<string, string> }) {
   const a = season.awards;
   const big = [
-    a.mvp && { t: 'Most Valuable Player', l: a.mvp, line: `${f1(per(a.mvp, 'pts'))} pts · ${f1(per(a.mvp, 'reb'))} reb · ${f1(per(a.mvp, 'ast'))} ast` },
+    a.mvp && { t: 'Most Valuable Player', l: a.mvp, line: `${f1(per(a.mvp, 'pts'))} pts, ${f1(per(a.mvp, 'reb'))} reb, ${f1(per(a.mvp, 'ast'))} ast` },
     playoffs?.finalsMvp && { t: 'Finals MVP', l: playoffs.finalsMvp, line: 'the best line on the champions in the Finals' },
-    a.dpoy && { t: 'Defensive Player of the Year', l: a.dpoy, line: `${f1(per(a.dpoy, 'reb'))} reb · ${f1(per(a.dpoy, 'blk'))} blk · ${f1(per(a.dpoy, 'stl'))} stl` },
+    a.dpoy && { t: 'Defensive Player of the Year', l: a.dpoy, line: `${f1(per(a.dpoy, 'reb'))} reb, ${f1(per(a.dpoy, 'blk'))} blk, ${f1(per(a.dpoy, 'stl'))} stl` },
     a.sixthMan && { t: 'Sixth Man of the Year', l: a.sixthMan, line: `${f1(per(a.sixthMan, 'pts'))} pts off the bench` },
   ].filter(Boolean) as { t: string; l: SeasonPlayerLine; line: string }[];
   const yoursBig = big.filter((x) => x.l.teamId === youId).length;
@@ -1401,7 +1401,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
             </b>
             <small>
               {codes.get(l.teamId)}
-              <span className="st"> · {stat(l)}</span>
+              <span className="st">, {stat(l)}</span>
             </small>
           </div>
         </div>
@@ -1413,7 +1413,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
   const stars = allStarTeams(a.allStars);
   return (
     <>
-      <Prompt eb="Season awards" title={yoursBig >= 2 ? `A ${mascot(you)} sweep` : yoursBig === 1 ? `One for the ${mascot(you)}` : 'The league’s best'} tone="gold">
+      <Prompt title="Season awards">
         {yoursBig > 0
           ? `${plural(yoursBig, 'big award')}${yoursAll ? ` and ${plural(yoursAll, 'All-League spot')}` : ''} went to the ${mascot(you)}.`
           : yoursAll > 0
@@ -1422,7 +1422,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
       </Prompt>
       <section>
         {/* Finals MVP joins after the Finals; until then three awards, no empty fourth spot. */}
-        <H3>{big.length === 4 ? 'The big four' : 'Season awards'}</H3>
+        <H3>Players of the year</H3>
         <div className="aw-grid" style={{ '--n': big.length } as CSSProperties}>
           {big.map((x) => (
             <div key={x.t} className="sx-hd two">
@@ -1453,7 +1453,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
         <AllStarDraft season={season} you={you} codes={codes} title />
       ) : stars.length === 2 && (
         <section className="asg-sec">
-          <H3 note={`${a.allStars.length} All-Stars · the two best captain a side and pick in turns`}>All-Star Game</H3>
+          <H3 note={`${a.allStars.length} All-Stars, the two best captain a side and pick in turns`}>All-Star Game</H3>
           <div className={cx('asg', stars.some((side) => lastName(side.captain.span.playerName).length > 10) && 'long')}>
             {stars.map((side, k) => (
               <Fragment key={side.captain.span.id}>
@@ -1464,7 +1464,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
                   <div>
                     <b>Team {lastName(side.captain.span.playerName)}</b>
                     <small>
-                      Captain · {codes.get(side.captain.teamId)} · {ppg(side.captain)} ppg
+                      Captain, {codes.get(side.captain.teamId)}, {ppg(side.captain)} ppg
                     </small>
                   </div>
                 </div>
@@ -1505,7 +1505,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
             ))}
           </div>
           <p className="asg-note">
-            C captain · #pick in the captains’ draft · season points per game. {plural(a.allStars.filter((l) => l.teamId === youId).length, mascot(you).replace(/s$/, ''))} made it.
+            C captain, #pick in the captains’ draft, season points per game. {plural(a.allStars.filter((l) => l.teamId === youId).length, mascot(you).replace(/s$/, ''))} made it.
           </p>
         </section>
       )}
@@ -1698,7 +1698,7 @@ function PlayoffsChapter({
     const status = simming && live.game === 6 ? 'Game 7, winner takes it' : yw === ow ? (live.game === 0 ? 'Best of seven' : `Series tied, game ${live.game + 1} next`) : yw > ow ? 'You lead the series' : 'You trail the series';
     const play = () => setWatching({ round: live.round, series: run.index, game: live.game, mine: true });
     // one you left in the middle has to be finished
-    const open = Boolean(onPlayed) && yourGames(seasonSeed(teams)).now?.game === yourSeries.games[live.game].seed, playWord = `▶ ${open ? 'Finish' : 'Play'} game ${live.game + 1}`, simWord = simming ? 'Stop after this one' : live.game === 0 ? 'Sim the series' : 'Sim the rest';
+    const open = Boolean(onPlayed) && yourGames(seasonSeed(teams)).now?.game === yourSeries.games[live.game].seed, playWord = `${open ? 'Finish' : 'Play'} game ${live.game + 1}`, simWord = simming ? 'Stop after this one' : live.game === 0 ? 'Sim the series' : 'Sim the rest';
     const buttons = (
       <>
         <Btn onClick={play} disabled={simming || going}>
@@ -1723,7 +1723,7 @@ function PlayoffsChapter({
         <div>
           <b>{byId.get(id)?.name}</b>
           <small>
-            #{seedOf(id)} · {row(id).wins}–{row(id).losses}
+            #{seedOf(id)}, {row(id).wins}–{row(id).losses}
           </small>
         </div>
       </div>
@@ -1738,13 +1738,13 @@ function PlayoffsChapter({
               return (
                 <span key={i} className="ok">
                   <i>✓</i>
-                  {r[0].roundLabel.replace(/s$/, '')} · beat {codes.get(oppOf(yours))} {w}–{l}
+                  {r[0].roundLabel.replace(/s$/, '')}, beat {codes.get(oppOf(yours))} {w}–{l}
                 </span>
               );
             }
             return (
               <span key={i} className={i === live.round ? 'now' : undefined}>
-                {i === live.round ? `● ${r[0].roundLabel} · now` : r[0].roundLabel}
+                {i === live.round ? `● ${r[0].roundLabel}, now` : r[0].roundLabel}
               </span>
             );
           })}
@@ -1767,7 +1767,7 @@ function PlayoffsChapter({
               const w = us > them;
               return (
                 <button key={i} type="button" className="sh-g" onClick={() => setWatching({ round: live.round, series: run.index, game: i })} title={`Watch game ${i + 1} again`}>
-                  <span>G{i + 1} ▶</span>
+                  <span>G{i + 1}</span>
                   <b className={w ? 'w' : 'l'}>
                     {w ? 'W' : 'L'}{' '}
                     <small>
@@ -1824,9 +1824,9 @@ function PlayoffsChapter({
   }
 
   // The end of your series, the rounds you watch from outside, or the whole thing.
-  let eb = 'Playoffs';
-  let title = 'The bracket is set';
-  let line: ReactNode = 'Eight teams, best of seven. Your games are yours to play; the rest of the bracket plays alongside.';
+  let eb: string | undefined;
+  let title = 'Playoffs';
+  let line: ReactNode = 'Eight teams, every series is best of seven. The other series are simmed.';
   let buttons: ReactNode = null;
   let now = false;
   if (all) {
@@ -1856,28 +1856,25 @@ function PlayoffsChapter({
     if (won && live.round < last) {
       const next = rounds[live.round + 1].find(isYours)!;
       const upset = seedOf(youId) - seedOf(opp) >= 3;
-      eb = upset ? 'Upset' : yourSeries.roundLabel;
-      title = upset ? `#${seedOf(youId)} knocks out #${seedOf(opp)}` : `Into the ${next.roundLabel.toLowerCase()}`;
-      buttons = <Btn onClick={() => setReveal({ kind: 'live', round: live.round + 1, game: 0 })}>On to the {next.roundLabel.toLowerCase()} →</Btn>;
+      title = upset ? `You beat the #${seedOf(opp)} seed` : `You are in the ${next.roundLabel.toLowerCase()}`;
+      buttons = <Btn onClick={() => setReveal({ kind: 'live', round: live.round + 1, game: 0 })}>Play the {next.roundLabel.toLowerCase()}</Btn>;
     } else if (won) {
-      eb = 'The Finals';
       title = 'Champions';
-      buttons = <Btn onClick={() => setReveal({ kind: 'all' })}>Lift the trophy →</Btn>;
+      buttons = <Btn onClick={() => setReveal({ kind: 'all' })}>Lift the trophy</Btn>;
     } else {
-      eb = yourSeries.roundLabel;
-      title = 'Your run ends here';
-      buttons = <Btn onClick={() => setReveal({ kind: 'all' })}>Watch the rest of the playoffs →</Btn>;
+      title = `Out in the ${yourSeries.roundLabel.toLowerCase()}`;
+      buttons = <Btn onClick={() => setReveal({ kind: 'all' })}>Watch the rest of the playoffs</Btn>;
     }
   } else if (live) {
     // Not (or no longer) in it: the bracket plays round by round.
     const round = rounds[live.round];
     now = true;
-    eb = yourRuns.length === 0 ? 'You missed the playoffs' : 'The rest of the bracket';
-    title = live.round === 0 ? 'The bracket is set' : round[0].roundLabel;
-    line = 'The top eight play on. Sim the bracket a round at a time.';
+    eb = yourRuns.length === 0 ? 'You missed the playoffs' : undefined;
+    title = round[0].roundLabel;
+    line = 'You can sim the bracket a round at a time.';
     buttons = (
       <>
-        <Btn onClick={() => setReveal(live.round >= last ? { kind: 'all' } : { kind: 'live', round: live.round + 1, game: 0 })}>Sim the {round[0].roundLabel.toLowerCase()} →</Btn>
+        <Btn onClick={() => setReveal(live.round >= last ? { kind: 'all' } : { kind: 'live', round: live.round + 1, game: 0 })}>Sim the {round[0].roundLabel.toLowerCase()}</Btn>
         <Btn kind="line" onClick={() => setReveal({ kind: 'all' })}>
           Sim to the end
         </Btn>
@@ -1998,7 +1995,7 @@ function Bracket({
                 );
                 const note = done ? (Math.min(s.gamesWonA, s.gamesWonB) === 0 ? 'Sweep' : s.games.length === 7 ? 'Game 7' : '') : liveNow ? `Game ${n + 1} next` : '';
                 return (
-                  <div key={i} className={cx('bk-s', yours && 'you-path', liveNow && 'live')} title={`${mascot(byId.get(s.teamAId))} vs ${mascot(byId.get(s.teamBId))}${note ? ` · ${note}` : ''}`}>
+                  <div key={i} className={cx('bk-s', yours && 'you-path', liveNow && 'live')} title={`${mascot(byId.get(s.teamAId))} vs ${mascot(byId.get(s.teamBId))}${note ? `, ${note}` : ''}`}>
                     {tr(s.teamAId, s.teamASeed, wa)}
                     {tr(s.teamBId, s.teamBSeed, wb)}
                     {lines}
@@ -2053,19 +2050,19 @@ function Finale({
   const a = season.awards;
   const awards: { t: string; l: SeasonPlayerLine; line: string }[] = [];
   if (fmvp && fmvp.teamId === youId) awards.push({ t: 'Finals MVP', l: fmvp, line: 'best line in the Finals' });
-  if (a.mvp && a.mvp.teamId === youId) awards.push({ t: 'MVP', l: a.mvp, line: `${f1(per(a.mvp, 'pts'))} pts · ${f1(per(a.mvp, 'reb'))} reb` });
-  if (a.dpoy && a.dpoy.teamId === youId) awards.push({ t: 'DPOY', l: a.dpoy, line: `${f1(per(a.dpoy, 'reb'))} reb · ${f1(per(a.dpoy, 'blk'))} blk` });
+  if (a.mvp && a.mvp.teamId === youId) awards.push({ t: 'MVP', l: a.mvp, line: `${f1(per(a.mvp, 'pts'))} pts, ${f1(per(a.mvp, 'reb'))} reb` });
+  if (a.dpoy && a.dpoy.teamId === youId) awards.push({ t: 'DPOY', l: a.dpoy, line: `${f1(per(a.dpoy, 'reb'))} reb, ${f1(per(a.dpoy, 'blk'))} blk` });
   if (a.sixthMan && a.sixthMan.teamId === youId) awards.push({ t: 'Sixth Man', l: a.sixthMan, line: `${f1(per(a.sixthMan, 'pts'))} pts` });
-  a.allNba.forEach((five, i) => five.filter((l) => l.teamId === youId).forEach((l) => awards.push({ t: `All-NBA ${ord(i + 1)}`, l, line: `${f1(per(l, 'pts'))} · ${f1(per(l, 'reb'))} · ${f1(per(l, 'ast'))}` })));
-  a.allDefense.forEach((five, i) => five.filter((l) => l.teamId === youId).forEach((l) => awards.push({ t: `All-Defensive ${ord(i + 1)}`, l, line: `${f1(per(l, 'stl'))} stl · ${f1(per(l, 'blk'))} blk` })));
+  a.allNba.forEach((five, i) => five.filter((l) => l.teamId === youId).forEach((l) => awards.push({ t: `All-NBA ${ord(i + 1)}`, l, line: `${f1(per(l, 'pts'))}, ${f1(per(l, 'reb'))}, ${f1(per(l, 'ast'))}` })));
+  a.allDefense.forEach((five, i) => five.filter((l) => l.teamId === youId).forEach((l) => awards.push({ t: `All-Defensive ${ord(i + 1)}`, l, line: `${f1(per(l, 'stl'))} stl, ${f1(per(l, 'blk'))} blk` })));
   const lines = phase === 'playoffs' ? roster.map((l) => playoffs.players.find((x) => x.teamId === youId && x.span.id === l.span.id)).filter((l): l is SeasonPlayerLine => Boolean(l && l.games > 0)) : roster;
   return (
     <>
       <div className={cx('champ', !won && 'out')}>
         <span className="eb">
-          {lastRun ? `${lastRun.roundLabel} · Game ${lastRun.games.length}${lastScore ? ` · ${mascot(you)} ${lastScore[0]}, ${mascot(byId.get(lastRun.teamAId === youId ? lastRun.teamBId : lastRun.teamAId))} ${lastScore[1]}` : ''}` : `${ord(seedOf(youId))} in the regular season`}
+          {lastRun ? `${lastRun.roundLabel}, Game ${lastRun.games.length}${lastScore ? `, ${mascot(you)} ${lastScore[0]}, ${mascot(byId.get(lastRun.teamAId === youId ? lastRun.teamBId : lastRun.teamAId))} ${lastScore[1]}` : ''}` : `${ord(seedOf(youId))} in the regular season`}
         </span>
-        <h2>{won ? 'Champions' : lastRun ? 'Your run ends here' : 'No playoffs this year'}</h2>
+        <h2>{won ? 'Champions' : lastRun ? `Out in the ${lastRun.roundLabel.toLowerCase()}` : 'No playoffs this year'}</h2>
         <p>
           {won ? (
             <>
@@ -2076,26 +2073,22 @@ function Finale({
               The {byId.get(lastRun.winnerId)?.name} take the series <b className="w">{wlOf(lastRun)[1]}–{wlOf(lastRun)[0]}</b>.
             </>
           ) : (
-            <>The top eight played on without the {mascot(you)}.</>
+            <>The {mascot(you)} were not in the top eight.</>
           )}
         </p>
       </div>
       {!won && (
         // 2026-10-22, playtest ("brakuje informacji kto wygrał mistrzostwo"; mockup #champions).
         <div className="champ2">
-          <span className="trophy" aria-hidden>
-            🏆
-          </span>
           <div>
             <span className="eb">
-              The Finals · {mascot(byId.get(champ))} {fscore.split('–')[0]}, {mascot(byId.get(loser))} {fscore.split('–')[1]}
+              The Finals, {mascot(byId.get(champ))} {fscore.split('–')[0]}, {mascot(byId.get(loser))} {fscore.split('–')[1]}
             </span>
             <h2>
               {mark(champ)} {byId.get(champ)?.name}
             </h2>
             <p>
               Champions from the {ord(seedOf(champ))} seed, {champRecord[0]}–{champRecord[1]} in the playoffs.
-              {lastRun ? ` Your run ended in the ${lastRun.roundLabel.toLowerCase()}.` : ''}
             </p>
           </div>
           {fmvp && (
@@ -2105,7 +2098,7 @@ function Finale({
                 <span>Finals MVP</span>
                 <b>{fmvp.span.playerName}</b>
                 <small>
-                  {f1(per(fmvp, 'pts'))} pts · {f1(per(fmvp, 'reb'))} reb · {f1(per(fmvp, 'ast'))} ast
+                  {f1(per(fmvp, 'pts'))} pts, {f1(per(fmvp, 'reb'))} reb, {f1(per(fmvp, 'ast'))} ast
                 </small>
               </div>
             </div>
@@ -2298,11 +2291,11 @@ function Watch({
   const you: 0 | 1 = idB === youId ? 1 : 0;
   const last = series.games[gameIndex - 1];
   const intro = previous
-    ? `Game ${gameIndex}: ${mascot(byId.get(last.final[0] > last.final[1] ? series.teamAId : series.teamBId))} won ${Math.max(...previous.final)}–${Math.min(...previous.final)} · ${previous.star.name} ${previous.star.line.pts} pts, ${previous.star.line.reb} reb, ${previous.star.line.ast} ast · ${status}`
-    : `${series.roundLabel} · ${a?.name} (#${turned ? series.teamBSeed : series.teamASeed}) vs ${b?.name} (#${turned ? series.teamASeed : series.teamBSeed})`;
+    ? `Game ${gameIndex}: ${mascot(byId.get(last.final[0] > last.final[1] ? series.teamAId : series.teamBId))} won ${Math.max(...previous.final)}–${Math.min(...previous.final)}, ${previous.star.name} ${previous.star.line.pts} pts, ${previous.star.line.reb} reb, ${previous.star.line.ast} ast, ${status}`
+    : `${series.roundLabel}, ${a?.name} (#${turned ? series.teamBSeed : series.teamASeed}) vs ${b?.name} (#${turned ? series.teamASeed : series.teamBSeed})`;
   const done = (
     <>
-      {onNext ? <Btn onClick={onNext}>▶ Game {gameIndex + 2}</Btn> : <Btn onClick={onBack}>Back to the series →</Btn>}
+      {onNext ? <Btn onClick={onNext}>Game {gameIndex + 2}</Btn> : <Btn onClick={onBack}>Back to the series</Btn>}
       {onNext && (
         <Btn kind="line" onClick={onBack}>
           Back to the series
@@ -2317,18 +2310,18 @@ function Watch({
         variant="full"
         sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(idA) ?? '', codes.get(idB) ?? ''], you }}
         mast={{
-          title: `${series.roundLabel} · Game ${gameIndex + 1}`,
-          sub: `Final · ${after}`,
-          liveSub: `Live · ${status}`,
-          preSub: `Tip-off · ${status}`,
+          title: `${series.roundLabel}, Game ${gameIndex + 1}`,
+          sub: `Final, ${after}`,
+          liveSub: `Live, ${status}`,
+          preSub: `Tip-off, ${status}`,
         }}
         autoStart
         intro={intro}
         pregame={{
-          eb: `${series.roundLabel} · Game ${gameIndex + 1} tonight`,
+          eb: `${series.roundLabel}, Game ${gameIndex + 1}`,
           now: true,
           title: `${mascot(a)} vs ${mascot(b)}`,
-          line: gameIndex === 0 ? 'Best of seven. Your games are yours to watch; the rest of the bracket plays alongside.' : status,
+          line: gameIndex === 0 ? 'Best of seven.' : status,
         }}
         links={{ onMenu: onClose }}
         onPlayer={
@@ -2507,7 +2500,7 @@ function CalendarChapter({
         <GameWatch
           build={() => (g.yours ? replayOf(fixture(g0), league) : playLiveSeasonGame(teams, g, onPlayed && seasonPart(league, you.id)))}
           sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], you: turned || g.bId !== you.id ? 0 : 1 }}
-          title={`${dateLabel(season.dates[g.round])} · game ${mine.findIndex((x) => x.game.round === g.round) + 1}`}
+          title={`${dateLabel(season.dates[g.round])}, game ${mine.findIndex((x) => x.game.round === g.round) + 1}`}
           status={`${prior.filter((x) => x.won).length}–${prior.filter((x) => !x.won).length} before tonight`}
           finalStatus={`now ${prior.filter((x) => x.won).length + (wonIt ? 1 : 0)}–${prior.filter((x) => !x.won).length + (wonIt ? 0 : 1)}`}
           overlay={overlay}
@@ -2549,7 +2542,7 @@ function CalendarChapter({
   const fromStats = (go: () => void) => () => (setStatsOpen(false), go());
   const nightButtons = upNext && (
     <>
-      <Btn onClick={fromStats(() => setPlaying(upNext))}>{`▶ ${open ? 'Finish' : 'Play'} game ${played.length + 1}`}</Btn>
+      <Btn onClick={fromStats(() => setPlaying(upNext))}>{`${open ? 'Finish' : 'Play'} game ${played.length + 1}`}</Btn>
       <Btn kind="line" disabled={open} onClick={fromStats(() => setDay(dayAfter(upNext.round)))}>{`Sim game ${played.length + 1}`}</Btn>
       <Btn kind="line" disabled={open} onClick={fromStats(() => setRunning(true))}>{`Sim to ${toBreak}`}</Btn>
     </>
@@ -2593,7 +2586,7 @@ function CalendarChapter({
     : undefined;
   const aside = (
     <>
-      <Mast title="Your Season" sub={pending ? (pending.kind === 'asg' ? `All-Star break · game ${played.length} of ${mine.length}` : `${pending.label} in review · game ${played.length} of ${mine.length}`) : day === 0 ? 'Opening night' : `${dateLabel(iso)} · game ${played.length} of ${mine.length}`} />
+      <Mast title="Your Season" sub={pending ? (pending.kind === 'asg' ? `All-Star break, game ${played.length} of ${mine.length}` : `${pending.label} in review, game ${played.length} of ${mine.length}`) : day === 0 ? 'Opening night' : `${dateLabel(iso)}, game ${played.length} of ${mine.length}`} />
       <Tally you={me.wins} mid={ord(pos)} ai={me.losses} youK="Won" midK="Seed" aiK="Lost" plain />
       <div className="sprog keep">
         <i style={{ width: `${Math.round((day / total) * 100)}%` }} />
@@ -2605,7 +2598,7 @@ function CalendarChapter({
       ) : ended ? (
         <section className="keep">
           <div className="stackb">
-            <Btn onClick={onEnd}>The final standings →</Btn>
+            <Btn onClick={onEnd}>The final standings</Btn>
           </div>
         </section>
       ) : nightButtons ? (
@@ -2663,7 +2656,7 @@ function CalendarChapter({
             <div className="kv">
               <span>Next</span>
               <b>
-                {dateLabel(season.dates[next[0].game.round])} · vs {mascot(byId.get(next[0].opp))}
+                {dateLabel(season.dates[next[0].game.round])}, vs {mascot(byId.get(next[0].opp))}
               </b>
             </div>
           )}
@@ -2701,8 +2694,8 @@ function CalendarChapter({
   else if (day === 0)
     main = (
       <>
-        <Prompt eb={`Opening night · ${dateLabel(season.dates[0])}`} title="The season starts" now>
-          {onPlayed ? '82 games for every team. Play yours or sim them, one by one or a month at a time.' : '82 games for every team, a night at a time. A stop at the end of each month and at the All-Star break; watch any of your games on the way.'}
+        <Prompt title={`The season starts ${dateLabel(season.dates[0])}`}>
+          {onPlayed ? '82 games for every team. You can play yours or sim them, one by one or a month at a time.' : '82 games for every team. It stops at the end of each month and at the All-Star break, and you can watch any of your games.'}
         </Prompt>
         {way}
         {/* 2026-12-25: a phone showed the headline alone on an empty screen. */}
@@ -2718,7 +2711,7 @@ function CalendarChapter({
           ))}
         </section>
         <section>
-          <H3 note="starter · bench minutes">Your roster</H3>
+          <H3 note="starter, bench minutes">Your roster</H3>
           <RosterList
             roles={false}
             rows={SLOTS.map((slot) => {
@@ -2741,7 +2734,7 @@ function CalendarChapter({
       <div className={cx('btn2 phone-only', nightButtons && !pending && !ended && !statsOpen && 'playsim')}>
         {statsOpen ? (
           <Btn onClick={() => setStatsOpen(false)}>Back to the calendar</Btn>
-        ) : pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings →</Btn> : nightButtons ? nightButtons : (
+        ) : pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings</Btn> : nightButtons ? nightButtons : (
           <>
             <Btn kind="line" onClick={() => setRunning((r) => !r)}>
               {running ? 'Pause' : 'Play'}
@@ -2795,9 +2788,9 @@ function GameWatch({
         game={game}
         variant="full"
         sides={sides}
-        mast={{ title, sub: `Final · ${finalStatus ?? status}`, liveSub: `Live · ${status}`, preSub: `Tip-off · ${status}` }}
+        mast={{ title, sub: `Final, ${finalStatus ?? status}`, liveSub: `Live, ${status}`, preSub: `Tip-off, ${status}` }}
         autoStart
-        pregame={{ eb: `${title} · tonight`, now: true, title: `${sides.short[0]} vs ${sides.short[1]}`, line: status }}
+        pregame={{ eb: title, now: true, title: `${sides.short[0]} vs ${sides.short[1]}`, line: status }}
         links={{ onMenu: onClose }}
         done={
           <>
@@ -2901,7 +2894,7 @@ function PlayInScreen({
       <GameWatch
         build={() => (watching.yours ? replayOf(fixture(watching), seasonSeed(teams)) : playLivePlayInGame(teams, watching))}
         sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(idA) ?? '', codes.get(idB) ?? ''], you: idB === you.id ? 1 : 0 }}
-        title={`Play-in · ${watching.kind === '7v8' ? '7 v 8' : watching.kind === '9v10' ? '9 v 10' : 'for the 8 seed'}`}
+        title={`Play-in, ${watching.kind === '7v8' ? '7 v 8' : watching.kind === '9v10' ? '9 v 10' : 'for the 8 seed'}`}
         status={`#${watching.teamASeed} vs #${watching.teamBSeed}`}
         overlay={overlay}
         onFinish={() => setShown((n) => Math.max(n, playIn.indexOf(watching) + 1))}
@@ -2911,7 +2904,7 @@ function PlayInScreen({
       />
     );
   }
-  const label: Record<LivePlayInGame['kind'], string> = { '7v8': '7 vs 8 · winner is the 7 seed', '9v10': '9 vs 10 · loser is out', last: 'For the 8 seed · winner is in' };
+  const label: Record<LivePlayInGame['kind'], string> = { '7v8': '7 vs 8, winner is the 7 seed', '9v10': '9 vs 10, loser is out', last: 'For the 8 seed, winner is in' };
   const block = (g: LivePlayInGame, i: number) => {
     const done = i < shown;
     const note =
@@ -2922,7 +2915,7 @@ function PlayInScreen({
           : `The ${mascot(byId.get(g.winnerId))} take the 8 seed.`;
     return (
       <div key={g.kind} className={cx('pi-g', !done && 'live')}>
-        <span>{done ? label[g.kind] : `Tonight · ${label[g.kind].toLowerCase()}`}</span>
+        <span>{done ? label[g.kind] : `Tonight, ${label[g.kind].toLowerCase()}`}</span>
         {([0, 1] as const).map((k) => {
           const id = k === 0 ? g.teamAId : g.teamBId;
           return (
@@ -2946,7 +2939,7 @@ function PlayInScreen({
   const finished = shown >= playIn.length;
   const open = Boolean(onPlayed && yourNext) && yourGames(seasonSeed(teams)).now?.game === yourNext?.seed;
   const buttons = finished ? (
-    <Btn onClick={onDone}>On to the playoffs →</Btn>
+    <Btn onClick={onDone}>On to the playoffs</Btn>
   ) : (
     <>
       {yourNext ? (
@@ -2981,14 +2974,14 @@ function PlayInScreen({
         <span>Seed</span>
         <b>
           {ord(yourSeed)}
-          {yourSeed <= 6 ? ' · in' : inIt ? ' · play-in' : ' · out'}
+          {yourSeed <= 6 ? ', in' : inIt ? ', play-in' : ', out'}
         </b>
       </div>
     </section>
   );
   return (
     <NightGame aside={aside(extra, buttons)} overlay={overlay}>
-      <Prompt eb={finished ? 'Play-in · final' : 'Play-in · tonight'} title={finished ? 'The bracket is set' : 'Two games for the last two seeds'} now={!finished}>
+      <Prompt title="Play-in">
         Seeds 1 to 6 are in. {status}
       </Prompt>
       <div className="pi">

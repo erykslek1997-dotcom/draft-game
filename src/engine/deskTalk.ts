@@ -25,6 +25,17 @@ import type { InsightCategory, RosterInsight } from './insights';
  */
 type Lines = { praise?: string[]; concern?: string[] };
 
+/** The lines to leave out (said after the last drafts) and the ones said now. */
+export interface Said { recent: ReadonlySet<string>; now: Set<string> }
+/** The ones not heard lately. */
+export const unheard = <T,>(items: readonly T[], keyOf: (x: T) => string, mem?: Said): T[] => items.filter((x) => !mem || !(mem.recent.has(keyOf(x)) || mem.now.has(keyOf(x))));
+/** One of these lines, not heard lately; null when they all were (the show goes on without it). */
+export function newLine(rng: () => number, lines: readonly string[], mem?: Said): string | null {
+  const left = unheard(lines, (l) => l, mem), line = left[Math.floor(rng() * left.length)] ?? null;
+  if (line) mem?.now.add(line);
+  return line;
+}
+
 const TALK: Partial<Record<string, Lines>> = {
   // ── creation: Prabuckov ────────────────────────────────────────────────
   ELITE_PRIMARY_CREATOR: {
@@ -36,7 +47,7 @@ const TALK: Partial<Record<string, Lines>> = {
   },
   SINGLE_CREATOR_DEPENDENCY: {
     concern: [
-      'It’s {a} or nothing. He sits five minutes and the offense flatlines. Not a team. A one-man podcast.',
+      'It’s {a} or nothing. He sits five minutes and the offense flatlines. A one-man podcast.',
       'Everything through {a}. Cute in November. In a Game 7 they send two at him and the other four start looking at the floor.',
     ],
   },
@@ -97,7 +108,7 @@ const TALK: Partial<Record<string, Lines>> = {
     concern: ['{a} and {b} don’t shoot threes. Their defenders will be sitting in the paint eating popcorn.'],
   },
   MULTIPLE_NON_SPACERS: {
-    concern: ['{a}, {b}, {c}. Zero shooters between them. That’s not a lineup, that’s a traffic jam. Ratio.'],
+    concern: ['{a}, {b}, {c}. Zero shooters between them. Traffic jam.'],
   },
   NO_FRONTCOURT_SPACING: {
     concern: ['{a} and {b} together, neither of them shoots. Two big guys, one tiny paint. Good luck, genius.'],
@@ -210,7 +221,7 @@ const TALK: Partial<Record<string, Lines>> = {
 
   // ── caps: Natalie ──────────────────────────────────────────────────────
   STAR_FGA_COST_HURTS_DEPTH: {
-    concern: ['{a} eats {n} caps and look at the scraps around him. That’s not a team, that’s a receipt. Fraud contract.'],
+    concern: ['{a} eats {n} caps and look at the scraps around him. Fraud contract.'],
   },
   ELITE_DEFENSE_LOW_FGA_COST: {
     praise: ['Elite defense from guys who cost nothing. That’s how you build. Lex could never.'],
@@ -388,25 +399,29 @@ function namesIn(insight: RosterInsight, roster: string[]): string[] {
 }
 
 /** A human line for this finding in its expert's voice, or null to fall back on the finding. */
-export function talkFor(insight: RosterInsight, kind: 'praise' | 'concern', roster: string[], rng: () => number): string | null {
+export function talkFor(insight: RosterInsight, kind: 'praise' | 'concern', roster: string[], rng: () => number, mem?: Said): string | null {
   const lines = TALK[insight.id]?.[kind];
   if (!lines?.length) return null;
   const names = namesIn(insight, roster).map(surnameOf);
   const num = insight.message.match(/\d+(?:\.\d+)?/)?.[0];
   const fill: Record<string, string | undefined> = { a: names[0], b: names[1], c: names[2], n: num };
   const usable = lines.filter((l) => [...l.matchAll(/\{([abcn])\}/g)].every((m) => fill[m[1]] !== undefined));
-  if (!usable.length) return null;
-  const line = usable[Math.floor(rng() * usable.length)];
+  // Nothing new to say about it: the finding itself, in plain words.
+  const fresh = unheard(usable, (l) => l, mem);
+  if (!fresh.length) return null;
+  const line = fresh[Math.floor(rng() * fresh.length)];
+  mem?.now.add(line);
   return line.replace(/\{([abcn])\}/g, (_, k: string) => fill[k]!);
 }
 
 /** A real answer to a take on a finding: who pushes back, his line, and the first expert's reply —
  * or null when nobody in that field argues (`pileOn` then backs it instead). */
-export function exchangeFor(insight: RosterInsight, kind: 'praise' | 'concern', who: string, whoSurname: string, rng: () => number, busy: (expert: string) => boolean = () => false): { by: string; push: string; answer: string; last?: string } | null {
+export function exchangeFor(insight: RosterInsight, kind: 'praise' | 'concern', who: string, whoSurname: string, rng: () => number, busy: (expert: string) => boolean = () => false, mem?: Said): { by: string; push: string; answer: string; last?: string } | null {
   // 2026-10-29 (the user: "wszędzie Sossini… po prostu więcej postaci się kłóci"): whoever has
   // talked enough tonight sits this one out.
-  const options = (PUSHBACK[insight.category]?.[kind] ?? []).filter(([by]) => by !== who && !busy(by));
+  const options = unheard((PUSHBACK[insight.category]?.[kind] ?? []).filter(([by]) => by !== who && !busy(by)), ([, push]) => push, mem);
   if (!options.length) return null;
   const [by, push, answer, last] = options[Math.floor(rng() * options.length)];
+  mem?.now.add(push);
   return { by, push: push.replace('{who}', whoSurname), answer, last };
 }

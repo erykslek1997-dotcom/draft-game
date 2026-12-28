@@ -114,7 +114,7 @@ check(!weakLinkInsight?.message.includes('DeAndre Jordan'), 'an athletic rim-pro
 // 2026-12-03: 68 -> 70 with ROT_ALL / ROT_SLOTCUT (rank minutes: left-out players join, one-slot crowds cut from the bottom);
 // same named targets. Re-measured directly (70). Same day, 70 -> 68 with ROT_FLEX (players also listed at their other real
 // slots). Re-measured directly (68).
-check(weakLinkInsight?.message.includes('68 targetable minutes'), 'weak-link description reports the real 68-minute cost');
+check(weakLinkInsight?.message.includes('68 minutes'), 'weak-link description reports the real 68-minute cost');
 
 const guardWingStopper = team('guard-wing-stopper-poa', [
   pick('Ron Harper', '1988-90'),

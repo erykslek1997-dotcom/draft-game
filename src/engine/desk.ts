@@ -7,7 +7,7 @@ import type { InsightCategory, RosterInsight } from './insights';
 import { mixSeed, mulberry32 } from './rng';
 import { BEEFS, HANDLE, type BeefCtx, type BeefLine, type Lens } from './deskBeefs';
 import { FAV_LINES, HATE_LINES, MOONBAT_ANSWERS, hates, loves, moonbatPicks, specialLine } from './deskTastes';
-import { exchangeFor, talkFor } from './deskTalk';
+import { exchangeFor, newLine, talkFor, unheard, type Said } from './deskTalk';
 import { deskSegment } from './deskSegments';
 import { teamsForSpan } from './spanTeams';
 import type { Team } from './types';
@@ -351,7 +351,7 @@ function flavourTakes(read: RosterRead): Take[] {
 
 /** The argument a take on air starts, if any (deskBeefs.ts): the take's own line (or the beef's
  * set-up in its place) followed by the thread. */
-function beefFor(t: Take, read: RosterRead, rng: () => number, used: Set<string>): DeskLine[] | null {
+function beefFor(t: Take, read: RosterRead, rng: () => number, used: Set<string>, mem?: Said): DeskLine[] | null {
   const ctx: BeefCtx = {
     read,
     sur: surname,
@@ -360,14 +360,16 @@ function beefFor(t: Take, read: RosterRead, rng: () => number, used: Set<string>
     caps,
     anchor: { who: t.who, fav: t.fav },
   };
-  const options = BEEFS.filter((b) => !used.has(b.id) && (b.chance === undefined || rng() < b.chance) && ('lens' in b.on
+  const all = BEEFS.filter((b) => !used.has(b.id) && (b.chance === undefined || rng() < b.chance) && ('lens' in b.on
     ? b.on.lens === t.lens
     : t.insight !== undefined && b.on.category.includes(t.insight.category) && (b.on.side === 'praise') === (t.score > 0) && CATEGORY_EXPERT[t.insight.category] === t.who))
-    .flatMap((b) => b.variants.map((v) => ({ id: b.id, thread: v(ctx) })).filter((x) => x.thread !== null));
+    .flatMap((b) => b.variants.map((v, k) => ({ id: b.id, key: `${b.id}#${k}`, thread: v(ctx) })).filter((x) => x.thread !== null));
+  const options = unheard(all, (o) => o.key, mem);
   if (!options.length) return null;
   const gags = options.filter((o) => BEEFS.some((b) => b.id === o.id && b.priority));
-  const { id, thread } = pick(rng, gags.length ? gags : options);
+  const { id, key, thread } = pick(rng, gags.length ? gags : options);
   used.add(id);
+  mem?.now.add(key);
   const toLine = ([who, text, kind]: BeefLine): DeskLine =>
     who === 'host' ? { who, kind: 'host', text, beef: id } : { who, kind: kind ?? 'reply', text, reply: true, beef: id };
   return [{ ...t.line, text: thread!.open ?? t.line.text, beef: id }, ...thread!.lines.map(toLine)];
@@ -451,7 +453,7 @@ function moonbatBit(read: RosterRead, rng: () => number, place: number, onAir: R
       mb(`${surname(target).toLowerCase()} for ${caps(target)} caps is the steal of the draft.`, 'take'),
       mb(pick(rng, ['buckets are buckets. do ur research', 'didn’t read the numbers. don’t need to.', 'trust me. i have a feeling.']), 'burst'),
       rw(pick(rng, [
-        `@Moonbat he ate ${caps(target)} caps and the team finished ${ordinal(place)}. That’s not a steal, that’s a robbery, and you’re the victim.`,
+        `@Moonbat he ate ${caps(target)} caps and the team finished ${ordinal(place)}. Some steal.`,
         `@Moonbat *rubs temples* Bart. ${caps(target)} caps. ${ordinal(place)} place. Read a number. Any number.`,
       ])),
       mb(pick(rng, ['rightwing has never scored a bucket in his life', 'agree to disagree ✌️ *high-fives nobody*', 'rightwing still mad about the fridge thing in 2019 lol'])),
@@ -538,13 +540,16 @@ const SEGMENT_CHANCE = 0.55;
 /** Lines an expert may say in one show before others take over the arguments. */
 const MAX_LINES_EACH = 4;
 const PILE_ON_ANSWER_CHANCE = 0.45;
-function pileOn(line: DeskLine, rng: () => number): DeskLine[] {
+function pileOn(line: DeskLine, rng: () => number, mem?: Said): DeskLine[] {
   if ((line.kind !== 'praise' && line.kind !== 'concern') || line.who === 'host' || rng() >= PILE_ON_CHANCE) return [];
   const others = (Object.keys(DESK_CAST) as ExpertId[]).filter((w) => w !== 'host' && w !== 'moonbat' && w !== 'rightwing' && w !== line.who);
   const by = pick(rng, others);
   const at = (w: ExpertId) => `@${DESK_CAST[w].name.split(' ').pop()}`;
-  const out: DeskLine[] = [{ who: by, kind: 'reply', text: `${at(line.who)} ${pick(rng, PILE_ON[line.kind])}`, reply: true, pile: true }];
-  if (rng() < PILE_ON_ANSWER_CHANCE) out.push({ who: line.who, kind: 'reply', text: `${at(by)} ${pick(rng, PILE_ON_ANSWER)}`, reply: true, pile: true });
+  const backs = newLine(rng, PILE_ON[line.kind], mem);
+  if (!backs) return [];
+  const out: DeskLine[] = [{ who: by, kind: 'reply', text: `${at(line.who)} ${backs}`, reply: true, pile: true }];
+  const answer = rng() < PILE_ON_ANSWER_CHANCE ? newLine(rng, PILE_ON_ANSWER, mem) : null;
+  if (answer) out.push({ who: line.who, kind: 'reply', text: `${at(by)} ${answer}`, reply: true, pile: true });
   return out;
 }
 
@@ -569,17 +574,20 @@ const JUMP_BACK = [
   '@{j} bold from a guy who drafted a center who can’t catch',
   '@{j} blocked. again',
 ];
-function escalate(a: ExpertId, b: ExpertId, rng: () => number, beef?: string, busy: (w: string) => boolean = () => false, said: Set<string> = new Set()): DeskLine[] {
+function escalate(a: ExpertId, b: ExpertId, rng: () => number, beef?: string, busy: (w: string) => boolean = () => false, said: Set<string> = new Set(), mem?: Said): DeskLine[] {
   const pool = (Object.keys(DESK_CAST) as ExpertId[]).filter((w) => w !== 'host' && w !== 'moonbat' && w !== 'rightwing' && w !== a && w !== b && !busy(w));
   if (!pool.length) return [];
   const j = pick(rng, pool);
   const [target, side] = rng() < 0.5 ? [a, b] : [b, a];
   const sur = (w: ExpertId) => DESK_CAST[w].name.split(' ').pop()!;
   const year = String(2014 + Math.floor(rng() * 10));
-  const fresh = (xs: string[]) => { const left = xs.filter((x) => !said.has(x)); const x = pick(rng, left.length ? left : xs); said.add(x); return x; };
+  // Nothing they haven't thrown at each other lately: nobody jumps in.
+  const fresh = (xs: string[]) => { const x = newLine(rng, xs.filter((l) => !said.has(l)), mem); if (x) said.add(x); return x; };
+  const jump = fresh(JUMP_IN), back = jump && fresh(JUMP_BACK);
+  if (!jump || !back) return [];
   return [
-    { who: j, kind: 'reply', text: fresh(JUMP_IN).replace('{t}', sur(target)).replace('{s}', sur(side)).replace('{year}', year), reply: true, ...(beef ? { beef } : { pile: true }) },
-    { who: target, kind: 'reply', text: fresh(JUMP_BACK).replace('{j}', sur(j)), reply: true, ...(beef ? { beef } : { pile: true }) },
+    { who: j, kind: 'reply', text: jump.replace('{t}', sur(target)).replace('{s}', sur(side)).replace('{year}', year), reply: true, ...(beef ? { beef } : { pile: true }) },
+    { who: target, kind: 'reply', text: back.replace('{j}', sur(j)), reply: true, ...(beef ? { beef } : { pile: true }) },
   ];
 }
 
@@ -605,6 +613,11 @@ const HOST_OPEN: Record<'won' | 'podium' | 'middle' | 'bottom', string[]> = {
 const HOST_CLOSE_TIP = [
   'ok. everybody breathe. next time: {tip} break',
   'enough. lesson for next time: {tip} break, before somebody gets blocked',
+  'last thing. {tip} goodnight',
+  'homework for the next one: {tip} that’s the show',
+  'I wrote one thing down tonight. {tip} break',
+  '{tip} that’s it, that’s the note. break',
+  'somebody tell them: {tip} ok, we’re out of time',
 ];
 const HOST_CLOSE_WON = [
   'ok nobody’s winning this. champions though. break',
@@ -637,6 +650,8 @@ export interface DeskInput {
   receipts?: Partial<Record<InsightCategory, string>>;
   /** The capologist's books: the best and the worst value on the roster, said on air. */
   ledger?: { best?: string; worst?: string };
+  /** What they said after the last drafts. */
+  mem?: Said;
 }
 
 /** A take with its number on the end: "…can shoot. Spacing 82, 2nd of 16." */
@@ -648,24 +663,26 @@ function withReceipt(text: string, insight: RosterInsight, receipts: DeskInput['
 }
 
 /** Your team's panel on the results screen. */
-export function buildDesk({ team, strengths, concerns, rank, fieldSize, style, tip, seed, receipts, ledger }: DeskInput): DeskLine[] {
+export function buildDesk({ team, strengths, concerns, rank, fieldSize, style, tip, seed, receipts, ledger, mem }: DeskInput): DeskLine[] {
   const rng = mulberry32(mixSeed(seed, 0xde5c));
+  /** One of the host's lines he hasn't used lately. */
+  const hosts = (xs: readonly string[]) => { const f = unheard(xs, (x) => x, mem), x = pick(rng, f.length ? f : xs); mem?.now.add(x); return x; };
   const read = readRoster(team);
   const rosterNames = team.roster.map((p) => p.playerName);
   const tier = rank === 1 ? 'won' : rank <= 3 ? 'podium' : rank <= Math.ceil(fieldSize / 2) ? 'middle' : 'bottom';
   const lines: DeskLine[] = [
-    { who: 'host', kind: 'host', text: pick(rng, HOST_OPEN[tier]).replace(/\{team\}/g, team.name).replace(/\{place\}/g, ordinal(rank)) },
+    { who: 'host', kind: 'host', text: hosts(HOST_OPEN[tier]).replace(/\{team\}/g, team.name).replace(/\{place\}/g, ordinal(rank)) },
   ];
 
   // Engine findings, each in its expert's voice. The podium hears mostly what worked.
   const insightTakes: Take[] = [
     ...strengths.slice(0, rank <= 3 ? 3 : 2).map((i) => {
       const who = CATEGORY_EXPERT[i.category];
-      return { who, score: 0.5 + 0.5 * Math.min(1, i.score), insight: i, line: { who, kind: 'praise' as const, text: withReceipt(talkFor(i, 'praise', rosterNames, rng) ?? voiced(rng, who, 'praise', i.message), i, receipts) } };
+      return { who, score: 0.5 + 0.5 * Math.min(1, i.score), insight: i, line: { who, kind: 'praise' as const, text: withReceipt(talkFor(i, 'praise', rosterNames, rng, mem) ?? voiced(rng, who, 'praise', i.message), i, receipts) } };
     }),
     ...concerns.slice(0, rank <= 3 ? 1 : 2).map((i) => {
       const who = CATEGORY_EXPERT[i.category];
-      return { who, score: -(0.5 + 0.5 * Math.min(1, i.score)), insight: i, line: { who, kind: 'concern' as const, text: withReceipt(talkFor(i, 'concern', rosterNames, rng) ?? voiced(rng, who, 'concern', i.message), i, receipts) } };
+      return { who, score: -(0.5 + 0.5 * Math.min(1, i.score)), insight: i, line: { who, kind: 'concern' as const, text: withReceipt(talkFor(i, 'concern', rosterNames, rng, mem) ?? voiced(rng, who, 'concern', i.message), i, receipts) } };
     }),
   ];
   // The books: what the caps bought, best and worst (the user: "trafione okazje cenowe").
@@ -717,7 +734,7 @@ export function buildDesk({ team, strengths, concerns, rank, fieldSize, style, t
   keyed.sort((a, b) => a.k - b.k);
   onAir.splice(0, onAir.length, ...keyed.map((o) => o.t));
   const segmentAt = orderRng() < SEGMENT_CHANCE && onAir.length > 0 ? 1 + Math.floor(orderRng() * onAir.length) : -1;
-  const segment = segmentAt >= 0 ? deskSegment(read, rank <= Math.ceil(fieldSize / 2), orderRng, HANDLE) : null;
+  const segment = segmentAt >= 0 ? deskSegment(read, rank <= Math.ceil(fieldSize / 2), orderRng, HANDLE, mem) : null;
   // Arguments come from their own stream, so starting one never reshuffles who else is on air.
   const beefRng = mulberry32(mixSeed(seed, 0xbeef));
   const beefsUsed = new Set<string>();
@@ -727,13 +744,13 @@ export function buildDesk({ team, strengths, concerns, rank, fieldSize, style, t
   const jumpsSaid = new Set<string>();
   for (const [i, t] of onAir.entries()) {
     if (segment && i === segmentAt) lines.push(...segment);
-    let thread = beefsUsed.size < MAX_BEEFS && beefRng() < BEEF_CHANCE ? beefFor(t, read, beefRng, beefsUsed) : null;
+    let thread = beefsUsed.size < MAX_BEEFS && beefRng() < BEEF_CHANCE ? beefFor(t, read, beefRng, beefsUsed, mem) : null;
     if (thread && thread.some((l) => l.who !== t.who && busy(l.who))) thread = null;
     if (thread) {
       // the two who argued most in the thread; a third may jump in before the host gets a word in
       const voices = [...new Set(thread.filter((l) => l.who !== 'host').map((l) => l.who))];
       const hostAt = thread.findIndex((l, k) => k > 0 && l.who === 'host');
-      const extra = voices.length >= 2 && beefRng() < ESCALATE_CHANCE ? escalate(voices[0], voices[1], beefRng, thread[0].beef, busy, jumpsSaid) : [];
+      const extra = voices.length >= 2 && beefRng() < ESCALATE_CHANCE ? escalate(voices[0], voices[1], beefRng, thread[0].beef, busy, jumpsSaid, mem) : [];
       if (hostAt > 0) lines.push(...thread.slice(0, hostAt), ...extra, ...thread.slice(hostAt));
       else lines.push(...thread, ...extra);
       continue;
@@ -741,15 +758,15 @@ export function buildDesk({ team, strengths, concerns, rank, fieldSize, style, t
     // 2026-10-29 (the user picked "B + C": arguments that run over several lines): a take on a
     // finding first draws somebody who disagrees about that very point, and its author answers.
     const ex = t.insight && (t.line.kind === 'praise' || t.line.kind === 'concern') && beefRng() < EXCHANGE_CHANCE
-      ? exchangeFor(t.insight, t.line.kind, t.who, DESK_CAST[t.who].name.split(' ').pop()!, beefRng, busy)
+      ? exchangeFor(t.insight, t.line.kind, t.who, DESK_CAST[t.who].name.split(' ').pop()!, beefRng, busy, mem)
       : null;
     if (ex) {
       lines.push(t.line, { who: ex.by as ExpertId, kind: 'reply', text: ex.push, reply: true, pile: true }, { who: t.who, kind: 'reply', text: ex.answer, reply: true, pile: true });
       if (ex.last) lines.push({ who: ex.by as ExpertId, kind: 'reply', text: ex.last, reply: true, pile: true });
-      if (beefRng() < ESCALATE_CHANCE) lines.push(...escalate(t.who, ex.by as ExpertId, beefRng, undefined, busy, jumpsSaid));
+      if (beefRng() < ESCALATE_CHANCE) lines.push(...escalate(t.who, ex.by as ExpertId, beefRng, undefined, busy, jumpsSaid, mem));
       continue;
     }
-    lines.push(t.line, ...pileOn(t.line, beefRng));
+    lines.push(t.line, ...pileOn(t.line, beefRng, mem));
   }
   if (segment && segmentAt === onAir.length) lines.push(...segment);
   if (moonbatOnAir(seed)) lines.push(...moonbatBit(read, mulberry32(mixSeed(seed, 0x30bb)), rank, used, strengths[0]));
@@ -758,8 +775,8 @@ export function buildDesk({ team, strengths, concerns, rank, fieldSize, style, t
     who: 'host',
     kind: 'host',
     text: tip
-      ? pick(rng, HOST_CLOSE_TIP).replace('{tip}', tip)
-      : pick(rng, rank === 1 ? HOST_CLOSE_WON : HOST_CLOSE_PODIUM),
+      ? hosts(HOST_CLOSE_TIP).replace('{tip}', tip)
+      : hosts(rank === 1 ? HOST_CLOSE_WON : HOST_CLOSE_PODIUM),
   });
   return loosen(lines, seed);
 }

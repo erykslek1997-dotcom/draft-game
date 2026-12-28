@@ -147,7 +147,7 @@ export default function MultiMini({
       <NightGame
         aside={
           <>
-            <Mast title={duel ? 'Duel' : allTime ? 'All-Time online' : 'Play with friends'} sub={duel ? 'Test mode · one on one' : allTime ? `All-Time Draft · up to ${ALLTIME_MAX_PLAYERS} players` : `Mini Draft · up to ${MAX_PLAYERS} players`} />
+            <Mast title={duel ? 'Duel' : allTime ? 'All-Time online' : 'Play with friends'} sub={duel ? 'Test mode, one on one' : allTime ? `All-Time Draft, up to ${ALLTIME_MAX_PLAYERS} players` : `Mini Draft, up to ${MAX_PLAYERS} players`} />
             <section>
               <H3>How it works</H3>
               <Kv k="Players" v={duel ? 'Two' : `Up to ${allTime ? ALLTIME_MAX_PLAYERS : MAX_PLAYERS}`} />
@@ -161,15 +161,15 @@ export default function MultiMini({
         }
       >
         {allTime ? (
-          <Prompt eb="All-Time Draft · online" title="The full draft, with friends">
-            16 teams, 10 rounds, the years you choose. A minute a pick, another minute after the draft for the rotation, then one season for the whole room. No Desk calls online.
+          <Prompt title="All-Time Draft online">
+            16 teams, 10 rounds. You get a minute for every pick and another one after the draft for the minutes, then the whole room plays one season. There are no Desk calls online.
           </Prompt>
         ) : duel ? (
-          <Prompt eb="Duel · test mode" title="One on one">
-            Two GMs, one cap, a board of 90 players. Snake draft, five picks each, then your fives play one game.
+          <Prompt title="Duel">
+            Two GMs pick five each from a board of 90 players, then the fives play one game.
           </Prompt>
         ) : (
-          <Prompt eb="Mini Draft · multiplayer" title="Draft against your friends">
+          <Prompt title="Mini Draft with friends">
             {TEAM_COUNT} teams, {QUICK_ROUNDS} rounds, the same board for the whole room. Make a room and send the link, or type a friend’s code.
           </Prompt>
         )}
@@ -412,11 +412,11 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
       <NightGame
         aside={
           <>
-            <Mast title="Your room" sub={`${room?.teams === 2 ? 'Duel' : (room?.rounds ?? 0) > 5 ? 'All-Time Draft' : 'Mini Draft'} · ${members.length} of ${room?.max_players ?? MAX_PLAYERS} players`} />
+            <Mast title="Your room" sub={`${room?.teams === 2 ? 'Duel' : (room?.rounds ?? 0) > 5 ? 'All-Time Draft' : 'Mini Draft'}, ${members.length} of ${room?.max_players ?? MAX_PLAYERS} players`} />
             <section>
               <H3>Room</H3>
               <Kv k="Code" v={code} gold />
-              <Kv k="Teams" v={room?.teams === 2 ? '2 · one each' : `${TEAM_COUNT} · the rest CPU`} />
+              <Kv k="Teams" v={room?.teams === 2 ? '2, one each' : `${TEAM_COUNT}, the rest CPU`} />
               <Kv k="Pick clock" v={`${room?.clock_s ?? 120} s`} />
               <Kv k="Cap" v={(room?.cap ?? 70).toFixed(1)} />
             </section>
@@ -429,7 +429,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
         }
       >
         {gone ? (
-          <Prompt eb="Room closed" title="The host closed this room">
+          <Prompt title="The host closed this room">
             Make a new one from the menu.
           </Prompt>
         ) : (
@@ -459,9 +459,9 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
                   <li key={m.user_id} className={here(m.last_seen) || m.user_id === me ? undefined : 'away'}>
                     <b>{m.nickname}</b>
                     <span>
-                      {levelTitle(m.level)} · Lv {m.level}
-                      {m.user_id === room?.host ? ' · host' : ''}
-                      {m.user_id === me ? ' · you' : ''}
+                      {levelTitle(m.level)}, Lv {m.level}
+                      {m.user_id === room?.host ? ', host' : ''}
+                      {m.user_id === me ? ', you' : ''}
                     </span>
                   </li>
                 ))}

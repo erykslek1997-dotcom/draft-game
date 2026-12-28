@@ -1,9 +1,8 @@
 /* 2026-12-03, the reels' punk twist on the night edition (Eryk: "dopracować obecne UI i dopasować je z
    punkowym twistem do rolek"). Only the big moments; lists and tables stay as they are.
-   Anton + the worn-print filter (#pb-worn, main.tsx) on the headlines, Courier Prime for typed notes (the poster has its own look: share.css). */
+   Anton + the worn-print filter (#pb-worn, main.tsx) on the headlines (the poster has its own look: share.css). */
 .nt {
   --head: Anton, 'Barlow Condensed', Impact, sans-serif;
-  --type: 'Courier Prime', 'Courier New', monospace;
 }
 .m2-mast b i { font-style: normal; }
 
@@ -11,7 +10,3 @@
 :root .nt .m2-mast b { font-family: var(--head); font-weight: 400; letter-spacing: 0.01em; filter: url(#pb-worn); }
 :root .nt .prompt h2 { font-family: var(--head); font-weight: 400; letter-spacing: 0.01em; filter: url(#pb-worn); }
 :root .nt .champ h2 { font-family: var(--head); font-weight: 400; letter-spacing: 0.01em; filter: url(#pb-worn); }
-
-/* 2 · typed notes (real content only: dates, records, the season's line) */
-:root .nt .champ .eb { font-family: var(--type); letter-spacing: 0; text-transform: none; }
-

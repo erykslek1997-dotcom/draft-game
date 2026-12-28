@@ -2928,7 +2928,7 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   // Hunting is out of the words (2026-10-28, until its rebuild after launch).
   void hunted;
   void labelOf;
-  const recap = won ? `${star.name} led the way — the five played like one.` : `They were the better team tonight — ${star.name} did what he could.`;
+  const recap = won ? `${star.name} had ${star.line.pts}.` : `${star.name} had ${star.line.pts} and it wasn’t enough.`;
   return {
     ...(waiting ? { waiting } : {}),
     moments,

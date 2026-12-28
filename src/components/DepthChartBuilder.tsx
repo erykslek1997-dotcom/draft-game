@@ -206,7 +206,7 @@ function DepthChartBuilderComponent({
     : !rosterComplete
       ? 'Finish the draft first.'
       : missingStarter.length > 0
-        ? `Every position needs a starter — still open: ${missingStarter.join(', ')}.`
+        ? `Every position needs a starter. Still open: ${missingStarter.join(', ')}.`
         : dupStarters
           ? 'A player can start at one position only.'
           : overSlots.length > 0
@@ -244,7 +244,7 @@ function DepthChartBuilderComponent({
           <span>
             {rating ? (
               <>
-                Overall {rating.mine.toFixed(1)} ·{' '}
+                Overall {rating.mine.toFixed(1)}, {' '}
                 <em className={rating.diff < -0.05 ? 'dc-bad' : 'dc-good'}>
                   {rating.diff >= 0 ? '+' : ''}
                   {rating.diff.toFixed(1)} vs auto
@@ -286,7 +286,7 @@ function DepthChartBuilderComponent({
                         <NFace name={p.playerName} className="dc-face" />
                         <span className="dc-txt">
                           <b>{nameOf(p.id)}</b>
-                          <small>{off ? 'out of position' : `${p.primaryPosition} · ${p.spanLabel}`}</small>
+                          <small>{off ? 'out of position' : `${p.primaryPosition}, ${p.spanLabel}`}</small>
                         </span>
                       </>
                     ) : (
@@ -298,7 +298,7 @@ function DepthChartBuilderComponent({
               {picker?.slot === slot && (
                 <div className="swap dc-swap" role="listbox" aria-label={`${slot}: ${picker.role}`}>
                   <span className="pop-h">
-                    {slot} · {ROLES.find((r) => r.key === picker.role)?.label}
+                    {slot}, {ROLES.find((r) => r.key === picker.role)?.label}
                   </span>
                   {/* 2026-12-09 (the user: Jalen Williams as an emergency PG could not be picked): everyone is listed;
                       the engine still charges for the position. */}
@@ -345,7 +345,7 @@ function DepthChartBuilderComponent({
         )}
         {reason && rosterComplete && <p className="empty-note warn">{reason}</p>}
         <p className="empty-note" style={{ marginTop: 10 }}>
-          No minutes to set: starters play the most, backups next, the emergency man least; the season sim adjusts them game by game.{' '}
+          You don’t set the minutes. Starters play the most, then the backups, and the emergency man the least.{' '}
           {rosterComplete && (
             <button
               type="button"

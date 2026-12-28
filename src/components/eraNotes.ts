@@ -6,9 +6,9 @@
 import type { PlayerSpan } from '../data/schema';
 import { predatesThreePointLine, stealsBlocksFullyRecorded } from '../engine/era';
 
-export const NOT_YET = '—';
-export const THREE_POINT_LINE_NOTE = 'No 3-point line yet — it arrived in 1979-80.';
-export const STEALS_BLOCKS_NOTE = 'Steals and blocks weren’t officially recorded until 1973-74.';
+export const NOT_YET = '–';
+export const THREE_POINT_LINE_NOTE = 'No 3-point line before 1979-80.';
+export const STEALS_BLOCKS_NOTE = 'Steals and blocks were not counted before 1973-74.';
 
 export function hadThreePointLine(span: Pick<PlayerSpan, 'spanLabel'>): boolean {
   return !predatesThreePointLine(span.spanLabel);

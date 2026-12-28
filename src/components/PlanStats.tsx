@@ -37,7 +37,7 @@ function Quarters({ live, upTo, rival }: { live: Live; upTo: number; rival: Riva
           <tr key={s}>
             <th scope="row">{s ? rival.code : 'You'}</th>
             {ends.map((e, q) => (
-              <td key={q}>{q > last.quarter ? '·' : e[s] - (q ? ends[q - 1][s] : 0)}</td>
+              <td key={q}>{q > last.quarter ? '–' : e[s] - (q ? ends[q - 1][s] : 0)}</td>
             ))}
             <td>
               <b>{last.score[s]}</b>
@@ -214,7 +214,7 @@ function Plays({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }
         <li key={i} className={cx(m.play!.side === 1 && 'him', !got && 'quiet', (!k || l[k - 1].m.quarter !== m.quarter) && 'first')} data-q={quarterName(m.quarter)}>
           <span>{clockOf(m)}</span>
           <i>{m.play!.side ? rival.code : 'You'}</i>
-          <p>{m.play!.text}</p>
+          <p>{m.play!.text.replace(/ — /g, ', ')}</p>
           <b>{got > 0 && `${m.score[0]}:${m.score[1]}`}</b>
         </li>
       ))}

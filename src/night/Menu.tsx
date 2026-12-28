@@ -191,7 +191,7 @@ export function NightMenu({
                 <i>{BRAND.slice(5)}</i>
               </b>
               <span className="m2-icons">
-                <button type="button" className="m2-ic m2-you f3-you" onClick={() => setDialog('you')} title={`${teamName}${account ? ` · ${account.nickname}` : ''}`} aria-label="Your team and account">
+                <button type="button" className="m2-ic m2-you f3-you" onClick={() => setDialog('you')} title={`${teamName}${account ? `, ${account.nickname}` : ''}`} aria-label="Your team and account">
                   <TeamLogo name={teamName} size={30} />
                   <span className="f3-you-t">
                     <span className="m2-you-name">{teamName}</span>
@@ -270,7 +270,7 @@ export function NightMenu({
                     {dailiesDone > 0 && `${dailiesDone} of 3 done, `}new in {untilTomorrow()}
                   </small>
                 </div>
-                {/* the day's poster: the stamp, the rule, the room on it, the cap and Tip off */}
+                {/* the day's poster: the stamp, the rule, the cap and the button */}
                 <div className={`f3-poster${allTime.played ? ' done' : ''}`}>
                   <div className="f3-stamp" aria-hidden>
                     <span>Daily No.</span>
@@ -285,7 +285,7 @@ export function NightMenu({
                   <p className="f3-rule">{allTime.day.ruleLine}.</p>
                   <div className="f3-foot">
                     <span className="f3-facts">
-                      {allTime.day.cap} <i>caps</i>, 10 <i>rounds</i>
+                      {allTime.day.cap} <i>caps</i> 10 <i>rounds</i>
                     </span>
                     <button type="button" className="f3-go" onClick={() => allTime.open && onDailyDraft(allTime.day)} disabled={!allTime.open}>
                       {allTime.played ? `✓ ${ordinal(allTime.played.place)} of ${allTime.played.field}` : allTime.inProgress ? `Continue, ${allTime.inProgress.humanPicks} of ${allTime.inProgress.rosterSize}` : 'Play the daily'}
@@ -370,9 +370,9 @@ export function NightMenu({
                     line that keeps the game clear of any claim to the league's name */}
                 <p className="m2-legal f3-legal">
                   <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
-                  <span aria-hidden> · </span>
+                  <span aria-hidden>, </span>
                   <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms</a>
-                  <span aria-hidden> · </span>
+                  <span aria-hidden>, </span>
                   <a href="mailto:hello@primeball.app">hello@primeball.app</a>
                   <br />
                   Not affiliated with or endorsed by the NBA or its teams.
@@ -387,7 +387,7 @@ export function NightMenu({
                 Yesterday’s {yesterday.length > 1 ? 'Jokers' : 'Joker'}:{' '}
                 {yesterday.map((j, i) => (
                   <span key={j.slot}>
-                    {i > 0 && ' · '}
+                    {i > 0 && ', '}
                     <b>{j.name}</b>, {j.legend ? 'a legend' : 'a scrub'}
                   </span>
                 ))}
@@ -396,10 +396,10 @@ export function NightMenu({
             {/* 2026-12-22 (UX review): the testing reroll only with the testing tools on (`?test=1`), not for every player. */}
             {DAILY_REPLAY_FOR_TESTING && AUTO_FINISH_FOR_TESTING && (
               <p className="m2-note">
-                Testing · reroll the day:{' '}
+                Testing, reroll the day:{' '}
                 {(['mini', 'alltime'] as const).map((m, i) => (
                   <span key={m}>
-                    {i > 0 && ' · '}
+                    {i > 0 && ', '}
                     <button type="button" className="lk-inline" onClick={() => onReroll(m, 1 + Math.floor(Math.random() * 365))}>
                       {m === 'mini' ? 'Mini' : 'All-Time'}
                     </button>

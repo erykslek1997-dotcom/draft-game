@@ -107,7 +107,7 @@ function TeamStats({ five, rival }: { five: Lineup; rival?: RunRival }) {
   );
   return (
     <section className="rn-team">
-      <H3 note={his ? `you · ${him}` : undefined}>Your team</H3>
+      <H3 note={his ? `you, ${him}` : undefined}>Your team</H3>
       <table className="profile">
         <tbody>
           {row('Team rating', Math.round(mine.composite), his ? Math.round(his.composite) : undefined)}
@@ -166,7 +166,7 @@ function Rival({ rival }: { rival: RunRival }) {
         {gm && <TeamLogo name={rival.team} size={56} />}
         <div>
           <h2>{nameOf(rival)}</h2>
-          <p>{gm ? `${rival.team}. Wants ${LEAN_TEXT[gm.leans[0][0]].wants}.` : old ? old.name : 'Everybody you beat lost to it first.'}</p>
+          <p>{gm ? `${rival.team}. Wants ${LEAN_TEXT[gm.leans[0][0]].wants}.` : old ? old.name : 'The last game of the run.'}</p>
         </div>
         <dl>
           <dt>{old ? 'Worth' : 'His cap'}</dt>
@@ -189,7 +189,7 @@ export default function TheRun({ onBack }: { onBack?: () => void }) {
   };
   const dialogs = dialog && (
     <div className="nt dlg-host">
-      {dialog === 'howto' && <NightHowTo lead="The Run · eight men, three rounds, a boss at the end of each." rules={RULES} onClose={() => setDialog(null)} />}
+      {dialog === 'howto' && <NightHowTo lead="Take eight players through three rounds of games." rules={RULES} onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <NightSettings onClose={() => setDialog(null)} />}
     </div>
   );
@@ -239,7 +239,7 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
       className="d5 rn sidemenu"
       aside={
         <>
-          <Mast title={TITLE} sub="Three rounds, three bosses" />
+          <Mast title={TITLE} sub="Three rounds" />
           <Actions links={links} />
           {most > 0 && (
             <section>
@@ -251,7 +251,7 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
     >
       <section className="rn-head">
         <h2>Build your squad</h2>
-        <p>Five starters under {RUN_CAP} caps, three men for the bench, one coach. Old teammates are worth 2 points a game each pair.</p>
+        <p>Pick five starters under {RUN_CAP} caps, three players for the bench and a coach. Every pair of old teammates is worth 2 points a game.</p>
       </section>
       <CapsBar
         eb={todo ? `Step ${1 + (staff ? 1 : 0) + list(five).length} of 7` : 'All set'}
@@ -290,7 +290,7 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
         );
       })}
       <section id="rn-bench">
-        <H3 note={`${bench.length} of ${BENCH} · free of caps`}>The bench</H3>
+        <H3 note={`${bench.length} of ${BENCH}, free of caps`}>The bench</H3>
         <div className="five-row rn-six">
           {board.bench.map((p) => {
             const mine = bench.includes(p);
@@ -299,7 +299,7 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
         </div>
       </section>
       {!open && <TeamStats five={five} />}
-      <PhoneDock tabs={[...(staff ? [{ label: 'Coach', onClick: () => scrollToSection('rn-coach') }] : []), todo ? { label: todo.short, go: true, onClick: () => scrollToSection(todo.id) } : { label: '▶ Start the run', go: true, onClick: go }]} />
+      <PhoneDock tabs={[...(staff ? [{ label: 'Coach', onClick: () => scrollToSection('rn-coach') }] : []), todo ? { label: todo.short, go: true, onClick: () => scrollToSection(todo.id) } : { label: 'Start the run', go: true, onClick: go }]} />
     </NightGame>
   );
 }
@@ -368,10 +368,10 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     const mine = ball ? `The ball to ${brief(ball.span)}` : playTitle(now.mine), hisCall = ball ? `Two men on ${brief(two!.span)}` : callTitle(now.his), his = CALL[now.his.id].name.toLowerCase();
     if (watching && reveal) {
       const tone = ball ? (ball.doubled ? 'dn' : 'up') : now.net > 0 ? 'up' : now.net < 0 ? 'dn' : 'even';
-      const line = ball ? (ball.doubled ? 'He knew where it was going.' : ball.odds ? 'He guessed wrong. Your man has only one to beat.' : 'Nobody expected him.')
+      const line = ball ? (ball.doubled ? 'He doubled the right man.' : ball.odds ? 'He doubled the wrong man.' : 'Nobody doubled him.')
         : now.dice !== undefined ? (now.dice ? 'They fell for it.' : 'Nobody was fooled.')
         : now.mine.id === 'time' ? 'You took his call off the board.'
-        : now.mine.fit > 0 ? 'You read him.' : now.mine.fit < 0 ? 'You walked into it.' : 'Neither call beats the other. The men decide.';
+        : now.mine.fit > 0 ? 'You read him.' : now.mine.fit < 0 ? 'You walked into it.' : 'Neither call beats the other.';
       return (
         <NightGame className="d5" aside={<Mast title={TITLE} sub={ball ? 'The last two minutes' : `The ${QUARTER[now.quarter]}`} />}>
           <Reveal mine={mine} his={hisCall} rival={next} tone={tone} verdict={ball ? (ball.doubled ? 'Covered' : 'Open') : signed(now.net)} line={now.all ? `${line} All in.` : line} />
@@ -387,7 +387,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
         game={live}
         variant="d5"
         sides={{ names: ['You', him], short: ['You', noThe(him)], codes: ['YOU', codeOf(next)], you: 0 }}
-        mast={{ title: TITLE, sub: over ? `Final · round ${run.round} of ${ROUNDS}` : `You vs ${him}`, liveSub: next.twist === 'cover' ? `Live · win by ${COVER} or more` : `Live · you vs ${him}` }}
+        mast={{ title: TITLE, sub: over ? `Final, round ${run.round} of ${ROUNDS}` : `You vs ${him}`, liveSub: next.twist === 'cover' ? `Live, win by ${COVER} or more` : `Live, you vs ${him}` }}
         part={{ from: now.from, over, eb: `End of the ${QUARTER[now.quarter]}`, title: `You ${final[0]}, ${noThe(him)} ${final[1]}`, line: night.at === 4 ? 'Two minutes left, and it is close.' : `${mine} against ${his}: ${now.score[0]}–${now.score[1]} in the quarter.` }}
         autoStart={watching}
         autoPlay={watching}
@@ -408,7 +408,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   /** The side: a menu, and what you look up now and then. */
   const side = (more?: ReactNode) => (
     <>
-      <Mast title={TITLE} sub={`Round ${run.round} of ${ROUNDS} · ${wins} ${wins === 1 ? 'win' : 'wins'}`} />
+      <Mast title={TITLE} sub={`Round ${run.round} of ${ROUNDS}, ${wins} ${wins === 1 ? 'win' : 'wins'}`} />
       <Actions links={links} />
       {(run.lives > 0 || run.redraws > 0) && (
         <section>
@@ -490,13 +490,13 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
       big: { over: TITLE, value: String(wins), under: wins === 1 ? 'win' : 'wins' },
       eb: 'Final',
       head,
-      line: run.won ? 'Three rounds, three bosses, the Machine last.' : `${end.you}–${end.them} in round ${run.round} of ${ROUNDS}.`,
+      line: run.won ? 'You won all three rounds.' : `${end.you}–${end.them} in round ${run.round} of ${ROUNDS}.`,
       five: STARTER_SLOTS.map((s) => ({ span: run.five[s]!, num: Math.round(run.five[s]!.fga * 10) / 10 })),
       unit: 'caps',
       hidden: false,
       prof: AXES.map(([k, label]) => ({ label, value: Math.round(mine[k]) })),
       strip: [['Round', `${run.round} of ${ROUNDS}`], ['Most wins', bestRun()], ['Your five', mine.composite], ['Cap', fmtCaps(run.cap)]],
-      foot: 'Eight men, three rounds, a boss at the end of each.',
+      foot: 'Eight players, three rounds of games.',
     };
     return (
       <NightGame className="d5 rn sidemenu" aside={side()} overlay={share ? <ShareNight d={poster} fileName="The Run" onClose={() => setShare(false)} /> : undefined}>
@@ -507,7 +507,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
             <h2>{head}</h2>
             <p>
               {end.you}–{end.them}
-              {end.twist === 'cover' && !end.won && end.you > end.them && ` · needed ${COVER}`}
+              {end.twist === 'cover' && !end.won && end.you > end.them && `, needed ${COVER}`}
               {run.best && wins > 0 && <em>Your best run</em>}
             </p>
           </div>
@@ -532,7 +532,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
                   <td>{g.round}</td>
                   <td>
                     <b>{nameOf(g)}</b>
-                    <small>{[g.rule && RULE[g.rule].name, g.twist && !(g.rule && g.twist === 'legends') && TWIST[g.twist].name, g.note, g.took && `took ${g.took}`].filter(Boolean).join(' · ')}</small>
+                    <small>{[g.rule && RULE[g.rule].name, g.twist && !(g.rule && g.twist === 'legends') && TWIST[g.twist].name, g.note, g.took && `took ${g.took}`].filter(Boolean).join(', ')}</small>
                   </td>
                   <td>
                     {g.you}–{g.them}
@@ -542,7 +542,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
             </tbody>
           </table>
         </section>
-        <PhoneDock tabs={[{ label: 'Share', onClick: () => setShare(true) }, { label: '▶ New run', go: true, onClick: onNew }]} />
+        <PhoneDock tabs={[{ label: 'Share', onClick: () => setShare(true) }, { label: 'New run', go: true, onClick: onNew }]} />
       </NightGame>
     );
   }
@@ -615,7 +615,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
           <Averages run={run} />
         </div>
         {staff}
-        <PhoneDock tabs={[{ label: 'Your squad', onClick: () => scrollToSection('rn-five') }, open ? { label: idle ? 'Drafting…' : `▶ ${isGame(at) ? 'Play' : 'Go'}`, go: true, onClick: enter } : { label: 'The map', go: true, onClick: top }]} />
+        <PhoneDock tabs={[{ label: 'Your squad', onClick: () => scrollToSection('rn-five') }, open ? { label: idle ? 'Drafting…' : `${isGame(at) ? 'Play' : 'Go'}`, go: true, onClick: enter } : { label: 'The map', go: true, onClick: top }]} />
       </NightGame>
     );
   }
@@ -673,7 +673,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
         </div>
       </section>
     );
-    const go2 = { label: over ? 'Over the cap' : ready ? `▶ ${!night ? 'Tip-off' : at === 4 ? 'Play it out' : `Play Q${at + 1}`}` : at === 4 ? 'Who?' : 'Your play', go: true, onClick: over ? () => scrollToSection('rn-five') : ready ? tip : () => scrollToSection('rn-pick') };
+    const go2 = { label: over ? 'Over the cap' : ready ? `${!night ? 'Tip-off' : at === 4 ? 'Play it out' : `Play Q${at + 1}`}` : at === 4 ? 'Who?' : 'Your play', go: true, onClick: over ? () => scrollToSection('rn-five') : ready ? tip : () => scrollToSection('rn-pick') };
     const action = (
       <Btn kind={ready ? 'go' : 'off'} disabled={!ready} onClick={tip}>
         {label}
@@ -686,7 +686,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
           aside={side(
             night.called.length > 0 && (
               <section>
-                <H3 note="you · him">So far</H3>
+                <H3 note="you, him">So far</H3>
                 {night.called.map((c) => (
                   <div key={c.quarter} className="rn-far">
                     <span>
@@ -841,7 +841,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
         </section>
         {squad('Your squad', `${fmtCaps(used)} / ${fmtCaps(run.cap)} caps`)}
         {staff}
-        <PhoneDock tabs={[{ label: 'Your squad', onClick: () => scrollToSection('rn-five') }, man ? { label: `Sign ${brief(man)}`, go: true, onClick: () => go(knock(run, man, 'market')) } : { label: '▶ Leave', go: true, onClick: leave }]} />
+        <PhoneDock tabs={[{ label: 'Your squad', onClick: () => scrollToSection('rn-five') }, man ? { label: `Sign ${brief(man)}`, go: true, onClick: () => go(knock(run, man, 'market')) } : { label: 'Leave', go: true, onClick: leave }]} />
       </NightGame>
     );
   }
@@ -864,7 +864,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     ];
     return (
       <NightGame className="d5 rn sidemenu" aside={side()}>
-        {bar('Camp', { foot: 'There is time for one thing.' })}
+        {bar('Camp', { foot: 'Pick one.' })}
         <div className="rn-rw">
           {picks.map(([sign, name, line, on]) => (
             <button key={name} type="button" onClick={() => (buzz(8), on())}>
@@ -930,7 +930,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
             <small>{wins === 1 ? 'win' : 'wins'}</small>
             <h2>You beat {nameOf(last).replace(/^The /, 'the ')}</h2>
             <p>
-              {g.you}–{g.them} · {g.note}
+              {g.you}–{g.them}, {g.note}
             </p>
           </div>
         </section>
@@ -964,14 +964,14 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   if (reward.kind === 'play')
     return (
       <NightGame className="d5 rn sidemenu" aside={side()}>
-        {bar(text.title, { eb: 'Your reward' })}
+        {bar(text.title, { eb: '' })}
         {plays('A new play', 'one goes into your book', playsFor(run), (p) => onto(wrote(learn(run, p), PLAY[p].name)), back)}
       </NightGame>
     );
   if (reward.kind === 'mate' && !hand.man)
     return (
       <NightGame className="d5 rn sidemenu" aside={side()}>
-        {bar(text.title, { eb: 'Your reward' })}
+        {bar(text.title, { eb: '' })}
         {squad('Whose old teammate?', 'tap one', (p) => (buzz(8), go({ ...run, hand: { ...hand, man: p.playerName } })), (p) => (oldMates(run, p).length ? null : 'no'), true)}
         <div className="rn-back">
           <Btn kind="line" onClick={back}>
@@ -984,7 +984,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     const take = (id: string, out?: string) => onto(wrote(hire(run, id, out), coach(id).name));
     return (
       <NightGame className="d5 rn sidemenu" aside={side()}>
-        {bar(text.title, { eb: 'Your reward' })}
+        {bar(text.title, { eb: '' })}
         {hired ? (
           staffPick(hired, 'who goes?', (out) => take(hired, out), () => setHired(null))
         ) : (
@@ -1010,7 +1010,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     );
   }
   if (reward.kind === 'year')
-    return <NightGame className="d5 rn sidemenu" aside={side()}>{bar(text.title, { eb: 'Your reward' })}{years('Another year', back, (p) => onto(wrote(trade(run, p.playerName, p), `${p.playerName} ${p.spanLabel}`)))}</NightGame>;
+    return <NightGame className="d5 rn sidemenu" aside={side()}>{bar(text.title, { eb: '' })}{years('Another year', back, (p) => onto(wrote(trade(run, p.playerName, p), `${p.playerName} ${p.spanLabel}`)))}</NightGame>;
 
   const needs = reward.kind === 'open' && !hand.slot, deal = needs ? [] : handOf(run, reward), one = deal.find((p) => p.id === chosen), fresh = !raid && hand.seen !== hand.n;
   const take = (p: PlayerSpan) => {
@@ -1020,7 +1020,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   };
   return (
     <NightGame className="d5 rn sidemenu" aside={side()}>
-      {bar(raid ? `${nameOf(last)}’s five` : text.title, { eb: 'Your reward', foot: needs ? 'Which one?' : raid ? (hand.taken ? 'One more of them.' : reward.kind === 'raid2' ? 'Two of them are yours.' : 'One of them is yours.') : 'Take one, or none.' })}
+      {bar(raid ? `${nameOf(last)}’s five` : text.title, { eb: '', foot: needs ? 'Which one?' : raid ? (hand.taken ? 'One more of them.' : reward.kind === 'raid2' ? 'Two of them are yours.' : 'One of them is yours.') : 'Take one, or none.' })}
       <section id="rn-pick">
         {needs && (
           <div className="rn-slots">

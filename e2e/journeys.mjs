@@ -55,9 +55,9 @@ export const JOURNEYS = {
     await t.open('player card', 'button.face-btn');
     if (t.phone) { await t.tap(/^Standings/); await t.at('mini standings'); await t.tap(/^Result/); }
     await t.share('mini');
-    await t.tap(/^▶ (The )?tournament/i);
+    await t.tap(/^(Play )?(The )?tournament/i);
     await t.at('mini tournament');
-    await t.tap(/^▶ Play the Round of 16/);
+    await t.tap(/^Play the Round of 16/);
     await t.at('mini game, before');
     await t.tap(/^Tip-off/);
     await t.at('mini game, live');
@@ -72,9 +72,9 @@ export const JOURNEYS = {
     await t.until('button:has-text("Draw the lottery")', [], { label: 'All-Time pre-game' });
     await t.at('all-time pre-game');
     await draftScreens(t, 'all-time');
-    await t.until('button:has-text("Play the season"), button:has-text("▶ Season")', DRAFT, { limit: 400, label: 'the full roster' });
+    await t.until('button:has-text("Play the season"), button:text-is("Season")', DRAFT, { limit: 400, label: 'the full roster' });
     await t.at('all-time rotation');
-    await t.tap(/^(Play the season|▶ Season)/);
+    await t.tap(/^(Play the season|Season$)/);
     await t.until('.sx-rank', [], { label: 'All-Time results' });
     await t.at('all-time results');
     await t.open('results settings', /^Settings/);
@@ -87,8 +87,8 @@ export const JOURNEYS = {
     // the tab was closed: the season waits in the menu; and a phone's Back goes one screen back
     await t.page.reload();
     await t.until('button:has-text("Skip to the "), button:has-text("Sim to the ")', [/^Continue/], { label: 'the season again', limit: 60 });
-    if (await t.has(/^▶ Play game 1/)) {
-      await t.tap(/^▶ Play game 1/);
+    if (await t.has(/^Play game 1/)) {
+      await t.tap(/^Play game 1/);
       await t.until('.pg-report', [], { label: 'the report' });
       await t.page.evaluate(() => history.back());
       await t.until('button:has-text("Sim to the ")', [], { label: 'the season, one step back', limit: 10 });
@@ -96,12 +96,12 @@ export const JOURNEYS = {
     await t.open('season how to play', /^How to play/);
     await t.open('season settings', /^Settings/);
     await t.at('season after the windows');
-    await t.until('button:has-text("final standings")', [/^Skip to the (end|break)/, /^Sim to the (?!playoffs)/, /^No more month breaks/, /^Back to the season/, /^(Play|On) (on|with|to)/, /^▶|^Continue|^Resume/, /^Play [A-Z]/], { label: 'the end of the season' });
+    await t.until('button:has-text("final standings")', [/^Skip to the (end|break)/, /^Sim to the (?!playoffs)/, /^No more month breaks/, /^Back to the season/, /^(Play|On) (on|with|to)/, /^Continue|^Resume/, /^Play [A-Z]/], { label: 'the end of the season' });
     await t.at('season over');
     await t.tap(/final standings/i);
     await t.at('season overview');
     for (const tab of ['Standings', 'Stats', 'Awards', 'Playoffs']) if (await t.has(new RegExp(`^${tab}`))) { await t.tap(new RegExp(`^${tab}`)); await t.at(`season ${tab}`); }
-    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the /, /^Sim the /, /^Sim (your game|game \d)/, /^Sim to the playoffs/, /^Lift the trophy/, /^Watch the rest of the playoffs/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
+    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the |^Play the (first round|conf|semi|quarter|final)/i, /^Sim the /, /^Sim (your game|game \d)/, /^Sim to the playoffs/, /^Lift the trophy/, /^Watch the rest of the playoffs/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
   },
@@ -145,7 +145,7 @@ export const JOURNEYS = {
   },
   /** The day's three drafts: each opens and takes its first pick. */
   async dailies(t) {
-    await t.tap(/^Tip off/);
+    await t.tap(/^Play the daily/);
     await t.until('button.draft', PRE, { label: 'the All-Time daily' });
     await t.at('all-time daily');
     await t.fresh();

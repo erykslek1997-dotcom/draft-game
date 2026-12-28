@@ -26,13 +26,13 @@ export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, 
     <section className="pickbar stick" aria-label="Your pick">
       <div className="pb-top">
         <div className="pb-clock">
-          <span className="pb-eb">Round {round} · Pick {pick}{clock ? ` · ${clock}` : ''}</span>
+          <span className="pb-eb">Round {round}, pick {pick}{clock ? `, ${clock}` : ''}</span>
           <span className="pb-title">Your pick</span>
         </div>
         <div className="pb-caps">
-          <span className="pb-k">Caps left · max</span>
+          <span className="pb-k">Caps left</span>
           <span className="pb-v">
-            {capsLeft} <i>· {maxThisPick}</i>
+            {capsLeft} <i>max {maxThisPick}</i>
           </span>
           {full !== undefined && (
             <span className="pb-full" aria-hidden>
@@ -49,7 +49,7 @@ export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, 
                 type="button"
                 className={`pb-p${full ? ' full' : ''}${selected === pos ? ' sel' : ''}`}
                 aria-pressed={selected === pos}
-                aria-label={`${pos}: ${full ? 'full' : `${n} of ${slots}`} — show ${pos}s`}
+                aria-label={`${pos}: ${full ? 'full' : `${n} of ${slots}`}, show ${pos}s`}
                 onClick={() => onPosition(pos)}
               >
                 {pos}
@@ -64,12 +64,12 @@ export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, 
           {recent.length > 0 && <span className="pb-k">Just taken</span>}
           {recent.map((r) => (
             <span key={r.n} className="pb-r">
-              <b>#{r.n}</b> {r.code} · {r.name}
+              <b>#{r.n}</b> {r.code}, {r.name}
             </span>
           ))}
           {next && (
             <span className="pb-next">
-              Your next pick: <b>#{next.pick}</b> · {next.away} {next.away === 1 ? 'pick' : 'picks'} away
+              Your next pick: <b>#{next.pick}</b>, {next.away} {next.away === 1 ? 'pick' : 'picks'} away
             </span>
           )}
         </div>

@@ -1947,8 +1947,8 @@ export function rotationScore(team: Team): RotationScoreResult {
   if (credibleCenters.length <= 1) {
     notes.push(
       credibleCenters.length === 1
-        ? 'Thin at center — one credible option, so foul trouble or an injury there has no real answer.'
-        : 'No credible center on the roster — the position is covered only by out-of-position or replacement-level players.',
+        ? 'Only one real center.'
+        : 'No real center on the roster.',
     );
   }
 
@@ -2772,7 +2772,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
   const certainty = dataCertaintyAdjustment(team);
   const certaintyNotes =
     certainty <= -0.5
-      ? [`${Math.round(preBoxEraShare(team) * 100)}% of the minutes go to players from before 1973-74, whose numbers are partly estimated (no BPM, blocks or steals) — a riskier build (${certainty.toFixed(1)}).`]
+      ? [`${Math.round(preBoxEraShare(team) * 100)}% of the minutes go to players from before 1973-74, whose numbers are partly estimated: no blocks, steals or BPM (${certainty.toFixed(1)}).`]
       : [];
   return {
     talentScore: talent,

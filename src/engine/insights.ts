@@ -354,10 +354,8 @@ function vary(t: TeamFeatureSnapshot, salt: string, variants: string[]): string 
 const one = (n: number | undefined) => (n ?? 0).toFixed(1);
 
 function huntableStarterMessage(starters: string[], others: string[], minutes: number): string {
-  const lead = `${displayNameList(starters)} ${plural(starters, 'is a starter', 'are starters')} opponents will attack on defense`;
-  return others.length > 0
-    ? `${lead}; with ${displayNameList(others)} too, that's ${minutes} targetable minutes your teammates can only partly cover.`
-    : `${lead} — ${minutes} targetable minutes your teammates can only partly cover.`;
+  const lead = `${displayNameList(starters)} ${plural(starters, 'starts and is a weak defender', 'start and are weak defenders')}`;
+  return others.length > 0 ? `${lead}. With ${displayNameList(others)} that is ${minutes} minutes a night to go at.` : `${lead}. That is ${minutes} minutes a night to go at.`;
 }
 
 /** The 3-point line arrived in 1979-80; a span that ended before it never had one to shoot from. */
@@ -370,7 +368,7 @@ function playedBeforeThreePointLine(p: PlayerTeamFeature): boolean {
 function preThreePointNote(players: PlayerTeamFeature[]): string {
   const early = players.filter(playedBeforeThreePointLine);
   if (early.length === 0) return '';
-  if (early.length === players.length && players.length > 1) return ' — none of them had a 3-point line to shoot from';
+  if (early.length === players.length && players.length > 1) return ' (none of them had a 3-point line to shoot from)';
   return ` (${displayNames(early)} played before the 3-point line existed)`;
 }
 
@@ -395,19 +393,19 @@ function spacingConcentratedMessage(t: TeamFeatureSnapshot): string {
   if (shooters.length === 0) return 'Your outside shooting comes from just one or two players.';
   const two = shooters.slice(0, 2);
   return vary(t, 'concentrated', [
-    `Your outside shooting comes down to ${displayNames(two)} — when ${plural(two, 'he sits', 'they sit')}, the paint fills up.`,
-    `Take ${displayNames(two)} off the floor and nobody else here makes defenses guard the arc.`,
-    `${displayNames(two)} ${plural(two, 'carries', 'carry')} the shooting alone. Every minute ${plural(two, 'he rests', 'they rest')}, the lane gets crowded.`,
+    `${displayNames(two)} ${plural(two, 'is', 'are')} the outside shooting. Nobody else in the rotation has a real three.`,
+    `Without ${displayNames(two)} on the floor nobody has to be guarded outside.`,
+    `${displayNames(two)} ${plural(two, 'takes', 'take')} almost all the threes that matter here.`,
   ]);
 }
 
 function nonSpacerOverloadMessage(t: TeamFeatureSnapshot, count: number): string {
   const nonShooters = t.starters.filter(p => !p.isSpacingArchetype);
-  if (nonShooters.length === 0) return `${count} of your starters don't shoot from outside — defenses will pack the paint and your offense gets cramped.`;
+  if (nonShooters.length === 0) return `${count} of your starters don't shoot from outside.`;
   return vary(t, 'non-spacers', [
-    `${displayNames(nonShooters, 4)} don't shoot from outside — defenses will pack the paint and your offense gets cramped${preThreePointNote(nonShooters)}.`,
-    `${count} starters who don't shoot (${displayNames(nonShooters, 4)}) let defenders sag into the lane${preThreePointNote(nonShooters)}.`,
-    `With ${displayNames(nonShooters, 4)} on the floor, a defense can ignore the arc and wall off the paint${preThreePointNote(nonShooters)}.`,
+    `${displayNames(nonShooters, 4)} start and don't shoot from outside${preThreePointNote(nonShooters)}.`,
+    `${count} starters don't shoot: ${displayNames(nonShooters, 4)}${preThreePointNote(nonShooters)}. Their men can stay in the lane.`,
+    `With ${displayNames(nonShooters, 4)} on the floor a defense can stay in the paint${preThreePointNote(nonShooters)}.`,
   ]);
 }
 
@@ -417,25 +415,25 @@ function elitePerimeterMessage(t: TeamFeatureSnapshot): string {
     .sort((a, b) => (b.defensiveImpact ?? 0) - (a.defensiveImpact ?? 0));
   return defenders.length >= 2
     ? vary(t, 'perimeter', [
-      `Elite perimeter defense — ${displayNames(defenders)} can all take the other team's best scorer.`,
-      `${displayNames(defenders)} can each take the other team's best scorer, so there is always a stopper on the floor.`,
-      `No guard or wing gets an easy night here: ${displayNames(defenders)} take turns on the best scorer.`,
+      `${displayNames(defenders)} can all guard the other team's best scorer.`,
+      `There is always a good perimeter defender on the floor: ${displayNames(defenders)}.`,
+      `${displayNames(defenders)} take turns on the best guard or wing.`,
     ])
-    : "Elite perimeter defense — several players can guard the other team's best scorers.";
+    : "Several players here can guard the other team's best scorer.";
 }
 
 function eliteRimMessage(t: TeamFeatureSnapshot): string {
   const bigs = t.players
     .filter(p => p.isRimProtectorRole && p.minutes >= 12)
     .sort((a, b) => (b.defensiveImpact ?? 0) - (a.defensiveImpact ?? 0));
-  if (bigs.length === 0) return 'Elite rim protection — opponents will struggle to score inside.';
+  if (bigs.length === 0) return 'One of the better teams at protecting the rim.';
   const lead = bigs[0];
   const blocks = lead.defensiveStatsTracked !== false && (lead.bpg ?? 0) >= 1.5 ? ` (${(lead.bpg ?? 0).toFixed(1)} blocks a game)` : '';
   const partner = bigs[1] ? ` and ${bigs[1].playerName}` : '';
   return vary(t, 'rim', [
-    `Elite rim protection — ${lead.playerName}${blocks}${partner} make scoring inside a real struggle.`,
-    `Drives end badly against ${lead.playerName}${blocks}${partner}.`,
-    `The paint is closed: ${lead.playerName}${blocks}${partner} protect the rim all game.`,
+    `${lead.playerName}${blocks}${partner} at the rim. One of the best teams in the league there.`,
+    `Whoever drives meets ${lead.playerName}${blocks}${partner}.`,
+    `${lead.playerName}${blocks}${partner} cover the rim all game.`,
   ]);
 }
 
@@ -445,8 +443,8 @@ function weakBenchMessage(t: TeamFeatureSnapshot): string {
     .sort((a, b) => (a.overallImpact ?? 0) - (b.overallImpact ?? 0))
     .slice(0, 2);
   return weakest.length > 0
-    ? `Your starting five is strong, but the team drops off when ${displayNames(weakest)} ${plural(weakest, 'comes', 'come')} in.`
-    : 'Your starting five is strong, but the team drops off when the bench comes in.';
+    ? `A strong starting five and a weak bench, ${displayNames(weakest)} most of all.`
+    : 'A strong starting five and a weak bench.';
 }
 
 function creatorsPoorSpacingMessage(t: TeamFeatureSnapshot): string {
@@ -455,8 +453,8 @@ function creatorsPoorSpacingMessage(t: TeamFeatureSnapshot): string {
     .sort((a, b) => (b.offensiveImpact ?? 0) - (a.offensiveImpact ?? 0))
     .slice(0, 2);
   return creators.length > 0
-    ? `${displayNames(creators)} can create ${plural(creators, 'his', 'their')} own shots, but poor spacing lets defenses load up on ${plural(creators, 'him', 'them')}.`
-    : 'Great shot creators, but poor spacing makes their job harder.';
+    ? `${displayNames(creators)} ${plural(creators, 'creates', 'create')} the shots, with too few shooters around ${plural(creators, 'him', 'them')}.`
+    : 'Good creators, too few shooters around them.';
 }
 
 /** Names the bench players who don't shoot, so the concern says who drags the spacing down. */
@@ -626,9 +624,9 @@ export const DETECTORS: RosterInsightDetector[] = [
       const lead = creators[0];
       return lead && (lead.offensiveImpact ?? 0) >= ELITE_BARS.primaryCreatorImpact
         ? hit((lead.offensiveImpact ?? 0) / 100, 0.94, teamConfidence(t), vary(t, 'creator', [
-            `${lead.playerName} is an elite shot creator — he can get a good look out of almost any possession.`,
-            `${lead.playerName} (${one(lead.ppg)} points a game) makes a shot out of nothing: late clock, broken play, it doesn't matter.`,
-            `When a possession breaks down, the ball goes to ${lead.playerName}, and ${one(lead.ppg)} a game says it works.`,
+            `${lead.playerName} gets his own shot whenever he wants. ${one(lead.ppg)} points a game.`,
+            `${one(lead.ppg)} points a game from ${lead.playerName}, a lot of them one on one.`,
+            `Late in the clock the ball goes to ${lead.playerName}, ${one(lead.ppg)} points a game.`,
           ]), { players: [lead.playerName], values: { offensiveImpact: lead.offensiveImpact ?? 0, minutes: lead.minutes } }, 0.95)
         : inactive;
     }
@@ -640,7 +638,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const creators = t.players.filter(p => (p.highUsageWeight ?? 0) >= 1 && p.minutes >= 20);
       const otherCreation = t.players.filter(p => (p.highUsageWeight ?? 0) > 0 && !creators.includes(p) && p.minutes >= 15);
       return creators.length === 1 && otherCreation.length === 0
-        ? hit(0.75, 0.92, teamConfidence(t), `The offense runs almost entirely through ${creators[0].playerName} — there's no real second ball handler behind him.`, { players: [creators[0].playerName], values: { creatorCount: 1 } }, 0.92)
+        ? hit(0.75, 0.92, teamConfidence(t), `${creators[0].playerName} is the only real ball handler here.`, { players: [creators[0].playerName], values: { creatorCount: 1 } }, 0.92)
         : inactive;
     }
   },
@@ -660,7 +658,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       // credible spacing" now means the WHOLE starting five backs that up, not just the average.
       const nonSpacers = t.starterNonSpacerCount ?? 0;
       return s >= 0.80 && n >= 4 && nonSpacers <= 1
-        ? hit(s, 0.95, teamConfidence(t), `Your starting five spaces the floor beautifully — ${n} real outside shooters.`, { values: { starterSpacingStrength: s, starterPlusShooterCount: n, starterNonSpacerCount: nonSpacers } })
+        ? hit(s, 0.95, teamConfidence(t), `${n} real outside shooters in the starting five.`, { values: { starterSpacingStrength: s, starterPlusShooterCount: n, starterNonSpacerCount: nonSpacers } })
         : inactive;
     }
   },
@@ -673,7 +671,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       // Same MULTIPLE_NON_SPACERS contradiction guard as ELITE_STARTING_SPACING above.
       const nonSpacers = t.starterNonSpacerCount ?? 0;
       return s >= 0.62 && n >= 3 && nonSpacers <= 1
-        ? hit(s, 0.88, teamConfidence(t), `Your starting five has decent spacing — ${n} real outside shooters.`, { values: { starterSpacingStrength: s, starterPlusShooterCount: n, starterNonSpacerCount: nonSpacers } })
+        ? hit(s, 0.88, teamConfidence(t), `${n} outside shooters in the starting five. Enough, not more.`, { values: { starterSpacingStrength: s, starterPlusShooterCount: n, starterNonSpacerCount: nonSpacers } })
         : inactive;
     }
   },
@@ -685,7 +683,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const n = t.starterPlusShooterCount ?? t.starterSpacingCount ?? 5;
       const nonShooters = t.starters.filter(p => !p.isSpacingArchetype);
       if (s > 0.45 && n >= 2) return inactive;
-      return hit(Math.max(1 - s, (3 - n) / 3), 0.95, teamConfidence(t), `${n === 0 ? 'No real outside shooters' : `Only ${n} real outside shooter${n === 1 ? '' : 's'}`} in the starting five — defenders can leave ${displayNames(nonShooters)} and crowd the paint.`, { players: nonShooters.map(p => p.playerName), values: { starterSpacingStrength: s, starterPlusShooterCount: n } });
+      return hit(Math.max(1 - s, (3 - n) / 3), 0.95, teamConfidence(t), `${n === 0 ? 'No real outside shooters' : `Only ${n} real outside shooter${n === 1 ? '' : 's'}`} in the starting five. ${displayNames(nonShooters)} can be left alone.`, { players: nonShooters.map(p => p.playerName), values: { starterSpacingStrength: s, starterPlusShooterCount: n } });
     }
   },
   {
@@ -703,7 +701,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       if (s > 0.45) return inactive;
       const nonShooters = t.starters.filter(p => !p.isSpacingArchetype);
       return n >= 2
-        ? hit(0.55 + (n - 2) * 0.18, 0.92, teamConfidence(t), `${displayNames(nonShooters)} don't shoot from outside, so defenders can leave them and crowd the paint${preThreePointNote(nonShooters)}.`, { players: nonShooters.map(p => p.playerName), values: { starterNonSpacerCount: n } })
+        ? hit(0.55 + (n - 2) * 0.18, 0.92, teamConfidence(t), `${displayNames(nonShooters)} don't shoot from outside, so they can be left alone${preThreePointNote(nonShooters)}.`, { players: nonShooters.map(p => p.playerName), values: { starterNonSpacerCount: n } })
         : inactive;
     }
   },
@@ -733,7 +731,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       // fire in the same breath as "N starters are non-shooters."
       const nonSpacers = t.starterNonSpacerCount ?? 0;
       return n >= 5 && share <= 0.30 && nonSpacers <= 1
-        ? hit(0.62 + n * 0.06, 0.86, teamConfidence(t), `${n} players in the rotation can really shoot, so spacing doesn't hang on one specialist.`, { values: { plusShooterCount: n, topShooterMinuteShare: share, starterNonSpacerCount: nonSpacers } }, 0.9)
+        ? hit(0.62 + n * 0.06, 0.86, teamConfidence(t), `${n} players in the rotation can really shoot.`, { values: { plusShooterCount: n, topShooterMinuteShare: share, starterNonSpacerCount: nonSpacers } }, 0.9)
         : inactive;
     }
   },
@@ -768,7 +766,7 @@ export const DETECTORS: RosterInsightDetector[] = [
     evaluate: t => {
       const shooters = t.players.filter(p => p.isSpacingArchetype && p.minutes >= 12);
       return shooters.length === 1 && (t.topShooterMinuteShare ?? 0) >= 0.45
-        ? hit(0.78, 0.90, teamConfidence(t), `Your spacing depends on ${shooters[0].playerName} — without him on the floor, defenses can pack the paint.`, { players: [shooters[0].playerName], values: { plusShooterCount: 1, topShooterMinuteShare: t.topShooterMinuteShare ?? 0 } }, 0.94)
+        ? hit(0.78, 0.90, teamConfidence(t), `${shooters[0].playerName} is the only real shooter in the rotation.`, { players: [shooters[0].playerName], values: { plusShooterCount: 1, topShooterMinuteShare: t.topShooterMinuteShare ?? 0 } }, 0.94)
         : inactive;
     }
   },
@@ -779,7 +777,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const hungry = shotHungryRotation(t);
       const overlap = t.usageOverlapScore ?? 0;
       return hungry.length >= 3 && overlap >= 0.48
-        ? hit(0.45 + overlap * 0.45, 0.93, teamConfidence(t), `${displayNames(hungry)} all want the ball: ${Math.round(hungry.reduce((sum, p) => sum + (p.usagePct ?? 0), 0))}% of the possessions between them, from one ball. Somebody gives up shots, and the offense pays for it.`, { players: hungry.map(p => p.playerName), values: { highUsagePlayerCount: hungry.length, usageOverlapScore: overlap } })
+        ? hit(0.45 + overlap * 0.45, 0.93, teamConfidence(t), `${displayNames(hungry)} all want the ball: ${Math.round(hungry.reduce((sum, p) => sum + (p.usagePct ?? 0), 0))}% of the possessions between them. Somebody will take fewer shots than he did.`, { players: hungry.map(p => p.playerName), values: { highUsagePlayerCount: hungry.length, usageOverlapScore: overlap } })
         : inactive;
     }
   },
@@ -790,7 +788,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const hungry = shotHungryRotation(t);
       const overlap = t.usageOverlapScore ?? 0;
       return hungry.length >= 3 && overlap >= 0.75
-        ? hit(overlap, 0.96, teamConfidence(t), `${displayNames(hungry)} all need the ball to score — they'll be fighting over the same possessions.`, { players: hungry.map(p => p.playerName), values: { highUsagePlayerCount: hungry.length, usageOverlapScore: overlap } })
+        ? hit(overlap, 0.96, teamConfidence(t), `${displayNames(hungry)} all need the ball to score.`, { players: hungry.map(p => p.playerName), values: { highUsagePlayerCount: hungry.length, usageOverlapScore: overlap } })
         : inactive;
     }
   },
@@ -802,7 +800,7 @@ export const DETECTORS: RosterInsightDetector[] = [
         p.minutes >= 15,
       );
       return support.length >= 4
-        ? hit(0.68 + support.length * 0.05, 0.80, teamConfidence(t), `${displayNames(support)} ${plural(support, 'helps', 'help')} with shooting, cutting or finishing without needing the ball.`, { players: support.map(p => p.playerName), values: { offBallSupportCount: support.length } }, 0.9)
+        ? hit(0.68 + support.length * 0.05, 0.80, teamConfidence(t), `${displayNames(support)} ${plural(support, 'scores', 'score')} without needing the ball.`, { players: support.map(p => p.playerName), values: { offBallSupportCount: support.length } }, 0.9)
         : inactive;
     }
   },
@@ -901,7 +899,7 @@ export const DETECTORS: RosterInsightDetector[] = [
     evaluate: t => {
       const ps = t.players.filter(p => p.isRimProtectorRole && p.minutes >= 10);
       return ps.length >= 2
-        ? hit(0.60 + ps.length * 0.08, 0.85, teamConfidence(t), `${displayNames(ps)} give you more than one real rim protector, so the paint stays guarded when a big sits.`, { players: ps.map(p => p.playerName), values: { rimProtectorCount: ps.length } })
+        ? hit(0.60 + ps.length * 0.08, 0.85, teamConfidence(t), `${displayNames(ps)} all protect the rim, so there is always one on the floor.`, { players: ps.map(p => p.playerName), values: { rimProtectorCount: ps.length } })
         : inactive;
     }
   },
@@ -919,7 +917,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const ps = t.players.filter(p => p.isRimProtectorRole && p.minutes >= 10);
       if (ps.length !== 1) return inactive;
       const p = ps[0];
-      return hit(0.64, Math.min(1, p.minutes / 36), teamConfidence(t), `Your rim protection is all ${p.playerName} — when he sits, the paint opens up.`, { players: [p.playerName], values: { minutes: p.minutes } });
+      return hit(0.64, Math.min(1, p.minutes / 36), teamConfidence(t), `${p.playerName} is the only rim protector, for ${p.minutes} minutes a night.`, { players: [p.playerName], values: { minutes: p.minutes } });
     }
   },
   {
@@ -959,9 +957,9 @@ export const DETECTORS: RosterInsightDetector[] = [
       const weakLinks = t.defensiveWeakLinkCount ?? 0;
       return layering >= 0.65 && weakLinks <= 1
         ? hit(layering, 0.86, teamConfidence(t), vary(t, 'balanced', [
-            'Solid perimeter defenders, a rim protector behind them, and few weak spots to attack.',
-            `No easy target on defense: ${weakLinks === 0 ? 'not one rotation player' : 'only one rotation player'} opponents can hunt.`,
-            `The defense has no hole to aim at. Stoppers on the perimeter, a rim protector, and ${weakLinks === 0 ? 'no' : 'one'} weak spot in the rotation.`,
+            'Good perimeter defenders with a rim protector behind them.',
+            `${weakLinks === 0 ? 'No weak defender' : 'Only one weak defender'} in the rotation.`,
+            `A rim protector, good perimeter defenders and ${weakLinks === 0 ? 'nobody' : 'one man'} to go at.`,
           ]), { values: { defensiveLayeringScore: layering, defensiveWeakLinkCount: weakLinks } }, 0.9)
         : inactive;
     }
@@ -985,7 +983,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const n = t.defensiveWeakLinkCount ?? 0;
       const weak = [...(t.defensiveWeakLinkPlayers ?? [])].sort((a, b) => b.minutes - a.minutes);
       return n >= 2
-        ? hit(0.60 + n * 0.10, 0.94, teamConfidence(t), `${displayNames(weak)} are defensive weak spots — opponents get ${t.defensiveTargetableMinutes ?? 0} targetable minutes to go after them.`, { players: weak.map(p => p.playerName), values: { defensiveWeakLinkCount: n, targetableMinutes: t.defensiveTargetableMinutes ?? 0 }, notes: weak.map(p => `${p.playerName}: D-TAL ${Math.round(p.defensiveImpact)}, ${p.minutes} min`) }, 0.96)
+        ? hit(0.60 + n * 0.10, 0.94, teamConfidence(t), `${displayNames(weak)} are weak defenders. That is ${t.defensiveTargetableMinutes ?? 0} minutes a night to go at.`, { players: weak.map(p => p.playerName), values: { defensiveWeakLinkCount: n, targetableMinutes: t.defensiveTargetableMinutes ?? 0 }, notes: weak.map(p => `${p.playerName}: D-TAL ${Math.round(p.defensiveImpact)}, ${p.minutes} min`) }, 0.96)
         : inactive;
     }
   },
@@ -1000,8 +998,8 @@ export const DETECTORS: RosterInsightDetector[] = [
       return (t.defensiveLayeringScore ?? 0) >= 0.68 && targetMinutes >= 24
         ? hit(0.58 + targetMinutes / 160, 0.88, teamConfidence(t), vary(t, 'def-starters', [
             `Your defense gets weaker when ${displayNames(benchTargets)} ${plural(benchTargets, 'comes', 'come')} off the bench (${targetMinutes} minutes).`,
-            `The starters defend; the bench doesn't. ${displayNames(benchTargets)} ${plural(benchTargets, 'gives', 'give')} opponents ${targetMinutes} minutes a night to attack.`,
-            `${targetMinutes} minutes a night, ${displayNames(benchTargets)} ${plural(benchTargets, 'is', 'are')} on the floor and the defense drops a level.`,
+            `The starters defend and ${displayNames(benchTargets)} ${plural(benchTargets, 'doesn’t', 'don’t')}. That is ${targetMinutes} minutes a night.`,
+            `${targetMinutes} minutes a night with ${displayNames(benchTargets)} on the floor, and the defense is worse in them.`,
           ]), { players: benchTargets.map(p => p.playerName), values: { benchTargetableMinutes: targetMinutes } }, 0.94)
         : inactive;
     }
@@ -1014,8 +1012,8 @@ export const DETECTORS: RosterInsightDetector[] = [
       return s >= ELITE_BARS.starterRebounding
         ? hit(s, 0.80, teamConfidence(t), vary(t, 'boards', [
             `${displayNames(rebounders)} ${plural(rebounders, 'makes', 'make')} your starting five strong on the boards.`,
-            `${displayNames(rebounders)} ${plural(rebounders, 'pulls', 'pull')} down ${rebounders.map((p) => one(p.rpg)).join(' and ')} a game. Second chances for you, one shot for them.`,
-            `Few teams will out-rebound this five: ${displayNames(rebounders)} ${plural(rebounders, 'owns', 'own')} the glass.`,
+            `${displayNames(rebounders)} ${plural(rebounders, 'pulls', 'pull')} down ${rebounders.map((p) => one(p.rpg)).join(' and ')} rebounds a game.`,
+            `${displayNames(rebounders)} ${plural(rebounders, 'makes', 'make')} this one of the better rebounding fives.`,
           ]), { players: rebounders.map(p => p.playerName), values: { starterReboundingScore: s } })
         : inactive;
     }
@@ -1031,7 +1029,7 @@ export const DETECTORS: RosterInsightDetector[] = [
     evaluate: t => {
       const s = t.starterReboundingScore ?? 1;
       return s <= WEAK_STARTING_REBOUNDING_THRESHOLD
-        ? hit(1 - s, 0.82, teamConfidence(t), 'Your starting five is weak on the boards and will give up second chances.', { values: { starterReboundingScore: s } })
+        ? hit(1 - s, 0.82, teamConfidence(t), 'The starting five is weak on the boards.', { values: { starterReboundingScore: s } })
         : inactive;
     }
   },
@@ -1053,8 +1051,8 @@ export const DETECTORS: RosterInsightDetector[] = [
       const names = t.severePositionalCompromisePlayers ?? [];
       return n >= 1
         ? hit(0.76 + n * 0.08, 0.94, teamConfidence(t), names.length === 1
-          ? `${names[0]} is playing far from his real position — that hurts the rotation a lot.`
-          : `${displayNameList(names) || 'Several players'} are playing far from their real positions — that hurts the rotation a lot.`, { players: names, values: { severePositionalCompromiseCount: n } }, 0.96)
+          ? `${names[0]} plays far from his real position.`
+          : `${displayNameList(names) || 'Several players'} play far from their real positions.`, { players: names, values: { severePositionalCompromiseCount: n } }, 0.96)
         : inactive;
     }
   },
@@ -1064,7 +1062,7 @@ export const DETECTORS: RosterInsightDetector[] = [
     evaluate: t => {
       const over = t.players.filter(p => p.minuteCeiling != null && p.minutes > p.minuteCeiling);
       return over.length === 1
-        ? hit(0.62 + (over[0].minutes - (over[0].minuteCeiling ?? over[0].minutes)) / 20, 0.86, teamConfidence(t), `${over[0].playerName} plays ${over[0].minutes} minutes but can only handle about ${over[0].minuteCeiling} — move some of those minutes to the bench.`, { players: [over[0].playerName], values: { minutes: over[0].minutes, minuteCeiling: over[0].minuteCeiling ?? 0 } }, 0.9)
+        ? hit(0.62 + (over[0].minutes - (over[0].minuteCeiling ?? over[0].minutes)) / 20, 0.86, teamConfidence(t), `${over[0].playerName} plays ${over[0].minutes} minutes and usually managed about ${over[0].minuteCeiling}.`, { players: [over[0].playerName], values: { minutes: over[0].minutes, minuteCeiling: over[0].minuteCeiling ?? 0 } }, 0.9)
         : inactive;
     }
   },
@@ -1075,7 +1073,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const n = t.minutesCeilingViolationCount ?? 0;
       const ps = t.players.filter(p => p.minuteCeiling != null && p.minutes > p.minuteCeiling);
       return n >= 2
-        ? hit(0.55 + n * 0.10, 0.90, teamConfidence(t), `${joinNames(ps.slice(0, 3).map(p => `${p.playerName} (${p.minutes} min, can handle ${p.minuteCeiling})`), Math.max(0, ps.length - 3))} play more minutes than they can handle — move some of those minutes to the bench.`, { players: ps.map(p => p.playerName), values: { minutesCeilingViolationCount: n }, notes: ps.map(p => `${p.playerName}: ${p.minutes}/${p.minuteCeiling} min`) })
+        ? hit(0.55 + n * 0.10, 0.90, teamConfidence(t), `${joinNames(ps.slice(0, 3).map(p => `${p.playerName} (${p.minutes} min, can handle ${p.minuteCeiling})`), Math.max(0, ps.length - 3))} play more minutes than they usually managed.`, { players: ps.map(p => p.playerName), values: { minutesCeilingViolationCount: n }, notes: ps.map(p => `${p.playerName}: ${p.minutes}/${p.minuteCeiling} min`) })
         : inactive;
     }
   },
@@ -1087,7 +1085,7 @@ export const DETECTORS: RosterInsightDetector[] = [
         return (p.tal ?? 0) >= 90 && p.minutes < target - 4;
       });
       return underused.length > 0
-        ? hit(0.72, 0.88, teamConfidence(t), `${joinNames(underused.slice(0, 3).map(p => `${p.playerName} (${p.minutes} min)`), Math.max(0, underused.length - 3))} ${plural(underused, 'is', 'are')} good enough to play more — take minutes from a weaker backup.`, { players: underused.map(p => p.playerName), values: { underusedStarCount: underused.length }, notes: underused.map(p => `${p.playerName}: ${p.minutes} min`) }, 0.94)
+        ? hit(0.72, 0.88, teamConfidence(t), `${joinNames(underused.slice(0, 3).map(p => `${p.playerName} (${p.minutes} min)`), Math.max(0, underused.length - 3))} ${plural(underused, 'is', 'are')} good enough to play more.`, { players: underused.map(p => p.playerName), values: { underusedStarCount: underused.length }, notes: underused.map(p => `${p.playerName}: ${p.minutes} min`) }, 0.94)
         : inactive;
     }
   },
@@ -1110,7 +1108,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       // sample was exactly 0.889, never 1.0). Lowered to 0.85, comfortably inside the 8/9 case this
       // was clearly meant to reward.
       return s >= 0.85
-        ? hit(s, 0.76, teamConfidence(t), `${n} players are good enough for real playoff minutes — solid depth.`, { values: { deepRotationScore: s, usefulPlayers: n } })
+        ? hit(s, 0.76, teamConfidence(t), `${n} players are good enough for playoff minutes.`, { values: { deepRotationScore: s, usefulPlayers: n } })
         : inactive;
     }
   },
@@ -1129,7 +1127,7 @@ export const DETECTORS: RosterInsightDetector[] = [
     evaluate: t => {
       const s = t.topHeavyScore ?? 0;
       return s >= 0.30
-        ? hit(s, 0.82, teamConfidence(t), 'The team drops off sharply whenever your stars sit.', { values: { topHeavyScore: s, benchDropoffScore: t.benchDropoffScore ?? null } })
+        ? hit(s, 0.82, teamConfidence(t), 'The team is a lot worse when the stars sit.', { values: { topHeavyScore: s, benchDropoffScore: t.benchDropoffScore ?? null } })
         : inactive;
     }
   },
@@ -1142,7 +1140,7 @@ export const DETECTORS: RosterInsightDetector[] = [
         ((p.defensiveImpact ?? 0) >= 80 || (p.isSpacingArchetype && (p.tal ?? 100) <= 75)),
       );
       return specialists.length > 0
-        ? hit(0.68, 0.72, teamConfidence(t), `${displayNames(specialists)} ${plural(specialists, 'gives', 'give')} you a bench specialist to bring in for the right matchup — defense or shooting.`, { players: specialists.map(p => p.playerName), values: { specialistCount: specialists.length } }, 0.9)
+        ? hit(0.68, 0.72, teamConfidence(t), `${displayNames(specialists)} ${plural(specialists, 'gives', 'give')} you a specialist off the bench, for defense or for shooting.`, { players: specialists.map(p => p.playerName), values: { specialistCount: specialists.length } }, 0.9)
         : inactive;
     }
   },
@@ -1161,7 +1159,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const flexibility = t.roleFlexibilityScore ?? 1;
       const compromises = t.positionalCompromiseCount ?? 0;
       return flexibility <= 0.23 && compromises >= 1
-        ? hit(0.72, 0.78, teamConfidence(t), 'Few players can cover more than one position, so one injury or bad matchup forces awkward lineups.', { values: { roleFlexibilityScore: flexibility, positionalCompromiseCount: compromises } }, 0.9)
+        ? hit(0.72, 0.78, teamConfidence(t), 'Few of them can play more than one position.', { values: { roleFlexibilityScore: flexibility, positionalCompromiseCount: compromises } }, 0.9)
         : inactive;
     }
   },
@@ -1173,9 +1171,9 @@ export const DETECTORS: RosterInsightDetector[] = [
         .sort((a, b) => (b.overallImpact ?? 0) - (a.overallImpact ?? 0));
       return twoWay.length >= 2
         ? hit(0.76 + twoWay.length * 0.06, 0.94, teamConfidence(t), vary(t, 'two-way', [
-            `${displayNames(twoWay)} ${plural(twoWay, 'is', 'are')} great at both ends — no need to sub for offense or defense.`,
-            `${displayNames(twoWay)} score and defend, so no lineup has to pick one.`,
-            `Two-way stars: ${displayNames(twoWay)} never need to be hidden on defense or carried on offense.`,
+            `${displayNames(twoWay)} ${plural(twoWay, 'is', 'are')} great at both ends.`,
+            `${displayNames(twoWay)} ${plural(twoWay, 'scores and defends', 'score and defend')} at a star level.`,
+            `Two-way ${plural(twoWay, 'star', 'stars')}: ${displayNames(twoWay)}.`,
           ]), { players: twoWay.map(p => p.playerName), values: { eliteTwoWayCount: twoWay.length } }, 0.98)
         : inactive;
     }
@@ -1208,7 +1206,7 @@ export const DETECTORS: RosterInsightDetector[] = [
         (t.defensiveWeakLinkCount ?? 0) <= 1 &&
         (t.positionalCompromiseCount ?? 0) <= 1;
       return sound
-        ? hit(0.80, 0.90, teamConfidence(t), 'No real weak spot: shot creation, spacing, defense, rebounding and positions are all covered.', { values: { creatorCount: t.creatorCount ?? 0, starterSpacingStrength: t.starterSpacingStrength ?? 0, defensiveLayeringScore: t.defensiveLayeringScore ?? 0, starterReboundingScore: t.starterReboundingScore ?? 0 } }, 0.98)
+        ? hit(0.80, 0.90, teamConfidence(t), 'Creation, shooting, defense, rebounding and positions are all covered.', { values: { creatorCount: t.creatorCount ?? 0, starterSpacingStrength: t.starterSpacingStrength ?? 0, defensiveLayeringScore: t.defensiveLayeringScore ?? 0, starterReboundingScore: t.starterReboundingScore ?? 0 } }, 0.98)
         : inactive;
     }
   },
@@ -1218,7 +1216,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const d = t.defensiveLayeringScore ?? 0;
       const s = t.starterSpacingStrength ?? 1;
       return d >= 0.72 && s <= 0.45
-        ? hit((d + (1 - s)) / 2, 0.94, teamConfidence(t), "Your best defensive lineups can't shoot — you'll have to trade defense for spacing.", { values: { defensiveLayeringScore: d, starterSpacingStrength: s } }, 0.95)
+        ? hit((d + (1 - s)) / 2, 0.94, teamConfidence(t), "The best defensive lineups here can't shoot.", { values: { defensiveLayeringScore: d, starterSpacingStrength: s } }, 0.95)
         : inactive;
     }
   },
@@ -1229,7 +1227,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const f = t.fgaEfficiencyScore ?? 0;
       const c = t.lowUsageComplementCount ?? 0;
       return d >= ELITE_BARS.defensiveLayering - 0.05 && f >= 0.72 && c >= 2
-        ? hit((d + f) / 2, 0.92, teamConfidence(t), 'Several cheap players give you elite defense, leaving more caps for your scorers.', { values: { defensiveLayeringScore: d, fgaEfficiencyScore: f, lowUsageComplementCount: c } }, 0.95)
+        ? hit((d + f) / 2, 0.92, teamConfidence(t), 'The defense came cheap, so the caps went to the scorers.', { values: { defensiveLayeringScore: d, fgaEfficiencyScore: f, lowUsageComplementCount: c } }, 0.95)
         : inactive;
     }
   },
@@ -1242,7 +1240,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const stars = t.players.filter(p => (p.tal ?? 0) >= 85 && p.minutes >= 24 && isShotHungry(p));
       const starShots = stars.reduce((sum, p) => sum + p.fga, 0);
       return stars.length >= 3 && starShots >= 55 && Math.max(overlap, compression) >= 0.65
-        ? hit(Math.max(overlap, compression), 0.96, teamConfidence(t), `${displayNames(stars)} are all stars who need the ball and a lot of shots — there isn't enough to go around.`, { players: stars.map(p => p.playerName), values: { usageOverlapScore: overlap, fgaCompressionScore: compression } }, 0.95)
+        ? hit(Math.max(overlap, compression), 0.96, teamConfidence(t), `${displayNames(stars)} all need the ball and a lot of shots.`, { players: stars.map(p => p.playerName), values: { usageOverlapScore: overlap, fgaCompressionScore: compression } }, 0.95)
         : inactive;
     }
   },
@@ -1270,7 +1268,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const r = t.rimProtectionScore ?? 0;
       const p = t.perimeterDefenseScore ?? 1;
       return r >= 0.72 && p <= 0.42
-        ? hit((r + (1 - p)) / 2, 0.90, teamConfidence(t), 'Your rim protector has to clean up after weak perimeter defense.', { values: { rimProtectionScore: r, perimeterDefenseScore: p } }, 0.95)
+        ? hit((r + (1 - p)) / 2, 0.90, teamConfidence(t), 'A rim protector behind weak perimeter defense.', { values: { rimProtectionScore: r, perimeterDefenseScore: p } }, 0.95)
         : inactive;
     }
   },
@@ -1314,7 +1312,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       // non-spacers."
       const nonSpacers = t.starterNonSpacerCount ?? 0;
       return s >= 0.75 && c <= 1 && nonSpacers <= 1
-        ? hit(0.58 + s * 0.28, 0.90, teamConfidence(t), 'Great spacing, but maybe not enough players who can create shots to use it.', { values: { starterSpacingStrength: s, creatorCount: c, starterNonSpacerCount: nonSpacers } }, 0.95)
+        ? hit(0.58 + s * 0.28, 0.90, teamConfidence(t), 'Plenty of shooters, not many who create the shots.', { values: { starterSpacingStrength: s, creatorCount: c, starterNonSpacerCount: nonSpacers } }, 0.95)
         : inactive;
     }
   },
@@ -1332,7 +1330,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       // DEAD_NINTH_SLOT_ACCEPTABLE suppression below this file's EXPLICIT_SUPPRESSION now depends
       // on) can actually fire instead of being permanently dead code.
       return top >= 0.26 && deep <= 0.70
-        ? hit((top + (1 - deep)) / 2, 0.88, teamConfidence(t), 'Your best lineups are strong, but the full playoff rotation is fragile.', { values: { topHeavyScore: top, deepRotationScore: deep } }, 0.95)
+        ? hit((top + (1 - deep)) / 2, 0.88, teamConfidence(t), 'The best lineups are strong, the last men in the rotation are not.', { values: { topHeavyScore: top, deepRotationScore: deep } }, 0.95)
         : inactive;
     }
   },
@@ -1353,7 +1351,7 @@ export const DETECTORS: RosterInsightDetector[] = [
           strength,
           0.90,
           Math.min(teamConfidence(t), evidenceConfidence),
-          `${displayNameList(names)} ${plural(names, 'is a shooter', 'are shooters')} defenses must chase off screens — scoring without needing the ball.`,
+          `${displayNameList(names)} ${plural(names, 'is a shooter who scores', 'are shooters who score')} off screens, without the ball.`,
           {
             players: names,
             values: { movementShootingStrength: strength, movementShooterMinutes: minutes },
@@ -1479,7 +1477,7 @@ export const DETECTORS: RosterInsightDetector[] = [
           0.68,
           0.80,
           teamConfidence(t),
-          `${displayNameList(names)} can sit out the playoff rotation without hurting you — the others cover the minutes and the last spot cost few caps.`,
+          `${displayNameList(names)} won’t be needed in the playoffs, and the spot cost few caps.`,
           { players: names, values: { deadRosterSlotCount: dead, deadRosterSlotFga: t.deadRosterSlotFga ?? 0, meaningfulPlayoffPlayerCount: t.meaningfulPlayoffPlayerCount ?? 0 } },
           0.98,
         )
@@ -1497,11 +1495,11 @@ export const DETECTORS: RosterInsightDetector[] = [
         (t.severePositionalCompromiseCount ?? 0) > 0 ||
         (t.minutesCeilingViolationCount ?? 0) > 0;
       const message = expensiveDeadSlot && !strained
-        ? `${displayNameList(names)} ${plural(names, 'costs', 'cost')} ${(t.deadRosterSlotFga ?? 0).toFixed(1)} caps but won't play in the playoffs — caps that could have gone elsewhere.`
+        ? `${displayNameList(names)} ${plural(names, 'costs', 'cost')} ${(t.deadRosterSlotFga ?? 0).toFixed(1)} caps and won’t play in the playoffs.`
         : vary(t, 'dead-slot', [
-          `${displayNameList(names)} ${plural(names, "isn't", "aren't")} good enough to play, so the rest of your rotation has to cover too many minutes or play out of position.`,
-          `${displayNameList(names)} ${plural(names, 'sits', 'sit')} at the end of the bench, so the other eight carry every minute between them.`,
-          `The ninth spot is empty in practice: ${displayNameList(names)} can't hold up in a playoff rotation, and someone else plays tired or out of position.`,
+          `${displayNameList(names)} ${plural(names, "isn't", "aren't")} good enough to play, so the others cover more minutes.`,
+          `${displayNameList(names)} ${plural(names, 'sits', 'sit')} at the end of the bench. The other eight play all the minutes.`,
+          `${displayNameList(names)} won’t play in the playoffs, so the rotation is eight men.`,
         ]);
       return t.players.length === ROSTER_SIZE && dead > 0 && (expensiveDeadSlot || strained)
         ? hit(
@@ -1527,7 +1525,7 @@ export const DETECTORS: RosterInsightDetector[] = [
           c.balanced.score,
           0.80,
           teamConfidence(t),
-          `${displayNames(t.players.filter(p => c.balanced.players.some(bp => bp.playerId === p.playerId)), 5)} are your closing lineup at both ends — no need to choose between offense and defense late in games.`,
+          `${displayNames(t.players.filter(p => c.balanced.players.some(bp => bp.playerId === p.playerId)), 5)} are the best closing five on offense and on defense.`,
           { players: c.balanced.players.map(p => p.playerName), values: { offenseDefensePersonnelOverlap: overlap, balancedOffenseTradeoff: c.balancedOffenseTradeoff, balancedDefenseTradeoff: c.balancedDefenseTradeoff, balancedScore: c.balanced.score } },
           0.9,
         )
@@ -1591,7 +1589,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const passer = [...t.players].filter(p => p.minutes >= 28).sort((a, b) => (b.astPct ?? 0) - (a.astPct ?? 0))[0];
       const ast = passer?.astPct ?? 0;
       return passer && ast >= 47
-        ? hit(0.70 + Math.min(0.2, (ast - 47) / 40), 0.88, teamConfidence(t), `${passer.playerName} runs the show — he set up ${Math.round(ast)}% of his teammates' baskets on the floor (${(passer.apg ?? 0).toFixed(1)} assists a game), so your scorers get easy looks.`, { players: [passer.playerName], values: { astPct: ast, apg: passer.apg ?? 0 } }, 0.94)
+        ? hit(0.70 + Math.min(0.2, (ast - 47) / 40), 0.88, teamConfidence(t), `${passer.playerName} runs the offense. ${(passer.apg ?? 0).toFixed(1)} assists a game, and he set up ${Math.round(ast)}% of his teammates' baskets.`, { players: [passer.playerName], values: { astPct: ast, apg: passer.apg ?? 0 } }, 0.94)
         : inactive;
     }
   },
@@ -1602,7 +1600,7 @@ export const DETECTORS: RosterInsightDetector[] = [
       const best = [...rotation].sort((a, b) => (b.astPct ?? 0) - (a.astPct ?? 0))[0];
       const ast = best?.astPct ?? 0;
       return best && ast < 27
-        ? hit(0.74, 0.88, teamConfidence(t), `Your best passer, ${best.playerName}, set up just ${Math.round(ast)}% of his teammates' baskets — expect a lot of one-on-one basketball.`, { players: [best.playerName], values: { bestAstPct: ast } }, 0.94)
+        ? hit(0.74, 0.88, teamConfidence(t), `Your best passer, ${best.playerName}, set up just ${Math.round(ast)}% of his teammates' baskets.`, { players: [best.playerName], values: { bestAstPct: ast } }, 0.94)
         : inactive;
     }
   },
@@ -1615,7 +1613,7 @@ export const DETECTORS: RosterInsightDetector[] = [
         .sort((a, b) => (b.spg ?? 0) - (a.spg ?? 0));
       const active = hawks.length >= 2 || (hawks[0]?.spg ?? 0) >= 2.5;
       return active
-        ? hit(0.66 + hawks.length * 0.05, 0.84, teamConfidence(t), `${joinNames(hawks.slice(0, 3).map(p => `${p.playerName} (${(p.spg ?? 0).toFixed(1)} steals)`), Math.max(0, hawks.length - 3))} turn${hawks.length === 1 ? 's' : ''} defense into easy fast-break points.`, { players: hawks.map(p => p.playerName), values: { ballHawkCount: hawks.length } }, 0.94)
+        ? hit(0.66 + hawks.length * 0.05, 0.84, teamConfidence(t), `${joinNames(hawks.slice(0, 3).map(p => `${p.playerName} (${(p.spg ?? 0).toFixed(1)} steals)`), Math.max(0, hawks.length - 3))} turn${hawks.length === 1 ? 's' : ''} defense into fast breaks.`, { players: hawks.map(p => p.playerName), values: { ballHawkCount: hawks.length } }, 0.94)
         : inactive;
     }
   },
@@ -1627,7 +1625,7 @@ export const DETECTORS: RosterInsightDetector[] = [
         .filter(p => p.minutes >= 24 && p.defensiveStatsTracked !== false)
         .sort((a, b) => (b.bpg ?? 0) - (a.bpg ?? 0))[0];
       return anchor && (anchor.bpg ?? 0) >= 3.0
-        ? hit(0.68 + Math.min(0.2, ((anchor.bpg ?? 0) - 3) / 10), 0.86, teamConfidence(t), `${anchor.playerName} blocked ${(anchor.bpg ?? 0).toFixed(1)} shots a game — every drive into the paint is a gamble.`, { players: [anchor.playerName], values: { bpg: anchor.bpg ?? 0 } }, 0.95)
+        ? hit(0.68 + Math.min(0.2, ((anchor.bpg ?? 0) - 3) / 10), 0.86, teamConfidence(t), `${anchor.playerName} blocked ${(anchor.bpg ?? 0).toFixed(1)} shots a game.`, { players: [anchor.playerName], values: { bpg: anchor.bpg ?? 0 } }, 0.95)
         : inactive;
     }
   },
@@ -1637,7 +1635,7 @@ export const DETECTORS: RosterInsightDetector[] = [
     evaluate: t => {
       const top = [...t.starters].sort((a, b) => (b.ppg ?? 0) - (a.ppg ?? 0))[0];
       return top && (top.ppg ?? 0) < 24
-        ? hit(0.72, 0.86, teamConfidence(t), `Your top scorer, ${top.playerName}, averaged ${(top.ppg ?? 0).toFixed(1)} points — the offense lacks a go-to scorer for when it bogs down.`, { players: [top.playerName], values: { topPpg: top.ppg ?? 0 } }, 0.94)
+        ? hit(0.72, 0.86, teamConfidence(t), `Your top scorer, ${top.playerName}, averaged ${(top.ppg ?? 0).toFixed(1)} points a game. There is no first option here.`, { players: [top.playerName], values: { topPpg: top.ppg ?? 0 } }, 0.94)
         : inactive;
     }
   },
@@ -1895,7 +1893,7 @@ function weakOffenseInsight(context: InsightContext): RosterInsight | null {
     id: 'OFFENSE_IS_THE_WEAK_SIDE', type: 'concern', category: 'creation',
     severity, relevance, confidence, uniqueness,
     score: scoreInsight(severity, relevance, confidence, uniqueness),
-    message: `The offense (${Math.round(offense)}) is the weak side — it scores in the bottom quarter of drafted rosters and trails this team's own defense.`,
+    message: `The offense (${Math.round(offense)}) is the weak side of this team, in the bottom quarter of the league.`,
     evidence: { values: { offense: Math.round(offense) } },
   };
 }
@@ -1921,7 +1919,7 @@ function weakDefenseInsight(context: InsightContext): RosterInsight | null {
     id: 'DEFENSE_IS_THE_WEAK_SIDE', type: 'concern', category: 'defensive_structure',
     severity, relevance, confidence, uniqueness,
     score: scoreInsight(severity, relevance, confidence, uniqueness),
-    message: `The defense (${Math.round(defense)}) is the weak side — it rates in the bottom quarter of drafted rosters and trails this team's own offense.`,
+    message: `The defense (${Math.round(defense)}) is the weak side of this team, in the bottom quarter of the league.`,
     evidence: { values: { defense: Math.round(defense) } },
   };
 }

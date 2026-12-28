@@ -199,7 +199,7 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
                 <td>
                   {line.fgm}/{line.fga}
                 </td>
-                <td>{usually && usually.fga >= 1 ? `${Math.round(usually.fgm)}/${Math.round(usually.fga)}` : '·'}</td>
+                <td>{usually && usually.fga >= 1 ? `${Math.round(usually.fgm)}/${Math.round(usually.fga)}` : '–'}</td>
               </tr>
             ))}
           </tbody>

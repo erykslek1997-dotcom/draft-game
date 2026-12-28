@@ -66,14 +66,14 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
     return (
       <div className="rotation-builder nt-rot mt mt-live">
         <section>
-          <h3>Rotation <span>two per position · 48 minutes a pair</span></h3>
+          <h3>Rotation <span>two per position, 48 minutes a pair</span></h3>
           <div className="mt-rows">
             {STARTER_SLOTS.map((s) => {
               const here = roster.filter((p) => p.primaryPosition === s);
               return (
                 <div key={s} className={`mt-row${here.length < 2 ? ' off' : ''}`}>
                   <span className="mt-slot" style={{ width: '2.5em', fontWeight: 700 }}>{s}</span>
-                  <span className="mt-name"><b>{here.map((p) => maskName(p.playerName)).join(' · ') || '—'}</b><small>{here.length} of 2</small></span>
+                  <span className="mt-name"><b>{here.map((p) => maskName(p.playerName)).join(', ') || '—'}</b><small>{here.length} of 2</small></span>
                 </div>
               );
             })}
@@ -92,8 +92,8 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
           <b>{maskName(p.playerName)}</b>
           <small>
             {p.spanLabel}
-            {x ? ` · PRIME ${x.tier}` : ''}
-            {p.primaryPosition !== s ? ` · plays ${s}` : ''}
+            {x ? `, PRIME ${x.tier}` : ''}
+            {p.primaryPosition !== s ? `, plays ${s}` : ''}
           </small>
         </span>
         {x && (
@@ -153,7 +153,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
           </div>
         );
       })}
-      <p className="pr-key">Grades: OFF · DEF · SHT · PLY · REB. Each point of PRIME between the two is a minute more for the better one.</p>
+      <p className="pr-key">Grades: OFF, DEF, SHT, PLY, REB. Each point of PRIME between the two is a minute more for the better one.</p>
     </div>
   );
 }

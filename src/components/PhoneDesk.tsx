@@ -56,7 +56,7 @@ export function PhoneChip({ left, live, onOpen }: { left: number; live: boolean;
       disabled={!live}
       title={live ? 'Call an expert from the studio' : 'Calls open on your pick'}
     >
-      Phone the desk · {left} left
+      Phone the desk, {left} left
     </button>
   );
 }
@@ -133,7 +133,7 @@ export function CallWindow({
   const id = result?.id;
   const title = id === undefined ? 'Dialling…' : id === 'desk' ? 'The Desk' : DESK_CAST[id].name;
   // No lens in the subtitle either: the names give the taste away soon enough.
-  const sub = id === undefined ? '' : id === 'moonbat' ? 'free call' : `${id === 'desk' ? 'chalk talk · ' : id === 'host' ? 'league sources · ' : ''}call ${callNumber ?? '?'} of ${CALLS_PER_DRAFT}`;
+  const sub = id === undefined ? '' : id === 'moonbat' ? 'free call' : `${id === 'desk' ? 'chalk talk, ' : id === 'host' ? 'league sources, ' : ''}call ${callNumber ?? '?'} of ${CALLS_PER_DRAFT}`;
   return (
     <>
       <div className="drawer-dim" onClick={onClose} aria-hidden />
@@ -157,7 +157,7 @@ export function CallWindow({
               <div>
                 <b>{maskName(p.playerName)}</b>
                 <small>
-                  {p.primaryPosition} · {maskYears(p.playerName, p.spanLabel)}
+                  {p.primaryPosition}, {maskYears(p.playerName, p.spanLabel)}
                 </small>
               </div>
               <span className="cst">

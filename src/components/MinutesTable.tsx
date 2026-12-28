@@ -144,11 +144,11 @@ function MinutesTableComponent({
     : !rosterComplete
       ? 'Finish the draft first.'
       : total !== TOTAL
-        ? `The minutes add up to ${total} — a game has ${TOTAL} (${total > TOTAL ? `${total - TOTAL} too many` : `${TOTAL - total} left to give`}).`
+        ? `The minutes add up to ${total} and a game has ${TOTAL} (${total > TOTAL ? `${total - TOTAL} too many` : `${TOTAL - total} left to give`}).`
         : over.length > 0
           ? `Past what his body allows: ${over.map((p) => `${maskName(p.playerName)} (max ${capOf(p)})`).join(', ')}.`
           : unplaced > 0
-            ? `${unplaced} minutes find no position — a pinned player's spot is full, or no one left plays the open one.`
+            ? `${unplaced} minutes have no position. A pinned player's spot is full, or nobody left plays the open one.`
             : bombShort
               ? `${bombShort.label} has to play at least ${bombShort.minutes} minutes.`
               : undefined;
@@ -187,7 +187,7 @@ function MinutesTableComponent({
             </em>
             {rating && (
               <>
-                {' '}· Team rating {rating.mine.toFixed(1)}{' '}
+                , Team rating {rating.mine.toFixed(1)}{' '}
                 <em className={rating.diff < -0.05 ? 'dc-bad' : 'dc-good'}>
                   {rating.diff >= 0 ? '+' : ''}
                   {rating.diff.toFixed(1)} vs auto
@@ -231,12 +231,12 @@ function MinutesTableComponent({
                     <button
                       type="button"
                       className={`mt-pin${locks[p.id] ? ' on' : ''}`}
-                      aria-label={`${p.playerName} position: ${locks[p.id] ?? 'auto'} — tap to change`}
+                      aria-label={`${p.playerName} position: ${locks[p.id] ?? 'auto'}, tap to change`}
                       onClick={() => cyclePos(p)}
                     >
                       {locks[p.id] ?? `${p.primaryPosition} auto`}
-                    </button>{' '}
-                    · {p.spanLabel} · max {cap}
+                    </button>
+, {p.spanLabel}, max {cap}
                   </small>
                 </span>
                 <span className="mt-step">

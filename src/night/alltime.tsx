@@ -60,7 +60,7 @@ export function BoardGrid({
           rounds 1–{rounds}
           {onHide && (
             <>
-              {' · '}
+              {', '}
               <button type="button" className="lk-inline" onClick={onHide}>
                 hide board
               </button>
@@ -102,7 +102,7 @@ export function BoardGrid({
               const s = picks.get(n);
               if (s)
                 return (
-                  <span key={t.id} className={`bg-cell filled${t.isHuman ? ' you' : ''}`} title={`#${n} · ${maskName(s.playerName)} ${maskYears(s.playerName, s.spanLabel)}`}>
+                  <span key={t.id} className={`bg-cell filled${t.isHuman ? ' you' : ''}`} title={`#${n}, ${maskName(s.playerName)} ${maskYears(s.playerName, s.spanLabel)}`}>
                     <NFace name={s.playerName} span={s} />
                     <small>{s.primaryPosition}</small>
                     <b>{shortName(s.playerName).split(' ').slice(1).join(' ') || shortName(s.playerName)}</b>
@@ -248,7 +248,7 @@ export function StretchTable({ rows }: { rows: StretchRow[] }) {
               <td className="n c-hide">
                 {teamsForSpan(r.span)
                   .map((t) => t.code)
-                  .join(' · ')}
+                  .join(', ')}
               </td>
               <td className="tier c-hide"><span className={primeClass(r.tier)}>{r.tier}</span></td>
               <td className="n r">
@@ -261,7 +261,7 @@ export function StretchTable({ rows }: { rows: StretchRow[] }) {
               <td className="n g c-hide">
                 {/* one letter a column */}
                 <span className="cols g5">
-                  {r.grades.split(' · ').map((g, i) => (
+                  {r.grades.split(', ').map((g, i) => (
                     <span key={i} className={gradeTone(g)}>
                       {g}
                     </span>

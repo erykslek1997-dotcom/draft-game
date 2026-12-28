@@ -181,7 +181,7 @@ function MvpLadder({ season, snap, prev, spans, codes, youId, count, head, note 
                 <small>{codes.get(l.teamId)}</small>
               </b>
               <span className="ln">
-                {f1(per(l, 'pts'))} pts · {f1(per(l, 'reb'))} reb · {f1(per(l, 'ast'))} ast
+                {f1(per(l, 'pts'))} pts, {f1(per(l, 'reb'))} reb, {f1(per(l, 'ast'))} ast
               </span>
             </div>
             {was ? <TrendTag move={k < 0 ? 16 - i : k - i} /> : <span />}
@@ -236,7 +236,7 @@ function gameContext(season: LiveSeasonResult, g: LiveSeasonGame, byId: Map<stri
   const [a, b] = [byId.get(g.aId), byId.get(g.bId)];
   const winA = g.final[0] > g.final[1];
   const score = winA ? `${nick(a)} ${g.final[0]}, ${nick(b)} ${g.final[1]}` : `${nick(b)} ${g.final[1]}, ${nick(a)} ${g.final[0]}`;
-  return `${score} · ${gameNo ? `game ${gameNo}` : dateLabel(season.dates[g.round])}`;
+  return `${score}, ${gameNo ? `game ${gameNo}` : dateLabel(season.dates[g.round])}`;
 }
 
 /** The extras on the season's last page: your best night and your team's records. */
@@ -609,7 +609,7 @@ export function MonthBreak({ season, snap, you, byId, codes, spans, under }: { u
   return (
     <>
       <div className="prompt">
-        <span className="eb">Month break · {label}</span>
+        <span className="eb">Month break, {label}</span>
         <h2>
           {nick(you)} {mw}–{ml}, {ORD_WORDS[pos] ?? ord(pos)}
         </h2>
@@ -625,7 +625,7 @@ export function MonthBreak({ season, snap, you, byId, codes, spans, under }: { u
       </div>
       {under}
       <div className="split">
-        <StandMoves rows={stand} before={before} byId={byId} codes={codes} youId={you.id} head="Standings" note={from > 0 ? `after ${label} · move this month` : `after ${label}`} moves={from > 0} />
+        <StandMoves rows={stand} before={before} byId={byId} codes={codes} youId={you.id} head="Standings" note={from > 0 ? `after ${label}, move this month` : `after ${label}`} moves={from > 0} />
         <div className="stack">
           {potm && potmSpan && (
             <section>
@@ -645,7 +645,7 @@ export function MonthBreak({ season, snap, you, byId, codes, spans, under }: { u
               <GameLine span={spans.get(nightTop.spanId)} line={nightTop.line} ctx={gameContext(season, night.game, byId)} />
             </section>
           )}
-          <MvpLadder season={season} snap={snap} prev={prev} spans={spans} codes={codes} youId={you.id} count={5} head="MVP ladder" note={prev ? `top five · move since ${prev.label}` : 'top five'} />
+          <MvpLadder season={season} snap={snap} prev={prev} spans={spans} codes={codes} youId={you.id} count={5} head="MVP ladder" note={prev ? `top five, move since ${prev.label}` : 'top five'} />
         </div>
       </div>
     </>
@@ -662,7 +662,7 @@ export function AllStarBreak({ season, you, codes }: { season: LiveSeasonResult;
   return (
     <>
       <div className="prompt">
-        <span className="eb">All-Star break · {dateLabel(season.dates[season.asgAfterRound])}</span>
+        <span className="eb">All-Star break, {dateLabel(season.dates[season.asgAfterRound])}</span>
         <h2>
           Team {capName(win)} {asg.final[win]}, Team {capName((1 - win) as 0 | 1)} {asg.final[1 - win]}
         </h2>
@@ -674,7 +674,7 @@ export function AllStarBreak({ season, you, codes }: { season: LiveSeasonResult;
       {asg.mvp && (
         <section>
           <H3>Game MVP</H3>
-          <GameLine span={asg.mvp.span} line={asg.mvp.line} ctx={`Team ${capName(win)} ${asg.final[win]}, Team ${capName((1 - win) as 0 | 1)} ${asg.final[1 - win]} · ${asg.mvp.side === win ? 'on the winners' : ''}`} />
+          <GameLine span={asg.mvp.span} line={asg.mvp.line} ctx={`Team ${capName(win)} ${asg.final[win]}, Team ${capName((1 - win) as 0 | 1)} ${asg.final[1 - win]}, ${asg.mvp.side === win ? 'on the winners' : ''}`} />
         </section>
       )}
       <AllStarDraft season={season} you={you} codes={codes} />
@@ -695,9 +695,9 @@ export function AllStarDraft({ season, you, codes, title }: { season: LiveSeason
   return (
     <section className="asg-sec">
         {title ? (
-          <H3 note={`Team ${capName(0)} ${asg.final[0]}, Team ${capName(1)} ${asg.final[1]}${asg.mvp ? ` · MVP ${asg.mvp.span.playerName}` : ''}`}>All-Star Game</H3>
+          <H3 note={`Team ${capName(0)} ${asg.final[0]}, Team ${capName(1)} ${asg.final[1]}${asg.mvp ? `, MVP ${asg.mvp.span.playerName}` : ''}`}>All-Star Game</H3>
         ) : (
-          <H3 note="the 24 at the break · captains picked the teams">The captains’ draft</H3>
+          <H3 note="the 24 at the break, captains picked the teams">The captains’ draft</H3>
         )}
         <div className={cx('asg', ([0, 1] as const).some((k) => capName(k).length > 10) && 'long')}>
           {asg.sides.map((side, k) => (
@@ -709,7 +709,7 @@ export function AllStarDraft({ season, you, codes, title }: { season: LiveSeason
                   <div>
                     <b>Team {capName(k as 0 | 1)}</b>
                     <small>
-                      Captain · {codes.get(side[0].teamId)} · {ppg(side[0].teamId, side[0].span.id)} ppg
+                      Captain, {codes.get(side[0].teamId)}, {ppg(side[0].teamId, side[0].span.id)} ppg
                     </small>
                   </div>
                 </div>
@@ -741,7 +741,7 @@ export function AllStarDraft({ season, you, codes, title }: { season: LiveSeason
             </Fragment>
           ))}
         </div>
-        <p className="asg-note">C captain · #pick in the captains’ draft · points per game at the break.</p>
+        <p className="asg-note">C captain, #pick in the captains’ draft, points per game at the break.</p>
     </section>
   );
 }

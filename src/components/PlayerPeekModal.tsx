@@ -95,7 +95,7 @@ function Grades({ span }: { span: PlayerSpan }) {
 /** The real awards of a stretch — public record. */
 function Awards({ span }: { span: PlayerSpan }) {
   const list = spanAwards(span.playerName, span.spanLabel);
-  return list.length ? <span className="pk2-aw">{list.join(' · ')}</span> : null;
+  return list.length ? <span className="pk2-aw">{list.join(', ')}</span> : null;
 }
 
 const tierOf = (span: PlayerSpan) => String(primeOf(span));
@@ -172,8 +172,8 @@ export function PlayerPeekModal({
             value={tierOf(cardSpan)}
             sub={
               <>
-                {naturalPosition(group.playerName)} · {teamCodes.slice(0, 3).join(' · ')}
-                {teamCodes.length > 3 && ` +${teamCodes.length - 3}`} · {careerYears}
+                {naturalPosition(group.playerName)}, {teamCodes.slice(0, 3).join(', ')}
+                {teamCodes.length > 3 && ` +${teamCodes.length - 3}`}, {careerYears}
               </>
             }
           >
@@ -231,7 +231,7 @@ export function PlayerPeekModal({
                       <button type="button" className={`pk2-li${open ? ' open' : ''}`} onClick={() => setOpenId(open ? null : span.id)} aria-expanded={open}>
                         <span className="y">{span.spanLabel}</span>
                         <span className="bx">
-                          {span.box.ppg.toFixed(1)} · {span.box.rpg.toFixed(1)} · {span.box.apg.toFixed(1)}
+                          {span.box.ppg.toFixed(1)}, {span.box.rpg.toFixed(1)}, {span.box.apg.toFixed(1)}
                           <Awards span={span} />
                         </span>
                         <span className={`t ${primeClass(primeOf(span))}`}>{tierOf(span)}</span>
@@ -265,8 +265,8 @@ export function PlayerPeekModal({
                           <span>
                             {teamsForSpan(span)
                               .map((t) => t.code)
-                              .join(' · ')}{' '}
-                            · plays {span.primaryPosition}
+                              .join(', ')}
+, plays {span.primaryPosition}
                           </span>
                         </div>
                         {!readOnly && (

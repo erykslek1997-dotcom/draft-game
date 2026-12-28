@@ -829,8 +829,7 @@ h3 .seg button.on { background: var(--ink); color: var(--bg); }
 }
 /* The champions at the season's end (playtest 2026-10-22, mockup #champions); gold is for trophies */
 .nt {
-  .champ2 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; border-top: 5px double var(--gold); border-bottom: 1.5px solid var(--gold); padding: 16px 0; }
-  .champ2 .trophy { font-size: 48px; line-height: 1; }
+  .champ2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; border-top: 5px double var(--gold); border-bottom: 1.5px solid var(--gold); padding: 16px 0; }
   .champ2 .eb { color: var(--gold); font: 700 12px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
   .champ2 h2 { margin: 4px 0; font: 800 48px/1 var(--cond); text-transform: uppercase; color: var(--gold); display: flex; gap: 12px; align-items: center; }
   .champ2 h2 .tm { width: auto; height: auto; line-height: 1; font-size: 16px; padding: 6px 8px; }

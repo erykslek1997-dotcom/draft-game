@@ -106,12 +106,12 @@ export function gameCalls(game: LiveGameResult, short: [string, string]): GameCa
             cold[side][k] = made > 0 ? 0 : cold[side][k] + shots;
           }
           const h = hot[side][k];
-          if (h >= HOT_FROM && (h - HOT_FROM) % HOT_STEP === 0 && made > 0) say(2, `${label} has hit ${h} straight — ${l.fgm}/${l.fga} tonight`, side);
+          if (h >= HOT_FROM && (h - HOT_FROM) % HOT_STEP === 0 && made > 0) say(2, `${label} has hit ${h} straight, ${l.fgm}/${l.fga} tonight`, side);
           const c = cold[side][k];
           if (c >= COLD_FROM && (c - COLD_FROM) % COLD_STEP === 0) say(5, `${label} has missed ${c} in a row`, side);
         }
         const mile = MILESTONES.filter((v) => was.pts < v && l.pts >= v && (v > 20 || m.quarter <= 1)).pop();
-        if (mile) say(1, `${label} has ${l.pts} — ${l.fgm}/${l.fga} from the field${l.tpm ? `, ${l.tpm} three${l.tpm > 1 ? 's' : ''}` : ''}`, side);
+        if (mile) say(1, `${label} has ${l.pts}, ${l.fgm}/${l.fga} from the field${l.tpm ? `, ${l.tpm} three${l.tpm > 1 ? 's' : ''}` : ''}`, side);
         const t = tens(l);
         if (t >= 2 && tens(was) < t) say(1, `${t >= 3 ? 'Triple' : 'Double'}-double for ${label}: ${statLine(l)}`, side);
       });
@@ -138,16 +138,16 @@ export function gameCalls(game: LiveGameResult, short: [string, string]): GameCa
       }
       if (lead < 0) deficit[side] = Math.max(deficit[side], -lead);
       else if (deficit[side] >= COMEBACK_FROM) {
-        say(1, lead === 0 ? `${short[side]} were down ${deficit[side]} — all square at ${m.score[0]}` : `${short[side]} were down ${deficit[side]} — now ${theyLead(side)}`, side);
+        say(1, lead === 0 ? `${short[side]} were down ${deficit[side]}, now it’s tied at ${m.score[0]}` : `${short[side]} were down ${deficit[side]}, now ${theyLead(side)}`, side);
         deficit[side] = 0;
       }
     }
     if (!clutchCalled && m.quarter >= 3 && m.left <= CLUTCH_LEFT && Math.abs(margin) <= CLUTCH_MARGIN) {
       clutchCalled = true;
-      say(0, `Under two minutes, ${margin === 0 ? 'all square' : `a ${Math.abs(margin)}-point game`}`);
+      say(0, `Under two minutes, ${margin === 0 ? 'tied' : `a ${Math.abs(margin)}-point game`}`);
     }
     const next = game.moments[i + 1];
-    if (m.quarter === 1 && next && next.quarter === 2) say(0, `At the half: ${short[0]} ${shooting(m.lines[0])} · ${short[1]} ${shooting(m.lines[1])}`);
+    if (m.quarter === 1 && next && next.quarter === 2) say(0, `At the half: ${short[0]} ${shooting(m.lines[0])}, ${short[1]} ${shooting(m.lines[1])}`);
     here.sort((a, b) => a.rank - b.rank);
     const kept = here.filter((c) => c.rank <= 1 || i - lastLesser >= GAP).slice(0, PER_MOMENT);
     if (kept.some((c) => c.rank > 1)) lastLesser = i;
@@ -162,7 +162,7 @@ export function gameCalls(game: LiveGameResult, short: [string, string]): GameCa
  * same. Only the wording after the player's name changes; the feed still reads the play's own text
  * for its numbers. */
 const SAY: [string, string[]][] = [
-  ['corner three', ['corner three', 'from the corner — three', 'buries the corner three']],
+  ['corner three', ['corner three', 'from the corner, three', 'buries the corner three']],
   ['three', ['three', 'knocks down a three', 'from downtown', 'drills a three']],
   ['on the break — dunk', ['on the break — dunk', 'runs out and throws it down', 'finishes the break with a dunk']],
   ['on the break — layup', ['on the break — layup', 'leads the break and lays it in']],

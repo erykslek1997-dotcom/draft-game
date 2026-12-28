@@ -199,12 +199,12 @@ export function ModeIntro({
         ]
       : mode === 'mini'
         ? [
-            [<Balls key="l" />, '1. Draw the lottery', 'it sets when you pick; the order turns around every round'],
+            [<Balls key="l" />, '1. Draw the lottery', 'it sets when you pick, and the order turns around every round'],
             [<Pic key="s" cls="slots" n={5} on={[0, 1]} />, '2. One a round', 'until you have a starter at every position'],
             [<Cap key="c" />, `3. Stay under ${whole(cap)}`, `for all five, about ${each(cap, 5)} each`],
           ]
         : [
-            [<Balls key="l" />, '1. Draw the lottery', 'it sets when you pick; the order turns around every round'],
+            [<Balls key="l" />, '1. Draw the lottery', 'it sets when you pick, and the order turns around every round'],
             [<Pic key="s" cls="slots2" n={10} on={[0, 1, 3, 5]} />, `2. ${cap1(word(rounds))} rounds`, rounds >= 10 ? 'until you have two players at every position' : 'one player a round, up to two at a position'],
             [<Cap key="c" />, `3. Stay under ${whole(cap)}`, `for all ${word(rounds)}, about ${each(cap, rounds)} each`],
           ];

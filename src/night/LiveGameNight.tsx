@@ -353,12 +353,12 @@ export default function LiveGameNight({
         });
       }
       const lead = Math.sign(m.score[0] - m.score[1]);
-      if (lead !== 0 && leader !== 0 && lead !== leader && m.quarter >= 3) rows.push({ key: `l${i}`, kind: 'call', tone: tone(lead > 0 ? 0 : 1), text: `Lead change · ${short[lead > 0 ? 0 : 1]} in front` });
+      if (lead !== 0 && leader !== 0 && lead !== leader && m.quarter >= 3) rows.push({ key: `l${i}`, kind: 'call', tone: tone(lead > 0 ? 0 : 1), text: `Lead change, ${short[lead > 0 ? 0 : 1]} in front` });
       if (lead !== 0) leader = lead;
       if (m.play && !m.play.quiet) {
         const side = m.play.side;
         const label = game.labels[side].find((l) => m.play!.text.startsWith(l));
-        const said = label ? sayPlay(m.play.text, label, i) : m.play.text;
+        const said = (label ? sayPlay(m.play.text, label, i) : m.play.text).replace(/ — /g, ', ');
         const stat = label && !m.play.minor && m.score[side] > before[side] ? playStat(m.play.text, m.lines[side][game.labels[side].indexOf(label)]) : undefined;
         rows.push({
           key: `p${i}`,
@@ -368,7 +368,7 @@ export default function LiveGameNight({
           text: (
             <>
               {withNames(/[.!?)]$/.test(said) ? said : `${said}.`, [...game.labels[0], ...game.labels[1]])}
-              {stat && <> <span className="pstat">· {stat}</span></>}
+              {stat && <> <span className="pstat">, {stat}</span></>}
             </>
           ),
           score: `${m.score[0]}–${m.score[1]}`,
@@ -408,7 +408,7 @@ export default function LiveGameNight({
       const side = m.play.side;
       const label = game.labels[side].find((l) => m.play!.text.startsWith(l)) ?? '';
       const k = game.labels[side].indexOf(label);
-      return { i, side, zone, label, pts, time: quarterClock(m, game.gameSeconds), text: m.play.text.split(' (')[0].slice(label.length).trim().replace(/\.$/, ''), line: k >= 0 ? m.lines[side][k] : undefined };
+      return { i, side, zone, label, pts, time: quarterClock(m, game.gameSeconds), text: m.play.text.split(' (')[0].slice(label.length).trim().replace(/\.$/, '').replace(/ — /g, ', '), line: k >= 0 ? m.lines[side][k] : undefined };
     }
     return null;
   }, [game.moments, game.labels, upto]);
@@ -443,11 +443,11 @@ export default function LiveGameNight({
       // The engine's recap speaks for side 0; keep it when it says something the line below doesn't
       // (who got hunted on defense), else say it plainly from your side.
       if (you === 0 && !game.recap.includes(game.star.name)) return { eb: 'Final', title, line: <>{game.recap} {maskName(starLabel)}: {stat}.</>, margin };
-      const line = won ? `${maskName(starLabel)} led the way: ${stat}.` : `${one ? `${rival} was` : `The ${short[them]} were`} the better team. ${maskName(starLabel)} did what he could: ${stat}.`;
+      const line = `${maskName(starLabel)} had ${stat}.`;
       return { eb: 'Final', title, line: <>{line}</>, margin };
     }
     if (paused && part) return { eb: part.eb, title: part.title, line: part.line, margin: 0 };
-    const at = `Live · ${periodLabel(now?.quarter ?? 0)} · ${quarterClock(now, game.gameSeconds)}`;
+    const at = `Live, ${periodLabel(now?.quarter ?? 0)}, ${quarterClock(now, game.gameSeconds)}`;
     for (let i = upto - 1; i >= Math.max(0, upto - 6); i--) {
       const m = game.moments[i];
       if (!m.play || m.play.quiet || m.play.minor) continue;
@@ -458,7 +458,7 @@ export default function LiveGameNight({
       const leadBefore = before[side] - before[1 - side];
       const leadNow = m.score[side] - m.score[1 - side];
       const who = maskName(label);
-      const title = leadBefore <= 0 && leadNow > 0 ? `${who} puts ${short[side]} ahead` : leadNow === 0 ? `${who} ties it` : leadBefore < 0 ? `${who} answers` : /three/.test(m.play.text) ? `${who} from deep` : `${who} scores`;
+      const title = leadBefore <= 0 && leadNow > 0 ? `${who} puts ${short[side] === 'You' ? 'you' : names[side] === short[side] && short[side] !== 'Machine' ? short[side] : `the ${short[side]}`} ahead` : leadNow === 0 ? `${who} ties it` : /three/.test(m.play.text) ? `${who} hits a three` : `${who} scores`;
       const lead = m.score[you] - m.score[them];
       const minutes = Math.round(m.left / 60);
       const when = m.quarter >= 3 ? (minutes > 1 ? ` with ${WORDS[minutes] ?? minutes} minutes left` : ' in the final minute') : ` in Q${m.quarter + 1}`;
@@ -468,7 +468,7 @@ export default function LiveGameNight({
         <>
           {runText}
           {lead === 0 ? (
-            <>All square{when}.</>
+            <>Tied{when}.</>
           ) : (
             <>
               <b className={lead > 0 ? 'up' : 'dn'}>{lead > 0 ? `+${lead}` : `−${-lead}`}</b>
@@ -479,7 +479,7 @@ export default function LiveGameNight({
       );
       return { eb: at, title, line, margin: lead };
     }
-    return { eb: at, title: `${short[0]} ${score[0]}, ${short[1]} ${score[1]}`, line: <>Tip-off. The fives as drafted.</>, margin: 0 };
+    return { eb: at, title: `${short[0]} ${score[0]}, ${short[1]} ${score[1]}`, line: <>Tip-off.</>, margin: 0 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done, paused, upto, game, short[0], short[1], you]);
 
@@ -736,7 +736,7 @@ export default function LiveGameNight({
               <tr>
                 <th>
                   {periodName}
-                  <span className="th-score"> · {short[0]} {qScore[0]}, {short[1]} {qScore[1]}</span>
+                  <span className="th-score">, {short[0]} {qScore[0]}, {short[1]} {qScore[1]}</span>
                 </th>
                 <th>MIN</th>
                 <th>PTS</th>
@@ -828,7 +828,7 @@ export default function LiveGameNight({
           </div>
         );
       })()}
-      {!done && <p className="lb-note">● on the floor now · ○ on the bench</p>}
+      {!done && <p className="lb-note">● on the floor now, ○ on the bench</p>}
     </>
   );
 
@@ -862,7 +862,7 @@ export default function LiveGameNight({
           </>
         }
       >
-        <Prompt eb={pregame?.eb ?? 'Before tip-off'} title={pregame?.title ?? 'Starting fives'} now={pregame?.now}>
+        <Prompt eb={pregame?.eb} title={pregame?.title ?? 'Starting fives'} now={pregame?.now}>
           {intro ? `${intro} ` : ''}
           {pregame?.line}
         </Prompt>
@@ -932,7 +932,7 @@ export default function LiveGameNight({
               </section>
             )}
             <section>
-              <H3 note={`${short[0].toLowerCase()} · ${short[1]}`}>Team stats</H3>
+              <H3 note={`${short[0].toLowerCase()}, ${short[1]}`}>Team stats</H3>
               {teamStats}
             </section>
             {asideExtra}
@@ -951,7 +951,7 @@ export default function LiveGameNight({
         {ended && <div className="phone-only stackb">{endActions}</div>}
         <div className="split">
           <section>
-            <H3 note={done ? 'newest first' : `${periodLabel(liveQuarter)} · newest first`}>Play-by-play</H3>
+            <H3 note={done ? 'newest first' : `${periodLabel(liveQuarter)}, newest first`}>Play-by-play</H3>
             {feedEl}
           </section>
           <div className="stack">
@@ -1030,12 +1030,12 @@ export default function LiveGameNight({
             </section>
           )}
           <section>
-            <H3 note={`${short[0]} · ${short[1]}`}>{done ? 'Leaders' : 'Leaders so far'}</H3>
+            <H3 note={`${short[0]}, ${short[1]}`}>{done ? 'Leaders' : 'Leaders so far'}</H3>
             {l0.map(({ k, a, b }) => (
               <div key={k} className="ldr2">
                 <span className="k">{k.toUpperCase()}</span>
                 <span>
-                  <b>{a?.label}</b> {a?.v} · {b?.label} {b?.v}
+                  <b>{a?.label}</b> {a?.v}, {b?.label} {b?.v}
                 </span>
                 <em />
               </div>
@@ -1069,12 +1069,12 @@ export default function LiveGameNight({
         </section>
         <div className="stack">
           <section>
-            <H3 note={lastShot ? `${maskName(lastShot.label)} · ${lastShot.time}` : undefined}>Last basket</H3>
+            <H3 note={lastShot ? `${maskName(lastShot.label)}, ${lastShot.time}` : undefined}>Last basket</H3>
             {court}
             {lastShot && (
               <p className="court-l">
-                <b>{maskName(lastShot.label)}</b> {lastShot.text} · +{lastShot.pts}
-                {lastShot.line ? ` · ${lastShot.line.fgm} of ${lastShot.line.fga} tonight` : ''}
+                <b>{maskName(lastShot.label)}</b> {lastShot.text}, +{lastShot.pts}
+                {lastShot.line ? `, ${lastShot.line.fgm} of ${lastShot.line.fga} tonight` : ''}
               </p>
             )}
           </section>

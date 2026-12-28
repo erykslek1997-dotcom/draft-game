@@ -297,7 +297,7 @@ function FitCard({ height, children }: { height: number; children: ReactNode }) 
 export function ShareNight({ d, link, fileName, onClose }: { d: PosterData; link?: string; fileName: string; onClose: () => void }) {
   const [kind, setKind] = useState<'post' | 'story'>('post');
   const ref = useRef<HTMLDivElement>(null);
-  const { saveState, saveImage } = useSaveCardImage(ref, shareFilename(fileName, `${d.mode}-${kind}`), `${BRAND} · ${d.mode}`);
+  const { saveState, saveImage } = useSaveCardImage(ref, shareFilename(fileName, `${d.mode}-${kind}`), `${BRAND}, ${d.mode}`);
   const [copied, setCopied] = useState(false);
   return (
     <>

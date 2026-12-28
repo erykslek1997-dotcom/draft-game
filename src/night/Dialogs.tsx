@@ -26,8 +26,8 @@ function PhotoCredits({ onClose }: { onClose: () => void }) {
                   </a>
                 ) : (
                   c.license
-                )}{' '}
-                ·{' '}
+                )}
+, {' '}
                 <a href={c.source} target="_blank" rel="noreferrer">
                   Source
                 </a>
@@ -68,7 +68,7 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
           {s.draftSpeed === 'calm'
             ? 'Every CPU pick has a moment to read, the first round slowest.'
             : s.draftSpeed === 'fast'
-              ? 'About three times quicker; you can still follow the board.'
+              ? 'About three times quicker.'
               : 'The CPU picks straight through to your turn.'}{' '}
           All-Time and Mini, right away.
         </p>
@@ -87,7 +87,7 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
           {opt('motion', 'full', 'Full')}
           {opt('motion', 'reduced', 'Reduced')}
         </div>
-        <p>Reduced skips card flips and slides; numbers still count up.</p>
+        <p>Reduced has no card flips and no slides.</p>
       </div>
       <div className="set-r">
         <b>Sound</b>

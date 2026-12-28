@@ -37,7 +37,7 @@ function IntroPairs() {
         <div>
           <b>{s.playerName}</b>
           <small>
-            {s.spanLabel} · {spanBand(s).code} · {s.primaryPosition}
+            {s.spanLabel}, {spanBand(s).code}, {s.primaryPosition}
           </small>
         </div>
         <em className={lo ? 'lo' : undefined}>{primeOf(s)}</em>

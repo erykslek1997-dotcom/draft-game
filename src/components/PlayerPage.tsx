@@ -201,14 +201,14 @@ export default function PlayerPage({ p, rows, ranks, first: from = 'attack', onC
     <main className="pp" style={bandStyle(p)}>
       <header>
         <button type="button" onClick={onClose}>
-          ← Back
+          Back
         </button>
         <div>
           <h1 style={{ ['--n' as string]: Math.max(6, last.length) }}>
             <span>{first}</span> {last}
           </h1>
-          <p>{facts.join(' · ')}</p>
-          {awards.length > 0 && <p className="won">{awards.map((x, i) => <Fragment key={x}>{i > 0 && ' '}<span>{x}{i < awards.length - 1 && ' ·'}</span></Fragment>)}</p>}
+          <p>{facts.join(', ')}</p>
+          {awards.length > 0 && <p className="won">{awards.map((x, i) => <Fragment key={x}>{i > 0 && ' '}<span>{x}{i < awards.length - 1 && ', '}</span></Fragment>)}</p>}
         </div>
         {src && <img src={src} alt="" />}
       </header>

@@ -67,7 +67,7 @@ const picksOf = (srv) => Number(srv.sql('-c', "select count(*) from mp_picks p j
 const resultOf = (name, text) => {
   const t = text.replace(/\s+/g, ' ');
   if (name === 'duel') return [...t.matchAll(/(?:Bo|Ann|You) (?:\d+ ){4}(\d{2,3})\b/gi)].slice(0, 2).map((m) => m[1]).sort().join('-');
-  if (name === 'alltime' || name === 'late') return t.match(/the finals · ([\w' ]+ \d, [\w' ]+ \d)/i)?.[1] ?? '';
+  if (name === 'alltime' || name === 'late') return t.match(/the finals, (?!game )([\w' ]+ \d, [\w' ]+ \d)/i)?.[1] ?? '';
   return t.match(/([A-Z][\w' ]{3,40}?) (?:win|wins|won|take|takes) (?:it all|the (?:title|tournament|cup|championship))/i)?.[1] ?? t.match(/champions?:? ([A-Z][\w' ]{2,30})/i)?.[1] ?? '';
 };
 
@@ -141,7 +141,7 @@ async function story(name, srv, browser) {
       await p.page.waitForTimeout(900);
       if (long && !p.top) {
         const t = (await p.text()).replace(/\s+/g, ' ');
-        if (/regular season · final/i.test(t)) p.top = (t.match(/took the one seed at (\d+–\d+)/i) ?? t.match(/standings 1 \w{3} .*?(\d+–\d+)/i) ?? t.match(/(\d+–\d+), first/i))?.[1];
+        if (/finish first/i.test(t)) p.top = (t.match(/finish first at (\d+–\d+)/i) ?? t.match(/standings 1 \w{3} .*?(\d+–\d+)/i) ?? t.match(/(\d+–\d+), first/i))?.[1];
       }
       if (i % 12 === 2) await p.shot(`after-${i}`);
     }

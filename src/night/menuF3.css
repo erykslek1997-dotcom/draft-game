@@ -19,7 +19,7 @@
 :root .nt .f3-h small { font: 400 13px var(--num); color: var(--ink2); }
 
 /* the poster */
-:root .nt .f3-poster { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; min-height: 400px; padding: 22px 186px 20px 24px; background: var(--card); color: var(--cink); border-radius: 3px 3px 0 0; }
+:root .nt .f3-poster { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 24px 186px 22px 24px; background: var(--card); color: var(--cink); border-radius: 3px 3px 0 0; }
 :root .nt .f3-stamp { position: absolute; right: 0; top: 0; bottom: 0; width: 160px; background: var(--cred); color: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 :root .nt .f3-stamp span { font: 700 13px var(--cond); letter-spacing: 0.14em; text-transform: uppercase; }
 :root .nt .f3-stamp b { font: 400 76px/1 var(--head); filter: url(#pb-worn); }
@@ -27,14 +27,9 @@
 :root .nt .f3-k { font: 700 13px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cred); }
 :root .nt .f3-t { font: 400 76px/0.9 var(--head); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; filter: url(#pb-worn); }
 :root .nt .f3-rule { margin: 0; font: italic 400 15px var(--sans); color: var(--cink2); }
-:root .nt .f3-room { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-:root .nt .f3-room-k { font: 700 12px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: #8A8273; }
-:root .nt .f3-room p { margin: 0; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font: 400 14px/1.4 var(--sans); color: #3A362F; }
-:root .nt .f3-room p i { width: 26px; height: 26px; border-radius: 50%; color: #fff; display: grid; place-items: center; font: normal 700 11px var(--cond); }
-:root .nt .f3-room p b { color: var(--cink); }
-:root .nt .f3-foot { margin-top: 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-top: 2px solid var(--cink); padding-top: 10px; }
+:root .nt .f3-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-top: 2px solid var(--cink); padding-top: 10px; }
 :root .nt .f3-facts { font: 400 30px/1 var(--head); }
-:root .nt .f3-facts i { font: normal 700 12px var(--cond); color: var(--cink2); text-transform: uppercase; }
+:root .nt .f3-facts i { margin-right: 14px; font: normal 700 12px var(--cond); color: var(--cink2); text-transform: uppercase; }
 :root .nt .f3-go { min-height: 50px; padding: 0 24px; background: var(--cink); color: var(--card); border: 0; border-radius: 2px; font: 700 17px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
 :root .nt .f3-go:disabled { background: transparent; color: var(--cink); border: 1.5px solid var(--cink); cursor: default; }
 :root .nt .f3-poster.done .f3-stamp { background: #5B564C; }
@@ -68,9 +63,9 @@
 :root .nt .f3-modes .m2-q { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
 :root .nt .f3-tabs { display: none; }
 
-/* a tablet and a phone: Today first, then Play */
-@media (max-width: 1024px) {
-  :root .nt .f3-poster { min-height: 0; }
+@media (min-width: 1025px) {
+  :root .nt .f3-also { grid-template-columns: 1fr; }
+  :root .nt .f3-also button + button { border-left: 0; border-top: 1px solid #C9BFA8; }
 }
 @media (max-width: 600px) {
   :root .nt .f3-bar .m2-you-name { max-width: 34vw; }
@@ -86,7 +81,6 @@
   :root .nt .f3-t { font-size: 40px; }
   :root .nt .f3-rule { font-size: 13px; }
   /* the room's lines stay on the computer; a phone keeps the poster short (the user, 2026-12-23) */
-  :root .nt .f3-room { display: none; }
   :root .nt .f3-foot { margin-top: 8px; flex-direction: column; align-items: stretch; gap: 10px; }
   :root .nt .f3-facts { font-size: 22px; }
   :root .nt .f3-go { min-height: 48px; }

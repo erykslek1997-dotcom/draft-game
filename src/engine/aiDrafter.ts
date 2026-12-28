@@ -75,12 +75,12 @@ function logDraftDebug(
   const label = pickNumber != null ? `pick #${pickNumber}` : 'pick';
   // eslint-disable-next-line no-console
   console.groupCollapsed(
-    `%c[draft] ${label} — roster ${roster.length}/${ROSTER_SIZE} → ${top[chosenIndex]?.player.playerName} ${top[chosenIndex]?.player.spanLabel}`,
+    `%c[draft] ${label} — roster ${roster.length}/${ROSTER_SIZE} ${top[chosenIndex]?.player.playerName} ${top[chosenIndex]?.player.spanLabel}`,
     'color:#4f8cff',
   );
   // eslint-disable-next-line no-console
   console.log(
-    `lottery roll ${roll.toFixed(2)} / ${totalWeight} (weights ${weights.join(':')}) → index ${chosenIndex}`,
+    `lottery roll ${roll.toFixed(2)} / ${totalWeight} (weights ${weights.join(':')}) index ${chosenIndex}`,
   );
   // eslint-disable-next-line no-console
   console.table(

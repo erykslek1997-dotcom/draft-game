@@ -659,11 +659,11 @@ export const GRADE_LABEL: Record<GolfGrade, string> = {
 };
 
 export const GRADE_BLURB: Record<GolfGrade, string> = {
-  eagle: 'You drew up the exact five the film room would start. Hang the banner.',
-  birdie: 'You beat the fan-vote five — the biggest names weren’t the best team.',
-  par: 'Same number as starting the five biggest names. Solid, but no edge.',
-  bogey: 'A step behind the fan-vote five — something in the rotation isn’t clicking.',
-  'double-bogey': 'The pieces don’t play together — check the spacing and who protects the rim.',
+  eagle: 'One of the best fives in the deal.',
+  birdie: 'Better than starting the five biggest names.',
+  par: 'As good as starting the five biggest names.',
+  bogey: 'A little worse than starting the five biggest names.',
+  'double-bogey': 'A lot worse than starting the five biggest names.',
 };
 
 // ---------------------------------------------------------------------------
@@ -687,19 +687,19 @@ export const WEIGHTED_AXES: { key: WeightedAxis; label: string; pct: number }[] 
  * `LineupScore`, not actually Best-Five-specific in what it says, so reuse keeps the voice
  * consistent between both bare-five modes rather than drifting. */
 export const WEAK_AXIS_REASON: Record<WeightedAxis, (s: LineupScore) => string> = {
-  talent: () => 'The five just don’t have the raw individual quality — better players were on the board.',
+  talent: () => 'There were better players in the cards.',
   offense: (s) =>
     s.spacing < 70
-      ? 'Not enough scoring punch, and thin floor spacing (Spacing ' + Math.round(s.spacing) + ') lets defenders help off.'
-      : 'Not enough shot creation or efficiency across the unit.',
+      ? 'Too few shooters (Spacing ' + Math.round(s.spacing) + ') for the scorers to have room.'
+      : 'Too few players who make their own shot, or make it well.',
   defense: (s) =>
     s.weakLink
-      ? 'Thin on the defensive end — ' + s.weakLink + ' especially can be hunted.'
-      : 'Short on rim protection and point-of-attack defense.',
+      ? s.weakLink + ' is the weak defender here.'
+      : 'Nobody to protect the rim or to guard the ball.',
   fit: (s) =>
     s.notes[0]
-      ? 'The pieces don’t complement each other. ' + s.notes[0] // a note can open with a name ("Pau Gasol and…"), so no lowercasing
-      : 'The pieces don’t complement each other — overlapping roles, or no floor spacing, drags the five even when the names are big.',
+      ? s.notes[0] // a note can open with a name ("Pau Gasol and…"), so no lowercasing
+      : 'Too many players here do the same job, or too few of them shoot.',
 };
 
 export interface ResultExplanation {

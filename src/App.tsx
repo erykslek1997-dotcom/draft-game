@@ -377,7 +377,7 @@ function App() {
           teams={earlyDraft.teams}
           rounds={ROSTER_SIZE}
           title="All-Time Draft"
-          sub={`16 teams · ${DISPLAY_ROSTER_SIZE} rounds · a season after`}
+          sub={`16 teams, ${DISPLAY_ROSTER_SIZE} rounds, a season after`}
           codeOf={(t) => teamCodes(earlyDraft.teams).get(t.id) ?? ''}
           capLimit={DISPLAY_CAP_LIMIT}
           scouts={earlyDraft.league !== undefined}

@@ -40,14 +40,14 @@ export function TaleOfTheTape({ yours, theirs, theirLabel }: { yours: Lineup; th
         <div>
           <b>{maskName(p.playerName)}</b>
           <small>
-            {p.spanLabel} · {fmtCaps(p.fga)} caps
+            {p.spanLabel}, {fmtCaps(p.fga)} caps
           </small>
         </div>
       </div>
     ) : null;
   return (
     <section>
-      <H3 note={`you · ${theirLabel}`}>Tale of the tape</H3>
+      <H3 note={`you, ${theirLabel}`}>Tale of the tape</H3>
       <table className="tape">
         <tbody>
           {STARTER_SLOTS.map((s) => (

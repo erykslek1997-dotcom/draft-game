@@ -62,8 +62,8 @@ export function PrimeCard({
       <div className="pc-lab">
         <div className="pc-lab-l">
           <span>
-            {maskYears(span.playerName, span.spanLabel)} · {band.code}
-            <i> · {span.primaryPosition}</i>
+            {maskYears(span.playerName, span.spanLabel)}, {band.code}
+            <i>, {span.primaryPosition}</i>
           </span>
           <FitName as="b" forms={fitForms(span.playerName, (n) => [n, initialAndSurname(n), initialAndSurname(n).replace(/^\S+\. /, '')])} />
         </div>
@@ -169,14 +169,14 @@ export function PrimeRow({
         <div className="pr-lab">
           <div>
             {note || !onYears || more < 1 ? (
-              <span className={note ? 'nt-why' : undefined}>{note ?? `${maskYears(span.playerName, span.spanLabel)} · ${band.code} · ${pos}`}</span>
+              <span className={note ? 'nt-why' : undefined}>{note ?? `${maskYears(span.playerName, span.spanLabel)}, ${band.code}, ${pos}`}</span>
             ) : (
               <span>
                 <button type="button" className="pr-yrs" onClick={onYears} title="His other stretches">
                   {maskYears(span.playerName, span.spanLabel)}
                   <small>+{more}</small>
                 </button>
-                {` · ${band.code} · ${pos}`}
+                {`, ${band.code}, ${pos}`}
               </span>
             )}
             {onOpen ? (
@@ -232,7 +232,7 @@ export function PrimeJoker({ price, pos, blocked, chosen, onPick }: { price: num
     <button type="button" className={cx('card', 'pcard', 'pjoker', blocked && 'dim', chosen && 'chosen')} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
       <div className="pc-lab">
         <div className="pc-lab-l">
-          <span>{pos} · face down</span>
+          <span>{pos}, face down</span>
           <b>Joker</b>
         </div>
         <div className="pc-lab-r">
@@ -304,7 +304,7 @@ export function PrimeMini({
           <span className="pm-meta">
             {mark && <i aria-label="matches the best five">✓ </i>}
             {pos}
-            <em> · {maskYears(span.playerName, span.spanLabel)}</em>
+            <em>, {maskYears(span.playerName, span.spanLabel)}</em>
           </span>
           <span className="pm-pr" title="PRIME">
             {masked ? '?' : prime}

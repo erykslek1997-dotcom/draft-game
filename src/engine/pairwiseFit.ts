@@ -132,7 +132,7 @@ export function pairwiseFitNotes(
   );
   if (postHubs.length >= 2) {
     notes.push(
-      `${postHubs.map((p) => p.playerName).join(' and ')} are both post-up hubs in the same frontcourt — they want the same block and neither spaces the floor for the other.`,
+      `${postHubs.map((p) => p.playerName).join(' and ')} both want the ball in the post, and neither spaces the floor for the other.`,
     );
   }
 
@@ -143,7 +143,7 @@ export function pairwiseFitNotes(
     const shootersAround = starters.filter((_, j) => j !== i && plusShooter[j]).length;
     if (shootersAround < 2) {
       notes.push(
-        `${p.playerName} attacks off the dribble with ${shootersAround === 0 ? 'no' : 'only one'} plus-shooter alongside him — help defense never has to leave the paint.`,
+        `${p.playerName} attacks off the dribble with ${shootersAround === 0 ? 'no' : 'only one'} good shooter next to him, so the help can stay in the paint.`,
       );
     }
   });
@@ -171,7 +171,7 @@ export function pairwiseFitNotes(
   );
   if (pgLead && postCenter) {
     notes.push(
-      `${pgLead.player.playerName} is a pick-and-roll lead guard paired with a block-camping center (${postCenter.playerName}) — a screen-and-pop big and a back-to-the-basket scorer are different jobs.`,
+      `${pgLead.player.playerName} plays the pick-and-roll, and ${postCenter.playerName} wants the ball with his back to the basket.`,
     );
   }
 
@@ -182,7 +182,7 @@ export function pairwiseFitNotes(
   );
   if (rollBigs.length >= 2) {
     notes.push(
-      `${rollBigs.map((p) => p.playerName).join(' and ')} are both non-shooting roll bigs — the frontcourt offers the offense no floor spacing.`,
+      `${rollBigs.map((p) => p.playerName).join(' and ')} are two bigs who only finish at the rim. Neither shoots from outside.`,
     );
   }
 

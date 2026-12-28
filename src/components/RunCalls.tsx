@@ -47,7 +47,7 @@ export function NightBar({ night, rival, eb, title, action }: { night: Night; ri
       stick
       eb={eb}
       title={title}
-      capsK={`You · ${noThe(nameOf(rival))}`}
+      capsK={`You, ${noThe(nameOf(rival))}`}
       caps={
         <strong>
           {night.score[0]}
@@ -76,9 +76,9 @@ export function Calls({ night, rival, picked, all, onPick, onAll }: { night: Nig
     <>
       <section className="rn-call" style={{ '--c': bg, '--k': bandInk(bg, fg) } as CSSProperties}>
         <small>What does he call in the {QUARTER[night.at]}?</small>
-        <h2>{tell ? `Looks like ${LOOK[tell].name}` : maybe.length === 1 ? `Only ${LOOK[maybe[0].his.id].name} left` : 'He gives nothing away'}</h2>
+        <h2>{tell ? `Looks like ${LOOK[tell].name}` : maybe.length === 1 ? `Only ${LOOK[maybe[0].his.id].name} left` : 'No signal this time'}</h2>
         <p>
-          {tell ? `${LOOK[tell].line} A look like that is right ${TRUST[night.trust]}.` : maybe.length === 1 ? 'Nothing else is left in his book.' : 'All you have is what is left in his book.'}
+          {tell ? `${LOOK[tell].line} A look like that is right ${TRUST[night.trust]}.` : maybe.length === 1 ? 'Nothing else is left in his book.' : 'These are the calls he has left.'}
           {adjusts && ` You hurt him in the first half, so he may send two men at ${brief(adjusts.his.him!)}.`}
         </p>
       </section>
@@ -158,7 +158,7 @@ export function LastCall({ night, picked, onPick }: { night: Night; picked: stri
   return (
     <section id="rn-pick">
       <div className="rn-two-left">
-        <p>{d === 0 ? 'All square.' : d > 0 ? `You are up ${d}.` : `You are down ${-d}.`} He will send two men at one of your two hottest.</p>
+        <p>{d === 0 ? 'It is tied.' : d > 0 ? `You are up ${d}.` : `You are down ${-d}.`} He will send two men at one of your two hottest.</p>
       </div>
       <div className="rn-calls" role="radiogroup" aria-label="Who gets the ball">
         {night.finishers.map((f) => (
@@ -172,7 +172,7 @@ export function LastCall({ night, picked, onPick }: { night: Night; picked: stri
                 {shortName(f.span.playerName)} <small>{f.span.spanLabel}</small>
               </b>
               <span>
-                OFF <i>{f.grades[0]}</i> against DEF <i>{f.grades[1]}</i> · energy {night.legs[f.span.playerName]}
+                OFF <i>{f.grades[0]}</i> against DEF <i>{f.grades[1]}</i>, energy {night.legs[f.span.playerName]}
                 {f.odds > 0 && <b>Two men on him {Math.round(f.odds * 10)} times in 10</b>}
               </span>
             </div>

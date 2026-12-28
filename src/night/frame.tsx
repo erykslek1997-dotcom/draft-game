@@ -264,7 +264,7 @@ export function Links({ onMenu, onHowTo, onSettings, menuPhoneOnly, menuLabel }:
       {onMenu && (
         <button type="button" className={cx('lk', 'lk-menu', menuPhoneOnly && 'po')} onClick={onMenu} aria-label={menuLabel ?? 'Menu'}>
           <LkIcon d={<path d="M15 6l-6 6 6 6" />} />
-          <span className="lk-t">← {menuLabel ?? 'Menu'}</span>
+          <span className="lk-t">{menuLabel ?? 'Menu'}</span>
         </button>
       )}
       {onHowTo && (
@@ -331,11 +331,12 @@ export function Btn({
   );
 }
 
-/** The big prompt over the stage. A red eyebrow only when something happens now. */
-export function Prompt({ eb, title, children, now, tone, className }: { eb: ReactNode; title: ReactNode; children?: ReactNode; now?: boolean; tone?: 'gold'; className?: string }) {
+/** The big prompt over the stage. The small line above it only when it says something the title doesn't (2026-12-28: it was on
+ * every screen); red when something happens now. */
+export function Prompt({ eb, title, children, now, tone, className }: { eb?: ReactNode; title: ReactNode; children?: ReactNode; now?: boolean; tone?: 'gold'; className?: string }) {
   return (
     <div className={cx('prompt', className)}>
-      <span className={cx('eb', now && 'now', tone)}>{eb}</span>
+      {eb != null && <span className={cx('eb', now && 'now', tone)}>{eb}</span>}
       <h2>{title}</h2>
       {children != null && <p>{children}</p>}
     </div>
@@ -348,7 +349,7 @@ export function Prompt({ eb, title, children, now, tone, className }: { eb: Reac
  * beside it, and one line under them. Red when it's your pick; grey while someone else picks.
  */
 export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick, children }: {
-  eb: string;
+  eb?: string;
   title: ReactNode;
   capsK: string;
   caps: ReactNode;
@@ -363,10 +364,10 @@ export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick
   children?: ReactNode;
 }) {
   return (
-    <section className={cx('pickbar', 'clockbar', ai && 'ai', stick && 'stick')} aria-label={eb}>
+    <section className={cx('pickbar', 'clockbar', ai && 'ai', stick && 'stick')} aria-label={eb ?? (typeof title === 'string' ? title : undefined)}>
       <div className="pb-top">
         <div className="pb-clock">
-          <span className="pb-eb">{eb}</span>
+          {eb && <span className="pb-eb">{eb}</span>}
           <span className="pb-title">{title}</span>
         </div>
         <div className="pb-caps">

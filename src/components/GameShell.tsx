@@ -744,7 +744,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           teams={draftState.teams}
           rounds={ROUNDS}
           title={daily ? 'Daily All-Time Draft' : 'All-Time Draft'}
-          sub={`${draftState.teams.length} teams · ${ROUNDS} rounds · a season after`}
+          sub={`${draftState.teams.length} teams, ${ROUNDS} rounds, a season after`}
           codeOf={(t) => teamCodes(draftState.teams).get(t.id) ?? ''}
           capLimit={draftCapLimit(draftState)}
           scouts={draftState.league !== undefined}
@@ -753,7 +753,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
             ['Each round', '1 player'],
             ['Order', 'Snake'],
             ['Roster', BENCH_SLOT_COUNT === 5 ? '2 per position' : `5 + ${BENCH_SLOT_COUNT} bench`],
-            ...(BENCH_SLOT_COUNT === 5 ? [['Minutes', 'starter 34 · bench 14'] as [string, string], ['Players', 'one peak each'] as [string, string]] : []),
+            ...(BENCH_SLOT_COUNT === 5 ? [['Minutes', 'starter 34, bench 14'] as [string, string], ['Players', 'one peak each'] as [string, string]] : []),
             ['PRIME', "each player's prime, in today's game"],
             ['Rivals', `${draftState.teams.length - 1} CPU GMs`],
             ['Then', 'Season + playoffs'],
@@ -786,7 +786,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
                       rules={[
                         ...(daily && daily.rule.kind !== 'open' ? [{ title: daily.title, line: `${daily.ruleLine}. Only you: the CPU teams can still take them.` }] : []),
                         ...(daily?.bomb && bomb
-                          ? [{ label: 'Only you', title: `A hidden player joins you in round ${daily.bomb.round}.`, line: `His ${fmtCaps(bomb.fga)} caps are set aside from your first pick; who he is waits for the results.` }]
+                          ? [{ label: 'Only you', title: `A hidden player joins you in round ${daily.bomb.round}.`, line: `His ${fmtCaps(bomb.fga)} caps are set aside from your first pick. You will see who he is in the results.` }]
                           : []),
                       ]}
                       cards={<ModeIntroCard mode="alltime" cap={draftCapLimit(draftState)} />}
@@ -823,7 +823,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           <section>
             <H3>The room</H3>
             {friendSlots.map((i) => (
-              <Kv key={i} k={mp.names.get(i)} v={mp.finals.has(i) ? 'ready ✓' : mp.here.has(i) ? 'setting up…' : 'away · auto'} />
+              <Kv key={i} k={mp.names.get(i)} v={mp.finals.has(i) ? 'ready ✓' : mp.here.has(i) ? 'setting up…' : 'away, auto'} />
             ))}
           </section>
         </NightGame>

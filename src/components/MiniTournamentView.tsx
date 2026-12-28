@@ -117,7 +117,7 @@ export function MiniTournamentView({
             setShown((s) => Math.max(s, watching.round + 1));
           }}
         >
-          Back to the bracket →
+          Back to the bracket
         </Btn>
       );
       return (
@@ -125,9 +125,9 @@ export function MiniTournamentView({
           game={game}
           variant="full"
           sides={{ names: [byId.get(a)!.name, byId.get(b)!.name], short: [nick(a), nick(b)], codes: [code(a), code(b)], you: side }}
-          mast={{ title: `${MINI_ROUNDS[watching.round]}`, sub: `Final · ${game.final[0] > game.final[1] ? nick(a) : nick(b)} advance`, liveSub: 'Live · one game, the loser goes home', preSub: `Tip-off · #${watching.teamASeed} vs #${watching.teamBSeed}` }}
+          mast={{ title: `${MINI_ROUNDS[watching.round]}`, sub: `Final, ${game.final[0] > game.final[1] ? nick(a) : nick(b)} advance`, liveSub: 'Live, one game, the loser goes home', preSub: `Tip-off, #${watching.teamASeed} vs #${watching.teamBSeed}` }}
           autoStart
-          pregame={{ eb: `${MINI_ROUNDS[watching.round]} · tonight`, now: true, title: `${nick(a)} vs ${nick(b)}`, line: 'One game. The loser goes home.' }}
+          pregame={{ eb: MINI_ROUNDS[watching.round], now: true, title: `${nick(a)} vs ${nick(b)}`, line: 'One game, and the loser is out.' }}
           links={{ onMenu: links.onMenu }}
           done={done}
         />
@@ -148,7 +148,6 @@ export function MiniTournamentView({
 
   const duel = next && alive && (
     <section className="mt-duel">
-      <span className="eb">{MINI_ROUNDS[next.round]} · tonight</span>
       <div className="mt-vs">
         {crest(next.teamAId, next.teamASeed)}
         <b>VS</b>
@@ -200,7 +199,7 @@ export function MiniTournamentView({
                 {played && opp && score
                   ? `${won ? 'beat' : 'lost to'} #${oppSeed} ${nick(opp)} ${score[0]}–${score[1]}`
                   : r === shown && alive && opp
-                    ? `#${oppSeed} ${nick(opp)} · tonight`
+                    ? `#${oppSeed} ${nick(opp)}`
                     : out !== null && r > out
                       ? '—'
                       : 'to come'}
@@ -213,17 +212,16 @@ export function MiniTournamentView({
   );
 
   const champion = finished ? t.championId : null;
-  const headline: [string, string, string] = finished
+  const headline: [string, string] = finished
     ? champion === you.id
-      ? ['Tournament · champions', `${nick(you.id)} win it all`, `Four wins as the #${yourSeed} seed.`]
+      ? [`The ${nick(you.id)} are the champions`, `Four wins as the #${yourSeed} seed.`]
       : [
-          'Tournament · final',
           `Out in the ${MINI_ROUNDS[out ?? 0]}`,
-          `${nick(champion!)} are the champions. ${wins === 0 ? 'One and done' : `${wins} ${wins === 1 ? 'win' : 'wins'}`} as the #${yourSeed} seed.`,
+          `The ${nick(champion!)} are the champions. You had ${wins === 0 ? 'no wins' : `${wins} ${wins === 1 ? 'win' : 'wins'}`} as the #${yourSeed} seed.`,
         ]
     : !alive
-      ? ['Tournament', `Out in the ${MINI_ROUNDS[out!]}`, 'The bracket plays on without you.']
-      : ['Tournament · one game a round', MINI_ROUNDS[shown], shown === 0 ? `Sixteen teams, seeded by the draft. You are the #${yourSeed} seed.` : `${wins} ${wins === 1 ? 'win' : 'wins'} in. One more and you move on.`];
+      ? [`Out in the ${MINI_ROUNDS[out!]}`, 'The other games go on.']
+      : [MINI_ROUNDS[shown], shown === 0 ? `Sixteen teams, one game a round. You are the #${yourSeed} seed.` : `You have ${wins} ${wins === 1 ? 'win' : 'wins'}. The winner of the next one goes on.`];
 
   const team = (g: MiniGame, side: 0 | 1, revealed: boolean) => {
     const id = side === 0 ? g.teamAId : g.teamBId;
@@ -302,7 +300,7 @@ export function MiniTournamentView({
           <div key={r} className={cx('mt-rd', r === shown && !finished && 'now', played && 'done')}>
             <button type="button" className="rdh" onClick={() => played && setOpenRound(openRound === r ? null : r)}>
               <b>{MINI_ROUNDS[r]}</b>
-              <span>{r === shown && !finished ? (alive ? 'tonight' : 'now') : played ? `${t.rounds[r].length} ${t.rounds[r].length === 1 ? 'game' : 'games'} ${open ? '▾' : '▸'}` : finished ? '1 game' : 'to come'}</span>
+              <span>{r === shown && !finished ? 'now' : played ? `${t.rounds[r].length} ${t.rounds[r].length === 1 ? 'game' : 'games'} ${open ? '▾' : '▸'}` : finished ? '1 game' : 'to come'}</span>
             </button>
             {open && <div className={cx('mt-sbw', t.rounds[r].length === 1 && 'one')}>{t.rounds[r].map(gameEl)}</div>}
           </div>
@@ -325,14 +323,14 @@ export function MiniTournamentView({
         Main menu
       </Btn>
       <button type="button" className="lk-inline back-res" onClick={onBack}>
-        ← Back to the results
+        Back to the results
       </button>
     </>
   ) : held ? (
     <p className="mp-note">Waiting for {waiting ?? 'the room'} to catch up. The room plays the bracket together.</p>
   ) : alive && next ? (
     <>
-      <Btn onClick={() => setWatching(next)}>▶ Play the {MINI_ROUNDS[next.round]}</Btn>
+      <Btn onClick={() => setWatching(next)}>Play the {MINI_ROUNDS[next.round]}</Btn>
       <Btn kind="line" onClick={() => setShown((s) => s + 1)}>
         Sim the game
       </Btn>
@@ -348,7 +346,7 @@ export function MiniTournamentView({
 
   const aside = (
     <>
-      <Mast title={title} sub={`Tournament · ${finished ? 'final' : MINI_ROUNDS[shown]}`} />
+      <Mast title={title} sub={`Tournament, ${finished ? 'final' : MINI_ROUNDS[shown]}`} />
       <section>
         <Kv k="Seed" v={`#${yourSeed} of ${seeded.length}`} />
         <Kv k="Draft grade" v={scores.get(you.id)} />
@@ -363,8 +361,8 @@ export function MiniTournamentView({
 
   return (
     <NightGame aside={aside} overlay={overlay}>
-      <Prompt eb={headline[0]} title={headline[1]} now={alive && !finished}>
-        {headline[2]}
+      <Prompt title={headline[0]}>
+        {headline[1]}
       </Prompt>
       {/* a phone folds the aside into its app bar: the duel, the road and the buttons come here */}
       <div className="phone-only mt-phone">

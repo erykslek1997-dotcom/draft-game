@@ -156,9 +156,9 @@ const seasonLabel = (end: number) => `${end - 1}-${String(end).slice(2)}`;
 export function dailyRuleWords(rule: DailyRule): Pick<DailyDraftDay, 'title' | 'ruleLine' | 'ruleTag'> {
   switch (rule.kind) {
     case 'team':
-      return { title: `No ${rule.name} today`, ruleLine: `No one who ever played for the ${rule.name}`, ruleTag: `${rule.name} · not today` };
+      return { title: `No ${rule.name} today`, ruleLine: `No one who ever played for the ${rule.name}`, ruleTag: `${rule.name}, not today` };
     case 'era':
-      return { title: `No ${decadeLabel(rule.decade)} today`, ruleLine: `No one who played in the ${rule.decade}s (seasons ${seasonLabel(rule.decade)} ${rule.decade + 9 > new Date().getFullYear() ? 'on' : `to ${seasonLabel(rule.decade + 9)}`})`, ruleTag: `${decadeLabel(rule.decade)} · not today` };
+      return { title: `No ${decadeLabel(rule.decade)} today`, ruleLine: `No one who played in the ${rule.decade}s (seasons ${seasonLabel(rule.decade)} ${rule.decade + 9 > new Date().getFullYear() ? 'on' : `to ${seasonLabel(rule.decade + 9)}`})`, ruleTag: `${decadeLabel(rule.decade)}, not today` };
     case 'stars':
       return rule.prime
         ? { title: 'One superstar, tops', ruleLine: 'At most one player with PRIME 90 or more', ruleTag: 'One PRIME 90+ already' }
@@ -168,7 +168,7 @@ export function dailyRuleWords(rule: DailyRule): Pick<DailyDraftDay, 'title' | '
     case 'mates':
       return { title: `Teammates of ${rule.hub}`, ruleLine: `Only players who shared a club and a season with ${rule.hub}`, ruleTag: `Never with ${rule.hub.split(' ').slice(-1)[0]}` };
     default:
-      return { title: 'Open day', ruleLine: 'No extra rule — just the draft', ruleTag: '' };
+      return { title: 'Open day', ruleLine: 'No extra rule today', ruleTag: '' };
   }
 }
 
@@ -176,5 +176,5 @@ export function dailyRuleWords(rule: DailyRule): Pick<DailyDraftDay, 'title' | '
 export function dailyDayLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   const date = new Date(y, m - 1, d);
-  return `${date.toLocaleDateString('en-US', { weekday: 'long' })} · ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+  return `${date.toLocaleDateString('en-US', { weekday: 'long' })}, ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 }

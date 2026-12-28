@@ -104,7 +104,7 @@ const BLURB: Partial<Record<CallId, [string, string]>> = {
   rotation: ['Finds the hole in your rotation before February does.', 'THE BENCH'],
   host: ['What the teams before your next pick are hunting. No names.', 'ROUNDS 3–4'],
   desk: ['The whole panel fights about your biggest hole. Eric referees.', 'CHALK TALK'],
-  moonbat: ['Always picks up. You’ll regret it. Probably. Doesn’t use a call.', 'FREE · ONCE A ROUND'],
+  moonbat: ['Always picks up. You’ll regret it. Probably. Doesn’t use a call.', 'FREE, ONCE A ROUND'],
 };
 /** Calls whose tag line would give the expert's lens away. */
 const SECRET_LENS: CallId[] = ['shyman', 'sosini', 'solin', 'prab', 'jert', 'binash', 'jeremy', 'lex', 'zoran', 'batt', 'bannerman'];

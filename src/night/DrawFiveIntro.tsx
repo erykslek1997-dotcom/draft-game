@@ -56,7 +56,7 @@ export function CardRead({ span, cap, years }: { span: PlayerSpan; cap: number; 
               <dt className="yr">{`${a.slice(2)}-${b.slice(-2)}`}</dt>
               <dd>
                 <b>Years</b>
-                his best ones; you can pick other years of his career
+                his best ones, and you can pick other years of his career
               </dd>
             </div>
           )}

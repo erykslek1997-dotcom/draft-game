@@ -478,8 +478,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .xhead span { flex: 0 1000 auto; }
 .nt .xhead small { flex: none; }
 .nt .xfeed .xpost p { margin: 2px 0 0; padding: 0; border: 0; font: 400 14px/1.42 var(--sans); color: var(--ink); }
-.nt .xact { display: flex; gap: 28px; margin-top: 8px; font: 400 12px var(--sans); color: var(--ink3); }
-.nt .xact .liked { color: #F91880; }
 
 /* 2026-11-05, the playtest (a phone turned sideways: the page zoomed out, a third of the screen empty,
    the board cramped): between a phone and a laptop the player list drops its stat and report columns,
@@ -599,7 +597,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pickbar .pb-caps { padding: 8px 18px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--rule); }
 .pickbar .pb-k { font: 600 12px var(--sans); color: var(--ink3); text-transform: uppercase; letter-spacing: 0.08em; }
 .pickbar .pb-v { font: 700 22px var(--num); color: var(--gold); white-space: nowrap; }
-.pickbar .pb-v i { font-style: normal; color: var(--ink); }
+.pickbar .pb-v i { font: 500 13px var(--sans); color: var(--ink2); margin-left: 4px; }
 .pickbar .pb-pos { flex: 1 1 320px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 8px 10px; }
 .pickbar .pb-p { min-height: 48px; border-radius: 4px; border: 1.5px solid var(--gold); background: transparent; color: var(--ink); font: 700 18px/1.05 var(--cond); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
 .pickbar .pb-p small { font: 600 12px var(--sans); color: var(--gold); }
