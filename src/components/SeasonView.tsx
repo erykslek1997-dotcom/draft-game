@@ -2512,21 +2512,28 @@ function CalendarChapter({
     ? (monthSnaps.filter((s) => s.afterRound < reviewing.afterRound).pop()?.afterRound ?? -1) + 1
     : season.dates.findIndex((d) => d.slice(0, 7) === iso.slice(0, 7));
   const monthTo = reviewing ? reviewing.afterRound + 1 : day;
+  // a game you left in the middle has to be finished, and the way it began: another style would play it again from the tip
+  const open = !!onPlayed && !!next[0] && yourGames(league).now?.game === next[0].game.seed;
   const way = set && (
     <section className="cal-way">
       <H3>How we play</H3>
       {pending && styles?.length ? <SoFar l={stretchesOf(season, you.id, styles, monthTo, monthFrom)} /> : <p>{style ? styleLine(style) : 'Nothing set yet. Pick a defense, an attack and a tempo.'}</p>}
-      <Btn kind="line" onClick={() => setStyling(true)}>
-        {style ? 'Change it' : 'Set it'}
-      </Btn>
+      {open ? (
+        <small>Finish game {played.length + 1} first, then you can change it.</small>
+      ) : (
+        <Btn kind="line" onClick={() => setStyling(true)}>
+          {style ? 'Change it' : 'Set it'}
+        </Btn>
+      )}
     </section>
   );
-  const toBreak = nextBreak ? (nextBreak.kind === 'asg' ? 'the All-Star break' : 'the month break') : 'the end', upNext = onPlayed && !running && !statsOpen ? next[0]?.game : undefined;
+  const toBreak = nextBreak ? (nextBreak.kind === 'asg' ? 'the All-Star break' : 'the month break') : 'the end', upNext = onPlayed && !running ? next[0]?.game : undefined;
+  const fromStats = (go: () => void) => () => (setStatsOpen(false), go());
   const nightButtons = upNext && (
     <>
-      <Btn onClick={() => setPlaying(upNext)}>{`▶ ${yourGames(league).now?.game === upNext.seed ? 'Finish' : 'Play'} game ${played.length + 1}`}</Btn>
-      <Btn kind="line" onClick={() => setDay(dayAfter(upNext.round))}>{`Sim game ${played.length + 1}`}</Btn>
-      <Btn kind="line" onClick={() => setRunning(true)}>{`Sim to ${toBreak}`}</Btn>
+      <Btn onClick={fromStats(() => setPlaying(upNext))}>{`▶ ${open ? 'Finish' : 'Play'} game ${played.length + 1}`}</Btn>
+      <Btn kind="line" disabled={open} onClick={fromStats(() => setDay(dayAfter(upNext.round)))}>{`Sim game ${played.length + 1}`}</Btn>
+      <Btn kind="line" disabled={open} onClick={fromStats(() => setRunning(true))}>{`Sim to ${toBreak}`}</Btn>
     </>
   );
   const goOn = () => {
@@ -2658,6 +2665,7 @@ function CalendarChapter({
         {!pending && !ended && (
           <Btn
             kind="line"
+            disabled={open}
             onClick={() => {
               setDay(total);
               setNoBreaks(true);
@@ -2712,7 +2720,7 @@ function CalendarChapter({
   return (
     <NightGame aside={aside} overlay={overlay}>
       {main}
-      <div className={cx('btn2 phone-only', nightButtons && !pending && !ended && 'playsim')}>
+      <div className={cx('btn2 phone-only', nightButtons && !pending && !ended && !statsOpen && 'playsim')}>
         {statsOpen ? (
           <Btn onClick={() => setStatsOpen(false)}>Back to the calendar</Btn>
         ) : pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings →</Btn> : nightButtons ? nightButtons : (
