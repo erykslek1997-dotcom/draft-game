@@ -225,3 +225,10 @@
   /* "If needed" ran into the next game's box */
   .nt .sh-g.later b { font: 600 13px/1.1 var(--cond); }
 }
+/* a tablet: the standings share the stage with the week, and the names need the bar's room (2026-12-28) */
+@media (min-width: 601px) and (max-width: 1000px) {
+  .nt .split .sx-st { grid-template-columns: 22px 38px minmax(0, 1fr) 50px 34px; }
+  .nt .split .sx-st.nomv { grid-template-columns: 22px 38px minmax(0, 1fr) 50px; }
+  .nt .split .sx-st .sx-wl { display: none; }
+  .nt .sx-hero .sx-say h2 { font-size: 27px; }
+}
