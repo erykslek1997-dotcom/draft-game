@@ -2524,8 +2524,10 @@ function CalendarChapter({
   const way = set && (
     <section className="cal-way">
       <H3>How we play</H3>
-      {pending && styles?.length ? <SoFar l={stretchesOf(season, you.id, styles, monthTo, monthFrom, isReady)} /> : <p>{style ? styleLine(style) : 'Nothing set yet. Pick a defense, an attack and a tempo.'}</p>}
-      {style && ready(style.attack) && <small className="cal-ready">{ready(style.attack)}</small>}
+      <div className={cx('cal-now', !!pending && !!styles?.length && 'far')}>
+        {pending && styles?.length ? <SoFar l={stretchesOf(season, you.id, styles, monthTo, monthFrom, isReady)} /> : <p>{style ? styleLine(style) : 'Nothing set yet. Pick a defense, an attack and a tempo.'}</p>}
+        {style && ready(style.attack) && <small>{ready(style.attack)}</small>}
+      </div>
       {open ? (
         <small>Finish game {played.length + 1} first, then you can change it.</small>
       ) : (

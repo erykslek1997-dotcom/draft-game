@@ -649,9 +649,9 @@
   .nt .slots.compact:not(:has(.filled)) + .bench:not(:has(.filled)) .b { min-height: 34px; padding: 2px 6px; }
   /* how your team plays: a line and its button */
   :root .nt .cal-way { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  :root .nt .cal-way > :is(:first-child, ul, small) { grid-column: 1 / -1; }
+  :root .nt .cal-way > :is(:first-child, .far, small) { grid-column: 1 / -1; }
   :root .nt .cal-way > .btn { width: auto; min-height: 44px; padding: 8px 16px; }
-  :root .nt .cal-way > ul + .btn { grid-column: 1 / -1; }
+  :root .nt .cal-way > .far + .btn { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
   .nt .sx-say button { min-height: 44px; }

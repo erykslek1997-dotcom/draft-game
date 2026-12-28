@@ -564,7 +564,9 @@
 :root .nt .pg-sofar span { font: 700 18px/1.2 var(--cond); color: var(--ink); }
 :root .nt .pg-sofar small { font: 600 15px/1.25 var(--cond); color: var(--ink2); }
 :root .nt .cal-way { display: grid; gap: 10px; }
-:root .nt .cal-way > p { margin: 0; font: 700 19px/1.25 var(--cond); color: var(--ink); }
+:root .nt .cal-now { display: grid; gap: 6px; }
+:root .nt .cal-now > p { margin: 0; font: 700 19px/1.25 var(--cond); color: var(--ink); }
+:root .nt .cal-now > small { font: 600 16px/1.25 var(--cond); color: var(--gold); }
 :root .nt .cal-way > .btn { margin: 0; }
 @media (min-width: 601px) {
   :root .nt .cal-way { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; }
