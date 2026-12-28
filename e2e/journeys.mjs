@@ -82,17 +82,17 @@ export const JOURNEYS = {
     await t.open('player card', 'button.face-btn');
     await t.share('all-time');
     await t.tap(/Play the season/);
-    await t.until('button:has-text("Skip to the end of the season"), button:has-text("Skip to the ")', [], { label: 'the season', limit: 60 });
+    await t.until('button:has-text("Skip to the "), button:has-text("Sim to the ")', [], { label: 'the season', limit: 60 });
     await t.at('season under way');
     await t.open('season how to play', /^How to play/);
     await t.open('season settings', /^Settings/);
     await t.at('season after the windows');
-    await t.until('button:has-text("final standings")', [/^Skip to the (end|break)/, /^No more month breaks/, /^Back to the season/, /^(Play|On) (on|with|to)/, /^▶|^Continue|^Resume/, /^Play [A-Z]/], { label: 'the end of the season' });
+    await t.until('button:has-text("final standings")', [/^Skip to the (end|break)/, /^Sim to the (?!playoffs)/, /^No more month breaks/, /^Back to the season/, /^(Play|On) (on|with|to)/, /^▶|^Continue|^Resume/, /^Play [A-Z]/], { label: 'the end of the season' });
     await t.at('season over');
     await t.tap(/final standings/i);
     await t.at('season overview');
     for (const tab of ['Standings', 'Stats', 'Awards', 'Playoffs']) if (await t.has(new RegExp(`^${tab}`))) { await t.tap(new RegExp(`^${tab}`)); await t.at(`season ${tab}`); }
-    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the /, /^Sim the /, /^Sim your game/, /^Sim to the playoffs/, /^Watch the rest of the playoffs/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
+    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the /, /^Sim the /, /^Sim (your game|game \d)/, /^Sim to the playoffs/, /^Lift the trophy/, /^Watch the rest of the playoffs/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
   },
@@ -121,7 +121,7 @@ export const JOURNEYS = {
     await t.at('run break');
     await t.until('button:has-text("your reward"), button:has-text("second chance")', CALL, { limit: 60, label: 'the final' });
     await t.at('run final');
-    const ROAD = [/^Take your reward/, /^Use your second chance/, /^See your run/, /^You did it/, /^Keep your eight/, /^Leave the market/, /^(▶ )?Leave$/, /^Walk on/, /^(Take|Sign) (?!this)/, /^Make the switch/, ['.rn-rw button', 2], /^Draw \d/, ['.hand button.card', 0], ['.rn-list button', 0], /^(None of them|One is enough|Hire)/, /^(▶ )?Tip-off/, ...CALL, /^(Go to|See what)/, ['button.rn-man', 0], ['main:not(:has(.hand)) .rn-back button', 0]];
+    const ROAD = [/^Take your reward/, /^Use your second chance/, /^See your run/, /^You did it/, /^Keep your eight/, /^Leave the market/, /^(▶ )?Leave$/, /^Walk on/, /^(Take|Sign) (?!this)/, /^Make the switch/, ['.rn-rw button', 2], ['.rn-slots button', 0], /^Draw \d/, ['.hand button.card', 0], ['.rn-list button', 0], /^(None of them|One is enough|Hire)/, /^(▶ )?Tip-off/, ...CALL, /^(Go to|See what)/, ['button.rn-man', 0], ['main:not(:has(.hand)) .rn-back button', 0]];
     for (let night = 0; night < 12 && !(await t.seen('.rn-end')); night++) {
       await t.until('.rn-end, .rn-tip.bad', ROAD, { limit: 200, label: 'the end of the run' });
       // over the cap (you paid for a coach, or a boss took caps away): change men until the five fits
