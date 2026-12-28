@@ -37,12 +37,12 @@
   .ai-c { display: flex; min-width: 0; }
   .ai-c > .card { flex: 1; }
   .ai-hand.think .ai-c > .card { animation: ai-look 1.55s ease-in-out both; animation-delay: calc(var(--i) * 300ms); }
-  .ai-c .card.dim { animation: ai-dim 0.5s ease-out both; opacity: 1; }
+  .ai-c .card.dim { animation: ai-dim 0.5s ease-out both; filter: none; }
   .ai-c .card.ai-took { box-shadow: 0 0 0 2px var(--red); animation: ai-took 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
   .ai-c .took { animation: ai-tag 0.45s ease-out both; animation-delay: 0.2s; }
   .ai-think::after { content: '…'; display: inline-block; width: 1.2em; text-align: left; animation: ai-dots 1s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
   .hand .card.you-took, .hand-c:hover > .hand-f > .card.you-took { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-8px); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.28s ease; }
-  .hand .card.dim:not(.over) { transition: opacity 0.35s ease; }
+  .hand .card.dim:not(.over) { transition: filter 0.35s ease; }
   
   
   
@@ -56,7 +56,7 @@
 
 /* keyframes cannot nest inside .nt */
 @keyframes ai-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
-@keyframes ai-dim { to { opacity: 0.35; } }
+@keyframes ai-dim { from { filter: brightness(1); } to { filter: brightness(0.38); } }
 @keyframes ai-took { from { transform: none; } to { transform: translateY(-6px); } }
 @keyframes ai-tag { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ai-look { 0%, 100% { transform: none; } 35% { transform: translateY(-4px); } }

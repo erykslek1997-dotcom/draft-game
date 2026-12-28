@@ -46,7 +46,7 @@
 :root .nt .rn-man > em { position: absolute; right: 9px; top: 58px; padding: 3px 8px; border-radius: 3px; background: var(--red); color: #fff; font: 700 13px var(--cond); white-space: nowrap; }
 :root .nt .rn-man.held { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-5px); }
 :root .nt .rn-man.can { box-shadow: 0 0 0 2px var(--ink); }
-:root .nt .rn-man.no { opacity: 0.35; }
+:root .nt .rn-man.no { filter: brightness(0.38); }
 :root .nt .rn-row2 { margin-top: 12px; }
 :root .nt .rn-row2-l { grid-column: 4 / 6; align-self: center; padding-left: 8px; font: 400 26px var(--head); text-transform: uppercase; color: var(--ink4, var(--ink3)); }
 :root .nt .rn-tip { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--ink2); }

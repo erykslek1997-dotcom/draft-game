@@ -154,7 +154,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .card .st b { display: block; font: 600 20px var(--num); }
 .card .st span { font: 700 12px var(--sans); letter-spacing: 0.1em; color: var(--cink2); }
 .card.sel { box-shadow: 0 0 0 2px var(--red); transform: translateY(-6px); }
-.card.dim { opacity: 0.35; }
+.card.dim { filter: brightness(0.38); }
 .card .over { margin-top: auto; text-align: center; padding: 10px; border-top: 1.5px solid var(--cink); font: italic 600 13px var(--sans); color: var(--cred); }
 .card .took { position: absolute; right: 8px; top: 40px; font: italic 700 13px var(--sans); color: #fff; background: var(--red); padding: 2px 8px; border-radius: 3px; }
 .card.joker { background: var(--gold); }
