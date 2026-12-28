@@ -1,15 +1,15 @@
 import { initialAndSurname, nameForms, nicknameIfNeeded, surnameOf } from '../data/nicknames';
-import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useState, type CSSProperties } from 'react';
 import { DC } from '../engine/rotation';
 import type { PlayerSpan } from '../data/schema';
 import { headshotUrl } from '../data/headshots';
 import { teamColors } from '../data/teamColors';
 import { teamsForSpan } from '../engine/spanTeams';
 import { isBombMasked, maskName, maskText, maskYears } from '../components/bombMask';
-import { cardTags, styleRoles } from '../components/cardRoles';
+import { cardTags } from '../components/cardRoles';
 import { BRAND_MARK } from '../brand';
 import { bandInk } from './color';
-import { FaceContext, FitName, fmtCaps, cx } from './frame';
+import { FaceContext, FitName, cx } from './frame';
 export * from './frame';
 
 /**
@@ -226,90 +226,6 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
           )}
         </div>
       ))}
-    </div>
-  );
-}
-
-export function NCard({
-  span,
-  cls,
-  over,
-  took,
-  onClick,
-  disabled,
-  title,
-  costLabel,
-  bandLabel,
-  pos,
-  jokerBand,
-  foot,
-}: {
-  span: PlayerSpan;
-  cls?: string;
-  /** "Over the cap by 0.9" in place of the stats. */
-  over?: string;
-  /** The AI's choice tag. */
-  took?: string;
-  onClick?: () => void;
-  disabled?: boolean;
-  title?: string;
-  costLabel?: ReactNode;
-  bandLabel?: ReactNode;
-  pos?: string;
-  /** A turned-over Joker: the band reads "JOKER · team" in gold. */
-  jokerBand?: boolean;
-  /** A line between the style and the stats (Draw Five: his PRIME and his price against the average). */
-  foot?: ReactNode;
-}) {
-  const band = spanBand(span);
-  const roles = styleRoles(span);
-  const inner = (
-    <>
-      <div className={cx('top', jokerBand && 'jk')}>
-        <span>{bandLabel ?? (jokerBand ? `JOKER · ${band.code}` : band.code)}</span>
-        <span className="cost">{costLabel ?? fmtCaps(span.fga)}</span>
-      </div>
-      <div className="pic">
-        <NFace name={span.playerName} />
-      </div>
-      <div className="nm">{maskName(span.playerName)}</div>
-      <div className="sb">
-        {pos ?? span.primaryPosition} · {maskYears(span.playerName, span.spanLabel)}
-      </div>
-      <div className="roles">{roles.length ? roles.join(' · ') : ' '}</div>
-      {foot && <div className="foot">{foot}</div>}
-      {over ? (
-        <div className="over">{over}</div>
-      ) : (
-        <div className="st">
-          <div>
-            <b>{span.box.ppg.toFixed(1)}</b>
-            <span>PTS</span>
-          </div>
-          <div>
-            <b>{span.box.rpg.toFixed(1)}</b>
-            <span>REB</span>
-          </div>
-          <div>
-            <b>{span.box.apg.toFixed(1)}</b>
-            <span>AST</span>
-          </div>
-        </div>
-      )}
-      {took && <span className="took">{took}</span>}
-    </>
-  );
-  const style = { '--team': band.color, '--team-ink': band.ink } as CSSProperties;
-  if (onClick) {
-    return (
-      <button type="button" className={cx('card', cls)} style={style} onClick={onClick} disabled={disabled} title={title}>
-        {inner}
-      </button>
-    );
-  }
-  return (
-    <div className={cx('card', cls)} style={style} title={title}>
-      {inner}
     </div>
   );
 }

@@ -92,10 +92,6 @@ function styleClashEdge(a: StyleProfile, b: StyleProfile): number {
   }, 0);
 }
 
-/** The same clashes one by one, for the results screen's "Vs you": per clash, the points each side
- * gains attacking the other (A attacking B, B attacking A). Their sums are the two `styleClashEdge`s. */
-export type StyleClashKey = 'rim' | 'spacing' | 'star' | 'glass';
-
 /**
  * Where the matchup is played. `single` (the live game: Draw Five, daily) keeps the original
  * one-point-per-overall-point margin and no style layer. League play spreads the margin wider

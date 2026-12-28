@@ -803,13 +803,6 @@ export function explainResult(lineup: Lineup, pool: DailyPool, targets: DailyTar
 // name planted just before the stop on some reels (the near miss), deterministic per board.
 // ---------------------------------------------------------------------------
 
-export interface SlotReels {
-  /** One strip per dealt card, in `pool.bySlot[slot]` order; the dealt player is NOT included. */
-  reels: PlayerSpan[][];
-  /** Recognisable names that spun past this slot, for the "flew past" line. */
-  nearMisses: string[];
-}
-
 // ---------------------------------------------------------------------------
 // the reactive deal — 2026-09-28, the user: "powinna zawsze być jakaś opcja, generować więcej kart
 // i być reaktywne do tego co brakuje". Of a position's POOL_PER_SLOT cards the machine shows

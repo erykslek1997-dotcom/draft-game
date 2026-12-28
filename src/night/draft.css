@@ -60,9 +60,6 @@
 .facts b { display: block; margin-top: 6px; font: 600 28px/1 var(--num); }
 .facts b.g { color: var(--gold); }
 .facts small { display: block; margin-top: 4px; font-size: 13px; font-style: italic; color: var(--ink3); }
-.go-row { display: flex; align-items: center; gap: 18px; }
-.go-row .btn { width: auto; padding: 14px 32px; }
-.go-row i { color: var(--ink3); font-size: 14px; }
 
 /* your five, compact (Mini) */
 .slots.compact .slot { height: 120px; }
@@ -98,10 +95,6 @@
 .place b { font: 800 120px/0.85 var(--cond); }
 .place b sup { font-size: 48px; vertical-align: 52px; }
 .place span { font: italic 500 18px var(--sans); color: var(--ink2); }
-.team-line { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-.team-line b { font: 800 28px/1 var(--cond); text-transform: uppercase; }
-.verdict.vmini { grid-template-columns: auto minmax(0, 1fr) auto; gap: 36px; }
-.verdict.vmini .tier { border-left: 1px solid var(--rule); padding-left: 32px; }
 .five-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .five-row .card { min-height: 0; }
 .five-row .card img, .five-row .card .ini { width: 64px; height: 64px; }
@@ -139,8 +132,6 @@
   .plist .mt i { display: none; }
   .plist td.act { width: 64px; }
   .plist .draft { padding: 6px 8px; font-size: 13px; }
-  .verdict.vmini { grid-template-columns: 1fr; gap: 14px; }
-  .verdict.vmini .tier { border-left: 0; padding-left: 0; }
   .place b { font-size: 88px; }
   .five-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .five-row .card .pic { padding-top: 6px; }

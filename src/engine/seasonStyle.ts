@@ -1,5 +1,5 @@
 import type { Lineup } from './bestFive';
-import { focusFits, type AttackFocus, type DefenseFocus, type Focus, type Tempo } from './liveGame';
+import { type AttackFocus, type DefenseFocus, type Focus, type Tempo } from './liveGame';
 import type { Way } from './liveSeason';
 import { attacksFor } from './planCoach';
 import { menOf, type Plan } from './planGame';
@@ -49,5 +49,3 @@ export function wayOf(l: StyleFrom[] | undefined): ((round: number) => Way | nul
     return s && { key: styleKey(s), focus: (own, foes): Focus => focusOf(styleOn(s, own, foes), own, foes), weigh: (raw) => (raw - parOf(s)) * STYLE.worth };
   };
 }
-/** The legs of these five, about -2 to 2: with good ones they run. */
-export const legsOfFive = (five: Lineup) => focusFits(menOf(five)).fast;

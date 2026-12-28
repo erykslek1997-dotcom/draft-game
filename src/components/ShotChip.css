@@ -4,89 +4,8 @@
    BestFive.css, which QuickFive.tsx never imports — so Face/ShotChip/ShotsMeter rendered as
    unstyled plain text/img the first time anyone opened Szybka 5 without visiting Best Five first). */
 
-/* ---- shots meter — same visual language as the draft's own `.at-cap-meter`/`.at-cap-track`/
-   `.at-cap-fill` (DraftBoard.tsx), just scoped here since neither bare-five screen shares that
-   markup directly. */
-.bf-shots-meter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--at-accent) 8%, transparent);
-}
-.bf-shots-label {
-  /* 2026-09-11, user-reported live twice ("mało widoczna liczba shots per team", "cap bardziej
-     widoczny") — was 12px/ink-soft, easy to miss next to the search box. */
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--at-ink-soft);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.bf-shots-label b {
-  font-size: 16px;
-  color: var(--at-ink);
-}
-.bf-shots-meter--over .bf-shots-label,
-.bf-shots-meter--over .bf-shots-label b {
-  color: var(--danger, #e06a6a);
-}
-.bf-shots-track {
-  flex: 1;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--at-line);
-  overflow: hidden;
-}
-.bf-shots-fill {
-  /* 2026-09-11, user-reported live twice ("pasek nie wypełnia się" / "i pasek nadal się nie
-     wypełnia") — this is a DIFFERENT bug than `.bf-bar-row--context`'s earlier contrast fix: this
-     span was never given `display: block`, so as a plain inline element its `width: N%` (set
-     inline by ShotsMeter) never applied at all — computed layout was a real 0x0 box, not just a
-     low-contrast one. Confirmed live: `getBoundingClientRect()` returned width 0 despite the
-     inline `style="width: 73.5%"` being present in the DOM. */
-  display: block;
-  height: 100%;
-  background: var(--at-accent);
-  border-radius: 999px;
-}
-.bf-shots-meter--over .bf-shots-fill {
-  background: var(--danger, #e06a6a);
-}
-
-/* 2026-09-11, user-reported live: "mało widoczna liczba shots u gracza" + "zbyt mało koloru" — a
-   candidate's own shot cost used to be plain 9.5px/ink-faint text, easy to miss and monochrome.
-   Cap-relative color (cheap/mid/pricey — see `shotBudgetTier`'s own docstring for why this is
-   safe to color without leaking the hidden talent judgment "blind scouting" hides). */
-.bf-shot-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.bf-shot-chip--cheap { background: color-mix(in srgb, var(--at-good, #7fd68a) 22%, transparent); color: var(--at-good, #7fd68a); }
-/* 2026-09-11, user-reported live ("ten szary przy 16 shots można dać na żółty") — the mid tier
-   used to reuse the plain ink-soft grey, which read as "no signal" next to the green/red ends of
-   the same scale. Amber keeps the cheap→mid→pricey ramp reading as one continuous scale instead
-   of green/nothing/red. */
-.bf-shot-chip--mid { background: color-mix(in srgb, var(--at-gold, #ffd479) 22%, transparent); color: var(--at-gold, #ffd479); }
-.bf-shot-chip--pricey { background: color-mix(in srgb, var(--at-brand-red) 24%, transparent); color: #e8859a; }
-
 /* ---- component bars — shared by BestFive.tsx's own result screen and QuickFive.tsx's
    `QuickResults` (both score on the same 5-axis talent/offense/defense/spacing/fit shape). ---- */
-
-/* 2026-09-11, user-reported live: "pasek nie wypełnia się" — this bar DID fill, but at
-   `--at-ink-faint` (already a low-contrast muted gray) on the track's own near-black background it
-   read as empty in practice, not just "de-emphasized." A muted BLUE (not gray) keeps the "this one
-   is diagnostic, not a scored axis" distinction (still visibly duller than the other bars' full
-   `--at-accent`) while actually being visible against the dark track. */
 
 /* ---- face ---- */
 .bf-face {
@@ -132,11 +51,4 @@
   flex: none;
   vertical-align: -0.18em;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25));
-}
-.caps-amount {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }

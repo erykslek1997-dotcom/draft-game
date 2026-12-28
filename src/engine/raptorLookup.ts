@@ -1,8 +1,5 @@
 import { ERA_MASK } from './eraMask';
-import type { PlayerSpan } from '../data/schema';
-import { normalizePlayerName } from '../data/schema';
 import { resolveSourceName } from '../data/sourceNameResolver';
-import { spanEndYears } from './era';
 // .pool.json is raptor.json trimmed to only players who ever appear in draftPool.json, same
 // pattern as darkoLookup.ts/historicalApmLookup.ts/pipmLookup.ts's own trims. Calibration scripts
 // that need the FULL historical population import the untrimmed raptor.json directly.
@@ -45,14 +42,3 @@ export function buildRaptorYearMap(): Map<string, Map<number, number>> {
   return byNameYear;
 }
 
-/** Averages whichever of a span's covered years the map actually has data for. Returns null
- * if there's no overlap at all. */
-export function avgRaptorDefenseForSpan(span: PlayerSpan, byNameYear: Map<string, Map<number, number>>): number | null {
-  const yearMap = byNameYear.get(normalizePlayerName(span.playerName));
-  if (!yearMap) return null;
-  const values = spanEndYears(span.spanLabel)
-    .map((y) => yearMap.get(y))
-    .filter((v): v is number => v !== undefined);
-  if (values.length === 0) return null;
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
-}

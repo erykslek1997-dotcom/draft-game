@@ -551,29 +551,11 @@ function planGuard(guard: number[], off: CourtPlayer[], def: CourtPlayer[], own:
  * the next minutes. Nothing here has a number of points on it. It moves the floor itself (who shoots, from where, over whom, who is
  * tired), and what that is worth against these five men comes out of the trips.
  */
-export type Style = 'normal' | 'inside' | 'threes' | 'pass' | 'run';
-export type Scheme = 'man' | 'zone' | 'press' | 'arc' | 'back';
-export interface Tactics {
-  /** His man the ball goes to, more than usual (span id). */
-  go?: string;
-  style: Style;
-  /** Who guards whom: the other side's man, then his own. Whoever is not named is matched up as always. */
-  guard?: Record<string, string>;
-  /** The other side's man who sees two. */
-  double?: string;
-  scheme: Scheme;
-  /** The other side's man one of his own does nothing else but stop. */
-  lock?: string;
-  /** One trip at the end of a close game: the ball goes to him and nobody else, and the other bench has guessed right or wrong. */
-  last?: boolean;
-}
 /** The orders, and the men who carry them out: what is left in their legs (0 to 100) and what kind of night they have (0: his usual). */
 export interface Orders {
-  tactics: Tactics;
   energy: Record<string, number>;
   form: Record<string, number>;
-  /** The match with a plan: what the team is told instead of `tactics`. */
-  focus?: Focus;
+  focus: Focus;
 }
 /** What a team takes away, and how it plays (2026-12-26, the user: "decydujemy na czym się skupiamy i to ma być widać w symulacji"). */
 export type DefenseFocus = 'man' | 'paint' | 'threes' | 'breaks' | 'switch' | 'drop' | 'zone23' | 'zone32' | 'zone131' | 'trap' | 'scramble' | 'box' | 'triangle' | 'leave' | 'hack';
@@ -602,39 +584,18 @@ export interface Focus {
   last?: boolean;
 }
 /**
- * How much each order does. Every one leans on the men who stand there (`edgesOn`, about -2 to 2), so the same words are right
- * against one five and wrong against another. Tuned with scripts/simCoaches.ts: an order is worth nothing on average.
- */
-export const COACH = {
-  /** The defender against his man: so much off the shots and off how often he gets one, for every 10 points of D-TAL there. */
-  guard: { makes: 0.06, shots: 0.12 },
-  go: { shots: 1.4, base: -0.1, edge: 0.18 },
-  double: { shots: 0.32, makes: 0.6, open: 0.03, pass: 0.07, moved: 0.07 },
-  lock: { shots: 0.72, makes: 0.86 },
-  inside: { threeRate: 0.6, rim: 1.3, base: 0.045, edge: 0.13 },
-  threes: { threeRate: 1.45, base: -0.03, edge: 0.18 },
-  pass: { even: 0.6, base: 0.015, edge: 0.1, tov: 1.08 },
-  run: { breaks: 1.8, tov: 1.08, base: 0, edge: 0.1, tired: 0.004 },
-  /** `inside` and `open`: what it does to a team that goes to the rim, and to one that shoots over it. */
-  zone: { rim: 0.86, three: 1.08, edge: 0.09, threeRate: 1.2, rimShare: 0.72, blend: 0.75, hunt: 0.35, oreb: 1.15, fouls: 0.85, inside: 0.09, open: 0.07 },
-  /** Everybody out on the shooters: fewer threes and worse ones, and the lane is open. */
-  arc: { threeRate: 0.55, three: 0.76, rim: 1.13, rimShare: 1.15 },
-  press: { tov: 1.24, edge: 0.36, steal: 1.15, rim: 1.12, broken: 0.07, passed: 0.05 },
-  /** Nobody stays under the other basket: no breaks against you, and fewer second shots for you. */
-  back: { breaks: 0.2, oreb: 0.8, met: 0.08 },
-  last: { shots: 9, hit: 0.72, missed: 1.1 },
-  /** A hot man asks for the ball more. */
-  hot: 1.5,
-  /** Below this the legs show, for every point missing: so much off his shots, off how many he takes, and on the shots over him. */
-  tired: { from: 65, shoot: 0.0024, shots: 0.006, guard: 0.0019 },
-};
-/**
  * The match with a plan. Its shooting is a real night's (the all-time fives of the other modes make 61% of their twos), and a focus does
  * more than it would in the league, so that it can be read off the box score of one game. Every focus takes something and gives something.
  * `fit`: how much more it does for a five made for it, per step of `focusFit` (-2 to 2). Tuned with scripts/simFocus.ts.
  * What the screen says each of them gives and costs is in components/planTalk.ts: a change here may make it untrue.
  */
 export const FOCUS = {
+  /** The last trip of a close game, drawn up in a time-out: the ball goes to one man, and the other bench has guessed right (`hit`) or wrong (`missed`). */
+  last: { shots: 9, hit: 0.72, missed: 1.1 },
+  /** A hot man asks for the ball more. */
+  hot: 1.5,
+  /** Below this the legs show, for every point missing: so much off his shots, off how many he takes, and on the shots over him. */
+  tired: { from: 65, shoot: 0.0024, shots: 0.006, guard: 0.0019 },
   /** `pull`: how much of what a great five adds to a man's own percentages is left; the rest are shares of the usual game. */
   level: { pull: 0.35, two: 0.945, three: 1.03, foul: 0.68, shares: 0.88, worst: 0.76, best: 1.05 },
   /**
@@ -734,35 +695,7 @@ export const ANSWERS: Partial<Record<AttackFocus, Partial<Record<DefenseFocus, n
 export const isZone = (d?: DefenseFocus) => d === 'zone23' || d === 'zone32' || d === 'zone131' || d === 'box' || d === 'triangle' || d === 'scramble';
 /** Instead of a defender to go at. */
 export const RIM = 'rim', OPEN = 'open';
-const legsOf = (o: Orders, id: string) => Math.max(0, COACH.tired.from - (o.energy[id] ?? 100));
-export type EdgeId = 'inside' | 'threes' | 'pass' | 'run' | 'zone' | 'press';
-const EDGE_REF: Record<EdgeId, [number, number]> = { inside: [2.72, 1.27], threes: [3.6, 0.78], pass: [1.72, 0.43], run: [1.32, 0.71], zone: [-3.23, 0.7], press: [-7.93, 0.62] };
-/** What a five has for each order against these five, before it is put on one scale: the paint, the arc, the passing, the legs, and for the defense how badly they shoot and dribble. */
-export function rawEdges(own: PlayerSpan[], foes: PlayerSpan[]): Record<EdgeId, number> {
-  const d = fiveDefense(foes), mine = fiveDefense(own), mean = (l: PlayerSpan[], f: (p: PlayerSpan) => number) => l.reduce((v, p) => v + f(p), 0) / l.length;
-  const arc = (l: PlayerSpan[]) => mean(l, (p) => gameThree(p).pct * Math.min(1, gameThree(p).rate / SHOOTER_RATE)), ball = (l: PlayerSpan[]) => Math.max(...l.map((p) => handlerScore(p)));
-  return {
-    inside: rimPressureTeam(own) / 20.5 - d.rim,
-    threes: arc(own) * 14 - d.perimeter,
-    pass: mean(own, passerWeight) * 0.8 - d.stl,
-    run: mean(own, (p) => (SPAN_PACE[p.id]?.[0] ?? 0) / 10) * 0.5 + mine.stl + (mine.dreb36 - d.profiles.reduce((v, p) => v + p.oreb36, 0)) / 12,
-    zone: -arc(foes) * 14,
-    press: mine.perimeter - ball(foes) / 12,
-  };
-}
-const edgeCache = new Map<string, Record<EdgeId, number>>();
-/** The same on one scale: 0 is a usual pair of fives, 1 a good one for it, -1 a bad one. */
-export function edgesOn(own: PlayerSpan[], foes: PlayerSpan[]): Record<EdgeId, number> {
-  const key = `${own.map((p) => p.id).join()}|${foes.map((p) => p.id).join()}`;
-  let e = edgeCache.get(key);
-  if (!e) {
-    const raw = rawEdges(own, foes);
-    e = Object.fromEntries((Object.keys(raw) as EdgeId[]).map((k) => [k, Math.max(-2, Math.min(2, (raw[k] - EDGE_REF[k][0]) / EDGE_REF[k][1]))])) as Record<EdgeId, number>;
-    if (edgeCache.size > 5000) edgeCache.clear();
-    edgeCache.set(key, e);
-  }
-  return e;
-}
+const legsOf = (o: Orders, id: string) => Math.max(0, FOCUS.tired.from - (o.energy[id] ?? 100));
 export type FitId = 'paint' | 'arc' | 'back' | 'hands' | 'inside' | 'threes' | 'fast' | 'glass' | 'pass';
 const FIT_REF: Record<FitId, [number, number]> = { paint: [1.07, 0.77], arc: [-0.28, 0.3], back: [0.28, 1.21], hands: [-0.17, 0.47], inside: [81.9, 19.9], threes: [3.58, 0.94], fast: [0.4, 1.23], glass: [9.85, 1.89], pass: [2.11, 0.29] };
 /** What a five has for each focus, before it is put on one scale: the man at the rim, the closeouts, the legs, the hands, the finishers, the shooters, the passers. */
@@ -866,11 +799,7 @@ const SUITS: Record<PlayerSpan['defensiveRole'], Partial<Record<PlayerSpan['offe
 export const suits = (by: PlayerSpan, p: PlayerSpan): number => SUITS[by.defensiveRole]?.[p.offensiveArchetype] ?? 0;
 /** How tough each man's defender is on him, over a usual one, in tens of D-TAL. */
 const toughOn = (by: PlayerSpan, i: number, p: PlayerSpan) => Math.max(-3, Math.min(3, (staysWith(by, STARTER_SLOTS[i]) - 50) / 10 + FOCUS.guard.usual + FOCUS.guard.suits * suits(by, p)));
-const toughness = (guard: number[], def: PlayerSpan[], off?: PlayerSpan[]) => guard.map((j, i) => (off ? toughOn(def[j], i, off[i]) : Math.max(-3, Math.min(3, (staysWith(def[j], STARTER_SLOTS[i]) - 50) / 10))));
-/** Who a five would guard whom with, untold: the other side's man, then his own. */
-export function usualGuard(off: PlayerSpan[], def: PlayerSpan[], named?: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(toldGuard(off, def, named).map((j, i) => [off[i].id, def[j].id]));
-}
+const toughness = (guard: number[], def: PlayerSpan[], off: PlayerSpan[]) => guard.map((j, i) => toughOn(def[j], i, off[i]));
 /** What a man makes of a weak defender, 1 for a usual starter: a scorer goes at him all night, a man who waits in the corner hardly does. */
 const goesAt = (p: PlayerSpan) => Math.max(0.2, Math.min(1.3, (computeOffensiveTalent(p) - 45) / 31));
 /** How tough his defender is on this very man: Carter is no great defender, and against Danny Green it does not show. */
@@ -891,7 +820,7 @@ export function onWhom(off: PlayerSpan[], def: PlayerSpan[], focus: Focus): { by
 }
 /** What going to a man has over his defender: his offense against the defense in front of him, about -2 to 2. */
 export const goEdge = (p: PlayerSpan, tough: number) => Math.max(-2, Math.min(2, (computeOffensiveTalent(p) - 70) / 12 - tough / 1.5));
-const guardNow = (off: PlayerSpan[], def: PlayerSpan[], d: Orders) => toldGuard(off, def, d.focus ? assistantGuard(off, def, d.focus) : d.tactics.guard);
+const guardNow = (off: PlayerSpan[], def: PlayerSpan[], d: Orders) => toldGuard(off, def, assistantGuard(off, def, d.focus));
 /** Bad defenders give up more, but a shot is still a shot: past a usual one it counts for less and less. */
 const softCap = (m: number) => (m > 1 ? 1 + (FOCUS.level.best - 1) * (1 - Math.exp(-(m - 1) / (FOCUS.level.best - 1))) : Math.max(FOCUS.level.worst, m));
 /** How much a focus does with these men, and how much of its price they pay. */
@@ -915,7 +844,7 @@ const danger = (p: PlayerSpan) => 0.25 + 0.4 * goesAt(p) + 0.6 * shooterOf(p);
 export const readsIt = (p: PlayerSpan) => 1 - FOCUS.trap.reads + FOCUS.trap.reads * Math.min(1.8, passerWeight(p) / 3.2);
 /** The match with a plan: a real night's percentages, and what both plans make of them, man by man. */
 function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
-  const F = FOCUS, a = own.focus!, d = other.focus!, men = court.map((c) => c.player.span), mine = focusFits(men), theirs = focusFits(foes), guard = guardNow(men, foes, other), tough = toughUnder(d, guard, men, foes);
+  const F = FOCUS, a = own.focus, d = other.focus, men = court.map((c) => c.player.span), mine = focusFits(men), theirs = focusFits(foes), guard = guardNow(men, foes, other), tough = toughUnder(d, guard, men, foes);
   const prey = a.attack === 'hunt' && a.hunt !== RIM && a.hunt !== OPEN ? guard.findIndex((j) => foes[j].id === a.hunt) : -1, free = a.attack === 'hunt' && a.hunt === OPEN ? openMan(men, d) : undefined;
   const mean = court.reduce((v, c) => v + c.shotShare, 0) / court.length, chased = chasedBy(d), trapped = d.defense === 'trap' ? (men.some((p) => p.id === d.stop) ? d.stop : handlerOf(men).id) : undefined, left = d.defense === 'leave' ? men.find((p) => p.id === d.stop) : undefined;
   // how well the men on them do it: the price for the rest follows the better of the two
@@ -930,8 +859,8 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
     c.twoPct = (two + F.level.pull * (c.twoPct - two)) * F.level.two;
     c.threePct = (three + F.level.pull * (c.threePct - three)) * F.level.three;
     c.foul *= F.level.foul;
-    let makes = (1 - COACH.tired.shoot * legsOf(own, p.id)) * (1 + form), feeds = 1, tov = 1;
-    c.shotShare *= Math.max(0.5, 1 - F.guard.shots * hard) * (1 + COACH.hot * form) * (1 - COACH.tired.shots * legsOf(own, p.id));
+    let makes = (1 - FOCUS.tired.shoot * legsOf(own, p.id)) * (1 + form), feeds = 1, tov = 1;
+    c.shotShare *= Math.max(0.5, 1 - F.guard.shots * hard) * (1 + FOCUS.hot * form) * (1 - FOCUS.tired.shots * legsOf(own, p.id));
     if (tough[i] > 0) c.threeRate *= 1 - F.guard.arc * tough[i];
     else {
       const more = mean * F.guard.open * (-(tough[i] + hard) / 2) * shooterOf(p) * Math.min(1, mean / c.shotShare);
@@ -1111,8 +1040,8 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
       } else makes *= 1 - k.stand;
     }
     if (a.last && a.star === p.id) {
-      c.shotShare *= COACH.last.shots;
-      if (d.last) makes *= d.stop === p.id ? COACH.last.hit : COACH.last.missed;
+      c.shotShare *= FOCUS.last.shots;
+      if (d.last) makes *= d.stop === p.id ? FOCUS.last.hit : FOCUS.last.missed;
     }
     c.twoPct *= makes;
     c.threePct *= makes;
@@ -1125,10 +1054,10 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
 }
 /** The rest of both plans, once the fives stand there: what the rim is worth, how many balls are lost, who gets the second shots. */
 function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, other }: Told): Clash {
-  const F = FOCUS, a = own.focus!, d = other.focus!, spans = def.map((x) => x.player.span), men = off.map((x) => x.player.span), fit = focusFits(spans), tough = toughUnder(d, c.guard, men, spans), keys = ['rim', 'mid', 'three'] as const;
+  const F = FOCUS, a = own.focus, d = other.focus, spans = def.map((x) => x.player.span), men = off.map((x) => x.player.span), fit = focusFits(spans), tough = toughUnder(d, c.guard, men, spans), keys = ['rim', 'mid', 'three'] as const;
   const chased = chasedBy(d), at = men.findIndex((p) => p.id === d.stop), left = d.defense === 'leave' && at >= 0 ? leftAt(men[at]) : undefined, take = takes(spans, men), reach = reaches(spans, men), doubled = d.defense === 'trap' ? (men.find((p) => p.id === d.stop) ?? handlerOf(men)) : undefined;
   const mods = c.mods.map((m, i) => {
-    const out = { ...m }, worn = 1 + COACH.tired.guard * legsOf(other, spans[c.guard[i]].id), pair = (1 - F.guard.makes * felt(men[i], tough[i])) * (1 + (a.drill?.attack ? F.drill : 0) - (d.drill?.defense ? F.drill : 0));
+    const out = { ...m }, worn = 1 + FOCUS.tired.guard * legsOf(other, spans[c.guard[i]].id), pair = (1 - F.guard.makes * felt(men[i], tough[i])) * (1 + (a.drill?.attack ? F.drill : 0) - (d.drill?.defense ? F.drill : 0));
     for (const k of keys) out[k] = softCap(m[k] * worn) * pair;
     if (d.defense === 'paint') out.rim *= 1 - F.paint.rim * strength(fit.paint);
     if (d.defense === 'threes') out.rim *= 1 + F.threes.rim * price(strength(fit.arc));
@@ -1163,90 +1092,10 @@ function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, oth
 }
 /** How often a side is off on a break under both plans. */
 function focusRuns(own: Orders, other: Orders, men: PlayerSpan[], foes: PlayerSpan[]): number {
-  const a = own.focus!, d = other.focus!, F = FOCUS;
+  const a = own.focus, d = other.focus, F = FOCUS;
   const usual = Math.max(0.4, 1 + F.fast.own * focusFits(men).fast);
   return usual * (d.attack === 'glass' ? 1 + (F.glass.runs - 1) * strength(focusFits(men).fast) : 1) * (a.tempo === 'push' ? 1 + (F.push.runs - 1) * strength(focusFits(men).fast) : a.tempo ? F.slow.runs : 1) * (d.tempo ? F[d.tempo].back : 1) * (a.defense === 'breaks' ? F.breaks.mine : a.defense === 'scramble' || a.defense === 'zone131' ? F[a.defense].runs : 1) * (d.defense === 'breaks' ? 1 - (1 - F.breaks.theirs) * Math.min(1.25, strength(focusFits(foes).back)) : 1);
 }
-function applyOrders(court: CourtPlayer[], { own, other, foes }: Told): void {
-  const t = own.tactics, d = other.tactics, men = court.map((c) => c.player.span), two = court.find((c) => c.player.span.id === d.double), e = edgesOn(men, foes), them = edgesOn(foes, men);
-  const tough = toughness(toldGuard(men, foes, d.guard), foes), flat = d.scheme === 'zone' ? 1 - COACH.zone.blend : 1;
-  const theirLegs = foes.reduce((v, p) => v + legsOf(other, p.id), 0) / foes.length;
-  if (t.style === 'pass') {
-    const mean = court.reduce((v, c) => v + c.shotShare, 0) / court.length;
-    for (const c of court) c.shotShare = mean * (c.shotShare / mean) ** COACH.pass.even;
-  }
-  court.forEach((c, i) => {
-    const id = men[i].id, form = own.form[id] ?? 0;
-    let makes = (1 - COACH.tired.shoot * legsOf(own, id)) * (1 + form);
-    c.shotShare *= Math.max(0.4, 1 - COACH.guard.shots * tough[i] * flat) * (1 + COACH.hot * form) * (1 - COACH.tired.shots * legsOf(own, id));
-    if (t.go === id) {
-      c.shotShare *= COACH.go.shots;
-      makes *= 1 + COACH.go.base + COACH.go.edge * goEdge(men[i], tough[i] * flat);
-    }
-    if (t.last && d.last) {
-      // one trip, one man, and two coaches who guessed
-      if (t.go === id) c.shotShare *= COACH.last.shots;
-      if (t.go === id) makes *= two === c ? COACH.last.hit : COACH.last.missed;
-    } else if (two === c) {
-      c.shotShare *= COACH.double.shots;
-      makes *= COACH.double.makes;
-    } else if (two) makes *= 1 + COACH.double.open + COACH.double.pass * Math.min(1, passerWeight(two.player.span) / 4) + (t.style === 'pass' ? COACH.double.moved : 0);
-    if (d.lock === id) {
-      c.shotShare *= COACH.lock.shots;
-      makes *= COACH.lock.makes;
-    }
-    if (t.style === 'inside') {
-      c.threeRate *= COACH.inside.threeRate;
-      c.rimShare = Math.min(0.9, c.rimShare * COACH.inside.rim);
-      c.twoPct *= 1 + COACH.inside.base + COACH.inside.edge * e.inside - (d.scheme === 'zone' ? COACH.zone.inside : 0);
-    }
-    if (t.style === 'threes') {
-      c.threeRate = Math.min(0.9, c.threeRate * COACH.threes.threeRate);
-      c.threePct *= 1 + COACH.threes.base + COACH.threes.edge * e.threes + (d.scheme === 'zone' ? COACH.zone.open : 0);
-    }
-    if (t.style === 'pass') makes *= 1 + COACH.pass.base + COACH.pass.edge * e.pass + (d.scheme === 'press' ? COACH.press.passed : 0);
-    if (t.style === 'run') makes *= 1 + COACH.run.base + COACH.run.edge * e.run + COACH.run.tired * theirLegs;
-    if (t.style === 'run') makes *= 1 + (d.scheme === 'press' ? COACH.press.broken : d.scheme === 'back' ? -COACH.back.met : 0);
-    if (d.scheme === 'arc') {
-      c.threeRate *= COACH.arc.threeRate;
-      c.threePct *= COACH.arc.three;
-      c.rimShare = Math.min(0.9, c.rimShare * COACH.arc.rimShare);
-    }
-    if (d.scheme === 'zone') {
-      c.threeRate = Math.min(0.9, c.threeRate * COACH.zone.threeRate);
-      c.rimShare *= COACH.zone.rimShare;
-      c.threePct *= COACH.zone.three - COACH.zone.edge * them.zone;
-    }
-    c.twoPct *= makes;
-    c.threePct *= makes;
-  });
-}
-/** What the orders do once both fives stand there: a zone hides each man in the others, a press takes the ball and leaves the rim, tired men are beaten. */
-function orderClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, other }: Told): Clash {
-  const s = other.tactics.scheme, style = own.tactics.style, keys = ['rim', 'mid', 'three'] as const, spans = def.map((x) => x.player.span), tough = toughness(c.guard, spans).map((v) => 1 - COACH.guard.makes * v);
-  const legs = c.guard.map((j) => legsOf(other, spans[j].id)), avg = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length, blend = (l: number[], i: number) => (s === 'zone' ? l[i] + COACH.zone.blend * (avg(l) - l[i]) : l[i]);
-  const press = s === 'press' ? COACH.press.tov + COACH.press.edge * edgesOn(spans, off.map((x) => x.player.span)).press : 1;
-  const mods = c.mods.map((m, i) => {
-    const out = { ...m }, worn = (1 + COACH.tired.guard * blend(legs, i)) * blend(tough, i);
-    for (const k of keys) out[k] = blend(c.mods.map((x) => x[k]), i) * worn;
-    if (s === 'zone') {
-      out.rim *= COACH.zone.rim;
-      out.foul *= COACH.zone.fouls;
-    }
-    if (s === 'press') out.rim *= COACH.press.rim;
-    if (s === 'arc') out.rim *= COACH.arc.rim;
-    return out;
-  });
-  return {
-    ...c,
-    mods,
-    tovMul: c.tovMul * press * (style === 'pass' ? COACH.pass.tov : style === 'run' ? COACH.run.tov : 1),
-    stealShare: Math.min(0.8, c.stealShare * (s === 'press' ? COACH.press.steal : 1)),
-    oreb: c.oreb * (s === 'zone' ? COACH.zone.oreb : 1) * (own.tactics.scheme === 'back' ? COACH.back.oreb : 1),
-    huntP: c.huntP * (s === 'zone' ? COACH.zone.hunt : 1),
-  };
-}
-
 export function simulateLiveGame(
   yours: Lineup,
   legends: Lineup,
@@ -1925,7 +1774,7 @@ function buildClash(off: CourtPlayer[], defCourt: CourtPlayer[], plans?: { own: 
     rimAnchor: fd.profiles.reduce((best, p, i) => (p.rim > fd.profiles[best].rim ? i : best), 0),
     lateP: Math.min(0.3, LATE_TUNING.share * Math.exp(LATE_TUNING.defense * fd.perimeter - LATE_TUNING.handler * handlerZ(off) + SWITCH_TUNING.iso * switchZ - FIT_TUNING.off.late * offFit)),
   };
-  return told ? (told.own.focus ? focusClash : orderClash)(clash, off, defCourt, told) : clash;
+  return told ? focusClash(clash, off, defCourt, told) : clash;
 }
 
 /**
@@ -2263,8 +2112,7 @@ function courtFor(cache: Map<string, CourtPlayer[]>, five: Player[]): CourtPlaye
     const told = plansOfCourt.get(cache);
     if (told) applyPlans(court, told.own, told.other);
     const orders = ordersOfCourt.get(cache);
-    if (orders?.own.focus) applyFocus(court, orders);
-    else if (orders) applyOrders(court, orders);
+    if (orders) applyFocus(court, orders);
     for (const c of court) {
       c.twoPct *= DEFENSE_TUNING.halfCourt;
       c.threePct *= DEFENSE_TUNING.halfCourt;
@@ -2365,7 +2213,7 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
   const toldTo = (side: GameSide): Told => ({ own: orders![side], other: orders![1 - side], foes: starterFive(rosters[1 - side]).map((p) => p.span) });
   if (orders) for (const side of [0, 1] as GameSide[]) ordersOfCourt.set(courts[side], toldTo(side));
   /** A five told to run is off on a break more often. */
-  const runs = [0, 1].map((side) => orders?.[side].focus ? focusRuns(orders[side], orders[1 - side], ...([side, 1 - side].map((x) => starterFive(rosters[x as GameSide]).map((p) => p.span)) as [PlayerSpan[], PlayerSpan[]])) : (orders?.[side].tactics.style === 'run' ? COACH.run.breaks : 1) * (orders?.[1 - side].tactics.scheme === 'back' ? COACH.back.breaks : 1)) as [number, number];
+  const runs = (orders ? [0, 1].map((side) => focusRuns(orders[side], orders[1 - side], ...([side, 1 - side].map((x) => starterFive(rosters[x as GameSide]).map((p) => p.span)) as [PlayerSpan[], PlayerSpan[]]))) : [1, 1]) as [number, number];
   for (const side of [0, 1] as GameSide[]) startersOfCourt.set(courts[side], new Set(starterFive(rosters[side]).map((p) => p.span.id)));
   const starting = [courtFor(courts[0], starterFive(rosters[0])), courtFor(courts[1], starterFive(rosters[1]))];
   const possessionMinutes = gameSeconds / POSSESSIONS / 60;
@@ -2457,7 +2305,7 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
   };
   const perTeam = POSSESSIONS / 2;
   const gapAt = (n: number) => perTeam * (meanPossession(0, 1 + n, 1 - n) - meanPossession(1, 1 - n, 1 + n));
-  return { courts, starting, possessionMinutes, schedule, tired, clashFor, runs, gapAt, meanPossession, possessions: POSSESSIONS, pace: orders?.some((o) => o.focus?.tempo) ? orders.map((o) => (o.focus?.tempo ? FOCUS[o.focus.tempo].trip : 1)) : undefined, gameSeconds, told: Boolean(orders?.[0].focus) };
+  return { courts, starting, possessionMinutes, schedule, tired, clashFor, runs, gapAt, meanPossession, possessions: POSSESSIONS, pace: orders?.some((o) => o.focus.tempo) ? orders.map((o) => (o.focus.tempo ? FOCUS[o.focus.tempo].trip : 1)) : undefined, gameSeconds, told: Boolean(orders) };
 }
 
 /**
@@ -2524,9 +2372,9 @@ function playRosters(
 interface Called {
   parts: PreparedGame[];
   takes: number[];
-  /** Two coaches: the trip each part begins with, and whether the game waits before a trip once the last part is on. */
+  /** A game you coach: the trip each part begins with, and whether the game waits before a trip once the last part is on. */
   starts?: number[];
-  wait?: (at: Waiting, lead: number) => boolean;
+  wait?: (at: Waiting) => boolean;
   /** The match with a plan: how much of a side's luck comes back, shot by shot (`FOCUS.even`). */
   even?: number;
 }
@@ -2911,11 +2759,11 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
   let stretch = 0;
   let stopped = false;
   let waiting: Waiting | undefined;
-  // Two coaches: the next part begins here, or nobody has called it yet.
+  // A game you coach: the next part begins here, or nobody has called it yet.
   const holdUp = (side: GameSide, left: number, period: number): boolean => {
     if (!starts) return false;
     if (starts[stretch + 1] <= k) enter(++stretch);
-    else if (stretch === starts.length - 1 && k > starts[stretch] && called!.wait!({ trip: k, side, left, quarter: period }, score[0] - score[1])) {
+    else if (stretch === starts.length - 1 && k > starts[stretch] && called!.wait!({ trip: k, side, left, quarter: period })) {
       waiting = { trip: k, side, left, quarter: period };
       stopped = true;
     }
@@ -3142,8 +2990,8 @@ export function playStretches(squad: PlayerSpan[], rival: Lineup, stretches: Str
 let lately: { table: string; all: Player[]; him: GameRoster; trips: number; done: { key: string; part: PreparedGame; take: number; game: LiveGameResult }[] } = { table: '', all: [], him: null as unknown as GameRoster, trips: 0, done: [] };
 
 /* ------------------------------ a game you coach ------------------------------ */
-/** Until when a part is played: a trip of a usual game, the last two minutes of a close game, the next trip, or the end of the period. */
-export type Until = { trip: number } | 'close' | 'next' | 'end';
+/** Until when a part is played: a trip of a usual game, the next trip, or the end of the period. */
+export type Until = { trip: number } | 'next' | 'end';
 export interface CoachStretch {
   fives: [Lineup, Lineup];
   orders: [Orders, Orders];
@@ -3151,24 +2999,19 @@ export interface CoachStretch {
   /** Somebody took a time-out: it ends before this trip. What was played until then stays as it was. */
   cut?: number;
 }
-/** The last two minutes are called trip by trip when it is this close. */
-export const LAST = { seconds: ENDGAME.seconds, close: CLOSE_GAME };
 /** Nobody told anything: man to man, the ball where it goes, fresh legs. */
-export const NO_ORDERS: Orders = { tactics: { style: 'normal', scheme: 'man' }, energy: {}, form: {} };
-const USUAL: [Orders, Orders] = [NO_ORDERS, NO_ORDERS];
-/** Nobody told anything in the match with a plan. */
-export const NO_FOCUS: Orders = { ...NO_ORDERS, focus: {} };
+export const NO_FOCUS: Orders = { energy: {}, form: {}, focus: {} };
 const USUAL_FOCUS: [Orders, Orders] = [NO_FOCUS, NO_FOCUS];
 const plain = (five: Lineup) => rosterFromFive(five, () => false);
 const usualGaps = new Map<string, number>();
 /** What both sides' orders are worth on the floor, in points a hundred trips each: the same ten men with and without them. */
 export function floorEdge(yours: Lineup, theirs: Lineup, orders: [Orders, Orders]): number {
   const rosters: [GameRoster, GameRoster] = [plain(yours), plain(theirs)], gap = (o: [Orders, Orders]) => 25 * gameSetup(rosters, false, 48, undefined, 8, o).gapAt(0);
-  const pair = [yours, theirs].map((l) => STARTER_SLOTS.map((slot) => l[slot]!.id).join()).join('|') + (orders[0].focus ? '*' : '');
+  const pair = [yours, theirs].map((l) => STARTER_SLOTS.map((slot) => l[slot]!.id).join()).join('|');
   let usual = usualGaps.get(pair);
   if (usual === undefined) {
     if (usualGaps.size > 2000) usualGaps.clear();
-    usualGaps.set(pair, (usual = gap(orders[0].focus ? USUAL_FOCUS : USUAL)));
+    usualGaps.set(pair, (usual = gap(USUAL_FOCUS)));
   }
   return gap(orders) - usual;
 }
@@ -3189,7 +3032,7 @@ export function nightsOf(fives: [Lineup, Lineup], orders: [Orders, Orders] = USU
     return men.map((_, i) => ({ ...(Object.fromEntries(EACH.map((k) => [k, of(i, k)])) as Each), to: men.map((_, j) => of(j, 'fed') * gives[j][i]) }));
   }) as [Night[], Night[]];
 }
-let coached: { table: string; all: [Player[], Player[]]; trips: number; takes: Map<string, number>; done: { key: string; part: PreparedGame; start: number; take: number; game: LiveGameResult }[] } = { table: '', all: [[], []], trips: 0, takes: new Map(), done: [] };
+let coached: { table: string; all: [Player[], Player[]]; done: { key: string; part: PreparedGame; start: number; game: LiveGameResult }[] } = { table: '', all: [[], []], done: [] };
 const nudges = new Map<string, number>();
 /** The shooting that meets a margin is looked for on this many trips, against that share of the margin. */
 const NUDGE_TRIPS = 24;
@@ -3213,7 +3056,7 @@ export function tripsOf(fives: [Lineup, Lineup]): number {
  */
 export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: CoachStretch[], trips: number, seed: string, edge = 0): LiveGameResult {
   const table = `${seed}|${trips}|${edge}|${squads.map((l) => l.map((p) => p.id).join()).join('|')}`, idsOf = (l: Lineup) => STARTER_SLOTS.map((slot) => l[slot]!.id).join(), keys = stretches.map((x) => JSON.stringify([x.fives.map(idsOf), x.orders, x.until]));
-  if (table !== coached.table) coached = { table, all: squads.map((l) => labelPlayers(l.map((span) => ({ span, slot: span.primaryPosition })), () => false)) as [Player[], Player[]], trips, takes: new Map(), done: [] };
+  if (table !== coached.table) coached = { table, all: squads.map((l) => labelPlayers(l.map((span) => ({ span, slot: span.primaryPosition })), () => false)) as [Player[], Player[]], done: [] };
   const now = coached, whole = (i: number) => `${keys[i]}|${stretches[i].cut ?? ''}`;
   let same = 0;
   while (same < keys.length && now.done[same]?.key === whole(same)) same++;
@@ -3224,25 +3067,18 @@ export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: Coa
     return { players: now.all[side], slotMinutes: Object.fromEntries(STARTER_SLOTS.map((slot, i) => [slot, [{ player: men[i], minutes: 48 }]])) as GameRoster['slotMinutes'], starters: five };
   };
   for (let i = same; i < stretches.length; i++) {
-    const { fives, orders, until, cut } = stretches[i], rosters: [GameRoster, GameRoster] = [rosterOf(0, fives[0]), rosterOf(1, fives[1])], pair = `${fives.map(idsOf).join('|')}|${trips}|${edge}${orders[0].focus ? '*' : ''}`;
+    const { fives, orders, until, cut } = stretches[i], rosters: [GameRoster, GameRoster] = [rosterOf(0, fives[0]), rosterOf(1, fives[1])], pair = `${fives.map(idsOf).join('|')}|${trips}|${edge}`;
     const margin = headToHeadMargin(fives[0], fives[1]) + edge, start = i ? now.done[i - 1].game.waiting!.trip : 0;
     let nudge = nudges.get(pair);
-    if (nudge === undefined) nudges.set(pair, (nudge = prepareRosters([plain(fives[0]), plain(fives[1])], (margin * NUDGE_TRIPS) / trips, false, 48, undefined, NUDGE_TRIPS, orders[0].focus ? USUAL_FOCUS : USUAL).nudge));
-    const part: PreparedGame = { rosters, setup: gameSetup(rosters, false, 48, undefined, trips, orders), nudge, margin }, parts = [...now.done.map((d) => d.part), part], starts = [...now.done.map((d) => d.start), start], takes = now.done.map((d) => d.take);
-    const over = (at: Waiting, lead: number) => {
+    if (nudge === undefined) nudges.set(pair, (nudge = prepareRosters([plain(fives[0]), plain(fives[1])], (margin * NUDGE_TRIPS) / trips, false, 48, undefined, NUDGE_TRIPS, USUAL_FOCUS).nudge));
+    const part: PreparedGame = { rosters, setup: gameSetup(rosters, false, 48, undefined, trips, orders), nudge, margin }, parts = [...now.done.map((d) => d.part), part], starts = [...now.done.map((d) => d.start), start];
+    const over = (at: Waiting) => {
       if (typeof until === 'object') return at.quarter >= 4 || trips * (1 - at.left / GAME_SECONDS) >= until.trip - 1e-6;
       const extra = at.quarter >= 4 && at.left >= OVERTIME_SECONDS;
-      return until === 'next' || extra || (until === 'close' && at.quarter >= 3 && at.left <= LAST.seconds && Math.abs(lead) <= LAST.close);
+      return until === 'next' || extra;
     };
-    const play = (take: number, record: boolean, wait: Called['wait']) => playPrepared(parts[0], seed, record, undefined, { parts, takes: [...takes, take], starts, wait, ...(orders[0].focus ? { even: FOCUS.even } : {}) });
-    // Five rolls, and the middle one counts, as in The Run with its three: a good call shows more often than luck. At the end every trip has one roll.
-    const name = `${now.done.map((d) => d.key).join('/')}/${keys[i]}`;
-    let take = until === 'next' || orders[0].focus ? 0 : now.takes.get(name);
-    if (take === undefined) {
-      take = [0, 1, 2, 3, 4].map((roll) => ({ roll, d: play(roll, false, over).final })).sort((x, y) => x.d[0] - x.d[1] - (y.d[0] - y.d[1]))[2].roll;
-      now.takes.set(name, take);
-    }
-    now.done.push({ key: whole(i), part, start, take, game: play(take, true, cut === undefined ? over : (at) => at.trip >= cut) });
+    const wait = cut === undefined ? over : (at: Waiting) => at.trip >= cut;
+    now.done.push({ key: whole(i), part, start, game: playPrepared(parts[0], seed, true, undefined, { parts, takes: parts.map(() => 0), starts, wait, even: FOCUS.even }) });
   }
   return now.done[now.done.length - 1].game;
 }

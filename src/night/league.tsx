@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Team } from '../engine/types';
-import { franchiseByName, initialsCode } from '../data/franchises';
+import { franchiseByName } from '../data/franchises';
 import { teamHue } from '../components/teamLogoKit';
 import { teamLabel } from '../engine/teamNames';
 import { createLotteryDrum, drumHeight, type LotteryDrum } from '../components/lotteryDrum';
@@ -300,7 +300,3 @@ export function NightLottery({
 }
 
 
-/** A franchise's three-letter code from its full name ("Tulsa Twisters" → "TUL"). */
-export function franchiseCode(name: string): string {
-  return franchiseByName(name)?.code ?? initialsCode(name);
-}

@@ -18,11 +18,3 @@ export function hadStealsBlocksRecorded(span: Pick<PlayerSpan, 'spanLabel'>): bo
   return stealsBlocksFullyRecorded(span.spanLabel);
 }
 
-export type EraKey = 'vintage' | 'showtime' | 'jordan' | 'deadball' | 'modern';
-
-export interface EraStamp {
-  key: EraKey;
-  /** Hover text: which era and why it's remembered. */
-  title: string;
-}
-

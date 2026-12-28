@@ -206,12 +206,6 @@ export function PlayerTable({
 
 /* ------------------------------ the board and the ticker ------------------------------ */
 
-export interface BoardPick {
-  pickNumber: number;
-  teamId: string;
-  span: PlayerSpan;
-}
-
 export interface TickerRow {
   n: number;
   team: Team;

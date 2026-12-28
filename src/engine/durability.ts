@@ -158,10 +158,6 @@ export function computeDurability(span: PlayerSpan): number {
   return durabilityBreakdown(span).points;
 }
 
-export function durabilityTier(span: PlayerSpan): DurabilityTier {
-  return durabilityBreakdown(span).tier;
-}
-
 /**
  * Flat per-tier minutes cap (`TIER_MINUTES_CAP`), not the old linear ramp — a step function per
  * the user's exact tag spec. `ceiling` (rotation.ts's `MAX_MINUTES_PER_PLAYER`) is passed in

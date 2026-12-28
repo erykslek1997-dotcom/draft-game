@@ -1,5 +1,5 @@
 import type { PlayerSpan, Position } from '../data/schema';
-import { DEAL_SIZE, dailyPool, dealFor, lineupShots, scoreLineup, slotFloor, type DailyPool, type Lineup } from './bestFive';
+import { DEAL_SIZE, dailyPool, dealFor, lineupShots, slotFloor, type DailyPool, type Lineup } from './bestFive';
 import { fullFiveRating, leanOf, nameValue, quickFiveRating, type Taste } from './leagueAi';
 import { leagueAt } from './leagues';
 import { STARTER_SLOTS } from './positions';
@@ -90,5 +90,3 @@ export function machinePick({ pool, cap, slot, hand, five, open, league, taste =
   return best;
 }
 
-/** Its five's grade, for the screens that show it. */
-export const machineGrade = (five: Lineup): number => scoreLineup(five).composite;

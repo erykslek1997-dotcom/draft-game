@@ -594,10 +594,6 @@ export function computeSpacing(span: PlayerSpan): number {
   const v = Math.max(0, pb2Remap('spacing', span, own, computeSpacingV1)); pb2SpcCache.set(span.id, v); return v;
 }
 
-export function spacingTier(span: PlayerSpan): SpacingTier {
-  return spacingBreakdown(span).tier;
-}
-
 /**
  * SPACING's volume ladder scored against the player's REAL 3PA/game, no `eraScaledThreePA` —
  * "how much era-scaling alone is doing" is only answerable by comparing against this. Exists

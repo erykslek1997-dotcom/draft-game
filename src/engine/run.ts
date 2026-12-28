@@ -18,7 +18,7 @@ import { hashSeed, mulberry32 } from './rng';
  * Every rival got his five the way Draw Five deals one: the same dealer and one reward for each stop he has behind him. How
  * well he chooses grows with his league, and the first ones have fewer caps to spend. Pure and seeded: a run can be saved and replayed.
  */
-export const RUN_STOPS = 10;
+
 const RIVAL_CAPS = 3;
 /** What a rival starts short of the cap your run began with; the last ones start over it. */
 const SHORT = [23, 21, 17, 11, 6, 0, -11, -19, -26, -34];

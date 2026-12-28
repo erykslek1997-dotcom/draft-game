@@ -353,7 +353,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .sw2 button { font: 700 16px var(--cond); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink3); padding-bottom: 4px; border-bottom: 2px solid transparent; }
   .sw2 button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .sm-head .x { margin-left: auto; }
-  .story-wrap { display: flex; justify-content: center; }
 }
 .nt {
   .prompt p b.dn { color: var(--red); }

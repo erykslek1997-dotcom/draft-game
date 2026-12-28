@@ -3,57 +3,14 @@
    `.at-shell`: a plain sans for text, mono only for numbers, no shouting uppercase, one header row,
    one status strip, one filter row and a quieter card. */
 
-/* ---- Header: Menu · title · Draft/Team · ? · Draft board ---- */
-
-/* 2026-10-15 (playtest 3): All-Time's Draft / Team switch as big tabs in the middle of the header. */
-
-/* The Draft panel loses its title and heavy frame: the header already says where you are. */
-
-/* ---- Status strip ---- */
-/* Big screens: the Mini Draft's caps left in large gold type, like the All-Time status bar. */
-
-/* ---- Filters ---- */
-
-/* ---- Player card ---- */
-
-/* The card carries the calm fonts itself: Quick 5 shows it before its own screen moves to `.at-calm`. */
-/* Two lines whether a stretch has one style label or two, so every card's rows line up. */
-
-/* ---- Sidebar / dock ---- */
-
-/* ---- "?" dialog ---- */
-
-/* ---- Scouting window (PlayerPeekModal) ---- */
-
-/* ---- Results screen (All-Time Draft) ---- */
-/* 2026-10-15 (playtest 5: "draft jest na cały ekran, podsumowanie i symulacja nie"): the results
-   use the screen's width like the draft does, up to a readable 1600 px. */
-
-/* ---- Shared: legacy buttons inside calm screens ---- */
-
-/* ---- Intro (menu): the terminal look without the terminal punctuation ---- */
-
-/* ---- Team tab (All-Time Draft) ---- */
-
-/* ---- Mini Draft results on the calm hero ---- */
-
 /* ---- Team tab (2026-10-14, the redesign; approved mockup "Team · roster + rotation"): the roster
    on the left, the rotation as five lanes on the right — each position one bar of 48 minutes split
    between its players, open minutes dashed. Phones switch between the two. ---- */
-
-/* 2026-10-15 (playtest 4: "dużo martwego pola"): the roster keeps a sensible width and stays in
-   view while the longer rotation scrolls beside it. */
-
-/* 2026-10-14, playtest 5 and 6: the row is one button that opens the game's own player list. */
 
 /* ---- Results look C (2026-10-08, approved mockup): a little character on the calm layout —
    a condensed sports face for places, names and labels, a serif line for the team's style, the
    Draft Desk voices, and one report shape for your team and every rival. ---- */
 .team-logo { display: block; flex: none; }
-/* champion: the same layout in gold */
-
-/* roster: by position — starter, then the backups at that position */
-.rr-roster-pos { display: block; margin-bottom: 4px; font: 700 13px var(--rr-disp); letter-spacing: 0.12em; color: var(--at-ink-faint); }
 
 /* ---- One player row (2026-10-08, the user: "gubi mi się spójność") ----
    lead: a starting five, an All-Star starter; support: the bench, reserves, key players. */
@@ -86,76 +43,11 @@
 .dk-ln--burst { margin-top: -4px; }
 .dk-ln--burst .dk-body { border-radius: 12px; padding: 5px 11px; font-size: 14px; color: var(--at-ink); }
 
-/* standings + every rival's report */
-
-/* ── 2026-10-08 · the season sheet (SeasonView.tsx): the regular-season hub, then the playoffs chapter ── */
-/* 2026-10-15 (playtest 5 and 6: the season was a narrow window over the results, which showed
-   through behind it): the season is its own full screen, opaque, as wide as the draft. */
-
-/* hub */
-
-/* the playoffs chapter */
-
-/* ---- One button system (2026-10-08 graphics audit: 52 button looks, heights 14–49) ----
-   Four looks: primary (blue fill), the gold call to action, secondary (raised fill + --at-edge)
-   and plain text. Three heights: 32 (icons, segments, game pips), 40 (everything else you press
-   or type in), 48 (the one big call to action). Every button is a pill. Height comes from a
-   fixed 20px line box plus padding, so an 11px label and a 16px label end up the same height. */
-
-/* 2026-10-15 (UI audit, "brak równości elementów"): the search and the dropdowns sit in rows of
-   40px chips and pills — they had picked up the team picker's 56px from this rule. */
-/* The secondary button's stacked-layout margin (8px over, 16px under) lifted the dice 4px. */
-
-/* Small things still take a 40px tap: an invisible ring around them. */
-
-/* Dropdowns draw their own chevron, inset from the pill's curve (the native one sat on the edge). */
-
 /* ---- The share card: a small copy of the results page (2026-10-08) ---- */
-
-@media (max-width: 760px) {
-  .rr-roster-pos { margin: 0; }
-}
-
-/* 2026-10-09: the series preview (two sentences on styles) and, once over, how it went. */
-
-/* 2026-10-14, the draft board redesign (DraftGrid.tsx, approved mockup "v2 Desktop"): teams across,
-   rounds down; a filled cell is the face ringed in the tier colour, the position, the short name. */
-
-/* 2026-10-14, the draft screen redesign (DraftWarRoom.tsx, approved mockups "v2 Desktop"/"v2 Phone"):
-   the status bar, the "Before you pick again" lane and your five. */
-
-/* 2026-10-16 (playtest: on a big screen the caps were easy to miss): wider screens get them as a
-   gold pill next to whose pick it is; phones keep their own full-width row. */
-
-/* 2026-10-14, the list redesign (DraftPlayerList.tsx, approved mockups): one row per player — a
-   table on a laptop, two lines on a phone — and "Show" toggles per position. */
-
-/* 2026-10-14, the Big Board (DraftWarRoom.tsx BigBoardPanel; ☆ in DraftPlayerList). */
-
-/* 2026-10-14: grade tips (gradeHelp.ts) — what the grade measures and what the letter means, on
-   hover or tap; "—" for spacing before the 3-point line. */
-
-/* 2026-10-14, playtest 12: a player's name in the season opens his card. */
-
-/* 2026-10-14 (playtest): the season summary after the playoffs — record, seed, result, roster. */
-
-/* 2026-10-14, the playoffs redesign (mockup A, "series hub"): the rounds as steps, your series as
-   the big card with the next game as the main button, then the matchup and a small bracket. */
-
-/* 2026-10-14: the playoff bracket's rows share the `pl-row` class with the draft's player list,
-   whose `.at-calm .pl-row` grid (#212) pushed bracket names and series wins out of their cards.
-   Bracket rows keep their own flex layout. */
-
-/* 2026-10-15 (playtest 2): a typed caps ceiling beside Affordable. */
 
 /* 2026-10-15 (playtest 9 and 13): the share cards as posters — the team's colours and logo on a
    band, the result big, the style line as the title, the five as faces, the grades as chips. */
 .sp { display: flex; flex-direction: column; background: #070a10; color: var(--at-ink); font-family: 'Inter', system-ui, sans-serif; }
-
-/* 2026-10-15: a three-point % on fewer threes than games played reads as noise, not a number. */
-
-/* 2026-10-16, the daily drafts (mockup docs/mockups/daily-drafts.html): the day's rules before the
-   lottery, the rule chip on the draft strip, and a player the rule keeps from you. */
 
 /* 2026-10-16, the Bomb daily (mockup docs/mockups/daily-drafts.html, screens 4-5). */
 
@@ -163,12 +55,4 @@
   display: inline-grid; place-items: center; font-weight: 800; color: var(--bomb, #ff8a3d);
   background: #170e08; border: 1px solid var(--bomb-line, #5c3418);
 }
-
-/* 2026-10-16: the settings window. */
-
-/* 2026-10-16 (playtest: "bardziej responsywne UI"): on a big monitor the draft screens stretched
-   edge to edge — a name at one end of a row, his caps at the other. They stop at a readable width,
-   centred, and the type steps up a little. */
-
-/* Big screens: the caps meter (Mini Draft, Draw Five) reads as large as the All-Time one. */
 

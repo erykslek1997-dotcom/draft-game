@@ -13,7 +13,6 @@ import { primeClass, primeOf } from '../engine/prime';
 import { portabilityGrade, durabilityGrade, finishingGrade, type Grade } from '../engine/grades';
 import { computeDurability } from '../engine/durability';
 import { naturalPosition } from '../engine/naturalPosition';
-import { type GradeKey } from './gradeHelp';
 import { draftButtonTitle } from './DraftBoard';
 import { spanAwards } from '../engine/spanAwards';
 
@@ -58,16 +57,16 @@ function distinctStretches(rows: PlayerSpan[], cardSpan: PlayerSpan): PlayerSpan
 
 const pct = (v: number) => (v * 100).toFixed(1);
 
-function gradeList(span: PlayerSpan): Array<[string, Grade, GradeKey]> {
+function gradeList(span: PlayerSpan): Array<[string, Grade]> {
   return [
-    ['Offense', offenseRatingGrade(span), 'OFF'],
-    ['Defense', defenseRatingGrade(span), 'DEF'],
-    ['Shooting', shootingGrade(span), 'SHT'],
-    ['Playmaking', playmakingRatingGrade(span), 'PLY'],
-    ['Rebounding', reboundingRatingGrade(span), 'REB'],
-    ['Finishing', finishingGrade(computeFinishing(span), span), 'FIN'],
-    ['Durability', durabilityGrade(computeDurability(span)), 'DUR'],
-    ['Portability', portabilityGrade(span), 'POR'],
+    ['Offense', offenseRatingGrade(span)],
+    ['Defense', defenseRatingGrade(span)],
+    ['Shooting', shootingGrade(span)],
+    ['Playmaking', playmakingRatingGrade(span)],
+    ['Rebounding', reboundingRatingGrade(span)],
+    ['Finishing', finishingGrade(computeFinishing(span), span)],
+    ['Durability', durabilityGrade(computeDurability(span))],
+    ['Portability', portabilityGrade(span)],
   ];
 }
 

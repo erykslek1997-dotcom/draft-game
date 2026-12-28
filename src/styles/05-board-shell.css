@@ -118,19 +118,6 @@
 .at-shell ::-webkit-scrollbar-thumb { background: var(--at-pill); border-radius: 999px; border: 2px solid var(--at-paper); }
 .at-shell ::-webkit-scrollbar-thumb:hover { background: var(--at-accent); }
 
-/* Pick-number badge ("1", "2"...) and team-code chip ("BOI", "SLC"...) — the two elements the
-   real board's numbered squares + team logo pairing decompose into for us. Small, filled,
-   monospace-leaning tabular numerals so a 1-digit and 3-digit pick number don't jitter the
-   layout next to each other. */
-
-/* 2026-09-11, user-reported live ("takie dwa kwadraty wyglądają bardzo archaicznie" — Szybka 5's
-   overview grid, where this chip sits right next to the equally-badge-shaped `.at-lottery-you-tag`
-   on the human's row): was a flat solid rectangle, radius 6px — read as dated next to everything
-   else on the board being a pill or a circle. Full pill shape + a soft gradient/sheen give it the
-   same rounded, slightly-dimensional feel as `.at-lottery-you-tag` and the shot chips, instead of
-   a flat corporate-badge rectangle. Shared with DraftBoard.tsx's own overview grid and
-   DraftLottery.tsx, so the uplift applies everywhere this chip appears, not just Szybka 5. */
-
 /* 2026-08-16, user's own report ("czcionka mi się tutaj nie podoba"): this used to pull in a
    condensed display face (Haettenschweiler/Impact) for every tab/pill/panel-title in the shell —
    read as much heavier/shoutier than the rest of the app, which is plain `var(--sans)`
@@ -146,27 +133,6 @@
   letter-spacing: 0;
   text-transform: uppercase;
 }
-
-/* 2026-08-16: the wordmark moved onto its own full-width line above the board (`.at-board-brand`
-   below), and the status chip (pick counter / whose-turn text) was removed from the board
-   entirely per the user's own ask — its "Show History" toggle was dropped too, in a same-session
-   follow-up ask, rather than relocated (see the DraftHistory render's own JSX comment). Tabs are
-   the only thing left in this row, so it's just centred now — no more balancing act against a
-   second item. */
-
-/* 2026-09-24: CPU pick-speed control, back in Player Mode (GameShell's `AI_SPEEDS`). */
-
-/* 2026-08-19, "NBA-touch" ask: a blue-to-red bar under the main wordmark, echoing the real NBA
-   logo's own blue-left/red-right silhouette split — the one place in the shell that gets the pure
-   brand hexes side by side rather than the brightened UI variants, since this is a big enough
-   solid block to carry full saturation without reading muddy. Sits on top of the plain line-
-   bottom border above (kept as a 1px fallback for anywhere this pseudo-element doesn't reach,
-   e.g. `.at-lottery .at-board-brand` which removes the border entirely). */
-
-/* 2026-09-11: the own-team pip strip this used to be (`.at-own-team-strip`/`.at-own-team-pip`,
-   "można dodać mała informację o graczach jakich posiadamy") was a same-session stepping stone —
-   superseded a few messages later by the real "Your Five" sidebar below, which shows the same
-   info position-organized instead of by draft order. Rules removed with it. */
 
 /* 2026-09-11, user's own inspiration screenshot: Draft + Team merged into one screen — player
    cards + a persistent "Your Five" sidebar, side by side. See DraftBoard.tsx's own JSX comments

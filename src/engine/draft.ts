@@ -151,7 +151,6 @@ import type { DraftHistoryEntry, Team } from './types';
 import { isBannedOldWindow } from './oldEra';
 import { readStructure, structuredRotation } from './structuredRoster';
 import { STRUCTURED_AI } from './structuredMode';
-import { buildJointPlan } from './jointPlan';
 
 export { TEAM_COUNT };
 export const ROUNDS = ROSTER_SIZE; // 9 rounds x TEAM_COUNT teams
@@ -903,7 +902,7 @@ function resolveAutomatedPick(state: DraftState): DraftState | null {
     profileStrength: max ? 0 : aiProfileStrengthForSlot(state.seed, team.draftSlot),
     boardSeed: mixSeed(state.seed, 0x7b00 + team.draftSlot),
     planTeam: team.id,
-    planClaims: jointClaims(state),
+    planClaims: planClaimsFor(state.seed),
     forecast: AI_FORECAST ? forecastPicks(state, teamIdx, available) : undefined,
     between: envVar('AI_V2') === '1' ? teamsBefore(state, teamIdx) : undefined,
   };
@@ -937,18 +936,6 @@ function planClaimsFor(seed: number): Map<string, string> {
   }
   return claims;
 }
-
-/**
- * The draft's plan claims; with the joint pre-draft plan on (JOINT=1, jointPlan.ts) they are built
- * once, at the first CPU pick, from a simulated draft: every CPU team's planned players, its plan
- * memory seeded from them.
- */
-function jointClaims(state: DraftState): Map<string, string> {
-  const claims = planClaimsFor(state.seed);
-  return claims;
-}
-/** The last joint plan built (for the test scripts' report). */
-export let lastJointPlan: ReturnType<typeof buildJointPlan> | null = null;
 
 /** Resolves the current pick if it belongs to an AI team. Returns null if it's the human's turn or the draft is already complete. */
 export function resolveAiPickIfNeeded(state: DraftState): DraftState | null {

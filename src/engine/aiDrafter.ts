@@ -2044,10 +2044,6 @@ export function resetAiPlanMemory(planSeed?: number): void {
   if (planSeed === undefined) return planMemory.clear();
   for (const k of [...planMemory.keys()]) if (k.startsWith(`${planSeed}|`)) planMemory.delete(k);
 }
-/** Seeds a team's plan memory — the joint pre-draft plan (jointPlan.ts) is where it starts. */
-export function seedPlanMemory(planSeed: number, team: string, names: string[]): void {
-  planMemory.set(`${planSeed}|${team}`, names);
-}
 const PLAN_MEMORY_MAX = 4_000;
 const AI_BENCH_FGA = Number(envVar('AI_BENCH_FGA') ?? '0');
 const AI_BENCH_FGA_FROM = Number(envVar('AI_BENCH_FGA_FROM') ?? '12');
