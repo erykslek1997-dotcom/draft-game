@@ -172,12 +172,15 @@ export function PlayerTable({
     const keys = new Set(rows.map((r) => r.key));
     const gone = prevRows.current.flatMap((r, i) => (keys.has(r.key) ? [] : [{ row: r, at: i }]));
     prevRows.current = rows;
-    if (gone.length === 0 || gone.length > 2) return;
-    setGhosts(gone);
-    const t = window.setTimeout(() => setGhosts([]), 900);
-    return () => window.clearTimeout(t);
+    if (gone.length > 0) setGhosts(gone.length > 2 ? [] : gone);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keySig]);
+  // Its own timer: rivals picking within the second used to cancel it, and the row stayed as a hole in the list.
+  useEffect(() => {
+    if (ghosts.length === 0) return;
+    const t = window.setTimeout(() => setGhosts([]), 900);
+    return () => window.clearTimeout(t);
+  }, [ghosts]);
   const shown: (NightRow & { leaving?: boolean })[] = [...rows];
   for (const g of ghosts) if (!rows.some((r) => r.key === g.row.key)) shown.splice(Math.min(g.at, shown.length), 0, { ...g.row, leaving: true, legal: false });
   // 2026-12-23 (the user: "karty zamiast tabeli na desktopie"): the desktop lists the same cards as a phone, side by side.

@@ -18,7 +18,7 @@ import MinutesTable from './MinutesTable';
 import { DC, MIN_TABLE, ROT_PAIRS } from '../engine/rotation';
 import { PairRotation } from './PairRotation';
 import { primeClass, primeOf } from '../engine/prime';
-import { PickBar } from './PickBar';
+import { capsHint, PickBar } from './PickBar';
 import { DRAFT_EXPERIMENT } from '../engine/draftExperiment';
 import type { Rotation, Team } from '../engine/types';
 import {
@@ -1673,7 +1673,7 @@ export default function DraftBoard({
             pick={overall}
             clock={online ? fmtClock(online.clock) : undefined}
             capsLeft={fmtCaps(humanBudget.capLeft)}
-            maxThisPick={fmtCaps(humanBudget.maxThisPick)}
+            hint={capsHint(humanBudget)}
             positions={STARTER_SLOTS.map((pos) => ({ pos, n: byPos(pos).length }))}
             slots={POSITION_SLOTS ?? 2}
             selected={on === 'ALL' ? null : on}
@@ -1693,7 +1693,7 @@ export default function DraftBoard({
             capsK="Caps left"
             caps={
               <>
-                {fmtCaps(humanBudget.capLeft)} <i>max {fmtCaps(humanBudget.maxThisPick)}</i>
+                {fmtCaps(humanBudget.capLeft)} <i>{capsHint(humanBudget)}</i>
               </>
             }
           >

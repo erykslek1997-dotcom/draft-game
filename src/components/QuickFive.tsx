@@ -35,6 +35,7 @@ import { peakDraftPool } from '../engine/peakDraftPool';
 import { totalFga, TEAM_COUNT as MINI_TEAMS, STARTER_SLOTS } from '../engine/positions';
 import { bestPrimaryAssignment } from '../engine/rotation';
 import { scoreLineup, WEIGHTED_AXES, WEAK_AXIS_REASON, type Lineup, type LineupScore } from '../engine/bestFive';
+import { capsHint } from './PickBar';
 import { deskLedger } from './deskLedger';
 import { allStarCount } from '../engine/allStarLookup';
 import { effectiveTalent } from '../engine/grades';
@@ -747,7 +748,7 @@ function QuickDraftBoard({
           capsK="Caps left"
           caps={
             <>
-              {fmtCaps(myCapLeft)} <i>max {fmtCaps(maxPick)}</i>
+              {fmtCaps(myCapLeft)} <i>{capsHint(budget)}</i>
             </>
           }
         >
@@ -1496,7 +1497,7 @@ function DuelBoard({
           capsK="Caps left"
           caps={
             <>
-              {fmtCaps(state.capLimit - usedOf(me))} <i>max {fmtCaps(budget.maxThisPick)}</i>
+              {fmtCaps(state.capLimit - usedOf(me))} <i>{capsHint(budget)}</i>
             </>
           }
         />

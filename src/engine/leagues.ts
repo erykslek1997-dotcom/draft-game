@@ -4,7 +4,8 @@
  * draft. Pure and light: the menu reads it without the engine.
  *
  * 2026-12-28 (the user: "wyższy poziom trudności na początku"; whoever knows basketball won the old first four leagues every time): the
- * first league drafts as the fifth did, and the rest go up from there.
+ * first league drafts as the fifth did, and the rest go up from there. Then High School alone went back down a step: a first draft of the
+ * best numbers that fit finished 12th of 16 on average, now 11th (6th with an eye on the caps); a player who knows the game, 2nd.
  *
  * `byName`: the chance a pick goes to one of the `wide` best names still out there, no plan behind it; otherwise the GM
  * searches for the best whole team he can still get (leagueAi.ts). `steps`: how long that search is.
@@ -20,7 +21,7 @@ export interface League {
 }
 
 export const LEAGUES: readonly League[] = [
-  { name: 'High School', short: 'HS', byName: 0.7, wide: 5, steps: 700, line: 'The rivals go for the big name in 7 picks out of 10.' },
+  { name: 'High School', short: 'HS', byName: 0.78, wide: 5, steps: 600, line: 'The rivals go for the big name in 8 picks out of 10.' },
   { name: 'NCAA', short: 'NCAA', byName: 0.66, wide: 5, steps: 800, line: 'The big name goes first in two picks out of three.' },
   { name: 'Overseas', short: 'OVS', byName: 0.62, wide: 5, steps: 950, line: 'A big name in 6 picks out of 10. The rest is planned.' },
   { name: 'Summer League', short: 'SUM', byName: 0.57, wide: 5, steps: 1100, line: 'A big name in a bit more than half the picks.' },

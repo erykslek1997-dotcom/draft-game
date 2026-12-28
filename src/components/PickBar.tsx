@@ -1,8 +1,20 @@
 import type { Position } from '../data/schema';
+import { fmtCaps } from '../night/frame';
+
+/** The dearest cards cost about this much: a limit above it stops nobody. */
+const DEAR = 24;
+/**
+ * 2026-12-28 (a newcomer spent the caps on three big names and finished 12th of 16 on average): beside the caps left, what
+ * an even share of them comes to, and the limit of this pick once it is one.
+ */
+export function capsHint(b: { capLeft: number; slotsLeft: number; maxThisPick: number }): string {
+  if (b.slotsLeft < 2) return '';
+  return `${fmtCaps(b.capLeft / b.slotsLeft)} a pick${b.maxThisPick < DEAR ? `, max ${fmtCaps(b.maxThisPick)}` : ''}`;
+}
 
 /**
  * 2026-12-22 (the user picked mock-up A2: "A2 klasa"): the on-the-clock bar of the All-Time Draft — one scoreboard row of
- * round/pick, caps (left · max this pick) and the five positions as filters (n of 2), and under it the last picks around the
+ * round/pick, caps (left, an even share a pick) and the five positions as filters (n of 2), and under it the last picks around the
  * league with your next pick. It replaces the big "Your pick" heading and its empty right side.
  */
 export interface PickBarProps {
@@ -10,7 +22,7 @@ export interface PickBarProps {
   pick: number;
   clock?: string;
   capsLeft: string;
-  maxThisPick: string;
+  hint: string;
   positions: { pos: Position; n: number }[];
   slots: number;
   selected: Position | null;
@@ -21,7 +33,7 @@ export interface PickBarProps {
   full?: number;
 }
 
-export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, slots, selected, onPosition, recent, next, full }: PickBarProps) {
+export function PickBar({ round, pick, clock, capsLeft, hint, positions, slots, selected, onPosition, recent, next, full }: PickBarProps) {
   return (
     <section className="pickbar stick" aria-label="Your pick">
       <div className="pb-top">
@@ -32,7 +44,7 @@ export function PickBar({ round, pick, clock, capsLeft, maxThisPick, positions, 
         <div className="pb-caps">
           <span className="pb-k">Caps left</span>
           <span className="pb-v">
-            {capsLeft} <i>max {maxThisPick}</i>
+            {capsLeft} <i>{hint}</i>
           </span>
           {full !== undefined && (
             <span className="pb-full" aria-hidden>
