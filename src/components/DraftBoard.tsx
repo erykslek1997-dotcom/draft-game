@@ -42,6 +42,7 @@ import { PlayerPeekModal } from './PlayerPeekModal';
 import { CallSheet, CallWindow, PhoneChip, WarRoomBanner } from './PhoneDesk';
 import { CALLS_PER_DRAFT, EMPTY_CALL_LOG, callOptions, logCall, placeCall, type CallId, type CallLog, type CallResult } from '../engine/deskCalls';
 import { useBack } from '../night/back';
+import { flare } from '../night/groundMood';
 import { NSelect, Actions, Btn, CapBar, ClockBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
 import { CapsBar, LoadMore, Notice, PickLog, PlayerTable, PosTabs, type NightRow } from '../night/draft';
 import { BoardGrid, NineSlots, StretchTable } from '../night/alltime';
@@ -1001,9 +1002,11 @@ export default function DraftBoard({
     setFitView(viewKey(t, '0', hi));
   }
 
-  // A short buzz when you come on the clock (settings: Vibration).
+  // A short buzz when you come on the clock (settings: Vibration), and a glint along the line in the ground.
   useEffect(() => {
-    if (youOnClock) buzz([15, 40, 15]);
+    if (!youOnClock) return;
+    buzz([15, 40, 15]);
+    flare();
   }, [youOnClock]);
   // A phone brings your pick to the top when you're on the clock.
   useStepScroll(youOnClock ? `you-${state.history.length}` : null);

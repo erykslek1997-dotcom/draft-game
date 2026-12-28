@@ -1,3 +1,4 @@
+import { CALM, useGround } from './groundMood';
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Team } from '../engine/types';
@@ -43,6 +44,7 @@ export function BoardGrid({
   codeOf: (t: Team) => string;
   onHide?: () => void;
 }) {
+  useGround(CALM);
   const order = [...teams].sort((a, b) => a.draftSlot - b.draftSlot);
   const cols = { '--cols': order.length } as CSSProperties;
   const rowsRef = useRef<HTMLDivElement>(null);

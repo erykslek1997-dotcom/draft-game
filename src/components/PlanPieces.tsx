@@ -21,7 +21,21 @@ export interface Rival {
   fg: string;
   /** The team on the left, when it is not yours. */
   us?: { code: string; team: string };
+  /** The colour of the team on the left, for the line in the ground behind it all. */
+  ours?: string;
 }
+/** Your own team's colour, by the name it has on the first screen. */
+const yours = (): string => {
+  let name = '';
+  try {
+    name = localStorage.getItem('primeball.team.v1') ?? '';
+  } catch {
+    // private mode: the colour of the paper it is
+  }
+  return name ? leagueColors(name).bg : '#ECE6D7';
+};
+/** Whose night it is, in the ground: the team in front wears the line, nobody when it is level. */
+export const seamOf = (r: Rival, score: readonly number[]): string | undefined => (score[0] === score[1] ? undefined : score[0] < score[1] ? r.bg : (r.ours ?? yours()));
 const YOU = { code: 'You', team: 'Your team' };
 export const usIn = (r: Rival) => r.us ?? YOU;
 const rivalFrom = (f: Franchise): Rival => ({ code: f.code, team: franchiseName(f), alias: GMS[f.code].alias, bg: f.logo.field, fg: bandInk(f.logo.field, f.logo.accent) });

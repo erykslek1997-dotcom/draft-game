@@ -119,7 +119,7 @@ export function MiniTournamentView({
       return (
         <OneMatch
           match={match}
-          rival={rivalNamed(opp.name, code2)}
+          rival={{ ...rivalNamed(opp.name, code2), ours: rivalNamed(you.name, '').bg }}
           head={`${MINI_ROUNDS[g.round]}. The loser is out.`}
           after={after(g.round, scoreOf(g.seed))}
           back="Back to the bracket"

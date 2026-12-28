@@ -1,3 +1,4 @@
+import { CALM, useGround } from './groundMood';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Team } from '../engine/types';
@@ -161,6 +162,7 @@ export function PlayerTable({
   onYears?: (playerName: string) => void;
   onStar?: (playerName: string) => void;
 }) {
+  useGround(CALM);
   const at = variant === 'alltime';
   const phone = usePhone();
   // A player just taken stays a moment and fades out (ease-in), so you see who went (UI audit

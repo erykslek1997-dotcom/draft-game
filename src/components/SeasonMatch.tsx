@@ -81,7 +81,7 @@ export default function SeasonMatch({
     // in the first weeks there is nothing to say about anybody yet
     const known = night === undefined ? season : seasonSoFar(season, night), enough = night === undefined || known.teamSeasons.some((x) => x.teamId === opp.id && x.games >= ENOUGH);
     const before = fixture.before.map((g) => ({ us: g.final[at], them: g.final[at ? 0 : 1], top: topOf(g.lines[at ? 0 : 1], opp.roster) }));
-    return { match, at, moves, rival: rivalNamed(opp.name, match.teams[1].code), head: `${title}. ${status}`, ...(enough ? { scout: scoutOf(known, fixture.youId, opp.id, before, fixture.before.map((g, i) => ({ game: i + 1, lines: g.lines.flat() })), (id) => theTeam(teams.find((x) => x.id === id)!.name)) } : {}) };
+    return { match, at, moves, rival: { ...rivalNamed(opp.name, match.teams[1].code), ours: rivalNamed((at ? fixture.b : fixture.a).name, '').bg }, head: `${title}. ${status}`, ...(enough ? { scout: scoutOf(known, fixture.youId, opp.id, before, fixture.before.map((g, i) => ({ game: i + 1, lines: g.lines.flat() })), (id) => theTeam(teams.find((x) => x.id === id)!.name)) } : {}) };
   });
   if (!game) return <>{fallback}</>;
   const { at } = game;

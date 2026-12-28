@@ -10,7 +10,8 @@ import { buzz, cx, H3 } from '../night/ui';
 import { attackSeen, attacksHow, capital, changes, defendsHow, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, tempoSeen, theirFive, theirMen, timeOf, whenOf, type Men, type Spell } from './planWords';
 import { aheadOf, spentOf } from './planAhead';
 import PlanBoard, { CameTrue, Pairs } from './PlanBoard';
-import { Bug, Face, Men5, rivalOf, Tabs, type Draft, type Rival } from './PlanPieces';
+import { flare, GOLD, useGround } from '../night/groundMood';
+import { Bug, Face, Men5, rivalOf, seamOf, Tabs, type Draft, type Rival } from './PlanPieces';
 import Play, { loadView, saveView, type View } from './PlanPlay';
 import PlanReport from './PlanReport';
 import type { Scout } from './planScout';
@@ -110,6 +111,7 @@ export default function PlanGame({ game }: { game?: Counted }) {
 /** Nobody has to watch: the game goes by, and nobody changes his plan. Your assistant looks after the legs. */
 function Simmed({ match, start, rival, men, onDone }: { match: Match; start: Move[]; rival: Rival; men: Men; onDone: (l: Move[]) => void }) {
   const [moves, setMoves] = useState(start), t = stateOf(match, moves), [plan, his] = t.plans!;
+  useGround({ seam: seamOf(rival, t.score) });
   useEffect(() => {
     const id = window.setTimeout(() => (t.phase === 'over' ? onDone(moves) : setMoves([...moves, nextAlone(match, t)])), t.phase === 'over' ? 700 : 90);
     return () => window.clearTimeout(id);
@@ -135,7 +137,9 @@ const expected = (m: Match, t: State, x: Spell) => aheadOf(m, t.parts.find((p) =
 
 /* ------------------------------ a time-out ------------------------------ */
 function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
-  const t = stateOf(match, moves), was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto);
+  const t = stateOf(match, moves);
+  useGround({ seam: seamOf(rival, t.score) });
+  const was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto);
   const [plan, setPlan] = useState<Draft>(was), [last, setLast] = useState<string>(), draw = drawsUp(t), seen = seenOf(t, t.live!.moments.length), his = t.plans![1];
   const hurts = usual && hurtsLine(match, t, usual), known = [seen.defense !== undefined && defenseSeen(his, men), seen.attack !== undefined && attackSeen(his, men), seen.attack !== undefined && his.tempo && tempoSeen(his)].filter(Boolean).join('. ').concat(seen.defense === undefined && seen.attack === undefined ? 'Too early to see their plan.' : '.');
   const [stats, setStats] = useState(false), own = !!t.stops[t.stops.length - 1].auto || t.stops[t.stops.length - 1].side === 0, lead = t.score[0] - t.score[1], trouble = inTrouble(t, menOf(mine)), sub = changes(on[0], mine), moved = !samePlan(plan as Plan, was) || !!last || menOf(mine).some((p, i) => p !== menOf(auto)[i]);
@@ -252,6 +256,10 @@ const minutesOf = (t: State, x: Spell) => (elapsed({ quarter: t.live!.moments[x.
 function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: State; rival: Rival; men: Men; usual: Usual | null; game?: Counted; drawn: { again: () => void; other: () => void } }) {
   const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, log = planLog(t, 0), long = log.filter((x) => minutesOf(t, x) >= TELLS), spells = long.length ? long : log.slice(-1), settled = useSettled(), wide = useWide(), [page, setPage] = useState<'game' | 'you' | 'them'>('game');
   const box = (side: Side) => <BoxTable match={match} lines={lines} side={side} />;
+  useGround({ seam: won ? GOLD : seamOf(rival, t.score) });
+  useEffect(() => {
+    if (won) flare();
+  }, [won]);
   return (
     <main className="pg-end">
       <header className={cx(won && 'won')}>

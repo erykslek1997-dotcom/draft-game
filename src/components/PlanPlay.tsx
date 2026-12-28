@@ -14,7 +14,8 @@ import { buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
 import LiveFloor, { type Board } from './LiveFloor';
 import { Film, Replay, Tape, Top, type Note } from './PlanFeed';
-import { Bug, usIn, Watch, type Rival } from './PlanPieces';
+import { flare, useGround } from '../night/groundMood';
+import { Bug, seamOf, usIn, Watch, type Rival } from './PlanPieces';
 import { shotsOf } from './planShots';
 import PlanStats, { LiveStats } from './PlanStats';
 import { useWide } from './useWide';
@@ -350,6 +351,8 @@ export default function Play({ match, decided, start, from, rival, men, usual, v
         if (told && !told.plain) why = i;
         const tone = got ? (m.score[0] > (l[i - 1]?.score[0] ?? 0) ? 'up' : 'dn') : w && w.stop !== null ? (mine ? 'up' : 'dn') : undefined;
         setHead({ i, text: (w && callOf(live, i, [us, rival.code], cast.names)) || tell(m.play!.text).text, more: note?.text ?? (told && !told.plain ? told.text : factOf(live, i)), tone });
+        if (note || r >= BIG) flare();
+        else if (got && m.score[0] + m.score[1] - (l[i - 1] ? l[i - 1].score[0] + l[i - 1].score[1] : 0) >= 3) flare(0.6);
         if (r >= BIG && !film) h.react(tone === 'up' ? 'a' : 'b', Math.min(0.9, r / 9));
         // the next minutes are worked out while a play stands
         if (t.phase === 'on' && i === half) window.setTimeout(() => alive.current && stateAt([...moves.current, { kind: 'on' }]), 60);
@@ -413,6 +416,8 @@ export default function Play({ match, decided, start, from, rival, men, usual, v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const { at, t, k } = now, live = t.live!, part = t.parts[k], plan = decided ? undefined : part.plans[0], x = at >= 0 ? live.moments[at] : null, score: [number, number] = x ? [x.score[0], x.score[1]] : [0, 0], clock: Clock = x ? { quarter: x.quarter, left: x.left } : part.began, upTo = at + 1;
+  // the ground behind it: the team in front, and the folds hurry when it is close late
+  useGround({ seam: seamOf(rival, score), pace: clock.quarter >= 3 && clock.left <= TENSE.left && Math.abs(score[0] - score[1]) <= TENSE.margin && !(t.phase === 'over' && at >= part.to - 1) ? 2.6 : 1 });
   const spell = useMemo(() => planLog({ parts: t.parts.slice(0, k + 1) }, 0).pop()!, [t, k]), shots = useMemo(() => shotsOf(live, match.seed), [live, match]);
   /** What is worth a line of its own between the plays: what one sees from the bench, and the time-outs. */
   const notes = useMemo(() => {

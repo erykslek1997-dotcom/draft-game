@@ -6,7 +6,8 @@ import { teamNickname } from '../engine/teamNames';
 import '../night/plan.css';
 import { useBack } from '../night/back';
 import { cx, H3 } from '../night/ui';
-import { Bug, rivalNamed, Tabs, usIn, type Rival } from './PlanPieces';
+import { GOLD, useGround } from '../night/groundMood';
+import { Bug, rivalNamed, seamOf, Tabs, usIn, type Rival } from './PlanPieces';
 import Play, { loadView, saveView, type View } from './PlanPlay';
 import { BoxTable, Lead, Quarters, Teams } from './PlanStats';
 import { everybody } from './planWords';
@@ -39,7 +40,7 @@ export default function WatchGame({ game, sides, seed, status, done, onFinish, o
   onPlayer?: (side: 0 | 1, p: PlayerSpan) => void;
 }) {
   const flip = sides.you === 1, told = useMemo(() => toldOf(flip ? turned(game) : game, seed, flip ? [sides.codes[1], sides.codes[0]] : sides.codes), [game, seed]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [l, r] = flip ? [1, 0] : [0, 1], rival = useMemo((): Rival => ({ ...rivalNamed(sides.names[r], sides.codes[r]), ...(sides.you === undefined ? { us: { code: sides.codes[l], team: sides.names[l] } } : {}) }), [sides.names[0], sides.names[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [l, r] = flip ? [1, 0] : [0, 1], rival = useMemo((): Rival => ({ ...rivalNamed(sides.names[r], sides.codes[r]), ...(/^you$/i.test(sides.names[l]) ? {} : { ours: rivalNamed(sides.names[l], sides.codes[l]).bg }), ...(sides.you === undefined ? { us: { code: sides.codes[l], team: sides.names[l] } } : {}) }), [sides.names[0], sides.names[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   const men = useMemo(() => everybody(told.match), [told]), [over, setOver] = useState(false), [view, setView0] = useState(loadView), setView = (v: View) => (saveView(v), setView0(v)), finish = useRef(onFinish);
   finish.current = onFinish;
   useEffect(() => {
@@ -61,6 +62,7 @@ export default function WatchGame({ game, sides, seed, status, done, onFinish, o
 const wonBy = (team: string) => (team.startsWith('Team ') ? `${team} wins` : `${teamNickname(team)} win`);
 function Final({ told, rival, status, done, onBack, onPlayer }: { told: ReturnType<typeof toldOf>; rival: Rival; status?: ReactNode; done: ReactNode; onBack?: () => void; onPlayer?: (side: Side, p: PlayerSpan) => void }) {
   const live = told.stateOf(told.whole).live!, [a, b] = live.final, us = usIn(rival), lines = linesOf(live), [page, setPage] = useState<'game' | 'us' | 'them'>('game');
+  useGround({ seam: !rival.us && a > b ? GOLD : seamOf(rival, [a, b]) });
   useBack(onBack);
   const box = (side: Side) => (
     <section key={side}>

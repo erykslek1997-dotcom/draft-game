@@ -5,6 +5,7 @@ import { moveOf } from '../online/ladder';
 import { openFiles } from '../online/scouting';
 import { franchiseByName } from '../data/franchises';
 import { leagueAt } from '../engine/leagues';
+import { flare } from '../night/groundMood';
 import { LeagueMove } from '../night/Leagues';
 import { Ranks } from '../night/Ranks';
 import { ScoutFile, ScoutRoom } from '../night/Scout';
@@ -234,7 +235,9 @@ export default function QuickFive({ humanTeamName, onExit, onNextStep, challenge
     if (canPick) setRushToMe(false);
   }, [canPick]);
   useEffect(() => {
-    if (phase === 'draft' && canPick && !state.complete) buzz([15, 40, 15]);
+    if (phase !== 'draft' || !canPick || state.complete) return;
+    buzz([15, 40, 15]);
+    flare();
   }, [phase, canPick, state.complete]);
 
   // Multiplayer: the room's log is the draft. Your own pick waits for you (the CPU takes it when
@@ -1035,7 +1038,7 @@ function QuickResults({
   const dayPts = dayResult ? dailyPoints({ mode: 'mini', ...dayResult, streak: dailyDraftStreak('mini', daily!.day) }).total : null;
   if (tourney && TEAM_COUNT === 2) {
     const seeded = ranked.map((r) => r.team), opp = seeded.find((t) => !t.isHuman)!, match = miniMatch(duelGame(seeded, String(state.seed)), human.team, opp, codeOf(opp)), close = () => setTourney(false);
-    if (match) return <OneMatch match={match} rival={rivalNamed(opp.name, codeOf(opp))} head="Duel. One game." back="Back to the results" onBack={close} onOver={() => undefined} />;
+    if (match) return <OneMatch match={match} rival={{ ...rivalNamed(opp.name, codeOf(opp)), ours: rivalNamed(human.team.name, '').bg }} head="Duel. One game." back="Back to the results" onBack={close} onOver={() => undefined} />;
   }
   if (tourney) {
     return (
