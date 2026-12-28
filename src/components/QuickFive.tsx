@@ -1572,9 +1572,9 @@ function DuelResults({
   }, [countdown]);
 
   if (playing) {
-    const game = playMiniGame(seeded, g), [a, b] = seeded, nick = (t: Team) => (t.isHuman ? 'You' : rival), you = b.isHuman ? 1 : 0;
+    const game = playMiniGame(seeded, g), [a, b] = seeded, nick = (t: Team) => (t.isHuman ? 'You' : rival), short = (t: Team) => (!t.isHuman && rival.length < 9 ? rival : codeOf(t)), you = b.isHuman ? 1 : 0;
     if (game)
-      return <WatchGame game={game} seed={g.seed} sides={{ names: [nick(a), nick(b)], codes: [codeOf(a), codeOf(b)], you }} onBack={onExit} done={<Btn onClick={onExit}>Main menu</Btn>} />;
+      return <WatchGame game={game} seed={g.seed} sides={{ names: [nick(a), nick(b)], codes: [short(a), short(b)], you }} onBack={onExit} done={<Btn onClick={onExit}>Main menu</Btn>} />;
   }
 
   const status = !ready
