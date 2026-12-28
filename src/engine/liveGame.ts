@@ -2596,8 +2596,8 @@ function playPrepared(prepared: PreparedGame, seed: string, record: boolean, wea
         if (rng() < HEAVE_PCT) {
           tl.fgm++;
           tl.tpm++;
-          tl.pts += 3;
-          pts += 3;
+          tl.pts += clash.threeWorth;
+          pts += clash.threeWorth;
           play = { side: o, text: `${thrower.label} from way downtown — beats the buzzer!`, joker: thrower.joker, quiet: false };
         } else play = { side: o, text: `${thrower.label} heave at the buzzer — no good`, joker: thrower.joker, quiet: false, minor: true };
         break;
@@ -3039,10 +3039,10 @@ const nudges = new Map<string, number>();
 /** The shooting that meets a margin is looked for on this many trips, against that share of the margin. */
 const NUDGE_TRIPS = 24;
 /** The same two fives for a whole night with nobody told anything: what a man or a team usually does here. */
-export function usualGame(fives: [Lineup, Lineup], trips: number, seed: string, edge = 0): LiveGameResult {
+export function usualGame(fives: [Lineup, Lineup], trips: number, seed: string, edge = 0, house?: GamePlans): LiveGameResult {
   const rosters: [GameRoster, GameRoster] = [plain(fives[0]), plain(fives[1])], margin = headToHeadMargin(fives[0], fives[1]) + edge;
-  const { nudge } = prepareRosters(rosters, (margin * NUDGE_TRIPS) / trips, false, 48, undefined, NUDGE_TRIPS, USUAL_FOCUS);
-  return playPrepared({ rosters, setup: gameSetup(rosters, false, 48, undefined, trips, USUAL_FOCUS), nudge, margin }, seed, true);
+  const { nudge } = prepareRosters(rosters, (margin * NUDGE_TRIPS) / trips, false, 48, house, NUDGE_TRIPS, USUAL_FOCUS);
+  return playPrepared({ rosters, setup: gameSetup(rosters, false, 48, house, trips, USUAL_FOCUS), nudge, margin }, seed, true);
 }
 /** How often he runs, 0 for a usual man (about -2 to 2). */
 export const paceOf = (p: PlayerSpan) => (SPAN_PACE[p.id]?.[0] ?? 0) / 10;
@@ -3054,10 +3054,11 @@ export function tripsOf(fives: [Lineup, Lineup]): number {
  * A game between two coaches (2026-12-26, the user: "to ma być rozgrywka dwóch trenerów"): new fives and new orders before each part,
  * and a part ends when its time is up or when somebody takes a time-out. The engine's margin for the two fives sets the shooting as in
  * every other game; the orders come on top of it, so they are worth exactly what they do. What was played stays. `edge`: points a game
- * the whole teams are apart beyond these fives (a playoff game of the all-time draft).
+ * the whole teams are apart beyond these fives (a playoff game of the all-time draft). `house`: rules of the night (The Run), counted into
+ * the margin: they change where the points come from.
  */
-export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: CoachStretch[], trips: number, seed: string, edge = 0): LiveGameResult {
-  const table = `${seed}|${trips}|${edge}|${squads.map((l) => l.map((p) => p.id).join()).join('|')}`, idsOf = (l: Lineup) => STARTER_SLOTS.map((slot) => l[slot]!.id).join(), keys = stretches.map((x) => JSON.stringify([x.fives.map(idsOf), x.orders, x.until]));
+export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: CoachStretch[], trips: number, seed: string, edge = 0, house?: GamePlans): LiveGameResult {
+  const rules = house ? `|${JSON.stringify(house)}` : '', table = `${seed}|${trips}|${edge}${rules}|${squads.map((l) => l.map((p) => p.id).join()).join('|')}`, idsOf = (l: Lineup) => STARTER_SLOTS.map((slot) => l[slot]!.id).join(), keys = stretches.map((x) => JSON.stringify([x.fives.map(idsOf), x.orders, x.until]));
   if (table !== coached.table) coached = { table, all: squads.map((l) => labelPlayers(l.map((span) => ({ span, slot: span.primaryPosition })), () => false)) as [Player[], Player[]], done: [] };
   const now = coached, whole = (i: number) => `${keys[i]}|${stretches[i].cut ?? ''}`;
   let same = 0;
@@ -3069,11 +3070,11 @@ export function playCoached(squads: [PlayerSpan[], PlayerSpan[]], stretches: Coa
     return { players: now.all[side], slotMinutes: Object.fromEntries(STARTER_SLOTS.map((slot, i) => [slot, [{ player: men[i], minutes: 48 }]])) as GameRoster['slotMinutes'], starters: five };
   };
   for (let i = same; i < stretches.length; i++) {
-    const { fives, orders, until, cut } = stretches[i], rosters: [GameRoster, GameRoster] = [rosterOf(0, fives[0]), rosterOf(1, fives[1])], pair = `${fives.map(idsOf).join('|')}|${trips}|${edge}`;
+    const { fives, orders, until, cut } = stretches[i], rosters: [GameRoster, GameRoster] = [rosterOf(0, fives[0]), rosterOf(1, fives[1])], pair = `${fives.map(idsOf).join('|')}|${trips}|${edge}${rules}`;
     const margin = headToHeadMargin(fives[0], fives[1]) + edge, start = i ? now.done[i - 1].game.waiting!.trip : 0;
     let nudge = nudges.get(pair);
-    if (nudge === undefined) nudges.set(pair, (nudge = prepareRosters([plain(fives[0]), plain(fives[1])], (margin * NUDGE_TRIPS) / trips, false, 48, undefined, NUDGE_TRIPS, USUAL_FOCUS).nudge));
-    const part: PreparedGame = { rosters, setup: gameSetup(rosters, false, 48, undefined, trips, orders), nudge, margin }, parts = [...now.done.map((d) => d.part), part], starts = [...now.done.map((d) => d.start), start];
+    if (nudge === undefined) nudges.set(pair, (nudge = prepareRosters([plain(fives[0]), plain(fives[1])], (margin * NUDGE_TRIPS) / trips, false, 48, house, NUDGE_TRIPS, USUAL_FOCUS).nudge));
+    const part: PreparedGame = { rosters, setup: gameSetup(rosters, false, 48, house, trips, orders), nudge, margin }, parts = [...now.done.map((d) => d.part), part], starts = [...now.done.map((d) => d.start), start];
     const over = (at: Waiting) => {
       if (typeof until === 'object') return at.quarter >= 4 || trips * (1 - at.left / GAME_SECONDS) >= until.trip - 1e-6;
       const extra = at.quarter >= 4 && at.left >= OVERTIME_SECONDS;

@@ -1,26 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
-import { seated, type Match } from '../engine/planGame';
+import { menOf, overCap, seated, type Match } from '../engine/planGame';
 import { positionFitMultiplier, STARTER_SLOTS } from '../engine/positions';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { useBack } from '../night/back';
-import { buzz, cx, H3 } from '../night/ui';
+import { buzz, cx, fmtCaps, H3 } from '../night/ui';
 import { Face } from './PlanPieces';
 import { nameOf } from './planWords';
 
 /** Two taps change two men: one of the five and one of the bench. */
 function useSubs(match: Match, five: Lineup, set: (f: Lineup) => void) {
-  const [held, setHeld] = useState<string | null>(null), slotOf = (id: string) => STARTER_SLOTS.find((s) => five[s]!.id === id), man = (id: string) => match.teams[0].men.find((p) => p.id === id)!, bench = match.teams[0].men.filter((p) => !slotOf(p.id));
+  const [held, setHeld] = useState<string | null>(null), [dear, setDear] = useState<string | null>(null), slotOf = (id: string) => STARTER_SLOTS.find((s) => five[s]!.id === id), man = (id: string) => match.teams[0].men.find((p) => p.id === id)!, bench = match.teams[0].men.filter((p) => !slotOf(p.id));
   const tap = (p: PlayerSpan) => {
     buzz(8);
+    setDear(null);
     if (!held || held === p.id) return setHeld(held === p.id ? null : p.id);
     const a = slotOf(held), b = slotOf(p.id);
     if (!a === !b) return setHeld(p.id);
-    set(seated({ ...five, [(a ?? b)!]: a ? p : man(held) }));
+    const next = { ...five, [(a ?? b)!]: a ? p : man(held) }, over = overCap(match, menOf(next));
+    if (over) return setDear(`${nameOf(a ? p : man(held))} for ${nameOf(five[(a ?? b)!]!)} is ${fmtCaps(over)} over the cap.`);
+    set(seated(next));
     setHeld(null);
   };
-  const hint = held ? (slotOf(held) ? `Tap who comes in for ${nameOf(man(held))}.` : `Tap who sits down for ${nameOf(man(held))}.`) : null;
+  const hint = dear ?? (held ? (slotOf(held) ? `Tap who comes in for ${nameOf(man(held))}.` : `Tap who sits down for ${nameOf(man(held))}.`) : null);
   return { held, tap, slotOf, bench, hint };
 }
 /** Before the tip: who plays the end of a close game. */

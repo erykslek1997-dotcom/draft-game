@@ -3,37 +3,41 @@ import type { PlayerSpan, Position } from '../data/schema';
 import { franchiseByName } from '../data/franchises';
 import { GMS, LEAN_TEXT } from '../data/gms';
 import { lineupShots, scoreLineup, type Lineup } from '../engine/bestFive';
+import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { STARTER_SLOTS } from '../engine/positions';
 import { primeOf } from '../engine/prime';
-import { beaten, COVER, draftSoon, legendOf, list, type RunRival } from '../engine/run';
+import { COVER, draftSoon, legendOf, list, type RunRival } from '../engine/run';
 import { isGame, mapAt, reachable, rivalOf, ROUNDS } from '../engine/runMap';
-import { bestCall, bookOf, nightOf, standing } from '../engine/runNight';
-import { duosOf, mates, PLAYS, type PlayId } from '../engine/runPlays';
+import type { Lesson } from '../engine/planGame';
+import { duosOf, mates } from '../engine/runMates';
+import { nightAfter, nightMatch } from '../engine/runNight';
 import {
-  afterGame, atDoor, averagesOf, BENCH, boardAt, canPay, canPlay, capTonight, cheapest, coachesFor, dealt, drill, edgesOf, eventOf, FEE, fitsAt, goTo, handOf, has, hire, knock, learn, linesOf, mayGoFor, nameTaken, newRun, onward, paid, place, placeKey, placeOf,
-  oldMates, playsFor, rested, RUN_CAP, roomFor, shelfOf, takePerk, trade, unionCaps, winsOf, wrote, yearsOf, type Reward, type RunState, type Squad,
+  afterGame, atDoor, averagesOf, BENCH, BET, boardAt, canPay, canPlay, capTonight, coachesFor, dealt, drill, edgesOf, ENERGY, eventOf, FEE, fitsAt, goTo, handOf, hire, incomeOf, knock, learn, lessonsFor, mayGoFor, nameTaken, newRun, onward, paid, place, placeKey, placeOf,
+  planKey, oldMates, rested, RUN_CAP, roomFor, shelfOf, takePerk, trade, unionCaps, winsOf, wrote, yearsOf, type Reward, type RunState, type Squad,
 } from '../engine/runState';
 import { CHAIRS, coach } from '../engine/runStaff';
 import { bandInk } from '../night/color';
 import { cx } from '../night/frame';
 import { NightHowTo, NightSettings } from '../night/Dialogs';
 import { leagueColors } from '../night/league';
-import LiveGameNight from '../night/LiveGameNight';
 import { LETTERS as REPORT, PrimeCard, PrimeMini } from '../night/PrimeCard';
 import { RunMap } from '../night/RunMap';
 import '../night/run.css';
 import { ShareNight, type PosterData } from '../night/Share';
 import { Actions, Btn, ClockBar, H3, Kv, Mast, NightGame, PhoneDock, buzz, fmtCaps, scrollToSection, useStepScroll } from '../night/ui';
 import { DeckHand } from './drawTable';
-import { Calls, Reveal, HisBook, LastCall, Man, NightBar } from './RunCalls';
+import { begun } from './oneGame';
+import OneMatch from './OneMatch';
+import { Option, rivalNamed } from './PlanPieces';
 import { bestRun, keepBest, savedRun, saveRun } from './runSave';
 import { RULES } from './runRules';
-import { brief, CALL, callTitle, capsWord, codeOf, hides, nameOf, noThe, PLACE, placeTitle, PLAY, playTitle, QUARTER, rewardText, RULE, signed, TOP, TWIST } from './runWords';
+import { brief, capsWord, codeOf, hides, lessonLine, lessonName, nameOf, noThe, PLACE, placeTitle, rewardText, RULE, signed, TOP, TWIST } from './runWords';
+import { styleAttacks, styleDefends } from './styleTalk';
 import { TeamLogo } from './TeamLogo';
 
 /**
  * The Run (2026-12-25; `engine/runState.ts` has the rules), a mode of its own: build a squad of eight, walk three rounds, beat
- * a boss at the end of each. One thing a screen: the map, the night before a game, the game, the reward, a stop on the road.
+ * a boss at the end of each. One thing a screen: the map with your squad on it, the game (`OneMatch.tsx`), the reward, a stop on the road.
  */
 const TITLE = 'The Run';
 const AXES = [['talent', 'Starpower'], ['offense', 'Offense'], ['defense', 'Defense'], ['spacing', 'Spacing'], ['fit', 'Fit']] as const;
@@ -46,6 +50,22 @@ const Five = ({ five }: { five: Lineup }) => (
     {STARTER_SLOTS.map((s) => (five[s] ? <PrimeMini key={s} span={five[s]!} pos={s} letters openable /> : <div key={s} />))}
   </div>
 );
+/** One of your men: a tap picks him up. Under him his energy. */
+function Man({ span, pos, legs, state, tag, strict, onClick }: { span: PlayerSpan; pos: string; legs?: number; state?: 'held' | 'can' | 'no' | null; tag?: string; /** A man who can't be picked here doesn't answer a tap. */ strict?: boolean; onClick?: () => void }) {
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag {...(onClick ? { type: 'button' as const, onClick, 'aria-pressed': state === 'held', disabled: strict && state === 'no' } : {})} className={cx('rn-man', state)}>
+      <PrimeMini span={span} pos={pos} letters />
+      {tag && <em>{tag}</em>}
+      {legs !== undefined && (
+        <span className={cx('rn-legs', legs < ENERGY.empty ? 'empty' : legs < ENERGY.low && 'low')} title={`Energy ${legs}`}>
+          <i style={{ width: `${legs}%` }} />
+          <b>{legs}</b>
+        </span>
+      )}
+    </Tag>
+  );
+}
 const Covered = () => (
   <div className="five-row rn-covered">
     {STARTER_SLOTS.map((s) => (
@@ -90,8 +110,8 @@ function CapsBar({ eb, title, used, cap, tags, action, children }: { eb: string;
 }
 
 /** What your five is worth, axis by axis; with a rival, his number beside yours and a tick on the bar. */
-function TeamStats({ five, rival }: { five: Lineup; rival?: RunRival }) {
-  const mine = scoreLineup(five), his = rival && !hides(rival) ? scoreLineup(rival.five) : null, him = rival ? noThe(nameOf(rival)) : '';
+function TeamStats({ five, rival, seen }: { five: Lineup; rival?: RunRival; seen?: boolean }) {
+  const mine = scoreLineup(five), his = rival && (seen || !hides(rival)) ? scoreLineup(rival.five) : null, him = rival ? noThe(nameOf(rival)) : '';
   const row = (label: string, v: number, h?: number) => (
     <tr key={label} className={h === undefined || v === h ? undefined : v > h ? 'good' : 'weak'}>
       <td className="l">{label}</td>
@@ -150,10 +170,12 @@ function Averages({ run }: { run: RunState }) {
   );
 }
 
-function Rival({ rival }: { rival: RunRival }) {
+/** What stands against you tonight besides his five. */
+const catchesOf = (r: RunRival) => [r.rule && RULE[r.rule], r.twist && !(r.rule && legendOf(r)) && TWIST[r.twist]].filter(Boolean) as { name: string; line: string }[];
+function Rival({ rival, seen }: { rival: RunRival; /** You are on his floor: nothing is covered any more. */ seen?: boolean }) {
   const old = legendOf(rival), gm = old ? undefined : GMS[franchiseByName(rival.team)?.code ?? ''];
   const { bg, fg } = gm ? leagueColors(rival.team) : { bg: '#23262d', fg: '#f3eee1' };
-  const catches = [rival.rule && RULE[rival.rule], rival.twist && !(rival.rule && old) && TWIST[rival.twist]].filter(Boolean) as { name: string; line: string }[];
+  const catches = catchesOf(rival);
   return (
     <section className={cx('rn-rival', catches.length > 0 && 'hard')} style={{ '--c': bg, '--k': bandInk(bg, fg) } as CSSProperties}>
       {catches.map((t) => (
@@ -173,11 +195,13 @@ function Rival({ rival }: { rival: RunRival }) {
           <dd>{fmtCaps(rival.cap)}</dd>
         </dl>
       </header>
-      {hides(rival) ? <Covered /> : <Five five={rival.five} />}
+      {hides(rival) && !seen ? <Covered /> : <Five five={rival.five} />}
     </section>
   );
 }
 
+/** What your five have for it: a name and a number. */
+const ownFor = (five: Lineup, x: Lesson): string => (x.startsWith('a-') ? styleAttacks(five, x.slice(2) as AttackFocus) : styleDefends(five, x.slice(2) as DefenseFocus));
 export default function TheRun({ onBack }: { onBack?: () => void }) {
   const [run, setRun] = useState<RunState | null>(savedRun);
   const [seed, setSeed] = useState(freshSeed);
@@ -304,42 +328,51 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
   );
 }
 
+/** A game of the run, from the scouting report to the last minute, on the screen every game has. `run`: with the rival in it, and before the tip-off not kept yet. */
+function Game({ run, over, onTip, onOver, onBack }: { run: RunState; /** The run after it. */ over?: RunState; onTip: () => void; onOver: (r: RunState) => void; onBack: () => void }) {
+  const rival = run.next!, code = codeOf(rival), old = legendOf(rival), [match] = useState(() => nightMatch(run, code)), g = over?.games[over.games.length - 1], bet = run.bet && g && (g.you - g.them >= BET.by ? `The bet gives you ${BET.win} more.` : `The bet costs you ${BET.lose}.`);
+  const after = !g || !over ? '' : [over.won ? 'All three rounds are yours.' : g.won ? `${capsWord(incomeOf(run, placeOf(run)))} for the win.` : over.phase === 'over' ? 'The run ends here.' : 'Your second chance is gone. You play them again.', !over.won && over.phase !== 'over' && bet].filter(Boolean).join(' ');
+  return (
+    <OneMatch
+      match={match}
+      rival={old || !franchiseByName(rival.team) ? { ...rivalNamed('', code), team: old?.name ?? nameOf(rival) } : rivalNamed(rival.team, code)}
+      head={[`Round ${run.round} of ${ROUNDS}`, ...catchesOf(rival).map((c) => c.name)].map((x) => `${x}.`).join(' ')}
+      after={after}
+      back={over?.phase === 'reward' ? 'Take your reward' : over?.phase === 'over' ? 'See your run' : 'Back to your squad'}
+      needs={rival.twist === 'cover' ? COVER : undefined}
+      onBegin={onTip}
+      onBack={onBack}
+      onOver={(t) => {
+        const r = afterGame(run, nightAfter(match, t));
+        onOver(r.phase === 'over' ? { ...r, best: keepBest(winsOf(r)) } : r);
+      }}
+    />
+  );
+}
+
 function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunState) => void; onNew: () => void; links: NavLinks }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [held, setHeld] = useState<string | null>(null);
-  const [play, setPlay] = useState<PlayId | null>(null);
-  /** The quarter you just called is on. */
-  const [watching, setWatching] = useState(false);
-  const [reveal, setReveal] = useState(false);
-  const [all, setAll] = useState(false);
+  /** The game on the screen, and the run after it. */
+  const [tonight, setTonight] = useState<{ run: RunState; over?: RunState } | null>(null);
   const [hired, setHired] = useState<string | null>(null);
   const [share, setShare] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [rivals, setRivals] = useState<Record<string, RunRival>>({});
-  const next = run.next, last = run.last, hand = run.hand, wins = winsOf(run), door = run.door?.[0];
+  const last = run.last, hand = run.hand, wins = winsOf(run), door = run.door?.[0];
   const map = useMemo(() => mapAt(run.seed, run.round), [run.seed, run.round]);
   const go = (r: RunState) => {
     setChosen(null);
     setHeld(null);
-    setPlay(null);
-    setAll(false);
     setHired(null);
     onRun(r);
   };
-  const where = `${run.phase}|${run.round}|${run.step}|${run.games.length}|${hand ? `${hand.i}${hand.slot ?? ''}${hand.man ?? ''}${hand.n}${hand.taken}` : ''}|${door?.span.id ?? ''}|${run.tonight?.length ?? ''}${run.closer ?? ''}${watching ? (reveal ? 'both' : 'on') : ''}`;
+  const where = `${run.phase}|${run.round}|${run.step}|${run.games.length}|${hand ? `${hand.i}${hand.slot ?? ''}${hand.man ?? ''}${hand.n}${hand.taken}` : ''}|${door?.span.id ?? ''}|${tonight ? 'on' : ''}`;
   useStepScroll(where);
   useEffect(() => {
     if (window.innerWidth <= 600) window.scrollTo(0, 0);
   }, [where]);
 
-  // Both calls stay on the table long enough to read; then the quarter starts by itself.
-  useEffect(() => {
-    if (!reveal) return;
-    const t = window.setTimeout(() => setReveal(false), 3600);
-    return () => window.clearTimeout(t);
-  }, [reveal]);
-  // Tonight, from the tip-off: what was called, how it stands, what he calls next.
-  const night = useMemo(() => (run.phase === 'ready' && next && run.tonight ? nightOf(run) : null), [run, next]);
   // Whoever you can reach drafts while you look at the map.
   const names = nameTaken(run).join('|');
   useEffect(() => {
@@ -359,52 +392,25 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   }, [run.phase, run.seed, run.round, run.step, run.lane, names, map]);
 
   /* ------------------------------ the game ------------------------------ */
-  if (night?.live && next && (watching || night.at === 5)) {
-    const live = night.live, { final } = live, him = nameOf(next), won = beaten(next, final[0], final[1]), over = night.at === 5, now = night.called[night.called.length - 1];
-    const best = bestCall(night), after = over ? afterGame(run, final[0], final[1], `${playTitle(best.mine)} ${best.score[0]}–${best.score[1]}`, linesOf(live)) : null;
-    const finish = () => (setWatching(false), go(after!.phase === 'over' ? { ...after!, best: keepBest(winsOf(after!)) } : after!));
-    const bench = () => (setWatching(false), go({ ...run, five: standing(run, run.five, night.out) }));
-    const ball = now.quarter === 4 ? night.finishers.find((f) => f.span.id === run.closer)! : null, two = night.finishers.find((f) => f.doubled);
-    const mine = ball ? `The ball to ${brief(ball.span)}` : playTitle(now.mine), hisCall = ball ? `Two men on ${brief(two!.span)}` : callTitle(now.his), his = CALL[now.his.id].name.toLowerCase();
-    if (watching && reveal) {
-      const tone = ball ? (ball.doubled ? 'dn' : 'up') : now.net > 0 ? 'up' : now.net < 0 ? 'dn' : 'even';
-      const line = ball ? (ball.doubled ? 'He doubled the right man.' : ball.odds ? 'He doubled the wrong man.' : 'Nobody doubled him.')
-        : now.dice !== undefined ? (now.dice ? 'They fell for it.' : 'Nobody was fooled.')
-        : now.mine.id === 'time' ? 'You took his call off the board.'
-        : now.mine.fit > 0 ? 'You read him.' : now.mine.fit < 0 ? 'You walked into it.' : 'Neither call beats the other.';
-      return (
-        <NightGame className="d5" aside={<Mast title={TITLE} sub={ball ? 'The last two minutes' : `The ${QUARTER[now.quarter]}`} />}>
-          <Reveal mine={mine} his={hisCall} rival={next} tone={tone} verdict={ball ? (ball.doubled ? 'Covered' : 'Open') : signed(now.net)} line={now.all ? `${line} All in.` : line} />
-          <div className="rn-back">
-            <Btn onClick={() => setReveal(false)}>Watch it</Btn>
-          </div>
-        </NightGame>
-      );
-    }
+  if (tonight)
     return (
-      <LiveGameNight
-        key={`${run.tonight!.length}${run.closer ?? ''}`}
-        game={live}
-        variant="d5"
-        sides={{ names: ['You', him], short: ['You', noThe(him)], codes: ['YOU', codeOf(next)], you: 0 }}
-        mast={{ title: TITLE, sub: over ? `Final, round ${run.round} of ${ROUNDS}` : `You vs ${him}`, liveSub: next.twist === 'cover' ? `Live, win by ${COVER} or more` : `Live, you vs ${him}` }}
-        part={{ from: now.from, over, eb: `End of the ${QUARTER[now.quarter]}`, title: `You ${final[0]}, ${noThe(him)} ${final[1]}`, line: night.at === 4 ? 'Two minutes left, and it is close.' : `${mine} against ${his}: ${now.score[0]}–${now.score[1]} in the quarter.` }}
-        autoStart={watching}
-        autoPlay={watching}
-        links={links}
-        asideExtra={
-          <section>
-            <H3>{now.quarter === 4 ? 'The last call' : `Q${now.quarter + 1}, the calls`}</H3>
-            <Kv k="You" v={mine} />
-            <Kv k="He" v={hisCall} />
-          </section>
-        }
-        done={over ? <Btn onClick={finish}>{after!.phase === 'reward' ? 'Take your reward' : after!.won ? 'You did it' : !won && run.lives ? 'Use your second chance' : 'See your run'}</Btn> : <Btn onClick={bench}>{night.at === 4 ? 'Make the last call' : `Call the ${QUARTER[night.at]}`}</Btn>}
+      <Game
+        key={planKey(tonight.run)}
+        {...tonight}
+        onTip={() => onRun(tonight.run)}
+        onOver={(over) => {
+          setTonight({ run: tonight.run, over });
+          onRun(over);
+        }}
+        onBack={() => {
+          setTonight(null);
+          setHeld(null);
+          window.scrollTo(0, 0);
+        }}
       />
     );
-  }
 
-  const used = lineupShots(run.five), cap = capTonight(run), left = cap - used;
+  const used = lineupShots(run.five);
   /** The side: a menu, and what you look up now and then. */
   const side = (more?: ReactNode) => (
     <>
@@ -426,29 +432,25 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
       </section>
     </>
   );
-  const bar = (title: ReactNode, o: { eb?: string; action?: ReactNode; foot?: ReactNode } = {}) => (
-    <CapsBar eb={o.eb ?? `Round ${run.round} of ${ROUNDS}`} title={title} used={used} cap={cap} tags={run.bet && <em>The bet is on</em>} action={o.action}>
+  const bar = (title: ReactNode, o: { eb?: string; action?: ReactNode; foot?: ReactNode; cap?: number } = {}) => (
+    <CapsBar eb={o.eb ?? `Round ${run.round} of ${ROUNDS}`} title={title} used={used} cap={o.cap ?? capTonight(run)} tags={run.bet && <em>The bet is on</em>} action={o.action}>
       {o.foot}
     </CapsBar>
   );
   const benched = run.men.filter((m) => !list(run.five).includes(m.span));
-  const legsOf = (p: PlayerSpan) => night?.legs[p.playerName] ?? run.men.find((m) => m.span === p)?.legs ?? 100;
-  const pointsOf = (p: PlayerSpan) => {
-    const g = night?.live, l = g?.box[0][g.labels[0][g.players[0].findIndex((q) => q.id === p.id)]];
-    return !l ? undefined : l.pf >= 6 ? '6 fouls' : `${l.pts} pts`;
-  };
+  const legsOf = (p: PlayerSpan) => run.men.find((m) => m.span === p)?.legs ?? 100;
   /** The eight: five on the floor, three beside it. `pickUp` makes them movable. */
   const squad = (title: string, note: ReactNode, on?: (p: PlayerSpan, slot?: Position) => void, state?: (p: PlayerSpan, slot?: Position) => 'held' | 'can' | 'no' | null, strict = false) => (
     <section id="rn-five">
       <H3 note={note}>{title}</H3>
       <div className="five-row">
         {STARTER_SLOTS.map((s) => (
-          <Man key={run.five[s]!.id} span={run.five[s]!} pos={s} legs={legsOf(run.five[s]!)} points={pointsOf(run.five[s]!)} state={state?.(run.five[s]!, s)} strict={strict} onClick={on && (() => on(run.five[s]!, s))} />
+          <Man key={run.five[s]!.id} span={run.five[s]!} pos={s} legs={legsOf(run.five[s]!)} state={state?.(run.five[s]!, s)} strict={strict} onClick={on && (() => on(run.five[s]!, s))} />
         ))}
       </div>
       <div className="five-row rn-row2">
         {benched.map(({ span }) => (
-          <Man key={span.id} span={span} pos={span.primaryPosition} legs={legsOf(span)} points={pointsOf(span)} state={state?.(span)} strict={strict} onClick={on && (() => on(span))} />
+          <Man key={span.id} span={span} pos={span.primaryPosition} legs={legsOf(span)} state={state?.(span)} strict={strict} onClick={on && (() => on(span))} />
         ))}
         <span className="rn-row2-l">Bench</span>
       </div>
@@ -570,18 +572,46 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     );
   }
 
-  /* ------------------------------ the map ------------------------------ */
-  if (run.phase === 'map') {
-    const can = reachable(map, run.step, run.lane), at = map.find((p) => `${p.step}:${p.lane}` === picked) ?? can[0], open = can.includes(at), rival = open ? rivals[`${at.step}:${at.lane}`] : undefined;
-    const enter = () => (!isGame(at) || rival) && (setPicked(null), go(goTo(run, at, rival)));
-    const label = isGame(at) ? `Play ${rival ? nameOf(rival).replace(/^The /, 'the ') : placeTitle(at).replace(/^The /, 'the ')}` : at.kind === 'market' ? 'Go to the market' : at.kind === 'camp' ? 'Go to camp' : 'See what it is';
-    const idle = isGame(at) && !rival;
+  /* ------------------------------ the map, with your squad under it ------------------------------ */
+  if (run.phase === 'map' || run.phase === 'ready') {
+    // At the door of a game: it is on, or you play it once more, or you couldn't see his five from the road.
+    const home = run.phase === 'map', before = run.games[run.games.length - 1], again = !home && !!before && !before.won, on = !home && begun(planKey(run)), set = on || (!home && !again);
+    const can = home ? reachable(map, run.step, run.lane) : [], at = home ? (map.find((p) => `${p.step}:${p.lane}` === picked) ?? can[0]) : placeOf(run)!, open = !home || can.includes(at), rival = home ? (open ? rivals[`${at.step}:${at.lane}`] : undefined) : run.next;
+    const ahead = home && rival ? goTo(run, at, rival) : run, cap = rival ? capTonight(ahead) : run.cap + unionCaps(run.staff, run.five), left = cap - used, over = !!rival && left < -1e-9, idle = isGame(at) && !rival, edges = rival ? edgesOf(ahead) : [];
+    const enter = () => {
+      if (idle || over) return;
+      setPicked(null);
+      if (!isGame(at)) return go(goTo(run, at));
+      // whoever hides his five shows it when you are there, and then yours is set
+      if (home && hides(rival!)) onRun(ahead);
+      setHeld(null);
+      setTonight({ run: ahead });
+    };
+    const slotOf = (p: PlayerSpan) => STARTER_SLOTS.find((s) => run.five[s] === p);
+    /** What happens when the man you hold meets `p`: they change places, if both can play there. */
+    const swap = (p: PlayerSpan): RunState | null => {
+      if (!held || p.playerName === held) return null;
+      const mine = run.men.find((m) => m.span.playerName === held)!.span, a = slotOf(mine), b = slotOf(p);
+      return b ? place(run, held, b) : a ? place(run, p.playerName, a) : null;
+    };
+    const tap = (p: PlayerSpan) => {
+      buzz(8);
+      const done = swap(p);
+      if (!done) return setHeld(held === p.playerName ? null : p.playerName);
+      setHeld(null);
+      onRun(done);
+    };
+    const mine = held ? run.men.find((m) => m.span.playerName === held)!.span : null, spots = mine ? STARTER_SLOTS.filter((s) => canPlay(mine, s)).join(', ') : '';
+    const label = over ? `${fmtCaps(-left)} over the cap` : idle ? 'He is still drafting' : on ? 'Back to the game' : isGame(at) ? `Play ${nameOf(rival!).replace(/^The /, 'the ')}` : at.kind === 'market' ? 'Go to the market' : at.kind === 'camp' ? 'Go to camp' : 'See what it is';
+    const catches = (at.rule || at.twist) && [at.rule && RULE[at.rule], at.twist && !at.rule && TWIST[at.twist]].filter(Boolean) as { name: string; line: string }[];
     return (
       <NightGame className="d5 rn sidemenu" aside={side()}>
-        {bar('Where to?')}
-        <section>
-          <RunMap map={map} step={run.step} lane={run.lane} walked={run.walked ?? []} picked={at} onPick={(p) => (buzz(8), setPicked(`${p.step}:${p.lane}`))} />
-        </section>
+        {bar(home ? 'Where to?' : on ? 'The game is on' : again ? 'Once more' : 'You are there', { cap, foot: again && !on && `They beat you ${before.them}–${before.you}. This is your second chance.` })}
+        {home && (
+          <section>
+            <RunMap map={map} step={run.step} lane={run.lane} walked={run.walked ?? []} picked={at} onPick={(p) => (buzz(8), setPicked(`${p.step}:${p.lane}`))} />
+          </section>
+        )}
         <section className="rn-place">
           <div className="rn-place-h">
             <div>
@@ -589,144 +619,50 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
               <p>{PLACE[at.kind].line}</p>
             </div>
             {open && (
-              <Btn kind={idle ? 'off' : 'go'} disabled={idle} onClick={enter}>
-                {idle ? 'He is still drafting…' : label}
-              </Btn>
+              <div className="rn-back rn-desk">
+                <Btn kind={idle || over ? 'off' : 'go'} disabled={idle || over} onClick={enter}>
+                  {label}
+                </Btn>
+              </div>
             )}
           </div>
           {rival ? (
-            <Rival rival={rival} />
+            <Rival rival={rival} seen={!home} />
           ) : (
-            isGame(at) && (at.rule || at.twist) && (
+            isGame(at) && catches && (
               <div className="rn-rival hard">
-                {[at.rule && RULE[at.rule], at.twist && !at.rule && TWIST[at.twist]].filter(Boolean).map((t) => (
-                  <p key={(t as { name: string }).name} className="rn-twist">
-                    <b>{(t as { name: string }).name}</b>
-                    <span>{(t as { line: string }).line}</span>
+                {catches.map((t) => (
+                  <p key={t.name} className="rn-twist">
+                    <b>{t.name}</b>
+                    <span>{t.line}</span>
                   </p>
                 ))}
               </div>
             )
           )}
         </section>
-        {squad('Your squad', `${fmtCaps(used)} / ${fmtCaps(run.cap)} caps`)}
+        {squad(rival ? 'Who starts' : 'Your squad', `${fmtCaps(used)} / ${fmtCaps(cap)} caps`, set ? undefined : tap, set ? undefined : (p) => (p.playerName === held ? 'held' : held ? (swap(p) ? 'can' : 'no') : null))}
+        <p className={cx('rn-tip', over && 'bad')} role="status">
+          {mine ? `${mine.playerName} plays ${spots}. Tap the man he changes places with.` : over ? `This five costs ${fmtCaps(-left)} caps too many. Put someone cheaper in.` : set ? 'Your five is set for this game.' : `Tap a man, then the one he changes places with. The bar is his energy: under ${ENERGY.low} he plays worse.`}
+        </p>
         <div className="rn-two">
-          <TeamStats five={run.five} rival={rival} />
+          <TeamStats five={run.five} rival={rival} seen={!home} />
           <Averages run={run} />
         </div>
+        {edges.length > 0 && (
+          <section>
+            <H3 note="points in this game">What else counts</H3>
+            <div className="rn-edges">
+              {edges.map((e) => (
+                <span key={e.label} className={e.points < 0 ? 'bad' : undefined}>
+                  <b>{signed(e.points)}</b> {e.label}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
         {staff}
-        <PhoneDock tabs={[{ label: 'Your squad', onClick: () => scrollToSection('rn-five') }, open ? { label: idle ? 'Drafting…' : `${isGame(at) ? 'Play' : 'Go'}`, go: true, onClick: enter } : { label: 'The map', go: true, onClick: top }]} />
-      </NightGame>
-    );
-  }
-
-  /* ------------------------------ before the game ------------------------------ */
-  if (run.phase === 'ready') {
-    if (!next) return null;
-    // Whoever still can play might not fit under tonight's cap: then the cap waits.
-    const out = night?.out ?? [], broke = out.length > 0 && cheapest(run.men.filter((m) => !out.includes(m.span.playerName))) > cap + 1e-9;
-    const over = left < -1e-9 && !broke, edges = edgesOf(run), lost = run.games.length > 0 && !run.games[run.games.length - 1].won, at = night?.at ?? -1, iron = Boolean(night) && has(run, 'iron');
-    const ready = !over && (!night || Boolean(play || chosen)), quarter = night ? QUARTER[at] : '';
-    const tip = () => {
-      if (!ready) return;
-      if (!night) return go({ ...run, tonight: [] });
-      setWatching(true);
-      setReveal(true);
-      go(at === 4 ? { ...run, closer: chosen! } : { ...run, tonight: [...run.tonight!, { play: play!, five: run.five, ...(all ? { all } : {}) }] });
-    };
-    const slotOf = (p: PlayerSpan) => STARTER_SLOTS.find((s) => run.five[s] === p);
-    /** What happens when the man you hold meets `p`: they change places, if both can play there. */
-    const swap = (p: PlayerSpan): RunState | null => {
-      if (!held || p.playerName === held) return null;
-      const mine = run.men.find((m) => m.span.playerName === held)!.span, a = slotOf(mine), b = slotOf(p);
-      if (out.includes(p.playerName) || (iron && !(a && b))) return null;
-      return b ? place(run, held, b) : a ? place(run, p.playerName, a) : null;
-    };
-    const tap = (p: PlayerSpan) => {
-      buzz(8);
-      const done = swap(p);
-      if (out.includes(p.playerName)) return;
-      if (!done) return setHeld(held === p.playerName ? null : p.playerName);
-      setHeld(null);
-      onRun(done);
-    };
-    const mine = held ? run.men.find((m) => m.span.playerName === held)!.span : null;
-    const spots = mine ? STARTER_SLOTS.filter((s) => canPlay(mine, s)).join(', ') : '';
-    const label = over ? `${fmtCaps(-left)} over the cap` : !night ? 'Tip-off' : at === 4 ? (chosen ? 'Give him the ball' : 'Pick a man') : play ? `Play the ${quarter}` : 'Pick a play';
-    const men = (
-      <>
-        {squad(night ? 'On the floor' : 'Who starts', `${fmtCaps(used)} / ${fmtCaps(cap)} caps`, tap, (p) => (out.includes(p.playerName) ? 'no' : p.playerName === held ? 'held' : held ? (swap(p) ? 'can' : 'no') : null))}
-        <p className={cx('rn-tip', over && 'bad')} role="status">
-          {mine ? `${mine.playerName} plays ${spots}. Tap the man he changes places with.` : over ? `This five costs ${fmtCaps(-left)} caps too many. Put someone cheaper in.` : iron ? 'The Iron Man lets nobody off the bench.' : 'Tap a man, then the one he changes places with. The bar is his energy: under 50 he costs you points.'}
-        </p>
-      </>
-    );
-    const extra = edges.length > 0 && (
-      <section>
-        <H3 note="points in tonight’s game">What else counts</H3>
-        <div className="rn-edges">
-          {edges.map((e) => (
-            <span key={e.label} className={e.points < 0 ? 'bad' : undefined}>
-              <b>{signed(e.points)}</b> {e.label}
-            </span>
-          ))}
-        </div>
-      </section>
-    );
-    const go2 = { label: over ? 'Over the cap' : ready ? `${!night ? 'Tip-off' : at === 4 ? 'Play it out' : `Play Q${at + 1}`}` : at === 4 ? 'Who?' : 'Your play', go: true, onClick: over ? () => scrollToSection('rn-five') : ready ? tip : () => scrollToSection('rn-pick') };
-    const action = (
-      <Btn kind={ready ? 'go' : 'off'} disabled={!ready} onClick={tip}>
-        {label}
-      </Btn>
-    );
-    if (night)
-      return (
-        <NightGame
-          className="d5 rn sidemenu"
-          aside={side(
-            night.called.length > 0 && (
-              <section>
-                <H3 note="you, him">So far</H3>
-                {night.called.map((c) => (
-                  <div key={c.quarter} className="rn-far">
-                    <span>
-                      <b>Q{c.quarter + 1}</b> {playTitle(c.mine)}
-                      <small>{callTitle(c.his)}</small>
-                    </span>
-                    <em className={c.score[0] > c.score[1] ? 'up' : c.score[0] < c.score[1] ? 'dn' : undefined}>
-                      {c.score[0]}–{c.score[1]}
-                    </em>
-                  </div>
-                ))}
-              </section>
-            ),
-          )}
-        >
-          <NightBar night={night} rival={next} title={at === 4 ? 'Who gets the ball?' : 'Your play'} eb={at === 4 ? 'The last two minutes' : `The ${quarter}`} action={action} />
-          {at === 4 ? <LastCall night={night} picked={chosen} onPick={setChosen} /> : <Calls night={night} rival={next} picked={play} all={all} onPick={setPlay} onAll={() => setAll(!all)} />}
-          {at < 4 && men}
-          {at < 4 && (
-            <section>
-              <H3>His five</H3>
-              <Five five={next.five} />
-            </section>
-          )}
-          {extra}
-          <PhoneDock tabs={[...(at < 4 ? [{ label: 'Your men', onClick: () => scrollToSection('rn-five') }] : [{ label: 'Score', onClick: top }]), go2]} />
-        </NightGame>
-      );
-    return (
-      <NightGame className="d5 rn sidemenu" aside={side()}>
-        {bar(lost ? 'Once more' : 'Before the tip-off', {
-          action,
-          foot: lost && `He beat you ${run.games[run.games.length - 1].them}–${run.games[run.games.length - 1].you}. This is your second chance.`,
-        })}
-        <Rival rival={next} />
-        <HisBook book={bookOf(run)} run={run} />
-        {men}
-        <TeamStats five={run.five} rival={next} />
-        {extra}
-        <PhoneDock tabs={[{ label: 'Rival', onClick: top }, { label: 'Your five', onClick: () => scrollToSection('rn-five') }, go2]} />
+        <PhoneDock tabs={[{ label: 'Your squad', onClick: () => scrollToSection('rn-five') }, over ? { label: 'Over the cap', go: true, onClick: () => scrollToSection('rn-five') } : open ? { label: idle ? 'Drafting' : on ? 'Back to the game' : isGame(at) ? 'Play' : 'Go', go: true, onClick: enter } : { label: 'The map', go: true, onClick: top }]} />
       </NightGame>
     );
   }
@@ -779,30 +715,20 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     );
   };
 
-  /** Your plays, or plays you could learn, to choose one of. */
-  const plays = (title: string, note: string, all: PlayId[], pick: (p: PlayId) => void, back?: () => void) => (
+  /** Ways to play, to learn one or to drill one: what it is, and what your five have for it. */
+  const lessons = (title: string, note: string, all: Lesson[], pick: (x: Lesson) => void, back: () => void) => (
     <section id="rn-pick">
       <H3 note={note}>{title}</H3>
-      <div className="rn-list">
-        {all.map((p) => (
-          <button key={p} type="button" onClick={() => (buzz(8), pick(p))}>
-            <div className="rn-coach">
-              <div>
-                <b>{PLAY[p].name}</b>
-                <span>{PLAY[p].line}</span>
-                {PLAYS[p].strong.length > 0 && <span className="rn-for">+2 against: {PLAYS[p].strong.map((c) => CALL[c].name.toLowerCase()).join(', ')}</span>}
-              </div>
-            </div>
-          </button>
+      <div className="pg-opts rn-lessons">
+        {all.map((x, i) => (
+          <Option key={x} wide={i === all.length - 1 && all.length % 2 === 1} on={x} name={lessonName(x)} own={lessonLine(x, ownFor(run.five, x))} picked={false} note={run.drilled?.includes(x) ? 'Drilled' : undefined} onPick={() => (buzz(8), pick(x))} onLook={() => undefined} />
         ))}
       </div>
-      {back && (
-        <div className="rn-back">
-          <Btn kind="line" onClick={back}>
-            Back
-          </Btn>
-        </div>
-      )}
+      <div className="rn-back">
+        <Btn kind="line" onClick={back}>
+          Back
+        </Btn>
+      </div>
     </section>
   );
 
@@ -853,14 +779,14 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
       return (
         <NightGame className="d5 rn sidemenu" aside={side()}>
           {bar('Camp')}
-          {plays('Which play do you drill?', 'worth 1 more from now on', run.book, (p) => go(onward(drill(run, p))), () => go({ ...run, hand: undefined }))}
+          {lessons('What do you drill?', '3 points a game while you play it', run.book.filter((x) => !run.drilled?.includes(x)), (x) => go(onward(drill(run, x))), () => go({ ...run, hand: undefined }))}
         </NightGame>
       );
     if (hand) return <NightGame className="d5 rn sidemenu" aside={side()}>{bar('Camp')}{years('The film room', () => go({ ...run, hand: undefined }), (p) => go(onward(trade(run, p.playerName, p))))}</NightGame>;
     const picks: [string, string, string, () => void][] = [
       ['Zzz', 'Rest', tired ? `Everybody back to 100 energy. ${tired} of your men are short of it.` : 'Everybody is fresh already.', () => go(onward(rested(run)))],
       ['’97', 'Film room', 'One of your men goes back to another season of his career.', () => go({ ...run, hand: { i: -1, n: 0, taken: 0 } })],
-      ['+1', 'Drill a play', 'One of your plays is worth 1 more for the rest of the run.', () => go({ ...run, hand: { i: -2, n: 0, taken: 0 } })],
+      ['+3', 'Practice', 'Drill one defense or attack. While you play it, it is worth 3 points a game more.', () => go({ ...run, hand: { i: -2, n: 0, taken: 0 } })],
     ];
     return (
       <NightGame className="d5 rn sidemenu" aside={side()}>
@@ -919,7 +845,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
   const back = () => go({ ...run, hand: undefined });
   const open = (r: Reward, i: number) => {
     buzz(8);
-    return dealt(r) || r.kind === 'coach' || r.kind === 'play' ? go({ ...run, hand: { i, n: 0, taken: 0 } }) : onto(wrote(takePerk(run, r), rewardText(r, run).title.toLowerCase()));
+    return dealt(r) || r.kind === 'coach' || r.kind === 'lesson' ? go({ ...run, hand: { i, n: 0, taken: 0 } }) : onto(wrote(takePerk(run, r), rewardText(r, run).title.toLowerCase()));
   };
   if (!reward || !hand)
     return (
@@ -961,11 +887,11 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
     );
 
   const text = rewardText(reward, run), raid = reward.kind === 'raid' || reward.kind === 'raid2';
-  if (reward.kind === 'play')
+  if (reward.kind === 'lesson')
     return (
       <NightGame className="d5 rn sidemenu" aside={side()}>
         {bar(text.title, { eb: '' })}
-        {plays('A new play', 'one goes into your book', playsFor(run), (p) => onto(wrote(learn(run, p), PLAY[p].name)), back)}
+        {lessons('What do you learn?', 'one of them', lessonsFor(run), (x) => onto(wrote(learn(run, x), lessonName(x))), back)}
       </NightGame>
     );
   if (reward.kind === 'mate' && !hand.man)

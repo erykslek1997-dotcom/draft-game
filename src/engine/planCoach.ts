@@ -73,7 +73,8 @@ export const defensesFor = (foes: Lineup, who?: PlayerSpan): Pick<Plan, 'defense
     return [{ defense, ...aim }, ...(defense === 'trap' && star !== handlerOf(men(foes)) ? [{ defense, stop: star.id }] : [])];
   });
 /** How new a defense of one side is to the other now: how long they have looked at it tonight, and in the games before. */
-export function freshOf(m: Pick<Match, 'before' | 'home'>, parts: State['parts'], side: Side, d: DefenseFocus): number {
+export function freshOf(m: Pick<Match, 'before' | 'home' | 'house'>, parts: State['parts'], side: Side, d: DefenseFocus): number {
+  if (side ? m.house?.holds : m.house?.fresh) parts = [];
   const min = (c: { quarter: number; left: number }) => (c.quarter < 4 ? 2880 - c.left : 2880 + 300 * (c.quarter - 3) - c.left) / 60;
   return freshAfter(d, seenFor(d, parts.filter((p) => !p.last).map((p) => ({ defense: p.plans[side].defense, minutes: min(p.ended) - min(p.began) })), carried(d, [...(side === 0 && m.home?.known && m.home.style ? [[{ plan: m.home.style, minutes: 48 }]] : []), ...(m.before ?? []).map((g) => g.plans[side])])));
 }
@@ -97,14 +98,15 @@ export function coachOf(m: Match): Coach {
   const [you, him] = m.teams, rng = mulberry32(hashSeed(`${him.code}:${men(him.five).map((p) => p.id).join()}:coach`)), fives: [Lineup, Lineup] = [you.five, him.five], energy = fresh(m), a = usualAttack(you.five, him.five, you.kind), k = rng() < 0.5 ? 0 : 1, his = usualAttack(him.five, you.five, him.kind, k);
   const ranked = defensesFor(you.five).map((d) => ({ d: d.defense, v: edgeWith(energy, fives, [whole({ defense: 'man', stop: his.star }, a), whole(d, his)]) })).sort((x, y) => x.v - y.v).map((x) => x.d);
   const one = (of: DefenseFocus[]) => ranked.filter((d) => of.includes(d))[Math.floor(rng() ** 1.4 * 4)], usually = one(OPENS), opens = m.home?.ready ?? usually, behind = one(BEHIND.filter((d) => d !== opens)), roll = rng(), roll2 = rng();
-  coaches.set(m, (c = { knows: usually, opens, plays: PLAYS[him.kind][k], behind, tempo: roll2 < (PACE[him.kind].push ?? 0) ? 'push' : roll2 > 1 - (PACE[him.kind].slow ?? 0) ? 'slow' : undefined, temper: roll < 0.3 ? 'stubborn' : roll < 0.65 ? 'calm' : 'restless' }));
+  coaches.set(m, (c = { ...{ knows: usually, opens, plays: PLAYS[him.kind][k], behind, tempo: roll2 < (PACE[him.kind].push ?? 0) ? 'push' : roll2 > 1 - (PACE[him.kind].slow ?? 0) ? 'slow' : undefined, temper: roll < 0.3 ? 'stubborn' : roll < 0.65 ? 'calm' : 'restless' } satisfies Coach, ...m.house?.coach }));
   return c;
 }
 /** What a team plays when nobody has said anything: every man on his own, and the attack its five are built for. */
 export const leftAlone = (kind: Kind): Style => ({ defense: 'man', attack: PLAYS[kind][0] });
 /** What a side gets out of what it knows, and out of the time of the year, in points a hundred trips: with the ball, and without it. */
 export function suitsOf(m: Match, side: Side, p: Partial<Plan>): [attack: number, defense: number] {
-  const h = m.home;
+  const h = m.home, d = m.house?.drilled;
+  if (d) return side ? [0, m.house!.holds ? PRACTICE.drill : 0] : [d.filter((x) => x === `a-${p.attack}`).length * PRACTICE.drill, d.filter((x) => x === `d-${p.defense}`).length * PRACTICE.drill];
   if (!h) return [0, 0];
   const c = side ? coachOf(m) : undefined, now = SUITS[h.known ? 'playoffs' : 'season'], games = c ? [p.attack === c.plays ? h.games : 0, p.defense === c.knows ? h.games : 0] : [p.attack && h.practice?.attack[p.attack], p.defense && h.practice?.defense[p.defense]];
   return [known(games[0] || 0) * PRACTICE.worth + ((p.attack && now[p.attack]) ?? 0), known(games[1] || 0) * PRACTICE.worth + ((p.defense && now[p.defense]) ?? 0)];
@@ -155,10 +157,12 @@ function hisAnswer(m: Match, t: State): Plan {
 }
 /** Somebody saw their practice: one thing they will do from the tip, and three times of four it is true. */
 export interface Rumor {
-  end: 'defense' | 'attack';
+  /** `both`: your scout was there himself, and it is true. */
+  end: 'defense' | 'attack' | 'both';
   plan: Plan;
 }
 export function rumorOf(m: Match, t: State): Rumor | null {
+  if (m.house?.spy && !m.house.blind) return { end: 'both', plan: hisFirst(m, t) };
   if (!m.before?.length) return null;
   const rng = dice(m, t, 'rumor'), next = hisFirst(m, t), last = longestOf(m.before[m.before.length - 1].plans[1]), fives: [Lineup, Lineup] = [m.teams[0].five, m.teams[1].five];
   // what is new is what people talk about
@@ -176,7 +180,7 @@ export function hisFirst(m: Match, t: State): Plan {
   const mine: Plan = seen ?? whole({ defense: 'man', stop: usual.star }, usualAttack(fives[0], fives[1], m.teams[0].kind));
   const new1 = (d: DefenseFocus): [number, number] => [freshOf(m, [], 0, mine.defense), freshOf(m, [], 1, d)];
   const all = defensesFor(fives[0]), ranked = () => all.map((d) => ({ d, v: edgeIn(m, t.energy, fives, [mine, whole(d, usual)], new1(d.defense)) })).sort((x, y) => x.v - y.v);
-  const d = ready || rng() < (seen ? HABIT.ready : HABIT.opens) ? all.find((x) => x.defense === c.opens)! : ranked()[rng() < m.skill ? 0 : 1 + Math.floor(rng() * 3)].d;
+  const d = ready || rng() < (m.house?.coach?.opens ? 1 : seen ? HABIT.ready : HABIT.opens) ? all.find((x) => x.defense === c.opens)! : ranked()[rng() < m.skill ? 0 : 1 + Math.floor(rng() * 3)].d;
   const worth = (a: (typeof his)[number]) => edgeIn(m, t.energy, fives, [mine, whole(d, a)]), hunts = his.filter((x) => seen || x.attack === 'hunt').map((x) => ({ x, v: worth(x) })).sort((x, y) => x.v - y.v)[0];
   const out = whole(d, rng() < m.skill && hunts.v < worth(usual) - HABIT.chance ? hunts.x : usual);
   if (c.tempo) out.tempo = c.tempo;
@@ -209,6 +213,7 @@ export function hisNext(m: Match, t: State): Plan {
     Object.assign(out, l[rng() < m.skill ? 0 : 1].x);
   }
   if (rng() < m.skill * k.turns) out.tempo = hisTempo(t, fives, mine, out, new1(his.defense), c.tempo);
+  if (m.house?.holds) return pairs(out);
   const habit = all.find((x) => x.defense === c.behind);
   // behind, he does what he always does then, once
   if (behind && habit && his.defense !== c.behind && !t.parts.some((p) => p.plans[1].defense === c.behind) && rng() < HABIT.does) return put(habit), pairs(out);

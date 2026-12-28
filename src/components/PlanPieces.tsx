@@ -124,13 +124,14 @@ export function HomeIn({ of }: { of: DefenseFocus | AttackFocus }) {
   return at ? <i className={cx('pg-home', at)}>{WHERE[at]}</i> : null;
 }
 /** A plan: what it is, and what your own men have for it. `games`: how often they have played it, in a season. `where`: is it one for the season or for the playoffs. */
-export function Option({ on, name, own, picked, wide, games, where, onPick, onLook }: { on: Parameters<typeof Sketch>[0]['on']; name: string; own: string; picked: boolean; wide?: boolean; games?: number; where?: boolean; onPick: () => void; onLook: (at: boolean) => void }) {
+export function Option({ on, name, own, picked, wide, games, where, note, onPick, onLook }: { on: Parameters<typeof Sketch>[0]['on']; name: string; own: string; picked: boolean; wide?: boolean; games?: number; where?: boolean; /** A word beside the name. */ note?: string; onPick: () => void; onLook: (at: boolean) => void }) {
   return (
     <button type="button" className={cx('pg-opt', picked && 'on', wide && 'wide')} aria-pressed={picked} onClick={onPick} onPointerEnter={(e) => e.pointerType === 'mouse' && onLook(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && onLook(false)}>
       <Sketch on={on} />
       <b>
         {name}
         {where && <HomeIn of={on.slice(2) as DefenseFocus | AttackFocus} />}
+        {note && <i className="pg-home playoffs">{note}</i>}
       </b>
       <small>{own}</small>
       {games !== undefined && (

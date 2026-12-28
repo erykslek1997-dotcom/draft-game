@@ -2,9 +2,9 @@ import type { PlayerSpan, Position } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { rimShareOf } from './contextStats';
 import { staysWith } from './liveDefense';
-import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Tempo, type Until } from './liveGame';
+import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type GamePlans, type LiveGameResult, type Orders, type Tempo, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
-import { coachOf, freshOf, hisDraw, hisFirst, hisNext, scorerOf, suitsOf } from './planCoach';
+import { coachOf, freshOf, hisDraw, hisFirst, hisNext, scorerOf, suitsOf, type Coach } from './planCoach';
 import { PRACTICE, type Practice } from './practice';
 import type { Style } from './seasonStyle';
 import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, preyIn, type Plan, type Stint } from './planTargets';
@@ -31,7 +31,36 @@ export interface Team {
   kind: Kind;
   /** Men without minutes in their coach's rotation: they come in when nobody else is left, or when you send them. */
   deep?: string[];
+  /** What the five on the floor may cost together. */
+  cap?: number;
+  /** The energy they come with, and how much faster than usual they lose it and get it back on the bench. */
+  legs?: Of<number>;
+  tires?: number;
+  rests?: number;
 }
+/** What is different tonight (The Run, `runNight.ts`). */
+export interface House {
+  /** Nobody shoots threes; yours count four. */
+  noThrees?: true;
+  fours?: true;
+  /** What your team can play, and what it has drilled. */
+  book: Lesson[];
+  drilled?: Lesson[];
+  /** Their coach's ways, when the night says so; `holds`: he drills one defense, plays it whatever happens, and you never get used to it. */
+  coach?: Partial<Coach>;
+  holds?: true;
+  /** They never get used to what you do. */
+  fresh?: true;
+  /** You know what they open with, or you know nothing at all. */
+  spy?: true;
+  blind?: true;
+  /** What you played the last time. */
+  style?: Style;
+}
+/** By how much these men of yours are over the cap of the night. */
+export const overCap = (m: Match, men: PlayerSpan[]): number => Math.max(0, Math.round((men.reduce((v, p) => v + p.fga, 0) - (m.teams[0].cap ?? Infinity)) * 10) / 10);
+/** A defense or an attack as something a team has learned. */
+export type Lesson = `d-${DefenseFocus}` | `a-${AttackFocus}`;
 export interface Match {
   seed: string;
   teams: [Team, Team];
@@ -46,6 +75,7 @@ export interface Match {
    * playoffs, and their coach has watched it. `ready`: in the season, the defense he has prepared for your attack.
    */
   home?: { style?: Style; practice?: Practice; games?: number; known?: boolean; ready?: DefenseFocus };
+  house?: House;
 }
 export interface Before {
   /** What each side played, yours first, in order. */
@@ -173,6 +203,8 @@ export interface Usual {
   seconds: [number, number];
   over: [Of<{ fgm: number; fga: number }>, Of<{ fgm: number; fga: number }>];
 }
+/** The rules of the night as the engine knows them. */
+const rulesOf = ({ house: h }: Match): GamePlans | undefined => (h?.noThrees || h?.fours ? [{ kind: 'none', points: 0, noThrees: h.noThrees, ...(h.fours ? { threeWorth: 4 } : {}) }, { kind: 'none', points: 0, noThrees: h.noThrees }] : undefined);
 export const breakPoints = (g: LiveGameResult, side: Side, from = 0, to = g.moments.length): number => {
   let v = 0;
   for (let i = from; i < to; i++) if (g.moments[i].play?.side === side && g.moments[i].play!.text.includes('on the break')) v += g.moments[i].score[side] - (i ? g.moments[i - 1].score[side] : 0);
@@ -187,7 +219,7 @@ export function paceIn(live: LiveGameResult, u: Pick<Usual, 'trips'>, from: numb
 export function usualOf(m: Match, nights = NIGHTS, first = 0): Usual {
   const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], out: Usual = { trips: tripsIn(m), lines: [{}, {}], breaks: [0, 0], seconds: [0, 0], over: [{}, {}] };
   for (let i = first; i < first + nights; i++) {
-    const g = usualGame(fives, tripsIn(m), `${m.seed}:usual:${i}`, m.edge), end = g.moments[g.moments.length - 1].lines;
+    const g = usualGame(fives, tripsIn(m), `${m.seed}:usual:${i}`, m.edge, rulesOf(m)), end = g.moments[g.moments.length - 1].lines;
     for (const s of [0, 1] as const) {
       out.breaks[s] += breakPoints(g, s) / nights;
       out.seconds[s] += secondsOf(g, s) / nights;
@@ -306,14 +338,17 @@ export function restedFive(team: Team, t: Pick<State, 'clock' | 'energy' | 'line
     return STARTER_SLOTS.map((_, i) => primeOf(p) * asWell(p, i) + base);
   });
   let best: number[] = [], most = -Infinity;
-  const go = (i: number, pick: number[], v: number) => {
+  const go = (i: number, pick: number[], v: number, room: number) => {
+    if (room < -1e-9) return;
     if (i === 5) {
       if (v > most) [most, best] = [v, [...pick]];
       return;
     }
-    for (let k = 0; k < men.length; k++) if (!pick.includes(k)) go(i + 1, [...pick, k], v + value[k][i]);
+    for (let k = 0; k < men.length; k++) if (!pick.includes(k)) go(i + 1, [...pick, k], v + value[k][i], room - men[k].fga);
   };
-  go(0, [], 0);
+  go(0, [], 0, team.cap ?? Infinity);
+  // too many fouled out for five who fit: then the cap waits
+  if (!best.length) go(0, [], 0, Infinity);
   return Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, men[best[i]]])) as Record<Position, PlayerSpan>;
 }
 /** What he is worth at a place, of what he is at his own. With one guard on the roster somebody still has to bring the ball up while he sits: a man from the next place can. */
@@ -341,7 +376,7 @@ export function fiveNow(m: Match, t: State, side: Side): Lineup {
 }
 /** What a real 40-minute man loses in a minute, against one who sat for half of his games. */
 const wind = (p: PlayerSpan) => Math.max(0.85, Math.min(1.2, 34 / (estimatedMinutesPerGame(p) ?? 32)));
-function energyAfter(energy: Of<number>, men: PlayerSpan[], five: Lineup, their: Lineup, plan: Plan, theirs: Plan, a: Clock, b: Clock): Of<number> {
+function energyAfter(energy: Of<number>, { men, tires = 1, rests = 1 }: Team, five: Lineup, their: Lineup, plan: Plan, theirs: Plan, a: Clock, b: Clock): Of<number> {
   const on = menOf(five), star = on.some((p) => p.id === plan.star) ? plan.star : starOf(on).id, minutes = (elapsed(b) - elapsed(a)) / 60, all = (COSTS[plan.defense] ?? 0) + (COSTS[plan.attack] ?? 0) + (plan.tempo ? LEGS[plan.tempo].own : 0) + (theirs.tempo ? LEGS[theirs.tempo].theirs : 0);
   // whoever chases a star around all night
   const chasers = Object.entries(assistantGuard(menOf(their), on, focusOf(plan, five, their))).filter(([id]) => chasedBy(focusOf(plan, five, their)).includes(id)).map(([, by]) => by);
@@ -349,7 +384,7 @@ function energyAfter(energy: Of<number>, men: PlayerSpan[], five: Lineup, their:
   return Object.fromEntries(
     men.map((p) => {
       const work = ENERGY.run + all + (p.id === star ? (plan.attack === 'iso' ? ENERGY.iso : plan.attack === 'pick' ? ENERGY.pick : 0) : 0) + (chasers.includes(p.id) ? ENERGY.chase : 0);
-      return [p.id, Math.max(0, Math.min(100, energy[p.id] + minutes * (on.includes(p) ? -work * wind(p) * (men.length > 5 ? 1 : ENERGY.five) : ENERGY.rest) + breaks))];
+      return [p.id, Math.max(0, Math.min(100, energy[p.id] + minutes * (on.includes(p) ? -work * tires * wind(p) * (men.length > 5 ? 1 : ENERGY.five) : ENERGY.rest * rests) + breaks))];
     }),
   );
 }
@@ -370,7 +405,7 @@ export function forms(m: Match): [Of<number>, Of<number>] {
   }) as [Of<number>, Of<number>];
 }
 function start(m: Match): State {
-  const energy = m.teams.map((c) => Object.fromEntries(c.men.map((p) => [p.id, 100]))) as State['energy'];
+  const energy = m.teams.map((c) => Object.fromEntries(c.men.map((p) => [p.id, c.legs?.[p.id] ?? 100]))) as State['energy'];
   return { phase: 'tip', clock: { quarter: 0, left: 2880 }, trip: 0, spot: 0, ball: 0, live: null, score: [0, 0], parts: [], plans: null, wanted: [], closing: [], away: [], stops: [], energy, lines: [{}, {}], stretches: [], before: null };
 }
 /**
@@ -402,7 +437,7 @@ function play(m: Match, t: State, x: Next): State {
   const form = forms(m), focus = ([0, 1] as const).map((s): Focus => (x.last ? (s === x.last.ball ? { last: true, star: x.last.pick } : x.last.guess ? { last: true, stop: x.last.guess } : {}) : { ...focusOf(x.plans[s], x.fives[s], x.fives[1 - s]), fresh: freshOf(m, t.parts, s, x.plans[s].defense), ...drillOf(m, s, x.plans[s]) }));
   const orders = focus.map((f, s): Orders => ({ ...NO_FOCUS, energy: t.energy[s], form: form[s], focus: f })) as [Orders, Orders];
   const stretches: CoachStretch[] = [...t.stretches, { fives: x.fives, orders, until: x.until, ...(x.cut === undefined ? {} : { cut: x.cut }) }];
-  const game = playCoached([m.teams[0].men, m.teams[1].men], stretches, tripsIn(m), m.seed, m.edge), live = { ...game, moments: clocked(game.moments, m.seed, x.seen ?? t.live?.moments) }, last = live.moments[live.moments.length - 1], w = live.waiting && (last?.quarter === live.waiting.quarter ? { ...live.waiting, left: last.left } : live.waiting);
+  const game = playCoached([m.teams[0].men, m.teams[1].men], stretches, tripsIn(m), m.seed, m.edge, rulesOf(m)), live = { ...game, moments: clocked(game.moments, m.seed, x.seen ?? t.live?.moments) }, last = live.moments[live.moments.length - 1], w = live.waiting && (last?.quarter === live.waiting.quarter ? { ...live.waiting, left: last.left } : live.waiting);
   const extra = !!w && w.quarter >= 4 && w.left >= 300, ended: Clock = w && !extra ? { quarter: w.quarter, left: w.left } : { quarter: last.quarter, left: last.quarter < 3 ? last.left : 0 };
   const part: Part = { plans: x.plans, fives: x.fives, energy: t.energy, from: t.live?.moments.length ?? 0, to: live.moments.length, began: t.clock, ended, ...(x.last ? { last: x.last } : {}) };
   return {
@@ -420,7 +455,7 @@ function play(m: Match, t: State, x: Next): State {
     closing: t.closing,
     away: t.away,
     stops: t.stops,
-    energy: ([0, 1] as const).map((s) => energyAfter(t.energy[s], m.teams[s].men, x.fives[s], x.fives[1 - s], x.plans[s], x.plans[1 - s], t.clock, ended)) as State['energy'],
+    energy: ([0, 1] as const).map((s) => energyAfter(t.energy[s], m.teams[s], x.fives[s], x.fives[1 - s], x.plans[s], x.plans[1 - s], t.clock, ended)) as State['energy'],
     lines: linesOf(live),
     stretches,
     before: t,
@@ -466,6 +501,8 @@ function played(m: Match, t: State, x: Next): State {
   if (auto && (his === null || auto.trip < his)) return breather(play(m, t, { ...x, cut: auto.trip }), auto.side, true);
   return his === null ? whole : breather(play(m, t, { ...x, cut: his }), 1);
 }
+/** Without threes nobody plays for them, or runs after them. */
+const tonight = (m: Match, p: Plan): Plan => (!m.house?.noThrees ? p : { ...p, ...(p.attack === 'threes' ? { attack: 'inside' } : {}), ...(p.defense === 'threes' || p.defense === 'zone32' ? { defense: 'paint' } : {}) });
 function step(m: Match, t: State, move: Move): State {
   if (move.kind === 'timeout') {
     const b = t.before, p = t.parts[t.parts.length - 1], l = t.live?.moments;
@@ -481,7 +518,7 @@ function step(m: Match, t: State, move: Move): State {
   }
   if (t.phase === 'over' || (move.kind === 'plan') !== (t.phase !== 'on')) return t;
   if (move.kind === 'on') return played(m, t, { plans: t.plans!, fives: [fiveNow(m, t, 0), fiveNow(m, t, 1)], until: untilNext(m, t) });
-  const his = t.phase === 'tip' ? hisFirst(m, t) : t.alone ? t.plans![1] : hisNext(m, t), was = t.parts[t.parts.length - 1]?.plans[0], ids = move.five && menOf(move.five).map((p) => p.id);
+  const his = tonight(m, t.phase === 'tip' ? hisFirst(m, t) : t.alone ? t.plans![1] : hisNext(m, t)), was = t.parts[t.parts.length - 1]?.plans[0], ids = move.five && menOf(move.five).map((p) => p.id);
   // whom you send out at the end of a close game is your closing five from then on; a man you foul on purpose sits down
   const now: State = { ...t, ...(ids ? { wanted: ids } : {}), ...(move.alone ? { alone: true } : {}), closing: ids && closes(t) && t.phase !== 'tip' ? ids : (move.close ?? t.closing), away: was?.defense === 'hack' ? [was.stop] : [] };
   const fives: [Lineup, Lineup] = t.phase === 'tip' ? [move.five ?? m.teams[0].five, m.teams[1].five] : [move.five ?? fiveNow(m, now, 0), fiveNow(m, now, 1)];
@@ -497,7 +534,7 @@ export const nextAlone = (m: Match, t: State): Move => (t.phase === 'on' ? { kin
 const keyOf = (move: Move) => (move.kind === 'plan' ? JSON.stringify([move.plan, move.five && menOf(move.five).map((p) => p.id), move.last, move.close, move.alone]) : JSON.stringify(move));
 /** The game after `moves`: everything that was played, and what both benches know now. */
 export function stateOf(m: Match, moves: Move[]): State {
-  let key = `${m.seed}|${m.skill}|${m.edge ?? 0}|${m.before ? JSON.stringify(m.before) : ''}${m.home ? JSON.stringify(m.home) : ''}|${m.teams.map((c) => c.men.map((p) => p.id).join()).join('|')}`, t = kept.get(key) ?? start(m);
+  let key = `${m.seed}|${m.skill}|${m.edge ?? 0}|${m.before ? JSON.stringify(m.before) : ''}${m.home ? JSON.stringify(m.home) : ''}${m.house ? JSON.stringify([m.house, ...m.teams.map((c) => [menOf(c.five).map((p) => p.id), c.cap, c.legs, c.tires, c.rests])]) : ''}|${m.teams.map((c) => c.men.map((p) => p.id).join()).join('|')}`, t = kept.get(key) ?? start(m);
   if (kept.size > 120) kept.clear();
   kept.set(key, t);
   for (const move of moves) {

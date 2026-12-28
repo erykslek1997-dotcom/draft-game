@@ -2,12 +2,13 @@ import type { PlayerSpan } from '../data/schema';
 import { franchiseByName } from '../data/franchises';
 import { GMS } from '../data/gms';
 import { COVER, legendOf, LOADED, MACHINE, ROAD, type Rule, type RunRival, type Twist } from '../engine/run';
-import type { HisCall } from '../engine/runNight';
-import { DICE, type CallId, type PlayId, type Stands } from '../engine/runPlays';
+import type { Lesson } from '../engine/planGame';
 import type { Place, PlaceKind } from '../engine/runMap';
 import { BARGAIN, BIG_CAPS, CLUBS, SALARY, SMALL_CAPS, type Reward, type RunState } from '../engine/runState';
 import { list } from '../engine/run';
+import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { SLOT_NAME, phoneSlotForms } from '../night/ui';
+import { ATTACK_NAME, DEFENSE_NAME, defenseName } from './planNames';
 
 /** Everything The Run says. */
 export const rivalName = (team: string): string => GMS[franchiseByName(team)?.code ?? '']?.alias ?? MACHINE;
@@ -26,76 +27,50 @@ export const capsWord = (n: number): string => (n === 1 ? '1 cap' : `${n} caps`)
 export const TWIST: Record<Twist, { name: string; line: string }> = {
   road: { name: 'On his floor', line: `The crowd is worth ${ROAD} points to him.` },
   cover: { name: `Win by ${COVER}`, line: `Anything closer than ${COVER} points counts as a loss.` },
-  hidden: { name: 'Face down', line: 'You see his five at tip-off, not before.' },
+  hidden: { name: 'Face down', line: 'You choose your five before you see his.' },
   loaded: { name: 'Big spender', line: `He drafted with ${LOADED} caps more.` },
   legends: { name: 'Out of the past', line: 'One of the great fives, as it played.' },
 };
 export const RULE: Record<Rule, { name: string; line: string }> = {
   nothree: { name: 'No threes', line: 'Nobody shoots threes tonight. The five that shoots better loses more.' },
-  read: { name: 'Poker face', line: 'He gives nothing away before a quarter. All you have is his book.' },
-  double: { name: 'Two on your star', line: 'Your best scorer sees two defenders all night. Four men who can pass take the sting out.' },
-  legs: { name: 'Heavy legs', line: 'A quarter takes half as much energy again.' },
+  read: { name: 'Poker face', line: 'There is no scouting report. You see his five and nothing else.' },
+  double: { name: 'Box and one', line: 'One man follows your best scorer all night. The other four play a zone.' },
+  legs: { name: 'Heavy legs', line: 'Your men lose energy half as fast again.' },
   salary: { name: 'Tight budget', line: `Your five may cost ${SALARY} caps less tonight.` },
 };
 export const PLACE: Record<PlaceKind, { name: string; line: string }> = {
   game: { name: 'Game', line: 'Win it and choose a reward.' },
   hard: { name: 'Hard game', line: 'There is a catch. Win it for 2 caps and a reward from the top shelf.' },
   market: { name: 'Market', line: 'Three coaches and four players for sale. Everything is paid out of your cap.' },
-  camp: { name: 'Camp', line: 'Rest your men, send one back in time, or drill a play.' },
+  camp: { name: 'Camp', line: 'Rest your men, send one back in time, or drill a way to play.' },
   event: { name: 'Unknown', line: 'Something happens. You can always walk on.' },
   boss: { name: 'Boss', line: 'Win it for 3 caps, a coach or the top shelf, and the next round.' },
 };
 export const placeTitle = (p: Place): string => (p.team && p.twist !== 'legends' ? rivalName(p.team) : p.kind === 'boss' ? 'A great five' : PLACE[p.kind].name);
 
 export const hides = (r: RunRival): boolean => r.twist === 'hidden';
-/** What he calls, short for a list and long for the quarter. */
-export const CALL: Record<CallId, { name: string; short: string; line: string }> = {
-  star: { name: 'Through his star', short: 'star', line: 'His best scorer gets the ball every time.' },
-  rain: { name: 'Raining threes', short: 'threes', line: 'They shoot from everywhere.' },
-  paint: { name: 'Pounding the paint', short: 'paint', line: 'Everything goes to the big men.' },
-  press: { name: 'Full-court press', short: 'press', line: 'They chase the ball all over the floor.' },
-  zone: { name: 'Zone', short: 'zone', line: 'Five men in the paint. Shoot over them.' },
-  double: { name: 'Two on one', short: 'double', line: 'Your scorer sees two defenders. Somebody is open.' },
-  glass: { name: 'Crashing the boards', short: 'boards', line: 'All five go for the rebound. Nobody gets back.' },
-  run: { name: 'On the run', short: 'run', line: 'They push it on every trip, and leave the middle open.' },
+/** What there is to know of a way to play besides what your own five have for it (`styleTalk.ts`): before that, or after it. */
+const LESSON: Partial<Record<Lesson, string>> = {
+  'd-paint': 'Everybody helps under the basket.',
+  'd-threes': 'Nobody leaves a shooter.',
+  'd-switch': 'They change men on every screen.',
+  'd-box': 'One man follows their star everywhere, four play a zone. Against two stars two men follow, three play a zone.',
+  'd-hack': 'You foul a bad free throw shooter on purpose.',
+  'a-iso': 'One man against his man, the others stay away.',
+  'a-move': 'The ball goes around until somebody is free.',
+  'a-inside': 'The ball goes to the basket.',
+  'a-pick': 'One has the ball, one sets the screen. You choose both.',
+  'a-threes': 'Everybody looks for the three.',
+  'a-glass': 'They go after your own misses and get back late.',
+}, AFTER: Partial<Record<Lesson, string>> = {
+  'd-drop': 'The shot from the middle is free.',
+  'd-zone32': 'The middle is open.',
+  'd-zone131': 'The corners are open.',
+  'd-trap': 'Somebody else is free.',
+  'd-scramble': 'Whoever they leave has an open three.',
 };
-/** What he does before the quarter, when you can catch him at it, and how often it is the truth. */
-export const LOOK: Record<CallId, { name: string; line: string }> = {
-  star: { name: 'his star', line: 'His best scorer is asking for the ball.' },
-  rain: { name: 'threes', line: 'His shooters are spreading out.' },
-  paint: { name: 'the paint', line: 'His big men are setting up under the rim.' },
-  press: { name: 'the press', line: 'His guards are creeping up the floor.' },
-  zone: { name: 'a zone', line: 'His five are dropping back.' },
-  double: { name: 'two on one', line: 'Two of them keep looking at your scorer.' },
-  glass: { name: 'the boards', line: 'All five are crowding the rim.' },
-  run: { name: 'the run', line: 'They are leaning forward already.' },
-};
-export const TRUST: Record<number, string> = { 0.9: '9 times in 10', 0.6: '3 times in 5', 0.5: 'every other time', 0.4: '2 times in 5' };
-export const callTitle = (c: HisCall): string => (c.id === 'star' ? `Through ${brief(c.you!)}` : c.id === 'double' ? `Two men on ${brief(c.him!)}` : CALL[c.id].name);
-/** Your plays: the name on the card and what it does. */
-export const PLAY: Record<PlayId, { name: string; line: string }> = {
-  attack: { name: 'Run it through your star', line: 'Your best scorer against the man who guards him.' },
-  lock: { name: 'Lock up his scorer', line: 'Your best defender on his best scorer.' },
-  threes: { name: 'Let it fly', line: 'Your shooters against his guards.' },
-  pass: { name: 'Move the ball', line: 'Your passers against his guards.' },
-  glass: { name: 'Own the glass', line: 'Your rebounders against his.' },
-  pack: { name: 'Pack the paint', line: 'Your whole defense against his big men.' },
-  inside: { name: 'Pound it inside', line: 'Your two big men against his.' },
-  press: { name: 'Full-court press', line: 'Your guards’ defense against his guards’ passing.' },
-  run: { name: 'Seven seconds or less', line: 'Your guards’ passing against his big men.' },
-  hot: { name: 'Feed the hot hand', line: 'Worth 1 for every 5 points your top scorer has tonight, 4 at most.' },
-  mob: { name: 'Bench mob', line: 'Worth 1.5 for every man on the floor who didn’t start.' },
-  again: { name: 'Run it back', line: 'Your last play once more.' },
-  time: { name: 'Timeout', line: 'His call is worth nothing, and everybody gets 20 energy back.' },
-  dice: { name: 'Trick play', line: `One time in two it is worth ${DICE.win}. The other time it costs ${DICE.lose}.` },
-};
-export const playTitle = (p: Stands & { id: PlayId }, before?: string): string =>
-  p.id === 'attack' ? `Run it through ${brief(p.you!)}` : p.id === 'lock' ? `Put ${brief(p.you!)} on ${brief(p.him!)}` : p.id === 'hot' && p.you ? `Feed ${brief(p.you)}` : p.id === 'again' && before ? `Run it back: ${before}` : PLAY[p.id].name;
-/** The two letters of a play, by what they grade. */
-export const STANDS: Partial<Record<PlayId, [string, string]>> = {
-  attack: ['OFF', 'DEF'], lock: ['DEF', 'OFF'], threes: ['SHT', 'DEF'], pass: ['PLY', 'DEF'], glass: ['REB', 'REB'], pack: ['DEF', 'OFF'], inside: ['OFF', 'DEF'], press: ['DEF', 'PLY'], run: ['PLY', 'DEF'],
-};
-export const QUARTER = ['first quarter', 'second quarter', 'third quarter', 'fourth quarter', 'last two minutes'];
+export const lessonName = (x: Lesson): string => (x.startsWith('a-') ? ATTACK_NAME[x.slice(2) as AttackFocus] : x === 'd-man' ? DEFENSE_NAME.man : defenseName(x.slice(2) as DefenseFocus));
+export const lessonLine = (x: Lesson, own: string): string => [LESSON[x], own, AFTER[x]].filter(Boolean).join(' ');
 
 /** What a reward says on its card: the big sign, the title, one line. */
 export function rewardText(r: Reward, run: RunState): { sign: string; title: string; line: string } {
@@ -110,7 +85,7 @@ export function rewardText(r: Reward, run: RunState): { sign: string; title: str
     case 'coach': return { sign: 'HC', title: 'A coach', line: 'Three are looking for work. One of them, for free.' };
     case 'draw': return { sign: r.slot, title: `Four ${SLOT_NAME[r.slot].toLowerCase()}s`, line: 'One joins your eight, or nobody.' };
     case 'open': return { sign: '6', title: 'Six at any position', line: 'You name the position, then see the cards.' };
-    case 'play': return { sign: 'XO', title: 'A new play', line: 'Three to choose from. One goes into your book for good.' };
+    case 'lesson': return { sign: 'XO', title: 'A new way to play', line: 'Three defenses and attacks to choose from. One of them is yours for the run.' };
     case 'mate': return { sign: '&', title: 'An old teammate', line: 'Pick one of your men, then someone he really played with.' };
     case 'year': return { sign: '’97', title: 'Another year', line: 'Swap one of your men for himself in another season.' };
     case 'bargain': return { sign: `<${BARGAIN}`, title: 'The bargain bin', line: `Four good players under ${BARGAIN} caps.` };

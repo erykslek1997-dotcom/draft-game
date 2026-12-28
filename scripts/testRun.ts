@@ -1,17 +1,20 @@
 /** The Run's rules: fair rivals and hands, a map you can always walk, a squad that can always field five, the same run every time. */
-import { lineupShots, type Lineup } from '../src/engine/bestFive';
+import { lineupShots, spanById, type Lineup } from '../src/engine/bestFive';
 import { STARTER_SLOTS } from '../src/engine/positions';
-import { beaten, COVER, legendOf, MACHINE, list, namesOf, type RunRival } from '../src/engine/run';
+import { beaten, COVER, legendOf, MACHINE, list, namesOf, type Rule, type RunRival } from '../src/engine/run';
 import { isGame, mapAt, reachable, rivalOf, ROUNDS, STEPS, type Place } from '../src/engine/runMap';
-import { nightOf, standing } from '../src/engine/runNight';
-import { duosOf, FIRST_BOOK, LEARNED, mates, matesOf, PLAYS, CALLS } from '../src/engine/runPlays';
+import { menOf, nextAlone, overCap, stateOf, type Lesson, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
+import { coachOf, freshOf, rumorOf } from '../src/engine/planCoach';
+import { aimOf } from '../src/engine/planTargets';
+import { bookTonight, nightAfter, nightMatch } from '../src/engine/runNight';
+import { FIRST_BOOK, LESSONS } from '../src/engine/runBook';
+import { duosOf, mates, matesOf } from '../src/engine/runMates';
 import { CHAIRS, CHANGERS, COACHES } from '../src/engine/runStaff';
 import {
-  afterGame, atDoor, averagesOf, boardAt, canPay, capTonight, cheapest, coachesFor, dealt, eventOf, FEE, goTo, handOf, hire, knock, learn, drill, mayGoFor, nameTaken, newRun, onward, paid, place, placeOf, playsFor, rested, roomFor, RUN_CAP,
-  SALARY, shelfOf, SQUAD, takePerk, tiredBy, trade, yearsOf, type RunState,
+  afterGame, atDoor, averagesOf, boardAt, canPay, capTonight, cheapest, coachesFor, dealt, eventOf, FEE, goTo, handOf, hire, knock, learn, drill, mayGoFor, nameTaken, newRun, onward, paid, place, placeOf, lessonsFor, strongest, rested, roomFor, RUN_CAP,
+  SALARY, shelfOf, SQUAD, takePerk, trade, yearsOf, type RunState,
 } from '../src/engine/runState';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
-const looks = { n: 0, p: 0, o: 0 };
 
 let failed = 0;
 const check = (ok: boolean, what: string) => {
@@ -48,7 +51,20 @@ for (let k = 0; k < 60; k++) for (let round = 1; round <= ROUNDS; round++) {
 
 /* Whole runs, played by nobody in particular: whatever they choose, the squad stays legal. */
 const kinds = new Set<string>(), events = new Set<string>();
-let runs = 0, closers = 0;
+let runs = 0, games = 0;
+const planOf = (m: Match, book: Lesson[], rng: () => number): Plan => {
+  const pick = (end: string) => { const l = book.filter((x) => x.startsWith(end) && x !== 'd-hack' && x !== 'd-box'); return l[Math.floor(rng() * l.length)].slice(2); }, defense = pick('d-') as Plan['defense'], own = menOf(m.teams[0].five), foes = menOf(m.teams[1].five);
+  return { defense, attack: pick('a-') as Plan['attack'], star: own[0].id, roll: own[4].id, hunt: foes[0].id, ...aimOf(defense, foes) };
+};
+/** As the browser keeps it: players by id (`runSave.ts`). */
+const reload = (r: RunState): RunState => JSON.parse(JSON.stringify(r, (_, v) => (v && typeof v === 'object' && 'spanLabel' in v && 'playerName' in v ? { $p: v.id } : v)), (_, v) => (v && typeof v === 'object' && '$p' in v ? spanById(v.$p as string) : v)) as RunState;
+/** A game to its end, nobody at the bench. */
+const simmed = (m: Match, plan: Plan, look?: (t: State) => void): State => {
+  const moves: Move[] = [{ kind: 'plan', plan, alone: true }];
+  let t = stateOf(m, moves);
+  for (let i = 0; i < 80 && t.phase !== 'over'; i++) (look?.(t), moves.push(nextAlone(m, t)), (t = stateOf(m, moves)));
+  return t;
+};
 for (let k = 0; k < 8; k++, runs++) {
   const seed = `test${k}`, rng = mulberry32(hashSeed(seed)), any = <T,>(l: T[]): T => l[Math.floor(rng() * l.length)], mixed = <T,>(l: T[]): T[] => [...l].sort(() => rng() - 0.5);
   const board = boardAt(seed), all = [...STARTER_SLOTS.flatMap((s) => board.at[s]), ...board.bench];
@@ -86,50 +102,31 @@ for (let k = 0; k < 8; k++, runs++) {
       r = goTo(r, p, rival);
     } else if (r.phase === 'ready') {
       const bench = r.men.filter((m) => !list(r.five).includes(m.span)).map((m) => m.span.playerName), moved = place(r, any(bench), any([...STARTER_SLOTS]));
-      if (moved && lineupShots(moved.five) <= capTonight(r)) r = moved;
-      // The night, call by call: what was played stays, a used play is spent, a man with six fouls sits.
-      r = { ...r, tonight: [] };
-      let played = '';
-      for (let q = 0; q < 6; q++) {
-        const n = nightOf(r);
-        check(n.book.length === 5 && n.book.every((c) => CALLS.includes(c)), 'five calls in his book');
-        if (n.live) {
-          const m = JSON.stringify(n.live.moments);
-          check(m.startsWith(played.slice(0, -1)), 'what was played does not change');
-          played = m;
-          check(n.live.box[0][n.live.labels[0][0]] !== undefined && Object.values(n.live.box[0]).reduce((v, l) => v + l.pts, 0) === n.live.final[0], 'the box adds up to the score');
-        }
-        if (n.at === 5) {
-          check(!n.live!.stopped && n.live!.final[0] !== n.live!.final[1], 'somebody won');
-          closers += r.closer ? 1 : 0;
-          break;
-        }
-        if (n.at === 4) {
-          check(n.live!.stopped === true && Math.abs(n.score[0] - n.score[1]) <= 8 && n.finishers.length === 5, 'a last call only when it is close');
-          r = { ...r, closer: any(n.finishers).span.id };
-          continue;
-        }
-        const ran = r.tonight!.map((c) => c.play), can = n.plays.filter((p) => p.used === undefined && !p.no);
-        check(can.length > 0 && can.every((p) => !ran.includes(p.id) || r.staff.includes('twice')), 'every play once a game');
-        check(n.plays.every((p) => Number.isFinite(p.total) && p.total >= -9 && p.total <= 18 && p.vs.length === n.maybe.length && p.vs.every((x) => Number.isInteger(x.net))), 'a play is worth a number against every call');
-        check(n.maybe.length > 0 && Math.abs(n.maybe.reduce((v, m) => v + m.odds, 0) - 1) < 1e-9 && n.maybe.every((m) => m.odds > 0) && (!n.tell || n.maybe.some((m) => m.his.id === n.tell)), 'the chances add up to one');
-        const before5 = r.five, five = n.out.length ? standing(r, r.five, n.out) : r.five;
-        check(!namesOf(five).some((x) => n.out.includes(x)) && new Set(namesOf(five)).size === 5, 'nobody plays with six fouls');
-        const pick = any(can), all = !n.spent && rng() < 0.3;
-        r = { ...r, five, tonight: [...r.tonight!, { play: pick.id, five, all }] };
-        // What the table said against the call he made is what the quarter was played with.
-        const c = nightOf(r).called[q], cell = n.maybe.findIndex((m) => m.his.id === c.his.id);
-        check(cell >= 0, 'he only calls what the table shows');
-        looks.n++; looks.p += n.tell ? Number(n.tell === c.his.id) - n.trust : 0; looks.o += Number(n.maybe[0].his.id === c.his.id) - n.maybe[0].odds;
-        if (five === before5 && pick.id !== 'dice') check(c.net === pick.vs[cell].net * (all ? 2 : 1), 'the points on the table are the points in the game');
+      if (moved && lineupShots(moved.five) <= capTonight(moved)) r = moved;
+      // paid for a coach, or a boss took caps away: another five, before anybody can play
+      if (lineupShots(r.five) > capTonight(r) + 1e-9) r = { ...r, five: strongest(r.men, r.next!.rule === 'salary' ? Math.max(r.cap - SALARY, cheapest(r.men)) : r.cap)! };
+      // The game: only what they know, never over the cap, tired men stay tired, and the same game after a reload.
+      const m = nightMatch(r, 'OPP'), book = bookTonight(r), plan = planOf(m, book, rng), cap = m.teams[0].cap!;
+      check(book.length >= 5 && book.some((x) => x.startsWith('a-')) && book.some((x) => x.startsWith('d-')) && book.every((x) => r.book.includes(x)), 'something to play, and only what you learned');
+      check(m.teams[0].men.length === (r.staff.includes('iron') ? 5 : SQUAD) && Number.isFinite(m.edge) && Math.abs(m.edge!) < 40, `everybody is here (${m.edge})`);
+      if (games++ % 3 === 0) {
+        let over = 0;
+        const t = simmed(m, plan, (x) => (over = Math.max(over, ...x.parts.map((p) => overCap(m, menOf(p.fives[0]))))));
+        check(t.phase === 'over' && t.score[0] !== t.score[1], 'somebody won');
+        check(over === 0 || t.live!.box[0][t.live!.labels[0][0]] !== undefined, 'the five on the floor fits the cap');
+        check(over <= 1e-9 || m.teams[0].men.some((p) => (t.lines[0][p.id]?.pf ?? 0) >= 6), `over the cap only when men have fouled out (${over} of ${cap})`);
+        const night = nightAfter(m, t), again = nightAfter(nightMatch(reload(r), 'OPP'), simmed(nightMatch(reload(r), 'OPP'), plan));
+        check(night.lines.reduce((v, l) => v + l[1], 0) === night.you, 'the box adds up to the score');
+        check(JSON.stringify(night) === JSON.stringify(again), 'the same night after a reload');
+        check(Object.values(night.legs).every((v) => v >= 0 && v <= 100) && (r.staff.includes('iron') || list(r.five).some((p) => night.legs[p.playerName] < 100)), 'a game takes energy');
+        check(!r.staff.includes('iron') || Object.values(night.legs).every((v) => v === 100), 'the Iron Man’s five never get tired');
       }
-      check(JSON.stringify(nightOf(r).live!.final) === JSON.stringify(nightOf(JSON.parse(JSON.stringify(r)) as RunState).live!.final), 'the same night after a reload');
       check(r.next!.rule !== 'salary' || capTonight(r) >= r.cap - SALARY, 'the boss takes no more caps than he says');
       const wins = rng() < 0.85, before = r;
-      r = afterGame(r, wins ? 100 + COVER : 80, 90, 'x');
+      r = afterGame(r, { you: wins ? 100 + COVER : 80, them: 90, lines: [[r.men[0].span.playerName, 20, 5, 4]], legs: Object.fromEntries(r.men.map((x) => [x.span.playerName, 40])) });
       check(r.games.length === before.games.length + 1 && r.games[r.games.length - 1].won === wins, 'the game counts once');
       if (!wins) check(before.lives ? r.lives === before.lives - 1 && r.phase === 'ready' : r.phase === 'over', 'a loss costs the second chance, then the run');
-      else if (placeOf(before)!.kind !== 'boss') check(r.men.every((m) => m.legs >= 0 && m.legs <= 100) && JSON.stringify(r.five) === JSON.stringify(before.tonight![0].five), 'energy from 0 to 100, and your starters are back');
+      else if (placeOf(before)!.kind !== 'boss') check(r.men.every((x) => x.legs === 70) && r.five === before.five && r.games[r.games.length - 1].note.endsWith('20 points'), 'a night gives 30 back, and your starters stay');
     } else if (r.phase === 'reward') {
       const shelf = shelfOf(r), i = Math.floor(rng() * shelf.length), x = shelf[i];
       check(shelf.length === (r.staff.includes('recruit') ? 4 : 3) && new Set(shelf.map((y) => JSON.stringify(y))).size === shelf.length, 'different rewards on the shelf');
@@ -138,9 +135,10 @@ for (let k = 0; k < 8; k++, runs++) {
         const one = coachesFor(r)[0];
         r = hire(r, one, r.staff.length === CHAIRS ? r.staff[0] : undefined);
         check(r.staff.includes(one), 'the coach got his chair');
-      } else if (x.kind === 'play') {
-        const l = playsFor(r);
-        check(l.length > 0 && l.every((p) => !r.book.includes(p)), 'a play you do not have');
+      } else if (x.kind === 'lesson') {
+        const l = lessonsFor(r);
+        check(l.length > 0 && l.length <= 3 && new Set(l).size === l.length && l.every((p) => !r.book.includes(p)), 'something you do not know yet');
+        check(l.length < 3 || (l.some((p) => p.startsWith('a-')) && l.some((p) => p.startsWith('d-'))) || ['a-', 'd-'].some((end) => LESSONS.filter((p) => p.startsWith(end)).every((p) => r.book.includes(p))), 'an attack and a defense to choose from');
         r = learn(r, l[0]);
       } else if (!dealt(x)) r = takePerk(r, x);
       else if (x.kind === 'mate') {
@@ -190,15 +188,35 @@ for (let k = 0; k < 8; k++, runs++) {
   }
   check(r.phase === 'over', 'every run ends');
 }
-check(tiredBy(100) === 0 && tiredBy(50) === 0 && tiredBy(49) === 0.5 && tiredBy(10) === 1, 'tired under 50, more under 25');
-check(CALLS.every((c) => FIRST_BOOK.some((p) => PLAYS[p].strong.includes(c))), 'the first book answers every call');
-check(LEARNED.length === 9 && closers > 0, `last calls were made (${closers})`);
+check(new Set([...FIRST_BOOK, ...LESSONS]).size === FIRST_BOOK.length + LESSONS.length, 'what you know at the start is not a reward');
+
+/* What a rule or a coach does to the game. */
+{
+  const board = boardAt('house'), five = Object.fromEntries(STARTER_SLOTS.map((s) => [s, board.at[s][3]])) as Lineup, base = newRun('house', { coach: 'd1990', five, bench: board.bench.slice(0, 3) });
+  const at = { ...base, step: 0, lane: 1 }, rival = draft('house', mapAt('house', 1).find((p) => isGame(p))!, 70, nameTaken(base));
+  const night = (rule?: Rule, staff: string[] = [], x: Partial<RunState> = {}): RunState => ({ ...at, ...x, phase: 'ready', staff, next: { ...rival, twist: undefined, rule } });
+  const play = (r: RunState, defense: Plan['defense'] = 'man') => { const m = nightMatch(r, 'OPP'), own = menOf(m.teams[0].five), foes = menOf(m.teams[1].five); return { m, t: simmed(m, { defense, attack: 'move', star: own[0].id, hunt: foes[0].id, ...aimOf(defense, foes) }) }; };
+  const usual = play(night()), dry = play(night('nothree')), shadow = play(night('double')), heavy = play(night('legs')), iron = play(night(undefined, ['iron'])), four = play(night(undefined, ['four'])), trained = play(night(undefined, ['trainer']));
+  const threes = (t: State, s: 0 | 1) => Object.values(t.lines[s]).reduce((v, l) => v + l.tpa, 0), left = ({ m, t }: ReturnType<typeof play>) => m.teams[0].men.reduce((v, p) => v + t.energy[0][p.id], 0);
+  check(threes(dry.t, 0) + threes(dry.t, 1) === 0 && threes(usual.t, 0) > 5, 'nobody shoots threes on that night');
+  check(!bookTonight(night('nothree', [], { book: [...FIRST_BOOK, 'a-threes'] })).some((x) => x === 'a-threes' || x === 'd-threes'), 'and nobody plays for them');
+  check(shadow.t.parts.every((p) => p.plans[1].defense === 'box') && coachOf(shadow.m).opens === 'box', 'one man follows your star all night');
+  check(left(heavy) < left(usual) && left(trained) > left(usual), 'heavy legs, and a trainer');
+  check(iron.t.parts.every((p) => menOf(p.fives[0]).every((q) => list(five).includes(q))), 'the Iron Man’s bench stays there');
+  const made = Object.values(four.t.lines[0]).reduce((v, l) => v + l.tpm, 0), points = Object.values(four.t.lines[0]).reduce((v, l) => v + (l.fgm - l.tpm) * 2 + l.ftm, 0);
+  check(four.t.score[0] === points + made * 4, `your threes count four (${four.t.score[0]}, ${points} and ${made})`);
+  const magic = nightMatch(night(undefined, ['mystery']), 'OPP'), parts = usual.t.parts.map((p) => ({ ...p, plans: [{ ...p.plans[0], defense: 'zone23' as const }, p.plans[1]] as [Plan, Plan] }));
+  check(freshOf(magic, parts, 0, 'zone23') > freshOf(usual.m, parts, 0, 'zone23'), 'the Magician’s defenses stay new');
+  const spied = nightMatch(night(undefined, ['scout']), 'OPP'), said = rumorOf(spied, stateOf(spied, [])), opens = stateOf(spied, [{ kind: 'plan', plan: usual.t.parts[0].plans[0] }]).plans![1];
+  check(said?.end === 'both' && said.plan.defense === opens.defense && said.plan.attack === opens.attack && rumorOf(usual.m, stateOf(usual.m, [])) === null, 'the Scout tells the truth, without him nobody says anything');
+  const tired = play(night(undefined, [], { men: base.men.map((x) => ({ ...x, legs: 30 })) }));
+  check(left(tired) < left(usual), 'who comes tired stays tired');
+}
 const r: RunRival = { stop: 5, team: 'x', five: {}, cap: 70 };
 check(!beaten(r, 90, 90) && beaten(r, 91, 90) && !beaten({ ...r, twist: 'cover' }, 90 + COVER - 1, 90) && beaten({ ...r, twist: 'cover' }, 90 + COVER, 90), 'who won');
 
 const avg = averagesOf({ games: [[['A', 10, 4, 2], ['B', 30, 1, 1]], [['A', 20, 6, 4]]].map((lines) => ({ lines }) as never) });
 check(avg[0].name === 'B' && avg[0].games === 1 && avg[1].pts === 15 && avg[1].reb === 5 && avg[1].ast === 3, 'averages a game, best scorer first');
-check(Math.abs(looks.p / looks.n) < 0.1 && Math.abs(looks.o / looks.n) < 0.1, `his looks and the chances tell the truth (${looks.n}: ${(looks.p / looks.n).toFixed(3)}, ${(looks.o / looks.n).toFixed(3)})`);
-console.log(`${runs} runs · rewards ${[...kinds].join(' ')} · events ${[...events].join(' ')}`);
+console.log(`${runs} runs, ${games} games · rewards ${[...kinds].join(' ')} · events ${[...events].join(' ')}`);
 console.log(failed ? `${failed} checks failed` : 'All run checks passed');
 process.exit(failed ? 1 : 0);

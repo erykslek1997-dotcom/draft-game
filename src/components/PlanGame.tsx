@@ -70,6 +70,8 @@ export interface Counted {
   /** After the game: how the series stands now, and whether the way back is open. */
   after: string;
   ready: boolean;
+  /** By how much you have to win it. */
+  needs?: number;
 }
 type Phase = 'before' | 'play' | 'stop' | 'sim' | 'end';
 export default function PlanGame({ game }: { game?: Counted }) {
@@ -254,7 +256,7 @@ function useSettled(ms = 600) {
 }
 const minutesOf = (t: State, x: Spell) => (elapsed({ quarter: t.live!.moments[x.to - 1].quarter, left: t.live!.moments[x.to - 1].left }) - elapsed(x.at)) / 60;
 function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: State; rival: Rival; men: Men; usual: Usual | null; game?: Counted; drawn: { again: () => void; other: () => void } }) {
-  const [a, b] = t.score, won = a > b, lines = linesOf(t.live), quarters = t.live!.quarters, log = planLog(t, 0), long = log.filter((x) => minutesOf(t, x) >= TELLS), spells = long.length ? long : log.slice(-1), settled = useSettled(), wide = useWide(), [page, setPage] = useState<'game' | 'you' | 'them'>('game');
+  const [a, b] = t.score, won = a - b >= (game?.needs ?? 1), lines = linesOf(t.live), quarters = t.live!.quarters, log = planLog(t, 0), long = log.filter((x) => minutesOf(t, x) >= TELLS), spells = long.length ? long : log.slice(-1), settled = useSettled(), wide = useWide(), [page, setPage] = useState<'game' | 'you' | 'them'>('game');
   const box = (side: Side) => <BoxTable match={match} lines={lines} side={side} />;
   useGround({ seam: won ? GOLD : seamOf(rival, t.score) });
   useEffect(() => {
@@ -263,7 +265,7 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
   return (
     <main className="pg-end">
       <header className={cx(won && 'won')}>
-        <h1>{won ? 'You win' : 'You lose'}</h1>
+        <h1>{won ? 'You win' : a > b ? 'Not by enough' : 'You lose'}</h1>
         <Bug score={t.score} when={quarters[0].length > 4 ? 'Final OT' : 'Final'} rival={rival} />
         {game && <p>{game.after}</p>}
       </header>

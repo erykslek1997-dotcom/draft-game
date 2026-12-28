@@ -336,5 +336,7 @@ function pace(l: Man[], them: Man[], c: Call): Ahead[] {
 /** Two things about their attack and two about yours; with nothing chosen yet, what the pairs alone say. */
 export function aheadOf(m: Match, fives: [Lineup, Lineup], c: Call): [Ahead[], Ahead[]] {
   const [mine, his] = menUnder(tripsIn(m), fives, c);
-  return [theirs(his, fives, c), [...yours(mine, his, c, fives), ...(c.tempo ? pace(mine, his, c) : [])]];
+  // where nobody shoots threes there is nothing to expect of them
+  const tonight = (l: Ahead[]) => (m.house?.noThrees ? l.filter((x) => !/three|corner|shooter/i.test(`${x.text} ${x.why}`)) : l);
+  return [tonight(theirs(his, fives, c)), tonight([...yours(mine, his, c, fives), ...(c.tempo ? pace(mine, his, c) : [])])];
 }

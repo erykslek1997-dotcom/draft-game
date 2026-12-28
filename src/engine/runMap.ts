@@ -42,7 +42,7 @@ export function mapAt(seed: string, round: number): Place[] {
   const rules: Rule[] = round === 1 ? ['nothree', 'read', 'salary'] : round === 2 ? ['double', 'legs', 'nothree', 'salary'] : ['double', 'legs', 'read'];
   // The rule of an earlier boss does not come back.
   const seen = round > 1 ? mapAt(seed, round - 1).concat(round > 2 ? mapAt(seed, 1) : []).flatMap((p) => p.rule ?? []) : [];
-  put(4, 1, 'boss', { team: round === ROUNDS ? 'The Machine' : teams[t++], rule: any(rules.filter((r) => !seen.includes(r))), twist: round === 2 ? 'legends' : undefined });
+  put(4, 1, 'boss', { team: round === ROUNDS ? 'The Machine' : teams[t++], rule: any(rules.filter((r) => !seen.includes(r))), twist: round === 2 ? 'legends' : round === ROUNDS ? 'road' : undefined });
   return out;
 }
 /** Where you can go from `lane` of `step` (step -1: the round's start). */

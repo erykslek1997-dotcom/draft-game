@@ -4,6 +4,7 @@ import { STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
 import { defenseRating, playmakingRating, ratingGrade, reboundingRating, shootingGrade } from './ratingScale';
 import { teamsForSpan } from './spanTeams';
+import { hasTrait } from './traits';
 import type { RunRival } from './run';
 
 /** The Run's coaches: three chairs, each worth points to a certain kind of five. What you hire decides who you look for. */
@@ -54,17 +55,16 @@ export const COACHES: Coach[] = [
   // From here on they don't add points, they change how you play.
   { id: 'four', name: 'The Mad Scientist', line: 'Your threes count four. Great with shooters, a disaster without.', cost: 4, points: ({ five }) => Math.max(-4, Math.min(6, Math.round(men(five).reduce((v, p) => v + shoots(p) - 6, 0) / 2.5))) },
   { id: 'union', name: 'The Union Man', line: `Your cap is 10 higher while no starter is over PRIME 88.`, cost: 4 },
-  { id: 'iron', name: 'The Iron Man', line: 'Nobody ever gets tired. Nobody comes off the bench either.', cost: 3 },
-  { id: 'twice', name: 'The Stubborn One', line: 'Every play works twice a game.', cost: 4 },
-  { id: 'late', name: 'The Closer', line: 'Your plays are worth half in the first quarter and double in the fourth.', cost: 3 },
-  { id: 'wave', name: 'The Line Changer', line: '+1 in the quarter for every man you send in.', cost: 3 },
+  { id: 'iron', name: 'The Iron Man', line: 'Your five never get tired. Nobody comes off the bench either.', cost: 3 },
+  { id: 'mystery', name: 'The Magician', line: 'They never get used to a defense of yours.', cost: 4 },
+  { id: 'late', name: 'The Closer', line: '+1.5 for every Clutch starter.', cost: 3, points: each((p) => hasTrait(p, 'Clutch'), 1.5) },
+  { id: 'wave', name: 'The Line Changer', line: 'Your bench gets its energy back twice as fast.', cost: 3 },
   { id: 'match', name: 'The Matchmaker', line: 'Old teammates are worth double.', cost: 3 },
   { id: 'trainer', name: 'The Trainer', line: 'Your men lose a third less energy.', cost: 4 },
-  { id: 'analyst', name: 'The Analyst', line: 'A play that beats his call is worth 1 more.', cost: 4 },
-  { id: 'scout', name: 'The Scout', line: 'He sees through them: a look is right nine times in ten.', cost: 3 },
+  { id: 'scout', name: 'The Scout', line: 'He has seen their practice. You know how they open tonight.', cost: 3 },
   { id: 'agent', name: 'The Agent', line: '1 more cap for every win.', cost: 3 },
   { id: 'recruit', name: 'The Recruiter', line: 'Four rewards to choose from, not three.', cost: 3 },
 ];
 export const coach = (id: string): Coach => COACHES.find((c) => c.id === id)!;
 /** The ones who change how you play. */
-export const CHANGERS = ['four', 'union', 'iron', 'twice', 'late', 'wave', 'match'];
+export const CHANGERS = ['four', 'union', 'iron', 'mystery', 'wave', 'match', 'scout', 'trainer'];

@@ -2,10 +2,10 @@ import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { assistantGuard, onWhom, OPEN, openMan, RIM, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
-import { ATTACKS, foulsOf, freshOf, isOut, menOf, scorerOf, seated, type Match, type Plan, type Side, type State } from '../engine/planGame';
+import { ATTACKS, foulsOf, freshOf, isOut, menOf, overCap, scorerOf, seated, type Lesson, type Match, type Plan, type Side, type State } from '../engine/planGame';
 import { aimOf, BAD_LINE, canDefend, pairOf, planOn, preyIn, scorers, surprises } from '../engine/planTargets';
 import { STARTER_SLOTS } from '../engine/positions';
-import { buzz, cx } from '../night/ui';
+import { buzz, cx, fmtCaps } from '../night/ui';
 import { aheadOf, copes, SURE, threat, type Ahead, type Spent } from './planAhead';
 import { Chips, Face, Men5, Option, practiced, Tabs, type Draft } from './PlanPieces';
 import { talkAttack, talkDefense } from './planTalk';
@@ -37,11 +37,16 @@ const foulsWord = (f: number) => (f === 1 ? '1 foul' : `${f} fouls`);
 
 /** Your men beside theirs. Two taps on yours and they change men; with a bench one of the taps can be on somebody who sits. */
 export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) {
-  const [held, setHeld] = useState<PlayerSpan | null>(null), own = menOf(mine), theirs = menOf(his), call = planOn({ defense: 'paint', attack: 'inside', ...plan }, mine, his), on = onWhom(theirs, own, call), bench = setFive ? match.teams[0].men.filter((p) => !own.includes(p)) : [];
+  const [held, setHeld] = useState<PlayerSpan | null>(null), [dear, setDear] = useState<string | null>(null), cap = match.teams[0].cap, own = menOf(mine), theirs = menOf(his), call = planOn({ defense: 'paint', attack: 'inside', ...plan }, mine, his), on = onWhom(theirs, own, call), bench = setFive ? match.teams[0].men.filter((p) => !own.includes(p)) : [];
   const now = held && (own.includes(held) || bench.includes(held)) ? held : null, can = (p: PlayerSpan) => !!now && now !== p && (own.includes(p) || own.includes(now));
   const tap = (p: PlayerSpan) => {
     buzz(8);
+    setDear(null);
     if (!now || !can(p)) return setHeld(now === p ? null : p);
+    if (setFive && own.includes(p) !== own.includes(now)) {
+      const [out, comes] = own.includes(p) ? [p, now] : [now, p], over = overCap(match, own.map((q) => (q === out ? comes : q)));
+      if (over) return setDear(`${nameOf(comes)} for ${nameOf(out)} is ${fmtCaps(over)} over the cap`);
+    }
     const guard = Object.fromEntries(theirs.map((foe, i) => [foe.id, (on[i].by === p ? now : on[i].by === now ? p : on[i].by).id])), usual = assistantGuard(theirs, own, { ...call, guard: undefined });
     if (own.includes(p) && own.includes(now)) set({ guard: theirs.every((foe) => guard[foe.id] === usual[foe.id]) ? undefined : guard });
     else {
@@ -76,7 +81,7 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
       </>
     );
   };
-  const hint = now ? (own.includes(now) ? `Now tap who takes ${nameOf(theirs[on.findIndex((x) => x.by === now)])}` : `Now tap who sits down for ${nameOf(now)}`) : 'To change it, tap two of your men';
+  const hint = dear ?? (now ? (own.includes(now) ? `Now tap who takes ${nameOf(theirs[on.findIndex((x) => x.by === now)])}` : `Now tap who sits down for ${nameOf(now)}`) : `To change it, tap two of your men${cap && setFive ? `. ${fmtCaps(cap - own.reduce((v, p) => v + p.fga, 0))} caps left` : ''}`);
   return (
     <div className="pg-whom">
       <h2>Who guards whom</h2>
@@ -116,6 +121,7 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
                 <span>
                   <b>{nameOf(p)}</b>
                   {out ? <small>fouled out</small> : legs(0, p)}
+                  {cap && !out && <small>{fmtCaps(p.fga)} caps</small>}
                 </span>
               </button>
             );
@@ -207,13 +213,14 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
   // a defense they have not seen tonight works best in its first minutes; then it is time for another one
   const about = look.d ?? plan.defense, left = about && surprises(about) ? freshOf(match, t?.parts ?? [], 0, about) : null, news = left === null ? undefined : left > 0.75 * (about === 'leave' || about === 'switch' ? 0.5 : 1) ? 'New to them. It works best in its first minutes.' : left > 0 ? `They have seen it ${t ? 'tonight' : 'in this series'}. It works less and less.` : 'They know it by now, and they wait for it.';
   // what your team has played in the season it knows, and in the playoffs so does everybody else
-  const home = match.home, knows = home?.practice, attacks = look.a ?? plan.attack, seen = home?.known && !t ? 'They have seen it all season.' : undefined, say = (l: (string | false | undefined)[]) => l.filter(Boolean).join(' ') || undefined;
+  const home = match.home, house = match.house, can = (x: Lesson) => !house || house.book.includes(x), drilled = (x: Lesson) => (house?.drilled?.includes(x) ? 'Drilled' : undefined), ATTACK = ATTACKS.filter((x) => can(`a-${x}`)), knows = home?.practice, attacks = look.a ?? plan.attack, seen = home?.known && !t ? 'They have seen it all season.' : undefined, say = (l: (string | false | undefined)[]) => l.filter(Boolean).join(' ') || undefined;
   const known1 = say([about && about === home?.style?.defense && seen, news, !wide && about && knows && practiced(knows.defense[about] ?? 0)]), known2 = say([attacks && attacks === home?.style?.attack && (home.ready && !t ? 'They are ready for it.' : seen), !wide && attacks && knows && practiced(knows.attack[attacks] ?? 0)]);
-  const defense = (x: DefenseFocus, name: string, wide: boolean) => <Option key={x} on={`d-${x}`} name={name} own={talkDefense(mine, his, x, { ...aim(x), guard: plan.guard })} picked={plan.defense === x} wide={wide} games={knows && (knows.defense[x] ?? 0)} where={!!home} onPick={() => (buzz(8), set({ defense: x, ...aim(x) }))} onLook={(at) => setLook(at ? { d: x } : {})} />;
-  const attack = (x: AttackFocus, wide: boolean) => <Option key={x} wide={wide} on={`a-${x}`} name={ATTACK_NAME[x]} own={talkAttack(mine, his, x, way(x), theirs)} picked={plan.attack === x} games={knows && (knows.attack[x] ?? 0)} where={!!home} onPick={() => (buzz(8), set({ attack: x, ...way(x) }))} onLook={(at) => setLook(at ? { a: x } : {})} />;
+  const onlyZone = (x: DefenseFocus, name: string) => (house && x === 'zone23' && !can('d-zone32') && !can('d-zone131') ? defenseName(x) : name);
+  const defense = (x: DefenseFocus, name: string, wide: boolean) => <Option key={x} on={`d-${x}`} name={onlyZone(x, name)} own={talkDefense(mine, his, x, { ...aim(x), guard: plan.guard })} picked={plan.defense === x} wide={wide} games={knows && (knows.defense[x] ?? 0)} where={!!home} note={drilled(`d-${x}`)} onPick={() => (buzz(8), set({ defense: x, ...aim(x) }))} onLook={(at) => setLook(at ? { d: x } : {})} />;
+  const attack = (x: AttackFocus, wide: boolean) => <Option key={x} wide={wide} on={`a-${x}`} name={ATTACK_NAME[x]} own={talkAttack(mine, his, x, way(x), theirs)} picked={plan.attack === x} games={knows && (knows.attack[x] ?? 0)} where={!!home} note={drilled(`a-${x}`)} onPick={() => (buzz(8), set({ attack: x, ...way(x) }))} onLook={(at) => setLook(at ? { a: x } : {})} />;
   const paces = <Chips of={Object.entries(TEMPO_NAME)} on={plan.tempo ?? 'usual'} label="How fast do you play?" onPick={(x) => set(pace(x))} onLook={(x) => setLook(x ? { t: x as keyof typeof TEMPO_NAME } : {})} />;
   const as = (of: (typeof SETS)[number], first: DefenseFocus) => (setOf(plan.defense) === of ? plan.defense! : first), man = as('man', 'man'), zone = as('zone', 'zone23'), box = as('box', 'box');
-  const others = SETS.filter((x) => x !== 'man' && (x !== 'hack' || canDefend(x, foes))).map((x): { x: DefenseFocus; name: string } => ({ x: x === 'zone' ? zone : x === 'box' ? box : x, name: x === 'box' && box === 'triangle' ? TWO_STARS : DEFENSE_NAME[x] }));
+  const others = SETS.filter((x) => x !== 'man' && (x === 'zone' || can(`d-${x}`)) && (x !== 'hack' || canDefend(x, foes))).map((x): { x: DefenseFocus; name: string } => ({ x: x === 'zone' ? zone : x === 'box' ? box : x, name: x === 'box' && box === 'triangle' ? TWO_STARS : DEFENSE_NAME[x] }));
   /** One star or two: a tap adds the second one, or takes him away; with two of them a third one takes the place of the first. */
   const stars = (id: string) => (box === 'box' ? id !== plan.stop && set({ defense: 'triangle', also: id }) : set(id === plan.stop ? { defense: 'box', stop: plan.also!, also: undefined } : id === plan.also ? { defense: 'box', also: undefined } : { stop: plan.also ?? plan.stop, also: id }));
   const picks = (
@@ -222,8 +229,8 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
       <Men5 men={foes} on={here} id={[plan.stop, plan.defense === 'triangle' ? plan.also : undefined]} label="Whom does a man of yours follow everywhere?" onPick={stars} />
     </>
   );
-  const mans = <Chips of={MAN.map((x) => [x, TAKES_NAME[x]])} on={man} label="Man to man, and" onPick={(x) => set({ defense: x as DefenseFocus })} onLook={(x) => setLook(x ? { d: x as DefenseFocus } : {})} />;
-  const zones = <Chips of={ZONES.map((x) => [x, ZONE_NAME[x]])} on={zone} label="Which zone" onPick={(x) => set({ defense: x as DefenseFocus })} onLook={(x) => setLook(x ? { d: x as DefenseFocus } : {})} />;
+  const mans = <Chips of={MAN.filter((x) => can(`d-${x}`)).map((x) => [x, TAKES_NAME[x]])} on={man} label="Man to man, and" onPick={(x) => set({ defense: x as DefenseFocus })} onLook={(x) => setLook(x ? { d: x as DefenseFocus } : {})} />;
+  const zoned = ZONES.filter((x) => can(`d-${x}`)), zones = zoned.length > 1 && <Chips of={zoned.map((x) => [x, ZONE_NAME[x]])} on={zone} label="Which zone" onPick={(x) => set({ defense: x as DefenseFocus })} onLook={(x) => setLook(x ? { d: x as DefenseFocus } : {})} />;
   const whom: Partial<Record<DefenseFocus, ReactNode>> = {
     zone23: zones,
     zone32: zones,
@@ -298,7 +305,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
           ) : (
             half(
               'a',
-              ATTACKS.map((x) => attack(x, false)),
+              ATTACK.map((x) => attack(x, false)),
               <div className="pg-aim">
                 {plan.attack && who[plan.attack]}
                 <p>How fast?</p>
@@ -331,7 +338,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
         <h2>How do you attack?</h2>
         <div className="pg-opts">
           <Rows
-            l={ATTACKS.map((x) => ({
+            l={ATTACK.map((x) => ({
               key: x,
               picked: plan.attack === x,
               card: (wide) => attack(x, wide),

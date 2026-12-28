@@ -1,15 +1,16 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import { bestSpanByPlayer, DEAL_SIZE, lineupShots, type Lineup } from './bestFive';
-import type { LiveGameResult } from './liveGame';
+import type { Lesson } from './planGame';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
-import { offenseRating, playmakingRating } from './ratingScale';
 import { hashSeed, mulberry32 } from './rng';
 import { beaten, list, ROAD, type Rule, type RunRival, type Twist } from './run';
 import { isGame, mapAt, ROUNDS, type Place } from './runMap';
-import { duosOf, FIRST_BOOK, LEARNED, mates, matesOf, type PlayId } from './runPlays';
+import { FIRST_BOOK, LESSONS } from './runBook';
+import { duosOf, mates, matesOf } from './runMates';
 import { CHAIRS, CHANGERS, coach, COACHES, decadeOf, shoots } from './runStaff';
+import type { Style } from './seasonStyle';
 import { teamsForSpan } from './spanTeams';
 
 /** The Run itself: eight men, three chairs, a cap that is also your money, and everything that can happen to them. Pure and seeded. */
@@ -17,7 +18,7 @@ export const RUN_CAP = 70;
 export const SQUAD = 8;
 export interface Man {
   span: PlayerSpan;
-  /** Energy, 0 to 100: a quarter takes some, the bench and the night give some back. */
+  /** Energy, 0 to 100: what is left of it after a game, and a night's sleep. */
   legs: number;
 }
 export type Line = [name: string, pts: number, reb: number, ast: number];
@@ -29,7 +30,7 @@ export interface RunGame {
   you: number;
   them: number;
   won: boolean;
-  /** The best call of the night. */
+  /** Your best man of the night. */
   note: string;
   /** What your five did: name, points, rebounds, assists. */
   lines?: Line[];
@@ -54,13 +55,10 @@ export interface RunState {
   phase: 'map' | 'ready' | 'reward' | 'market' | 'camp' | 'event' | 'over';
   next?: RunRival;
   last?: RunRival;
-  /** Your playbook, and the plays you drilled at camp. */
-  book: PlayId[];
-  drilled?: PlayId[];
-  /** What you called so far: the game is on, and a reload finds it still on. */
-  tonight?: { play: PlayId; five: Lineup; /** Everything on this quarter, once a game. */ all?: boolean }[];
-  /** Who got the ball for the last two minutes. */
-  closer?: string;
+  /** What your team can play, what it drilled at camp, and what you played the last time. */
+  book: Lesson[];
+  drilled?: Lesson[];
+  style?: Style;
   /** The owner's bet rides on the next game. */
   bet?: boolean;
   /** The reward you opened (`i`), which draw it is, the position or man chosen first, men already taken, the draw already turned over. */
@@ -139,14 +137,8 @@ export function place(r: RunState, name: string, slot: Position): RunState | nul
 }
 
 /* ------------------------------ the night ------------------------------ */
-export const ENERGY = { quarter: 14, sit: 8, night: 30, low: 50, empty: 25 };
-export const legsAfter = (r: Pick<RunState, 'staff' | 'next'>, legs: number, plays: boolean, all = false): number => {
-  if (r.staff.includes('iron')) return 100;
-  const cost = ENERGY.quarter * (r.staff.includes('trainer') ? 2 / 3 : 1) * (r.next?.rule === 'legs' ? 1.5 : 1) * (all ? 2 : 1);
-  return Math.round(Math.max(0, Math.min(100, plays ? legs - cost : legs + ENERGY.sit)));
-};
-/** Points a tired man costs his team in a quarter. */
-export const tiredBy = (legs: number): number => (legs < ENERGY.empty ? 1 : legs < ENERGY.low ? 0.5 : 0);
+/** What a night's sleep gives back, and from where on a man is tired. */
+export const ENERGY = { night: 30, low: 65, empty: 45 };
 /** What two men who really played together are worth. */
 export const DUO = 2;
 export interface Edge {
@@ -155,7 +147,6 @@ export interface Edge {
 }
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
 const tenth = (v: number) => Math.round(v * 10) / 10;
-export const starOf = (five: Lineup): PlayerSpan => list(five).reduce((a, b) => (offenseRating(b) > offenseRating(a) ? b : a));
 /** Everything that counts all night besides the ten men: your coaches, old teammates, the house. In points a game. */
 export function edgesOf(r: RunState): Edge[] {
   const rival = r.next, bench = spans(r.men).filter((p) => !list(r.five).includes(p)), out: Edge[] = [];
@@ -168,16 +159,10 @@ export function edgesOf(r: RunState): Edge[] {
   if (!rival) return out;
   if (rival.twist === 'road') out.push({ label: 'His crowd', points: -ROAD });
   if (rival.rule === 'nothree') out.push({ label: 'No threes', points: tenth(Math.max(-6, Math.min(6, (mean(list(rival.five).map(shoots)) - mean(list(r.five).map(shoots))) * 1.5))) });
-  if (rival.rule === 'double') out.push({ label: 'Two men on your star', points: tenth(-6 + Math.max(0, Math.min(5, (mean(list(r.five).filter((p) => p !== starOf(r.five)).map(playmakingRating)) - 50) / 6))) });
   return out;
 }
 export const planKey = (r: RunState): string => `${placeKey(r)}:${r.games.length}`;
 export const last = (p: PlayerSpan) => p.playerName.replace(/ (Jr\.?|Sr\.?|II|III|IV)$/, '').split(' ').slice(1).join(' ') || p.playerName;
-export const linesOf = (game: LiveGameResult): Line[] =>
-  game.players[0].flatMap((p, i): Line[] => {
-    const l = game.box[0][game.labels[0][i]];
-    return l.min > 0 ? [[p.playerName, l.pts, l.reb, l.ast]] : [];
-  });
 /** Everybody who has played for you this run, a game on average, best scorer first. */
 export function averagesOf(r: Pick<RunState, 'games'>): { name: string; games: number; pts: number; reb: number; ast: number }[] {
   const all = new Map<string, number[]>();
@@ -185,15 +170,21 @@ export function averagesOf(r: Pick<RunState, 'games'>): { name: string; games: n
   return [...all].map(([name, [n, pts, reb, ast]]) => ({ name, games: n, pts: pts / n, reb: reb / n, ast: ast / n })).sort((a, b) => b.pts - a.pts);
 }
 
-/** What a timeout gives everybody back instead of taking a quarter out of them. */
-export const TIMEOUT = 20;
 export const BET = { by: 10, win: 6, lose: 3 };
 export const incomeOf = (r: RunState, p: Place | undefined): number => (p?.kind === 'boss' ? 3 : p?.kind === 'hard' ? 2 : 1) + (has(r, 'agent') ? 1 : 0);
-export function afterGame(r: RunState, you: number, them: number, note: string, lines?: Line[]): RunState {
-  const rival = r.next!, at = placeOf(r), won = beaten(rival, you, them), called = r.tonight ?? [];
-  // Every quarter as it was played, then a night's sleep.
-  const men = r.men.map((m) => ({ ...m, legs: Math.min(100, called.reduce((v, q) => (q.play === 'time' ? Math.min(100, v + TIMEOUT) : legsAfter(r, v, list(q.five).some((p) => p.id === m.span.id), q.all)), m.legs) + ENERGY.night) }));
-  let out: RunState = { ...r, men, five: called[0]?.five ?? r.five, tonight: undefined, closer: undefined, bet: undefined, games: [...r.games, { team: rival.team, round: r.round, twist: rival.twist, rule: rival.rule, you, them, won, note, lines }] };
+export interface Night {
+  you: number;
+  them: number;
+  lines: Line[];
+  /** Energy after it, by name. */
+  legs: Record<string, number>;
+  style?: Style;
+}
+export function afterGame(r: RunState, { you, them, lines, legs, style }: Night): RunState {
+  const rival = r.next!, at = placeOf(r), won = beaten(rival, you, them), top = [...lines].sort((a, b) => b[1] - a[1])[0];
+  // the game, then a night's sleep
+  const men = r.men.map((m) => ({ ...m, legs: Math.min(100, (legs[m.span.playerName] ?? m.legs) + ENERGY.night) })), note = top ? `${top[0]} ${top[1]} points` : '';
+  let out: RunState = { ...r, men, style, bet: undefined, games: [...r.games, { team: rival.team, round: r.round, twist: rival.twist, rule: rival.rule, you, them, won, note, lines }] };
   if (r.bet) out = you - them >= BET.by ? { ...out, cap: out.cap + BET.win } : lower(out, BET.lose);
   if (!won) return r.lives ? { ...out, lives: r.lives - 1 } : { ...out, phase: 'over' };
   out = { ...out, cap: out.cap + incomeOf(r, at), last: rival, next: undefined, hand: undefined, phase: 'reward' };
@@ -205,7 +196,7 @@ export function afterGame(r: RunState, you: number, them: number, note: string, 
 
 /* ------------------------------ the road ------------------------------ */
 const moved = (r: RunState, p: Place, rival?: RunRival): RunState => ({
-  ...r, step: p.step, lane: p.lane, walked: [...(r.walked ?? []), `${p.step}:${p.lane}`], next: rival, last: undefined, hand: undefined, sold: undefined, stock: undefined, tonight: undefined, closer: undefined,
+  ...r, step: p.step, lane: p.lane, walked: [...(r.walked ?? []), `${p.step}:${p.lane}`], next: rival, last: undefined, hand: undefined, sold: undefined, stock: undefined,
   phase: isGame(p) ? 'ready' : (p.kind as 'market' | 'camp' | 'event'),
 });
 export const goTo = (r: RunState, p: Place, rival?: RunRival): RunState => {
@@ -260,7 +251,7 @@ export function yearsOf(p: PlayerSpan): PlayerSpan[] {
 
 /* ------------------------------ the rewards ------------------------------ */
 export type Reward =
-  | { kind: 'raid' | 'caps' | 'redraw' | 'year' | 'bargain' | 'raid2' | 'caps7' | 'life' | 'stars' | 'open' | 'coach' | 'play' | 'mate' }
+  | { kind: 'raid' | 'caps' | 'redraw' | 'year' | 'bargain' | 'raid2' | 'caps7' | 'life' | 'stars' | 'open' | 'coach' | 'lesson' | 'mate' }
   | { kind: 'draw'; slot: Position }
   | { kind: 'decade'; decade: number }
   | { kind: 'club'; club: string };
@@ -287,15 +278,15 @@ export function shelfOf(r: RunState): Reward[] {
   const perk: Reward = rng() < 0.65 ? { kind: 'caps' } : { kind: 'redraw' };
   const top = mix<Reward>([{ kind: 'raid2' }, { kind: 'caps7' }, { kind: 'stars' }, { kind: 'open' }, ...(r.lives ? [] : [{ kind: 'life' } as Reward])]);
   const more = has(r, 'recruit') ? 1 : 0;
-  const learn: Reward[] = LEARNED.every((p) => r.book.includes(p)) ? [] : [{ kind: 'play' }];
+  const learn: Reward[] = LESSONS.every((x) => r.book.includes(x)) ? [] : [{ kind: 'lesson' }];
   if (at?.kind === 'boss') return [{ kind: 'coach' }, ...top.slice(0, 2 + more)];
   if (at?.kind === 'hard') return [...top.slice(0, 2), ...mix<Reward>([themed[0], { kind: 'raid' }, { kind: 'coach' }, ...learn]).slice(0, 1 + more)];
-  // The first win always offers a new play; after that every other one does.
+  // The first win always offers something new to play; after that every other one does.
   const first = mix<Reward>([{ kind: 'raid' }, draw, themed[0]]), book = learn.length > 0 && (winsOf(r) <= 1 || rng() < 0.5);
   return [first[0], ...(book ? learn : [first[1]]), ...mix<Reward>([...(book ? [first[1]] : []), first[2], themed[1], perk, { kind: 'coach' }]).slice(0, 1 + more)];
 }
 /** Rewards that are cards to choose from. */
-export const dealt = (r: Reward): boolean => !['caps', 'caps7', 'redraw', 'life', 'coach', 'play'].includes(r.kind);
+export const dealt = (r: Reward): boolean => !['caps', 'caps7', 'redraw', 'life', 'coach', 'lesson'].includes(r.kind);
 export function handOf(r: RunState, x: Reward): PlayerSpan[] {
   const h = r.hand!, k = `${placeKey(r)}:${x.kind}:${h.n}`, gone = nameTaken(r);
   switch (x.kind) {
@@ -320,10 +311,14 @@ export function takePerk(r: RunState, x: Reward): RunState {
   return r;
 }
 export const wrote = (r: RunState, took: string): RunState => ({ ...r, games: r.games.map((g, i) => (i === r.games.length - 1 ? { ...g, took: g.took ? `${g.took}, ${took}` : took } : g)) });
-/** Three plays you could learn. */
-export const playsFor = (r: RunState): PlayId[] => mixed(LEARNED.filter((p) => !r.book.includes(p)), mulberry32(hashSeed(`${placeKey(r)}:plays`))).slice(0, 3);
-export const learn = (r: RunState, p: PlayId): RunState => ({ ...r, book: [...r.book, p] });
-export const drill = (r: RunState, p: PlayId): RunState => ({ ...r, drilled: [...(r.drilled ?? []), p] });
+/** Three things you could learn here, an attack and a defense among them while there are any. */
+export function lessonsFor(r: RunState): Lesson[] {
+  const left = mixed(LESSONS.filter((x) => !r.book.includes(x)), mulberry32(hashSeed(`${placeKey(r)}:lessons`)));
+  const first = ['a-', 'd-'].flatMap((end) => left.find((x) => x.startsWith(end)) ?? []);
+  return [...first, ...left.filter((x) => !first.includes(x))].slice(0, 3);
+}
+export const learn = (r: RunState, x: Lesson): RunState => ({ ...r, book: [...r.book, x] });
+export const drill = (r: RunState, x: Lesson): RunState => ({ ...r, drilled: [...(r.drilled ?? []), x] });
 /** Three coaches who are looking for work. */
 export const coachesFor = (r: RunState, key = ''): string[] => mixed(COACHES.filter((c) => !r.staff.includes(c.id)), mulberry32(hashSeed(`${placeKey(r)}:coaches${key}`))).slice(0, 3).map((c) => c.id);
 

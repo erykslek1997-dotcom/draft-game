@@ -239,12 +239,13 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
 }
 
 export default function PlanReport({ match, rival, usual, head, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; head?: string; scout?: Scout; onStart: (p: Plan, close?: string[], sim?: boolean) => void; other: { label: string; go: () => void } }) {
-  const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
+  const [a, b] = match.teams, blind = !!match.house?.blind, own = match.home?.style ?? match.house?.style, [step, setStep] = useState<0 | 1>(blind ? 1 : 0), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
   // in a series your last plan is still on the board, and people talk about what they saw at practice
-  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(match.home?.style && styleOn(match.home.style, a.five, b.five)), ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
-  useBack(step === 1 && (() => to(0)));
+  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(own && styleOn(own, a.five, b.five)), ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
+  const back = blind ? other.go : () => to(0);
+  useBack(step === 1 && !blind && back);
   // before the tip you know what their coach always does, or did last time, not what he will do tonight
-  const theirs = useMemo((): Plan => (last1 ? longestOf(last1.plans[1]) : { defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five, last1]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
+  const theirs = useMemo((): Plan | undefined => (blind ? undefined : last1 ? longestOf(last1.plans[1]) : { defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five, last1, blind]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
   const pages = (Object.keys(PAGE) as Page[]).filter((k) => (k === 'season' ? scout : k === 'series' ? later : k === 'bench' ? b.men.length > 5 : k !== 'coach' || !last1));
   const [read, setRead] = useState<{ p: PlayerSpan; end: End } | null>(null), who = read?.p, close = useCallback(() => setRead(null), []), setWho = (p: PlayerSpan, end: End = 'attack') => setRead({ p, end });
   if (who) {
@@ -263,7 +264,7 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
         Sim
       </button>
       {wide && (
-        <button type="button" className="btn line" onClick={() => to(0)}>
+        <button type="button" className="btn line" onClick={back}>
           Back
         </button>
       )}
@@ -273,12 +274,15 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
     return (
       <main className="pg-before pg-plan">
         <h1>
-          {!wide && <Up onBack={() => to(0)} />}
+          {!wide && <Up onBack={back} />}
           Game plan
         </h1>
+        {blind && <p className="pg-seen">{rival.team} let nobody near their practice. There is no scouting report.</p>}
         {rumor && (
           <p className="pg-seen">
-            Rumor from their practice: they {rumor.end === 'defense' ? defendsHow(rumor.plan, everybody(match)) : attacksHow({ ...rumor.plan, tempo: undefined }, everybody(match))}.
+            {rumor.end === 'both' ? 'Your scout saw their practice: they' : 'Rumor from their practice: they'} {rumor.end !== 'attack' && defendsHow(rumor.plan, everybody(match))}
+            {rumor.end === 'both' && ' and '}
+            {rumor.end !== 'defense' && attacksHow({ ...rumor.plan, tempo: undefined }, everybody(match))}.
           </p>
         )}
         <PlanBoard

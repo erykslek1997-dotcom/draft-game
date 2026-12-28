@@ -9,8 +9,8 @@ export interface Practice {
   defense: Partial<Record<DefenseFocus, number>>;
   attack: Partial<Record<AttackFocus, number>>;
 }
-/** `full`: games until they know it. `worth`: points a hundred trips it then gives them, at each end. `point`: the share of all shots that one of those is. */
-export const PRACTICE = { full: 40, worth: 1.5, point: 0.0125 };
+/** `full`: games until they know it. `worth`: points a hundred trips it then gives them, at each end. `point`: the share of all shots that one of those is. `drill`: what a day at camp gives (The Run). */
+export const PRACTICE = { full: 40, worth: 1.5, point: 0.0125, drill: 3 };
 export const known = (games = 0) => Math.min(1, games / PRACTICE.full);
 /**
  * What a game of the season and one of the playoffs give a way to play or take from it, in points a hundred trips, for both sides. On the
