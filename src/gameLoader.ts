@@ -1,4 +1,4 @@
-import { putTable } from './compactTables';
+import { decodeTable, keepText, waiting } from './compactTables';
 
 /**
  * 2026-09-24: loads the game engine (and the ~25MB of player data bundled with it) with a real
@@ -50,9 +50,6 @@ export function subscribeLoadStatus(listener: (s: LoadStatus) => void): () => vo
   return () => listeners.delete(listener);
 }
 
-/** Downloaded tables waiting to be decoded: file -> its text. */
-const texts = new Map<string, string>();
-
 async function fetchWithProgress(file: string, onBytes: (n: number) => void): Promise<void> {
   const res = await fetch(`${import.meta.env.BASE_URL}${file}`);
   if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
@@ -65,15 +62,14 @@ async function fetchWithProgress(file: string, onBytes: (n: number) => void): Pr
     if (decoder) text += decoder.decode(value, { stream: true });
     onBytes(value.byteLength);
   }
-  if (decoder) texts.set(file, text + decoder.decode());
+  if (decoder) keepText(file, text + decoder.decode());
 }
 
 /** Decodes the downloaded tables, letting the page draw between them. */
 async function decodeTables(): Promise<void> {
   let since = performance.now();
-  for (const [file, text] of [...texts]) {
-    texts.delete(file);
-    putTable(file, text);
+  for (const file of waiting()) {
+    decodeTable(file);
     if (performance.now() - since < 40) continue;
     await new Promise((resolve) => setTimeout(resolve, 0));
     since = performance.now();
