@@ -24,14 +24,10 @@ interface BoxRateRow {
   season: string; // "1999-00"
   g: number;
   fta: number;
-  ftm: number;
   fga: number;
   fgm: number;
-  threePA: number;
-  pts: number;
   oreb: number;
   dreb: number;
-  rebTot: number;
   orebOk: 0 | 1;
   tov: number;
 }

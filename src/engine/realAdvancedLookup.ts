@@ -21,53 +21,21 @@ export interface RealSeason {
   [field: string]: string | number | undefined;
 }
 
+/** What the game reads. The Node scripts get every field of `realAdvanced.pool.json` from `realSpan` (USG%, on/off,
+ * hustle, close defense, tracking); the page is sent only the columns these need (`READ` in compactJson.ts), so a
+ * field the game starts to read goes into both. */
 export interface RealSpan {
   seasons: number;
   games: number;
   minutes: number;
   mpg: number;
   // BBRef, minutes-weighted
-  per?: number;
-  ts?: number;
-  orb?: number;
-  drb?: number;
   ast?: number;
-  stl?: number;
-  blk?: number;
-  tov?: number;
   usg?: number;
-  obpm?: number;
   dbpm?: number;
   bpm?: number;
   /** Summed over the span. */
-  vorp?: number;
   dws?: number;
-  // NBA.com hustle, a 36 minutes
-  deflections36?: number;
-  contests36?: number;
-  contests3pt36?: number;
-  charges36?: number;
-  looseBalls36?: number;
-  screenAssists36?: number;
-  boxOuts36?: number;
-  // Close defense: points of FG% his shooters made below their own norm (positive = good), and attempts a 36
-  rimDiff?: number;
-  rimAttempts36?: number;
-  lt10Diff?: number;
-  gt15Diff?: number;
-  twoDiff?: number;
-  threeDiff?: number;
-  overallDiff?: number;
-  // Tracking
-  drebChancePct?: number;
-  drebContestShare?: number;
-  touches36?: number;
-  possSeconds36?: number;
-  milesDef36?: number;
-  // On/off, points per 100 (team with him minus without; defense: positive = better without allowing)
-  onOffNet?: number;
-  onOffOff?: number;
-  onOffDef?: number;
 }
 
 const byNameSeason = new Map<string, Map<number, RealSeason>>();
@@ -133,7 +101,7 @@ export function realSpan(span: PlayerSpan): RealSpan | null {
   };
   const minutes = total('mp')!;
   const games = total('g') ?? 0;
-  const out: RealSpan = {
+  const out: RealSpan & Record<string, number | undefined> = {
     seasons: seasons.length,
     games,
     minutes,
@@ -184,7 +152,7 @@ export function realSpan(span: PlayerSpan): RealSpan | null {
     out.onOffDef = offDrtg - onDrtg;
     out.onOffNet = out.onOffOff + out.onOffDef;
   }
-  for (const k of Object.keys(out) as (keyof RealSpan)[]) if (out[k] === undefined) delete out[k];
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
   cache.set(span.id, out);
   return out;
 }
