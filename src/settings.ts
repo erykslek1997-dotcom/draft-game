@@ -56,13 +56,13 @@ export function updateSettings(patch: Partial<Settings>): void {
   listeners.forEach((l) => l());
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeSettings(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
 export function useSettings(): Settings {
-  return useSyncExternalStore(subscribe, getSettings, () => DEFAULTS);
+  return useSyncExternalStore(subscribeSettings, getSettings, () => DEFAULTS);
 }
 
 export function reducedMotion(): boolean {

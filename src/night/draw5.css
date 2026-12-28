@@ -289,7 +289,7 @@
   .pr-ct .draft { position: relative; display: block; flex: 1; text-align: center; align-self: stretch; min-height: 30px; margin: 0 3px 3px; padding: 0; border: 0; border-radius: 2px; background: var(--card); color: var(--cink); font: 800 14px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
   .pr-ct em { align-self: stretch; margin: 0 3px; padding: 4px 0; border-top: 1px solid rgba(244, 239, 227, 0.25); text-align: center; font: 700 14px/1.2 var(--cond); letter-spacing: 0.04em; font-style: normal; }
   .prow.second { background: var(--cface); }
-  .prow.no, .prow.taken { opacity: 0.45; }
+  .prow.no, .prow.taken { filter: brightness(0.47); } /* not see-through: the ground moves behind the list */
   .prow.hot { box-shadow: 0 0 0 2px var(--red); }
   .prow.leaving { animation: plist-leave 0.9s ease-in forwards; }
 }

@@ -109,7 +109,7 @@ const fq = [...low5, ...top5].map(quickFiveRating), ff = [...low5, ...top5].map(
 const err = Math.sqrt(fq.reduce((a, x, i) => a + (x - ff[i]) ** 2, 0) / fq.length);
 console.log(`fast five against the real one: off by ${err.toFixed(1)}`);
 assert.ok(err < 2.5, 'the fast five has drifted: refit with scripts/fitLeagueAi.ts --five');
-const pair = (l: number) => mid(Array.from({ length: 12 }, (_, x) => fullFiveRating(five(l, x + 1, true).rivals[0])));
+const pair = (l: number) => mid(Array.from({ length: 30 }, (_, x) => fullFiveRating(five(l, x + 1, true).rivals[0])));
 const [weak, strong] = [pair(1), pair(10)];
 console.log(`the Machine: ${weak.toFixed(1)} in High School, ${strong.toFixed(1)} in Hall of Fame`);
 assert.ok(strong > weak + 8, 'the Machine is far better in the top league');
