@@ -1,10 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { PlayerSpan } from '../data/schema';
 import type { BoxLineStats } from '../engine/liveGame';
 import { breakPoints, elapsed, linesOf, secondsOf, type Match, type Plan, type Side, type State } from '../engine/planGame';
 import { useBack } from '../night/back';
 import { buzz, cx, H3 } from '../night/ui';
 import ShotMap from './PlanMap';
-import type { Rival } from './PlanPieces';
+import { usIn, type Rival } from './PlanPieces';
 import type { Shot } from './planShots';
 import { clockOf, nameOf, quarterName, type Mark } from './planWords';
 
@@ -17,7 +18,7 @@ const TIP: Pick<Live['moments'][number], 'quarter' | 'left' | 'score'> = { quart
 const boardAt = (live: Live, upTo: number) => live.moments[upTo - 1] ?? TIP;
 
 /** Points by quarter. */
-function Quarters({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }) {
+export function Quarters({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }) {
   const last = boardAt(live, upTo), n = Math.max(4, last.quarter + 1), ends = Array.from({ length: n }, (_, q) => live.moments.slice(0, upTo).filter((m) => m.quarter <= q).pop()?.score ?? ([0, 0] as [number, number]));
   return (
     <table className="pg-quarters">
@@ -35,7 +36,7 @@ function Quarters({ live, upTo, rival }: { live: Live; upTo: number; rival: Riva
       <tbody>
         {([0, 1] as const).map((s) => (
           <tr key={s}>
-            <th scope="row">{s ? rival.code : 'You'}</th>
+            <th scope="row">{s ? rival.code : usIn(rival).code}</th>
             {ends.map((e, q) => (
               <td key={q}>{q > last.quarter ? '–' : e[s] - (q ? ends[q - 1][s] : 0)}</td>
             ))}
@@ -56,7 +57,7 @@ export function Lead({ live, upTo, rival }: { live: Live; upTo: number; rival: R
   let d = `M0 ${H / 2}`;
   for (const x of l) d += `H${X(x.t).toFixed(1)}V${Y(x.v).toFixed(1)}`;
   const end = X(l[l.length - 1].t).toFixed(1), area = `${d}V${H / 2}H0Z`, best = l.reduce((a, b) => (b.v > a.v ? b : a)), worst = l.reduce((a, b) => (b.v < a.v ? b : a));
-  const x = at === null ? null : (l[at] ?? null), m = x && (live.moments[x.i] ?? TIP), say = (v: number) => (v ? `${v > 0 ? 'You' : rival.code} by ${Math.abs(v)}` : 'Tied');
+  const x = at === null ? null : (l[at] ?? null), m = x && (live.moments[x.i] ?? TIP), say = (v: number) => (v ? `${v > 0 ? usIn(rival).code : rival.code} by ${Math.abs(v)}` : 'Tied');
   const find = (px: number) => {
     const r = box.current!.getBoundingClientRect(), t = ((px - r.left) / r.width) * whole;
     let k = 0;
@@ -73,19 +74,19 @@ export function Lead({ live, upTo, rival }: { live: Live; upTo: number; rival: R
         ) : (
           <>
             {best.v || worst.v ? 'Biggest lead: ' : 'Nobody has led yet'}
-            {best.v > 0 && <b>you by {best.v}</b>}
+            {best.v > 0 && <b>{rival.us?.code ?? 'you'} by {best.v}</b>}
             {best.v > 0 && worst.v < 0 && ', '}
             {worst.v < 0 && `${rival.code} by ${-worst.v}`}
           </>
         )}
       </figcaption>
-      <span>You lead</span>
+      <span>{usIn(rival).code} lead</span>
       <svg
         ref={box}
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`The lead through the game. Your biggest: ${Math.max(0, best.v)}. Theirs: ${Math.max(0, -worst.v)}.`}
+        aria-label={`The lead through the game. The biggest of ${rival.us?.team ?? 'yours'}: ${Math.max(0, best.v)}. ${rival.team}: ${Math.max(0, -worst.v)}.`}
         onPointerDown={(e) => find(e.clientX)}
         onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && find(e.clientX)}
         onPointerLeave={() => setAt(null)}
@@ -106,7 +107,7 @@ export function Lead({ live, upTo, rival }: { live: Live; upTo: number; rival: R
   );
 }
 /** Both teams, one number against the other. What your plan is about stands on top, with what is usual here by now. */
-function Teams({ live, upTo, rival, marks = [] }: { live: Live; upTo: number; rival: Rival; marks?: Mark[] }) {
+export function Teams({ live, upTo, rival, marks = [] }: { live: Live; upTo: number; rival: Rival; marks?: Mark[] }) {
   const [a, b] = linesOf(live, upTo).map((l) => sum(Object.values(l))), of = (made: number, all: number) => `${made}/${all}`, pct = (x: number, y: number) => (y ? x / y : 0);
   const both = (f: (s: Side) => number): [number, number, number] => [f(0), f(1), f(0) - f(1)];
   const rows: [string, string | number, string | number, number][] = [
@@ -129,7 +130,7 @@ function Teams({ live, upTo, rival, marks = [] }: { live: Live; upTo: number; ri
     <table className="pg-teams">
       <thead>
         <tr>
-          <th scope="col">You</th>
+          <th scope="col">{usIn(rival).code}</th>
           <td />
           <th scope="col">{rival.code}</th>
         </tr>
@@ -169,7 +170,7 @@ function Teams({ live, upTo, rival, marks = [] }: { live: Live; upTo: number; ri
   );
 }
 /** One side's box score. The last columns need a wider screen. */
-export function BoxTable({ match, lines, side }: { match: Match; lines: State['lines']; side: Side }) {
+export function BoxTable({ match, lines, side, onPlayer }: { match: Match; lines: State['lines']; side: Side; onPlayer?: (p: PlayerSpan) => void }) {
   const men = match.teams[side].men.filter((p) => (lines[side][p.id]?.min ?? 0) > 0).sort((x, y) => lines[side][y.id]!.min - lines[side][x.id]!.min);
   return (
     <table className="pg-box">
@@ -185,7 +186,7 @@ export function BoxTable({ match, lines, side }: { match: Match; lines: State['l
           const l = lines[side][p.id]!;
           return (
             <tr key={p.id}>
-              <th scope="row">{nameOf(p)}</th>
+              <th scope="row">{onPlayer ? <button type="button" onClick={() => onPlayer(p)}>{nameOf(p)}</button> : nameOf(p)}</th>
               <td>{Math.round(l.min)}</td>
               <td>
                 <b>{l.pts}</b>
@@ -213,7 +214,7 @@ function Plays({ live, upTo, rival }: { live: Live; upTo: number; rival: Rival }
       {l.map(({ i, m, got }, k) => (
         <li key={i} className={cx(m.play!.side === 1 && 'him', !got && 'quiet', (!k || l[k - 1].m.quarter !== m.quarter) && 'first')} data-q={quarterName(m.quarter)}>
           <span>{clockOf(m)}</span>
-          <i>{m.play!.side ? rival.code : 'You'}</i>
+          <i>{m.play!.side ? rival.code : usIn(rival).code}</i>
           <p>{m.play!.text.replace(/ — /g, ', ')}</p>
           <b>{got > 0 && `${m.score[0]}:${m.score[1]}`}</b>
         </li>
@@ -260,7 +261,7 @@ function Pages({ match, live, upTo, rival, marks, shots, plan, beside, children 
         ) : page === 'players' ? (
           ([0, 1] as const).map((side) => (
             <section key={side}>
-              <H3>{side ? rival.team : 'Your team'}</H3>
+              <H3>{side ? rival.team : usIn(rival).team}</H3>
               <BoxTable match={match} lines={lines} side={side} />
             </section>
           ))

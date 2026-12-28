@@ -34,7 +34,6 @@ import { teamNickname, theTeam } from '../engine/teamNames';
 import { teamFacts } from '../engine/teamFacts';
 import { primeOf } from '../engine/prime';
 import { useBack } from '../night/back';
-import LiveGameNight from '../night/LiveGameNight';
 import { SeriesDesk } from './SeriesDesk';
 import { LeagueMark, TeamContext } from '../night/league';
 import { FiveCard, LeaderBoards, PlayerPoster, SeasonFace, SeasonName, teamPanel } from '../night/seasonPieces';
@@ -48,6 +47,8 @@ import HowWePlay, { readyLine, SoFar, styleLine } from './HowWePlay';
 import { stretchesOf } from './styleTalk';
 import { keepStyle, practiceOf, readyFor, replayOf, seasonHome, styleOnNight, yourGames, seasonPart, type Fixture } from './playedGames';
 import SeasonMatch, { simYours } from './SeasonMatch';
+import type { LiveGameResult } from '../engine/liveGame';
+import WatchGame, { type Sides } from './WatchGame';
 import { AllStarBreak, AllStarDraft, CalendarDay, MonthBreak, StandRows, SeasonExtras, dateLabel, monthOf, standingsAt, teamGames } from './SeasonCalendar';
 
 /**
@@ -946,7 +947,6 @@ function SeasonBody({
           overlay={overlay}
           seedOf={seedOf}
           roster={roster}
-          onClose={onClose}
           playInDone={calendar.playInDone}
           setPlayInDone={calendar.setPlayInDone}
         />
@@ -1529,7 +1529,6 @@ function PlayoffsChapter({
   overlay,
   seedOf,
   roster,
-  onClose,
   playInDone,
   setPlayInDone,
   onPlayed,
@@ -1550,7 +1549,6 @@ function PlayoffsChapter({
   overlay: ReactNode;
   seedOf: (id: string) => number;
   roster: SeasonPlayerLine[];
-  onClose: () => void;
 }) {
   const youId = you.id;
   const [watching, setWatching] = useState<Watching | null>(null);
@@ -1605,7 +1603,7 @@ function PlayoffsChapter({
   };
 
   if (!playInDone && playoffs.playIn?.length && !all) {
-    return <PlayInScreen playIn={playoffs.playIn} teams={teams} byId={byId} codes={codes} mark={mark} you={you} seedOf={seedOf} aside={aside} overlay={overlay} season={season} onPlayed={onPlayed} onDone={() => setPlayInDone(true)} onClose={onClose} />;
+    return <PlayInScreen playIn={playoffs.playIn} teams={teams} byId={byId} codes={codes} mark={mark} you={you} seedOf={seedOf} aside={aside} overlay={overlay} season={season} onPlayed={onPlayed} onDone={() => setPlayInDone(true)} />;
   }
 
   if (watching) {
@@ -1627,7 +1625,6 @@ function PlayoffsChapter({
         }}
         onNext={watching.game + 1 < s.games.length ? () => setWatching({ ...watching, game: watching.game + 1 }) : null}
         onBack={() => setWatching(null)}
-        onClose={onClose}
       />
     );
     if (!watching.mine || !onPlayed) return watch;
@@ -2245,7 +2242,6 @@ function Watch({
   onFinish,
   onNext,
   onBack,
-  onClose,
 }: {
   season: LiveSeasonResult;
   teams: Team[];
@@ -2258,21 +2254,11 @@ function Watch({
   onFinish: () => void;
   onNext: (() => void) | null;
   onBack: () => void;
-  onClose: () => void;
 }) {
   // one you played comes from your moves
   const shown = (i: number) => (series.games[i]?.yours ? replayOf(fixtureOf(series, i, byId, codes, youId, homeIn(season, teams, youId)), seasonSeed(teams)) : playLivePlayoffGame(teams, series, i));
   const game = useMemo(() => shown(gameIndex), [teams, series, gameIndex]); // eslint-disable-line react-hooks/exhaustive-deps
-  const previous = useMemo(() => (gameIndex > 0 ? shown(gameIndex - 1) : null), [teams, series, gameIndex]); // eslint-disable-line react-hooks/exhaustive-deps
-  useBack(onBack);
   const openCard = useContext(PlayerCardContext);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onBack();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onBack]);
   if (!game) return null;
   // yours has you first, whichever side of the bracket you are on
   const turned = series.games[gameIndex].yours === true && series.teamBId === youId;
@@ -2283,16 +2269,11 @@ function Watch({
   const a = byId.get(idA);
   const b = byId.get(idB);
   const seriesLine = (x: number, y: number) => (x === y ? `Series tied ${x}–${y}` : `${mascot(x > y ? a : b)} lead ${Math.max(x, y)}–${Math.min(x, y)}`);
-  const status = seriesLine(wa, wb);
   // The final line counts tonight's game too (playtest 2026-10-22: "lead 2–0" after the Sasquatch won game 3).
   const won = game.final[0] > game.final[1];
   const [fa, fb] = [wa + (won ? 1 : 0), wb + (won ? 0 : 1)];
   const after = Math.max(fa, fb) === 4 ? `${mascot(fa > fb ? a : b)} win the series ${Math.max(fa, fb)}–${Math.min(fa, fb)}` : seriesLine(fa, fb);
   const you: 0 | 1 = idB === youId ? 1 : 0;
-  const last = series.games[gameIndex - 1];
-  const intro = previous
-    ? `Game ${gameIndex}: ${mascot(byId.get(last.final[0] > last.final[1] ? series.teamAId : series.teamBId))} won ${Math.max(...previous.final)}–${Math.min(...previous.final)}, ${previous.star.name} ${previous.star.line.pts} pts, ${previous.star.line.reb} reb, ${previous.star.line.ast} ast, ${status}`
-    : `${series.roundLabel}, ${a?.name} (#${turned ? series.teamBSeed : series.teamASeed}) vs ${b?.name} (#${turned ? series.teamASeed : series.teamBSeed})`;
   const done = (
     <>
       {onNext ? <Btn onClick={onNext}>Game {gameIndex + 2}</Btn> : <Btn onClick={onBack}>Back to the series</Btn>}
@@ -2305,25 +2286,12 @@ function Watch({
   );
   return (
     <>
-      <LiveGameNight
+      <WatchGame
         game={game}
-        variant="full"
-        sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(idA) ?? '', codes.get(idB) ?? ''], you }}
-        mast={{
-          title: `${series.roundLabel}, Game ${gameIndex + 1}`,
-          sub: `Final, ${after}`,
-          liveSub: `Live, ${status}`,
-          preSub: `Tip-off, ${status}`,
-        }}
-        autoStart
-        intro={intro}
-        pregame={{
-          eb: `${series.roundLabel}, Game ${gameIndex + 1}`,
-          now: true,
-          title: `${mascot(a)} vs ${mascot(b)}`,
-          line: gameIndex === 0 ? 'Best of seven.' : status,
-        }}
-        links={{ onMenu: onClose }}
+        seed={series.games[gameIndex].seed}
+        sides={{ names: [a?.name ?? '', b?.name ?? ''], codes: [codes.get(idA) ?? '', codes.get(idB) ?? ''], ...(idA === youId || idB === youId ? { you } : {}) }}
+        status={`${series.roundLabel}, game ${gameIndex + 1}. ${after}`}
+        onBack={onBack}
         onPlayer={
           openCard
             ? (side, span: PlayerSpan) => {
@@ -2476,13 +2444,12 @@ function CalendarChapter({
       return (
         <GameWatch
           build={() => playLiveAllStarGame(asg)}
-          sides={{ names: [cap(0), cap(1)], short: [cap(0).slice(5), cap(1).slice(5)], codes: ['ASG', 'ASG'], you: 0 }}
-          title="All-Star Game"
-          status="the captains' draft"
+          sides={{ names: [cap(0), cap(1)], codes: [cap(0).slice(5), cap(1).slice(5)] }}
+          seed="all-star"
+          status="All-Star Game"
           overlay={overlay}
           onDone={back}
           doneLabel="Back to the break"
-          onClose={onClose}
         />
       );
     }
@@ -2499,15 +2466,13 @@ function CalendarChapter({
       return (
         <GameWatch
           build={() => (g.yours ? replayOf(fixture(g0), league) : playLiveSeasonGame(teams, g, onPlayed && seasonPart(league, you.id)))}
-          sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], you: turned || g.bId !== you.id ? 0 : 1 }}
-          title={`${dateLabel(season.dates[g.round])}, game ${mine.findIndex((x) => x.game.round === g.round) + 1}`}
-          status={`${prior.filter((x) => x.won).length}–${prior.filter((x) => !x.won).length} before tonight`}
-          finalStatus={`now ${prior.filter((x) => x.won).length + (wonIt ? 1 : 0)}–${prior.filter((x) => !x.won).length + (wonIt ? 0 : 1)}`}
+          sides={{ names: [a?.name ?? '', b?.name ?? ''], codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], ...(g.aId === you.id ? { you: 0 } : g.bId === you.id ? { you: 1 } : {}) }}
+          seed={g.seed}
+          status={`${dateLabel(season.dates[g.round])}. You are ${prior.filter((x) => x.won).length + (wonIt ? 1 : 0)}–${prior.filter((x) => !x.won).length + (wonIt ? 0 : 1)} now.`}
           overlay={overlay}
           onFinish={() => setDay((d) => Math.max(d, g.round + 1))}
           onDone={back}
           doneLabel="Back to the season"
-          onClose={onClose}
         />
       );
     }
@@ -2749,56 +2714,13 @@ function CalendarChapter({
   );
 }
 
-/** Any game played again on the night live game: a season night, the All-Star Game, a play-in. */
-function GameWatch({
-  build,
-  sides,
-  title,
-  status,
-  finalStatus,
-  overlay,
-  onFinish,
-  onDone,
-  doneLabel,
-  onClose,
-}: {
-  build: () => ReturnType<typeof playLiveSeasonGame>;
-  sides: { names: [string, string]; short: [string, string]; codes: [string, string]; you: 0 | 1 };
-  title: string;
-  status: string;
-  /** The line under the title once the game is over; `status` if not given. */
-  finalStatus?: string;
-  overlay: ReactNode;
-  onFinish?: () => void;
-  onDone: () => void;
-  doneLabel: string;
-  onClose: () => void;
-}) {
+/** Any other game on the same screen: a night of the season, the All-Star Game, a play-in. */
+function GameWatch({ build, onDone, doneLabel, overlay, ...x }: { build: () => LiveGameResult | null; sides: Sides; seed: string; status: string; overlay: ReactNode; onFinish?: () => void; onDone: () => void; doneLabel: string }) {
   const game = useMemo(build, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useBack(onDone);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onDone();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onDone]);
   if (!game) return null;
   return (
     <>
-      <LiveGameNight
-        game={game}
-        variant="full"
-        sides={sides}
-        mast={{ title, sub: `Final, ${finalStatus ?? status}`, liveSub: `Live, ${status}`, preSub: `Tip-off, ${status}` }}
-        autoStart
-        pregame={{ eb: title, now: true, title: `${sides.short[0]} vs ${sides.short[1]}`, line: status }}
-        links={{ onMenu: onClose }}
-        done={
-          <>
-            <Btn onClick={onDone}>{doneLabel}</Btn>
-          </>
-        }
-        onFinish={onFinish}
-      />
+      <WatchGame {...x} game={game} onBack={onDone} done={<Btn onClick={onDone}>{doneLabel}</Btn>} />
       <div className="nt">{overlay}</div>
     </>
   );
@@ -2837,7 +2759,6 @@ function PlayInScreen({
   season,
   onPlayed,
   onDone,
-  onClose,
 }: {
   playIn: LivePlayInGame[];
   season: LiveSeasonResult;
@@ -2851,7 +2772,6 @@ function PlayInScreen({
   aside: (extra?: ReactNode, buttons?: ReactNode) => ReactNode;
   overlay: ReactNode;
   onDone: () => void;
-  onClose: () => void;
 }) {
   const yourSeed = seedOf(you.id);
   const inIt = yourSeed >= 7 && yourSeed <= 10;
@@ -2893,14 +2813,13 @@ function PlayInScreen({
     return (
       <GameWatch
         build={() => (watching.yours ? replayOf(fixture(watching), seasonSeed(teams)) : playLivePlayInGame(teams, watching))}
-        sides={{ names: [a?.name ?? '', b?.name ?? ''], short: [mascot(a), mascot(b)], codes: [codes.get(idA) ?? '', codes.get(idB) ?? ''], you: idB === you.id ? 1 : 0 }}
-        title={`Play-in, ${watching.kind === '7v8' ? '7 v 8' : watching.kind === '9v10' ? '9 v 10' : 'for the 8 seed'}`}
-        status={`#${watching.teamASeed} vs #${watching.teamBSeed}`}
+        sides={{ names: [a?.name ?? '', b?.name ?? ''], codes: [codes.get(idA) ?? '', codes.get(idB) ?? ''], ...(idA === you.id ? { you: 0 } : idB === you.id ? { you: 1 } : {}) }}
+        seed={watching.seed}
+        status={`Play-in, ${watching.kind === '7v8' ? '7 v 8' : watching.kind === '9v10' ? '9 v 10' : 'for the 8 seed'}`}
         overlay={overlay}
         onFinish={() => setShown((n) => Math.max(n, playIn.indexOf(watching) + 1))}
         onDone={() => setWatching(null)}
         doneLabel="Back to the play-in"
-        onClose={onClose}
       />
     );
   }

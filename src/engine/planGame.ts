@@ -126,8 +126,8 @@ const LOAD = { least: 33, most: 41, usual: 36, slack: 1.5, cost: 5, wanted: 5 };
 export const meantFor = (p: PlayerSpan) => Math.max(LOAD.least, Math.min(LOAD.most, estimatedMinutesPerGame(p) ?? LOAD.usual));
 /** The end of a close game: a time-out this late draws up the next trip. */
 export const DRAW = { left: 40, by: 3 };
-/** What a minute costs, and what sitting down gives back. */
-const ENERGY = { run: 2, iso: 0.7, pick: 0.35, chase: 0.5, rest: 4.5, quarter: 3, half: 12, timeout: 4 };
+/** What a minute costs, and what sitting down gives back. Five men without a bench go easier on themselves: `five` of all that. */
+const ENERGY = { run: 2, iso: 0.7, pick: 0.35, chase: 0.5, rest: 4.5, quarter: 3, half: 12, timeout: 4, five: 0.6 };
 /** What a plan costs all five of them on top of that. */
 export const COSTS: Partial<Record<DefenseFocus | AttackFocus, number>> = { trap: 0.35, scramble: 1, box: 0.1, triangle: 0.15, hack: -0.3, zone23: -0.25, zone32: -0.2, zone131: 0.3, switch: -0.1, move: 0.15 };
 /** The same for the tempo: what your own costs you, and what theirs costs you, who have to run back with them. */
@@ -349,7 +349,7 @@ function energyAfter(energy: Of<number>, men: PlayerSpan[], five: Lineup, their:
   return Object.fromEntries(
     men.map((p) => {
       const work = ENERGY.run + all + (p.id === star ? (plan.attack === 'iso' ? ENERGY.iso : plan.attack === 'pick' ? ENERGY.pick : 0) : 0) + (chasers.includes(p.id) ? ENERGY.chase : 0);
-      return [p.id, Math.max(0, Math.min(100, energy[p.id] + minutes * (on.includes(p) ? -work * wind(p) : ENERGY.rest) + breaks))];
+      return [p.id, Math.max(0, Math.min(100, energy[p.id] + minutes * (on.includes(p) ? -work * wind(p) * (men.length > 5 ? 1 : ENERGY.five) : ENERGY.rest) + breaks))];
     }),
   );
 }

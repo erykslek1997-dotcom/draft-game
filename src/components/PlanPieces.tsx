@@ -7,6 +7,7 @@ import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { HOME_IN, known, PRACTICE } from '../engine/practice';
 import { whereFrom, type Plan } from '../engine/planGame';
 import { bandInk } from '../night/color';
+import { leagueColors } from '../night/league';
 import { bandStyle, buzz, cx } from '../night/ui';
 import { attacksHow, defendsHow, nameOf, type Men, type Report, type Row } from './planWords';
 
@@ -18,13 +19,17 @@ export interface Rival {
   alias: string;
   bg: string;
   fg: string;
+  /** The team on the left, when it is not yours. */
+  us?: { code: string; team: string };
 }
+const YOU = { code: 'You', team: 'Your team' };
+export const usIn = (r: Rival) => r.us ?? YOU;
 const rivalFrom = (f: Franchise): Rival => ({ code: f.code, team: franchiseName(f), alias: GMS[f.code].alias, bg: f.logo.field, fg: bandInk(f.logo.field, f.logo.accent) });
 export const rivalOf = (code: string): Rival => rivalFrom(FRANCHISES.find((f) => f.code === code)!);
 /** A team of a drafted league, by its name; one with a name of its own has no colours of its own. */
 export function rivalNamed(team: string, code: string): Rival {
   const f = franchiseByName(team);
-  return f ? { ...rivalFrom(f), code } : { code, team, alias: '', bg: '#2C313C', fg: '#ECE6D7' };
+  return f ? { ...rivalFrom(f), code } : { code, team, alias: '', bg: leagueColors(team).bg, fg: '#ECE6D7' };
 }
 export function Face({ p, size }: { p: PlayerSpan; size?: 'sm' | 'lg' }) {
   const src = headshotUrl(p.playerName);
@@ -36,8 +41,8 @@ export function Face({ p, size }: { p: PlayerSpan; size?: 'sm' | 'lg' }) {
 }
 export function Bug({ score, when, rival }: { score: [number, number]; when: ReactNode; rival: Rival }) {
   return (
-    <div className="pg-bug" role="group" aria-label={`You ${score[0]}, ${rival.team} ${score[1]}`}>
-      <span>You</span>
+    <div className="pg-bug" role="group" aria-label={`${rival.us?.team ?? 'You'} ${score[0]}, ${rival.team} ${score[1]}`}>
+      <span>{usIn(rival).code}</span>
       <b key={`a${score[0]}`}>{score[0]}</b>
       <i>{when}</i>
       <b key={`b${score[1]}`} className="him">

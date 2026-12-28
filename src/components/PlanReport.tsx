@@ -245,7 +245,7 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
   useBack(step === 1 && (() => to(0)));
   // before the tip you know what their coach always does, or did last time, not what he will do tonight
   const theirs = useMemo((): Plan => (last1 ? longestOf(last1.plans[1]) : { defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five, last1]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
-  const pages = (Object.keys(PAGE) as Page[]).filter((k) => (k === 'season' ? scout : k === 'series' ? later : k !== 'coach' || !last1));
+  const pages = (Object.keys(PAGE) as Page[]).filter((k) => (k === 'season' ? scout : k === 'series' ? later : k === 'bench' ? b.men.length > 5 : k !== 'coach' || !last1));
   const [read, setRead] = useState<{ p: PlayerSpan; end: End } | null>(null), who = read?.p, close = useCallback(() => setRead(null), []), setWho = (p: PlayerSpan, end: End = 'attack') => setRead({ p, end });
   if (who) {
     const mean = scout ? scout.lines[who.id] : usual?.lines[b.men.includes(who) ? 1 : 0][who.id];
@@ -289,7 +289,7 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
           theirs={theirs}
           set={(x) => setPlan((p) => ({ ...p, ...x }))}
           open={setWho}
-          under={
+          under={a.men.length > 5 && (
             <button type="button" className="pg-subs" onClick={() => setSubs(true)}>
               {last && <span className="faces">{menOf(last).map((p) => <Face key={p.id} p={p} size="sm" />)}</span>}
               <span>
@@ -298,7 +298,7 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
               </span>
               <u>Change</u>
             </button>
-          }
+          )}
           go={go}
         />
         {wide && go}

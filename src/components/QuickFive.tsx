@@ -54,7 +54,10 @@ import { MiniTournamentView, type MiniTournamentSummary } from './MiniTournament
 import { ModeIntro, introSkipped } from '../night/ModeIntro';
 import ModeIntroCard from '../night/ModeIntroCard';
 import { MINI_ROUNDS, duelGame, playMiniGame } from '../engine/miniTournament';
-import LiveGameNight from '../night/LiveGameNight';
+import { miniMatch } from './oneGame';
+import OneMatch from './OneMatch';
+import { rivalNamed } from './PlanPieces';
+import WatchGame from './WatchGame';
 import type { DailyDraftDay } from '../dailyDraftDay';
 import { DailyLeaderboard } from './DailyLeaderboard';
 import { dailyPoints, medianOf } from '../online/points';
@@ -1031,30 +1034,8 @@ function QuickResults({
   const dayResult = daily && !daily.testing ? dailyDraftResult('mini', daily.day) : null;
   const dayPts = dayResult ? dailyPoints({ mode: 'mini', ...dayResult, streak: dailyDraftStreak('mini', daily!.day) }).total : null;
   if (tourney && TEAM_COUNT === 2) {
-    const seeded = ranked.map((r) => r.team);
-    const g = duelGame(seeded, String(state.seed));
-    const game = playMiniGame(seeded, g);
-    const a = seeded[0];
-    const b = seeded[1];
-    if (game) {
-      const nick = (t: Team) => teamNickname(t.name);
-      return (
-        <LiveGameNight
-          game={game}
-          variant="full"
-          sides={{ names: [a.name, b.name], short: [nick(a), nick(b)], codes: [codeOf(a), codeOf(b)], you: b.isHuman ? 1 : 0 }}
-          mast={{ title: 'Duel', sub: `Final, ${game.final[0] > game.final[1] ? nick(a) : nick(b)} win`, liveSub: 'Live, one game decides it', preSub: 'Tip-off' }}
-          autoStart
-          pregame={{ eb: undefined, title: `${nick(a)} vs ${nick(b)}`, line: 'One game.' }}
-          links={{ onMenu: links.onMenu }}
-          done={
-            <Btn kind="line" onClick={() => setTourney(false)}>
-              Back to the results
-            </Btn>
-          }
-        />
-      );
-    }
+    const seeded = ranked.map((r) => r.team), opp = seeded.find((t) => !t.isHuman)!, match = miniMatch(duelGame(seeded, String(state.seed)), human.team, opp, codeOf(opp)), close = () => setTourney(false);
+    if (match) return <OneMatch match={match} rival={rivalNamed(opp.name, codeOf(opp))} head="Duel. One game." back="Back to the results" onBack={close} onOver={() => undefined} />;
   }
   if (tourney) {
     return (
@@ -1591,26 +1572,9 @@ function DuelResults({
   }, [countdown]);
 
   if (playing) {
-    const game = playMiniGame(seeded, g);
-    const [a, b] = seeded;
-    const nick = (t: Team) => (t.isHuman ? 'You' : rival);
+    const game = playMiniGame(seeded, g), [a, b] = seeded, nick = (t: Team) => (t.isHuman ? 'You' : rival), you = b.isHuman ? 1 : 0;
     if (game)
-      return (
-        <LiveGameNight
-          game={game}
-          variant="full"
-          sides={{ names: [nick(a), nick(b)], short: [nick(a), nick(b)], codes: [codeOf(a), codeOf(b)], you: b.isHuman ? 1 : 0 }}
-          mast={{ title: 'Duel', sub: `Final, ${game.final[0] > game.final[1] ? nick(a) : nick(b)} ${game.final[b.isHuman ? 1 : 0] > game.final[b.isHuman ? 0 : 1] ? 'win' : 'wins'}`, liveSub: 'Live, one game decides it', preSub: 'Tip-off' }}
-          autoStart
-          pregame={{ eb: undefined, title: `You vs ${rival}`, line: 'One game.' }}
-          links={{ onMenu: links.onMenu }}
-          done={
-            <Btn kind="line" onClick={onExit}>
-              Main menu
-            </Btn>
-          }
-        />
-      );
+      return <WatchGame game={game} seed={g.seed} sides={{ names: [nick(a), nick(b)], codes: [codeOf(a), codeOf(b)], you }} onBack={onExit} done={<Btn onClick={onExit}>Main menu</Btn>} />;
   }
 
   const status = !ready

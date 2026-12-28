@@ -5,7 +5,7 @@ import { cx } from '../night/ui';
 import { FLOOR, place, tripOf, type Pt, type Trip } from './planFloor';
 import { Sim } from './planMoves';
 import { aimOf, SAID, ZONES } from './PlanMap';
-import type { Rival } from './PlanPieces';
+import { usIn, type Rival } from './PlanPieces';
 import { shotsOf, type Shot, type Zone } from './planShots';
 import { nameOf, timeOf } from './planWords';
 
@@ -269,12 +269,12 @@ export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed,
     const l = seen.filter((s) => s.side === side && s.zone === z);
     return `${l.filter((s) => s.made).length}/${l.length}`;
   };
-  const m = on && live.moments[on.i], label = ([0, 1] as const).map((s) => `${s ? rival.team : 'Your team'}: ${ZONES.map(([z, name]) => `${name} ${of(s, z)}`).join(', ')}`).join('. ');
+  const m = on && live.moments[on.i], label = ([0, 1] as const).map((s) => `${s ? rival.team : usIn(rival).team}: ${ZONES.map(([z, name]) => `${name} ${of(s, z)}`).join(', ')}`).join('. ');
   return (
     <figure className={cx('pg-floor', bare && 'bare')}>
       {!bare && (
         <figcaption>
-          <b>Your shots</b>
+          <b>{rival.us ? `${rival.us.code} shots` : 'Your shots'}</b>
           <span>{m && `${nameOf(live.players[on.side][on.k])} ${SAID[on.zone][on.made ? 0 : 1]}, ${timeOf(m)}`}</span>
           <b>{rival.code} shots</b>
         </figcaption>

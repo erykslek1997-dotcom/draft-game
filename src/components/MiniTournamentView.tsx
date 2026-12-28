@@ -5,9 +5,14 @@ import { gameWinProbability } from '../engine/matchup';
 import { teamNickname } from '../engine/teamNames';
 import { Actions, Btn, H3, Kv, Mast, NightGame, Prompt, cx } from '../night/ui';
 import { leagueColors } from '../night/league';
-import LiveGameNight from '../night/LiveGameNight';
+import { begun, miniMatch, scoreOf } from './oneGame';
+import OneMatch from './OneMatch';
+import { rivalNamed } from './PlanPieces';
+import WatchGame from './WatchGame';
 import { TeamLogo } from './TeamLogo';
 
+/** What your game meant. */
+const after = (round: number, score: [number, number] | null): string => (!score ? '' : score[0] < score[1] ? `Out in the ${MINI_ROUNDS[round]}.` : round === MINI_ROUNDS.length - 1 ? 'You are the champions.' : `Next: ${MINI_ROUNDS[round + 1]}.`);
 /** What the results' poster and the daily's copied line say about your tournament. */
 export interface MiniTournamentSummary {
   seed: number;
@@ -68,14 +73,17 @@ export function MiniTournamentView({
   onShare?: () => void;
   overlay?: ReactNode;
 }) {
-  const t = useMemo(() => simulateMiniTournament(seeded, seed), [seeded, seed]);
   const byId = useMemo(() => new Map(seeded.map((x) => [x.id, x])), [seeded]);
   const you = seeded.find((x) => x.isHuman)!;
+  // the games you coached yourself count; a room plays the same bracket on every screen, so nobody coaches there
+  const [hands, setHands] = useState(0);
+  const t = useMemo(() => simulateMiniTournament(seeded, seed, gate === undefined ? { id: you.id, score: scoreOf } : undefined), [seeded, seed, hands]); // eslint-disable-line react-hooks/exhaustive-deps
   const yourSeed = t.seeds.indexOf(you.id) + 1;
   const out = exitRound(t, you.id);
   // Rounds shown so far: a round is revealed when your game in it is played or simmed, or all at
   // once with "Sim to the end" once you are out.
-  const [shown, setShownRaw] = useState(0);
+  // the ones you have played stay played when you come back to it
+  const [shown, setShownRaw] = useState(() => (gate === undefined ? t.rounds.reduce((n, r, i) => (r.some((g) => (g.teamAId === you.id || g.teamBId === you.id) && scoreOf(g.seed)) ? i + 1 : n), 0) : 0));
   const cap = gate ?? MINI_ROUNDS.length;
   const setShown = (v: number | ((s: number) => number)) => setShownRaw((s) => Math.min(cap, Math.max(s, typeof v === 'function' ? v(s) : v)));
   useEffect(() => onShown?.(shown), [shown, onShown]);
@@ -105,34 +113,32 @@ export function MiniTournamentView({
   }, [shown]);
 
   if (watching) {
-    const game = playMiniGame(seeded, watching);
-    if (game) {
-      const side: 0 | 1 = watching.teamBId === you.id ? 1 : 0;
-      const a = watching.teamAId;
-      const b = watching.teamBId;
-      const done = (
-        <Btn
-          onClick={() => {
-            setWatching(null);
-            setShown((s) => Math.max(s, watching.round + 1));
-          }}
-        >
-          Back to the bracket
-        </Btn>
-      );
+    const g = watching, opp = byId.get(g.teamAId === you.id ? g.teamBId : g.teamAId)!, code2 = code(opp.id), match = gate === undefined ? miniMatch(g, you, opp, code2) : null, close = () => setWatching(null);
+    const on = () => (close(), setShown((s) => Math.max(s, g.round + 1)));
+    if (match)
       return (
-        <LiveGameNight
-          game={game}
-          variant="full"
-          sides={{ names: [byId.get(a)!.name, byId.get(b)!.name], short: [nick(a), nick(b)], codes: [code(a), code(b)], you: side }}
-          mast={{ title: `${MINI_ROUNDS[watching.round]}`, sub: `Final, ${game.final[0] > game.final[1] ? nick(a) : nick(b)} advance`, liveSub: 'Live, one game, the loser goes home', preSub: `Tip-off, #${watching.teamASeed} vs #${watching.teamBSeed}` }}
-          autoStart
-          pregame={{ eb: MINI_ROUNDS[watching.round], now: true, title: `${nick(a)} vs ${nick(b)}`, line: 'One game, and the loser is out.' }}
-          links={{ onMenu: links.onMenu }}
-          done={done}
+        <OneMatch
+          match={match}
+          rival={rivalNamed(opp.name, code2)}
+          head={`${MINI_ROUNDS[g.round]}. The loser is out.`}
+          after={after(g.round, scoreOf(g.seed))}
+          back="Back to the bracket"
+          onBack={() => (scoreOf(g.seed) ? on() : close())}
+          onOver={() => setHands((n) => n + 1)}
         />
       );
-    }
+    const game = playMiniGame(seeded, g);
+    if (game)
+      return (
+        <WatchGame
+          game={game}
+          seed={g.seed}
+          sides={{ names: [byId.get(g.teamAId)!.name, byId.get(g.teamBId)!.name], codes: [code(g.teamAId), code(g.teamBId)], you: g.teamBId === you.id ? 1 : 0 }}
+          status={after(g.round, g.teamAId === you.id ? g.final : [g.final[1], g.final[0]])}
+          onBack={close}
+          done={<Btn onClick={on}>Back to the bracket</Btn>}
+        />
+      );
   }
 
   const crest = (id: string, seedNo: number) => {
@@ -330,10 +336,12 @@ export function MiniTournamentView({
     <p className="mp-note">Waiting for {waiting ?? 'the room'} to catch up. The room plays the bracket together.</p>
   ) : alive && next ? (
     <>
-      <Btn onClick={() => setWatching(next)}>Play the {MINI_ROUNDS[next.round]}</Btn>
-      <Btn kind="line" onClick={() => setShown((s) => s + 1)}>
-        Sim the game
-      </Btn>
+      <Btn onClick={() => setWatching(next)}>{gate === undefined && begun(next.seed) ? 'Finish' : 'Play'} the {MINI_ROUNDS[next.round]}</Btn>
+      {(gate !== undefined || !begun(next.seed)) && (
+        <Btn kind="line" onClick={() => setShown((s) => s + 1)}>
+          Sim the game
+        </Btn>
+      )}
     </>
   ) : (
     <>

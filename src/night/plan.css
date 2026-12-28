@@ -385,12 +385,13 @@
 :root .nt .pg-before .pg-log { margin-top: 0; }
 :root .nt .pg-log .head { padding-top: 0; }
 :root .nt .pg-log span { font: 600 14px/1.45 var(--cond); color: var(--ink2); }
-:root .nt .pg-boxes { display: grid; gap: 24px; }
+:root .nt .pg-boxes { display: grid; align-items: start; gap: 24px; }
 :root .nt .pg-box { width: 100%; border-collapse: collapse; font: 500 14px/1.2 var(--num); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 :root .nt .pg-box th, :root .nt .pg-box td { padding: 8px 0 8px 5px; text-align: right; border-bottom: 1px solid var(--rule); color: var(--ink2); }
 :root .nt .pg-box thead th { font: 600 14px/1.2 var(--cond); letter-spacing: 0; }
 :root .nt .pg-box tbody th { padding-left: 0; text-align: left; font: 700 16px/1.2 var(--cond); letter-spacing: 0; color: var(--ink); }
 :root .nt .pg-box td b { color: var(--ink); }
+:root .nt .pg-box th button { min-height: 30px; margin: -6px 0; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 
 @media (max-width: 480px) {
   :root .nt .pg-men .pg-face { width: 44px; height: 40px; }

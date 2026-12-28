@@ -4,6 +4,23 @@ const PRE = [/^Skip$/, /Draw the lottery/, /Start the draft/];
 const DRAFT = [['button.draft', 2], /Show players that fit/, ...PRE];
 /** A live game: tip off, key moments, to the final. */
 const GAME = [/^Skip to final/, /^Tip-off/];
+/** Your game, on the bench: the report, a plan, the tip, and then on to the final score. */
+const RUNS = [/^Play on/, ['.pg-ctrl .skip', 0], /^Skip$/, /^Final score/];
+const coach = async (t, name) => {
+  await t.until('.pg-report', [], { label: `${name}, the report` });
+  await t.at(`${name} report`);
+  await t.tap(/^Make the plan/);
+  await t.at(`${name} plan`);
+  await t.tap(t.phone ? '.pg-opts button >> nth=1' : '.pg-board section:first-of-type .pg-opts button >> nth=1');
+  if (t.phone) await t.tap(/^Attack/);
+  await t.tap(t.phone ? '.pg-opts button >> nth=1' : '.pg-board section:last-of-type .pg-opts button >> nth=1');
+  await t.at(`${name} plan, chosen`);
+  await t.tap(/^Tip off/);
+  await t.page.waitForTimeout(9000);
+  await t.at(`${name} live`);
+  await t.until('.pg-end', RUNS, { label: `${name}, the final score`, limit: 200 });
+  await t.at(`${name} final`);
+};
 const DRAW = [/^Next/, /^Draft [A-Z]/, ['.card.pcard', 1], /^(Draw|Deal) /, /^(▶ )?Submit(?!.* to go)/];
 
 const start = (t, mode) => t.tap(mode);
@@ -36,14 +53,19 @@ export const JOURNEYS = {
     await t.at('draw five pre-game');
     await t.until('.card.pcard', DRAW);
     await t.at('draw five cards');
-    await t.until('button:has-text("Tip-off")', DRAW, { limit: 90, label: 'the game against the Machine' });
-    await t.at('draw five before the game');
-    await t.until('button:has-text("See the result")', GAME, { label: 'the final' });
-    await t.at('draw five final');
+    await t.until('.pg-report', DRAW, { limit: 90, label: 'the game against the Machine' });
+    await coach(t, 'draw five');
     await t.tap(/^See the result/);
     await t.until('button:has-text("Share")', [], { label: 'the result' });
     await t.at('draw five result');
     await t.share('draw five');
+    // the same game again, now without a coach
+    await t.tap(/^Watch the game again/);
+    await t.page.waitForTimeout(6000);
+    await t.at('draw five again');
+    await t.tap(/^Final score/);
+    await t.at('draw five again, final');
+    await t.tap(/^Back to the result/);
   },
   async mini(t) {
     await start(t, /^\d*Mini Draft/);
@@ -58,12 +80,7 @@ export const JOURNEYS = {
     await t.tap(/^(Play )?(The )?tournament/i);
     await t.at('mini tournament');
     await t.tap(/^Play the Round of 16/);
-    await t.at('mini game, before');
-    await t.tap(/^Tip-off/);
-    await t.at('mini game, live');
-    await t.tap(/^Skip to final/);
-    await t.at('mini game, final');
-    for (const tab of [/^Box score/, /^Team stats/]) { await t.tap(tab); await t.at(`mini ${tab.source.slice(1)}`); }
+    await coach(t, 'mini game');
     await t.tap(/^Back to the bracket/);
     await t.at('mini tournament, after a game');
   },

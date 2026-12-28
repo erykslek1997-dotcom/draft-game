@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Plan, Side, State } from '../engine/planGame';
 import { cx } from '../night/ui';
-import type { Rival } from './PlanPieces';
+import { usIn, type Rival } from './PlanPieces';
 import type { Shot, Zone } from './planShots';
 import { clockOf, nameOf, quarterName } from './planWords';
 
@@ -31,14 +31,14 @@ function Half({ live, shots, side, rival, plan, last }: { live: Live; shots: Sho
   return (
     <figure className="pg-half">
       <figcaption>
-        <b>{side ? `${rival.code} shots` : 'Your shots'}</b>
+        <b>{side ? `${rival.code} shots` : rival.us ? `${rival.us.code} shots` : 'Your shots'}</b>
         {m && <span>{`${nameOf(live.players[side][on.k])} ${SAID[on.zone][on.made ? 0 : 1]}, ${quarterName(m.quarter)} ${clockOf(m)}`}</span>}
       </figcaption>
       <svg
         ref={box}
         viewBox="0 0 50 34"
         role="img"
-        aria-label={`${side ? rival.team : 'Your team'}: ${ZONES.map(([z, name]) => `${name} ${of(z)}`).join(', ')}`}
+        aria-label={`${side ? rival.team : usIn(rival).team}: ${ZONES.map(([z, name]) => `${name} ${of(z)}`).join(', ')}`}
         onPointerDown={(e) => find(e.clientX, e.clientY)}
         onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && find(e.clientX, e.clientY)}
         onPointerLeave={() => setOn(null)}

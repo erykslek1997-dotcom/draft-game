@@ -43,8 +43,13 @@ export interface MiniTournament {
   championId: string;
 }
 
+/** A team whose games were played by hand: their score, that team first, or nothing for one that is still to come. */
+export interface Hand {
+  id: string;
+  score: (gameSeed: string) => [number, number] | null;
+}
 /** `seeded`: the sixteen teams, best draft grade first. */
-export function simulateMiniTournament(seeded: Team[], seed: string): MiniTournament {
+export function simulateMiniTournament(seeded: Team[], seed: string, hand?: Hand): MiniTournament {
   const byId = new Map(seeded.map((t) => [t.id, t]));
   const cache = buildMatchupCache(seeded);
   const seedOf = new Map(seeded.map((t, i) => [t.id, i + 1]));
@@ -59,8 +64,9 @@ export function simulateMiniTournament(seeded: Team[], seed: string): MiniTourna
       const b = byId.get(bId)!;
       const margin = projectMatchup(a, b, cache.get(a.id), cache.get(b.id), 'playoffs').marginA;
       const gameSeed = `${seed}:mini-tournament:${round}:${aId}:${bId}`;
-      const game = playPairingGame(prepareTeamPairing(a, b, margin), gameSeed, false);
-      games.push({ round, teamAId: aId, teamASeed: seedOf.get(aId)!, teamBId: bId, teamBSeed: seedOf.get(bId)!, margin, seed: gameSeed, final: game.final, winnerId: game.final[0] > game.final[1] ? aId : bId });
+      const own = hand && (aId === hand.id || bId === hand.id) ? hand.score(gameSeed) : null;
+      const final: [number, number] = own ? (aId === hand!.id ? own : [own[1], own[0]]) : playPairingGame(prepareTeamPairing(a, b, margin), gameSeed, false).final;
+      games.push({ round, teamAId: aId, teamASeed: seedOf.get(aId)!, teamBId: bId, teamBSeed: seedOf.get(bId)!, margin, seed: gameSeed, final, winnerId: final[0] > final[1] ? aId : bId });
     }
     rounds.push(games);
     field = games.map((g) => g.winnerId);

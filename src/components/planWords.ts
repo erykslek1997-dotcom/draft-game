@@ -228,10 +228,10 @@ export function factOf(live: NonNullable<State['live']>, i: number): string {
   return [has, by].filter(Boolean).join(', ');
 }
 /** A quarter is over: how it went, and what your plan has done so far. */
-export function quarterLine(live: NonNullable<State['live']>, q: number, report: Report | null): Line {
+export function quarterLine(live: NonNullable<State['live']>, q: number, report: Report | null, names = ['you', 'them']): Line {
   const till = (n: number) => live.moments.filter((x) => x.quarter <= n).pop()?.score ?? [0, 0], was = q ? till(q - 1) : [0, 0], now = till(q), a = now[0] - was[0], b = now[1] - was[1];
   const facts = report ? report.aim.flatMap((r, i) => (r ? [{ ...r, what: r.what === 'Balls lost' ? 'Balls they lost' : /^(Twos|Threes|Second shots|On the break|Assists)$/.test(r.what) ? `${i ? 'Your' : 'Their'} ${r.what === 'On the break' ? 'points on the break' : r.what.toLowerCase()}` : r.what }] : [])) : [], fact = facts.find((r) => r.tone) ?? facts[0];
-  return { text: `${quarterName(q)}: ${a === b ? `${a}:${b}` : a > b ? `${a}:${b} for you` : `${b}:${a} for them`}`, more: fact && `${fact.what}: ${fact.today}. Usually ${fact.usually}.`, tone: a - b >= 4 ? 'up' : b - a >= 4 ? 'dn' : undefined };
+  return { text: `${quarterName(q)}: ${a === b ? `${a}:${b}` : a > b ? `${a}:${b} for ${names[0]}` : `${b}:${a} for ${names[1]}`}`, more: fact && `${fact.what}: ${fact.today}. Usually ${fact.usually}.`, tone: a - b >= 4 ? 'up' : b - a >= 4 ? 'dn' : undefined };
 }
 /** The one thing to know about them in a time-out: who hurts you, or that nobody does. */
 export function hurtsLine(m: Match, t: Pick<State, 'lines' | 'live'>, u: Usual): Line & { who?: PlayerSpan } {
