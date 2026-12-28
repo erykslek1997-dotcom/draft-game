@@ -2,7 +2,8 @@ import type { LiveGameResult } from '../engine/liveGame';
 import type { LivePlayoffGame, LiveSeasonResult, PlayedGames, YourSeason } from '../engine/liveSeason';
 import { stateOf, type Before, type Match, type Plan } from '../engine/planGame';
 import { matchOf, unpacked, type Kept } from '../engine/planSeries';
-import { styleAt, styleKey, wayOf, type Style, type StyleFrom } from '../engine/seasonStyle';
+import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
+import { replyOf, styleAt, styleKey, wayOf, type Style, type StyleFrom } from '../engine/seasonStyle';
 import type { Team } from '../engine/types';
 
 /**
@@ -22,6 +23,8 @@ interface Saved {
   plan?: Plan;
   /** How your team plays in the season, and from which night on ("How we play"). */
   styles?: StyleFrom[];
+  /** The ladder's league it is played in: how many teams get ready for you. */
+  level?: number;
 }
 const KEY = 'draftverse.playedGames.v1';
 /** Also when the browser keeps nothing: the games count as long as the page is open. */
@@ -58,7 +61,13 @@ export function keepStyle(seed: string, from: number, style: Style): void {
   keep({ ...s, styles: [...(s.styles ?? []).filter((x) => x.from < from), { from, style }] });
 }
 /** Your part of the season for the engine: the games you played yourself, and how your team plays the others. */
-export const seasonPart = (seed: string, teamId: string): YourSeason => ({ teamId, played: yourGames(seed).games, way: wayOf(yourGames(seed).styles) });
+export function seasonPart(seed: string, teamId: string, level = yourGames(seed).level): YourSeason {
+  const s = yourGames(seed);
+  if (level !== s.level) kept = { ...s, level };
+  return { teamId, played: s.games, way: wayOf(s.styles, { seed, level }) };
+}
+/** What this team has ready for you on that night, if you attack like this. */
+export const readyFor = (seed: string, attack: AttackFocus, round: number, foe: string): DefenseFocus | undefined => replyOf(yourGames(seed).styles, attack, round, foe, { seed, level: yourGames(seed).level });
 /** What your team plays on this night, if you have set it. */
 export const styleOnNight = (seed: string, round: number): Style | null => styleAt(yourGames(seed).styles, round);
 /** What your team played most in the season: it knows it best, and everybody has seen it. */

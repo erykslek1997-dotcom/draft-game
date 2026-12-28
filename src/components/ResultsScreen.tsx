@@ -771,7 +771,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   /** The games you played and how your team plays the others (`playedGames.ts`), where there is one team of yours. */
   const mySeason = (seed: string) => {
     const me = scoredTeams.filter((t) => t.isHuman);
-    return me.length === 1 ? seasonPart(seed, me[0].id) : undefined;
+    return me.length === 1 ? seasonPart(seed, me[0].id, league) : undefined;
   };
   useEffect(() => {
     const abort = new AbortController();

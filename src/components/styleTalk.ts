@@ -94,18 +94,22 @@ export interface Stretch {
   /** Points a game, and threes taken a game: yours and theirs. */
   points: [number, number];
   threes: [number, number];
+  /** Of those, against teams that were ready for the attack (`READ`). */
+  ready: [number, number];
 }
 /** Your season so far, one row for every way you played, in the order you played them. Rounds `from` to `to`, the last one not counted. */
-export function stretchesOf(season: LiveSeasonResult, teamId: string, styles: StyleFrom[] | undefined, to: number, from = 0): Stretch[] {
+export function stretchesOf(season: LiveSeasonResult, teamId: string, styles: StyleFrom[] | undefined, to: number, from = 0, ready?: (attack: AttackFocus, round: number, foe: string) => unknown): Stretch[] {
   const by = new Map<string, Stretch & { n: number }>();
   for (const g of season.games) {
     if ((g.aId !== teamId && g.bId !== teamId) || g.round < from || g.round >= to) continue;
     const at: 0 | 1 = g.aId === teamId ? 0 : 1;
-    const style = styleAt(styles, g.round), key = style ? styleKey(style) : '', row = by.get(key) ?? { style, won: 0, lost: 0, points: [0, 0], threes: [0, 0], n: 0 };
+    const style = styleAt(styles, g.round), key = style ? styleKey(style) : '', row = by.get(key) ?? { style, won: 0, lost: 0, points: [0, 0], threes: [0, 0], ready: [0, 0], n: 0 };
     by.set(key, row);
     row.n++;
-    if (g.final[at] > g.final[at ? 0 : 1]) row.won++;
+    const won = g.final[at] > g.final[at ? 0 : 1];
+    if (won) row.won++;
     else row.lost++;
+    if (style && ready?.(style.attack, g.round, at ? g.aId : g.bId)) row.ready[won ? 0 : 1]++;
     for (const k of [0, 1] as const) {
       const side = (k ? 1 - at : at) as 0 | 1;
       row.points[k] += g.final[side];

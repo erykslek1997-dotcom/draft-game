@@ -90,12 +90,14 @@ export interface Way {
   key: string;
   focus: (own: Lineup, foes: Lineup) => Focus;
   weigh: (raw: number) => number;
+  /** The other side is ready for it: its orders, and what is left of yours (`alone`: without them, `raw`: both on the floor). */
+  reply?: { focus: (own: Lineup, foes: Lineup) => Focus; weigh: (alone: number, raw: number) => number };
 }
 /** Your part in a season: the games you played yourself, and how your team plays the others from which night on. */
 export interface YourSeason {
   teamId: string;
   played?: PlayedGames;
-  way?: (round: number) => Way | null;
+  way?: (round: number, foe: string) => Way | null;
 }
 
 /** The players' season so far at a break: after `afterRound` (0-based) rounds have been played. */
@@ -558,9 +560,12 @@ const startersOf = (team: Team) => Object.fromEntries(primaryStarters(team).map(
 function pairingOf(a: Team, b: Team, margin: number, weakLinks: [string | null, string | null], yours: YourSeason | undefined, way: Way | null): TeamPairing {
   const [x, y] = [startersOf(a), startersOf(b)];
   if (!way || [x, y].some((l) => STARTER_SLOTS.some((s) => !l[s]))) return prepareTeamPairing(a, b, margin, weakLinks);
-  return yours!.teamId === a.id ? prepareStyledPairing(a, b, margin, [way.focus(x, y), {}], way.weigh, weakLinks) : prepareStyledPairing(a, b, margin, [{}, way.focus(y, x)], (raw) => -way.weigh(-raw), weakLinks);
+  const first = yours!.teamId === a.id, [own, foes] = first ? [x, y] : [y, x], side = first ? 1 : -1, { reply } = way;
+  const pair = (theirs: Focus, weigh: (raw: number) => number) => { const mine = way.focus(own, foes); return prepareStyledPairing(a, b, margin, first ? [mine, theirs] : [theirs, mine], (raw) => side * weigh(side * raw), weakLinks); };
+  const alone = pair({}, way.weigh);
+  return reply ? pair(reply.focus(own, foes), (raw) => reply.weigh(side * alone.worth, raw)) : alone;
 }
-const wayIn = (yours: YourSeason | undefined, round: number, ...ids: string[]) => (yours && ids.includes(yours.teamId) ? (yours.way?.(round) ?? null) : null);
+const wayIn = (yours: YourSeason | undefined, round: number, a: string, b: string) => (yours && (yours.teamId === a || yours.teamId === b) ? (yours.way?.(round, yours.teamId === a ? b : a) ?? null) : null);
 
 function* seasonSteps(teams: Team[], seed: string, yours?: YourSeason): Generator<SimProgress, LiveSeasonResult> {
   const cache = buildMatchupCache(teams);

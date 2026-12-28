@@ -11,13 +11,13 @@ import type { PlayerSpan } from '../src/data/schema';
 import type { Lineup } from '../src/engine/bestFive';
 import { prepareStyledPairing } from '../src/engine/liveGame';
 import { playLiveSeasonGame, seasonMargin, seasonSeed, simulateLiveSeason, type LiveSeasonGame, type LiveSeasonResult } from '../src/engine/liveSeason';
-import { ATTACKS, beforeOf, nextAlone, stateOf, type Move } from '../src/engine/planGame';
+import { ATTACKS, beforeOf, coachOf, nextAlone, stateOf, type Move } from '../src/engine/planGame';
 import { countedAs, packed } from '../src/engine/planSeries';
 import { focusOf } from '../src/engine/planTargets';
 import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 import { autoAssignRotation, primaryStarters } from '../src/engine/rotation';
-import { parOf, STYLE_DEFENSES, styleOn, type Style } from '../src/engine/seasonStyle';
+import { parOf, READ, replyOf, STYLE_DEFENSES, styleOn, wayOf, type Style, type StyleFrom } from '../src/engine/seasonStyle';
 import type { Team } from '../src/engine/types';
 
 let bad = 0, checks = 0;
@@ -85,9 +85,32 @@ ok('teams', two.teamSeasons.every((t) => { const x = end.teamSeasons.find((y) =>
 const opp = teams[5], early = scoutOf(seasonSoFar(two, 25), you.id, opp.id, [], [], (id) => id);
 ok('the scouts know the season so far', early.wins + early.losses > 5 && early.wins + early.losses < 30 && !/NaN|undefined|null/.test(JSON.stringify(early)), JSON.stringify(early).slice(0, 200));
 
+/* the league gets ready for what you always do */
+const rivals = teams.filter((t) => t.id !== you.id), one1 = (attack: Style['attack']) => [{ from: 0, style: { defense: 'man', attack } as Style }], ready = (l: StyleFrom[], attack: Style['attack'], night: number, level?: number) => rivals.filter((t) => replyOf(l, attack, night, t.id, { seed: key, level })).length;
+const nights = [0, 20, 40, 60, 80, 120, 160], grows = nights.map((n) => ready(one1('threes'), 'threes', n, 5));
+ok('nobody is ready in the first weeks, then more and more', grows[0] === 0 && grows[1] === 0 && grows.every((v, i) => !i || v >= grows[i - 1]) && grows[6] > 3 && grows[6] < 13, grows.join());
+ok('nobody is ready for what you do not play', ATTACKS.filter((a) => a !== 'threes').every((a) => ready(one1('threes'), a, 160, 10) === 0));
+const turned: StyleFrom[] = [...one1('threes'), { from: 80, style: { defense: 'man', attack: 'pick' } }];
+ok('they forget it when you play something else', ready(turned, 'threes', 160, 5) < ready(turned, 'threes', 80, 5) && ready(turned, 'pick', 90, 5) === 0 && ready(turned, 'pick', 160, 5) > 0);
+let [low, high] = [0, 0];
+for (let i = 0; i < 40; i++) for (const t of rivals) for (const level of [1, 10]) if (replyOf(one1('inside'), 'inside', 160, t.id, { seed: `s${i}`, level })) level === 1 ? low++ : high++;
+ok('more of them in the last league than in the first', Math.abs(low / 600 - READ.most[0]) < 0.06 && Math.abs(high / 600 - READ.most[1]) < 0.06, `${low} ${high} of 600`);
+{
+  const way = wayOf(one1('threes'), { seed: key, level: 10 })!, foe = rivals.find((t) => way(160, t.id)!.reply)!, w = way(160, foe.id)!, [x, y] = [five(you), five(foe)], alone = prepareStyledPairing(you, foe, 0, [w.focus(x, y), {}], w.weigh).worth;
+  const both = prepareStyledPairing(you, foe, 0, [w.focus(x, y), w.reply!.focus(x, y)], (raw) => w.reply!.weigh(alone, raw)).worth;
+  ok('a team that is ready takes something off, and not everything', alone - both >= READ.cost[0] - 1e-9 && alone - both <= READ.cost[1] + 1e-9, `${alone.toFixed(1)} ${both.toFixed(1)}`);
+  ok('in the first week he is not', way(5, foe.id)!.reply === undefined);
+  const said = stretchesOf(two, you.id, yourGames(key).styles, two.dates.length, 0, (a, r, f) => replyOf(yourGames(key).styles, a, r, f, { seed: key }));
+  ok('the record against teams that were ready', said.some((s) => s.ready[0] + s.ready[1] > 0) && said.every((s) => s.ready[0] <= s.won && s.ready[1] <= s.lost), JSON.stringify(said.map((s) => s.ready)));
+}
+
 /* a game of yours on the match with a plan */
 const g = two.games.find((x) => own(x) && x.round > at[1] + 5)!, style = styleOnNight(key, g.round)!, side = g.aId === you.id ? 0 : 1, team = (id: string) => teams.find((t) => t.id === id)!;
 const fixture: Fixture = { seed: g.seed, round: 0, a: team(g.aId), b: team(g.bId), codes: ['AAA', 'BBB'], margin: seasonMargin(teams, g), youId: you.id, before: [], home: { style } }, { match } = setOf(fixture, key)!, moves: Move[] = [{ kind: 'plan', plan: styleOn(style, match.teams[0].five, match.teams[1].five), alone: true }];
+for (const ready of ['zone32', 'trap'] as const) {
+  const m = setOf({ ...fixture, home: { style, ready } }, key)!.match;
+  ok('whoever is ready for you opens with it', coachOf(m).opens === ready && stateOf(m, moves).plans![1].defense === ready && coachOf(match).plays === coachOf(m).plays);
+}
 let t = stateOf(match, moves);
 while (t.phase !== 'over') t = stateOf(match, (moves.push(nextAlone(match, t)), moves));
 keepGame(key, g.seed, { ...countedAs(t, side), moves: packed(moves), before: beforeOf(t) }, false);

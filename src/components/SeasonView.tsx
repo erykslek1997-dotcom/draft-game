@@ -43,9 +43,10 @@ import { primaryStarters } from '../engine/rotation';
 import { SpanCard } from './PlayerPeekModal';
 import type { SyncPlayoffs } from './ResultsScreen';
 import { ShareNight, type PosterData } from '../night/Share';
-import HowWePlay, { SoFar, styleLine } from './HowWePlay';
+import type { AttackFocus } from '../engine/liveGame';
+import HowWePlay, { readyLine, SoFar, styleLine } from './HowWePlay';
 import { stretchesOf } from './styleTalk';
-import { keepStyle, replayOf, seasonHome, styleOnNight, yourGames, seasonPart, type Fixture } from './playedGames';
+import { keepStyle, readyFor, replayOf, seasonHome, styleOnNight, yourGames, seasonPart, type Fixture } from './playedGames';
 import SeasonMatch, { simYours } from './SeasonMatch';
 import { AllStarBreak, AllStarDraft, CalendarDay, MonthBreak, StandRows, SeasonExtras, dateLabel, monthOf, standingsAt, teamGames } from './SeasonCalendar';
 
@@ -2416,7 +2417,8 @@ function CalendarChapter({
   // one of your games on the match with a plan; your board has the way your team plays that night on it
   const fixture = (g: LiveSeasonGame): Fixture => {
     const style = styleOnNight(league, g.round);
-    return { seed: g.seed, round: 0, a: byId.get(g.aId)!, b: byId.get(g.bId)!, codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], margin: seasonMargin(teams, g), youId: you.id, before: [], ...(style ? { home: { style } } : {}) };
+    const ready = style && readyFor(league, style.attack, g.round, g.aId === you.id ? g.bId : g.aId);
+    return { seed: g.seed, round: 0, a: byId.get(g.aId)!, b: byId.get(g.bId)!, codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], margin: seasonMargin(teams, g), youId: you.id, before: [], ...(style ? { home: { style, ...(ready ? { ready } : {}) } } : {}) };
   };
   const winsBefore = (g: LiveSeasonGame): [number, number] => {
     const l = mine.filter((x) => x.game.round < g.round), w = l.filter((x) => x.won).length;
@@ -2447,13 +2449,15 @@ function CalendarChapter({
     );
   }
   const five = Object.fromEntries(primaryStarters(you).map((x) => [x.slot, x.player])) as Lineup, set = onPlayed && SLOTS.every((x) => five[x]), styles = yourGames(league).styles, style = styleOnNight(league, day);
+  const isReady = (a: AttackFocus, round: number, foe: string) => readyFor(league, a, round, foe), rivals = teams.filter((t) => t.id !== you.id), ready = (a: AttackFocus) => readyLine(rivals.filter((t) => isReady(a, day, t.id)).length, rivals.length);
   if (styling && set)
     return (
       <HowWePlay
         five={five}
         now={style}
         from={day ? dateLabel(season.dates[Math.min(total - 1, day)]) : undefined}
-        sofar={styles?.length ? stretchesOf(season, you.id, styles, day) : []}
+        sofar={styles?.length ? stretchesOf(season, you.id, styles, day, 0, isReady) : []}
+        ready={ready}
         onKeep={async (s) => {
           keepStyle(league, day, s);
           await onPlayed!('season');
@@ -2520,7 +2524,8 @@ function CalendarChapter({
   const way = set && (
     <section className="cal-way">
       <H3>How we play</H3>
-      {pending && styles?.length ? <SoFar l={stretchesOf(season, you.id, styles, monthTo, monthFrom)} /> : <p>{style ? styleLine(style) : 'Nothing set yet. Pick a defense, an attack and a tempo.'}</p>}
+      {pending && styles?.length ? <SoFar l={stretchesOf(season, you.id, styles, monthTo, monthFrom, isReady)} /> : <p>{style ? styleLine(style) : 'Nothing set yet. Pick a defense, an attack and a tempo.'}</p>}
+      {style && ready(style.attack) && <small className="cal-ready">{ready(style.attack)}</small>}
       {open ? (
         <small>Finish game {played.length + 1} first, then you can change it.</small>
       ) : (

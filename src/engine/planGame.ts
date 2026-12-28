@@ -40,8 +40,8 @@ export interface Match {
   edge?: number;
   /** The games of the series before this one, as both benches have seen them. */
   before?: Before[];
-  /** How your team has played all season. `known`: in the playoffs their coach has watched it. */
-  home?: { style: Style; known?: boolean };
+  /** How your team has played all season. `known`: in the playoffs their coach has watched it. `ready`: in the season, the defense he has prepared for your attack. */
+  home?: { style: Style; known?: boolean; ready?: DefenseFocus };
 }
 export interface Before {
   /** What each side played, yours first, in order. */

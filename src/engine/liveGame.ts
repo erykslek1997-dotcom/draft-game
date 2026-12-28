@@ -655,7 +655,11 @@ export const FOCUS = {
   breaks: { theirs: 0.2, mine: 0.9, oreb: 0.9 },
   /** `fit`: their finishers, shooters or star; `met`: what the other five's man at the rim or its closeouts take off. */
   inside: { shots: 0.6, threeRate: 0.72, rimShare: 1.2, makes: 0.01, fit: 0.03, met: 0.03, foul: 1.15, lost: 1.05 },
-  arc: { shots: 0.5, threeRate: 1.4, makes: -0.008, fit: 0.045, met: 0.03, oreb: 0.94 },
+  /**
+   * 2026-12-28 (the user swept a season with Curry and shooters: 57 threes a game, the NBA record is 48.2): `full`, `room`: whoever already
+   * lives behind the arc can hardly take more of them, and `fit` is as much as the best passers and rollers get out of theirs.
+   */
+  arc: { shots: 0.5, more: 0.4, full: 0.7, room: 0.35, makes: -0.008, fit: 0.03, met: 0.03, oreb: 0.94 },
   /** One man against one, the rest out of his way: few balls lost, few passes. */
   iso: { shots: 1.6, makes: -0.045, fit: 0.05, feeds: 1.05, tov: 1.2, others: 0.8, lost: 0.86, stand: 0.01 },
   /** Two of them all night. `fit`: how well the one runs it and the other finishes, against how well they switch. */
@@ -985,7 +989,7 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
     }
     if (a.attack === 'threes') {
       c.shotShare *= 1 + F.arc.shots * outer;
-      c.threeRate = Math.min(0.85, c.threeRate * F.arc.threeRate);
+      c.threeRate *= 1 + F.arc.more * Math.max(0, Math.min(1, (F.arc.full - c.threeRate) / F.arc.room));
       c.threePct *= 1 + F.arc.makes + F.arc.fit * mine.threes - F.arc.met * theirs.arc;
     }
     if (a.attack === 'iso') {
