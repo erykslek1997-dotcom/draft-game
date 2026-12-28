@@ -1,8 +1,9 @@
 import type { Happened } from '../broadcast/highlights';
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
-import { chasedBy, gameThree, onWhom, OPEN, RIM, type BoxLineStats } from '../engine/liveGame';
-import { breakPoints, elapsed, foulsOf, linesOf, menOf, runAt, samePlan, secondsOf, seenOf, shotsOver, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { chasedBy, gameThree, onWhom, OPEN, RIM, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
+import { breakPoints, elapsed, foulsOf, freshOf, linesOf, menOf, runAt, samePlan, secondsOf, seenOf, shotsOver, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { surprises } from '../engine/planTargets';
 import { attackSeen, defenseSeen, nameOf, type Men } from './planNames';
 
 /** What the match with a plan says: the choices by name, how a squad fits them, what comes out of them, and what one sees from the bench. */
@@ -112,6 +113,7 @@ export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual,
   return {
     defense: {
       man: () => some(assists(1), points(1)), paint: () => some(man(1, inner), team(1, 'Their threes', threes, 3, 4)), threes: () => some(team(1, 'Their threes', threes, 3, 4), man(1, inner)), breaks: () => some(breaks(1), points(1)),
+      switch: () => some(assists(1), points(1)), drop: () => some(man(1, inner), points(1)), zone23: () => some(man(1, inner), team(1, 'Their threes', threes, 3, 4)), zone32: () => some(team(1, 'Their threes', threes, 3, 4), man(1, inner)), zone131: () => some(lost(1), team(1, 'Their threes', threes, 3, 4)),
       trap: () => some(lost(1), man(1, plan.stop)), scramble: () => some(lost(1), team(1, 'Their threes', threes, 3, 4)), box: () => some(man(1, plan.stop), four(1, plan.stop)), triangle: () => some(...chased.map((id) => man(1, id))), leave: () => some(man(1, plan.stop), four(1, plan.stop)), hack: () => some(line(plan.stop), fouls5),
     }[plan.defense](),
     attack: {
@@ -119,7 +121,7 @@ export function reportOf(m: Match, t: Pick<State, 'live'>, plan: Plan, u: Usual,
       inside: () => some(team(0, 'Your twos', twos, 2, 4), lost(0)), threes: () => some(team(0, 'Your threes', threes, 3, 4), points(0)), glass: () => some(count(0, 'Your second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2), breaks(1)), fast: () => some(breaks(0), lost(0)),
     }[plan.attack](),
     aim: [
-      { man: () => ({ ...assists(1), what: 'Assists' }), paint: () => team(1, 'Twos', twos, 2, 4), threes: () => team(1, 'Threes', threes, 3, 4), breaks: () => ({ ...breaks(1), what: 'On the break' }), trap: () => ({ ...lost(1), what: 'Balls lost' }), scramble: () => ({ ...lost(1), what: 'Balls lost' }), box: () => man(1, plan.stop), triangle: () => man(1, plan.stop), leave: () => man(1, plan.stop), hack: () => line(plan.stop) }[plan.defense](),
+      { man: () => ({ ...assists(1), what: 'Assists' }), paint: () => team(1, 'Twos', twos, 2, 4), threes: () => team(1, 'Threes', threes, 3, 4), breaks: () => ({ ...breaks(1), what: 'On the break' }), switch: () => ({ ...assists(1), what: 'Assists' }), drop: () => man(1, inner), zone23: () => team(1, 'Twos', twos, 2, 4), zone32: () => team(1, 'Threes', threes, 3, 4), zone131: () => ({ ...lost(1), what: 'Balls lost' }), trap: () => ({ ...lost(1), what: 'Balls lost' }), scramble: () => ({ ...lost(1), what: 'Balls lost' }), box: () => man(1, plan.stop), triangle: () => man(1, plan.stop), leave: () => man(1, plan.stop), hack: () => line(plan.stop) }[plan.defense](),
       { hunt: () => (hunts ? over(1, hunts) : plan.hunt === RIM ? team(0, 'Twos', twos, 2, 4) : null), iso: () => man(0, plan.star), pick: () => (plan.roll ? man(0, plan.roll) : null), move: () => ({ ...assists(0), what: 'Assists' }), inside: () => team(0, 'Twos', twos, 2, 4), threes: () => team(0, 'Threes', threes, 3, 4), glass: () => count(0, 'Second shots', secondsOf(live, 0, from, upTo), u.seconds[0], 2), fast: () => ({ ...breaks(0), what: 'On the break' }) }[plan.attack](),
     ],
   };
@@ -164,11 +166,12 @@ export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [
   // the same thing is not said the same way every time
   const one = (...l: string[]) => say(l[w.i % l.length]);
   if (w.kind === 'ft') return d.defense === 'hack' && d.stop === p.id ? say(`${Them} foul ${by} on purpose: ${w.made} of 2`) : { ...say(`${by} makes ${w.made} of 2 at the line`), plain: true };
-  if (trapped && w.kind === 'steal') return one(`${Them} trap ${by}, and ${other} takes the ball`, `Two men jump at ${by}: ${other} steals it`);
+  if (trapped && w.kind === 'steal') return one(`${Them} double ${by}, and ${other} takes the ball`, `Two men jump at ${by}: ${other} steals it`);
   if (d.defense === 'scramble' && w.kind === 'steal') return one(`Hands everywhere: ${other} steals it from ${by}`, `${by} looks for the free man, and ${other} takes the ball`);
+  if (d.defense === 'zone131' && w.kind === 'steal') return one(`A hand in the lane: ${other} takes the pass from ${by}`, `${other} waits for the pass, and takes it from ${by}`);
   if (doubled) return made ? one(`${by} never gets a free step, and it still goes in`, `${by} scores with a man all over him`) : w.kind === 'steal' ? one(`${other} follows ${by} everywhere, and steals the ball`, `${by} can't shake ${other}, who takes the ball`) : w.kind === 'block' ? say(`${by} shoots over his shadow, and ${other} blocks it`) : one(`${by} can't get free: the shot misses`, `${by} shoots with a man on him and misses`);
   if (w.kind === 'steal') return a.attack === 'fast' ? say(`${We} run too fast: ${other} steals it from ${by}`) : a.attack === 'iso' && a.star === p.id ? say(`${by} goes alone, and ${other} steals the ball`) : { ...say(`${other} steals it from ${by}`), plain: true };
-  if (w.kind === 'block') return d.defense === 'paint' ? one(`The paint is closed: ${other} blocks ${by}`, `${other} waits at the rim and blocks ${by}`) : { ...say(`${other} blocks ${by}`), plain: true };
+  if (w.kind === 'block') return d.defense === 'drop' ? one(`${other} waits under the basket and blocks ${by}`, `${by} comes off the screen, and ${other} blocks him`) : d.defense === 'zone23' ? one(`Three men under the basket, and ${other} blocks ${by}`, `${by} goes into the zone, and ${other} blocks him`) : d.defense === 'paint' ? one(`The paint is closed: ${other} blocks ${by}`, `${other} waits at the rim and blocks ${by}`) : { ...say(`${other} blocks ${by}`), plain: true };
   // the last shot of the trip, and the man it went over
   const m = live.moments[w.i], tested = m?.over?.length ? live.players[w.side ? 0 : 1][m.over[m.over.length - 1][0]] : undefined, prey = a.attack === 'hunt' && tested?.id === a.hunt ? nameOf(tested) : null;
   if (prey && !w.brk) return made ? one(`${We} go at ${prey}, and ${by} scores over him`, `${by} takes ${prey} on and scores`, `${prey} again, and ${by} scores`) : one(`${We} go at ${prey}, but ${by} misses`, `${by} takes ${prey} on: no good`);
@@ -190,6 +193,13 @@ if (p.id === a.roll) return made ? one(`${mate} finds ${by} off the screen, and 
   if (d.defense === 'threes' && rim) return one(`${Them} guard the line, so the rim is open: ${by} scores`, `Everybody is out on the shooters, and ${by} scores inside`);
   if (d.defense === 'paint' && three) return made ? one(`${Them} close the paint, so ${by} is open from three`, `Five men in the paint, and ${by} makes the three`) : say(`${Them} close the paint. ${by} is open from three, and misses`);
   if (d.defense === 'paint' && rim) return one(`${Them} close the paint, and ${by} scores anyway`, `The paint is full, and ${by} still scores`);
+  if (d.defense === 'zone23' && three) return made ? one(`The zone is late to the ${w.kind === 'corner' ? 'corner' : 'ball'}, and ${by} makes the three`, `Three men under the basket, and ${by} is free: three points`) : one(`${by} is free outside the zone, and misses`, `The zone lets ${by} shoot: no good`);
+  if (d.defense === 'zone23' && rim) return one(`Through the middle of the zone, and ${by} scores`, `The zone is closed, and ${by} still scores`);
+  if (d.defense === 'zone32' && rim) return one(`Nobody is home behind the zone, and ${by} scores`, `The ball gets behind the zone, and ${by} scores`);
+  if (d.defense === 'zone32' && three) return made ? one(`A hand in his face at the line, and ${by} makes it`, `The zone is out there, and ${by} makes the three anyway`) : one(`Three men at the line: ${by} misses`, `The zone gets out to ${by}: no good`);
+  if (d.defense === 'zone131' && made && three) return one(`One pass too many for the zone: ${by} makes the three`, `${by} waits in the corner of the zone, and makes it`);
+  if (d.defense === 'switch' && made) return one(`${Them} switch, and ${by} scores over the new man`, `Another switch, and ${by} takes it to the basket`);
+  if (d.defense === 'drop' && made && w.kind === 'mid') return one(`${mine ? 'Their' : 'Your'} big man stays back, and ${by} hits the jumper`, `${by} stops in front of the big man, and it is good`);
   if (star && star.id !== p.id && made) return one(`${Them} watch ${nameOf(star)}, so ${by} is open and scores`, `${by} is left alone and scores`);
   if ((d.defense === 'trap' || d.defense === 'scramble') && made) return one(`The ball gets out of the ${d.defense === 'trap' ? 'trap' : 'double team'}, and ${by} is free: he scores`, `Somebody is free, and it is ${by}, who scores`);
   if (a.attack === 'move' && made && /assist/.test(live.moments[w.i].play!.text)) return one(`The ball goes round until ${by} is free, and he scores`, `One pass more, and ${by} scores`);
@@ -236,6 +246,7 @@ export interface Signal {
   loose?: boolean;
 }
 const HOT = 5;
+const THING: Partial<Record<DefenseFocus, string>> = { zone23: '2-3 zone', zone32: '3-2 zone', zone131: '1-3-1 zone', trap: 'double team', scramble: 'scramble', box: 'box and one', triangle: 'triangle and two', leave: 'trick', switch: 'switching' };
 const an = (n: number) => (n === 8 || n === 11 || n === 18 || (n >= 80 && n < 90) ? 'an' : 'a');
 /** What there is to see in a part of the game, in the order it happens. */
 export function signalsOf(m: Match, t: State, k: number, code: string): Signal[] {
@@ -270,6 +281,11 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
   });
   const seen = seenOf(t, p.to), his = p.plans[1];
   if (seen.defense !== undefined && seen.defense >= p.from) out.push({ i: seen.defense, text: `${defenseSeen(his, men)}.` });
+  // a defense that is no longer new: this is when a coach changes it
+  for (const side of [0, 1] as const) {
+    const d = p.plans[side].defense, now = surprises(d) ? freshOf(m, t.parts.slice(0, k), side, d) : 1, was = k ? freshOf(m, t.parts.slice(0, k - 1), side, d) : 1;
+    if (now <= 0 && was > 0 && (!side || seen.defense !== undefined)) out.push({ i: Math.min(p.to - 1, p.from + 2), text: side ? `You know their ${THING[d]} by now` : `They know your ${THING[d]} by now`, tone: side ? 'up' : 'dn' });
+  }
   if (seen.attack !== undefined && seen.attack >= p.from) out.push({ i: seen.attack, text: `${attackSeen(his, men)}.` });
   // your own men: fouls and legs
   menOf(p.fives[0]).forEach((man) => {

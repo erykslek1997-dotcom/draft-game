@@ -66,6 +66,11 @@ const SAG: Record<Plan['defense'], { rim: number; ball: number; gap: number }> =
   paint: { rim: 0.5, ball: 0.1, gap: 5.4 },
   threes: { rim: 0.12, ball: 0.04, gap: 3.4 },
   breaks: { rim: 0.28, ball: 0.08, gap: 4.4 },
+  switch: { rim: 0.16, ball: 0.04, gap: 3.2 },
+  drop: { rim: 0.2, ball: 0.05, gap: 3.6 },
+  zone23: { rim: 0.3, ball: 0.1, gap: 5 },
+  zone32: { rim: 0.2, ball: 0.1, gap: 4 },
+  zone131: { rim: 0.2, ball: 0.16, gap: 3.4 },
   trap: { rim: 0.32, ball: 0.14, gap: 3 },
   scramble: { rim: 0.3, ball: 0.2, gap: 3 },
   box: { rim: 0.26, ball: 0.08, gap: 4.6 },
@@ -73,8 +78,13 @@ const SAG: Record<Plan['defense'], { rim: number; ball: number; gap: number }> =
   leave: { rim: 0.24, ball: 0.07, gap: 4 },
   hack: { rim: 0.24, ball: 0.07, gap: 3.6 },
 };
-/** Where the men of a zone stand, guards first: four of them in a box, or three in a triangle. */
-const ZONE: Partial<Record<Plan['defense'], Pt[]>> = { box: [[-7.5, 16], [7.5, 16], [-7, 5], [7, 5]], triangle: [[0, 16.5], [-7.5, 6], [7.5, 6]] };
+/** Where the men of a zone stand, guards first: all five, four of them in a box, or three in a triangle. */
+const ZONE: Partial<Record<Plan['defense'], Pt[]>> = {
+  zone23: [[-7, 19], [7, 19], [-13.5, 6.5], [13.5, 6.5], [0, 4.5]],
+  zone32: [[0, 22.5], [-13.5, 17], [13.5, 17], [-6.5, 5.5], [6.5, 5.5]],
+  zone131: [[0, 24.5], [-13, 14.5], [13, 14.5], [0, 13], [0, 3.5]],
+  box: [[-7.5, 16], [7.5, 16], [-7, 5], [7, 5]], triangle: [[0, 16.5], [-7.5, 6], [7.5, 6]],
+};
 
 /** The ten and the ball. `start` a trip with the seconds it has, then `step` to a second of it. */
 export class Sim {
@@ -584,8 +594,14 @@ export class Sim {
     const p = this.wander[seat], sway: Pt = mine ? [Math.sin(t * 1.5 + p) * 1.6, Math.cos(t * 1.1 + p) * 0.7] : [Math.sin(t * 0.8 + p) * 1.1, Math.cos(t * 0.6 + p * 2) * 0.9];
     return { to: G([slot[0] + sway[0], slot[1] + sway[1]]), fast: t < this.up + 0.6 ? RUN.up * this.pace[seat] : RUN.jog + 2 };
   }
+  /** Whose man he is now: his own, or after a screen the other one's when they switch. */
+  private onto(seat: number, t: number): number {
+    const x = this.trip!, own = Math.max(0, x.guard.indexOf(seat)), pick = x.defense === 'switch' ? this.picks.find((p) => t > p.from + 0.3) : undefined, ball = pick && this.holder(pick.from);
+    if (!pick || !ball || ball[0] !== x.off || ball[1] === pick.seat) return own;
+    return own === pick.seat ? ball[1] : own === ball[1] ? pick.seat : own;
+  }
   private defend(seat: number, t: number): Want {
-    const x = this.trip!, off = x.off, def = (1 - off) as Side, rim = place(off, 0, 0), my = this.men[def][seat].at, his = Math.max(0, x.guard.indexOf(seat)), man = this.men[off][his], w = this.now.by, ball = this.now.ball, plan = SAG[x.defense];
+    const x = this.trip!, off = x.off, def = (1 - off) as Side, rim = place(off, 0, 0), my = this.men[def][seat].at, his = this.onto(seat, t), man = this.men[off][his], w = this.now.by, ball = this.now.ball, plan = SAG[x.defense];
     if (t >= this.whistle && x.line) return { to: place(off, seat === 4 ? 8 : seat === 3 ? -8 : (seat - 1) * 12, seat > 2 ? 1.5 : 28), fast: RUN.jog };
     // where he saw him a moment ago
     const a: Pt = [man.at[0] - man.v[0] * 0.2, man.at[1] - man.v[1] * 0.2], d = Math.max(0.5, far(a, rim)), out = Math.abs(a[0] - rim[0]), mine = Math.abs(my[0] - rim[0]), has = !!w && w[0] === off && w[1] === his;
@@ -623,7 +639,7 @@ export class Sim {
     }
     // the big man whose own sets the screen waits a step below it
     const pick = this.picks.find((p) => p.seat === his && t > p.from - 0.3 && t < p.till + 0.5);
-    if (pick && w) return { to: toward(mix(this.men[w[0]][w[1]].at, a, 0.5), rim, x.defense === 'threes' ? 4 : 8), fast: RUN.up };
+    if (pick && w) return { to: toward(mix(this.men[w[0]][w[1]].at, a, 0.5), rim, x.defense === 'threes' || x.defense === 'switch' ? 4 : x.defense === 'drop' ? 15 : 8), fast: RUN.up };
     // one man follows him wherever he goes
     if (x.chased.includes(his)) return { to: toward(a, mix(ball, rim, 0.4), Math.min(3, d * 0.5)), fast: 18 };
     // two men at the ball: the nearest of the others comes too; when they scramble, whoever has it

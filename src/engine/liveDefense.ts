@@ -99,7 +99,7 @@ export const guardQuality = (defender: PlayerSpan, slot: Position): number => (5
  * two, by what kind of a defender he is, and less against bigger men the shorter he is.
  */
 const REACH: Record<PlayerSpan['defensiveRole'], [one: number, two: number]> = {
-  'Switch Big': [0.9, 0.78], 'Wing Stopper': [0.9, 0.75], 'Mobile Big': [0.88, 0.72], 'Point of Attack': [0.88, 0.68], Chaser: [0.78, 0.58], Helper: [0.72, 0.52], 'Anchor Big': [0.68, 0.48], 'Post Defender': [0.68, 0.48], 'Low Activity': [0.68, 0.45],
+  'Switch Big': [0.95, 0.85], 'Wing Stopper': [0.96, 0.87], 'Mobile Big': [0.93, 0.8], 'Point of Attack': [0.95, 0.8], Chaser: [0.9, 0.74], Helper: [0.88, 0.7], 'Anchor Big': [0.76, 0.52], 'Post Defender': [0.8, 0.54], 'Low Activity': [0.88, 0.7],
 };
 const TALL: Record<Position, number> = { PG: 74.5, SG: 77.5, SF: 79.5, PF: 81.5, C: 83.5 };
 export function staysWith(defender: PlayerSpan, slot: Position): number {

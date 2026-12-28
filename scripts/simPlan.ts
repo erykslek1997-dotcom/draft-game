@@ -1,5 +1,6 @@
 /**
  * Whole matches with a plan, with four kinds of coach on your bench. `npx tsx scripts/simPlan.ts [matches] [from] [who,who]`
+ *   pairs  the good one, and he sets who guards whom as well
  *   good   reads the report, stops the game when it goes wrong and answers what he sees
  *   still  reads the report, and then lets it run
  *   plain  a sensible plan before the tip, and no time-outs
@@ -9,11 +10,12 @@
 import { dealMatch } from '../src/engine/planDeal';
 import { attacksFor, defensesFor } from '../src/engine/planCoach';
 import { coachOf, drawsUp, edgeOf, endsOf, fiveNow, menOf, outsLeft, runAt, samePlan, scorerOf, seenOf, stateOf, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
-import { aimOf } from '../src/engine/planTargets';
+import { aimOf, guardsFor } from '../src/engine/planTargets';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
-export type Who = 'good' | 'still' | 'plain' | 'blind' | 'bad';
-export function playMatch(m: Match, who: Who, look?: (t: State) => void): { moves: Move[]; t: State } {
+export type Who = 'pairs' | 'good' | 'still' | 'plain' | 'blind' | 'bad';
+export function playMatch(m: Match, he: Who, look?: (t: State) => void): { moves: Move[]; t: State } {
+  const who = he === 'pairs' ? 'good' : he;
   const rng = mulberry32(hashSeed(`${m.seed}:${who}`)), [a, b] = m.teams, moves: Move[] = [];
   let t = stateOf(m, moves), stopped = 0, answered: Plan | null = null;
   const his0 = (): Plan => ({ defense: coachOf(m).opens, ...aimOf(coachOf(m).opens, menOf(a.five)), ...attacksFor(b.five, a.five).find((x) => x.attack === coachOf(m).plays)! });
@@ -23,7 +25,7 @@ export function playMatch(m: Match, who: Who, look?: (t: State) => void): { move
   };
   const ranked = (t: State, his: Plan[]) => {
     const fives = [t.parts.length ? fiveNow(m, t, 0) : a.five, t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five] as [typeof a.five, typeof b.five];
-    return every(t).map((p) => ({ p, v: his.reduce((v, h) => v + edgeOf(t, fives, [p, h]), 0) })).sort((x, y) => y.v - x.v);
+    return every(t).map((p) => ({ p, v: his.reduce((v, h) => v + edgeOf(t, fives, [p, h], m), 0) })).sort((x, y) => y.v - x.v);
   };
   while (t.phase !== 'over' && moves.length < 90) {
     look?.(t);
@@ -65,6 +67,12 @@ export function playMatch(m: Match, who: Who, look?: (t: State) => void): { move
     } else {
       const l = who === 'good' ? ranked(t, [t.plans![1]]) : [];
       plan = l.length && l[0].v - (l.find((x) => samePlan(x.p, t.plans![0]))?.v ?? -9) > 1.5 ? l[0].p : t.plans![0];
+    }
+    if (he === 'pairs') {
+      const f = [t.parts.length ? fiveNow(m, t, 0) : a.five, t.parts.length ? t.parts[t.parts.length - 1].fives[1] : b.five] as [typeof a.five, typeof b.five], his = t.plans?.[1] ?? his0(), v = (p: Plan) => edgeOf(t, f, [p, his], m), bare = { ...plan };
+      delete bare.guard;
+      const best = guardsFor(menOf(f[1]), menOf(f[0]), 8).map((guard): Plan => ({ ...bare, guard })).reduce((x, y) => (v(y) > v(x) ? y : x));
+      plan = v(best) > v(bare) + 0.5 ? best : bare;
     }
     const draw = drawsUp(t) ? (t.ball ? scorerOf(t, 1, menOf(t.parts[t.parts.length - 1].fives[1])) : menOf(fiveNow(m, t, 0))[Math.floor(rng() * 5)]).id : undefined;
     moves.push({ kind: 'plan', plan, ...(draw && who !== 'bad' ? { last: draw } : {}) });

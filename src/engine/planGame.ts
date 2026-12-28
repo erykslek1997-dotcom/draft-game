@@ -4,7 +4,7 @@ import { rimShareOf } from './contextStats';
 import { staysWith } from './liveDefense';
 import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
-import { coachOf, hisDraw, hisFirst, hisNext } from './planCoach';
+import { coachOf, freshOf, hisDraw, hisFirst, hisNext } from './planCoach';
 import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, preyIn, type Plan } from './planTargets';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
@@ -17,7 +17,7 @@ import { hashSeed, mulberry32 } from './rng';
  * the plan shows in what the men do, and only a time-out stops it. Both coaches have seven, and in any of them both may change
  * something. Everything follows from the seed and from what you did so far.
  */
-export { ATTACKS, coachOf, DEFENSES, endsOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
+export { ATTACKS, coachOf, DEFENSES, endsOf, freshOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
 export { attackKey, defenseKey, type Plan } from './planTargets';
 export type Side = 0 | 1;
 /** What a team is built for: no two rivals play alike. */
@@ -109,7 +109,7 @@ export const DRAW = { left: 40, by: 3 };
 /** What a minute costs, and what sitting down gives back. */
 const ENERGY = { run: 2, iso: 0.7, pick: 0.35, chase: 0.5, rest: 4.5, quarter: 3, half: 12, timeout: 4 };
 /** What a plan costs all five of them on top of that. */
-export const COSTS: Partial<Record<DefenseFocus | AttackFocus, number>> = { trap: 0.35, scramble: 1, box: 0.1, triangle: 0.15, hack: -0.3, fast: 0.6, move: 0.15 };
+export const COSTS: Partial<Record<DefenseFocus | AttackFocus, number>> = { trap: 0.35, scramble: 1, box: 0.1, triangle: 0.15, hack: -0.3, zone23: -0.25, zone32: -0.2, zone131: 0.3, switch: -0.1, fast: 0.6, move: 0.15 };
 /** The end of a close game: from here on your closing five plays, while it is this close. */
 export const CLOSING = { from: 372, by: 12 };
 /**
@@ -194,7 +194,7 @@ export function outsLeft(stops: Stop[], side: Side, at: Clock): number {
 export const drawsUp = (t: Pick<State, 'phase' | 'clock' | 'score'>) => t.phase === 'stop' && t.clock.quarter >= 3 && t.clock.left <= DRAW.left && Math.abs(t.score[0] - t.score[1]) <= DRAW.by;
 
 /** What two plans are worth against each other from the bench, in points a hundred trips for your side. */
-export const edgeOf = (t: State, fives: [Lineup, Lineup], plans: [Plan, Plan]): number => edgeWith(t.energy, fives, plans);
+export const edgeOf = (t: State, fives: [Lineup, Lineup], plans: [Plan, Plan], m?: Match): number => edgeWith(t.energy, fives, plans, m && [freshOf(m, t.parts, 0, plans[0].defense), freshOf(m, t.parts, 1, plans[1].defense)]);
 
 /** What you can know of his plan: both halves of it once they have been on the floor for a while, and from which moment. */
 export const SEEN = 5;
@@ -349,7 +349,7 @@ interface Next {
   seen?: { left: number }[];
 }
 function play(m: Match, t: State, x: Next): State {
-  const form = forms(m), focus = ([0, 1] as const).map((s): Focus => (x.last ? (s === x.last.ball ? { last: true, star: x.last.pick } : x.last.guess ? { last: true, stop: x.last.guess } : {}) : focusOf(x.plans[s], x.fives[s], x.fives[1 - s])));
+  const form = forms(m), focus = ([0, 1] as const).map((s): Focus => (x.last ? (s === x.last.ball ? { last: true, star: x.last.pick } : x.last.guess ? { last: true, stop: x.last.guess } : {}) : { ...focusOf(x.plans[s], x.fives[s], x.fives[1 - s]), fresh: freshOf(m, t.parts, s, x.plans[s].defense) }));
   const orders = focus.map((f, s): Orders => ({ ...NO_FOCUS, energy: t.energy[s], form: form[s], focus: f })) as [Orders, Orders];
   const stretches: CoachStretch[] = [...t.stretches, { fives: x.fives, orders, until: x.until, ...(x.cut === undefined ? {} : { cut: x.cut }) }];
   const game = playCoached([m.teams[0].men, m.teams[1].men], stretches, tripsIn(m), m.seed, m.edge), live = { ...game, moments: clocked(game.moments, m.seed, x.seen ?? t.live?.moments) }, last = live.moments[live.moments.length - 1], w = live.waiting && (last?.quarter === live.waiting.quarter ? { ...live.waiting, left: last.left } : live.waiting);

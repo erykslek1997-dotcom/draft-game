@@ -12,11 +12,11 @@ import { shotsOf } from '../src/components/planShots';
 import { talkAttack, talkDefense } from '../src/components/planTalk';
 import type { Lineup } from '../src/engine/bestFive';
 import { dealMatch } from '../src/engine/planDeal';
-import { ATTACKS, AUTO, coachOf, DEFENSES, drawsUp, closes, fiveNow, isOut, menOf, OUTS, outsLeft, seated, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
+import { ATTACKS, AUTO, coachOf, DEFENSES, drawsUp, edgeOf, freshOf, closes, fiveNow, isOut, menOf, OUTS, outsLeft, seated, stateOf, usualOf, tripsIn, weakOf, whereFrom, type Match, type Move, type Plan, type State } from '../src/engine/planGame';
 import { attacksFor, defensesFor, hisFirst } from '../src/engine/planCoach';
-import { canDefend, defenseKey, hackOf, planOn } from '../src/engine/planTargets';
+import { canDefend, defenseKey, guardsFor, hackOf, planOn, surprises } from '../src/engine/planTargets';
 import { chasedBy, onWhom, OPEN, RIM } from '../src/engine/liveGame';
-import { ATTACK_NAME, COACH, DEFENSE_NAME, setOf, TAKES_NAME } from '../src/components/planNames';
+import { ATTACK_NAME, COACH, DEFENSE_NAME, setOf, TAKES_NAME, ZONE_NAME } from '../src/components/planNames';
 import { STARTER_SLOTS } from '../src/engine/positions';
 import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
@@ -49,7 +49,7 @@ const expected = (where: string, m: Match, fives: [Lineup, Lineup], c: Call, t?:
   }
 };
 const came: [string, boolean][] = [];
-const misses: number[] = [], used = new Set<string>();
+const pairsWorth: number[] = [], misses: number[] = [], used = new Set<string>();
 for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0); g++) {
   const m = dealMatch(`test-${g}`), rng = mulberry32(hashSeed(`test-moves-${g}`)), any = <T,>(l: readonly T[]) => l[Math.floor(rng() * l.length)], men = everybody(m), u = usualOf(m, 2), moves: Move[] = [];
   ok('sixteen different men', men.size === 16);
@@ -59,7 +59,7 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], [own, foes] = fives.map(menOf), base: Call = { stop: foes[4].id, star: own[0].id, hunt: foes[0].id }, coach = coachOf(m), theirs: Plan = { defense: coach.opens, attack: 'inside', star: foes[0].id, hunt: own[0].id, ...defensesFor(fives[0]).find((x) => x.defense === coach.opens)! };
   word('his ways', [COACH.defense[coach.opens], COACH.attack[coach.plays], COACH.defense[coach.behind], COACH.temper[coach.temper]].map((x) => (typeof x === 'string' ? x : JSON.stringify(x))));
   ok('the same coach every time', JSON.stringify(coachOf({ ...m })) === JSON.stringify(coach));
-  word('names', [...DEFENSES.flatMap((d) => [DEFENSE_NAME[setOf(d)!], ...(setOf(d) === 'man' ? [TAKES_NAME[d as keyof typeof TAKES_NAME]] : [])]), ...ATTACKS.map((a) => ATTACK_NAME[a])]);
+  word('names', [...DEFENSES.flatMap((d) => [DEFENSE_NAME[setOf(d)!], ...(setOf(d) === 'man' ? [TAKES_NAME[d as keyof typeof TAKES_NAME]] : setOf(d) === 'zone' ? [ZONE_NAME[d as keyof typeof ZONE_NAME]] : [])]), ...ATTACKS.map((a) => ATTACK_NAME[a])]);
   // whoever has whom, the five are the five, and the board says how each of them copes
   for (const [a, b] of [[0, 1], [1, 4], [2, 3]]) {
     const order = own.map((_, i) => (i === a ? b : i === b ? a : i)), guard = Object.fromEntries(foes.map((p, i) => [p.id, own[order[i]].id])), l = menUnder(200, fives, { ...base, guard })[1];
@@ -75,6 +75,15 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
   ok('nothing changes when nothing is chosen', menUnder(200, fives, base).flat().every((x) => Math.abs(x.more) < 1e-9));
   for (const p of foes) ok('a man of his own costs him points', menUnder(200, fives, { ...base, defense: 'box', stop: p.id })[1].find((x) => x.p === p)!.more < 0, p.playerName);
   for (const p of own) ok('he gets more when the ball goes through him', menUnder(200, fives, { ...base, attack: 'iso', star: p.id })[0].find((x) => x.p === p)!.more > 0, p.playerName);
+  // who guards whom is worth something: nobody can say in every match how much, but the worst way costs you more than the best one of the assistant's
+  const calm: Plan = { defense: 'paint', attack: 'move', ...base }, t0 = stateOf(m, []), worth = (guard?: Record<string, string>, d: Plan['defense'] = 'paint') => edgeOf(t0, fives, [{ ...calm, defense: d, guard }, theirs]), good = guardsFor(foes, own, 6), upside = [4, 3, 2, 1, 0].map((_, i) => Object.fromEntries(foes.map((p, k) => [p.id, own[(k + i + 1) % 5].id])));
+  pairsWorth.push(Math.max(worth(), ...good.map((x) => worth(x))) - worth());
+  ok('good pairs beat bad ones', Math.max(...good.map((x) => worth(x))) > Math.min(...upside.map((x) => worth(x))) + 3, `match ${g}`);
+  ok('in a zone the pairs count for less', Math.abs(worth(upside[1], 'zone23') - worth(undefined, 'zone23')) < Math.abs(worth(upside[1]) - worth()) + 0.5, `match ${g}`);
+  ok('while one of them sits the other pairs stay', (() => {
+    const guard = good[0], [out] = own, sub = m.teams[0].men.find((p) => !own.includes(p))!, now = planOn({ ...calm, guard }, { ...fives[0], PG: sub }, fives[1]), on = onWhom(foes, menOf({ ...fives[0], PG: sub }), now);
+    return foes.every((p, i) => guard[p.id] === out.id || on[i].by.id === guard[p.id]);
+  })());
   const ways = attacksFor(...fives, theirs);
   ok('everything can be chosen', new Set(ways.map((x) => x.attack)).size === ATTACKS.length && new Set(defensesFor(fives[1]).map((x) => x.defense)).size === DEFENSES.length - (hackOf(foes) ? 0 : 1));
   // each defense with the men it names itself, and with any other man of theirs
@@ -217,6 +226,11 @@ for (let g = Number(process.argv[3] ?? 0); g < n + Number(process.argv[3] ?? 0);
     word('log', log.map((x) => whenOf(x.at)));
   }
   // no quarter goes by without a time-out while somebody has one, and nobody stands there all night
+  // a new defense is a surprise, and after a few minutes it is not
+  t.parts.forEach((p, k) => {
+    const d = p.plans[0].defense, now = freshOf(m, t.parts.slice(0, k), 0, d), then = freshOf(m, t.parts.slice(0, k + 1), 0, d), never = !t.parts.slice(0, k).some((x) => x.plans[0].defense === d || x.plans[0].defense.slice(0, 4) === d.slice(0, 4) || ['box', 'triangle'].includes(d));
+    ok('what they see they get used to', surprises(d) ? then <= now && now <= 1 && (!never || now >= 0.5) : Math.abs(now) <= 0.3, `${d} ${now} ${then}`);
+  });
   const autos = t.stops.filter((x) => x.auto);
   for (const q of [0, 1, 2, 3]) {
     const here = t.stops.filter((x) => x.at.quarter === q);
@@ -264,4 +278,4 @@ for (let g = 0; g < 3 * n; g++) {
 const miss = misses.reduce((a, b) => a + b, 0) / misses.length;
 ok('the usual night is what they score', miss < 3, miss.toFixed(2));
 if (bad) throw new Error(`${bad} of ${checks} checks failed`);
-console.log(`✓ ${n} matches with a plan: ${checks} checks, a usual night off by ${miss.toFixed(1)}, ${came.filter((x) => x[1]).length} of ${came.length} things came true, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; ${used.size} different settings played; their coach opened as the report says in ${opened} of ${COACHES}, and when behind in ${behind} of ${was}; ${ended} ends with your closing five; the longest sentence: "${longest}"`);
+console.log(`✓ ${n} matches with a plan: ${checks} checks, a usual night off by ${miss.toFixed(1)}, ${came.filter((x) => x[1]).length} of ${came.length} things came true, ${stops} time-outs, ${drawn} last shots drawn up; a weak man on one of their shooters in ${Math.round((100 * loose) / looks)}% of the parts; ${used.size} different settings played; your own pairs worth up to ${(pairsWorth.reduce((a, b) => a + b, 0) / pairsWorth.length).toFixed(1)} points a hundred trips more than the assistant's; their coach opened as the report says in ${opened} of ${COACHES}, and when behind in ${behind} of ${was}; ${ended} ends with your closing five; the longest sentence: "${longest}"`);

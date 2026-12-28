@@ -4,8 +4,9 @@ import type { Lineup } from '../engine/bestFive';
 import { handlerOf, leftAt, onWhom, OPEN, openMan, paceOf, RIM, type AttackFocus, type DefenseFocus } from '../engine/liveGame';
 import { menOf, preyOf, whereFrom, type Plan } from '../engine/planGame';
 import { aimOf, pairOf, planOn } from '../engine/planTargets';
-import { offenseRating } from '../engine/ratingScale';
-import { assists, blocks, boards, canShoot, deep, fromField, fromThree, getsBack, guardWord, inTen, names, one, passes, runs, scored, shooters, thefts, top, wordCap } from './planFacts';
+import { chaser } from '../engine/defenderFile';
+import { defenseRating, offenseRating } from '../engine/ratingScale';
+import { assists, blocks, boards, canShoot, deep, fromField, fromThree, getsBack, guardWord, inTen, names, one, passes, rimGuard, runs, scored, shooters, thefts, top, wordCap } from './planFacts';
 import { nameOf } from './planNames';
 
 /**
@@ -19,16 +20,39 @@ const inches = (p: PlayerSpan) => getHeightInches(p.playerName);
 const COUNT = ['None', 'One', 'Two', 'Three', 'Four', 'All five'];
 const SITS = 'He sits right now. It starts when he comes in.';
 type Aim = Pick<Plan, 'stop' | 'also' | 'guard'>;
+/** Two lines on a phone: the whole of it, or what matters more. */
+const short = (whole: string, less: string) => (whole.length <= 76 ? whole : less);
 
+/** What there is to leave open outside. */
+const outsideFact = (his: PlayerSpan[]) => {
+  const [gun] = guns(his);
+  return gun ? `${fromThree(gun)}.` : `Nobody there is a shooter.`;
+};
 /** Your defense against these five. `stop`: the one of theirs it is about; `guard`: who has whom, if you said so. */
 export function talkDefense(five: Lineup, foes: Lineup, d: DefenseFocus, aim: Aim): string {
   const own = menOf(five), his = menOf(foes), at = his.findIndex((p) => p.id === aim.stop), him = his[at], on = onWhom(his, own, { defense: d, ...aim }), by = (p: PlayerSpan) => on[his.indexOf(p)].by;
   const [star, second] = top(his, offenseRating, 2);
   switch (d) {
+    case 'switch': {
+      const soft = top(own, (p) => -defenseRating(p))[0];
+      return `Everybody guards everybody. ${nameOf(star)} can end up with ${nameOf(soft)}.`;
+    }
+    case 'drop': {
+      const ball = top(his.slice(0, 3), offenseRating)[0];
+      return short(`${nameOf(top(own, rimGuard)[0])} stays under the basket. ${nameOf(ball)} can shoot in front of him.`, `${nameOf(top(own, rimGuard)[0])} stays under the basket. ${nameOf(ball)} can shoot.`);
+    }
+    case 'zone23':
+      return `Two up, three under the basket. ${outsideFact(his)}`;
+    case 'zone32': {
+      const [big] = top(his, inside);
+      return short(`Three up, two under the basket. ${nameOf(big)} takes ${inTen(big, 'rim')} of 10 shots at the rim.`, `Three up, two at the rim. ${nameOf(big)} takes ${inTen(big, 'rim')} of 10 shots there.`);
+    }
+    case 'zone131':
+      return short(`One up, three across, one back. ${thefts(own)}`, thefts(own));
     case 'man':
       return `${nameOf(by(star))} has ${nameOf(star)}, ${nameOf(by(second))} has ${nameOf(second)}. Nobody helps them.`;
     case 'trap': {
-      const ball = handlerOf(his);
+      const ball = him ?? handlerOf(his);
       return `Two men on ${nameOf(ball)}. ${passes(ball) >= 3 ? `He had ${one(passes(ball))} assists a game.` : thefts(own)}`;
     }
     case 'scramble':
@@ -61,8 +85,6 @@ export function talkDefense(five: Lineup, foes: Lineup, d: DefenseFocus, aim: Ai
   }
 }
 
-/** Two lines on a phone: the whole of it, or what matters more. */
-const short = (whole: string, less: string) => (whole.length <= 76 ? whole : less);
 /** Your attack against these five, with the men you would name for it. `theirs`: how they defend, if you know it. */
 export function talkAttack(five: Lineup, foes: Lineup, a: AttackFocus, { star, roll, hunt }: Pick<Plan, 'star' | 'roll' | 'hunt'>, theirs?: Plan): string {
   const own = menOf(five), his = menOf(foes), on = onWhom(own, his, theirs ?? {}), man = (id?: string) => own.find((p) => p.id === id);
@@ -117,6 +139,16 @@ export function coachDefends(foes: Lineup, five: Lineup, d: DefenseFocus): strin
       return gun ? `${nameOf(onWhom(own, his, { defense: d })[own.indexOf(gun)].by)} stays with ${nameOf(gun)}.` : 'Everybody stays with his man outside.';
     case 'breaks':
       return `${names(top(his, getsBack, 2))} run back first.`;
+    case 'switch':
+      return `${names(top(his, chaser, 2))} can guard anybody.`;
+    case 'drop':
+      return blocks(his);
+    case 'zone23':
+      return `Two up, three under the basket. ${blocks(his)}`;
+    case 'zone32':
+      return 'Three up, two under the basket.';
+    case 'zone131':
+      return `One up, three across, one back. ${thefts(his)}`;
     case 'trap':
       return `Two men on ${nameOf(handlerOf(own))} at half court.`;
     case 'scramble':

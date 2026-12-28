@@ -8,7 +8,7 @@ import { clockOf, nameOf, quarterName } from './planWords';
 type Live = NonNullable<State['live']>;
 export const ZONES: [Zone, string][] = [['rim', 'Rim'], ['mid', 'Mid-range'], ['three', 'Threes']];
 /** The part of the floor a plan is about: on their half what you take away, on yours where you go. */
-export const aimOf = (p: Plan | undefined, side: Side): Zone | null => (!p ? null : side ? (p.defense === 'paint' ? 'rim' : p.defense === 'threes' ? 'three' : null) : p.attack === 'inside' ? 'rim' : p.attack === 'threes' ? 'three' : null);
+export const aimOf = (p: Plan | undefined, side: Side): Zone | null => (!p ? null : side ? (p.defense === 'paint' || p.defense === 'zone23' || p.defense === 'drop' ? 'rim' : p.defense === 'threes' || p.defense === 'zone32' ? 'three' : null) : p.attack === 'inside' ? 'rim' : p.attack === 'threes' ? 'three' : null);
 export const SAID: Record<Zone, [string, string]> = { rim: ['scores at the rim', 'misses at the rim'], mid: ['hits a jumper', 'misses a jumper'], three: ['hits a three', 'misses a three'] };
 
 /** Half a floor in feet, the basket on top: a full dot is a basket, an empty one a miss. */

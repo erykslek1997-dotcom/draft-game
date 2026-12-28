@@ -576,13 +576,15 @@ export interface Orders {
   focus?: Focus;
 }
 /** What a team takes away, and how it plays (2026-12-26, the user: "decydujemy na czym się skupiamy i to ma być widać w symulacji"). */
-export type DefenseFocus = 'man' | 'paint' | 'threes' | 'breaks' | 'trap' | 'scramble' | 'box' | 'triangle' | 'leave' | 'hack';
+export type DefenseFocus = 'man' | 'paint' | 'threes' | 'breaks' | 'switch' | 'drop' | 'zone23' | 'zone32' | 'zone131' | 'trap' | 'scramble' | 'box' | 'triangle' | 'leave' | 'hack';
 export type AttackFocus = 'hunt' | 'iso' | 'pick' | 'move' | 'inside' | 'threes' | 'glass' | 'fast';
 export interface Focus {
   defense?: DefenseFocus;
   attack?: AttackFocus;
-  /** The other side's man this defense is about: whom the box chases, whom the trap jumps, who is left open or sent to the line (span ids). */
+  /** The other side's man this defense is about: whom the box chases, whom two men jump, who is left open or sent to the line (span ids). */
   stop?: string;
+  /** How new this defense is to the other side: 1 they have not seen it tonight, 0 they know it, under 0 they wait for it (`freshOf` in planGame.ts). */
+  fresh?: number;
   /** The second star of a triangle and two. */
   also?: string;
   /** His own man the ball goes through, and the one who screens for him in the pick and roll. */
@@ -633,8 +635,10 @@ export const FOCUS = {
   /**
    * `arc`: a good man on him runs a shooter off the line. `open`: a weak one loses him, and he gets threes he would not have had, a
    * specialist nearly as many as a star (a share of his own few shots would be nothing); `clean`: they are better ones too.
+   * `stop`: a good man on him counts for more than a weak one; `suits`: so much a man made for this kind of scorer adds, in tens of D-TAL;
+   * `usual`: with it the man an assistant puts on him by position leaves a usual night as it is.
    */
-  guard: { makes: 0.03, shots: 0.03, arc: 0.06, open: 0.04, clean: 0.01 },
+  guard: { makes: 0.055, shots: 0.075, stop: 1.6, suits: 0.9, usual: 0.3, arc: 0.06, open: 0.04, clean: 0.01 },
   fit: 0.25,
   /** The same for the hands of a trap and a scramble. */
   hands: 0.35,
@@ -648,21 +652,39 @@ export const FOCUS = {
   /** The same for the men behind the arc. The price: the lane. */
   threes: { shots: 0.4, three: 0.17, threeRate: 0.68, feeds: 0.8, tov: 1, lost: 0.03, rimShare: 1.15, rim: 0.045 },
   /** Man to man, and nobody helps: who guards whom counts this much more. In a zone it counts less, and a weak defender is hidden. `stay`, `setup`: nobody is ever free, so there is nobody to pass to. */
-  man: { pairs: 1.35, zone: 0.45, stay: 0.026, setup: 0.88 },
+  man: { pairs: 1.5, zone: 0.45, stay: 0.062, setup: 0.88 },
+  /**
+   * Every screen ends in a switch: nobody is ever free, and there is no pick and roll. The price: anybody can end up with anybody (`mix`), a
+   * scorer looks for the weakest of the five (`worst`), and a big man for a small one (`post`).
+   */
+  switch: { mix: 0.5, worst: 0.4, makes: 0.08, fit: 0.045, setup: 0.88, threeRate: 0.92, post: 0.05 },
+  /** The big man stays under the basket and everybody else over the screens: few shots at the rim, and no help needed. The price: a jump shot in front of him (`mid`), for whoever has the ball (`pull`). */
+  drop: { shots: 0.16, rim: 0.14, rimShare: 0.22, threeRate: 0.94, setup: 0.94, mid: 0.1, pull: 0.1, oreb: 0.95 },
+  /** Two up, three under the basket: nobody gets in. The price: threes from the corners, for those who can make them, and second shots. */
+  zone23: { shots: 0.28, rim: 0.11, crowd: 0.05, rimShare: 0.24, feeds: 0.6, threeRate: 1.3, open: 0.21, oreb: 1.08, foul: 0.85, lost: 0.03 },
+  /** Three up, two under the basket: no threes from the top and the wings. The price: the middle, and everything under the basket. */
+  zone32: { shots: 0.3, three: 0.15, threeRate: 0.7, feeds: 0.5, inner: 0.32, rim: 0.075, mid: 0.05, oreb: 1.12, foul: 0.9, lost: 0.04 },
+  /** One at the ball, three across the middle, one behind: hands in every pass, and off on the break. The price: the corners and the second shots. `pass`: how much the other side's passers take of it. */
+  zone131: { hands: 0.5, lost: 0.24, steal: 1.18, runs: 1.18, pass: 0.7, threeRate: 1.16, open: 0.1, rim: 0.02, oreb: 1.18, foul: 0.95 },
+  /** A defense they have not seen tonight: so much off their shots and so many more balls lost, until they know it (`fresh`, 1 to under 0). */
+  fresh: { makes: 0.035, lost: 0.08 },
   /** One man chases the star, four stand in a zone. The price: the others get threes, and better ones. */
-  box: { shots: 0.36, makes: 0.2, feeds: 0.6, tov: 1.3, lost: 0.04, threeRate: 1.14, open: 0.105, rim: 0 },
+  box: { shots: 0.44, makes: 0.25, feeds: 0.6, tov: 1.3, lost: 0.04, threeRate: 1.14, open: 0.14, rim: 0 },
   /** Two of them chased, three left to guard the rest. */
-  triangle: { shots: 0.36, makes: 0.18, feeds: 0.5, tov: 1, lost: 0.06, threeRate: 1.2, open: 0.19, two: 0.055 },
-  /** Two men on whoever brings the ball: he gives it up, or loses it. The price: somebody is free. */
-  trap: { shots: 0.3, makes: 0.06, feeds: 0.35, tov: 1.2, lost: 0.24, steal: 1.12, threeRate: 1.08, open: 0.055 },
+  triangle: { shots: 0.36, makes: 0.18, feeds: 0.5, tov: 1, lost: 0.06, threeRate: 1.2, open: 0.25, two: 0.09 },
+  /**
+   * Two men on one of them: he gives it up, or loses it. The price: somebody is free, and the better the pass out of it (`reads`), the more.
+   * Whoever brings the ball loses the most of them (`lost`); a scorer who waits for it somewhere else, `away` of that.
+   */
+  trap: { shots: 0.3, makes: 0.06, feeds: 0.35, tov: 1.2, lost: 0.29, away: 0.5, steal: 1.12, threeRate: 1.08, open: 0.055, reads: 0.35 },
   /** Everybody doubles and runs: the most balls lost, and breaks off them. The price: threes, second shots, fouls and legs. */
   scramble: { lost: 0.35, steal: 1.18, runs: 1.25, threeRate: 1.16, open: 0.1, rim: 0.03, oreb: 1.12, foul: 1.15 },
   /** Nobody guards him: he shoots more, his man stands in the lane. How it goes is up to where he plays (`leftAt`). */
-  leave: { shots: 0.5, open: 0.06, clean: 0.24, scores: 0.2, crowd: 0.065, rimShare: 0.08, feeds: 0.45, lob: 0.09, oreb: 1.16 },
+  leave: { shots: 0.5, open: 0.06, clean: 0.24, scores: 0.2, crowd: 0.08, rimShare: 0.08, feeds: 0.45, lob: 0.09, oreb: 1.16 },
   /** A foul on purpose as soon as he is on the floor, this often a trip. `cold`: the others stand around and lose their rhythm. */
   hack: { often: 0.24, cold: 0.03 },
   /** Everybody back: fewer breaks against you, and fewer of your own and fewer second shots. */
-  breaks: { theirs: 0.32, mine: 0.95, oreb: 0.95 },
+  breaks: { theirs: 0.2, mine: 0.9, oreb: 0.9 },
   /** `fit`: their finishers, shooters or star; `met`: what the other five's man at the rim or its closeouts take off. */
   inside: { shots: 0.6, threeRate: 0.72, rimShare: 1.2, makes: 0.01, fit: 0.03, met: 0.03, foul: 1.15, lost: 1.05 },
   arc: { shots: 0.5, threeRate: 1.4, makes: -0.008, fit: 0.045, met: 0.03, oreb: 0.94 },
@@ -687,12 +709,14 @@ export const FOCUS = {
 };
 /** What an attack is worth against a defense beyond what follows from the shots: an answer that works, or runs into a wall (share of the makes). */
 export const ANSWERS: Partial<Record<AttackFocus, Partial<Record<DefenseFocus, number>>>> = {
-  move: { trap: 0.085, scramble: 0.085, box: 0.045, triangle: 0.045, leave: 0.02, man: -0.01 },
-  iso: { trap: -0.045, scramble: -0.045, man: 0.02, breaks: 0.01, threes: 0.015, leave: -0.03 },
-  pick: { trap: -0.03, threes: 0.03, scramble: 0.01, box: -0.02, triangle: -0.015 },
-  inside: { box: -0.015, triangle: -0.015, leave: -0.02, man: 0.015, scramble: 0.01 },
-  hunt: { man: 0.02, box: -0.02, triangle: -0.02 },
+  move: { trap: 0.085, scramble: 0.085, box: 0.045, triangle: 0.045, leave: 0.02, man: -0.01, switch: -0.025, zone23: 0.035, zone32: 0.03, zone131: 0.02 },
+  iso: { trap: -0.045, scramble: -0.045, man: 0.02, breaks: 0.01, threes: 0.015, leave: -0.03, box: -0.02, switch: 0.02, zone23: -0.035, zone32: -0.03, zone131: -0.03 },
+  pick: { trap: -0.03, threes: 0.03, scramble: 0.01, box: -0.02, triangle: -0.015, switch: -0.055, drop: -0.01, zone23: -0.025, zone32: -0.02, zone131: -0.02 },
+  inside: { box: -0.015, triangle: -0.015, leave: -0.02, man: 0.015, scramble: 0.01, switch: 0.015, drop: -0.015, zone23: -0.02, zone32: 0.025 },
+  hunt: { man: 0.02, box: -0.02, triangle: -0.02, switch: 0.03, zone23: -0.03, zone32: -0.03, zone131: -0.03 },
 };
+/** Nobody has a man of his own here, so nobody's man is a good or a bad one: who guards whom counts for little. */
+export const isZone = (d?: DefenseFocus) => d === 'zone23' || d === 'zone32' || d === 'zone131' || d === 'box' || d === 'triangle' || d === 'scramble';
 /** Instead of a defender to go at. */
 export const RIM = 'rim', OPEN = 'open';
 const legsOf = (o: Orders, id: string) => Math.max(0, COACH.tired.from - (o.energy[id] ?? 100));
@@ -787,8 +811,10 @@ export function leftAt(p: PlayerSpan): Left {
 /** The man a defense leaves free, best first among those nobody chases; nobody when every one of them has his own man. */
 export function openMan(men: PlayerSpan[], d: Focus): PlayerSpan | undefined {
   if (d.defense === 'leave') return men.find((p) => p.id === d.stop);
-  if (d.defense !== 'trap' && d.defense !== 'scramble' && d.defense !== 'box' && d.defense !== 'triangle') return undefined;
+  if (d.defense !== 'trap' && d.defense !== 'scramble' && d.defense !== 'box' && d.defense !== 'triangle' && d.defense !== 'zone23' && d.defense !== 'zone131') return undefined;
   const busy = d.defense === 'trap' ? [d.stop] : chasedBy(d);
+  // in a zone only a man who can shoot is a free man
+  if (d.defense === 'zone23' || d.defense === 'zone131') return men.filter((p) => shooterOf(p) >= 0.5).reduce<PlayerSpan | undefined>((x, p) => (!x || worthLeft(p) > worthLeft(x) ? p : x), undefined);
   return men.filter((p) => !busy.includes(p.id)).reduce((x, p) => (worthLeft(p) > worthLeft(x) ? p : x));
 }
 const worthLeft = (p: PlayerSpan) => computeOffensiveTalent(p) * (0.7 + 0.3 * shooterOf(p));
@@ -797,15 +823,35 @@ const SCREENS: Record<Position, number> = { PG: -1.2, SG: -1, SF: -0.4, PF: 0.2,
 /** How well two men run a pick and roll against these five, about -2 to 2: the one with the ball, the other at the rim, and whether they switch. */
 export function pickEdge(one: PlayerSpan, two: PlayerSpan, foes: PlayerSpan[]): number {
   const ball = (handlerScore(one) - 74) / 14 + (computeOffensiveTalent(one) - 78) / 14, rolls = SCREENS[two.primaryPosition] + (computeOffensiveTalent(two) - 72) / 16 + ((1 - gameThree(two).rate) * rimShareOf(two) - 0.42) * 2 + 0.5 * shooterOf(two);
-  return Math.max(-2, Math.min(2, 0.6 * ball + 0.6 * rolls - 0.55 - 0.35 * ((fiveSwitchability(foes, STARTER_SLOTS) - REF_SWITCH.mean) / REF_SWITCH.sd) - 0.25 * focusFits(foes).paint));
+  return Math.max(-2, Math.min(2, 0.6 * ball + 0.6 * rolls - 0.55 - 0.35 * switchesWell(foes) - 0.25 * focusFits(foes).paint));
 }
+/** How well a five can switch everything, 0 for a usual one. */
+export const switchesWell = (five: PlayerSpan[]) => Math.max(-2, Math.min(2, (fiveSwitchability(five, STARTER_SLOTS) - REF_SWITCH.mean) / REF_SWITCH.sd));
 /** How much who guards whom counts, man by man: all of it and more when nobody helps, less in a zone. */
 const pairsIn = (f: Focus, off: PlayerSpan[]): number[] => {
-  const mine = chasedBy(f), zone = f.defense === 'box' || f.defense === 'triangle' || f.defense === 'scramble';
+  const mine = chasedBy(f), zone = isZone(f.defense);
   return off.map((p) => (f.defense === 'man' ? FOCUS.man.pairs : zone && !mine.includes(p.id) ? FOCUS.man.zone : 1));
 };
+/**
+ * Whom each kind of defender is made for, and who gets away from him (2026-12-28, the user: pairs have to matter): a chaser stays with
+ * shooters who run off screens and is pushed around under the basket, a man who guards the post does not come out to a big who shoots.
+ */
+const SUITS: Record<PlayerSpan['defensiveRole'], Partial<Record<PlayerSpan['offensiveArchetype'], number>>> = {
+  'Point of Attack': { 'Primary Ball Handler': 1, 'Secondary Ball Handler': 0.8, Slasher: 0.4, 'Post Scorer': -0.8, 'Versatile Big': -0.5, 'Movement Shooter': -0.3, 'Off Screen Shooter': -0.3 },
+  'Wing Stopper': { 'Shot Creator': 0.8, Slasher: 0.8, 'Athletic Finisher': 0.6, 'Post Scorer': -0.4 },
+  Chaser: { 'Movement Shooter': 1.2, 'Off Screen Shooter': 1.2, 'Stationary Shooter': 1, 'Secondary Ball Handler': 0.2, 'Shot Creator': -0.3, Slasher: -0.4, 'Post Scorer': -0.8 },
+  'Post Defender': { 'Post Scorer': 1, 'Versatile Big': 0.4, 'Stretch Big': -0.8, 'Primary Ball Handler': -0.6, 'Movement Shooter': -0.8, 'Off Screen Shooter': -0.8, 'Shot Creator': -0.4 },
+  'Anchor Big': { 'Roll & Cut Big': 1, 'Post Scorer': 0.5, 'Athletic Finisher': 0.3, 'Stretch Big': -1, 'Stationary Shooter': -0.8, 'Movement Shooter': -0.8 },
+  'Mobile Big': { 'Stretch Big': 0.8, 'Versatile Big': 0.7, 'Roll & Cut Big': 0.4, Slasher: 0.2 },
+  'Switch Big': { 'Stretch Big': 0.8, 'Versatile Big': 0.6, 'Shot Creator': 0.5 },
+  Helper: { 'Shot Creator': -0.3, 'Primary Ball Handler': -0.3 },
+  'Low Activity': {},
+};
+/** 1 when he is made for guarding this man, under 0 when this is just whom he can't guard. */
+export const suits = (by: PlayerSpan, p: PlayerSpan): number => SUITS[by.defensiveRole]?.[p.offensiveArchetype] ?? 0;
 /** How tough each man's defender is on him, over a usual one, in tens of D-TAL. */
-const toughness = (guard: number[], def: PlayerSpan[]) => guard.map((j, i) => Math.max(-3, Math.min(3, (staysWith(def[j], STARTER_SLOTS[i]) - 50) / 10)));
+const toughOn = (by: PlayerSpan, i: number, p: PlayerSpan) => Math.max(-3, Math.min(3, (staysWith(by, STARTER_SLOTS[i]) - 50) / 10 + FOCUS.guard.usual + FOCUS.guard.suits * suits(by, p)));
+const toughness = (guard: number[], def: PlayerSpan[], off?: PlayerSpan[]) => guard.map((j, i) => (off ? toughOn(def[j], i, off[i]) : Math.max(-3, Math.min(3, (staysWith(def[j], STARTER_SLOTS[i]) - 50) / 10))));
 /** Who a five would guard whom with, untold: the other side's man, then his own. */
 export function usualGuard(off: PlayerSpan[], def: PlayerSpan[], named?: Record<string, string>): Record<string, string> {
   return Object.fromEntries(toldGuard(off, def, named).map((j, i) => [off[i].id, def[j].id]));
@@ -814,9 +860,18 @@ export function usualGuard(off: PlayerSpan[], def: PlayerSpan[], named?: Record<
 const goesAt = (p: PlayerSpan) => Math.max(0.2, Math.min(1.3, (computeOffensiveTalent(p) - 45) / 31));
 /** How tough his defender is on this very man: Carter is no great defender, and against Danny Green it does not show. */
 const felt = (p: PlayerSpan, tough: number) => (tough < 0 ? tough * goesAt(p) : tough);
+/** The same under a plan: in a zone it counts for less, and when they switch, everybody meets everybody, and a scorer the one he wants. */
+function toughUnder(f: Focus, guard: number[], off: PlayerSpan[], def: PlayerSpan[]): number[] {
+  const stops = (x: number) => (x > 0 ? x * FOCUS.guard.stop : x), own = toughness(guard, def, off).map(stops), pairs = pairsIn(f, off), k = FOCUS.switch;
+  if (f.defense !== 'switch') return own.map((x, i) => x * pairs[i]);
+  return own.map((x, i) => {
+    const all = def.map((p) => stops(toughOn(p, i, off[i]))), mean = all.reduce((v, y) => v + y, 0) / all.length, picks = k.worst * Math.max(0, Math.min(1, (goesAt(off[i]) - 0.75) / 0.5));
+    return (1 - k.mix) * x + k.mix * (mean + picks * (Math.min(...all) - mean));
+  });
+}
 /** The man each of them has on him under a plan, how tough he is there, in tens of D-TAL over a usual one, and how much of it this man feels. */
 export function onWhom(off: PlayerSpan[], def: PlayerSpan[], focus: Focus): { by: PlayerSpan; tough: number; felt: number }[] {
-  const guard = toldGuard(off, def, assistantGuard(off, def, focus)), tough = toughness(guard, def);
+  const guard = toldGuard(off, def, assistantGuard(off, def, focus)), tough = toughness(guard, def, off);
   return guard.map((j, i) => ({ by: def[j], tough: tough[i], felt: felt(off[i], tough[i]) }));
 }
 /** What going to a man has over his defender: his offense against the defense in front of him, about -2 to 2. */
@@ -837,13 +892,21 @@ function moveRim(c: CourtPlayer, by: number): void {
 export const shooterOf = (p: PlayerSpan) => Math.max(0, Math.min(1, (gameThree(p).pct - 0.31) / 0.07)) * Math.min(1, gameThree(p).rate / SHOOTER_RATE);
 /** How much a trap or a scramble takes with these hands against this ball, 1 for a usual pair of fives. */
 export const takes = (foes: PlayerSpan[], men: PlayerSpan[]) => 1 + FOCUS.hands * Math.max(-2, Math.min(2, 0.8 * focusFits(foes).hands - 0.6 * ((Math.max(...men.map(handlerScore)) - REF_HANDLER.mean) / REF_HANDLER.sd)));
+/** The same for the hands in the lanes of a 1-3-1: the better they pass, the less it gets. */
+export const reaches = (foes: PlayerSpan[], men: PlayerSpan[]) => 1 + FOCUS.zone131.hands * Math.max(-2, Math.min(2, 0.8 * focusFits(foes).hands - FOCUS.zone131.pass * focusFits(men).pass));
+/** How much a man makes of it when nobody looks after him, 1 for a usual starter. */
+const danger = (p: PlayerSpan) => 0.25 + 0.4 * goesAt(p) + 0.6 * shooterOf(p);
+/** How well a man finds the free one when two are on him, 1 for a usual playmaker. */
+export const readsIt = (p: PlayerSpan) => 1 - FOCUS.trap.reads + FOCUS.trap.reads * Math.min(1.8, passerWeight(p) / 3.2);
 /** The match with a plan: a real night's percentages, and what both plans make of them, man by man. */
 function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
-  const F = FOCUS, a = own.focus!, d = other.focus!, men = court.map((c) => c.player.span), mine = focusFits(men), theirs = focusFits(foes), guard = guardNow(men, foes, other), pairs = pairsIn(d, men), tough = toughness(guard, foes).map((x, i) => x * pairs[i]);
+  const F = FOCUS, a = own.focus!, d = other.focus!, men = court.map((c) => c.player.span), mine = focusFits(men), theirs = focusFits(foes), guard = guardNow(men, foes, other), tough = toughUnder(d, guard, men, foes);
   const prey = a.attack === 'hunt' && a.hunt !== RIM && a.hunt !== OPEN ? guard.findIndex((j) => foes[j].id === a.hunt) : -1, free = a.attack === 'hunt' && a.hunt === OPEN ? openMan(men, d) : undefined;
   const mean = court.reduce((v, c) => v + c.shotShare, 0) / court.length, chased = chasedBy(d), trapped = d.defense === 'trap' ? (men.some((p) => p.id === d.stop) ? d.stop : handlerOf(men).id) : undefined, left = d.defense === 'leave' ? men.find((p) => p.id === d.stop) : undefined;
   // how well the men on them do it: the price for the rest follows the better of the two
-  const on = chased.map((id) => men.findIndex((p) => p.id === id)).filter((i) => i >= 0).map((i) => strength(tough[i])), best = Math.max(0, ...on), take = takes(foes, men), answer = (a.attack && d.defense && ANSWERS[a.attack]?.[d.defense]) || 0;
+  const on = chased.map((id) => men.findIndex((p) => p.id === id)).filter((i) => i >= 0).map((i) => strength(tough[i])), best = Math.max(0, ...on), take = takes(foes, men), reach = reaches(foes, men), two1 = men.find((p) => p.id === trapped);
+  // two men on somebody else: he has his own man for himself
+  const answer = d.defense === 'trap' && (a.attack === 'iso' || a.attack === 'pick') && a.star !== trapped ? 0.02 : (a.attack && d.defense && ANSWERS[a.attack]?.[d.defense]) || 0, fresh = 1 - F.fresh.makes * (d.fresh ?? 0);
   const screens = a.attack === 'pick' ? men.find((p) => p.id === a.roll) : undefined, runs = a.attack === 'pick' ? men.find((p) => p.id === a.star) : undefined, two2 = screens && runs && screens !== runs ? pickEdge(runs, screens, foes) : -1;
   const lost = court.reduce((v, c) => v + c.turnoverShare, 0);
   court.forEach((c, i) => {
@@ -865,6 +928,7 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
       c.threeRate = Math.min(0.85, c.threeRate * rate);
       c.threePct *= 1 + by;
     };
+    makes *= fresh;
     makes *= 1 + answer - (d.defense === 'man' ? F.man.stay : 0) - (d.defense === 'hack' && d.stop !== p.id && men.some((x) => x.id === d.stop) ? F.hack.cold : 0);
     if (d.defense === 'man') {
       c.setup2 *= F.man.setup;
@@ -888,6 +952,40 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
       c.threePct *= 1 - k.three * s;
       moveRim(c, k.rimShare);
     }
+    if (d.defense === 'switch') {
+      const k = F.switch;
+      makes *= 1 - k.makes - k.fit * switchesWell(foes);
+      c.setup2 *= k.setup;
+      c.setup3 *= k.setup;
+      c.threeRate *= k.threeRate;
+      // the small one is under the basket with him now
+      if (i >= 3) c.twoPct *= 1 + k.post * price(1 + 0.5 * switchesWell(foes)) * goesAt(p);
+    }
+    if (d.defense === 'drop') {
+      const s = strength(theirs.paint), k = F.drop;
+      c.shotShare *= Math.max(0.5, 1 - k.shots * s * inner);
+      moveRim(c, 1 - k.rimShare * s);
+      c.threeRate *= k.threeRate;
+      c.setup3 *= k.setup;
+      // the one who comes off the screen shoots before the big man is there
+      if (i < 3) makes *= 1 + k.pull * shooterOf(p) * goesAt(p);
+    }
+    if (d.defense === 'zone23') {
+      const s = strength(theirs.paint), k = F.zone23;
+      c.shotShare *= Math.max(0.45, 1 - k.shots * s * inner);
+      feeds += k.feeds * s * inner;
+      moveRim(c, 1 - k.rimShare * s);
+      open(k.threeRate, k.open * price(s) * shooterOf(p));
+      makes *= 1 - k.crowd * s * inner;
+    }
+    if (d.defense === 'zone32') {
+      const s = strength(theirs.arc), k = F.zone32;
+      c.shotShare *= Math.max(0.45, 1 - k.shots * s * outer) * (1 + k.inner * inner * price(s));
+      feeds += k.feeds * s * outer;
+      c.threeRate *= 1 - (1 - k.threeRate) * s;
+      c.threePct *= 1 - k.three * s;
+    }
+    if (d.defense === 'zone131') open(F.zone131.threeRate, F.zone131.open * price(reach) * shooterOf(p));
     if (chased.length && on.length) {
       const k = d.defense === 'box' ? F.box : F.triangle;
       if (chased.includes(p.id)) {
@@ -897,20 +995,21 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
         feeds += k.feeds * s;
         tov += k.tov * s;
       } else {
-        open(k.threeRate, k.open * price(best));
-        if (d.defense === 'triangle') c.twoPct *= 1 + F.triangle.two * price(best);
+        // four for the rest are enough when the rest can't do much
+        open(k.threeRate, k.open * price(best) * danger(p));
+        if (d.defense === 'triangle') c.twoPct *= 1 + F.triangle.two * price(best) * danger(p);
       }
     }
     if (d.defense === 'trap') {
-      const k = F.trap;
+      const k = F.trap, on1 = take * (two1 === handlerOf(men) ? 1 : 1.15);
       if (p.id === trapped) {
-        c.shotShare *= Math.max(0.35, 1 - k.shots * take);
-        makes *= 1 - k.makes * take;
+        c.shotShare *= Math.max(0.35, 1 - k.shots * on1);
+        makes *= 1 - k.makes * on1;
         feeds += k.feeds;
-        tov += k.tov * take;
+        tov += k.tov * on1;
       } else {
         open(k.threeRate, 0);
-        makes *= 1 + k.open * price(take);
+        makes *= 1 + k.open * price(take) * readsIt(two1!);
       }
     }
     if (d.defense === 'scramble') open(F.scramble.threeRate, F.scramble.open * price(take));
@@ -1010,28 +1109,38 @@ function applyFocus(court: CourtPlayer[], { own, other, foes }: Told): void {
 }
 /** The rest of both plans, once the fives stand there: what the rim is worth, how many balls are lost, who gets the second shots. */
 function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, other }: Told): Clash {
-  const F = FOCUS, a = own.focus!, d = other.focus!, spans = def.map((x) => x.player.span), men = off.map((x) => x.player.span), fit = focusFits(spans), pairs = pairsIn(d, men), tough = toughness(c.guard, spans).map((x, i) => x * pairs[i]), keys = ['rim', 'mid', 'three'] as const;
-  const chased = chasedBy(d), at = men.findIndex((p) => p.id === d.stop), left = d.defense === 'leave' && at >= 0 ? leftAt(men[at]) : undefined, take = takes(spans, men);
+  const F = FOCUS, a = own.focus!, d = other.focus!, spans = def.map((x) => x.player.span), men = off.map((x) => x.player.span), fit = focusFits(spans), tough = toughUnder(d, c.guard, men, spans), keys = ['rim', 'mid', 'three'] as const;
+  const chased = chasedBy(d), at = men.findIndex((p) => p.id === d.stop), left = d.defense === 'leave' && at >= 0 ? leftAt(men[at]) : undefined, take = takes(spans, men), reach = reaches(spans, men), doubled = d.defense === 'trap' ? (men.find((p) => p.id === d.stop) ?? handlerOf(men)) : undefined;
   const mods = c.mods.map((m, i) => {
-    const out = { ...m }, worn = (1 + COACH.tired.guard * legsOf(other, spans[c.guard[i]].id)) * (1 - F.guard.makes * felt(men[i], tough[i]));
-    for (const k of keys) out[k] = softCap(m[k] * worn);
+    const out = { ...m }, worn = 1 + COACH.tired.guard * legsOf(other, spans[c.guard[i]].id), pair = 1 - F.guard.makes * felt(men[i], tough[i]);
+    for (const k of keys) out[k] = softCap(m[k] * worn) * pair;
     if (d.defense === 'paint') out.rim *= 1 - F.paint.rim * strength(fit.paint);
     if (d.defense === 'threes') out.rim *= 1 + F.threes.rim * price(strength(fit.arc));
     if (d.defense === 'box' && !chased.includes(men[i].id)) out.rim *= 1 - F.box.rim;
     if (d.defense === 'scramble') out.rim *= 1 + F.scramble.rim;
+    if (d.defense === 'zone23') out.rim *= 1 - F.zone23.rim * strength(fit.paint);
+    if (d.defense === 'zone131') out.rim *= 1 + F.zone131.rim;
+    if (d.defense === 'zone32') {
+      out.rim *= 1 + F.zone32.rim * price(strength(fit.arc));
+      out.mid *= 1 + F.zone32.mid;
+    }
+    if (d.defense === 'drop') {
+      out.rim *= 1 - F.drop.rim * strength(fit.paint);
+      out.mid *= 1 + F.drop.mid;
+    }
     return out;
   });
-  const lost = d.defense === 'paint' ? F.paint.lost : d.defense === 'threes' ? F.threes.lost : d.defense === 'trap' ? F.trap.lost * take : d.defense === 'scramble' ? F.scramble.lost * take : chased.some((id) => men.some((p) => p.id === id)) ? (d.defense === 'box' ? F.box.lost : F.triangle.lost) : 0;
-  const prey = a.attack === 'hunt' ? spans.findIndex((p) => p.id === a.hunt) : -1, boards = d.defense === 'paint' ? F.glass.paint : d.defense === 'threes' ? F.glass.threes : 1, glass = a.attack === 'glass' ? (1 + F.glass.oreb * strength(focusFits(men).glass)) * boards : 1;
+  const lost = d.defense === 'paint' ? F.paint.lost : d.defense === 'threes' ? F.threes.lost : d.defense === 'zone23' ? F.zone23.lost : d.defense === 'zone32' ? F.zone32.lost : d.defense === 'zone131' ? F.zone131.lost * reach : d.defense === 'trap' ? F.trap.lost * take * (doubled === handlerOf(men) ? 1 : F.trap.away) : d.defense === 'scramble' ? F.scramble.lost * take : chased.some((id) => men.some((p) => p.id === id)) ? (d.defense === 'box' ? F.box.lost : F.triangle.lost) : 0;
+  const prey = a.attack === 'hunt' ? spans.findIndex((p) => p.id === a.hunt) : -1, boards = d.defense === 'paint' || d.defense === 'drop' ? F.glass.paint : d.defense === 'threes' || d.defense === 'zone32' ? F.glass.threes : 1, glass = a.attack === 'glass' ? (1 + F.glass.oreb * strength(focusFits(men).glass)) * boards : 1;
   const care = a.attack === 'inside' ? F.inside.lost : a.attack === 'fast' ? F.fast.lost : a.attack === 'iso' ? F.iso.lost : a.attack === 'pick' ? F.pick.lost : a.attack === 'move' ? F.move.lost * (1 + 0.04 * fit.hands) : a.attack === 'hunt' ? (a.hunt === RIM ? F.rim.lost : F.hunt.lost) : 1;
   return {
     ...c,
     mods,
     finish: F.fast.finish,
-    tovMul: c.tovMul * (1 + lost) * care,
-    stealShare: Math.min(0.85, c.stealShare * (d.defense === 'trap' ? F.trap.steal : d.defense === 'scramble' ? F.scramble.steal : 1)),
-    foulRate: c.foulRate * (d.defense === 'scramble' ? F.scramble.foul : 1),
-    oreb: c.oreb * (a.defense === 'breaks' ? F.breaks.oreb : 1) * (a.attack === 'threes' ? F.arc.oreb : glass) * (d.defense === 'scramble' ? F.scramble.oreb : left === 'rim' ? F.leave.oreb : 1),
+    tovMul: c.tovMul * (1 + lost) * care * (1 + F.fresh.lost * (d.fresh ?? 0)),
+    stealShare: Math.min(0.85, c.stealShare * (d.defense === 'trap' || d.defense === 'scramble' || d.defense === 'zone131' ? F[d.defense].steal : 1)),
+    foulRate: c.foulRate * (d.defense === 'scramble' || d.defense === 'zone23' || d.defense === 'zone32' || d.defense === 'zone131' ? F[d.defense].foul : 1),
+    oreb: c.oreb * (a.defense === 'breaks' ? F.breaks.oreb : 1) * (a.attack === 'threes' ? F.arc.oreb : glass) * (d.defense === 'scramble' || d.defense === 'zone23' || d.defense === 'zone32' || d.defense === 'zone131' || d.defense === 'drop' ? F[d.defense].oreb : left === 'rim' ? F.leave.oreb : 1),
     ...(d.defense === 'hack' && at >= 0 ? { hack: at } : {}),
     ...(prey >= 0 ? { def: { ...c.def, weakest: prey }, huntP: F.hunt.often * (d.defense === 'paint' ? 0.7 : 1) * (chased.length ? 0.5 : 1) } : {}),
   };
@@ -1040,7 +1149,7 @@ function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, oth
 function focusRuns(own: Orders, other: Orders, men: PlayerSpan[], foes: PlayerSpan[]): number {
   const a = own.focus!, d = other.focus!, F = FOCUS;
   const usual = Math.max(0.4, 1 + F.fast.own * focusFits(men).fast);
-  return usual * (d.attack === 'glass' ? 1 + (F.glass.runs - 1) * strength(focusFits(men).fast) : 1) * (a.attack === 'fast' ? 1 + (F.fast.breaks - 1) * strength(focusFits(men).fast) : 1) * (a.defense === 'breaks' ? F.breaks.mine : a.defense === 'scramble' ? F.scramble.runs : 1) * (d.defense === 'breaks' ? 1 - (1 - F.breaks.theirs) * Math.min(1.25, strength(focusFits(foes).back)) : 1);
+  return usual * (d.attack === 'glass' ? 1 + (F.glass.runs - 1) * strength(focusFits(men).fast) : 1) * (a.attack === 'fast' ? 1 + (F.fast.breaks - 1) * strength(focusFits(men).fast) : 1) * (a.defense === 'breaks' ? F.breaks.mine : a.defense === 'scramble' || a.defense === 'zone131' ? F[a.defense].runs : 1) * (d.defense === 'breaks' ? 1 - (1 - F.breaks.theirs) * Math.min(1.25, strength(focusFits(foes).back)) : 1);
 }
 function applyOrders(court: CourtPlayer[], { own, other, foes }: Told): void {
   const t = own.tactics, d = other.tactics, men = court.map((c) => c.player.span), two = court.find((c) => c.player.span.id === d.double), e = edgesOn(men, foes), them = edgesOn(foes, men);
