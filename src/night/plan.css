@@ -627,4 +627,10 @@
   :root .nt .pg-ahead.short li, :root .nt .pg-ahead.short li:last-child { grid-template-columns: 68px minmax(0, 1fr); }
   :root .nt .pg-ahead.short i { font-size: 15px; }
   :root .nt .pg-ahead.short b { font-size: 16px; }
+  :root .nt .pg-stop .pg-board .pg-whom .bench button { padding: 3px 7px 3px 5px; gap: 6px; }
+  :root .nt .pg-stop .pg-board .pg-whom .bench b { font-size: 16px; }
+}
+/* on a short screen your bench comes before what to expect */
+@media (max-width: 1099px) and (max-height: 700px) {
+  :root .nt .pg-stop .pg-board:has(.bench) + .pg-dock .short { display: none; }
 }

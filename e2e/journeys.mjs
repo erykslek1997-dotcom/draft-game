@@ -84,6 +84,15 @@ export const JOURNEYS = {
     await t.tap(/Play the season/);
     await t.until('button:has-text("Skip to the "), button:has-text("Sim to the ")', [], { label: 'the season', limit: 60 });
     await t.at('season under way');
+    // the tab was closed: the season waits in the menu; and a phone's Back goes one screen back
+    await t.page.reload();
+    await t.until('button:has-text("Skip to the "), button:has-text("Sim to the ")', [/^Continue/], { label: 'the season again', limit: 60 });
+    if (await t.has(/^▶ Play game 1/)) {
+      await t.tap(/^▶ Play game 1/);
+      await t.until('.pg-report', [], { label: 'the report' });
+      await t.page.evaluate(() => history.back());
+      await t.until('button:has-text("Sim to the ")', [], { label: 'the season, one step back', limit: 10 });
+    }
     await t.open('season how to play', /^How to play/);
     await t.open('season settings', /^Settings/);
     await t.at('season after the windows');
