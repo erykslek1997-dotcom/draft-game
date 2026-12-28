@@ -14,7 +14,7 @@ import { aimOf, guardsFor } from '../src/engine/planTargets';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 
 export type Who = 'pairs' | 'good' | 'still' | 'plain' | 'blind' | 'bad';
-export function playMatch(m: Match, he: Who, look?: (t: State) => void): { moves: Move[]; t: State } {
+export function playMatch(m: Match, he: Who, look?: (t: State) => void, first?: Plan): { moves: Move[]; t: State } {
   const who = he === 'pairs' ? 'good' : he;
   const rng = mulberry32(hashSeed(`${m.seed}:${who}`)), [a, b] = m.teams, moves: Move[] = [];
   let t = stateOf(m, moves), stopped = 0, answered: Plan | null = null;
@@ -71,6 +71,7 @@ export function playMatch(m: Match, he: Who, look?: (t: State) => void): { moves
       const l = ranked(t, [his0()]);
       plan = (who === 'bad' ? l[l.length - 1] : l[who === 'good' || who === 'still' ? 0 : Math.floor(rng() * 5)]).p;
       if (who !== 'plain') plan = paced(t, plan, his0(), who === 'bad' ? -1 : 1);
+      if (first) plan = first;
     } else {
       const l = who === 'good' ? ranked(t, [t.plans![1]]) : [];
       plan = l.length && l[0].v - (l.find((x) => samePlan(x.p, t.plans![0]))?.v ?? -9) > 1.5 ? { ...l[0].p, tempo: t.plans![0].tempo } : t.plans![0];

@@ -84,12 +84,21 @@ export const defenseKey = (p: Plan) => [p.defense, ...(p.defense === 'box' || p.
 export const attackKey = (p: Plan) => [p.attack, ...(p.attack === 'iso' ? [p.star] : p.attack === 'pick' ? [p.star, p.roll] : p.attack === 'hunt' ? [p.hunt] : [])].join();
 /** How much of a surprise a defense is when they see it for the first time tonight; man to man is what everybody plays anyway. */
 const SURPRISE: Partial<Record<DefenseFocus, number>> = { zone23: 1, zone32: 1, zone131: 1, trap: 1, scramble: 1, box: 1, triangle: 1, leave: 0.5, switch: 0.5, drop: 0.3 };
-/** After so many minutes of it they know it, and then they wait for it (`least`). A minute without it, and they forget this much; `seen`: what they remember of your last game. */
-export const KNOWN = { after: 6, least: -0.35, forget: 0.93, seen: 3 };
+/** After so many minutes of it they know it, and then they wait for it (`least`). A minute without it, and they forget this much. `seen`: what they remember of a game in which you played
+ * it for `long` minutes, up to `most` of a series, and with every game since then `fades` of it. */
+export const KNOWN = { after: 6, least: -0.35, forget: 0.93, seen: 3, long: 20, most: 5, fades: 0.7 };
 const alike = (a: DefenseFocus, b: DefenseFocus) => (a === b ? 1 : (a.startsWith('zone') && b.startsWith('zone')) || (a === 'box' && b === 'triangle') || (a === 'triangle' && b === 'box') ? 0.5 : 0);
-/** How many minutes of this defense the other side has in its head: `was` is what they have seen, in order. */
-export const seenFor = (d: DefenseFocus, was: { defense: DefenseFocus; minutes: number }[], before?: DefenseFocus) =>
-  was.reduce((v, x) => (alike(d, x.defense) ? v + alike(d, x.defense) * x.minutes : v * KNOWN.forget ** x.minutes), before ? KNOWN.seen * alike(d, before) : 0);
+/** A plan, and for how many minutes it was played. */
+export interface Stint {
+  plan: Plan;
+  minutes: number;
+}
+/** What is left of this defense from the games before this one. */
+export const carried = (d: DefenseFocus, games: Stint[][]) =>
+  Math.min(KNOWN.most, games.reduce((v, g) => v * KNOWN.fades + KNOWN.seen * Math.min(1, g.reduce((x, s) => x + alike(d, s.plan.defense) * s.minutes, 0) / KNOWN.long), 0));
+/** How many minutes of this defense the other side has in its head: `was` is what they have seen tonight, in order. */
+export const seenFor = (d: DefenseFocus, was: { defense: DefenseFocus; minutes: number }[], before = 0) =>
+  was.reduce((v, x) => (alike(d, x.defense) ? v + alike(d, x.defense) * x.minutes : v * KNOWN.forget ** x.minutes), before);
 /** How new it still is to them: 1 the first time, 0 once they know it, under 0 when they wait for it. */
 export const freshAfter = (d: DefenseFocus, seen: number) => (SURPRISE[d] ?? 0) * Math.max(KNOWN.least, 1 - seen / KNOWN.after);
 export const surprises = (d: DefenseFocus) => (SURPRISE[d] ?? 0) >= 0.5;

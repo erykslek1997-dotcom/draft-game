@@ -38,6 +38,12 @@ export const defenseSeen = (p: Plan, men: Men): string =>
 export const attackSeen = (p: Plan, men: Men): string =>
   ({ hunt: p.hunt === RIM ? 'They go at the rim every time' : p.hunt === OPEN ? 'They look for the man you leave' : `They go at ${of(men, p.hunt)}`, iso: `They clear out for ${of(men, p.star)}`, pick: `${of(men, p.star)} and ${of(men, p.roll)} run pick and roll`, move: 'They move the ball until somebody is free', inside: 'They go inside every time', threes: 'They let it fly from three', glass: 'They go after every miss' })[p.attack];
 export const tempoSeen = (p: Plan): string => (p.tempo === 'push' ? 'They run whenever they can' : p.tempo ? 'They slow the game down' : 'They play at the usual pace again');
+/** What he does between two games of a series: after one he won, and after one he lost. */
+export const REACTS: Record<Temper, [won: string, lost: string]> = {
+  stubborn: ['He plays the same again', 'He changes one thing, if anything'],
+  calm: ['He changes little', 'He changes what did not work'],
+  restless: ['He still changes something', 'He changes almost everything'],
+};
 /** What their coach always does, in the report. */
 export const COACH: { defense: Record<DefenseFocus, string>; attack: Record<AttackFocus, string>; tempo: Record<Tempo, string>; temper: Record<Temper, string> } = {
   defense: { man: 'Man to man, nobody helps', paint: 'Everybody in the paint', threes: 'Nobody leaves a shooter', breaks: 'Gets back before you run', switch: 'Switches every screen', drop: 'Keeps the big man under the basket', zone23: 'Plays a 2-3 zone', zone32: 'Plays a 3-2 zone', zone131: 'Plays a 1-3-1 zone', trap: 'Doubles whoever brings the ball', scramble: 'Doubles everybody', box: 'Box and one on your best scorer', triangle: 'Triangle and two on your best two', leave: 'Leaves your worst shooter open', hack: 'Fouls your worst free throw shooter' },

@@ -14,8 +14,6 @@ export interface SeriesGame {
   them: number;
   /** Their best scorer that night. */
   top: { name: string; pts: number } | null;
-  /** What they did, if you were on the bench: one line a plan. */
-  his?: string[];
 }
 export interface Scout {
   /** "Semifinals · Game 3", and how it stands. */

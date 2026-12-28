@@ -249,7 +249,7 @@ export interface Signal {
   loose?: boolean;
 }
 const HOT = 5;
-const THING: Partial<Record<DefenseFocus, string>> = { zone23: '2-3 zone', zone32: '3-2 zone', zone131: '1-3-1 zone', trap: 'double team', scramble: 'scramble', box: 'box and one', triangle: 'triangle and two', leave: 'trick', switch: 'switching' };
+export const THING: Partial<Record<DefenseFocus, string>> = { zone23: '2-3 zone', zone32: '3-2 zone', zone131: '1-3-1 zone', trap: 'double team', scramble: 'scramble', box: 'box and one', triangle: 'triangle and two', leave: 'trick', switch: 'switching' };
 const an = (n: number) => (n === 8 || n === 11 || n === 18 || (n >= 80 && n < 90) ? 'an' : 'a');
 /** What there is to see in a part of the game, in the order it happens. */
 export function signalsOf(m: Match, t: State, k: number, code: string): Signal[] {

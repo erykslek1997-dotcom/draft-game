@@ -4,8 +4,8 @@ import { rimShareOf } from './contextStats';
 import { staysWith } from './liveDefense';
 import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Tempo, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
-import { coachOf, freshOf, hisDraw, hisFirst, hisNext } from './planCoach';
-import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, preyIn, type Plan } from './planTargets';
+import { coachOf, freshOf, hisDraw, hisFirst, hisNext, scorerOf } from './planCoach';
+import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, preyIn, type Plan, type Stint } from './planTargets';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
 import { primeOf } from './prime';
 import { offenseRating } from './ratingScale';
@@ -17,8 +17,8 @@ import { hashSeed, mulberry32 } from './rng';
  * the plan shows in what the men do, and only a time-out stops it. Both coaches have seven, and in any of them both may change
  * something. Everything follows from the seed and from what you did so far.
  */
-export { ATTACKS, coachOf, DEFENSES, endsOf, freshOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
-export { attackKey, defenseKey, type Plan } from './planTargets';
+export { ATTACKS, coachOf, houseStyle, longestOf, rumorOf, DEFENSES, endsOf, freshOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
+export { attackKey, defenseKey, type Plan, type Stint } from './planTargets';
 export type Side = 0 | 1;
 /** What a team is built for: no two rivals play alike. */
 export type Kind = 'shooters' | 'bigs' | 'runners' | 'star';
@@ -37,8 +37,16 @@ export interface Match {
   skill: number;
   /** Points a game your whole team is better than these two fives say, or worse. */
   edge?: number;
-  /** How you ended the last game of the series: they have seen it, and prepare for it. */
-  seen?: Plan;
+  /** The games of the series before this one, as both benches have seen them. */
+  before?: Before[];
+}
+export interface Before {
+  /** What each side played, yours first, in order. */
+  plans: [Stint[], Stint[]];
+  /** Points you won it by. */
+  margin: number;
+  /** Who scored most for each side (span ids). */
+  top: [string, string];
 }
 export interface Clock {
   quarter: number;
@@ -83,6 +91,8 @@ export interface State {
   /** The five for the end of a close game, if you named one, and their men who sit because you foul them on purpose. */
   closing: string[];
   away: string[];
+  /** Both plans stay as they were at the tip. */
+  alone?: true;
   stops: Stop[];
   energy: [Of<number>, Of<number>];
   lines: [Of<BoxLineStats>, Of<BoxLineStats>];
@@ -90,7 +100,8 @@ export interface State {
   /** Before the last part: a time-out in the middle of it goes back there. */
   before: State | null;
 }
-export type Move = { kind: 'plan'; plan: Plan; five?: Lineup; last?: string; close?: string[] } | { kind: 'on' } | { kind: 'timeout'; trip: number };
+/** `alone`, before the tip: nobody sits on either bench, both plans stay all game (`nextAlone` gives the moves that follow). */
+export type Move = { kind: 'plan'; plan: Plan; five?: Lineup; last?: string; close?: string[]; alone?: true } | { kind: 'on' } | { kind: 'timeout'; trip: number };
 
 /** As in the league: seven a game, four of them at most in the last quarter and two in its last three minutes, two in an overtime. */
 export const OUTS = { game: 7, fourth: 4, late: 2, lateFrom: 180, overtime: 2 };
@@ -226,6 +237,22 @@ export function seenOf(t: Pick<State, 'live' | 'parts'>, upTo: number): Seen {
 }
 const sameGuard = (a?: Record<string, string>, b?: Record<string, string>) => a === b || Object.keys({ ...a, ...b }).every((k) => a?.[k] === b?.[k]);
 export const samePlan = (a: Plan, b: Plan) => a.tempo === b.tempo && sameGuard(a.guard, b.guard) && defenseKey(a) === defenseKey(b) && attackKey(a) === attackKey(b);
+
+/** What a game that is over leaves behind for the next one. */
+export function beforeOf(t: State): Before {
+  const plans = ([0, 1] as const).map((s) => {
+    const out: Stint[] = [];
+    for (const p of t.parts) {
+      const minutes = (elapsed(p.ended) - elapsed(p.began)) / 60, last = out[out.length - 1];
+      if (p.last || minutes <= 0) continue;
+      if (last && samePlan(last.plan, p.plans[s])) last.minutes += minutes;
+      else out.push({ plan: p.plans[s], minutes });
+    }
+    return out.map((x) => ({ ...x, minutes: Math.round(x.minutes * 10) / 10 }));
+  }) as [Stint[], Stint[]];
+  const top = t.lines.map((l) => Object.entries(l).reduce((x, y) => (y[1].pts > x[1].pts ? y : x))[0]) as [string, string];
+  return { plans, margin: t.score[0] - t.score[1], top };
+}
 
 /* ------------------------------ how it goes ------------------------------ */
 /** Second shots of a side, and the shots over one of the other side's men, between two moments. */
@@ -376,6 +403,7 @@ function play(m: Match, t: State, x: Next): State {
     score: live.final,
     parts: [...t.parts, part],
     plans: x.plans,
+    ...(t.alone ? { alone: true as const } : {}),
     wanted: t.wanted,
     closing: t.closing,
     away: t.away,
@@ -441,9 +469,9 @@ function step(m: Match, t: State, move: Move): State {
   }
   if (t.phase === 'over' || (move.kind === 'plan') !== (t.phase !== 'on')) return t;
   if (move.kind === 'on') return played(m, t, { plans: t.plans!, fives: [fiveNow(m, t, 0), fiveNow(m, t, 1)], until: untilNext(m, t) });
-  const his = t.phase === 'tip' ? hisFirst(m, t) : hisNext(m, t), was = t.parts[t.parts.length - 1]?.plans[0], ids = move.five && menOf(move.five).map((p) => p.id);
+  const his = t.phase === 'tip' ? hisFirst(m, t) : t.alone ? t.plans![1] : hisNext(m, t), was = t.parts[t.parts.length - 1]?.plans[0], ids = move.five && menOf(move.five).map((p) => p.id);
   // whom you send out at the end of a close game is your closing five from then on; a man you foul on purpose sits down
-  const now: State = { ...t, ...(ids ? { wanted: ids } : {}), closing: ids && closes(t) && t.phase !== 'tip' ? ids : (move.close ?? t.closing), away: was?.defense === 'hack' ? [was.stop] : [] };
+  const now: State = { ...t, ...(ids ? { wanted: ids } : {}), ...(move.alone ? { alone: true } : {}), closing: ids && closes(t) && t.phase !== 'tip' ? ids : (move.close ?? t.closing), away: was?.defense === 'hack' ? [was.stop] : [] };
   const fives: [Lineup, Lineup] = t.phase === 'tip' ? [move.five ?? m.teams[0].five, m.teams[1].five] : [move.five ?? fiveNow(m, now, 0), fiveNow(m, now, 1)];
   // you sat down the man they wanted to foul: they foul another one, or go back to what they do first
   const mine = menOf(fives[0]), gone = his.defense === 'hack' && !mine.some((p) => p.id === his.stop), then: DefenseFocus = canDefend('hack', mine) ? 'hack' : coachOf(m).opens;
@@ -452,10 +480,12 @@ function step(m: Match, t: State, move: Move): State {
   const him = hisDraw(m, t, fives), last = t.ball ? { ball: t.ball, pick: him, guess: move.last } : { ball: t.ball, pick: move.last, guess: him };
   return last.pick ? played(m, now, { plans, fives, until: 'next', last }) : played(m, now, { plans, fives, until: untilNext(m, t) });
 }
-const keyOf = (move: Move) => (move.kind === 'plan' ? JSON.stringify([move.plan, move.five && menOf(move.five).map((p) => p.id), move.last, move.close]) : JSON.stringify(move));
+/** What comes next when nobody sits on your bench: the plan stays, and your assistant looks after the legs. */
+export const nextAlone = (m: Match, t: State): Move => (t.phase === 'on' ? { kind: 'on' } : { kind: 'plan', plan: t.plans![0], ...(drawsUp(t) ? { last: scorerOf(t, t.ball, menOf(fiveNow(m, t, t.ball))).id } : {}) });
+const keyOf = (move: Move) => (move.kind === 'plan' ? JSON.stringify([move.plan, move.five && menOf(move.five).map((p) => p.id), move.last, move.close, move.alone]) : JSON.stringify(move));
 /** The game after `moves`: everything that was played, and what both benches know now. */
 export function stateOf(m: Match, moves: Move[]): State {
-  let key = `${m.seed}|${m.skill}|${m.edge ?? 0}|${m.seen ? JSON.stringify(m.seen) : ''}|${m.teams.map((c) => c.men.map((p) => p.id).join()).join('|')}`, t = kept.get(key) ?? start(m);
+  let key = `${m.seed}|${m.skill}|${m.edge ?? 0}|${m.before ? JSON.stringify(m.before) : ''}|${m.teams.map((c) => c.men.map((p) => p.id).join()).join('|')}`, t = kept.get(key) ?? start(m);
   if (kept.size > 120) kept.clear();
   kept.set(key, t);
   for (const move of moves) {

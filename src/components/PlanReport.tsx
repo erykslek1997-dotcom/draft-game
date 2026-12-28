@@ -2,9 +2,9 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { gameThree, type BoxLineStats } from '../engine/liveGame';
 import { inShort } from '../engine/playerNumbers';
-import { coachOf, meantFor, menOf, NIGHTS, preyOf, starOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
+import { coachOf, freshOf, longestOf, meantFor, menOf, NIGHTS, preyOf, rumorOf, starOf, stateOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import type { Lineup } from '../engine/bestFive';
-import { aimOf } from '../engine/planTargets';
+import { aimOf, surprises } from '../engine/planTargets';
 import { chaser } from '../engine/defenderFile';
 import type { TeamFact } from '../engine/teamFacts';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
@@ -16,7 +16,7 @@ import { ordinal, type Scout } from './planScout';
 import Subs from './PlanSubs';
 import { blocks, getsBack, guardWord, names, runs, top } from './planFacts';
 import { coachAttacks, coachDefends } from './planTalk';
-import { COACH, MOST, nameOf, teamNumbers } from './planWords';
+import { attacksHow, capital, COACH, defendsHow, everybody, MOST, nameOf, REACTS, teamNumbers, THING } from './planWords';
 import PlayerPage, { type End, type PlayerRow } from './PlayerPage';
 import { TeamLogo } from './TeamLogo';
 
@@ -25,8 +25,8 @@ import { TeamLogo } from './TeamLogo';
  * sobie ustawiamy"). First what your scouts know about them, facts and not advice: how they score, how they defend, who comes in, and how
  * they got here, one of the four at a time on a phone. Then your plan (`PlanBoard.tsx`).
  */
-type Page = 'attack' | 'defense' | 'bench' | 'coach' | 'season';
-const PAGE: Record<Page, string> = { attack: 'Attack', defense: 'Defense', bench: 'Bench', coach: 'Coach', season: 'Season' };
+type Page = 'series' | 'attack' | 'defense' | 'bench' | 'coach' | 'season';
+const PAGE: Record<Page, string> = { series: 'Series', attack: 'Attack', defense: 'Defense', bench: 'Bench', coach: 'Coach', season: 'Season' };
 
 function Numbers({ of }: { of: [name: string, big: ReactNode, unit: string, more: string][] }) {
   return (
@@ -150,6 +150,53 @@ function Habits({ match }: { match: Match }) {
     </ul>
   );
 }
+/** From the second game on: what happened, what he did in the last one, and what he is like after such a game. What he does tonight is for you to guess. */
+function Series({ match, scout }: { match: Match; scout?: Scout }) {
+  const c = coachOf(match), men = everybody(match), last = match.before?.[match.before.length - 1], won = !!last && last.margin < 0;
+  // what they have seen of you, whatever surprises anybody
+  const known = [...new Set((match.before ?? []).flatMap((g) => g.plans[0].map((s) => s.plan.defense)))].filter(surprises).map((d) => ({ d, left: freshOf(match, [], 0, d) / Math.max(0.01, freshOf({}, [], 0, d)) }));
+  return (
+    <>
+      <ol className="pg-series">
+        {(scout?.games ?? []).map((g, i) => (
+          <li key={i} className={g.us > g.them ? 'up' : 'dn'}>
+            <span>Game {i + 1}</span>
+            <b>
+              {g.us > g.them ? 'You won' : 'You lost'} {Math.max(g.us, g.them)}–{Math.min(g.us, g.them)}
+            </b>
+            <small>{g.top && `${g.top.name} ${g.top.pts} points.`}</small>
+          </li>
+        ))}
+      </ol>
+      {last && (
+        <>
+          <h3 className="pg-stood">What they did last time</h3>
+          <ol className="pg-log">
+            <li className="head">
+              <span>Time</span>
+              <span>Defense</span>
+              <span>Attack</span>
+            </li>
+            {(last.plans[1].filter((s) => s.minutes >= 4).length ? last.plans[1].filter((s) => s.minutes >= 4) : last.plans[1]).map((s, i) => (
+              <li key={i}>
+                <span>{Math.max(1, Math.round(s.minutes))} min</span>
+                <b>{capital(defendsHow(s.plan, men))}</b>
+                <b>{capital(attacksHow(s.plan, men))}</b>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <Facts
+        of={[
+          ...(last ? [[won ? 'After a win' : 'After a loss', REACTS[c.temper][won ? 0 : 1]] as const] : []),
+          ['When 8 behind', COACH.defense[c.behind]] as const,
+          ...known.map(({ d, left }) => [`Your ${THING[d]}`, left > 0.75 ? 'Still new to them' : left > 0.2 ? 'They have seen it' : 'They know it by now'] as const),
+        ]}
+      />
+    </>
+  );
+}
 /** What a team stood out with in the season, the loudest three: a number and who was next to it. */
 function Stood({ l, head }: { l: TeamFact[]; head: string }) {
   return (
@@ -172,22 +219,6 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
   const won = scout.met.filter(([a, b]) => a > b).length;
   return (
     <>
-      {scout.games.length > 0 && (
-        <ol className="pg-series">
-          {scout.games.map((g, i) => (
-            <li key={i} className={g.us > g.them ? 'up' : 'dn'}>
-              <span>Game {i + 1}</span>
-              <b>
-                {g.us > g.them ? 'You won' : 'You lost'} {Math.max(g.us, g.them)}–{Math.min(g.us, g.them)}
-              </b>
-              <small>
-                {g.top && `${g.top.name} ${g.top.pts} points. `}
-                {g.his?.map((x) => `${x}. `)}
-              </small>
-            </li>
-          ))}
-        </ol>
-      )}
       <Facts
         of={[
           ['Season', `${scout.wins}–${scout.losses}, ${ordinal(scout.seed)} seed`],
@@ -202,25 +233,29 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
   );
 }
 
-export default function PlanReport({ match, rival, usual, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; scout?: Scout; onStart: (p: Plan, close?: string[]) => void; other: { label: string; go: () => void } }) {
-  const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), [page, setPage] = useState<Page>('attack'), wide = useWide();
-  // in a series your last plan is still on the board
-  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...match.seen }), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
-  // before the tip you know what their coach always does, not what he will do tonight
-  const theirs = useMemo((): Plan => ({ defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
-  const pages = (Object.keys(PAGE) as Page[]).filter((k) => k !== 'season' || scout);
+export default function PlanReport({ match, rival, usual, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; scout?: Scout; onStart: (p: Plan, close?: string[], sim?: boolean) => void; other: { label: string; go: () => void } }) {
+  const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
+  // in a series your last plan is still on the board, and people talk about what they saw at practice
+  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
+  // before the tip you know what their coach always does, or did last time, not what he will do tonight
+  const theirs = useMemo((): Plan => (last1 ? longestOf(last1.plans[1]) : { defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five, last1]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
+  const pages = (Object.keys(PAGE) as Page[]).filter((k) => (k === 'season' ? scout : k === 'series' ? later : k !== 'coach' || !last1));
   const [read, setRead] = useState<{ p: PlayerSpan; end: End } | null>(null), who = read?.p, close = useCallback(() => setRead(null), []), setWho = (p: PlayerSpan, end: End = 'attack') => setRead({ p, end });
   if (who) {
     const mean = scout ? scout.lines[who.id] : usual?.lines[b.men.includes(who) ? 1 : 0][who.id];
     const rows: PlayerRow[] = [...(mean ? [{ name: scout ? 'Season' : 'Usually', line: scout ? mean : rested(mean, who), mean: true }] : []), ...(scout?.nights ?? []).flatMap((g) => g.lines.filter((l) => l.spanId === who.id).map((l) => ({ name: `Game ${g.game}`, line: l.line })))];
     return <PlayerPage p={who} rows={rows} ranks={scout?.ranks[who.id]} first={read!.end} onClose={close} />;
   }
-  const show: Record<Page, () => ReactNode> = { attack: () => <Attack match={match} usual={usual} scout={scout} open={setWho} />, defense: () => <Defense match={match} open={(p) => setWho(p, 'defense')} />, bench: () => <Bench match={match} scout={scout} open={setWho} />, coach: () => <Habits match={match} />, season: () => <Season scout={scout!} rival={rival} /> };
+  const show: Record<Page, () => ReactNode> = { series: () => <Series match={match} scout={scout} />, attack: () => <Attack match={match} usual={usual} scout={scout} open={setWho} />, defense: () => <Defense match={match} open={(p) => setWho(p, 'defense')} />, bench: () => <Bench match={match} scout={scout} open={setWho} />, coach: () => <Habits match={match} />, season: () => <Season scout={scout!} rival={rival} /> };
   if (step)
     return (
       <main className="pg-before pg-plan">
         <h1>Game plan</h1>
-        {match.seen && <p className="pg-seen">They prepare for what you did last.</p>}
+        {rumor && (
+          <p className="pg-seen">
+            Rumor from their practice: they {rumor.end === 'defense' ? defendsHow(rumor.plan, everybody(match)) : attacksHow({ ...rumor.plan, tempo: undefined }, everybody(match))}.
+          </p>
+        )}
         <PlanBoard
           match={match}
           mine={a.five}
@@ -243,6 +278,9 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
         <div className="pg-go">
           <button type="button" className="btn go" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan, last && menOf(last).map((p) => p.id)))}>
             Tip off
+          </button>
+          <button type="button" className="btn line" disabled={!ready} onClick={() => (buzz(12), onStart(plan as Plan, last && menOf(last).map((p) => p.id), true))}>
+            Sim
           </button>
           <button type="button" className="btn line" onClick={() => to(0)}>
             Back
@@ -277,7 +315,7 @@ export default function PlanReport({ match, rival, usual, scout, onStart, other 
           ))}
         </div>
       )}
-      {(wide || (page !== 'season' && page !== 'coach')) && <p className="pg-tap">Tap a player to open his profile</p>}
+      {(wide || (page !== 'season' && page !== 'coach' && page !== 'series')) && <p className="pg-tap">Tap a player to open his profile</p>}
       {wide ? (
         <div className="pg-all">
           {pages.map((k) => (

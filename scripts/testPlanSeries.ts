@@ -7,14 +7,14 @@ import type { PlayerSpan } from '../src/data/schema';
 import { keepGame, keepMoves, replayOf, setOf, yourGames, type Fixture } from '../src/components/playedGames';
 import { simulateLivePlayoffs, type LivePlayInGame, type LivePlayoffSeries, type LiveStandingsRow, type PlayedGames } from '../src/engine/liveSeason';
 import { attacksFor, defensesFor } from '../src/engine/planCoach';
-import { menOf, stateOf, type Match, type Move, type State } from '../src/engine/planGame';
-import { countedAs, lastPlanIn, packed, unpacked } from '../src/engine/planSeries';
+import { beforeOf, menOf, nextAlone, rumorOf, stateOf, type Match, type Move, type State } from '../src/engine/planGame';
+import { countedAs, packed, unpacked } from '../src/engine/planSeries';
 import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 import { autoAssignRotation } from '../src/engine/rotation';
 import type { Team } from '../src/engine/types';
 
-let bad = 0, checks = 0, games = 0, titles = 0;
+let bad = 0, checks = 0, games = 0, sims = 0, titles = 0;
 const ok = (what: string, v: boolean, more = '') => {
   checks++;
   if (!v && bad++ < 12) console.error(`✗ ${what} ${more}`);
@@ -36,6 +36,17 @@ function league(seed: string): Team[] {
 function played(m: Match, seed: string): { moves: Move[]; t: State } {
   const rng = mulberry32(hashSeed(seed)), any = <T,>(l: readonly T[]) => l[Math.floor(rng() * l.length)], moves: Move[] = [];
   const plan = (): Move => ({ kind: 'plan', plan: { ...any(defensesFor(m.teams[1].five)), ...any(attacksFor(m.teams[0].five, m.teams[1].five)) }, ...(rng() < 0.3 ? { close: menOf(m.teams[0].five).map((p) => p.id) } : {}) });
+  if (rng() < 0.35) {
+    // nobody on either bench: the two plans of the tip all game
+    moves.push({ ...plan(), alone: true } as Move);
+    for (let t = stateOf(m, moves); ; t = stateOf(m, moves)) {
+      if (t.phase !== 'over') { moves.push(nextAlone(m, t)); continue; }
+      const his = t.parts[0].plans[1];
+      ok('nobody changes his plan in a Sim', t.parts.every((p) => same(p.plans[0], t.parts[0].plans[0]) && (p.plans[1].defense === his.defense || his.defense === 'hack') && p.plans[1].attack === his.attack));
+      sims++;
+      return { moves, t };
+    }
+  }
   moves.push(plan());
   for (;;) {
     const t = stateOf(m, moves);
@@ -58,7 +69,7 @@ for (let k = 0; k < Number(process.argv[2] ?? 2); k++) {
     const s = setOf(f, seed)!, { moves, t } = played(s.match, f.seed), kept = JSON.parse(JSON.stringify(packed(moves))), counted = countedAs(t, s.at);
     keepMoves(seed, f.seed, kept.slice(0, 2));
     ok('the open game is kept', yourGames(seed).now?.game === f.seed);
-    keepGame(seed, f.seed, { ...counted, moves: kept, his: [] });
+    keepGame(seed, f.seed, { ...counted, moves: kept, before: beforeOf(t) });
     ok('no open game after it', yourGames(seed).now === null);
     ok('the same game from the browser', same(stateOf(s.match, unpacked(kept, s.match)).score, t.score) && same(replayOf(f, seed)?.final, t.score));
     ok('your points are yours', counted.final[s.at] === t.score[0] && counted.final[s.at ? 0 : 1] === t.score[1]);
@@ -69,7 +80,16 @@ for (let k = 0; k < Number(process.argv[2] ?? 2); k++) {
     // a game kept before there were more ways to play
     const [old] = unpacked([['star|star|a|b|c']], s.match), [older] = unpacked([['paint|hunt|a|b|c']], s.match);
     ok('plans kept earlier still open', old.kind === 'plan' && old.plan.defense === 'box' && old.plan.attack === 'iso' && old.plan.stop === 'a' && old.plan.star === 'b' && older.kind === 'plan' && older.plan.defense === 'paint' && older.plan.attack === 'hunt' && older.plan.hunt === 'c');
-    ok('the last plan is known', same(lastPlanIn([kept], s.match), [...moves].reverse().flatMap((x) => (x.kind === 'plan' ? [x.plan] : []))[0]));
+    // what both benches remember: every minute of it, the plans that were played, and the same from the browser
+    const log = beforeOf(t), minutes = log.plans.map((l) => l.reduce((v, x) => v + x.minutes, 0)), long = 48 + 5 * Math.max(0, t.clock.quarter - 3);
+    ok('every minute is in the log', minutes.every((v) => Math.abs(v - long) < 1.5) && log.margin === t.score[0] - t.score[1], `${f.seed} ${minutes.join('/')} of ${long}`);
+    const memory = setOf({ ...f, seed: `${f.seed}+`, before: [...f.before, { ...counted, seed: f.seed } as Fixture['before'][number]] }, seed)!.match, next = stateOf(memory, []);
+    ok('he remembers it before the next game', same(memory.before?.at(-1), JSON.parse(JSON.stringify(log))) && next.phase === 'tip');
+    ok('the last plan is known', same(yourGames(seed).plan, JSON.parse(JSON.stringify(log.plans[0].at(-1)!.plan))));
+    const his = stateOf(memory, moves.slice(0, 1)).parts[0].plans[1];
+    ok('he comes out with a plan he can play', defensesFor(memory.teams[0].five).some((d) => d.defense === his.defense) && attacksFor(memory.teams[1].five, memory.teams[0].five).some((d) => d.attack === his.attack), JSON.stringify(his));
+    const heard = rumorOf(memory, next);
+    ok('there is something to hear', heard !== null && (heard.end === 'defense' ? defensesFor(memory.teams[0].five).some((d) => d.defense === heard.plan.defense) : attacksFor(memory.teams[1].five, memory.teams[0].five).some((d) => d.attack === heard.plan.attack)));
     games++;
     return counted;
   };
@@ -101,4 +121,4 @@ if (bad) {
   console.error(`✗ ${bad} of ${checks} checks failed`);
   process.exit(1);
 }
-console.log(`✓ ${games} playoff games played, ${titles} titles: ${checks} checks`);
+console.log(`✓ ${games} playoff games played (${sims} of them Sim), ${titles} titles: ${checks} checks`);

@@ -2,7 +2,7 @@ import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { focusFits, headToHeadMargin } from './liveGame';
 import type { PlayedGames } from './liveSeason';
-import { menOf, type Kind, type Match, type Move, type Plan, type State, type Team as Side } from './planGame';
+import { menOf, type Before, type Kind, type Match, type Move, type Plan, type State, type Team as Side } from './planGame';
 import { STARTER_SLOTS } from './positions';
 import { offenseRating } from './ratingScale';
 import { primaryStarters } from './rotation';
@@ -29,14 +29,14 @@ const side = (team: Team, code: string): Side | null => {
   return { code, five, kind: kindOf(five), men: [...first, ...rest], deep: rest.filter((p) => !minutes.get(p.id)).map((p) => p.id) };
 };
 /** `margin`: what the engine expects of a game between the two, from your side. `round`: 0 for the first one and the play-in. */
-export function matchOf(you: Team, opp: Team, margin: number, seed: string, codes: [string, string], round = 0, seen?: Plan): Match | null {
+export function matchOf(you: Team, opp: Team, margin: number, seed: string, codes: [string, string], round = 0, before: Before[] = []): Match | null {
   const a = side(you, codes[0]), b = side(opp, codes[1]);
-  return a && b && { seed, teams: [a, b], skill: SKILL.first + SKILL.round * round, edge: margin - headToHeadMargin(a.five, b.five), ...(seen ? { seen } : {}) };
+  return a && b && { seed, teams: [a, b], skill: SKILL.first + SKILL.round * round, edge: margin - headToHeadMargin(a.five, b.five), ...(before.length ? { before } : {}) };
 }
 
 /* ------------------------------ what is kept of it ------------------------------ */
 /** A move without its players' cards: a game is some twenty of them, and the browser keeps every one you played. */
-export type Kept = [plan: string, five?: string[], last?: string, close?: string[]] | number | 0;
+export type Kept = [plan: string, five?: string[], last?: string, close?: string[], alone?: string] | number | 0;
 /** Plans kept before 2026-12-27 were five words in this order. */
 const PLAN = ['defense', 'attack', 'stop', 'star', 'hunt'] as const, WAS: Record<string, Partial<Plan>> = { defense: { defense: 'box' }, attack: { attack: 'iso' } };
 /** Until 2026-12-28 running was an attack of its own. */
@@ -45,7 +45,7 @@ const readPlan = (s: string): Plan => ran(s.startsWith('{') ? (JSON.parse(s) as 
 export const packed = (moves: Move[]): Kept[] =>
   moves.map((m): Kept => {
     if (m.kind !== 'plan') return m.kind === 'on' ? 0 : m.trip;
-    const l: [string, string[], string, string[]] = [JSON.stringify(m.plan), m.five ? menOf(m.five).map((p) => p.id) : [], m.last ?? '', m.close ?? []];
+    const l: [string, string[], string, string[], string] = [JSON.stringify(m.plan), m.five ? menOf(m.five).map((p) => p.id) : [], m.last ?? '', m.close ?? [], m.alone ? 'alone' : ''];
     return l.slice(0, 1 + l.reduce((k, x, i) => (x.length ? i : k), 0)) as Kept;
   });
 export function unpacked(kept: Kept[], m: Match): Move[] {
@@ -53,21 +53,12 @@ export function unpacked(kept: Kept[], m: Match): Move[] {
   return kept.map((x): Move => {
     if (x === 0) return { kind: 'on' };
     if (typeof x === 'number') return { kind: 'timeout', trip: x };
-    const [plan, five, last, close] = x;
-    return { kind: 'plan', plan: readPlan(plan), ...(five?.length ? { five: Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, men.get(five[i])!])) as Lineup } : {}), ...(last ? { last } : {}), ...(close?.length ? { close } : {}) };
+    const [plan, five, last, close, alone] = x;
+    return { kind: 'plan', plan: readPlan(plan), ...(five?.length ? { five: Object.fromEntries(STARTER_SLOTS.map((s, i) => [s, men.get(five[i])!])) as Lineup } : {}), ...(last ? { last } : {}), ...(close?.length ? { close } : {}), ...(alone ? { alone: true } : {}) };
   });
 }
 /** Its score and lines as the bracket counts them, team A first. */
 export function countedAs(t: State, you: 0 | 1): PlayedGames[string] {
   const live = t.live!, end = live.moments[live.moments.length - 1].lines, of = (s: 0 | 1) => live.players[s].flatMap((p, k) => (end[s][k].min > 0 ? [{ spanId: p.id, line: { ...end[s][k] } }] : []));
   return you ? { final: [t.score[1], t.score[0]], lines: [of(1), of(0)] } : { final: [t.score[0], t.score[1]], lines: [of(0), of(1)] };
-}
-/** How you ended the last of these games you played, if you played any. */
-export function lastPlanIn(games: (Kept[] | undefined)[], m: Match): Plan | undefined {
-  for (const g of [...games].reverse()) {
-    if (!g) continue;
-    const plans = unpacked(g, m).flatMap((x) => (x.kind === 'plan' ? [x.plan] : []));
-    if (plans.length) return plans[plans.length - 1];
-  }
-  return undefined;
 }

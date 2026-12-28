@@ -41,7 +41,7 @@ import { SpanCard } from './PlayerPeekModal';
 import type { SyncPlayoffs } from './ResultsScreen';
 import { ShareNight, type PosterData } from '../night/Share';
 import { replayOf, yourGames, type Fixture } from './playedGames';
-import SeasonMatch from './SeasonMatch';
+import SeasonMatch, { simYours } from './SeasonMatch';
 import { AllStarBreak, AllStarDraft, CalendarDay, MonthBreak, StandRows, SeasonExtras, dateLabel, monthOf, standingsAt, teamGames } from './SeasonCalendar';
 
 /**
@@ -1560,9 +1560,19 @@ function PlayoffsChapter({
       if (simming && (seriesOver || !live)) setSimming(false);
       return;
     }
+    if (onPlayed) return void sim();
     const t = window.setTimeout(() => setReveal({ kind: 'live', round: live.round, game: simStep + 1 }), simStep === 6 ? 2200 : 1300);
     return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [simStep, simming, seriesOver, live, setReveal]);
+  // One of yours without you, on the same engine and with your plan (2026-12-28, the user: "każdy mecz bym dał Play albo SIM").
+  const [busy, setBusy] = useState(''), next = live && yourSeries && !seriesOver ? yourSeries.games[live.game] : null;
+  const sim = () => {
+    if (!next || !live || !yourSeries || busy === next.seed) return;
+    setBusy(next.seed);
+    void simYours(fixtureOf(yourSeries, live.game, byId, codes, youId), seasonSeed(teams)).then((done) => (done ? onPlayed!() : setReveal({ kind: 'live', round: live.round, game: live.game + 1 })));
+  };
+  const going = !!next && busy === next.seed;
   // A game you played yourself is behind you as soon as the bracket has it, whatever is on the screen (or was, when you left).
   const played = live !== null && yourSeries?.games[live.game]?.yours === true;
   useEffect(() => {
@@ -1674,9 +1684,14 @@ function PlayoffsChapter({
     const open = Boolean(onPlayed) && yourGames(seasonSeed(teams)).now?.game === yourSeries.games[live.game].seed, playWord = `▶ ${open ? 'Finish' : 'Play'} game ${live.game + 1}`;
     const buttons = (
       <>
-        <Btn onClick={play} disabled={simming}>
+        <Btn onClick={play} disabled={simming || going}>
           {playWord}
         </Btn>
+        {onPlayed && (
+          <Btn kind="line" onClick={sim} disabled={simming || going || open}>
+            Sim game {live.game + 1}
+          </Btn>
+        )}
         <Btn kind="line" onClick={() => setSimming(!simming)} disabled={open}>
           {simming ? 'Stop after this one' : live.game === 0 ? 'Sim the series' : 'Sim the rest'}
         </Btn>
@@ -1749,7 +1764,7 @@ function PlayoffsChapter({
               return (
                 <div key={i} className="sh-g next">
                   <span>G{i + 1}</span>
-                  <b>{simming ? 'Playing…' : 'Next'}</b>
+                  <b>{simming || going ? 'Playing…' : 'Next'}</b>
                 </div>
               );
             return (
@@ -1761,12 +1776,18 @@ function PlayoffsChapter({
           })}
         </div>
         <div className="btn2 phone-only">
-          <Btn onClick={play} disabled={simming}>
+          <Btn onClick={play} disabled={simming || going}>
             {playWord}
           </Btn>
-          <Btn kind="line" onClick={() => setSimming(!simming)} disabled={open}>
-            {simming ? 'Stop after this one' : 'Sim the series'}
-          </Btn>
+          {onPlayed && !simming ? (
+            <Btn kind="line" onClick={sim} disabled={going || open}>
+              Sim game {live.game + 1}
+            </Btn>
+          ) : (
+            <Btn kind="line" onClick={() => setSimming(!simming)} disabled={open}>
+              {simming ? 'Stop after this one' : 'Sim the series'}
+            </Btn>
+          )}
         </div>
         <div className="split">
           <section>
@@ -2721,6 +2742,7 @@ function PlayInScreen({
   const shown = Math.max(passed, playIn.reduce((n, g, i) => (g.yours ? (i < 2 ? 2 : i + 1) : n), 0));
   const [watching, setWatching] = useState<LivePlayInGame | null>(null);
   const [playing, setPlaying] = useState<LivePlayInGame['kind'] | null>(null);
+  const [going, setGoing] = useState(false);
   const yours = playIn.filter((g) => g.teamAId === you.id || g.teamBId === you.id);
   const yourNext = yours.find((g) => playIn.indexOf(g) >= shown);
   const yourLast = [...yours].reverse().find((g) => playIn.indexOf(g) < shown);
@@ -2806,9 +2828,15 @@ function PlayInScreen({
       ) : (
         <Btn onClick={() => setWatching(playIn[Math.max(2, shown)])}>Watch it live</Btn>
       )}
-      <Btn kind="line" onClick={() => setShown(shown < 2 ? 2 : playIn.length)} disabled={open}>
-        {shown < 2 ? 'Sim your game' : 'Sim to the playoffs'}
-      </Btn>
+      {yourNext && onPlayed ? (
+        <Btn kind="line" onClick={() => (setGoing(true), void simYours(fixture(yourNext), seasonSeed(teams)).then((done) => (setGoing(false), done ? onPlayed() : setShown(shown < 2 ? 2 : playIn.length))))} disabled={open || going}>
+          {going ? 'Playing…' : 'Sim your game'}
+        </Btn>
+      ) : (
+        <Btn kind="line" onClick={() => setShown(shown < 2 ? 2 : playIn.length)}>
+          {shown < 2 && yourNext ? 'Sim your game' : 'Sim to the playoffs'}
+        </Btn>
+      )}
     </>
   );
   const status = !inIt

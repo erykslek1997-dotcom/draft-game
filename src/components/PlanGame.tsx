@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import { wakeAudio } from '../audio/context';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
-import { drawsUp, elapsed, fiveNow, linesOf, menOf, NIGHTS, outsLeft, samePlan, secondsOf, seenOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { drawsUp, elapsed, fiveNow, linesOf, menOf, nextAlone, NIGHTS, outsLeft, samePlan, secondsOf, seenOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { benchFacts, timeoutVoice, type SeriesLine, type SeriesSide } from '../engine/deskSeries';
 import '../night/plan.css';
 import { buzz, cx, H3 } from '../night/ui';
@@ -66,7 +66,7 @@ export interface Counted {
   after: string;
   ready: boolean;
 }
-type Phase = 'before' | 'play' | 'stop' | 'end';
+type Phase = 'before' | 'play' | 'stop' | 'sim' | 'end';
 export default function PlanGame({ game }: { game?: Counted }) {
   const [match, setMatch] = useState<Match>(() => game?.match ?? fresh()), [moves, setMoves] = useState<Move[]>(game?.moves ?? []), [phase, setPhase] = useState<Phase>(() => (!moves.length ? 'before' : moves[moves.length - 1].kind === 'timeout' ? 'stop' : 'play'));
   const [view, setView0] = useState(loadView), setView = (v: View) => (saveView(v), setView0(v)), rival = useMemo(() => game?.rival ?? rivalOf(match.teams[1].code), [match, game?.rival]), men = useMemo(() => everybody(match), [match]), usual = useUsual(match), [held, setHeld] = useState<Clock>();
@@ -87,15 +87,38 @@ export default function PlanGame({ game }: { game?: Counted }) {
   return (
     <div className="nt pg" style={{ '--c': rival.bg, '--k': rival.fg } as CSSProperties}>
       {phase === 'before' ? (
-        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} scout={game?.scout} onStart={(plan, close) => (wakeAudio(), call([{ kind: 'plan', plan, ...(close ? { close } : {}) }], 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
+        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} scout={game?.scout} onStart={(plan, close, sim) => (wakeAudio(), call([{ kind: 'plan', plan, ...(close ? { close } : {}), ...(sim ? { alone: true } : {}) }], sim ? 'sim' : 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
       ) : phase === 'play' ? (
         <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} from={held} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l, at) => (setHeld(at), call(l, 'stop'))} onDone={(l) => call(l, 'end')} />
+      ) : phase === 'sim' ? (
+        <Simmed match={match} start={moves} rival={rival} men={men} onDone={(l) => call(l, 'end')} />
       ) : phase === 'stop' ? (
         <Stopped key={moves.length} match={match} clock={held} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
       ) : (
         <End match={match} t={stateOf(match, moves)} rival={rival} men={men} usual={usual} game={game} drawn={drawn} />
       )}
     </div>
+  );
+}
+
+/** Nobody has to watch: the game goes by, and nobody changes his plan. Your assistant looks after the legs. */
+function Simmed({ match, start, rival, men, onDone }: { match: Match; start: Move[]; rival: Rival; men: Men; onDone: (l: Move[]) => void }) {
+  const [moves, setMoves] = useState(start), t = stateOf(match, moves), [plan, his] = t.plans!;
+  useEffect(() => {
+    const id = window.setTimeout(() => (t.phase === 'over' ? onDone(moves) : setMoves([...moves, nextAlone(match, t)])), t.phase === 'over' ? 700 : 90);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moves]);
+  return (
+    <main className="pg-sim" aria-live="off">
+      <Bug score={t.score} when={t.phase === 'over' ? 'Final' : timeOf(t.clock)} rival={rival} />
+      <p>
+        You {defendsHow(plan, men)} and {attacksHow(plan, men)}.
+      </p>
+      <p>
+        They {defendsHow(his, men)} and {attacksHow(his, men)}.
+      </p>
+    </main>
   );
 }
 

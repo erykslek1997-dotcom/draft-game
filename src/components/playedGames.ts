@@ -1,7 +1,7 @@
 import type { LiveGameResult } from '../engine/liveGame';
 import type { LivePlayoffGame, PlayedGames } from '../engine/liveSeason';
-import { stateOf, type Match } from '../engine/planGame';
-import { lastPlanIn, matchOf, unpacked, type Kept } from '../engine/planSeries';
+import { stateOf, type Before, type Match, type Plan } from '../engine/planGame';
+import { matchOf, unpacked, type Kept } from '../engine/planSeries';
 import type { Team } from '../engine/types';
 
 /**
@@ -10,13 +10,15 @@ import type { Team } from '../engine/types';
  */
 export interface YourGame extends Pick<LivePlayoffGame, 'final' | 'lines'> {
   moves: Kept[];
-  /** What the other coach did most of the time, for the next game's report. */
-  his: string[];
+  /** What both benches remember of it. */
+  before?: Before;
 }
 interface Saved {
   seed: string;
   games: Record<string, YourGame> & PlayedGames;
   now: { game: string; moves: Kept[] } | null;
+  /** The plan you ended your last game with. */
+  plan?: Plan;
 }
 const KEY = 'draftverse.playedGames.v1';
 /** Also when the browser keeps nothing: the games count as long as the page is open. */
@@ -41,9 +43,11 @@ function keep(s: Saved): void {
 }
 export const keepMoves = (seed: string, game: string, moves: Kept[]): void => keep({ ...yourGames(seed), now: { game, moves } });
 export function keepGame(seed: string, game: string, played: YourGame): void {
-  const s = yourGames(seed);
-  keep({ ...s, games: { ...s.games, [game]: played }, now: null });
+  const s = yourGames(seed), mine = played.before?.plans[0];
+  keep({ ...s, games: { ...s.games, [game]: played }, now: null, ...(mine?.length ? { plan: mine[mine.length - 1].plan } : {}) });
 }
+
+export const lastPlan = (seed: string): Plan | undefined => yourGames(seed).plan;
 
 /** One of your playoff games, as the bracket has it. */
 export interface Fixture {
@@ -68,10 +72,8 @@ interface Arranged {
 }
 export function setOf(f: Fixture, league: string): Arranged | null {
   const at = f.b.id === f.youId ? 1 : 0, [you, opp] = at ? [f.b, f.a] : [f.a, f.b], codes: [string, string] = at ? [f.codes[1], f.codes[0]] : f.codes, games = yourGames(league).games, kept = f.before.map((g): YourGame | undefined => games[g.seed]);
-  const match = matchOf(you, opp, at ? -f.margin : f.margin, f.seed, codes, f.round);
-  if (!match) return null;
-  const seen = lastPlanIn(kept.map((g) => g?.moves), match);
-  return { match: seen ? { ...match, seen } : match, at, kept };
+  const match = matchOf(you, opp, at ? -f.margin : f.margin, f.seed, codes, f.round, kept.flatMap((g) => g?.before ?? []));
+  return match && { match, at, kept };
 }
 /** The game you played, play by play again: you first. */
 export function replayOf(f: Fixture, league: string): LiveGameResult | null {
