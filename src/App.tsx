@@ -9,6 +9,7 @@ import { useBack, useBackButton } from './night/back';
 import { NightConfirm } from './night/Dialogs';
 import { stepDone } from './components/pathProgress';
 import { RULES } from './components/runRules';
+import { draftRules, drawFiveRules, duelRules, miniRules, type Rule } from './howTo';
 // Small modules with no player data: the franchise pool (names, codes, logo parts; its one engine
 // import is type-only) and the logo kit — safe to pull into the intro screen's eager bundle
 // without regressing the "zero engine dependency until Start Draft" load-time split this file's
@@ -101,40 +102,12 @@ const DISPLAY_QUICK_CAP_LIMIT = 70;
 const DISPLAY_CAP_LIMIT = 135;
 const DISPLAY_BENCH_SLOT_COUNT = 5;
 
-/** Same copy as each mode's own in-flow "How to play?" (GameShell.tsx's `DRAFT_HOW_TO_PLAY`,
- * QuickFive.tsx's `QUICK_HOW_TO_PLAY`, BestFive.tsx's inline list) — duplicated by hand rather than
- * imported, same reasoning as the `DISPLAY_*` constants above: App.tsx must stay free of any
- * engine import until a mode is actually chosen. Keep these three in sync with their real-mode
- * counterparts if the rules ever change. */
-const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel' | 'run', { title: string; body: string }[]> = {
+const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel' | 'run', Rule[]> = {
   run: RULES.map(([title, body]) => ({ title, body })),
-  duel: [
-    { title: 'Draft', body: 'You and a friend take turns, snake order, five picks each, from a board of 90 players drawn for this Duel.' },
-    { title: 'Caps', body: 'Every pick costs caps. Your five has to fit under the cap; the list marks what this pick can still afford.' },
-    { title: 'The game', body: 'Then your five play theirs: one live game decides it. Both of you click Ready and it tips off on both screens.' },
-  ],
-  draft: [
-    { title: 'Draft', body: `16 teams take turns, ${DISPLAY_ROSTER_SIZE} rounds — one player each round, two at every position. You control one team; the rest are CPU.` },
-    { title: 'PRIME', body: 'Every player’s number is his PRIME: how good his prime was, in today’s game. 90 is a star, 100 the all-time few.' },
-    { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${DISPLAY_CAP_LIMIT} caps, so the best player isn't always the pick that fits.` },
-    { title: 'Pairs', body: 'Two players share each position’s 48 minutes. Each point of PRIME between them is a minute more for the better one, from 24–24 up to 38–10. A star barely needs a backup; two alike split it.' },
-    { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
-    { title: 'Leagues', body: 'Every All-Time Draft of your own moves you on the ladder: 40 points for first in the Power Ranking, 25 more for the ring, and the bottom half loses some. A Mini Draft moves you half as far. Ten leagues, from High School to the Hall of Fame; the rivals draft better in each. A rematch or a friend’s board doesn’t count.' },
-    { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
-  ],
-  bestfive: [
-    { title: 'The deck', body: 'Draw four cards for each position. Tap a card to see what’s left after him, tap again to draft him; the next position comes up.' },
-    { title: 'Caps', body: 'Every player costs caps — his shots per game in those years. Your five have to fit under the board’s cap; every card shows his price against the average a player can cost.' },
-    { title: 'PRIME', body: 'The number on each card: how good his prime was, in today’s game.' },
-    { title: 'Grading', body: 'Your five gets a Team rating — starpower, offense, defense, spacing, fit — next to the Machine’s five and the best five on the board.' },
-    { title: 'Against the Machine', body: 'The Machine drafts its own five from the same deck under the same cap — then the two fives play a live game.' },
-  ],
-  quickfive: [
-    { title: 'Draft', body: `16 teams take turns, 5 rounds — one starter each round, no bench. You control one team; the rest are CPU.` },
-    { title: 'Caps', body: `Every pick costs caps — his shots per game in those years. Your five starters have to fit under ${DISPLAY_QUICK_CAP_LIMIT} caps.` },
-    { title: 'Peak only', body: "No choosing years — every player is shown at his single best season, so each pick is quick." },
-    { title: 'Grading', body: 'The judge scores your five the same way the full draft does — talent, offense, defense, spacing, fit — right after your last pick.' },
-  ],
+  duel: duelRules,
+  draft: draftRules({ rounds: DISPLAY_ROSTER_SIZE, cap: DISPLAY_CAP_LIMIT }),
+  bestfive: drawFiveRules(),
+  quickfive: miniRules({ cap: DISPLAY_QUICK_CAP_LIMIT }),
 };
 
 function LoadingPanel({ mode = 'Getting the players ready' }: { mode?: string }) {
@@ -158,7 +131,7 @@ function LoadingPanel({ mode = 'Getting the players ready' }: { mode?: string })
             <div className="load-bar" aria-hidden>
               <i className={pct === null ? 'indet' : undefined} style={pct !== null ? { width: `${pct}%` } : undefined} />
             </div>
-            <p>{downloading ? '80 years of real NBA seasons. This only downloads once.' : 'Rating every season in the pool. A few more seconds.'}</p>
+            <p>{downloading ? '80 years of NBA seasons. This happens once.' : 'A few more seconds.'}</p>
           </div>
         </main>
       </div>

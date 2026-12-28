@@ -110,7 +110,7 @@ export function ModeIntro({
   const goal =
     mode === 'mini' ? (
       <>
-        <h2>Top the Power Ranking</h2>
+        <h2>Finish first of {n}</h2>
         <RuleChips rules={rules} />
         <div className="pg-field" aria-hidden>
           {field.map((t) => {
@@ -125,8 +125,8 @@ export function ModeIntro({
         </div>
         <p>
           {daily
-            ? `${cap1(word(n))} GMs, the same board for everyone today. After the last pick the judge ranks all ${word(n)} fives. You get one try today.`
-            : `${cap1(word(n))} GMs draft a starting five each. After the last pick the judge ranks all ${word(n)} fives. Finish first.`}
+            ? `Everyone gets the same board today, and one try. After the last pick all ${word(n)} fives are ranked.`
+            : `${cap1(word(n))} GMs draft a starting five each. After the last pick all ${word(n)} are ranked, then they play a tournament.`}
         </p>
       </>
     ) : mode === 'alltime' ? (
@@ -146,22 +146,22 @@ export function ModeIntro({
           <div>
             <b>#1</b>
             <span>Power Ranking</span>
-            <small>every roster rated</small>
+            <small>your place after the draft</small>
           </div>
           <div>
             <b>82</b>
             <span>The season</span>
-            <small>games, game by game</small>
+            <small>games</small>
           </div>
           <div className="ring">
             <b>8</b>
             <span>The playoffs</span>
-            <small>three best-of-sevens to the ring</small>
+            <small>teams, best of seven</small>
           </div>
         </div>
         <p>
           {daily
-            ? 'Up to 100 points: 40 for your Power Ranking place, 60 for the season and the playoffs. One try today.'
+            ? 'Up to 100 points: 40 for your place after the draft, 60 for the season and the playoffs. You get one try.'
             : `Your ${word(rounds)} play a full season against the other ${word(n - 1)}. The best eight go to the playoffs.`}
         </p>
       </>
@@ -179,7 +179,7 @@ export function ModeIntro({
           </div>
           <div className="vs">VS</div>
           <div className="them">
-            <h4>The Machine{rivalLeague ? ` · ${rivalLeague}` : ''}</h4>
+            <h4>The Machine{rivalLeague ? `, ${rivalLeague}` : ''}</h4>
             <div className="five">
               {[0, 1, 2, 3, 4].map((k) => (
                 <i key={k} />
@@ -187,36 +187,35 @@ export function ModeIntro({
             </div>
           </div>
         </div>
-        <p>Five picks each from the same small board. Then your five plays theirs in one live game.</p>
+        <p>Five picks each from the same board, then your five plays theirs.</p>
       </>
     );
   const steps: [ReactNode, string, string][] =
     mode === 'duel'
       ? [
-          [<Pic key="b" cls="board" n={27} on={[1, 6, 12, 23]} />, `1. A board of ${board ?? 90}`, 'drawn for this Duel: stars, solid and cheap'],
-          [<Pic key="s" cls="snake" n={10} on={[1, 2, 5, 6, 9]} />, '2. Take turns', 'one pick to start, then two each, back and forth'],
+          [<Pic key="b" cls="board" n={27} on={[1, 6, 12, 23]} />, `1. ${board ?? 90} players`, 'stars, starters and cheap ones'],
+          [<Pic key="s" cls="snake" n={10} on={[1, 2, 5, 6, 9]} />, '2. Take turns', 'one pick first, then two each'],
           [<Cap key="c" />, `3. Stay under ${whole(cap)}`, `for all five, about ${each(cap, 5)} each`],
         ]
       : mode === 'mini'
         ? [
-            [<Balls key="l" />, '1. Draw the lottery', 'it sets your pick; the order snakes back each round'],
-            [<Pic key="s" cls="slots" n={5} on={[0, 1]} />, '2. One a round', 'a starter each round, a five with every position'],
+            [<Balls key="l" />, '1. Draw the lottery', 'it sets when you pick; the order turns around every round'],
+            [<Pic key="s" cls="slots" n={5} on={[0, 1]} />, '2. One a round', 'until you have a starter at every position'],
             [<Cap key="c" />, `3. Stay under ${whole(cap)}`, `for all five, about ${each(cap, 5)} each`],
           ]
         : [
-            [<Balls key="l" />, '1. Draw the lottery', 'it sets your pick; the order snakes back each round'],
-            [<Pic key="s" cls="slots2" n={10} on={[0, 1, 3, 5]} />, `2. ${cap1(word(rounds))} rounds`, rounds >= 10 ? 'one player a round, two at every position' : 'one player a round, up to two at a position'],
+            [<Balls key="l" />, '1. Draw the lottery', 'it sets when you pick; the order turns around every round'],
+            [<Pic key="s" cls="slots2" n={10} on={[0, 1, 3, 5]} />, `2. ${cap1(word(rounds))} rounds`, rounds >= 10 ? 'until you have two players at every position' : 'one player a round, up to two at a position'],
             [<Cap key="c" />, `3. Stay under ${whole(cap)}`, `for all ${word(rounds)}, about ${each(cap, rounds)} each`],
           ];
   return (
     <section className="d5i pg" style={{ '--opp': COLOR[mode], '--opp-ink': '#FFFFFF' } as CSSProperties}>
       <div className="d5i-goal">
-        <h3>The goal</h3>
         {goal}
       </div>
       {stand && <LeagueSteps stand={stand} mini={mode === 'mini'} />}
       <div className="d5i-how">
-        <h3>How you build your {mode === 'alltime' ? word(rounds) : 'five'}</h3>
+        <h3>How the draft works</h3>
         <ol>
           {steps.map(([pic, b, s]) => (
             <li key={b}>
@@ -229,10 +228,10 @@ export function ModeIntro({
       </div>
       {cards}
       <div className="d5i-go">
-        <Btn onClick={() => start(false)}>{mode === 'duel' ? 'Start the draft →' : 'Draw the lottery →'}</Btn>
+        <Btn onClick={() => start(false)}>{mode === 'duel' ? 'Start the draft' : 'Draw the lottery'}</Btn>
         {!daily && (
           <button type="button" className="lk-inline" onClick={() => start(true)}>
-            Got it, skip this next time
+            Don’t show this again
           </button>
         )}
       </div>

@@ -478,6 +478,7 @@ export default function SeasonView({
   sync,
   help,
   onPlayed,
+  place,
 }: {
   teams: Team[];
   codes: Map<string, string>;
@@ -489,6 +490,8 @@ export default function SeasonView({
   help?: SeasonHelp;
   /** Your playoff games are played, not watched: after each one the bracket has to be counted again. */
   onPlayed?: OnPlayed;
+  /** Your place on the results screen (the Power Ranking). */
+  place?: number;
 }) {
   useBack(onClose);
   const seed = useMemo(() => seasonSeed(teams), [teams]);
@@ -556,6 +559,7 @@ export default function SeasonView({
       end={end}
       help={help}
       onPlayed={onPlayed}
+      place={place}
       calendar={{ day, setDay, seen, setSeen, noBreaks, setNoBreaks, playInDone, setPlayInDone }}
     />
     </div>
@@ -626,8 +630,11 @@ function SeasonBody({
   help,
   calendar,
   onPlayed,
+  place,
 }: {
   teams: Team[];
+  /** Your place on the results screen (the Power Ranking). */
+  place?: number;
   codes: Map<string, string>;
   season: LiveSeasonResult;
   playoffs: LivePlayoffResult | null;
@@ -651,10 +658,10 @@ function SeasonBody({
   const report = useMemo((): RosterInsight[] => {
     const me = rankTeams(teams).find((r) => r.team.isHuman);
     if (!me) return [];
-    const ins = generateRosterInsights(buildTeamFeatureSnapshot(me.team), undefined, insightContextFor(me.breakdown, me.rank, teams.length));
-    const podium = me.rank <= 3;
+    const at = place ?? me.rank, podium = at <= 3;
+    const ins = generateRosterInsights(buildTeamFeatureSnapshot(me.team), undefined, insightContextFor(me.breakdown, at, teams.length));
     return [...ins.concerns.slice(0, podium ? 1 : 2), ...ins.strengths.slice(0, podium ? 3 : 2)];
-  }, [teams]);
+  }, [teams, place]);
   const mark = (id: string) => <LeagueMark name={byId.get(id)?.name ?? ''} code={codes.get(id) ?? ''} id={id} />;
   const rank = season.standings.findIndex((r) => r.teamId === you.id) + 1;
   const record = season.standings[rank - 1];
@@ -863,7 +870,7 @@ function SeasonBody({
     prof: draftProf,
     strip: [
       ['Playoffs', yourRuns.length ? `${poW}–${poL}` : '—'],
-      ['Draft', `${ord(yv?.rank ?? 0)} of ${teams.length}`],
+      ...(place ? [['Draft', `${ord(place)} of ${teams.length}`] as [string, string]] : []),
       ['Team rating', yv?.overall ?? '—'],
     ],
     foot: yourAwards.slice(0, 3).join(', ') || `${teams.length} teams, 82 games.`,

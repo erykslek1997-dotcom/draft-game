@@ -45,7 +45,6 @@ import {
   Btn,
   CapBar,
   ClockBar,
-  CapI,
   EmptyNote,
   H3,
   Kv,
@@ -65,6 +64,7 @@ import {
 import LiveGameNight from '../night/LiveGameNight';
 import { NightHowTo, NightSettings } from '../night/Dialogs';
 import { ShareNight, type PosterData } from '../night/Share';
+import { asPairs, drawFiveRules } from '../howTo';
 
 interface Props {
   mode: 'developer' | 'player';
@@ -826,26 +826,7 @@ function pregameLine(match: LiveGameResult, opp: LegendFive | undefined): string
   return m > 0 ? `The engine has you by ${lead === 1 ? 'a point' : `${lead}`}.` : `The engine has the Machine by ${lead === 1 ? 'a point' : `${lead}`}.`;
 }
 
-function howToRules(daily: boolean): [string, ReactNode][] {
-  const base: [string, ReactNode][] = [
-    ['Draw five', 'One player per position, PG to C. Each position you draw cards off the deck: tap one to see what’s left after him, tap again to draft him. Picks are final.'],
-    [
-      'Caps',
-      <>
-        Every player costs caps <CapI />, his shots a game in those years. Your five have to fit under the board’s cap; each card shows his price against the average a player can cost, and his PRIME.
-      </>,
-    ],
-    ['Grading', 'Your five gets a Team rating on starpower, offense, defense, spacing and fit, next to the best five on the board (and the Machine’s five).'],
-  ];
-  return daily
-    ? [
-        ...base,
-        ['Today’s order', 'The daily deals the positions in its own order, a different one every day.'],
-        ['Jokers', `Five cards a position. In ${JOKERS_MIN} to ${JOKERS_MAX} rounds one card is a face-down Joker at the position’s middle price: even odds a legend or a scrub. You find out when you pick him.`],
-        ['Game of the day', 'Your five then plays a legendary team, live.'],
-      ]
-    : [...base, ['Against the Machine', 'The Machine drafts its own five from the same deck under the same cap: each position it gets the cards that didn’t come to you. Then the two fives play a live game.']];
-}
+const howToRules = (daily: boolean) => asPairs(drawFiveRules(daily ? { jokersMin: JOKERS_MIN, jokersMax: JOKERS_MAX } : undefined));
 
 /** The aside's log of the draft so far. */
 function DraftLog({ rows }: { rows: { n: number; who: 'You' | 'AI'; span: PlayerSpan }[] }) {

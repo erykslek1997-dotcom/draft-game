@@ -1370,7 +1370,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     return (
       <>
         {held && syncPlayoffs && <div className="mp-busy">The room plays the playoffs together: the next round opens when {syncPlayoffs.waiting ?? 'everyone'} has seen this one.</div>}
-        <SeasonView teams={scoredTeams} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} onPlayed={syncPlayoffs ? undefined : recount} end={{ onMenu: () => (seasonPlayed(scoredTeams) && onSeason?.(false), onRestart()), onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
+        <SeasonView teams={scoredTeams} place={humanRanked?.rank} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} onPlayed={syncPlayoffs ? undefined : recount} end={{ onMenu: () => (seasonPlayed(scoredTeams) && onSeason?.(false), onRestart()), onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
         {helpWindow && <div className="nt">{helpWindow}</div>}
       </>
     );

@@ -35,7 +35,7 @@ export function CardRead({ span, cap, years }: { span: PlayerSpan; cap: number; 
             <dt className="au">{primeOf(span)}</dt>
             <dd>
               <b>PRIME</b>
-              {years ? 'how good he was in these years, in today’s game' : 'how good his prime was, in today’s game'}
+              {years ? 'how good he was in these years, in today’s game' : 'how good he was at his best, in today’s game'}
             </dd>
           </div>
           <div>
@@ -48,7 +48,7 @@ export function CardRead({ span, cap, years }: { span: PlayerSpan; cap: number; 
             <dt className="pr">{fmtCaps(span.fga)}</dt>
             <dd>
               <b>Price</b>
-              what he takes from your {whole(cap)} caps
+              out of your {whole(cap)} caps
             </dd>
           </div>
           {years && b && (
@@ -56,7 +56,7 @@ export function CardRead({ span, cap, years }: { span: PlayerSpan; cap: number; 
               <dt className="yr">{`${a.slice(2)}-${b.slice(-2)}`}</dt>
               <dd>
                 <b>Years</b>
-                the list offers his best; other stretches of his career are a tap away
+                his best ones; you can pick other years of his career
               </dd>
             </div>
           )}
@@ -98,7 +98,6 @@ export function DrawFiveIntro({
   return (
     <section className="d5i" style={band ? ({ '--opp': band.color, '--opp-ink': band.ink } as CSSProperties) : undefined}>
       <div className="d5i-goal">
-        <h3>The goal</h3>
         <h2>Beat {opponent ? `the ${opponent.short}` : 'the Machine'}</h2>
         <div className="d5i-five">
           {theirs.length
@@ -110,10 +109,10 @@ export function DrawFiveIntro({
               ))
             : STARTER_SLOTS.map((s) => <CardBack key={s} />)}
         </div>
-        <p>{opponent ? 'Your five plays theirs in one live game. You get one try today.' : 'It drafts from the same deck. Then your five plays its five in one live game.'}</p>
+        <p>{opponent ? 'Your five plays theirs. You get one try today.' : 'It builds a five from the same deck. Then the two fives play one game.'}</p>
       </div>
       <div className="d5i-how">
-        <h3>How you build your five</h3>
+        <h3>How it works</h3>
         <ol>
           <li>
             <div className="d5i-pic fan" aria-hidden>
@@ -122,7 +121,7 @@ export function DrawFiveIntro({
               ))}
             </div>
             <b>1. Draw {cards} cards</b>
-            <span>{jokers ? 'for one position; one may be a Joker' : 'for one position at a time'}</span>
+            <span>{jokers ? 'for one position, sometimes with a Joker' : 'for one position at a time'}</span>
           </li>
           <li>
             <div className="d5i-pic keep" aria-hidden>
@@ -150,9 +149,9 @@ export function DrawFiveIntro({
       </div>
       {star && <CardRead span={star} cap={cap} />}
       <div className="d5i-go">
-        <Btn onClick={() => onStart(false)}>Deal the {SLOT_NAME[first].toLowerCase()}s →</Btn>
+        <Btn onClick={() => onStart(false)}>Deal the {SLOT_NAME[first].toLowerCase()}s</Btn>
         <button type="button" className="lk-inline" onClick={() => onStart(true)}>
-          Got it, skip this next time
+          Don’t show this again
         </button>
       </div>
     </section>

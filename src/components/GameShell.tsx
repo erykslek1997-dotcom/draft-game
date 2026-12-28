@@ -32,7 +32,7 @@ import { playerAutoRotation } from '../engine/rotationSearch';
 import { spanOptionsFor } from '../engine/spanOptimizer';
 import { aiRotation, finalizeAiRoster } from '../engine/finalizeAiRoster';
 import { setAiDraftDebug } from '../engine/aiDrafter';
-import { CAP_LIMIT, ROSTER_SIZE, BENCH_SLOT_COUNT } from '../engine/positions';
+import { ROSTER_SIZE, BENCH_SLOT_COUNT } from '../engine/positions';
 import { normalizePlayerName } from '../data/schema';
 import type { PlayerSpan } from '../data/schema';
 import type { Rotation, Team } from '../engine/types';
@@ -51,22 +51,7 @@ import { clearDailyDraftResult } from './dailyDraftProgress';
 import { setBombMask } from './bombMask';
 import { BombLanding } from './BombCards';
 import { cpuPickDelay } from './aiSpeed';
-
-// 2026-09-17, user's own ask: a real "how to play?" affordance on the lottery screen, now that
-// the intro's own always-visible rules list is gone (see App.tsx). This is the same five-item
-// copy that used to live there — real engine constants now that we're safely inside the already
-// lazy-loaded GameShell, unlike App.tsx's own hand-kept `DISPLAY_*` copies.
-// A daily passes its own cap (2026-10-16).
-const draftHowToPlay = (cap: number = CAP_LIMIT) => [
-  { title: 'Draft', body: `${TEAM_COUNT} teams take turns, ${ROSTER_SIZE} rounds — one player each round, two at every position. You control one team; the rest are CPU.` },
-  { title: 'PRIME', body: 'Every player’s number is his PRIME: how good his prime was, in today’s game. 90 is a star, 100 the all-time few.' },
-  { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${cap} caps, so the best player isn't always the pick that fits.` },
-  { title: 'Pairs', body: 'Two players share each position’s 48 minutes. Each point of PRIME between them is a minute more for the better one, from 24–24 up to 38–10. A star barely needs a backup; two alike split it.' },
-  { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
-  { title: 'Season', body: '82 games a team, every one played on the game engine. The top six go straight to the playoffs; 7 to 10 meet in the play-in.' },
-  { title: 'Leagues', body: 'Every All-Time Draft of your own moves you on the ladder: 40 points for first in the Power Ranking, 25 more for the ring, and the bottom half loses some. A Mini Draft moves you half as far. Ten leagues, from High School to the Hall of Fame; the rivals draft better in each. A rematch or a friend’s board doesn’t count.' },
-  { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
-];
+import { draftRules } from '../howTo';
 
 // 2026-08-16, user's own ask: span selection ("Choose Each Player's Span") and rotation-building
 // stopped being their own dedicated full-screen phases here — that whole "screen" is gone, per
@@ -338,7 +323,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     setBombMask(bombNamed ? null : bombName);
     return () => setBombMask(null);
   }, [bombName, bombNamed]);
-  const howToPlay = draftHowToPlay(draftCapLimit(draftState));
+  const howToPlay = draftRules({ teams: TEAM_COUNT, rounds: ROSTER_SIZE, cap: draftCapLimit(draftState) });
   const [challenger, setChallenger] = useState<ChallengeChallenger | undefined>(() =>
     resumed ? resumed.challenger : challengerFromUrl(),
   );

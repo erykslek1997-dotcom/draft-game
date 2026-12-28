@@ -1,6 +1,6 @@
 import { spanAwards } from '../engine/spanAwards';
 import { offenseRatingGrade, defenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ROLE_FILTERS, ROLE_POSITIONS, matchesRoleFilter } from './cardRoles';
 import type { PlayerSpan, Position } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
@@ -842,7 +842,11 @@ export default function DraftBoard({
   // them under rows it blocks); any change to the filters, or the next pick, ends that view.
   const [fitView, setFitView] = useState<string | null>(null);
   const viewKey = (t: Position | 'ALL', lo: string, hi: string) => `${state.history.length}|${t}|${lo}|${hi}`;
-  const fitOnly = canPick && fitView === viewKey(on, fgaMin, fgaMax) && !search && !roleFilter;
+  // 2026-12-28: when nobody at the top of the plain list fits the pick, the list shows the ones who do by itself, for this pick.
+  const [autoFit, setAutoFit] = useState<{ pick: number; on: boolean } | null>(null);
+  const plainList = !search && !roleFilter && !warRoomSet && fgaMin === '0' && fgaMax === '30';
+  const autoFitOn = canPick && plainList && autoFit?.pick === state.history.length && autoFit.on;
+  const fitOnly = autoFitOn || (canPick && fitView === viewKey(on, fgaMin, fgaMax) && !search && !roleFilter);
   // 2026-12-24 (the user: "w daily po prostu powinni być pokazani tylko dostępni"): a daily lists, counts and finds only
   // the players you can take: the ones this pick allows, or on a rival's pick the ones your next one would.
   const dailyOpen = useCallback(
@@ -953,6 +957,9 @@ export default function DraftBoard({
       groups.slice(0, visibleCount).some((g) => g.spans.some((s) => isPickLegal(state, s.id))),
     [canPick, hasGhosts, groups, visibleCount, state],
   );
+  useLayoutEffect(() => {
+    if (canPick && !anyVisibleLegal && plainList && autoFit?.pick !== state.history.length) setAutoFit({ pick: state.history.length, on: true });
+  }, [canPick, anyVisibleLegal, plainList, autoFit, state.history.length]);
   // The human's own budget (the strip and the "Only what I can afford" switch read it on CPU turns too).
   const humanBudget = useMemo(() => pickBudget(state, humanTeam), [state, humanTeam]);
   /** The best years the board shows for a player: his best, or — when a daily's rule keeps those
@@ -1717,6 +1724,11 @@ export default function DraftBoard({
           <section className={cx(!filtersOpen && 'f-shut')}>
             {callLog.warRoomPick === callPickNo && callLog.warRoom && youOnClock && (
               <WarRoomBanner count={callLog.warRoom.length} showAll={warRoomShowAll} onToggle={() => setWarRoomShowAll((v) => !v)} />
+            )}
+            {autoFitOn && anyVisibleLegal && (
+              <Notice action="Show everyone" onAction={() => setAutoFit({ pick: state.history.length, on: false })}>
+                <b>You can spend up to {fmtCaps(currentBudget.maxThisPick)} caps here.</b> The list shows who fits.
+              </Notice>
             )}
             {canPick && !anyVisibleLegal && (
               <Notice action="Show players that fit" onAction={showAffordable}>

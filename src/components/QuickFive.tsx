@@ -1,5 +1,5 @@
 import { BRAND } from '../brand';
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ladderResults, myStand, newDraftId, recordDraft } from '../online/career';
 import { moveOf } from '../online/ladder';
 import { openFiles } from '../online/scouting';
@@ -89,6 +89,7 @@ import { BoardGrid } from '../night/alltime';
 import { PrimeMini } from '../night/PrimeCard';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 import { ShareNight, type PosterData } from '../night/Share';
+import { asPairs, miniRules } from '../howTo';
 
 interface Props {
   humanTeamName?: string;
@@ -150,13 +151,7 @@ function replayPicks(state: QuickDraftState, picks: string[]): QuickDraftState {
 
 type Phase = 'lottery' | 'draft' | 'results';
 
-const howToRules = (cap: number): [string, string][] => [
-  ['Draft', `${MINI_TEAMS} teams take turns, ${QUICK_ROUNDS} rounds, one starter each round, no bench. You run one team; the rest are CPU GMs.`],
-  ['Caps', `Every pick costs caps, his shots a game in those years. Your five starters have to fit under ${cap} caps.`],
-  ['Peak only', 'No choosing years: every player comes at his best stretch, so each pick is quick.'],
-  ['Leagues', 'Every draft of your own moves you on the ladder, half as far as an All-Time Draft: 20 points for first, 13 more for winning the tournament, and the bottom half loses some. The rivals draft better in each league. A rematch or a friend’s board doesn’t count.'],
-  ['Grading', 'The judge scores your five on talent, offense, defense, spacing and fit right after the last pick, and ranks the field.'],
-];
+const howToRules = (cap: number) => asPairs(miniRules({ teams: MINI_TEAMS, rounds: QUICK_ROUNDS, cap }));
 
 /** CPU pick delay while "Skip to my pick" runs, ms. */
 const RUSH_PICK_MS = 90;
@@ -545,7 +540,11 @@ function QuickDraftBoard({
   // or the next pick, ends that view.
   const [fitView, setFitView] = useState<string | null>(null);
   const viewKey = (t: Position | 'ALL', c: [number, number]) => `${state.draftedIds.size}|${t}|${c[0]}|${c[1]}`;
-  const fitOnly = canPick && !search && fitView === viewKey(on, caps);
+  // 2026-12-28: when nobody at the top of the plain list fits the pick, the list shows the ones who do by itself, for this pick.
+  const [autoFit, setAutoFit] = useState<{ pick: number; on: boolean } | null>(null);
+  const plainList = !search && caps[0] === 0 && caps[1] >= CAPS_TOP;
+  const autoFitOn = canPick && plainList && autoFit?.pick === state.draftedIds.size && autoFit.on;
+  const fitOnly = autoFitOn || (canPick && !search && fitView === viewKey(on, caps));
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     const [lo, hi] = caps;
@@ -565,6 +564,9 @@ function QuickDraftBoard({
     return () => window.clearTimeout(t);
   }, [sendPeek, canPick, on, caps, eyeing]);
   const anyLegal = !canPick || shown.some((e) => isQuickPickLegal(state, e.span.id));
+  useLayoutEffect(() => {
+    if (!anyLegal && plainList && autoFit?.pick !== state.draftedIds.size) setAutoFit({ pick: state.draftedIds.size, on: true });
+  }, [anyLegal, plainList, autoFit, state.draftedIds.size]);
 
   const spanById = useMemo(() => new Map(state.teams.flatMap((t) => t.roster.map((p) => [p.id, p] as const))), [state.teams]);
   const teamById = useMemo(() => new Map(state.teams.map((t) => [t.id, t] as const)), [state.teams]);
@@ -773,6 +775,11 @@ function QuickDraftBoard({
         )}
         <PosTabs counts={counts} have={have} on={on} onPick={setTab} search={search} onSearch={setSearch} />
         <CapsBar lo={caps[0]} hi={caps[1]} top={CAPS_TOP} maxPick={maxPick} onChange={(lo, hi) => setCaps([lo, hi])} />
+        {autoFitOn && anyLegal && (
+          <Notice action="Show everyone" onAction={() => setAutoFit({ pick: state.draftedIds.size, on: false })}>
+            <b>You can spend up to {fmtCaps(maxPick)} caps here.</b> The list shows who fits.
+          </Notice>
+        )}
         {canPick && !anyLegal && (
           <Notice
             action="Show players that fit"
