@@ -162,7 +162,7 @@ function theirs(l: Man[], fives: [Lineup, Lineup], c: Call): Ahead[] {
     out.push({ key: `mismatch:${star.p.id}`, sure: 'risk', text: `${nameOf(star.p)} gets ${nameOf(soft)} on him.`, why: trouble(soft, star.p), check: pointsOf(star, 1, 1, 1) });
   } else if (c.defense === 'drop') {
     const in1 = top(l, (x) => x.was.rim * (x.was.pts - x.now.pts > 0 ? 1 : 0.2)), shot = top(l.slice(0, 3), (x) => x.now.fga - x.was.fga + 0.02 * x.was.fga);
-    out.push({ key: `rim:${in1.p.id}`, sure: 'likely', text: `${nameOf(in1.p)} gets few easy baskets.`, why: `${wallOf(wall)} He stays under the basket.`, check: pointsOf(in1, 1, -1, 1) });
+    out.push({ key: `rim:${in1.p.id}`, sure: 'likely', text: `${nameOf(in1.p)} gets few easy baskets.`, why: (wall.box.bpg ?? 0) >= 1 ? `${wallOf(wall)} He stays under the basket.` : `${nameOf(wall)} stays under the basket, no matter who shoots.`, check: pointsOf(in1, 1, -1, 1) });
     out.push({ key: `pull:${shot.p.id}`, sure: 'risk', text: `${nameOf(shot.p)} gets jump shots.`, why: `Nobody comes out to him behind the screen. ${scored(shot.p, 'He')}.`, check: shotsOf(shot, 1, 1) });
   } else if (c.defense === 'zone23') {
     out.push(quiet.more <= -2.5 && quiet.was.pts >= 15 ? low(quiet, `Three men stand where he takes ${inTen(quiet.p, 'rim')} of 10 shots.`) : { key: 'less:inside', sure: 'likely', text: 'They get fewer shots inside.', why: `Three men stand under the basket. ${wallOf(wall)}`, check: innerOf(l, 1, -1) });
