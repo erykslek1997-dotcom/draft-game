@@ -1,7 +1,11 @@
 import type { LiveGameResult } from '../engine/liveGame';
+import type { Lineup } from '../engine/bestFive';
 import type { LivePlayoffGame, LiveSeasonResult, PlayedGames, YourSeason } from '../engine/liveSeason';
-import { stateOf, type Before, type Match, type Plan } from '../engine/planGame';
-import { matchOf, unpacked, type Kept } from '../engine/planSeries';
+import { leftAlone, longestOf, stateOf, type Before, type Match, type Plan } from '../engine/planGame';
+import { kindOf, matchOf, unpacked, type Kept } from '../engine/planSeries';
+import { STARTER_SLOTS } from '../engine/positions';
+import type { Practice } from '../engine/practice';
+import { primaryStarters } from '../engine/rotation';
 import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { replyOf, styleAt, styleKey, wayOf, type Style, type StyleFrom } from '../engine/seasonStyle';
 import type { Team } from '../engine/types';
@@ -79,6 +83,17 @@ export function seasonHome(season: LiveSeasonResult, seed: string, teamId: strin
     if (style) by.set(styleKey(style), { style, n: (by.get(styleKey(style))?.n ?? 0) + 1 });
   }
   return [...by.values()].reduce<{ style: Style; n: number } | null>((x, y) => (y.n > (x?.n ?? 0) ? y : x), null)?.style ?? null;
+}
+/** What your team knows before this night: how many games of each defense and attack. In a game you played yourself it is what you did longest. */
+export function practiceOf(season: LiveSeasonResult, seed: string, you: Team, round = Infinity): { practice: Practice; games: number } {
+  const { styles, games } = yourGames(seed), five = Object.fromEntries(primaryStarters(you).map((x) => [x.slot, x.player])) as Lineup, usual = STARTER_SLOTS.every((s) => five[s]) ? leftAlone(kindOf(five)) : null, out: { practice: Practice; games: number } = { practice: { defense: {}, attack: {} }, games: 0 };
+  for (const g of season.games) {
+    if (g.round >= round || (g.aId !== you.id && g.bId !== you.id)) continue;
+    out.games++;
+    const mine = (games[g.seed] as YourGame | undefined)?.before?.plans[0], x = mine?.length ? longestOf(mine) : (styleAt(styles, g.round) ?? usual), { defense, attack } = out.practice;
+    if (x) (defense[x.defense] = (defense[x.defense] ?? 0) + 1), (attack[x.attack] = (attack[x.attack] ?? 0) + 1);
+  }
+  return out;
 }
 
 /** One of your games, as the calendar or the bracket has it. */

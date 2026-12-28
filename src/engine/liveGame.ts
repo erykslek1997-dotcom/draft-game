@@ -570,8 +570,8 @@ export interface Focus {
   stop?: string;
   /** How new this defense is to the other side: 1 they have not seen it tonight, 0 they know it, under 0 they wait for it (`freshOf` in planGame.ts). */
   fresh?: number;
-  /** What they have played all season they do a little better (`FOCUS.drill`). */
-  drill?: { defense?: boolean; attack?: boolean };
+  /** So much of the makes this attack gives them, and this defense takes, because they know it (`practice.ts`). */
+  drill?: { defense?: number; attack?: number };
   /** The second star of a triangle and two. */
   also?: string;
   /** His own man the ball goes through, and the one who screens for him in the pick and roll. */
@@ -634,8 +634,6 @@ export const FOCUS = {
   zone131: { hands: 0.5, lost: 0.24, steal: 1.18, runs: 1.18, pass: 0.7, threeRate: 1.16, open: 0.1, rim: 0.02, oreb: 1.18, foul: 0.95 },
   /** A defense they have not seen tonight: so much off their shots and so many more balls lost, until they know it (`fresh`, 1 to under 0). */
   fresh: { makes: 0.035, lost: 0.08 },
-  /** Of the shots that go in: about a point and a half a game on each end. */
-  drill: 0.012,
   /** One man chases the star, four stand in a zone. The price: the others get threes, and better ones. */
   box: { shots: 0.44, makes: 0.25, feeds: 0.6, tov: 1.3, lost: 0.04, threeRate: 1.14, open: 0.14, rim: 0 },
   /** Two of them chased, three left to guard the rest. */
@@ -1061,7 +1059,7 @@ function focusClash(c: Clash, off: CourtPlayer[], def: CourtPlayer[], { own, oth
   const F = FOCUS, a = own.focus, d = other.focus, spans = def.map((x) => x.player.span), men = off.map((x) => x.player.span), fit = focusFits(spans), tough = toughUnder(d, c.guard, men, spans), keys = ['rim', 'mid', 'three'] as const;
   const chased = chasedBy(d), at = men.findIndex((p) => p.id === d.stop), left = d.defense === 'leave' && at >= 0 ? leftAt(men[at]) : undefined, take = takes(spans, men), reach = reaches(spans, men), doubled = d.defense === 'trap' ? (men.find((p) => p.id === d.stop) ?? handlerOf(men)) : undefined;
   const mods = c.mods.map((m, i) => {
-    const out = { ...m }, worn = 1 + FOCUS.tired.guard * legsOf(other, spans[c.guard[i]].id), pair = (1 - F.guard.makes * felt(men[i], tough[i])) * (1 + (a.drill?.attack ? F.drill : 0) - (d.drill?.defense ? F.drill : 0));
+    const out = { ...m }, worn = 1 + FOCUS.tired.guard * legsOf(other, spans[c.guard[i]].id), pair = (1 - F.guard.makes * felt(men[i], tough[i])) * (1 + (a.drill?.attack ?? 0) - (d.drill?.defense ?? 0));
     for (const k of keys) out[k] = softCap(m[k] * worn) * pair;
     if (d.defense === 'paint') out.rim *= 1 - F.paint.rim * strength(fit.paint);
     if (d.defense === 'threes') out.rim *= 1 + F.threes.rim * price(strength(fit.arc));

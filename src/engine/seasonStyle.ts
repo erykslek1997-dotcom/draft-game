@@ -27,14 +27,14 @@ export const STYLE_DEFENSES = ['man', 'paint', 'threes', 'breaks', 'switch', 'dr
 /**
  * `par`: what each of them does on the floor for a team drafted by anybody, in points a hundred trips (64 teams of four leagues, whole
  * rotations). That much is nothing: only what your men do better or worse with it counts, so for every roster another one is
- * right. `worth`: how much of the rest counts. A style that suits the roster well is worth
+ * right. The ones for the season (`HOME_IN` in practice.ts) get a little more here. `worth`: how much of the rest counts. A style that suits the roster well is worth
  * some eight or ten wins a season, a wrong one costs as many; about a fifth is lost when the benches finish decided games.
  */
 export const STYLE = {
   worth: 1,
   par: {
     defense: { man: 6.2, paint: 2, threes: 2.9, breaks: 1, switch: 3, drop: 1.6, zone23: -1.8, zone32: -0.2, zone131: -1.3, trap: 3.4, scramble: 0.7, leave: 1.2 } as Partial<Record<DefenseFocus, number>>,
-    attack: { hunt: 2.8, iso: 3.5, pick: 1.9, move: -1.1, inside: 0.2, threes: -0.3, glass: 2.9 } as Record<AttackFocus, number>,
+    attack: { hunt: 3.4, iso: 3.5, pick: 2.6, move: -2.6, inside: -0.2, threes: 0.2, glass: 1.9 } as Record<AttackFocus, number>,
     tempo: { slow: 1.6, push: -1.2 },
   },
 };

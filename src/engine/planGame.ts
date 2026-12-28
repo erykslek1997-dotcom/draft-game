@@ -4,7 +4,8 @@ import { rimShareOf } from './contextStats';
 import { staysWith } from './liveDefense';
 import { assistantGuard, chasedBy, gameThree, NO_FOCUS, playCoached, tripsOf, usualGame, type AttackFocus, type BoxLineStats, type CoachStretch, type DefenseFocus, type Focus, type LiveGameResult, type Orders, type Tempo, type Until } from './liveGame';
 import { estimatedMinutesPerGame } from './minutesPerGame';
-import { coachOf, freshOf, hisDraw, hisFirst, hisNext, scorerOf } from './planCoach';
+import { coachOf, freshOf, hisDraw, hisFirst, hisNext, scorerOf, suitsOf } from './planCoach';
+import { PRACTICE, type Practice } from './practice';
 import type { Style } from './seasonStyle';
 import { aimOf, attackKey, canDefend, defenseKey, edgeWith, focusOf, preyIn, type Plan, type Stint } from './planTargets';
 import { positionFitMultiplier, STARTER_SLOTS } from './positions';
@@ -18,7 +19,7 @@ import { hashSeed, mulberry32 } from './rng';
  * the plan shows in what the men do, and only a time-out stops it. Both coaches have seven, and in any of them both may change
  * something. Everything follows from the seed and from what you did so far.
  */
-export { ATTACKS, coachOf, houseStyle, longestOf, rumorOf, DEFENSES, endsOf, freshOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
+export { ATTACKS, coachOf, houseStyle, longestOf, rumorOf, suitsOf, leftAlone, DEFENSES, endsOf, freshOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
 export { attackKey, defenseKey, type Plan, type Stint } from './planTargets';
 export type Side = 0 | 1;
 /** What a team is built for: no two rivals play alike. */
@@ -40,8 +41,11 @@ export interface Match {
   edge?: number;
   /** The games of the series before this one, as both benches have seen them. */
   before?: Before[];
-  /** How your team has played all season. `known`: in the playoffs their coach has watched it. `ready`: in the season, the defense he has prepared for your attack. */
-  home?: { style: Style; known?: boolean; ready?: DefenseFocus };
+  /**
+   * How your team plays in the season (`style`, if you have said), what it knows by now and after how many games. `known`: it is the
+   * playoffs, and their coach has watched it. `ready`: in the season, the defense he has prepared for your attack.
+   */
+  home?: { style?: Style; practice?: Practice; games?: number; known?: boolean; ready?: DefenseFocus };
 }
 export interface Before {
   /** What each side played, yours first, in order. */
@@ -219,10 +223,10 @@ export function outsLeft(stops: Stop[], side: Side, at: Clock): number {
 export const drawsUp = (t: Pick<State, 'phase' | 'clock' | 'score'>) => t.phase === 'stop' && t.clock.quarter >= 3 && t.clock.left <= DRAW.left && Math.abs(t.score[0] - t.score[1]) <= DRAW.by;
 
 /** What two plans are worth against each other from the bench, in points a hundred trips for your side. */
-/** What of this plan your team has done all season, and so does a little better. */
-export function drillOf(m: Match, p: Partial<Plan>): Pick<Focus, 'drill'> {
-  const s = m.home?.style, drill = { ...(s && s.defense === p.defense ? { defense: true } : {}), ...(s && s.attack === p.attack ? { attack: true } : {}) };
-  return drill.defense || drill.attack ? { drill } : {};
+/** What of this plan your team knows from the games before, and what the time of the year gives it (`suitsOf`), for the floor. */
+export function drillOf(m: Match, side: Side, p: Partial<Plan>): Pick<Focus, 'drill'> {
+  const [attack, defense] = suitsOf(m, side, p).map((x) => x * PRACTICE.point);
+  return attack || defense ? { drill: { attack, defense } } : {};
 }
 export const edgeOf = (t: State, fives: [Lineup, Lineup], plans: [Plan, Plan], m?: Match): number => edgeWith(t.energy, fives, plans, m && [freshOf(m, t.parts, 0, plans[0].defense), freshOf(m, t.parts, 1, plans[1].defense)]);
 
@@ -395,7 +399,7 @@ interface Next {
   seen?: { left: number }[];
 }
 function play(m: Match, t: State, x: Next): State {
-  const form = forms(m), focus = ([0, 1] as const).map((s): Focus => (x.last ? (s === x.last.ball ? { last: true, star: x.last.pick } : x.last.guess ? { last: true, stop: x.last.guess } : {}) : { ...focusOf(x.plans[s], x.fives[s], x.fives[1 - s]), fresh: freshOf(m, t.parts, s, x.plans[s].defense), ...(s === 0 ? drillOf(m, x.plans[0]) : {}) }));
+  const form = forms(m), focus = ([0, 1] as const).map((s): Focus => (x.last ? (s === x.last.ball ? { last: true, star: x.last.pick } : x.last.guess ? { last: true, stop: x.last.guess } : {}) : { ...focusOf(x.plans[s], x.fives[s], x.fives[1 - s]), fresh: freshOf(m, t.parts, s, x.plans[s].defense), ...drillOf(m, s, x.plans[s]) }));
   const orders = focus.map((f, s): Orders => ({ ...NO_FOCUS, energy: t.energy[s], form: form[s], focus: f })) as [Orders, Orders];
   const stretches: CoachStretch[] = [...t.stretches, { fives: x.fives, orders, until: x.until, ...(x.cut === undefined ? {} : { cut: x.cut }) }];
   const game = playCoached([m.teams[0].men, m.teams[1].men], stretches, tripsIn(m), m.seed, m.edge), live = { ...game, moments: clocked(game.moments, m.seed, x.seen ?? t.live?.moments) }, last = live.moments[live.moments.length - 1], w = live.waiting && (last?.quarter === live.waiting.quarter ? { ...live.waiting, left: last.left } : live.waiting);

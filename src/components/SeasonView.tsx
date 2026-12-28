@@ -46,7 +46,7 @@ import { ShareNight, type PosterData } from '../night/Share';
 import type { AttackFocus } from '../engine/liveGame';
 import HowWePlay, { readyLine, SoFar, styleLine } from './HowWePlay';
 import { stretchesOf } from './styleTalk';
-import { keepStyle, readyFor, replayOf, seasonHome, styleOnNight, yourGames, seasonPart, type Fixture } from './playedGames';
+import { keepStyle, practiceOf, readyFor, replayOf, seasonHome, styleOnNight, yourGames, seasonPart, type Fixture } from './playedGames';
 import SeasonMatch, { simYours } from './SeasonMatch';
 import { AllStarBreak, AllStarDraft, CalendarDay, MonthBreak, StandRows, SeasonExtras, dateLabel, monthOf, standingsAt, teamGames } from './SeasonCalendar';
 
@@ -2418,7 +2418,7 @@ function CalendarChapter({
   const fixture = (g: LiveSeasonGame): Fixture => {
     const style = styleOnNight(league, g.round);
     const ready = style && readyFor(league, style.attack, g.round, g.aId === you.id ? g.bId : g.aId);
-    return { seed: g.seed, round: 0, a: byId.get(g.aId)!, b: byId.get(g.bId)!, codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], margin: seasonMargin(teams, g), youId: you.id, before: [], ...(style ? { home: { style, ...(ready ? { ready } : {}) } } : {}) };
+    return { seed: g.seed, round: 0, a: byId.get(g.aId)!, b: byId.get(g.bId)!, codes: [codes.get(g.aId) ?? '', codes.get(g.bId) ?? ''], margin: seasonMargin(teams, g), youId: you.id, before: [], home: { ...practiceOf(season, league, you, g.round), ...(style ? { style } : {}), ...(ready ? { ready } : {}) } };
   };
   const winsBefore = (g: LiveSeasonGame): [number, number] => {
     const l = mine.filter((x) => x.game.round < g.round), w = l.filter((x) => x.won).length;
@@ -2458,6 +2458,7 @@ function CalendarChapter({
         from={day ? dateLabel(season.dates[Math.min(total - 1, day)]) : undefined}
         sofar={styles?.length ? stretchesOf(season, you.id, styles, day, 0, isReady) : []}
         ready={ready}
+        practice={practiceOf(season, league, you, day).practice}
         onKeep={async (s) => {
           keepStyle(league, day, s);
           await onPlayed!('season');
@@ -2806,8 +2807,8 @@ function GameWatch({
 /** A game of your series, for the match with a plan. */
 /** In the playoffs everybody has seen how you played all season (`Match.home`). */
 const homeIn = (season: LiveSeasonResult, teams: Team[], youId: string): Pick<Fixture, 'home'> => {
-  const style = seasonHome(season, seasonSeed(teams), youId);
-  return style ? { home: { style, known: true } } : {};
+  const league = seasonSeed(teams), style = seasonHome(season, league, youId), you = teams.find((t) => t.id === youId);
+  return you ? { home: { ...practiceOf(season, league, you), ...(style ? { style } : {}), known: true } } : {};
 };
 const fixtureOf = (s: LivePlayoffSeries, i: number, byId: Map<string, Team>, codes: Map<string, string>, youId: string, home: Pick<Fixture, 'home'>): Fixture => ({
   ...home,

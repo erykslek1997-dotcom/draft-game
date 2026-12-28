@@ -12,7 +12,7 @@ import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { useBack } from '../night/back';
 import { buzz, cx } from '../night/ui';
 import PlanBoard from './PlanBoard';
-import { Face, Heat, Sketch, Tabs, Up, years, type Draft, type Rival } from './PlanPieces';
+import { HomeIn, Face, Heat, Sketch, Tabs, Up, years, type Draft, type Rival } from './PlanPieces';
 import { useWide } from './useWide';
 import { ordinal, type Scout } from './planScout';
 import Subs from './PlanSubs';
@@ -133,19 +133,22 @@ function Bench({ match, scout, open }: { match: Match; scout?: Scout; open: Open
 }
 /** What the man on their bench always does. */
 function Habits({ match }: { match: Match }) {
-  const c = coachOf(match), [a, b] = match.teams, rows = [
-    ['Opens with', COACH.defense[c.opens], `d-${c.opens}`, match.home?.ready ? 'He has seen how you attack, and he is ready for it.' : coachDefends(b.five, a.five, c.opens)],
-    ['Attacks with', `${COACH.attack[c.plays]}${c.tempo ? `. ${COACH.tempo[c.tempo]}` : ''}`, `a-${c.plays}`, coachAttacks(b.five, a.five, c.plays)],
-    ['When 8 behind', COACH.defense[c.behind], `d-${c.behind}`, coachDefends(b.five, a.five, c.behind)],
-    ['In a time-out', COACH.temper[c.temper], null, null],
+  const c = coachOf(match), [a, b] = match.teams, all = match.home?.known ? ' They have played it all season.' : '', rows = [
+    ['Opens with', COACH.defense[c.opens], `d-${c.opens}`, match.home?.ready ? 'He has seen how you attack, and he is ready for it.' : `${coachDefends(b.five, a.five, c.opens)}${all}`, c.opens],
+    ['Attacks with', `${COACH.attack[c.plays]}${c.tempo ? `. ${COACH.tempo[c.tempo]}` : ''}`, `a-${c.plays}`, `${coachAttacks(b.five, a.five, c.plays)}${all}`, c.plays],
+    ['When 8 behind', COACH.defense[c.behind], `d-${c.behind}`, coachDefends(b.five, a.five, c.behind), null],
+    ['In a time-out', COACH.temper[c.temper], null, null, null],
   ] as const;
   return (
     <ul className="pg-habits">
-      {rows.map(([when, what, sketch, says]) => (
+      {rows.map(([when, what, sketch, says, way]) => (
         <li key={when} className={cx(!sketch && 'plain')}>
           {sketch && <Sketch on={sketch} />}
           <small>{when}</small>
-          <b>{what}</b>
+          <b>
+            {what}
+            {match.home && way && <HomeIn of={way} />}
+          </b>
           {says && <span>{says}</span>}
         </li>
       ))}
@@ -238,7 +241,7 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
 export default function PlanReport({ match, rival, usual, head, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; head?: string; scout?: Scout; onStart: (p: Plan, close?: string[], sim?: boolean) => void; other: { label: string; go: () => void } }) {
   const [a, b] = match.teams, [step, setStep] = useState<0 | 1>(0), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
   // in a series your last plan is still on the board, and people talk about what they saw at practice
-  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(match.home && styleOn(match.home.style, a.five, b.five)), ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
+  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(match.home?.style && styleOn(match.home.style, a.five, b.five)), ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
   useBack(step === 1 && (() => to(0)));
   // before the tip you know what their coach always does, or did last time, not what he will do tonight
   const theirs = useMemo((): Plan => (last1 ? longestOf(last1.plans[1]) : { defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five, last1]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);

@@ -6,18 +6,19 @@ import { draftPool } from '../src/data/draftPool';
 import { stretchesOf } from '../src/components/styleTalk';
 import { styleAttacks, styleDefends, styleNames, styleRuns } from '../src/components/styleTalk';
 import { scoutOf, seasonSoFar } from '../src/components/planScout';
-import { keepGame, keepStyle, replayOf, seasonHome, seasonPart, setOf, styleOnNight, yourGames, type Fixture } from '../src/components/playedGames';
+import { keepGame, keepStyle, practiceOf, replayOf, seasonHome, seasonPart, setOf, styleOnNight, yourGames, type Fixture } from '../src/components/playedGames';
 import type { PlayerSpan } from '../src/data/schema';
 import type { Lineup } from '../src/engine/bestFive';
 import { prepareStyledPairing } from '../src/engine/liveGame';
 import { playLiveSeasonGame, seasonMargin, seasonSeed, simulateLiveSeason, type LiveSeasonGame, type LiveSeasonResult } from '../src/engine/liveSeason';
-import { ATTACKS, beforeOf, coachOf, nextAlone, stateOf, type Move } from '../src/engine/planGame';
+import { ATTACKS, beforeOf, coachOf, nextAlone, stateOf, suitsOf, type Match, type Move } from '../src/engine/planGame';
 import { countedAs, packed } from '../src/engine/planSeries';
 import { focusOf } from '../src/engine/planTargets';
+import { HOME_IN, PRACTICE, SUITS } from '../src/engine/practice';
 import { offenseRating } from '../src/engine/ratingScale';
 import { hashSeed, mulberry32 } from '../src/engine/rng';
 import { autoAssignRotation, primaryStarters } from '../src/engine/rotation';
-import { parOf, READ, replyOf, STYLE_DEFENSES, styleOn, wayOf, type Style, type StyleFrom } from '../src/engine/seasonStyle';
+import { parOf, READ, replyOf, STYLE, STYLE_DEFENSES, styleOn, wayOf, type Style, type StyleFrom } from '../src/engine/seasonStyle';
 import type { Team } from '../src/engine/types';
 
 let bad = 0, checks = 0;
@@ -135,6 +136,21 @@ for (const defense of STYLE_DEFENSES) for (const attack of ATTACKS) { const p = 
 const foes = [teams[6], teams[9]], worth = (s: Style) => foes.reduce((v, b) => v + prepareStyledPairing(you, b, seasonMargin(teams, { aId: you.id, bId: b.id }), [focusOf(styleOn(s, five(you), five(b)), five(you), five(b)), {}], (raw) => raw).raw - parOf(s), 0) / foes.length;
 const all = [...STYLE_DEFENSES.map((defense) => worth({ defense, attack: 'pick' })), ...ATTACKS.map((attack) => worth({ defense: 'man', attack }))];
 ok('some ways suit you and some do not', Math.max(...all) > 0.5 && Math.min(...all) < -0.5 && Math.max(...all) - Math.min(...all) < 40, all.map((x) => x.toFixed(1)).join(' '));
+
+/* what they have played they know, and every way is at home where its numbers say so */
+const sum = (o: object) => Object.values(o).reduce((x: number, y) => x + (y as number), 0), all82 = two.games.filter(own).length, known82 = practiceOf(two, key, you), before1 = practiceOf(two, key, you, g.round);
+ok('every game is practice', known82.games === all82 && sum(known82.practice.defense) === all82 && sum(known82.practice.attack) === all82, JSON.stringify(known82));
+ok('and only the ones before', before1.games === two.games.filter((x) => own(x) && x.round < g.round).length && sum(before1.practice.attack) === before1.games);
+const may: Match = { ...match, home: { known: true, games: 82, practice: { defense: { switch: 20 }, attack: { iso: 82 } } } }, his = coachOf(may), extra = (side: 0 | 1, p: Parameters<typeof suitsOf>[2]) => suitsOf(may, side, p);
+ok('forty games are enough, twenty are half of it', Math.abs(extra(0, { attack: 'iso' })[0] - PRACTICE.worth - SUITS.playoffs.iso!) < 1e-9 && Math.abs(extra(0, { defense: 'switch' })[1] - PRACTICE.worth / 2) < 1e-9);
+ok('they know their own way too', Math.abs(extra(1, { attack: his.plays })[0] - PRACTICE.worth - SUITS.playoffs[his.plays]!) < 1e-9 && extra(1, { defense: his.knows })[1] === PRACTICE.worth);
+ok('without a season nobody knows anything', suitsOf({ ...match, home: undefined }, 0, { attack: 'iso', defense: 'man' }).every((x) => x === 0));
+const gap = (a: (typeof ATTACKS)[number]) => STYLE.par.attack[a] + SUITS.playoffs[a]!, mid = ATTACKS.reduce((v, a) => v + gap(a), 0) / ATTACKS.length;
+ok('the season ones are better in the season', ATTACKS.every((a) => (HOME_IN[a] === 'season' ? gap(a) < mid : HOME_IN[a] === 'playoffs' ? gap(a) > mid : Math.abs(gap(a) - mid) < 1)), ATTACKS.map((a) => `${a} ${(gap(a) - mid).toFixed(1)}`).join(' '));
+ok('and so it is in the games you play', ATTACKS.every((a) => { const d = SUITS.playoffs[a]! - (SUITS.season[a] ?? 0); return HOME_IN[a] === 'season' ? d < 0 : HOME_IN[a] !== 'playoffs' || d > 0; }));
+
+// last, because it starts another season
+ok('a team left alone plays man to man', practiceOf(two, 'nothing kept', you).practice.defense.man === all82);
 
 console.log(bad ? `✗ ${bad} of ${checks} checks` : `✓ season style: ${checks} checks, ${l.map((x) => `${x.won}-${x.lost}`).join(', ')}`);
 process.exit(bad ? 1 : 0);

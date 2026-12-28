@@ -21,7 +21,7 @@ const playedIn = (at: 0 | 1, l: Move[], t: State): YourGame => ({ ...countedAs(t
 export async function simYours(fixture: Fixture, league: string): Promise<boolean> {
   const s = setOf(fixture, league);
   if (!s) return false;
-  const { match, at } = s, last = lastPlan(league), [five, foes] = match.teams.map((x) => x.five), moves: Move[] = [{ kind: 'plan', plan: last ? planOn(last, five, foes) : match.home ? styleOn(match.home.style, five, foes) : houseStyle(match), alone: true }];
+  const { match, at } = s, last = lastPlan(league), [five, foes] = match.teams.map((x) => x.five), moves: Move[] = [{ kind: 'plan', plan: last ? planOn(last, five, foes) : match.home?.style ? styleOn(match.home.style, five, foes) : houseStyle(match), alone: true }];
   let t = stateOf(match, moves);
   while (t.phase !== 'over') {
     await new Promise((r) => window.setTimeout(r, 0));

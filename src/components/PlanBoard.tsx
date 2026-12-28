@@ -7,7 +7,7 @@ import { aimOf, BAD_LINE, canDefend, pairOf, planOn, preyIn, scorers, surprises 
 import { STARTER_SLOTS } from '../engine/positions';
 import { buzz, cx } from '../night/ui';
 import { aheadOf, copes, SURE, threat, type Ahead, type Spent } from './planAhead';
-import { Chips, Face, Men5, Option, Tabs, type Draft } from './PlanPieces';
+import { Chips, Face, Men5, Option, practiced, Tabs, type Draft } from './PlanPieces';
 import { talkAttack, talkDefense } from './planTalk';
 import { useWide } from './useWide';
 import { ATTACK_NAME, DEFENSE_NAME, defenseName, MAN, nameOf, SETS, setOf, TAKES_NAME, TEMPO_NAME, TWO_STARS, ZONE_NAME, ZONES } from './planWords';
@@ -206,10 +206,11 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
   const [their, your] = useMemo(() => aheadOf(match, [mine, his], { ...call(look.d, look.a), ...(look.t ? pace(look.t) : {}), theirs }), [match, mine, his, plan, look, theirs]); // eslint-disable-line react-hooks/exhaustive-deps
   // a defense they have not seen tonight works best in its first minutes; then it is time for another one
   const about = look.d ?? plan.defense, left = about && surprises(about) ? freshOf(match, t?.parts ?? [], 0, about) : null, news = left === null ? undefined : left > 0.75 * (about === 'leave' || about === 'switch' ? 0.5 : 1) ? 'New to them. It works best in its first minutes.' : left > 0 ? `They have seen it ${t ? 'tonight' : 'in this series'}. It works less and less.` : 'They know it by now, and they wait for it.';
-  // what you play all season your men know best, and in the playoffs so does everybody else
-  const home = match.home, habit = home && !t ? (home.known ? 'Your team has played it all season, and they have seen it.' : 'Your team plays it every night.') : undefined, known1 = home && about === home.style.defense ? habit : undefined, known2 = home && (look.a ?? plan.attack) === home.style.attack ? (home.ready && !t ? 'Your team plays it every night, and they are ready for it.' : habit) : undefined;
-  const defense = (x: DefenseFocus, name: string, wide: boolean) => <Option key={x} on={`d-${x}`} name={name} own={talkDefense(mine, his, x, { ...aim(x), guard: plan.guard })} picked={plan.defense === x} wide={wide} onPick={() => (buzz(8), set({ defense: x, ...aim(x) }))} onLook={(at) => setLook(at ? { d: x } : {})} />;
-  const attack = (x: AttackFocus, wide: boolean) => <Option key={x} wide={wide} on={`a-${x}`} name={ATTACK_NAME[x]} own={talkAttack(mine, his, x, way(x), theirs)} picked={plan.attack === x} onPick={() => (buzz(8), set({ attack: x, ...way(x) }))} onLook={(at) => setLook(at ? { a: x } : {})} />;
+  // what your team has played in the season it knows, and in the playoffs so does everybody else
+  const home = match.home, knows = home?.practice, attacks = look.a ?? plan.attack, seen = home?.known && !t ? 'They have seen it all season.' : undefined, say = (l: (string | false | undefined)[]) => l.filter(Boolean).join(' ') || undefined;
+  const known1 = say([about && about === home?.style?.defense && seen, news, about && knows && practiced(knows.defense[about] ?? 0)]), known2 = say([attacks && attacks === home?.style?.attack && (home.ready && !t ? 'They are ready for it.' : seen), attacks && knows && practiced(knows.attack[attacks] ?? 0)]);
+  const defense = (x: DefenseFocus, name: string, wide: boolean) => <Option key={x} on={`d-${x}`} name={name} own={talkDefense(mine, his, x, { ...aim(x), guard: plan.guard })} picked={plan.defense === x} wide={wide} games={knows && (knows.defense[x] ?? 0)} where={!!home} onPick={() => (buzz(8), set({ defense: x, ...aim(x) }))} onLook={(at) => setLook(at ? { d: x } : {})} />;
+  const attack = (x: AttackFocus, wide: boolean) => <Option key={x} wide={wide} on={`a-${x}`} name={ATTACK_NAME[x]} own={talkAttack(mine, his, x, way(x), theirs)} picked={plan.attack === x} games={knows && (knows.attack[x] ?? 0)} where={!!home} onPick={() => (buzz(8), set({ attack: x, ...way(x) }))} onLook={(at) => setLook(at ? { a: x } : {})} />;
   const paces = <Chips of={Object.entries(TEMPO_NAME)} on={plan.tempo ?? 'usual'} label="How fast do you play?" onPick={(x) => set(pace(x))} onLook={(x) => setLook(x ? { t: x as keyof typeof TEMPO_NAME } : {})} />;
   const as = (of: (typeof SETS)[number], first: DefenseFocus) => (setOf(plan.defense) === of ? plan.defense! : first), man = as('man', 'man'), zone = as('zone', 'zone23'), box = as('box', 'box');
   const others = SETS.filter((x) => x !== 'man' && (x !== 'hack' || canDefend(x, foes))).map((x): { x: DefenseFocus; name: string } => ({ x: x === 'zone' ? zone : x === 'box' ? box : x, name: x === 'box' && box === 'triangle' ? TWO_STARS : DEFENSE_NAME[x] }));
@@ -252,7 +253,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
   };
   if (!wide) {
     // one half at a time (2026-12-28, the user: "popracował nad ux na telefonie"; the whole of it was four screens long)
-    const chosen = plan.defense && setOf(plan.defense) === 'man' ? man : plan.defense, says = { d: chosen && talkDefense(mine, his, chosen, { ...aim(chosen), guard: plan.guard }), a: plan.attack && talkAttack(mine, his, plan.attack, way(plan.attack), theirs) }, note = { d: known1 ?? news, a: known2 };
+    const chosen = plan.defense && setOf(plan.defense) === 'man' ? man : plan.defense, says = { d: chosen && talkDefense(mine, his, chosen, { ...aim(chosen), guard: plan.guard }), a: plan.attack && talkAttack(mine, his, plan.attack, way(plan.attack), theirs) }, note = { d: known1, a: known2 };
     const half = (at: 'd' | 'a', cards: ReactNode, more: ReactNode) => (
       <section>
         <div className="pg-opts tiles">{cards}</div>
@@ -324,7 +325,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
           {plan.defense === man && mans}
           <Rows l={others.map(({ x, name }) => ({ key: setOf(x)!, picked: plan.defense === x, card: (wide) => defense(x, name, wide) }))} under={plan.defense && whom[plan.defense] && <div className="pg-aim">{whom[plan.defense]}</div>} />
         </div>
-        <Expect l={their} about="when they attack" more={known1 ?? news} />
+        <Expect l={their} about="when they attack" more={known1} />
       </section>
       <section>
         <h2>How do you attack?</h2>

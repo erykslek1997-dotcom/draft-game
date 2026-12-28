@@ -3,7 +3,8 @@ import type { Lineup } from './bestFive';
 import { focusFits, handlerOf, isZone, OPEN, openMan, RIM, type AttackFocus, type DefenseFocus, type LiveGameResult, type Tempo } from './liveGame';
 import type { Kind, Match, Side, State } from './planGame';
 import { aimOf, attackKey, canDefend, carried, defenseKey, edgeWith, focusOf, freshAfter, guardsFor, pairOf, planOn, preyIn, scorers, seenFor, surprises, type Plan, type Stint } from './planTargets';
-import { styleOn } from './seasonStyle';
+import { known, PRACTICE, SUITS } from './practice';
+import { styleOn, type Style } from './seasonStyle';
 import { STARTER_SLOTS } from './positions';
 import { offenseRating } from './ratingScale';
 import { hashSeed, mulberry32 } from './rng';
@@ -14,6 +15,8 @@ import { hashSeed, mulberry32 } from './rng';
  */
 export type Temper = 'stubborn' | 'calm' | 'restless';
 export interface Coach {
+  /** What his team has played all season: a defense and an attack (`practice.ts`). */
+  knows: DefenseFocus;
   opens: DefenseFocus;
   plays: AttackFocus;
   tempo?: Tempo;
@@ -72,7 +75,7 @@ export const defensesFor = (foes: Lineup, who?: PlayerSpan): Pick<Plan, 'defense
 /** How new a defense of one side is to the other now: how long they have looked at it tonight, and in the games before. */
 export function freshOf(m: Pick<Match, 'before' | 'home'>, parts: State['parts'], side: Side, d: DefenseFocus): number {
   const min = (c: { quarter: number; left: number }) => (c.quarter < 4 ? 2880 - c.left : 2880 + 300 * (c.quarter - 3) - c.left) / 60;
-  return freshAfter(d, seenFor(d, parts.filter((p) => !p.last).map((p) => ({ defense: p.plans[side].defense, minutes: min(p.ended) - min(p.began) })), carried(d, [...(side === 0 && m.home?.known ? [[{ plan: m.home.style, minutes: 48 }]] : []), ...(m.before ?? []).map((g) => g.plans[side])])));
+  return freshAfter(d, seenFor(d, parts.filter((p) => !p.last).map((p) => ({ defense: p.plans[side].defense, minutes: min(p.ended) - min(p.began) })), carried(d, [...(side === 0 && m.home?.known && m.home.style ? [[{ plan: m.home.style, minutes: 48 }]] : []), ...(m.before ?? []).map((g) => g.plans[side])])));
 }
 /** Who he puts on whom under this plan: everybody on his position, unless another way is clearly better against what you play. */
 function hisPairs(t: Pick<State, 'energy'>, fives: [Lineup, Lineup], mine: Plan, his: Plan, fresh: [number, number]): Plan {
@@ -94,15 +97,29 @@ export function coachOf(m: Match): Coach {
   const [you, him] = m.teams, rng = mulberry32(hashSeed(`${him.code}:${men(him.five).map((p) => p.id).join()}:coach`)), fives: [Lineup, Lineup] = [you.five, him.five], energy = fresh(m), a = usualAttack(you.five, him.five, you.kind), k = rng() < 0.5 ? 0 : 1, his = usualAttack(him.five, you.five, him.kind, k);
   const ranked = defensesFor(you.five).map((d) => ({ d: d.defense, v: edgeWith(energy, fives, [whole({ defense: 'man', stop: his.star }, a), whole(d, his)]) })).sort((x, y) => x.v - y.v).map((x) => x.d);
   const one = (of: DefenseFocus[]) => ranked.filter((d) => of.includes(d))[Math.floor(rng() ** 1.4 * 4)], usually = one(OPENS), opens = m.home?.ready ?? usually, behind = one(BEHIND.filter((d) => d !== opens)), roll = rng(), roll2 = rng();
-  coaches.set(m, (c = { opens, plays: PLAYS[him.kind][k], behind, tempo: roll2 < (PACE[him.kind].push ?? 0) ? 'push' : roll2 > 1 - (PACE[him.kind].slow ?? 0) ? 'slow' : undefined, temper: roll < 0.3 ? 'stubborn' : roll < 0.65 ? 'calm' : 'restless' }));
+  coaches.set(m, (c = { knows: usually, opens, plays: PLAYS[him.kind][k], behind, tempo: roll2 < (PACE[him.kind].push ?? 0) ? 'push' : roll2 > 1 - (PACE[him.kind].slow ?? 0) ? 'slow' : undefined, temper: roll < 0.3 ? 'stubborn' : roll < 0.65 ? 'calm' : 'restless' }));
   return c;
+}
+/** What a team plays when nobody has said anything: every man on his own, and the attack its five are built for. */
+export const leftAlone = (kind: Kind): Style => ({ defense: 'man', attack: PLAYS[kind][0] });
+/** What a side gets out of what it knows, and out of the time of the year, in points a hundred trips: with the ball, and without it. */
+export function suitsOf(m: Match, side: Side, p: Partial<Plan>): [attack: number, defense: number] {
+  const h = m.home;
+  if (!h) return [0, 0];
+  const c = side ? coachOf(m) : undefined, now = SUITS[h.known ? 'playoffs' : 'season'], games = c ? [p.attack === c.plays ? h.games : 0, p.defense === c.knows ? h.games : 0] : [p.attack && h.practice?.attack[p.attack], p.defense && h.practice?.defense[p.defense]];
+  return [known(games[0] || 0) * PRACTICE.worth + ((p.attack && now[p.attack]) ?? 0), known(games[1] || 0) * PRACTICE.worth + ((p.defense && now[p.defense]) ?? 0)];
+}
+/** The same as `edgeWith`, with what both sides know (your side's view). */
+function edgeIn(m: Match, energy: State['energy'], fives: [Lineup, Lineup], plans: [Plan, Plan], fresh?: [number, number]): number {
+  const [a, b] = ([0, 1] as const).map((s) => suitsOf(m, s, plans[s]).reduce((x, y) => x + y));
+  return edgeWith(energy, fives, plans, fresh) + a - b;
 }
 const dice = (m: Match, t: State, what: string) => mulberry32(hashSeed(`${m.seed}:${what}:${t.trip}:${t.stops.length}`));
 /** For a game nobody has a plan for: you attack as your five do best, and your assistant sets the defense against what they usually do. */
 export function houseStyle(m: Match): Plan {
   const [a, b] = m.teams, c = coachOf(m), t = { energy: m.teams.map((x) => Object.fromEntries(x.men.map((p) => [p.id, 100]))) as State['energy'] }, fives: [Lineup, Lineup] = [a.five, b.five], legs = focusFits(men(a.five)).fast;
   const his = whole({ defense: c.opens, ...aimOf(c.opens, men(a.five)) }, attacksFor(b.five, a.five).find((x) => x.attack === c.plays)!), mine = usualAttack(a.five, b.five, a.kind);
-  const d = defensesFor(b.five).filter((x) => x.defense !== 'hack').map((x) => ({ x, v: edgeWith(t.energy, fives, [whole(x, mine), his]) })).reduce((x, y) => (y.v > x.v ? y : x)).x;
+  const d = defensesFor(b.five).filter((x) => x.defense !== 'hack').map((x) => ({ x, v: edgeIn(m, t.energy, fives, [whole(x, mine), his]) })).reduce((x, y) => (y.v > x.v ? y : x)).x;
   return { ...whole(d, mine), ...(legs >= 0.9 ? { tempo: 'push' } : legs <= -0.9 ? { tempo: 'slow' } : {}) };
 }
 /** What a side did longest in a game: the plan the other bench thinks about until the next one. */
@@ -120,7 +137,7 @@ const pickOf = <T,>(l: { x: T; v: number }[], skill: number, rng: () => number):
 function hisAnswer(m: Match, t: State): Plan {
   const rng = dice(m, t, 'answer'), g = m.before![m.before!.length - 1], c = coachOf(m), fives: [Lineup, Lineup] = [m.teams[0].five, m.teams[1].five], last = planOn(longestOf(g.plans[1]), fives[1], fives[0]), yours = planOn(longestOf(g.plans[0]), fives[0], fives[1]);
   const lost = g.margin > 0, more = lost && g.margin >= SERIES.by ? SERIES.beaten : 0, k = REACTS[c.temper][lost ? 'lost' : 'won'], who = men(fives[0]).find((p) => p.id === g.top[0]);
-  const new1 = (d: DefenseFocus, mine: Plan): [number, number] => [freshOf(m, [], 0, mine.defense), freshOf(m, [], 1, d)], v = (mine: Plan, his: Plan) => edgeWith(t.energy, fives, [mine, his], new1(his.defense, mine));
+  const new1 = (d: DefenseFocus, mine: Plan): [number, number] => [freshOf(m, [], 0, mine.defense), freshOf(m, [], 1, d)], v = (mine: Plan, his: Plan) => edgeIn(m, t.energy, fives, [mine, his], new1(his.defense, mine));
   const reply = (): Plan => {
     const d = defensesFor(fives[1]).map((x) => ({ x, v: -v(whole(x, yours), last) })).sort((a, b) => a.v - b.v)[0].x, p = whole(d, yours);
     return { ...p, ...attacksFor(fives[0], fives[1], last).map((x) => ({ x, v: -v({ ...p, ...x }, last) })).sort((a, b) => a.v - b.v)[0].x };
@@ -154,13 +171,13 @@ export function rumorOf(m: Match, t: State): Rumor | null {
 export function hisFirst(m: Match, t: State): Plan {
   if (m.before?.length) return hisAnswer(m, t);
   // in the playoffs he has seen how you played all season, and thinks about that; in the season he has, if he is ready for you
-  const ready = m.home?.ready, seen = m.home && (m.home.known || ready) ? styleOn(m.home.style, m.teams[0].five, m.teams[1].five) : undefined;
+  const ready = m.home?.ready, seen = m.home?.style && (m.home.known || ready) ? styleOn(m.home.style, m.teams[0].five, m.teams[1].five) : undefined;
   const rng = dice(m, t, 'first'), c = coachOf(m), fives: [Lineup, Lineup] = [m.teams[0].five, m.teams[1].five], his = attacksFor(fives[1], fives[0]), usual = his.find((x) => x.attack === c.plays)!;
   const mine: Plan = seen ?? whole({ defense: 'man', stop: usual.star }, usualAttack(fives[0], fives[1], m.teams[0].kind));
   const new1 = (d: DefenseFocus): [number, number] => [freshOf(m, [], 0, mine.defense), freshOf(m, [], 1, d)];
-  const all = defensesFor(fives[0]), ranked = () => all.map((d) => ({ d, v: edgeWith(t.energy, fives, [mine, whole(d, usual)], new1(d.defense)) })).sort((x, y) => x.v - y.v);
+  const all = defensesFor(fives[0]), ranked = () => all.map((d) => ({ d, v: edgeIn(m, t.energy, fives, [mine, whole(d, usual)], new1(d.defense)) })).sort((x, y) => x.v - y.v);
   const d = ready || rng() < (seen ? HABIT.ready : HABIT.opens) ? all.find((x) => x.defense === c.opens)! : ranked()[rng() < m.skill ? 0 : 1 + Math.floor(rng() * 3)].d;
-  const worth = (a: (typeof his)[number]) => edgeWith(t.energy, fives, [mine, whole(d, a)]), hunts = his.filter((x) => seen || x.attack === 'hunt').map((x) => ({ x, v: worth(x) })).sort((x, y) => x.v - y.v)[0];
+  const worth = (a: (typeof his)[number]) => edgeIn(m, t.energy, fives, [mine, whole(d, a)]), hunts = his.filter((x) => seen || x.attack === 'hunt').map((x) => ({ x, v: worth(x) })).sort((x, y) => x.v - y.v)[0];
   const out = whole(d, rng() < m.skill && hunts.v < worth(usual) - HABIT.chance ? hunts.x : usual);
   if (c.tempo) out.tempo = c.tempo;
   return rng() < m.skill ? hisPairs(t, fives, mine, out, new1(d.defense)) : out;
@@ -187,7 +204,7 @@ export function hisNext(m: Match, t: State): Plan {
   const new1 = (d: DefenseFocus): [number, number] => [freshOf(m, t.parts, 0, mine.defense), freshOf(m, t.parts, 1, d)], pairs = (p: Plan) => (rng() < m.skill * k.turns ? hisPairs(t, fives, mine, p, new1(p.defense)) : p);
   const put = (x: Pick<Plan, 'defense' | 'stop' | 'also'>) => (delete out.also, Object.assign(out, x)), all = defensesFor(fives[0], who);
   if (a.trips[1] >= 8 && a.points[1] / a.trips[1] < WORKS.attack - k.more && rng() < k.turns) {
-    const l = attacksFor(fives[1], fives[0], mine).filter((x) => attackKey({ ...his, ...x }) !== attackKey(his)).map((x) => ({ x, v: edgeWith(t.energy, fives, [mine, { ...his, ...x }], new1(his.defense)) })).sort((x, y) => x.v - y.v);
+    const l = attacksFor(fives[1], fives[0], mine).filter((x) => attackKey({ ...his, ...x }) !== attackKey(his)).map((x) => ({ x, v: edgeIn(m, t.energy, fives, [mine, { ...his, ...x }], new1(his.defense)) })).sort((x, y) => x.v - y.v);
     delete out.roll;
     Object.assign(out, l[rng() < m.skill ? 0 : 1].x);
   }
@@ -198,7 +215,7 @@ export function hisNext(m: Match, t: State): Plan {
   // it does not work, or you have got used to it
   const known = surprises(his.defense) && freshOf(m, t.parts, 1, his.defense) < 0 && d.points[0] / Math.max(1, d.trips[0]) > WORKS.defense + k.more - WORKS.used;
   if (d.trips[0] >= 8 && (known || d.points[0] / d.trips[0] > WORKS.defense + k.more) && rng() < k.turns) {
-    const l = all.filter((x) => defenseKey(whole(x, out)) !== defenseKey(his)).map((x) => ({ x, v: edgeWith(t.energy, fives, [mine, whole(x, out)], new1(x.defense)) })).sort((x, y) => x.v - y.v);
+    const l = all.filter((x) => defenseKey(whole(x, out)) !== defenseKey(his)).map((x) => ({ x, v: edgeIn(m, t.energy, fives, [mine, whole(x, out)], new1(x.defense)) })).sort((x, y) => x.v - y.v);
     put(l[rng() < m.skill ? 0 : 1].x);
   }
   return pairs(out);

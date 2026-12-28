@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { FRANCHISES, franchiseByName, franchiseName, type Franchise } from '../data/franchises';
 import { GMS } from '../data/gms';
 import { headshotUrl } from '../data/headshots';
 import type { PlayerSpan } from '../data/schema';
 import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
+import { HOME_IN, known, PRACTICE } from '../engine/practice';
 import { whereFrom, type Plan } from '../engine/planGame';
 import { bandInk } from '../night/color';
 import { bandStyle, buzz, cx } from '../night/ui';
@@ -95,13 +96,30 @@ export function Sketch({ on }: { on: `d-${DefenseFocus}` | `a-${AttackFocus}` })
     </svg>
   );
 }
-/** A plan: what it is, and what your own men have for it. */
-export function Option({ on, name, own, picked, wide, onPick, onLook }: { on: Parameters<typeof Sketch>[0]['on']; name: string; own: string; picked: boolean; wide?: boolean; onPick: () => void; onLook: (at: boolean) => void }) {
+/** How far your team is with a way to play: so many of the games it takes. */
+export const practiced = (n: number) => `Practice: ${Math.min(n, PRACTICE.full)} of ${PRACTICE.full} games.`;
+const WHERE = { season: 'Season', playoffs: 'Playoffs' };
+/** Where a way to play is at home. */
+export function HomeIn({ of }: { of: DefenseFocus | AttackFocus }) {
+  const at = HOME_IN[of];
+  return at ? <i className={cx('pg-home', at)}>{WHERE[at]}</i> : null;
+}
+/** A plan: what it is, and what your own men have for it. `games`: how often they have played it, in a season. `where`: is it one for the season or for the playoffs. */
+export function Option({ on, name, own, picked, wide, games, where, onPick, onLook }: { on: Parameters<typeof Sketch>[0]['on']; name: string; own: string; picked: boolean; wide?: boolean; games?: number; where?: boolean; onPick: () => void; onLook: (at: boolean) => void }) {
   return (
     <button type="button" className={cx('pg-opt', picked && 'on', wide && 'wide')} aria-pressed={picked} onClick={onPick} onPointerEnter={(e) => e.pointerType === 'mouse' && onLook(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && onLook(false)}>
       <Sketch on={on} />
-      <b>{name}</b>
+      <b>
+        {name}
+        {where && <HomeIn of={on.slice(2) as DefenseFocus | AttackFocus} />}
+      </b>
       <small>{own}</small>
+      {games !== undefined && (
+        <span className={cx('pg-know', games >= PRACTICE.full && 'full')} role="img" aria-label={practiced(games)}>
+          <i style={{ '--know': known(games) } as CSSProperties} />
+          {Math.min(games, PRACTICE.full)}
+        </span>
+      )}
     </button>
   );
 }
