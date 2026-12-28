@@ -37,7 +37,9 @@ const FPS = 24;
 
 export function layGround(): void {
   const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  // `alpha: true` though every pixel is solid: the page's own black is then painted under it. With `false` a browser that got the part
+  // under a bar wrong (the software-drawn test one does) left a hole there.
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   if (!gl) return;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
