@@ -111,31 +111,26 @@ const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel' | 'ru
   quickfive: miniRules({ cap: DISPLAY_QUICK_CAP_LIMIT }),
 };
 
-function LoadingPanel({ mode = 'Getting the players ready' }: { mode?: string }) {
-  const { stage, progress } = useLoadStatus();
-  const downloading = stage === 'idle' || stage === 'download';
-  const pct = downloading && progress !== null ? Math.round(progress * 100) : null;
-  // Night edition (mockup `alltime.html#loading`): the masthead, one line, one bar.
+/** The name, what is going on, and the ground's line drawing itself behind them; a bar where the browser has no ground. */
+function LoadingPanel() {
+  const { stage, progress } = useLoadStatus(), [there] = useState(stage === 'ready');
+  const downloading = stage === 'idle' || stage === 'download', share = downloading ? progress : null;
+  useGround({ load: there ? undefined : stage === 'ready' ? 2 : downloading ? 0.8 * (share ?? 0) : 0.96 });
+  if (there) return null;
   return (
     <div className="nt">
-      <div className="game solo">
-        <main>
-          <div className="load" role="status" aria-live="polite">
-            <div className="mast">
-              <b>{BRAND}</b>
-              <small>{mode}</small>
-            </div>
-            <div className="load-l">
-              <span>{downloading ? 'Downloading player data' : 'Preparing players'}</span>
-              <em>{pct !== null ? `${pct}%` : '…'}</em>
-            </div>
-            <div className="load-bar" aria-hidden>
-              <i className={pct === null ? 'indet' : undefined} style={pct !== null ? { width: `${pct}%` } : undefined} />
-            </div>
-            <p>{downloading ? '80 years of NBA seasons. This happens once.' : 'A few more seconds.'}</p>
+      <main className="load" role="status">
+        <b>{BRAND}</b>
+        <p>
+          {downloading ? 'Downloading player data' : 'Preparing players'}
+          {share !== null && <em>{Math.round(share * 100)}%</em>}
+        </p>
+        {!document.querySelector('.ground') && (
+          <div className="load-bar" aria-hidden>
+            <i className={share === null ? 'indet' : undefined} style={share !== null ? { width: `${share * 100}%` } : undefined} />
           </div>
-        </main>
-      </div>
+        )}
+      </main>
     </div>
   );
 }

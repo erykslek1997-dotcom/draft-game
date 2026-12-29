@@ -13,6 +13,8 @@ export interface Mood {
   light?: number;
   /** How fast the folds travel: 1 is the usual pace. */
   pace?: number;
+  /** The game is loading: this much of the line is drawn, more than 1 when it is there. */
+  load?: number;
 }
 export const GOLD = '#E5C06A';
 /** Everywhere but the menu. */
@@ -25,7 +27,7 @@ const tell = () => listeners.forEach((l) => l());
 let glint = 0, last = -1e9;
 
 const latest = <K extends keyof Mood>(k: K): Mood[K] => said.reduce<Mood[K]>((v, m) => m[k] ?? v, undefined);
-export const moodNow = () => ({ seam: latest('seam'), light: latest('light') ?? 1, pace: latest('pace') ?? 1 });
+export const moodNow = () => ({ seam: latest('seam'), light: latest('light') ?? 1, pace: latest('pace') ?? 1, load: latest('load') });
 /** The glint since the last look at it. */
 export const takeGlint = () => {
   const g = glint;
@@ -43,16 +45,17 @@ export function flare(strength = 1): void {
   if (now - last < 3500) return;
   last = now;
   glint = strength;
+  tell();
 }
 
-export function useGround({ seam, light, pace }: Mood): void {
+export function useGround({ seam, light, pace, load }: Mood): void {
   useEffect(() => {
-    const mood = { seam, light, pace };
+    const mood = { seam, light, pace, load };
     said.push(mood);
     tell();
     return () => {
       said.splice(said.indexOf(mood), 1);
       tell();
     };
-  }, [seam, light, pace]);
+  }, [seam, light, pace, load]);
 }

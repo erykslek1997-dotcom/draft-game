@@ -438,14 +438,13 @@ h3 .sw a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .rules b { display: block; font: 700 18px var(--cond); text-transform: uppercase; letter-spacing: 0.06em; }
 .rules p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink2); }
 .rules p .capi { vertical-align: -2px; }
-.load { grid-column: 1 / -1; width: 100%; max-width: 520px; margin: 0 auto; padding: 18vh 16px 0; }
-.load .mast b { font-size: 48px; }
-.load-l { margin: 28px 0 10px; display: flex; justify-content: space-between; align-items: baseline; font: 700 16px var(--cond); text-transform: uppercase; letter-spacing: 0.06em; }
-.load-l em { font: 600 16px var(--num); font-style: normal; color: var(--ink); }
-.load-bar { height: 4px; background: var(--rule); }
+.load { min-height: 100svh; display: grid; align-content: center; justify-items: start; padding: 0 clamp(20px, 6vw, 80px); }
+.load b { font: 400 clamp(72px, 19vw, 150px) / 0.95 var(--head); text-transform: uppercase; }
+.load p { margin: 6px 0 0; font: 700 20px var(--cond); color: var(--ink2); }
+.load em { margin-left: 20px; font: 600 20px var(--num); color: var(--ink); }
+.load-bar { width: min(100%, 440px); height: 4px; margin-top: 12px; background: var(--rule); }
 .load-bar i { display: block; height: 100%; background: var(--ink2); }
-.load p { margin: 12px 0 0; font-size: 14px; font-style: italic; color: var(--ink3); }
-@media (max-width: 600px) { .dlg { top: 24px; padding: 16px; } .dlg.sm { top: 120px; } .dlg-head h2 { font-size: 28px; } .load { padding-top: 14vh; } }
+@media (max-width: 600px) { .dlg { top: 24px; padding: 16px; } .dlg.sm { top: 120px; } .dlg-head h2 { font-size: 28px; } }
 
 /* daily: today's rules before the lottery */
 /* phone the desk */

@@ -1,4 +1,5 @@
 import { decodeTable, keepText, waiting } from './compactTables';
+import { reducedMotion } from './settings';
 
 /**
  * 2026-09-24: loads the game engine (and the ~25MB of player data bundled with it) with a real
@@ -104,10 +105,14 @@ export function prefetchGameData(): Promise<void> {
   return downloadPromise;
 }
 
+/** The line of the loading screen runs to the top and lights up (`groundPaint.ts`), then the game is there. */
+const DONE_MS = 550;
+
 /** Download (if not already done), then evaluate `load` — a mode's own dynamic import. */
 export async function loadGameModule<T>(load: () => Promise<T>): Promise<T> {
   await prefetchGameData();
-  if (status.stage !== 'ready') {
+  const first = status.stage !== 'ready';
+  if (first) {
     setStatus({ stage: 'prepare', progress: null });
     // Let the "Preparing players…" state paint before the import's evaluation blocks the thread.
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -115,5 +120,6 @@ export async function loadGameModule<T>(load: () => Promise<T>): Promise<T> {
   }
   const mod = await load();
   setStatus({ stage: 'ready', progress: 1 });
+  if (first && !reducedMotion()) await new Promise((resolve) => setTimeout(resolve, DONE_MS));
   return mod;
 }
