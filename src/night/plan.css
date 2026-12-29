@@ -232,7 +232,7 @@
 :root .nt .pg-go .btn.go { flex: 1.8; display: flex; align-items: center; justify-content: center; gap: 10px; }
 :root .nt .pg-go .btn.go small { font: 700 16px/1 var(--cond); text-transform: none; }
 :root .nt .pg-go .btn.line { background: var(--bg); }
-:root .nt .pg-play .pg-go .btn:disabled { opacity: 0.45; }
+:root .nt .pg-go .btn:disabled { opacity: 0.45; }
 :root .nt .pg-offer { flex-wrap: wrap; background: var(--surf2); box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.45); animation: pg-up 0.25s ease-out; }
 :root .nt .pg-offer p { flex: 1 0 100%; margin: 0; font: 600 17px/1.3 var(--cond); color: var(--ink2); }
 :root .nt .pg-offer p b { color: var(--ink); }

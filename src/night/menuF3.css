@@ -67,6 +67,11 @@
   :root .nt .f3-also { grid-template-columns: 1fr; }
   :root .nt .f3-also button + button { border-left: 0; border-top: 1px solid #C9BFA8; }
 }
+/* between a phone and a desktop the full name, the team and seven squares don't fit side by side */
+@media (min-width: 601px) and (max-width: 1024px) {
+  :root .nt .f3-streak i { display: none; }
+  :root .nt .m2-mast.m2-bar > b { font-size: 48px; }
+}
 @media (max-width: 600px) {
   :root .nt .f3-bar .m2-you-name { max-width: 34vw; }
   :root .nt .f3-you-t small, :root .nt .f3-streak i { display: none; }
