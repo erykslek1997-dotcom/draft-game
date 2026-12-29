@@ -563,7 +563,9 @@
   .nt main > .btn2.phone-only, .nt main > .stackb.phone-only, .nt main > div.phone-only:has(> .btn:not(.off)) {
     position: fixed; left: 0; right: 0; bottom: var(--vv-bottom, 0px); margin: 0; width: auto; max-width: none; box-sizing: border-box;
   }
-  .nt main:has(> .btn.phone-only:not(.off), > .btn2.phone-only, > .stackb.phone-only, > div.phone-only:has(> .btn:not(.off))) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* (a :has() inside a :has() is no selector at all: until 2026-12-29 this line did nothing; :where, so that the
+     taller bars below have their say) */
+  .nt main:where(:has(> .btn.phone-only:not(.off), > .btn2.phone-only, > .stackb.phone-only, > div.phone-only > .btn:not(.off))) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   /* two buttons one over the other are taller than a pair: the last lines of the page were under them (2026-12-24) */
   .nt main:has(> .stackb.phone-only > .btn + .btn) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   /* the box score's score line: the score is already on top of the screen, and the column is narrow */
