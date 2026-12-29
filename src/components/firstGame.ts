@@ -5,7 +5,7 @@ import { stepDone } from './pathProgress';
  * What somebody who has just come in is spared (2026-12-29, the first-game audit): the menu shows him one game until he has played one, and
  * the Game plan three defenses and three attacks until he has seen a match to its end, or asked for the rest.
  */
-const PLANS = 'primeball.plans.v1', RUN = 'primeball.run5';
+const PLANS = 'primeball.plans.v1', RUN = 'primeball.run5', ONLINE = 'primeball.online.v1';
 const has = (key: string): boolean => {
   try {
     return localStorage.getItem(key) !== null;
@@ -16,8 +16,8 @@ const has = (key: string): boolean => {
 /** Testing: the first visit again, with everything you have saved left alone. `plans`: he has not seen them all yet. */
 let pretend: { plans: boolean } | null = null, plansNow = false;
 export const asNewcomer = () => void (pretend = { plans: true });
-/** One draft on the books and no game finished: a first five he left before the end. */
-export const newcomer = (): boolean => !!pretend || (!stepDone('bestfive') && !stepDone('quickfive') && !stepDone('draft') && careerStats().total <= 1 && !has(RUN));
+/** One draft on the books and no game finished: a first five he left before the end. Who has looked for friends online is not new. */
+export const newcomer = (): boolean => !!pretend || (!stepDone('bestfive') && !stepDone('quickfive') && !stepDone('draft') && careerStats().total <= 1 && !has(RUN) && !has(ONLINE));
 export const pretending = (): boolean => !!pretend;
 export const firstGameOver = () => void (pretend = null);
 
