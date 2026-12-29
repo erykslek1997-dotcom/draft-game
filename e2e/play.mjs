@@ -47,7 +47,7 @@ async function run(browser, name, device) {
   const home = new URL(URL_).origin;
   await ctx.route((u) => u.origin !== home && /^https?:/.test(u.protocol), (r) => r.abort());
   await ctx.route((u) => u.origin !== home && /^wss?:/.test(u.protocol), (r) => r.abort());
-  await page.addInitScript((seed) => {
+  await page.addInitScript(([seed, first]) => {
     // the game takes its boards from Math.random: a seeded one repeats them
     let a = seed;
     Math.random = () => {
@@ -57,11 +57,13 @@ async function run(browser, name, device) {
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
     if (!localStorage.getItem('draftverse.settings.v1')) localStorage.setItem('draftverse.settings.v1', JSON.stringify({ draftSpeed: 'instant', vibration: 'off', motion: 'full', shareData: 'off' }));
+    // everybody but the newcomer has played a game: his menu has them all
+    if (!first && !localStorage.getItem('draftverse.path.done')) localStorage.setItem('draftverse.path.done', '["bestfive"]');
     Object.defineProperty(navigator, 'canShare', { value: undefined });
     // a slow phone with the ground moving is never idle (2026-12-28: the season waited for that and never started)
     window.requestIdleCallback = (fn, o) => (o?.timeout ? setTimeout(fn, o.timeout) : 0);
     window.cancelIdleCallback = (x) => clearTimeout(x);
-  }, SEED);
+  }, [SEED, name === 'first']);
 
   let pics = 0;
   const shot = async (label) => page.screenshot({ path: `${OUT}${name}-${device}-${String(++pics).padStart(2, '0')}-${label.replace(/\W+/g, '-').toLowerCase()}.png` }).catch(() => {});

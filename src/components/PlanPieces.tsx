@@ -143,6 +143,18 @@ export function Option({ on, name, own, picked, wide, games, where, note, onPick
     </button>
   );
 }
+/** The rest of the plans, for who wants them already. */
+export function More({ what, n, onMore }: { what: string; n: number; onMore: () => void }) {
+  return (
+    <button type="button" className="pg-opt pg-rest" onClick={onMore}>
+      <i aria-hidden>+{n}</i>
+      <b>More</b>
+      <small>
+        {n} other {what}
+      </small>
+    </button>
+  );
+}
 /** The parts of a screen that is too narrow to show them side by side. `now`: what is set there. */
 export function Tabs<K extends string>({ of, on, label, onPick }: { of: { k: K; name: string; now?: string; warn?: boolean }[]; on: K; label: string; onPick: (k: K) => void }) {
   return (

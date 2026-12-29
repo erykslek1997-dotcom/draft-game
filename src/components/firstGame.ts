@@ -1,0 +1,33 @@
+import { careerStats } from '../online/career';
+import { stepDone } from './pathProgress';
+
+/**
+ * What somebody who has just come in is spared (2026-12-29, the first-game audit): the menu shows him one game until he has played one, and
+ * the Game plan three defenses and three attacks until he has seen a match to its end, or asked for the rest.
+ */
+const PLANS = 'primeball.plans.v1', RUN = 'primeball.run5';
+const has = (key: string): boolean => {
+  try {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+};
+/** Testing: the first visit again, with everything you have saved left alone. `plans`: he has not seen them all yet. */
+let pretend: { plans: boolean } | null = null, plansNow = false;
+export const asNewcomer = () => void (pretend = { plans: true });
+/** One draft on the books and no game finished: a first five he left before the end. */
+export const newcomer = (): boolean => !!pretend || (!stepDone('bestfive') && !stepDone('quickfive') && !stepDone('draft') && careerStats().total <= 1 && !has(RUN));
+export const pretending = (): boolean => !!pretend;
+export const firstGameOver = () => void (pretend = null);
+
+export const allPlans = (): boolean => (pretend ? !pretend.plans : plansNow || has(PLANS));
+export function showAllPlans(): void {
+  if (pretend) pretend.plans = false;
+  plansNow = true;
+  try {
+    localStorage.setItem(PLANS, '1');
+  } catch {
+    // a private window: as long as the page is open
+  }
+}

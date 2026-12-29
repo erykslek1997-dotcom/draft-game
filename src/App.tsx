@@ -180,6 +180,8 @@ function App() {
   const [miniDaily, setMiniDaily] = useState<DailyDraftDay | null>(null);
   // Today's All-Time daily when it was opened from its strip; null for a regular draft.
   const [allTimeDaily, setAllTimeDaily] = useState<DailyDraftDay | null>(null);
+  // Somebody's first game (firstGame.ts): Draw Five without its entry page.
+  const [first, setFirst] = useState(false);
   // Testing only: how many days from today each mode's daily strip is rerolled to.
   const [dailyReroll, setDailyReroll] = useState<Record<DailyDraftMode, number>>({ mini: 0, alltime: 0, bomb: 0 });
   // Re-read whenever the intro is shown: GameShell strips a shared link's params from the URL once
@@ -224,6 +226,8 @@ function App() {
     setEarlyDraft(null);
     setView('game');
   }
+  /** The way on from Draw Five: the big draft, or the one you left. */
+  const toDraft = () => (readDraftSaveSummary() ? continueDraft() : startNewDraft());
   // 2026-08-16, user's own ask ("żeby wiedział jaką drużynę ma" — so they can actually recognize
   // their own team): the human gets a team of their own, shown on the menu before the draft.
   // 2026-10-14: picked from the franchise pool (data/franchises.ts) with a re-roll instead of typed
@@ -328,7 +332,15 @@ function App() {
               setMiniDaily(null);
               setView('quickfive');
             } else if (m === 'run') setView('run');
-            else setView('bestfive');
+            else {
+              setFirst(false);
+              setView('bestfive');
+            }
+          }}
+          onFirst={() => {
+            trackEvent('mode_open', 'first');
+            setFirst(true);
+            setView('bestfive');
           }}
           onDailyDrawFive={() => { trackEvent('mode_open', 'daily-drawfive'); setView('daily'); }}
           onDailyDraft={(day) => {
@@ -440,10 +452,8 @@ function App() {
           <BestFive
             mode="player"
             onBack={() => setView('intro')}
-            onNextStep={() => {
-              setMiniDaily(null);
-              setView('quickfive');
-            }}
+            onNextStep={toDraft}
+            first={first}
             challenge={modeChallenge?.mode === 'roulette' ? modeChallenge : undefined}
           />
         </Suspense>
@@ -459,6 +469,7 @@ function App() {
             daily={localDayKey(new Date(Date.now() + dailyOffset * 864e5))}
             testDay={dailyOffset !== 0}
             onAnotherDay={DAILY_REPLAY_FOR_TESTING ? () => setDailyOffset((n) => n + 1) : undefined}
+            onNextStep={toDraft}
             onBack={() => {
               setDailyOffset(0);
               setView('intro');

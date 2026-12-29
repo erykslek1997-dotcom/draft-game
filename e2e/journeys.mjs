@@ -40,6 +40,29 @@ const draftScreens = async (t, name) => {
 };
 
 export const JOURNEYS = {
+  /** Somebody's first visit: one button, five picks, the game with the plan his assistant set, and on to the big draft. */
+  async first(t) {
+    await t.at('first menu');
+    await t.tap(/^Play$/);
+    await t.until('.card.pcard', [], { label: 'the first cards' });
+    await t.at('first cards');
+    await t.until('.pg-report', DRAW, { limit: 90, label: 'the first game' });
+    await t.tap(/^Make the plan/);
+    await t.at('first plan');
+    await t.tap('.pg-rest');
+    await t.at('first plan, all of it');
+    await t.tap(/^Tip off/);
+    await t.until('.pg-end', RUNS, { label: 'the first final score', limit: 200 });
+    await t.at('first final');
+    await t.tap(/^See the result/);
+    await t.until('button:has-text("All-Time Draft")', [], { label: 'the first result' });
+    await t.at('first result');
+    await t.tap(/^All-Time Draft$/);
+    await t.until('button:has-text("Draw the lottery")', [], { label: 'the All-Time Draft' });
+    await t.fresh();
+    await t.until('button:has-text("Play the daily")', [], { label: 'the whole menu' });
+    await t.at('menu after the first game');
+  },
   async menu(t) {
     await t.at('menu');
     await t.open('settings', /^Settings/);
@@ -118,7 +141,7 @@ export const JOURNEYS = {
     await t.tap(/final standings/i);
     await t.at('season overview');
     for (const tab of ['Standings', 'Stats', 'Awards', 'Playoffs']) if (await t.has(new RegExp(`^${tab}`))) { await t.tap(new RegExp(`^${tab}`)); await t.at(`season ${tab}`); }
-    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the |^Play the (first round|conf|semi|quarter|final)/i, /^Sim the /, /^Sim (your game|game \d)/, /^Sim to the playoffs/, /^Lift the trophy/, /^Watch the rest of the playoffs/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
+    await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the |^Play the (first round|conf|semi|quarter|final)/i, /^Sim the /, /^Sim (your game|game \d)/, /^Sim to the playoffs/, /^Lift the trophy/, /^See who wins it/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
   },

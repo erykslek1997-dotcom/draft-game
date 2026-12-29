@@ -27,7 +27,7 @@ export function SoFar({ l }: { l: Stretch[] }) {
             <b>
               {x.won}–{x.lost}
             </b>
-            <span>{x.style ? styleLine(x.style) : 'Nothing set.'}</span>
+            <span>{x.style ? styleLine(x.style) : 'As your assistant set it.'}</span>
             <small>
               {x.points[0].toFixed(1)} to {x.points[1].toFixed(1)} a game. You took {Math.round(x.threes[0])} threes, they took {Math.round(x.threes[1])}.
               {x.ready[0] + x.ready[1] > 0 && ` Against teams ready for it ${x.ready[0]}–${x.ready[1]}.`}

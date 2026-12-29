@@ -1,7 +1,7 @@
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from './bestFive';
 import { focusFits, handlerOf, isZone, OPEN, openMan, RIM, type AttackFocus, type DefenseFocus, type LiveGameResult, type Tempo } from './liveGame';
-import type { Kind, Match, Side, State } from './planGame';
+import type { Kind, Lesson, Match, Side, State } from './planGame';
 import { aimOf, attackKey, canDefend, carried, defenseKey, edgeWith, focusOf, freshAfter, guardsFor, pairOf, planOn, preyIn, scorers, seenFor, surprises, type Plan, type Stint } from './planTargets';
 import { known, PRACTICE, SUITS } from './practice';
 import { styleOn, type Style } from './seasonStyle';
@@ -123,6 +123,19 @@ export function houseStyle(m: Match): Plan {
   const his = whole({ defense: c.opens, ...aimOf(c.opens, men(a.five)) }, attacksFor(b.five, a.five).find((x) => x.attack === c.plays)!), mine = usualAttack(a.five, b.five, a.kind);
   const d = defensesFor(b.five).filter((x) => x.defense !== 'hack').map((x) => ({ x, v: edgeIn(m, t.energy, fives, [whole(x, mine), his]) })).reduce((x, y) => (y.v > x.v ? y : x)).x;
   return { ...whole(d, mine), ...(legs >= 0.9 ? { tempo: 'push' } : legs <= -0.9 ? { tempo: 'slow' } : {}) };
+}
+/** The defenses anybody has heard of: the first ones a new coach sees, and the ones your assistant picks from. */
+export const BASICS: DefenseFocus[] = ['man', 'zone23', 'trap'];
+/**
+ * What lies on the board before you have said anything (2026-12-29, the first-game audit): the attack your five are built for and the best
+ * of the simple defenses, out of what the team can play. A fair start and not the best answer: that one is still for you to find.
+ */
+export function assistantPlan(m: Match): Plan {
+  const [a, b] = m.teams, fives: [Lineup, Lineup] = [a.five, b.five], can = (x: Lesson) => !m.house || m.house.book.includes(x);
+  const usual = usualAttack(a.five, b.five, a.kind), mine = can(`a-${usual.attack}`) ? usual : attacksFor(a.five, b.five).find((x) => can(`a-${x.attack}`))!;
+  const his = whole({ defense: 'man', stop: mine.star }, attacksFor(b.five, a.five).find((x) => x.attack === coachOf(m).plays)!), all = defensesFor(b.five).filter((x) => can(`d-${x.defense}`)), basic = all.filter((x) => BASICS.includes(x.defense)), of = basic.length ? basic : all;
+  // with no report there is nothing to choose by
+  return whole(m.house?.blind ? of[0] : of.map((x) => ({ x, v: edgeIn(m, fresh(m), fives, [whole(x, mine), his]) })).reduce((x, y) => (y.v > x.v ? y : x)).x, mine);
 }
 /** What a side did longest in a game: the plan the other bench thinks about until the next one. */
 export const longestOf = (l: Stint[]): Plan => l.reduce((x, y) => (y.minutes > x.minutes ? y : x)).plan;

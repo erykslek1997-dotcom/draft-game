@@ -56,16 +56,20 @@ export function LeagueSteps({ stand, mini = false }: { stand: Stand; mini?: bool
   );
 }
 
-export function LeagueMove({ move }: { move: { before: Stand; after: Stand; gain: number } }) {
+/** `advice`: one line for who took nothing from it. */
+export function LeagueMove({ move, advice }: { move: { before: Stand; after: Stand; gain: number }; advice?: string }) {
   const { before, after, gain } = move;
   const up = after.league > before.league, down = after.league < before.league;
+  // 2026-12-29 (the first-game audit): at zero there is nothing to lose, so it says what scores instead of a minus
+  const nothing = !up && !down && gain <= 0 && after.points === 0 && before.points === 0;
   const lg = leagueAt(after.league);
   return (
     <section className={cx('lgm', up && 'up', down && 'down')} aria-label="Your league">
       <div>
         <small>{up ? 'Promoted' : down ? 'Sent down' : `League ${after.league}, ${lg.name}`}</small>
-        <b>{up ? `Up to ${inLeague(after.league)}` : down ? `Back to ${inLeague(after.league)}` : `${gain > 0 ? '+' : gain < 0 ? '−' : ''}${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'}`}</b>
+        <b>{up ? `Up to ${inLeague(after.league)}` : down ? `Back to ${inLeague(after.league)}` : nothing ? 'The top eight score' : `${gain > 0 ? '+' : gain < 0 ? '−' : ''}${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'}`}</b>
         {(up || down) && <p>{up ? lg.line : 'Three hard drafts in a row. The rivals there are your size.'}</p>}
+        {nothing && advice && <p>{advice}</p>}
       </div>
       <LeagueBar stand={after} from={up || down ? undefined : before.points} />
     </section>

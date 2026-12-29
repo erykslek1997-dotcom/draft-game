@@ -108,11 +108,11 @@ const SpanCard = lazy(() => import('../components/PlayerPeekModal').then((m) => 
  * `key` changes, a phone brings the stage's prompt to the top — the cards just dealt, the AI on the
  * clock, your pick coming up. A computer shows it all already.
  */
-export function useStepScroll(key: string | number | null | undefined) {
+export function useStepScroll(key: string | number | null | undefined, of = '.prompt') {
   useEffect(() => {
     if (key == null || typeof window === 'undefined' || window.innerWidth > 600) return;
     const t = window.setTimeout(() => {
-      const el = document.querySelector<HTMLElement>('.nt main .prompt');
+      const el = document.querySelector<HTMLElement>(`.nt main ${of}`);
       if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY - 8;
       if (Math.abs(window.scrollY - top) > 24) window.scrollTo({ top, behavior: reducedMotion() ? 'auto' : 'smooth' });

@@ -126,3 +126,18 @@
 /* 2026-12-23 (Eryk): the streak beside the level — shown at 0 on a desktop, hidden at 0 on a phone */
 @media (max-width: 899px) { :root .nt .f3-streak.zero { display: none; } }
 :root .nt .f3-streak.zero b { color: var(--ink3); }
+
+/* somebody's first visit: one game on the poster, no stamp (2026-12-29) */
+:root .nt .f3-first { flex: 1; justify-content: center; gap: 16px; padding-right: 24px; border-radius: 3px; }
+:root .nt .f3-first .f3-t { max-width: 7em; }
+:root .nt .f3-first .f3-rule { max-width: 34em; font-size: 17px; line-height: 1.45; }
+:root .nt .f3-first .f3-foot { margin-top: 4px; }
+:root .nt .f3-first .f3-go { flex: 1; min-height: 60px; font-size: 22px; }
+@media (max-width: 600px) {
+  :root .nt .f3-first { gap: 10px; padding: 18px 16px 16px; }
+  :root .nt .f3-first .f3-t { font-size: 52px; }
+  :root .nt .f3-first .f3-rule { font-size: 15px; }
+  :root .nt .f3-first .f3-go { flex: none; min-height: 56px; font-size: 20px; }
+}
+:root .nt .f3-first .f3-go { text-align: center; justify-content: center; }
+:root .nt .f3-start.line { background: none; color: var(--ink); border: 1px solid var(--ink3); }

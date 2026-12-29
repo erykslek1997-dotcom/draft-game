@@ -563,7 +563,8 @@
   .nt main > .btn2.phone-only, .nt main > .stackb.phone-only, .nt main > div.phone-only:has(> .btn:not(.off)) {
     position: fixed; left: 0; right: 0; bottom: var(--vv-bottom, 0px); margin: 0; width: auto; max-width: none; box-sizing: border-box;
   }
-  .nt main:has(> .btn.phone-only:not(.off), > .btn2.phone-only, > .stackb.phone-only, > div.phone-only:has(> .btn:not(.off))) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* (a :has() inside a :has() is no selector at all: until 2026-12-29 this line did nothing) */
+  .nt main:has(> .btn.phone-only:not(.off), > .btn2.phone-only, > .stackb.phone-only, > div.phone-only > .btn:not(.off)) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   /* two buttons one over the other are taller than a pair: the last lines of the page were under them (2026-12-24) */
   .nt main:has(> .stackb.phone-only > .btn + .btn) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   /* the box score's score line: the score is already on top of the screen, and the column is narrow */
@@ -661,4 +662,15 @@
   /* the season's pages: a finger needs more than the word */
   .nt .tabs2 > button { position: relative; }
   .nt .tabs2 > button::after { content: ''; position: absolute; inset: -6px 0; }
+}
+/* one button for what comes next, the others under it (2026-12-29) */
+@media (max-width: 600px) {
+  .nt main > .btn2.phone-only.lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nt .btn2.lead > .btn:first-child, .nt .btn2.lead > .btn:nth-child(2):last-child { grid-column: 1 / -1; }
+  .nt main:has(> .btn2.lead) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+/* a 360 px phone: the bracket's rounds do not run together, and all five season tabs fit */
+@media (max-width: 380px) {
+  :root .nt .bk-col h4 { font-size: 11px; letter-spacing: 0.02em; }
+  .nt aside section.snav .kv.nav, .nt aside section.snav .kv.nav.on { padding: 7px 6px 8px; }
 }

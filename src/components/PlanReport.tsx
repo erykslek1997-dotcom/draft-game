@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { gameThree, type BoxLineStats } from '../engine/liveGame';
 import { inShort } from '../engine/playerNumbers';
-import { coachOf, freshOf, longestOf, meantFor, menOf, NIGHTS, preyOf, rumorOf, starOf, stateOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
+import { assistantPlan, coachOf, freshOf, longestOf, meantFor, menOf, NIGHTS, preyOf, rumorOf, samePlan, starOf, stateOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import type { Lineup } from '../engine/bestFive';
 import { aimOf, surprises } from '../engine/planTargets';
 import { chaser } from '../engine/defenderFile';
@@ -240,8 +240,9 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
 
 export default function PlanReport({ match, rival, usual, head, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; head?: string; scout?: Scout; onStart: (p: Plan, close?: string[], sim?: boolean) => void; other: { label: string; go: () => void } }) {
   const [a, b] = match.teams, blind = !!match.house?.blind, own = match.home?.style ?? match.house?.style, [step, setStep] = useState<0 | 1>(blind ? 1 : 0), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
-  // in a series your last plan is still on the board, and people talk about what they saw at practice
-  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(own && styleOn(own, a.five, b.five)), ...last1?.plans[0][last1.plans[0].length - 1]?.plan }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
+  // in a series your last plan is still on the board, all season the way you play; before that your assistant's. And people talk about what they saw at practice
+  const yours = last1?.plans[0][last1.plans[0].length - 1]?.plan ?? (own && styleOn(own, a.five, b.five)), his = useMemo(() => (yours ? null : assistantPlan(match)), [match, !yours]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(yours ?? his) }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
   const back = blind ? other.go : () => to(0);
   useBack(step === 1 && !blind && back);
   // before the tip you know what their coach always does, or did last time, not what he will do tonight
@@ -277,6 +278,7 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
           {!wide && <Up onBack={back} />}
           Game plan
         </h1>
+        {his && samePlan(plan as Plan, his) && <p className="pg-seen">Your assistant set this plan. Change what you like.</p>}
         {blind && <p className="pg-seen">{rival.team} let nobody near their practice. There is no scouting report.</p>}
         {rumor && (
           <p className="pg-seen">
@@ -343,17 +345,15 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
         <button type="button" className="btn go" onClick={() => (buzz(8), to(1))}>
           Make the plan
         </button>
-        {wide ? (
+        {ready && (
+          <button type="button" className="btn line" onClick={() => tip()}>
+            Tip off
+          </button>
+        )}
+        {wide && (
           <button type="button" className="btn line" onClick={other.go}>
             {other.label}
           </button>
-        ) : (
-          // what you play all season, or played last time, is on the board already
-          ready && (
-            <button type="button" className="btn line" onClick={() => tip()}>
-              Tip off
-            </button>
-          )
         )}
       </div>
     </main>

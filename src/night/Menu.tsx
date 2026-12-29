@@ -1,4 +1,5 @@
-import { AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
+import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
+import { asNewcomer, firstGameOver, newcomer, pretending } from '../components/firstGame';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
@@ -66,7 +67,10 @@ export function NightMenu({
   onFriends,
   onDuel,
   onAllTimeOnline,
+  onFirst,
 }: {
+  /** Somebody's first game: Draw Five, at once. */
+  onFirst: () => void;
   /** The All-Time Draft online, up to 8 people (2026-11-13). */
   onAllTimeOnline?: () => void;
   /** The Duel, 1v1 (test mode). */
@@ -95,6 +99,8 @@ export function NightMenu({
   onLiveTest?: () => void;
 }) {
   const [synced, setSynced] = useState(0);
+  // 2026-12-29 (the first-game audit): who has never finished a game sees one, and everything else under it
+  const [fresh, setFresh] = useState(newcomer), first = fresh && (pretending() || (!savedDraft && sharedSeed === null));
   const [ranked, setRanked] = useState(false);
   const stand = myStand();
   const [dialog, setDialog] = useState<'settings' | 'howto' | 'you' | 'scouts' | null>(null);
@@ -116,13 +122,14 @@ export function NightMenu({
   const { account } = useAccount();
   const onlineFor = (id: MenuMode) => (id === 'quickfive' ? onFriends : id === 'draft' ? onAllTimeOnline : id === 'duel' ? onDuel : undefined);
   const hasOnline = MODES.some((m) => onlineFor(m.id));
-  const [playOnline, setPlayOnline] = useState(() => {
+  const [online0, setPlayOnline] = useState(() => {
     try {
       return localStorage.getItem('primeball.online.v1') === '1';
     } catch {
       return false;
     }
   });
+  const playOnline = online0 && !first;
   const setOnline = (on: boolean) => {
     setPlayOnline(on);
     try {
@@ -248,7 +255,7 @@ export function NightMenu({
                 </button>
               </div>
             )}
-            {savedDraft && (
+            {savedDraft && !first && (
               <div className="m2-resume">
                 <span>
                   <small>{savedDraft.season ? 'Season in progress' : 'Draft in progress'}</small>
@@ -263,7 +270,21 @@ export function NightMenu({
               </div>
             )}
             <div className="f3-cols">
-              <div className="f3-today" id="f3-today">
+              {first && (
+                <div className="f3-today">
+                  <div className="f3-poster f3-first">
+                    <span className="f3-k">Your first game</span>
+                    <strong className="f3-t">Pick your first five</strong>
+                    <p className="f3-rule">Every player is here at his best, from Bill Russell to Victor Wembanyama. Choose one of four at each position, then play a game.</p>
+                    <div className="f3-foot">
+                      <button type="button" className="f3-go" onClick={onFirst}>
+                        Play
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {!first && <div className="f3-today" id="f3-today">
                 <div className="f3-h">
                   <span>Today</span>
                   <small>
@@ -308,11 +329,11 @@ export function NightMenu({
                     <em>{miniCell.played ? '' : 'Play'}</em>
                   </button>
                 </div>
-              </div>
+              </div>}
               <div className="f3-play" id="f3-play">
                 <div className="f3-h">
-                  <span>Play</span>
-                  {hasOnline && (
+                  <span>{first ? 'Then' : 'Play'}</span>
+                  {hasOnline && !first && (
                     <span className="m2-sw" role="group" aria-label="Solo or online">
                       <button type="button" aria-pressed={!playOnline} onClick={() => setOnline(false)}>
                         Solo
@@ -328,14 +349,14 @@ export function NightMenu({
                   <div className="f3-main">
                     <b>{mainEvent.m.name}</b>
                     <span className="f3-meta">{playOnline ? 'Up to 8 GMs online, ten rounds, then a season' : '16 GMs, ten rounds, then a season'}</span>
-                    {!playOnline && (
+                    {!playOnline && !first && (
                       <span className="f3-lg">
                         <b>{leagueAt(stand.league).name}</b>
                         <LeagueBar stand={stand} />
                       </span>
                     )}
                     <div className="f3-main-go">
-                      <button type="button" className="f3-start" onClick={() => (playOnline && mainEvent.online ? mainEvent.online() : onMode('draft'))}>
+                      <button type="button" className={`f3-start${first ? ' line' : ''}`} onClick={() => (playOnline && mainEvent.online ? mainEvent.online() : onMode('draft'))}>
                         Start a draft
                       </button>
                       {howBtn(mainEvent.m)}
@@ -349,7 +370,7 @@ export function NightMenu({
                 )}
                 <ol className="f3-modes">
                   {playModes
-                    .filter(({ m }) => m.id !== 'draft')
+                    .filter(({ m }) => m.id !== 'draft' && !(first && m.id === 'bestfive'))
                     .map(({ m, online }) => (
                       <li key={m.id}>
                         <button type="button" className="f3-row" onClick={() => (playOnline && online ? online() : onMode(m.id))}>
@@ -365,6 +386,20 @@ export function NightMenu({
                         {howBtn(m)}
                       </li>
                     ))}
+                  {first && (
+                    <li>
+                      <button type="button" className="f3-row" onClick={() => (window.scrollTo({ top: 0 }), firstGameOver(), setFresh(false))}>
+                        <span className="f3-big">3</span>
+                        <span className="f3-row-t">
+                          <b>Daily games</b>
+                          <small>{hasOnline ? 'The same three for everyone today, and games with friends' : 'The same three for everyone today'}</small>
+                        </span>
+                        <span className="f3-arr" aria-hidden>
+                          →
+                        </span>
+                      </button>
+                    </li>
+                  )}
                 </ol>
                 {/* 2026-12-01: the legal pages and contact (static pages next to the app), and the
                     line that keeps the game clear of any claim to the league's name */}
@@ -379,10 +414,10 @@ export function NightMenu({
                 </p>
               </div>
             </div>
-            {onlineEnabled && <Ranks version={synced} onShown={setRanked} />}
+            {onlineEnabled && !first && <Ranks version={synced} onShown={setRanked} />}
             {/* the notes under both columns, so the poster and the modes end level (the user, 2026-12-23) */}
             <div className="f3-notes">
-            {yesterday.length > 0 && (
+            {yesterday.length > 0 && !first && (
               <p className="m2-note">
                 Yesterday’s {yesterday.length > 1 ? 'Jokers' : 'Joker'}:{' '}
                 {yesterday.map((j, i) => (
@@ -424,9 +459,11 @@ export function NightMenu({
               <button type="button" className={here === 'home' ? 'on' : undefined} aria-current={here === 'home' || undefined} onClick={() => { setTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                 Home
               </button>
-              <button type="button" className={here === 'daily' ? 'on' : undefined} aria-current={here === 'daily' || undefined} onClick={() => { setTab('daily'); goTo('f3-today'); }}>
-                Daily
-              </button>
+              {!first && (
+                <button type="button" className={here === 'daily' ? 'on' : undefined} aria-current={here === 'daily' || undefined} onClick={() => { setTab('daily'); goTo('f3-today'); }}>
+                  Daily
+                </button>
+              )}
               <button type="button" className={here === 'play' ? 'on' : undefined} aria-current={here === 'play' || undefined} onClick={() => { setTab('play'); goTo('f3-play'); }}>
                 Play
               </button>
@@ -441,11 +478,18 @@ export function NightMenu({
             </nav>
             {dataStatus}
             {/* 2026-12-04 (Eryk): How to play and Settings left the footer — each mode has its "?", the gear is up top */}
-            {onLiveTest && (
+            {(onLiveTest || AS_NEW_FOR_TESTING) && (
               <div className="m2-foot">
-                <button type="button" onClick={onLiveTest}>
-                  Live game bench (testing)
-                </button>
+                {onLiveTest && (
+                  <button type="button" onClick={onLiveTest}>
+                    Live game bench (testing)
+                  </button>
+                )}
+                {AS_NEW_FOR_TESTING && !first && (
+                  <button type="button" onClick={() => (asNewcomer(), window.scrollTo({ top: 0 }), setFresh(true))}>
+                    See it as a new player (testing)
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -8,7 +8,9 @@ import { copyLink } from './shareSave';
 import { challengeVerdict, modeChallengeLink, type ModeChallenge } from '../modeChallenge';
 import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS } from '../engine/positions';
-import { markStepDone } from './pathProgress';
+import { firstGameOver } from './firstGame';
+import { markStepDone, stepDone } from './pathProgress';
+import { readDraftSaveSummary } from '../draftSaveSummary';
 import { maskName } from './bombMask';
 import { reducedMotion } from '../settings';
 import { PrimeCard, PrimeJoker, PrimeMini, Slot } from '../night/PrimeCard';
@@ -74,8 +76,10 @@ interface Props {
   mode: 'developer' | 'player';
   /** Return to the host app's intro. Omitted in the standalone web export. */
   onBack?: () => void;
-  /** The next step of the learning path (Mini Draft), offered on the result screen. */
+  /** On to the All-Time Draft, from the result screen. */
   onNextStep?: () => void;
+  /** Somebody's first game: no entry page, the cards are dealt, and one line says how to read them. */
+  first?: boolean;
   /** A friend's "Challenge a friend" link: their deal and their score. */
   challenge?: ModeChallenge;
   /** The daily Draw Five: today's local date. One board for everyone, one attempt, a streak. */
@@ -121,7 +125,7 @@ const NTH = ['next', '3rd', '4th', '5th'];
  * the daily, a five of the day with a face-down Joker against a legendary team. See
  * `engine/bestFive.ts` for the pool, the deals, the 5-man scoring and the par bands.
  */
-export default function BestFive({ onBack, onNextStep, challenge, daily, testDay, onAnotherDay }: Props) {
+export default function BestFive({ onBack, onNextStep, first, challenge, daily, testDay, onAnotherDay }: Props) {
   const [board, setBoard] = useState<{ seed: string; n: number }>(() => ({ seed: daily ? dailySeed(daily) : challenge?.seed ?? randomSeed(1), n: 1 }));
   const meta = useMemo(() => (daily ? dailyMeta(board.seed) : null), [daily, board.seed]);
   const dealt = useMemo(
@@ -176,9 +180,9 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   // After Submit: the game (pre-game, live, final), then the result.
   // Playtest 2026-12-23 ("imo powinno być menu wejścia do gry przed rozgrywką"): an entry screen
   // that says what caps are and how to read a card, before the first deal.
-  const [stage, setStage] = useState<'intro' | 'draft' | 'game' | 'result'>(savedDaily ? 'result' : introSkipped() ? 'draft' : 'intro');
+  const [stage, setStage] = useState<'intro' | 'draft' | 'game' | 'result'>(savedDaily ? 'result' : first || introSkipped() ? 'draft' : 'intro');
   // A slot's cards stay face down until "Draw" (once per slot).
-  const [freshSlot, setFreshSlot] = useState<Position | null>(savedDaily ? null : order[0]);
+  const [freshSlot, setFreshSlot] = useState<Position | null>(savedDaily || first ? null : order[0]);
   const [result, setResult] = useState<{ score: LineupScore; targets: DailyTargets; grade: GolfGrade } | null>(() =>
     savedDaily ? resultFor(savedDaily, pool, shotsCap) : null,
   );
@@ -198,7 +202,7 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
   const aiPhase = aiTurn?.phase ?? null;
   // A phone brings each step to the top: your deal, the AI's turn, the lineup to lock in.
   // A new slot or the AI's turn brings the stage up; the deal itself doesn't (playtest: the page slid down after the deal).
-  useStepScroll(stage === 'draft' ? `${activeSlot ?? 'set'}|${aiTurn ? aiTurn.slot : ''}` : null);
+  useStepScroll(stage === 'draft' ? `${activeSlot ?? 'set'}|${aiTurn ? aiTurn.slot : ''}` : null, '#d5-hand');
   useEffect(() => {
     if (aiPhase === 'think') {
       const t = window.setTimeout(() => setAiTurn((a) => a && { ...a, phase: 'take' }), TEMPO.think);
@@ -604,7 +608,15 @@ export default function BestFive({ onBack, onNextStep, challenge, daily, testDay
     const blockedLine = handBlocked.length > 0 && freshSlot !== activeSlot ? `${handBlocked.map((c) => maskName(c.playerName).split(' ').slice(-1)[0]).join(' and ')} won’t fit.` : null;
     const hintLine = hint && freshSlot !== activeSlot ? DEAL_HINT[hint.need](hint.have) : null;
     const lines = [
-      filledCount === 0 ? (daily ? `Today starts at ${activeSlot}. One try.` : `${cards} cards off the deck.`) : null,
+      filledCount > 0 ? null : first ? (
+        <>
+          The big number is <b>PRIME</b>, how good he was at his best. His price is at the bottom, and you have {Number(fmtCaps(shotsCap))} caps for all five.
+        </>
+      ) : daily ? (
+        `Today starts at ${activeSlot}. One try.`
+      ) : (
+        `${cards} cards off the deck.`
+      ),
       jokerHere && filledCount > 0 ? (
         <>
           {cards} cards. One of them is a <b>Joker</b>.
@@ -949,7 +961,9 @@ function BestFiveResult({
   match: LiveGameResult | null;
   links: { onMenu?: () => void; onHowTo: () => void; onSettings: () => void };
 }) {
-  useEffect(() => markStepDone('bestfive'), []);
+  useEffect(() => (markStepDone('bestfive'), firstGameOver()), []);
+  // 2026-12-29 (the first-game audit): one big button, to the All-Time Draft until you have played one, and after the daily
+  const next = !!onNextStep && (!!daily || !stepDone('draft')), saved = next ? readDraftSaveSummary() : null, nextWord = saved ? `Back to your ${saved.season ? 'season' : 'draft'}` : 'All-Time Draft';
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -1069,7 +1083,7 @@ function BestFiveResult({
     <>
       <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)}, final` : 'Final, against the Machine (Pro)'} />
       {match ? (
-        <Tally you={match.final[0]} mid="Final" ai={match.final[1]} midK="Q4 0:00" aiK={daily ? opp : 'Machine'} plain />
+        <Tally you={match.final[0]} mid="Final" ai={match.final[1]} midK={match.quarters[0].length > 4 ? 'OT 0:00' : 'Q4 0:00'} aiK={daily ? opp : 'Machine'} plain />
       ) : (
         <Tally you={score.composite} mid={targets.par} ai={targets.optimal} youK="Your five" midK="Big names" aiK="Best" plain />
       )}
@@ -1100,6 +1114,7 @@ function BestFiveResult({
         </section>
       )}
       <Actions links={{ ...links, menuPhoneOnly: true }}>
+        {next && <Btn onClick={onNextStep}>{nextWord}</Btn>}
         {daily ? (
           <div className="btn2">
             <Btn kind="line" onClick={copyDailyResult}>
@@ -1111,7 +1126,9 @@ function BestFiveResult({
           </div>
         ) : (
           <>
-            <Btn onClick={onNewBoard}>New board</Btn>
+            <Btn kind={next ? 'line' : undefined} onClick={onNewBoard}>
+              New board
+            </Btn>
             <div className="btn2">
               <Btn kind="line" onClick={() => setShareOpen(true)}>
                 Share
@@ -1125,11 +1142,6 @@ function BestFiveResult({
         {onWatch && (
           <Btn kind="line" onClick={onWatch}>
             {match ? 'Watch the game again' : 'Play the game'}
-          </Btn>
-        )}
-        {onNextStep && (
-          <Btn kind="line" onClick={onNextStep}>
-            Next: Mini Draft
           </Btn>
         )}
         {onReplayDaily && (
@@ -1239,24 +1251,45 @@ function BestFiveResult({
       </section>
       </div>
       {daily && jokers.length > 0 && <JokerRecap jokers={jokers} lineup={lineup} />}
-      <div className="phone-only stackb">
-        {onWatch && !match && <Btn onClick={onWatch}>Play the game</Btn>}
-        {daily ? (
-          <Btn kind="line" onClick={copyDailyResult}>
-            {copied ? '✓ Copied' : 'Copy result'}
+      <section className="phone-only">
+        <div className="btn2">
+          {daily ? (
+            <Btn kind="line" onClick={copyDailyResult}>
+              {copied ? '✓ Copied' : 'Copy result'}
+            </Btn>
+          ) : (
+            (next || !match) && (
+              <Btn kind="line" onClick={onNewBoard}>
+                New board
+              </Btn>
+            )
+          )}
+          <Btn kind="line" onClick={() => setShareOpen(true)}>
+            Share
           </Btn>
-        ) : (
-          <Btn kind={match || !onWatch ? undefined : 'line'} onClick={onNewBoard}>New board</Btn>
-        )}
-        <Btn kind="line" onClick={() => setShareOpen(true)}>
-          Share
+          {onWatch && match && (
+            <Btn kind="line" onClick={onWatch}>
+              Watch the game again
+            </Btn>
+          )}
+        </div>
+      </section>
+      {/* a phone has one button under the thumb */}
+      {onWatch && !match ? (
+        <Btn className="phone-only" onClick={onWatch}>
+          Play the game
         </Btn>
-        {onWatch && match && (
-          <Btn kind="line" onClick={onWatch}>
-            Watch the game again
+      ) : next ? (
+        <Btn className="phone-only" onClick={onNextStep}>
+          {nextWord}
+        </Btn>
+      ) : (
+        !daily && (
+          <Btn className="phone-only" onClick={onNewBoard}>
+            New board
           </Btn>
-        )}
-      </div>
+        )
+      )}
     </NightGame>
   );
 }

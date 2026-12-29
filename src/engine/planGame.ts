@@ -19,7 +19,7 @@ import { hashSeed, mulberry32 } from './rng';
  * the plan shows in what the men do, and only a time-out stops it. Both coaches have seven, and in any of them both may change
  * something. Everything follows from the seed and from what you did so far.
  */
-export { ATTACKS, coachOf, houseStyle, longestOf, rumorOf, suitsOf, leftAlone, DEFENSES, endsOf, freshOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
+export { assistantPlan, ATTACKS, BASICS, coachOf, houseStyle, longestOf, rumorOf, suitsOf, leftAlone, DEFENSES, endsOf, freshOf, pointsOf, scorerOf, type Coach, type Ends } from './planCoach';
 export { attackKey, defenseKey, type Plan, type Stint } from './planTargets';
 export type Side = 0 | 1;
 /** What a team is built for: no two rivals play alike. */

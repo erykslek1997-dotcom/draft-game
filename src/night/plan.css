@@ -647,3 +647,10 @@
 :root .nt .pg-opts.tiles .pg-home { display: block; margin: 3px 0 0; font-size: 13px; }
 :root .nt .pg-opts.tiles .pg-know { width: calc(100% - 10px); margin-top: auto; gap: 5px; }
 @media (min-width: 900px) { :root .nt .pg-know { grid-column: 2; } }
+
+/* three of each to begin with, and the rest a tap away (2026-12-29) */
+:root .nt .pg-rest { grid-column: 1 / -1; align-items: baseline; }
+:root .nt .pg-rest > i { display: none; }
+:root .nt .pg-rest > small { grid-column: auto; }
+:root .nt .pg-opts.tiles .pg-rest { grid-column: auto; }
+:root .nt .pg-opts.tiles .pg-rest > i { display: grid; place-items: center; width: 46px; aspect-ratio: 1.15; font: 400 22px/1 var(--head); color: var(--gold); }

@@ -45,6 +45,8 @@ import type { SyncPlayoffs } from './ResultsScreen';
 import { ShareNight, type PosterData } from '../night/Share';
 import type { AttackFocus } from '../engine/liveGame';
 import HowWePlay, { readyLine, SoFar, styleLine } from './HowWePlay';
+import { leftAlone } from '../engine/planGame';
+import { kindOf } from '../engine/planSeries';
 import { stretchesOf } from './styleTalk';
 import { keepStyle, practiceOf, readyFor, replayOf, seasonHome, styleOnNight, yourGames, seasonPart, type Fixture } from './playedGames';
 import SeasonMatch, { simYours } from './SeasonMatch';
@@ -668,6 +670,7 @@ function SeasonBody({
   const rank = season.standings.findIndex((r) => r.teamId === you.id) + 1;
   const record = season.standings[rank - 1];
   const finalsDone = playoffs !== null && (reveal.kind === 'all' || (reveal.kind === 'live' && reveal.round >= playoffs.rounds.length));
+  const again = end?.onNewDraft;
   // The playoffs so far (playtest 2026-10-22): the games shown, nothing still to come.
   const playoffsSoFar = useMemo(
     () => (playoffs && !finalsDone && reveal.kind === 'live' ? { ...playoffs, players: playoffLinesShown(playoffs, shownBy(reveal, playoffs.rounds.length - 1)) } : null),
@@ -760,79 +763,88 @@ function SeasonBody({
     ['Blocks', 'blk'],
   ];
   const playoffsLabel = reveal.kind === 'none' ? (rank <= 8 ? 'Playoffs' : 'See the playoffs') : finalsDone ? 'The playoffs' : 'Back to the playoffs';
-  const aside = (extra?: ReactNode, buttons?: ReactNode) => (
-    <>
-      <Mast title="Your Season" sub={finalsDone ? 'Final' : `82 games, ${teams.length} teams, a play-in for 7 to 10`} />
-      {finalsDone ? (
-        <>
-          <Tally you={`${record.wins}–${record.losses}`} mid={champ === you.id ? '🏆' : lastRun ? lastRun.roundLabel.replace('Quarterfinals', 'QF').replace('Semifinals', 'Semis') : '—'} ai={yourRuns.length ? `${poW}–${poL}` : '—'} youK="Season" midK="Result" aiK="Playoffs" plain small />
-          <SubNote>
-            <b>{result}</b>, {ord(rank)} seed
-          </SubNote>
-        </>
-      ) : (
-        <Tally you={record.wins} mid={ord(rank)} ai={record.losses} youK="Won" midK="Seed" aiK="Lost" plain />
-      )}
-      <section className="snav keep">
-        <H3>Season</H3>
-        {nav.map((n) => {
-          const on = n.id === 'playoffs' ? chapter === 'playoffs' : chapter === 'season' && tab === n.id;
-          return (
-            <button key={n.id} type="button" className={cx('kv nav', on && 'on')} onClick={() => onNav(n.id)} disabled={n.id === 'playoffs' && !playoffs}>
-              <span>{n.label}</span>
-              <b style={n.id === 'playoffs' && !finalsDone && playoffs ? { color: 'var(--red)' } : undefined}>›</b>
-            </button>
-          );
-        })}
-      </section>
-      {finalsDone && end?.summary}
-      {extra ?? (
-        <section>
-          <H3>Your leaders</H3>
-          {leaders.map(([k, key]) => {
-            const l = teamLeader(yourLines, key);
-            return l ? (
-              <div key={k} className="kv">
-                <span>{k}</span>
-                <b>
-                  <PlayerName line={l}>
-                    {lastName(l.span.playerName)} {f1(per(l, key))}
-                  </PlayerName>
-                </b>
-              </div>
-            ) : null;
-          })}
-        </section>
-      )}
-      <Actions links={{ ...(finalsDone && end ? { onMenu: end.onMenu, menuPhoneOnly: true } : { onMenu: onClose }), ...helpLinks(help) }}>
-        {buttons}
-        {finalsDone && (
-          <Btn className="share-b" onClick={() => setSharing(true)}>
-            Share your season
-          </Btn>
+  const aside = (extra?: ReactNode, buttons?: ReactNode) => {
+    const facts = (
+      <>
+        {finalsDone && end?.summary}
+        {extra ?? (
+          <section>
+            <H3>Your leaders</H3>
+            {leaders.map(([k, key]) => {
+              const l = teamLeader(yourLines, key);
+              return l ? (
+                <div key={k} className="kv">
+                  <span>{k}</span>
+                  <b>
+                    <PlayerName line={l}>
+                      {lastName(l.span.playerName)} {f1(per(l, key))}
+                    </PlayerName>
+                  </b>
+                </div>
+              ) : null;
+            })}
+          </section>
         )}
-        {finalsDone && end ? (
+      </>
+    );
+    return (
+      <>
+        <Mast title="Your Season" sub={finalsDone ? 'Final' : `82 games, ${teams.length} teams, a play-in for 7 to 10`} />
+        {finalsDone ? (
           <>
-            {end.onNewDraft && (
-              <Btn kind="line" onClick={end.onNewDraft}>
-                New draft
-              </Btn>
-            )}
-            <Btn kind="line" onClick={end.onMenu}>
-              Main menu
-            </Btn>
-            <button type="button" className="lk-inline back-res" onClick={onClose}>
-              Back to the results
-            </button>
+            <Tally you={`${record.wins}–${record.losses}`} mid={champ === you.id ? '🏆' : lastRun ? lastRun.roundLabel.replace('Quarterfinals', 'QF').replace('Semifinals', 'Semis') : '—'} ai={yourRuns.length ? `${poW}–${poL}` : '—'} youK="Season" midK="Result" aiK="Playoffs" plain small />
+            <SubNote>
+              <b>{result}</b>, {ord(rank)} seed
+            </SubNote>
           </>
         ) : (
-          <Btn kind="line" onClick={onClose}>
-            Back to the results
-          </Btn>
+          <Tally you={record.wins} mid={ord(rank)} ai={record.losses} youK="Won" midK="Seed" aiK="Lost" plain />
         )}
-      </Actions>
-    </>
-  );
+        <section className="snav keep">
+          <H3>Season</H3>
+          {nav.map((n) => {
+            const on = n.id === 'playoffs' ? chapter === 'playoffs' : chapter === 'season' && tab === n.id;
+            return (
+              <button key={n.id} type="button" className={cx('kv nav', on && 'on')} onClick={() => onNav(n.id)} disabled={n.id === 'playoffs' && !playoffs}>
+                <span>{n.label}</span>
+                <b style={n.id === 'playoffs' && !finalsDone && playoffs ? { color: 'var(--red)' } : undefined}>›</b>
+              </button>
+            );
+          })}
+        </section>
+        {!finalsDone && facts}
+        <Actions links={{ ...(finalsDone && end ? { onMenu: end.onMenu, menuPhoneOnly: true } : { onMenu: onClose }), ...helpLinks(help) }}>
+          {finalsDone && again && (
+            <Btn className="share-b" onClick={again}>
+              Draft again
+            </Btn>
+          )}
+          {buttons}
+          {finalsDone && (
+            <Btn kind={again ? 'line' : undefined} className="share-b" onClick={() => setSharing(true)}>
+              Share your season
+            </Btn>
+          )}
+          {finalsDone && end ? (
+            <>
+              <Btn kind="line" onClick={end.onMenu}>
+                Main menu
+              </Btn>
+              <button type="button" className="lk-inline back-res" onClick={onClose}>
+                Back to the results
+              </button>
+            </>
+          ) : (
+            <Btn kind="line" onClick={onClose}>
+              Back to the results
+            </Btn>
+          )}
+        </Actions>
+        {/* at the end the buttons come first: the run's numbers under them are long */}
+        {finalsDone && facts}
+      </>
+    );
+  };
 
   // The season card to share (mockup `#share`): the record, the run, the five by points.
   const roster = you.roster
@@ -951,6 +963,7 @@ function SeasonBody({
           roster={roster}
           playInDone={calendar.playInDone}
           setPlayInDone={calendar.setPlayInDone}
+          again={again}
         />
       </TeamContext.Provider>
 </FaceContext.Provider>
@@ -958,8 +971,15 @@ function SeasonBody({
     );
   }
 
+  // your season is over, or was over before the playoffs: the next draft is the button, the others' games are a small one
+  const over = !!again && (finalsDone || (reveal.kind === 'none' && rank > 10));
   const nextButtons = playoffs ? (
-    <Btn onClick={startPlayoffs}>{playoffsLabel}</Btn>
+    <>
+      {over && !finalsDone && <Btn onClick={again}>Draft again</Btn>}
+      <Btn kind={over ? 'line' : undefined} onClick={startPlayoffs}>
+        {playoffsLabel}
+      </Btn>
+    </>
   ) : null;
   let main: ReactNode;
   if (tab === 'overview') main = <Overview season={season} playoffs={playoffs} you={you} rank={rank} byId={byId} codes={codes} views={views} report={report} spans={spans} />;
@@ -972,11 +992,14 @@ function SeasonBody({
 <TeamContext.Provider value={openTeam}>
       <NightGame aside={aside(undefined, nextButtons)} overlay={overlay}>
         {main}
-        {playoffs && (
-          <Btn className="phone-only" onClick={startPlayoffs}>
-            {playoffsLabel}
-          </Btn>
-        )}
+        {playoffs &&
+          (over && !finalsDone ? (
+            <div className="btn2 phone-only lead">{nextButtons}</div>
+          ) : (
+            <Btn kind={over ? 'line' : undefined} className="phone-only" onClick={startPlayoffs}>
+              {playoffsLabel}
+            </Btn>
+          ))}
       </NightGame>
     </TeamContext.Provider>
 </FaceContext.Provider>
@@ -1534,7 +1557,10 @@ function PlayoffsChapter({
   playInDone,
   setPlayInDone,
   onPlayed,
+  again,
 }: {
+  /** A new draft: the way on once you are out. */
+  again?: () => void;
   teams: Team[];
   byId: Map<string, Team>;
   codes: Map<string, string>;
@@ -1605,7 +1631,7 @@ function PlayoffsChapter({
   };
 
   if (!playInDone && playoffs.playIn?.length && !all) {
-    return <PlayInScreen playIn={playoffs.playIn} teams={teams} byId={byId} codes={codes} mark={mark} you={you} seedOf={seedOf} aside={aside} overlay={overlay} season={season} onPlayed={onPlayed} onDone={() => setPlayInDone(true)} />;
+    return <PlayInScreen playIn={playoffs.playIn} teams={teams} byId={byId} codes={codes} mark={mark} you={you} seedOf={seedOf} aside={aside} overlay={overlay} season={season} onPlayed={onPlayed} onDone={() => setPlayInDone(true)} again={again} />;
   }
 
   if (watching) {
@@ -1827,6 +1853,8 @@ function PlayoffsChapter({
   let title = 'Playoffs';
   let line: ReactNode = 'Eight teams, every series is best of seven. The other series are simmed.';
   let buttons: ReactNode = null;
+  // you are out: the next draft over the others' games
+  const lead = !!again && !!live && (!yourSeries || (seriesOver && yourSeries.winnerId !== youId));
   let now = false;
   if (all) {
     return (
@@ -1862,7 +1890,14 @@ function PlayoffsChapter({
       buttons = <Btn onClick={() => setReveal({ kind: 'all' })}>Lift the trophy</Btn>;
     } else {
       title = `Out in the ${yourSeries.roundLabel.toLowerCase()}`;
-      buttons = <Btn onClick={() => setReveal({ kind: 'all' })}>Watch the rest of the playoffs</Btn>;
+      buttons = (
+        <>
+          {again && <Btn onClick={again}>Draft again</Btn>}
+          <Btn kind={again ? 'line' : undefined} onClick={() => setReveal({ kind: 'all' })}>
+            See who wins it
+          </Btn>
+        </>
+      );
     }
   } else if (live) {
     // Not (or no longer) in it: the bracket plays round by round.
@@ -1873,7 +1908,8 @@ function PlayoffsChapter({
     line = 'You can sim the bracket a round at a time.';
     buttons = (
       <>
-        <Btn onClick={() => setReveal(live.round >= last ? { kind: 'all' } : { kind: 'live', round: live.round + 1, game: 0 })}>Sim the {round[0].roundLabel.toLowerCase()}</Btn>
+        {again && <Btn onClick={again}>Draft again</Btn>}
+        <Btn kind={again ? 'line' : undefined} onClick={() => setReveal(live.round >= last ? { kind: 'all' } : { kind: 'live', round: live.round + 1, game: 0 })}>Sim the {round[0].roundLabel.toLowerCase()}</Btn>
         <Btn kind="line" onClick={() => setReveal({ kind: 'all' })}>
           Sim to the end
         </Btn>
@@ -1885,7 +1921,7 @@ function PlayoffsChapter({
       <Prompt eb={eb} title={title} now={now}>
         {line}
       </Prompt>
-      {buttons && <div className="btn2 phone-only">{buttons}</div>}
+      {buttons && <div className={cx('btn2 phone-only', lead && 'lead')}>{buttons}</div>}
       <Bracket rounds={rounds} shown={bracketShown} youId={youId} byId={byId} mark={mark} />
     </NightGame>
   );
@@ -2424,7 +2460,7 @@ function CalendarChapter({
     return (
       <HowWePlay
         five={five}
-        now={style}
+        now={style ?? leftAlone(kindOf(five))}
         from={day ? dateLabel(season.dates[Math.min(total - 1, day)]) : undefined}
         sofar={styles?.length ? stretchesOf(season, you.id, styles, day, 0, isReady) : []}
         ready={ready}
@@ -2493,14 +2529,15 @@ function CalendarChapter({
     <section className="cal-way">
       <H3>How we play</H3>
       <div className={cx('cal-now', !!pending && !!styles?.length && 'far')}>
-        {pending && styles?.length ? <SoFar l={stretchesOf(season, you.id, styles, monthTo, monthFrom, isReady)} /> : <p>{style ? styleLine(style) : 'Nothing set yet. Pick a defense, an attack and a tempo.'}</p>}
+        {pending && styles?.length ? <SoFar l={stretchesOf(season, you.id, styles, monthTo, monthFrom, isReady)} /> : <p>{styleLine(style ?? leftAlone(kindOf(five)))}</p>}
+        {!style && <small>Your assistant set this.</small>}
         {style && ready(style.attack) && <small>{ready(style.attack)}</small>}
       </div>
       {open ? (
         <small>Finish game {played.length + 1} first, then you can change it.</small>
       ) : (
         <Btn kind="line" onClick={() => setStyling(true)}>
-          {style ? 'Change it' : 'Set it'}
+          Change it
         </Btn>
       )}
     </section>
@@ -2761,7 +2798,9 @@ function PlayInScreen({
   season,
   onPlayed,
   onDone,
+  again,
 }: {
+  again?: () => void;
   playIn: LivePlayInGame[];
   season: LiveSeasonResult;
   onPlayed?: OnPlayed;
@@ -2859,14 +2898,24 @@ function PlayInScreen({
   };
   const finished = shown >= playIn.length;
   const open = Boolean(onPlayed && yourNext) && yourGames(seasonSeed(teams)).now?.game === yourNext?.seed;
+  // out, here or before it: the next draft is the button
+  const gone = again && (!inIt || (!!yourLast && yourLast.kind !== '7v8' && yourLast.winnerId !== you.id)), next = gone && <Btn onClick={again}>Draft again</Btn>;
   const buttons = finished ? (
-    <Btn onClick={onDone}>On to the playoffs</Btn>
+    <>
+      {next}
+      <Btn kind={next ? 'line' : undefined} onClick={onDone}>
+        On to the playoffs
+      </Btn>
+    </>
   ) : (
     <>
+      {next}
       {yourNext ? (
         <Btn onClick={() => start(yourNext)}>{!onPlayed ? 'Watch your game' : open ? 'Finish your game' : 'Play your game'}</Btn>
       ) : (
-        <Btn onClick={() => setWatching(playIn[Math.max(2, shown)])}>Watch it live</Btn>
+        <Btn kind={next ? 'line' : undefined} onClick={() => setWatching(playIn[Math.max(2, shown)])}>
+          Watch it live
+        </Btn>
       )}
       {yourNext && onPlayed ? (
         <Btn kind="line" onClick={() => (setGoing(true), void simYours(fixture(yourNext), seasonSeed(teams)).then((done) => (setGoing(false), done ? onPlayed() : setShown(shown < 2 ? 2 : playIn.length))))} disabled={open || going}>
@@ -2909,7 +2958,7 @@ function PlayInScreen({
         <div>{playIn.slice(0, 2).map(block)}</div>
         <div>{playIn.slice(2).map((g, i) => block(g, i + 2))}</div>
       </div>
-      <div className="btn2 phone-only">{buttons}</div>
+      <div className={cx('btn2 phone-only', next && 'lead')}>{buttons}</div>
     </NightGame>
   );
 }

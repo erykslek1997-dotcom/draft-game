@@ -502,6 +502,21 @@ function deskReceipts(b: ScoreBreakdown, field: ScoreBreakdown[]): Partial<Recor
 }
 
 
+/** What cost you most places, and one thing to do about it: the line under a draft that scored nothing (2026-12-29). */
+const COST: [keyof ScoreBreakdown, string, string][] = [
+  ['talentScore', 'top talent', 'The first three picks are where it comes from.'],
+  ['benchDepthScore', 'bench', 'Keep some caps for rounds 6 to 9.'],
+  ['spacingScore', 'shooting', 'Two or three more shooters would help.'],
+  ['offenseScore', 'offense', 'Look at OFF before you pick.'],
+  ['defenseScore', 'defense', 'Look at DEF before you pick.'],
+  ['fitScore', 'team fit', 'Pick men who do different jobs.'],
+  ['rotationScore', 'rotation', 'Somebody is out of position, or plays too much.'],
+];
+function costLine(b: ScoreBreakdown, field: ScoreBreakdown[]): string {
+  const [, name, tip, place] = COST.map(([k, name, tip]) => [k, name, tip, 1 + field.filter((x) => (x[k] as number) > (b[k] as number)).length] as const).reduce((a, x) => (x[3] > a[3] ? x : a));
+  return `Your ${name} was ${ordinal(place)} of ${field.length}. ${tip}`;
+}
+
 /** Your report's Draft Desk voices. The tone follows the final place (2026-09-24, user-reported
  * live: "wygrałem, czy jest sens żeby mnie pouczało?" — a champion got a "what held you back" list
  * and a "Next draft:" lecture). 1st: why you won + the one thing a rival could exploit, no advice.
@@ -1111,6 +1126,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   if (!heroRanked) return null;
   const hero = heroRanked;
   const played = seasonDone;
+  // the season is over: the next draft is the button (2026-12-29, the first-game audit)
+  const again = played && !daily && onRematch ? () => onRematch() : undefined;
   const heroTeam = displayTeam(hero.team);
   const fieldSize = ranked.length;
   const tier = resultTierLabel(hero.rank, fieldSize);
@@ -1254,7 +1271,10 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         />
       )}
       <Actions links={{ ...links, menuPhoneOnly: true }}>
-        <Btn onClick={() => setSeasonOpen(true)}>{played ? 'Open the season' : 'Play the season'}</Btn>
+        {again && <Btn onClick={again}>Draft again</Btn>}
+        <Btn kind={again ? 'line' : undefined} onClick={() => setSeasonOpen(true)}>
+          {played ? 'Open the season' : 'Play the season'}
+        </Btn>
         <div className="btn2">
           <Btn kind="line" onClick={() => setShareOpen(true)}>
             Share
@@ -1277,9 +1297,11 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         )}
         {!daily && onRematch && (
           <>
-            <Btn kind="line" onClick={() => onRematch()}>
-              New draft
-            </Btn>
+            {!again && (
+              <Btn kind="line" onClick={() => onRematch()}>
+                New draft
+              </Btn>
+            )}
             <Btn kind="line" onClick={() => onRematch(draftSeed)}>
               Rematch this board
             </Btn>
@@ -1471,7 +1493,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           {seasonVerdictLine ? ` ${seasonVerdictLine}` : ''}
         </p>
       </RankHero>
-      {move && <LeagueMove move={move} />}
+      {move && <LeagueMove move={move} advice={costLine(hero.breakdown, ranked.map((r) => r.breakdown))} />}
       {newFiles > 0 && (
         <button type="button" className="sc-new" onClick={() => setFilesOpen(true)}>
           <b>
@@ -1653,11 +1675,13 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       {!daily && onRematch && (
         <section className="phone-only">
           <div className="btn2">
-            <Btn kind="line" onClick={() => onRematch()}>
-              New draft
-            </Btn>
+            {!again && (
+              <Btn kind="line" onClick={() => onRematch()}>
+                New draft
+              </Btn>
+            )}
             <Btn kind="line" onClick={() => onRematch(draftSeed)}>
-              Rematch
+              {again ? 'Rematch this board' : 'Rematch'}
             </Btn>
           </div>
         </section>
@@ -1665,7 +1689,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       <PhoneDock
         tabs={[
           { label: 'Result', on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
-          { label: played ? 'Open the season' : 'Play the season', go: true, onClick: () => setSeasonOpen(true) },
+          { label: played ? 'Season' : 'Play the season', go: !again, onClick: () => setSeasonOpen(true) },
+          ...(again ? [{ label: 'Draft again', go: true, onClick: again }] : []),
         ]}
       />
     </NightGame>

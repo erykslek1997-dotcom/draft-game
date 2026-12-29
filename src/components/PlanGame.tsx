@@ -18,6 +18,7 @@ import type { Scout } from './planScout';
 import { shotsOf } from './planShots';
 import PlanStats, { BoxTable, Lead } from './PlanStats';
 import { Voice } from './SeriesDesk';
+import { showAllPlans } from './firstGame';
 import { useWide } from './useWide';
 
 /**
@@ -262,6 +263,7 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
   useEffect(() => {
     if (won) flare();
   }, [won]);
+  useEffect(showAllPlans, []);
   return (
     <main className="pg-end">
       <header className={cx(won && 'won')}>
