@@ -34,7 +34,7 @@ import { teamNickname, theTeam } from '../engine/teamNames';
 import { teamFacts } from '../engine/teamFacts';
 import { primeOf } from '../engine/prime';
 import { useBack } from '../night/back';
-import { CALM, GOLD, useGround } from '../night/groundMood';
+import { GOLD, useGround } from '../night/groundMood';
 import { SeriesDesk } from './SeriesDesk';
 import { LeagueMark, TeamContext } from '../night/league';
 import { FiveCard, LeaderBoards, PlayerPoster, SeasonFace, SeasonName, teamPanel } from '../night/seasonPieces';
@@ -1128,7 +1128,6 @@ function Overview({
 }
 
 function FullStandings({ season, byId, youId, views, mark }: { season: LiveSeasonResult; byId: Map<string, Team>; youId: string; views: ReturnType<typeof engineTeamViews>; mark: (id: string) => ReactNode }) {
-  useGround(CALM);
   const open = useContext(TeamContext);
   return (
     <>
@@ -1211,7 +1210,6 @@ const ROWS_SHOWN = 20;
 
 /** The table of everyone's season (`.box.sbox`) with your team first in the team list. */
 function Stats({ teams, season, playoffs, youId, codes, through, playoffsSoFar }: { teams: Team[]; season: LiveSeasonResult; playoffs: LivePlayoffResult | null; youId: string; codes: Map<string, string>; through?: { label: string; share: number }; playoffsSoFar?: boolean }) {
-  useGround(CALM);
   const [view, setView] = useState<'leaders' | 'players'>('leaders');
   const [phase, setPhase] = useState<'season' | 'playoffs'>(playoffsSoFar ? 'playoffs' : 'season');
   const [teamId, setTeamId] = useState<string>('all');
@@ -1381,7 +1379,6 @@ function allStarTeams(stars: SeasonPlayerLine[]): { captain: SeasonPlayerLine; p
 }
 
 function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonResult; playoffs: LivePlayoffResult | null; byId: Map<string, Team>; youId: string; codes: Map<string, string> }) {
-  useGround(CALM);
   const a = season.awards;
   const big = [
     a.mvp && { t: 'Most Valuable Player', l: a.mvp, line: `${f1(per(a.mvp, 'pts'))} pts, ${f1(per(a.mvp, 'reb'))} reb, ${f1(per(a.mvp, 'ast'))} ast` },

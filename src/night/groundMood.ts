@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 
 /**
  * What the ground (`ground.ts`) shows of the game (2026-12-28, the user said yes to three things): its line wears the colour of the team in
- * front, gold after a win; a glint runs along it after a three or a run, and when you are on the clock; it is calmer under tables and lists.
+ * front, gold after a win; a glint runs along it after a three or a run, and when you are on the clock. All of its light is for the menu:
+ * in a game it lies under names and numbers, and keeps a quarter of it (the user, a day later: "w czasie gry tło tak na 25%").
  * Screens say it with `useGround`, the latest one that has an opinion on a thing wins, and the ground eases over to it.
  */
 export interface Mood {
@@ -14,8 +15,9 @@ export interface Mood {
   pace?: number;
 }
 export const GOLD = '#E5C06A';
-/** Under a table or a long list. */
-export const CALM: Mood = { light: 0.42 };
+/** Everywhere but the menu. */
+export const IN_GAME: Mood = { light: 0.25 };
+export const IN_MENU: Mood = {};
 
 const said: Mood[] = [];
 const listeners = new Set<() => void>();

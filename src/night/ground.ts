@@ -38,7 +38,7 @@ void main(){
   float run=pow(.5+.5*sin(atan(q.y,q.x)*1.5+t*.55),6.);
   float seam=(1.-smoothstep(.5,2.1,edge))*(.54+.46*run)+exp(-edge*(.16-.11*flare))*(.07+.13*run+.26*flare)*pow(1.-2.*min(fr,1.-fr),1.5);
   c+=WARM*(.145+.10*flare)*line+seamed*(.80+.45*flare)*seam*ball*mix(.55+.45*glow,1.,flare)*smoothstep(.6,.2,w);
-  c=BASE*.72+c*mix(light,1.,flare);
+  c=BASE*.72+c*mix(light,min(1.,light*2.),flare);
   float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
   o=vec4(c+grain*.006,1.);}`;
 const FPS = 30, TILE = 256, GLINT_MS = 1500;

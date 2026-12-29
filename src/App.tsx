@@ -7,6 +7,7 @@ import { BRAND } from './brand';
 import { NightMenu } from './night/Menu';
 import { useBack, useBackButton } from './night/back';
 import { NightConfirm } from './night/Dialogs';
+import { IN_GAME, IN_MENU, useGround } from './night/groundMood';
 import { stepDone } from './components/pathProgress';
 import { RULES } from './components/runRules';
 import { draftRules, drawFiveRules, duelRules, miniRules, type Rule } from './howTo';
@@ -276,6 +277,7 @@ function App() {
     setView('intro');
   }, []);
   useBackButton();
+  useGround(view === 'intro' ? IN_MENU : IN_GAME);
   useBack(view !== 'intro' && (() => (view === 'game' || view === 'run' ? toMenu() : setBackAsk(true))));
   // 2026-09-24: start downloading the player data as soon as the menu is up — by the time the
   // player has read the modes and picked a team name, most or all of it is already here.
