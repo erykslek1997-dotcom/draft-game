@@ -5,7 +5,7 @@ import { STARTER_SLOTS } from '../engine/positions';
 import { primeOf } from '../engine/prime';
 import type { Lineup } from '../engine/bestFive';
 import { revealHand } from '../night/reveal';
-import { Btn, CardBack, H3, NFace, SLOT_NAME, buzz, fmtCaps } from '../night/ui';
+import { Btn, CardBack, H3, NFace, SLOT_NAME, buzz, cx, fmtCaps } from '../night/ui';
 import { reducedMotion } from '../settings';
 import { maskName } from './bombMask';
 import { deckSfx } from './deckSounds';
@@ -119,6 +119,7 @@ export function DeckHand({
   cards,
   fresh,
   auto,
+  open,
   joker,
   jokerId,
   daily,
@@ -141,8 +142,10 @@ export function DeckHand({
   note?: ReactNode;
   /** What the button draws, when it isn't one position. */
   label?: string;
-  /** The line beside the open hand. */
-  tip?: string;
+  /** The line beside the open hand; null: there is nothing to say. */
+  tip?: ReactNode;
+  /** Somebody's first hand: it is dealt to him, no button. */
+  open?: boolean;
   onDone: () => void;
   renderCard: (span: PlayerSpan) => ReactNode;
 }) {
@@ -153,6 +156,15 @@ export function DeckHand({
     if (!auto || !fresh || reducedMotion()) return;
     deckSfx.shuffle();
     setDrawing(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!open || !fresh || reducedMotion()) return;
+    const id = window.setTimeout(() => {
+      deckSfx.shuffle();
+      if (pile.current) setReveal(pile.current.getBoundingClientRect());
+    }, 450);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [settled, setSettled] = useState(!fresh);
@@ -239,11 +251,11 @@ export function DeckHand({
         }}
       >
         {/* a phone keeps the deck's row over the dealt hand, so the cards don't jump up when it would go */}
-        <div className="deal hand-deal" aria-hidden>
+        <div className={cx('deal hand-deal', !reveal && tip === null && 'mute')} aria-hidden={tip && !reveal ? undefined : true}>
           <div>
             <CardBack />
           </div>
-          <p className="hand-deal-t">{reveal ? 'Tap to turn them all over' : (tip ?? "Tap a card to see what's left, again to draft him")}</p>
+          <p className="hand-deal-t">{reveal && !open ? 'Tap to turn them all over' : tip === undefined ? "Tap a card to see what's left, again to draft him" : tip}</p>
         </div>
         {cards.map((c) => (
           <div key={c.id} className="hand-c">
@@ -285,11 +297,11 @@ export function DeckHand({
         ),
       )}
       {/* Once the hand is out, the phone drops the lone deck row (UI audit 2026-11-13). */}
-      <div className={`deal${drawing && shown >= n ? ' dealt' : ''}`} aria-live="polite">
+      <div className={cx('deal', drawing && shown >= n && 'dealt', open && 'say')} aria-live="polite">
         <div ref={pile}>
           <CardBack />
         </div>
-        {!drawing ? (
+        {open ? null : !drawing ? (
           <Btn
             onClick={() => {
               deckSfx.shuffle();
@@ -302,7 +314,9 @@ export function DeckHand({
           <p>Dealing…</p>
         )}
         <p>
-          {note ? (
+          {open ? (
+            tip
+          ) : note ? (
             note
           ) : daily && joker ? (
             <>

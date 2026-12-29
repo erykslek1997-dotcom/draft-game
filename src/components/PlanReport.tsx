@@ -10,7 +10,7 @@ import { styleOn } from '../engine/seasonStyle';
 import type { TeamFact } from '../engine/teamFacts';
 import { defenseRatingGrade, offenseRatingGrade } from '../engine/ratingScale';
 import { useBack } from '../night/back';
-import { buzz, cx } from '../night/ui';
+import { buzz, Count, cx } from '../night/ui';
 import PlanBoard from './PlanBoard';
 import { HomeIn, Face, Heat, Sketch, Tabs, Up, years, type Draft, type Rival } from './PlanPieces';
 import { useWide } from './useWide';
@@ -37,7 +37,7 @@ function Numbers({ of }: { of: [name: string, big: ReactNode, unit: string, more
         <div key={name}>
           <dt>{name}</dt>
           <dd>
-            {big} {unit && <small>{unit}</small>}
+            {big ?? '\u00a0'} {unit && big !== null && <small>{unit}</small>}
           </dd>
           <dd>{more}</dd>
         </div>
@@ -65,9 +65,10 @@ function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; r
         <small>{years(p.spanLabel)}</small>
         <em>{line}</em>
       </span>
+      {/* a busy phone has their numbers a moment later: the words wait for them */}
       <strong>
-        {right[0]}
-        <small>{right[1]}</small>
+        {right[0] ?? ' '}
+        <small className={cx(right[0] === null && 'wait')}>{right[1]}</small>
       </strong>
       {heat && <Heat p={p} />}
       <i className="pg-more" aria-hidden="true" />
@@ -77,7 +78,7 @@ function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; r
 }
 function Attack({ match, usual, scout, open }: { match: Match; usual: Usual | null; scout?: Scout; open: Open }) {
   const his = menOf(match.teams[1].five), n = usual && teamNumbers(usual, 1, his), most = (v: number) => `most teams ${v}`;
-  const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual ? rested(usual.lines[1][p.id], p) : undefined), show = (v?: number) => (v === undefined ? ' ' : Math.round(v));
+  const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual ? rested(usual.lines[1][p.id], p) : undefined), show = (v?: number) => (v === undefined ? null : <Count v={v} from={0} ms={600} />);
   return (
     <>
       <ul className="pg-men">

@@ -136,6 +136,8 @@ export interface NightRow {
   spans?: number;
   /** Costs more than your next pick may spend — his caps show in red. */
   over?: boolean;
+  /** Caps left for each of the others after him. */
+  then?: { each: number; tight: boolean };
 }
 
 
@@ -167,12 +169,16 @@ export function PlayerTable({
   // 2026-11-13). Only for one or two rows leaving at once: a filter change swaps many.
   const prevRows = useRef<NightRow[]>(rows);
   const [ghosts, setGhosts] = useState<{ row: NightRow; at: number }[]>([]);
+  const mine = useRef<string | null>(null);
   const keySig = rows.map((r) => r.key).join('|');
   useEffect(() => {
     const keys = new Set(rows.map((r) => r.key));
     const gone = prevRows.current.flatMap((r, i) => (keys.has(r.key) ? [] : [{ row: r, at: i }]));
     prevRows.current = rows;
-    if (gone.length > 0) setGhosts(gone.length > 2 ? [] : gone);
+    // your own pick is on his way to your team already
+    const others = gone.filter((g) => g.row.key !== mine.current);
+    mine.current = null;
+    if (gone.length > 0) setGhosts(gone.length > 2 ? [] : others);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keySig]);
   // Its own timer: rivals picking within the second used to cancel it, and the row stayed as a hole in the list.
@@ -194,9 +200,10 @@ export function PlayerTable({
             cls={[r.leaving ? 'leaving' : '', r.hot && r.legal ? 'hot' : '', !r.legal && !r.leaving && !waiting ? 'no' : '', r.taken ? 'taken' : ''].filter(Boolean).join(' ') || undefined}
             note={r.ruleNote ?? r.taken}
             over={r.over}
+            then={r.then}
             title={r.title}
             onOpen={onOpen ? () => onOpen(r.span.playerName) : undefined}
-            onDraft={r.legal ? () => onDraft(r.span) : undefined}
+            onDraft={r.legal ? () => ((mine.current = r.key), onDraft(r.span)) : undefined}
             onYears={!phone && at && onYears ? () => onYears(r.span.playerName) : undefined}
             more={(r.spans ?? 1) - 1}
             starred={r.starred}

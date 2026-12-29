@@ -1,5 +1,6 @@
 import { trackEvent } from './online/telemetry';
 import { ModeIntro, introSkipped } from './night/ModeIntro';
+import { firstDraft, firstDraftOn } from './components/firstGame';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import './night/index.css';
@@ -93,6 +94,8 @@ type View = 'intro' | 'game' | 'bestfive' | 'quickfive' | 'daily' | 'livetest' |
  * is exactly the seam that regresses back to eager-loading everything if a future edit adds a
  * heavier import to that file without anyone noticing this render path depends on it). */
 const DISPLAY_ROSTER_SIZE = 10;
+/** Where a first draft puts you: the wait before and after your pick is about the same. */
+const MIDDLE = [6, 7, 8, 9, 10];
 /** Same hand-kept-constant pattern again, for the Quick 5 mode card's own one-line description —
  * kept in sync with `engine/quickDraft.ts`'s real `QUICK_CAP_LIMIT` by the same standing check
  * (`scripts/checkIntroCapLimit.ts`), extended to cover this one too. */
@@ -198,6 +201,8 @@ function App() {
   // prepared once the reel stops, and the board opens with exactly this seed and these teams.
   const [earlyDraft, setEarlyDraft] = useState<{ seed: number; teams: Team[]; league?: number; unranked?: boolean } | null>(null);
   const [earlyLotteryDone, setEarlyLotteryDone] = useState(false);
+  // Somebody's first draft has no lottery: he picks in the middle of the order.
+  const [placed, setPlaced] = useState(false);
   // "Study the board" off the lottery: the draft opens with the clock held.
   const [studyBoard, setStudyBoard] = useState(false);
   const prepareDraft = useCallback(() => {
@@ -214,9 +219,17 @@ function App() {
     setAllTimeDaily(null);
     // 2026-12-25: your league sets the rivals; a friend's board is played in his and doesn't count on the ladder.
     const shared = sharedDraftSeedFromUrl();
-    const seed = shared ?? randomSeed();
-    setEarlyDraft({ seed, teams: initialTeamsForSeed(seed, teamName), ...(shared === null ? { league: myStand().league } : { league: sharedLeagueFromUrl(), unranked: true }) });
-    setEarlyLotteryDone(false);
+    const first = shared === null && firstDraft();
+    let seed = shared ?? randomSeed(), teams = initialTeamsForSeed(seed, teamName);
+    for (let i = 0; first && i < 60 && !MIDDLE.includes(teams.find((t) => t.isHuman)!.draftSlot); i++) {
+      seed = randomSeed();
+      teams = initialTeamsForSeed(seed, teamName);
+    }
+    firstDraftOn();
+    setPlaced(first);
+    setEarlyDraft({ seed, teams, ...(shared === null ? { league: myStand().league } : { league: sharedLeagueFromUrl(), unranked: true }) });
+    setEarlyLotteryDone(first && introSkipped('alltime'));
+    if (first) prepareDraft();
     void prefetchGameData();
     setView('game');
   }
@@ -425,7 +438,8 @@ function App() {
                         <ModeIntroCard mode="alltime" cap={DISPLAY_CAP_LIMIT} />
                       </Suspense>
                     }
-                    onStart={start}
+                    place={placed ? earlyDraft.teams.find((t) => t.isHuman)?.draftSlot : undefined}
+                    onStart={placed ? () => (setStudyBoard(false), setEarlyLotteryDone(true)) : start}
                   />
                 )
           }

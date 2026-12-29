@@ -14,12 +14,16 @@ const has = (key: string): boolean => {
   }
 };
 /** Testing: the first visit again, with everything you have saved left alone. `plans`: he has not seen them all yet. */
-let pretend: { plans: boolean } | null = null, plansNow = false;
-export const asNewcomer = () => void (pretend = { plans: true });
+let pretend: { plans: boolean } | null = null, plansNow = false, draftAgain = false;
+export const asNewcomer = () => void ((pretend = { plans: true }), (draftAgain = true));
 /** One draft on the books and no game finished: a first five he left before the end. Who has looked for friends online is not new. */
 export const newcomer = (): boolean => !!pretend || (!stepDone('bestfive') && !stepDone('quickfive') && !stepDone('draft') && careerStats().total <= 1 && !has(RUN) && !has(ONLINE));
 export const pretending = (): boolean => !!pretend;
 export const firstGameOver = () => void (pretend = null);
+
+/** His first All-Time draft: no lottery, a place in the middle of the order. */
+export const firstDraft = (): boolean => draftAgain || (!stepDone('draft') && careerStats().played.alltime === 0);
+export const firstDraftOn = () => void (draftAgain = false);
 
 export const allPlans = (): boolean => (pretend ? !pretend.plans : plansNow || has(PLANS));
 export function showAllPlans(): void {

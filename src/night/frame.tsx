@@ -343,12 +343,31 @@ export function Prompt({ eb, title, children, now, tone, className }: { eb?: Rea
   );
 }
 
+/** A number that runs to its new value instead of jumping there; `from`: where it starts the first time. */
+export function Count({ v, of = (x) => String(Math.round(x)), from, ms = 480 }: { v: number; of?: (x: number) => string; from?: number; ms?: number }) {
+  const [shown, setShown] = useState(from !== undefined && !reducedMotion() ? from : v), at = useRef(shown);
+  useEffect(() => {
+    const a = at.current, was = performance.now();
+    if (a === v) return;
+    let id = 0;
+    const step = () => {
+      const k = reducedMotion() ? 1 : Math.min(1, (performance.now() - was) / ms);
+      at.current = k < 1 ? a + (v - a) * (1 - (1 - k) ** 3) : v;
+      setShown(at.current);
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    step();
+    return () => cancelAnimationFrame(id);
+  }, [v, ms]);
+  return <>{of(shown)}</>;
+}
+
 /**
  * 2026-12-24 (the user on Draw Five's "On the clock · Point guard" heading: "jak w drafcie all-time", then "to samo w
  * Mini Draft"): the pick in the All-Time Draft's bar (`PickBar`): the band with the pick and its title, the caps
  * beside it, and one line under them. Red when it's your pick; grey while someone else picks.
  */
-export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick, children }: {
+export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick, foot, children }: {
   eb?: string;
   title: ReactNode;
   capsK: string;
@@ -361,6 +380,8 @@ export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick
   action?: ReactNode;
   /** The bar stays on top while the page scrolls. */
   stick?: boolean;
+  /** `once`: the deck beside the cards says the same, so the bar says it only where there is no deck. */
+  foot?: 'once';
   children?: ReactNode;
 }) {
   return (
@@ -382,7 +403,7 @@ export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick
         {tags && <div className="pb-tags">{tags}</div>}
         {action && <div className="pb-act">{action}</div>}
       </div>
-      {children != null && children !== false && <p className="pb-foot">{children}</p>}
+      {children != null && children !== false && <p className={cx('pb-foot', foot)}>{children}</p>}
     </section>
   );
 }
@@ -473,7 +494,7 @@ export function PhoneDock({ tabs }: { tabs: DockTab[] }) {
     <nav className="ph-dock" aria-label="Screen" style={gap ? { bottom: gap } : undefined}>
       {all.map((t, i) => (
         <button key={i} type="button" className={cx(t.on && 'on', t.go && 'go')} onClick={t.onClick}>
-          {t.label}
+          <span key={typeof t.label === 'string' ? t.label : i}>{t.label}</span>
           {t.badge ? <b>{t.badge}</b> : null}
         </button>
       ))}

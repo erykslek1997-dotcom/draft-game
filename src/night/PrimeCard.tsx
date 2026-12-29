@@ -121,6 +121,7 @@ export function PrimeRow({
   cls,
   note,
   over,
+  then,
   foot,
   title,
   onOpen,
@@ -137,6 +138,8 @@ export function PrimeRow({
   note?: string;
   /** Costs more than the next pick may spend: the price in red. */
   over?: boolean;
+  /** What is left for each of the others once you take him; `tight`: not much. */
+  then?: { each: number; tight: boolean };
   /** Under the price where the button would be: his minutes (the rotation). */
   foot?: string;
   title?: string;
@@ -157,6 +160,7 @@ export function PrimeRow({
   const label = <FitName as="b" forms={fitForms(span.playerName, (n) => [n, initialAndSurname(n)])} />;
   return (
     <div
+      data-id={span.id}
       className={cx('prow', !masked && prime >= 95 && 'gold', onOpen && 'clk', cls)}
       style={{ '--team': band.color } as CSSProperties}
       title={title}
@@ -211,9 +215,14 @@ export function PrimeRow({
       </div>
       <div className={cx('pr-ct', over && 'over')}>
         {/* 2026-12-23 (the user's red line): the price is as tall as the label, so the label's bottom edge meets the top of Draft */}
-        <div className="pr-cap">
+        <div className={cx('pr-cap', then && 'has-then')}>
           <b>{fmtCaps(span.fga)}</b>
           <span>CAPS</span>
+          {then && (
+            <i className={cx(then.tight && 'tight')} title={`Take him and you have ${fmtCaps(then.each)} caps a player for the rest`}>
+              then {fmtCaps(then.each)}
+            </i>
+          )}
         </div>
         {foot && <em>{foot}</em>}
         {onDraft && (
@@ -295,7 +304,7 @@ export function PrimeMini({
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick } : {})}
-      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring', bench && 'bn')}
+      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring', land && 'lands', bench && 'bn')}
       style={{ '--team': spanBand(span).color } as CSSProperties}
       title={title ?? maskName(span.playerName)}
     >

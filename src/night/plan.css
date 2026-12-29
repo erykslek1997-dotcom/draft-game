@@ -654,3 +654,45 @@
 :root .nt .pg-rest > small { grid-column: auto; }
 :root .nt .pg-opts.tiles .pg-rest { grid-column: auto; }
 :root .nt .pg-opts.tiles .pg-rest > i { display: grid; place-items: center; width: 46px; aspect-ratio: 1.15; font: 400 22px/1 var(--head); color: var(--gold); }
+
+/* ---- what moves between the screens (2026-12-29, the user on the first game: "brakuje też animacji") ---- */
+@keyframes pg-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pg-stamp { from { opacity: 0; transform: scale(1.4); } 55% { opacity: 1; transform: scale(0.97); } }
+:root .nt .pg-report > header, :root .nt .pg-report :is(.pg-men, .pg-habits, .pg-series, .pp-facts) > li, :root .nt .pg-report :is(.pg-numbers, .pg-kv) > *,
+:root .nt .pg-plan .pg-opts > *, :root .nt .pg-end > :not(.pg-go):not(header), :root .nt .pg-came > li { animation: pg-rise 0.36s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; animation-delay: calc(var(--at, 0) * 45ms + var(--late, 0ms)); }
+:root .nt :is(.pg-men, .pg-habits, .pg-series, .pp-facts, .pg-kv, .pg-numbers, .pg-opts, .pg-came) > :nth-child(2) { --at: 1; }
+:root .nt :is(.pg-men, .pg-habits, .pg-series, .pp-facts, .pg-kv, .pg-numbers, .pg-opts, .pg-came) > :nth-child(3) { --at: 2; }
+:root .nt :is(.pg-men, .pg-habits, .pg-series, .pp-facts, .pg-kv, .pg-numbers, .pg-opts, .pg-came) > :nth-child(4) { --at: 3; }
+:root .nt :is(.pg-men, .pg-habits, .pg-series, .pp-facts, .pg-kv, .pg-numbers, .pg-opts, .pg-came) > :nth-child(n + 5) { --at: 4; }
+:root .nt .pg-end > header h1 { animation: pg-stamp 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
+:root .nt .pg-end > header > :not(h1) { animation: pg-rise 0.36s cubic-bezier(0.2, 0.8, 0.25, 1) 0.2s backwards; }
+:root .nt .pg-men strong small.wait { visibility: hidden; }
+:root .nt .pg-end { --late: 340ms; }
+:root .nt .pg-end .pg-came { --late: 620ms; }
+:root .nt .pg-end .pg-came > li { animation-duration: 0.3s; animation-delay: calc(var(--at, 0) * 130ms + var(--late)); }
+
+/* the tip-off: their colour and yours close over the plan and open on the floor (TIP in PlanGame.tsx) */
+:root .nt .pg-tip { position: fixed; inset: 0; z-index: 60; overflow: hidden; }
+:root .nt .pg-tip > b { position: absolute; left: 0; right: 0; height: 51%; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 34px; font: 400 clamp(76px, 22vw, 190px)/1 var(--head); text-transform: uppercase; }
+:root .nt .pg-tip > b:first-child { top: 0; background: var(--card); color: var(--cink); animation: pg-tip-a 1.3s linear both; }
+:root .nt .pg-tip > b.him { bottom: 0; align-items: flex-start; padding: 34px 0 0; background: var(--c); color: var(--k); animation: pg-tip-b 1.3s linear both; }
+:root .nt .pg-tip > i { position: absolute; left: 50%; top: 50%; margin: -19px 0 0 -70px; width: 140px; padding: 9px 0 10px; border-radius: 3px; background: var(--bg); color: var(--ink); text-align: center; font: 700 19px/1 var(--cond); font-style: normal; text-transform: uppercase; letter-spacing: 0.06em; animation: pg-tip-c 1.3s linear both; }
+@keyframes pg-tip-a {
+  0% { transform: translateX(-101%); animation-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1); }
+  23% { transform: none; }
+  74% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+  100% { transform: translateY(-101%); }
+}
+@keyframes pg-tip-b {
+  0% { transform: translateX(101%); animation-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1); }
+  23% { transform: none; }
+  74% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+  100% { transform: translateY(101%); }
+}
+@keyframes pg-tip-c {
+  0%, 21% { opacity: 0; transform: scale(1.7); animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1); }
+  33% { opacity: 1; transform: none; }
+  72% { opacity: 1; transform: none; }
+  80%, 100% { opacity: 0; transform: scale(0.9); }
+}
+:root[data-motion="reduced"] .nt :is(.pg-report, .pg-plan, .pg-end) * { animation: none; }

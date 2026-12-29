@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Team } from '../engine/types';
+import { ordinal } from '../components/dailyDraftProgress';
 import { Btn } from './frame';
 import type { Stand } from '../online/ladder';
 import { leagueColors } from './league';
@@ -79,6 +80,7 @@ export function ModeIntro({
   board,
   rivalLeague,
   cards,
+  place,
   onStart,
 }: {
   mode: IntroMode;
@@ -99,6 +101,8 @@ export function ModeIntro({
   rivalLeague?: string;
   /** The sample card band (and All-Time's pairs), from `ModeIntroCard.tsx`. */
   cards?: ReactNode;
+  /** No lottery: your place in the order is set. */
+  place?: number;
   onStart: () => void;
 }) {
   const start = (skip: boolean) => {
@@ -204,7 +208,9 @@ export function ModeIntro({
             [<Cap key="c" />, `3. Stay under ${whole(cap)}`, `for all five, about ${each(cap, 5)} each`],
           ]
         : [
-            [<Balls key="l" />, '1. Draw the lottery', 'it sets when you pick, and the order turns around every round'],
+            place
+              ? [<Pic key="o" cls="order" n={n} on={[place - 1]} />, `1. You pick ${ordinal(place)}`, 'and the order turns around every round']
+              : [<Balls key="l" />, '1. Draw the lottery', 'it sets when you pick, and the order turns around every round'],
             [<Pic key="s" cls="slots2" n={10} on={[0, 1, 3, 5]} />, `2. ${cap1(word(rounds))} rounds`, rounds >= 10 ? 'until you have two players at every position' : 'one player a round, up to two at a position'],
             [<Cap key="c" />, `3. Stay under ${whole(cap)}`, `for all ${word(rounds)}, about ${each(cap, rounds)} each`],
           ];
@@ -228,7 +234,7 @@ export function ModeIntro({
       </div>
       {cards}
       <div className="d5i-go">
-        <Btn onClick={() => start(false)}>{mode === 'duel' ? 'Start the draft' : 'Draw the lottery'}</Btn>
+        <Btn onClick={() => start(false)}>{mode === 'duel' || place ? 'Start the draft' : 'Draw the lottery'}</Btn>
         {!daily && (
           <button type="button" className="lk-inline" onClick={() => start(true)}>
             Don’t show this again

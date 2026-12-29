@@ -153,7 +153,7 @@ export function NineSlots({
   emptyLabel?: (p: Position) => ReactNode;
 }) {
   return (
-    <section>
+    <section className="nine">
       <H3 note={note}>Your ten</H3>
       <div className="slots compact">
         {SLOTS.map((p) => {

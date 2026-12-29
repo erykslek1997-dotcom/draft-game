@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { reducedMotion } from '../settings';
 import { wakeAudio } from '../audio/context';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
@@ -11,7 +12,7 @@ import { attackSeen, attacksHow, capital, changes, defendsHow, defenseSeen, ever
 import { aheadOf, spentOf } from './planAhead';
 import PlanBoard, { CameTrue, Pairs } from './PlanBoard';
 import { flare, GOLD, useGround } from '../night/groundMood';
-import { Bug, Face, Men5, rivalOf, seamOf, Tabs, type Draft, type Rival } from './PlanPieces';
+import { Bug, Face, Men5, rivalOf, seamOf, Tabs, usIn, type Draft, type Rival } from './PlanPieces';
 import Play, { loadView, saveView, type View } from './PlanPlay';
 import PlanReport from './PlanReport';
 import type { Scout } from './planScout';
@@ -74,6 +75,8 @@ export interface Counted {
   /** By how much you have to win it. */
   needs?: number;
 }
+/** Shut after, and gone after. The styles know the same two (`pg-tip`). */
+const TIP = { shut: 330, all: 1300 };
 type Phase = 'before' | 'play' | 'stop' | 'sim' | 'end';
 export default function PlanGame({ game }: { game?: Counted }) {
   const [match, setMatch] = useState<Match>(() => game?.match ?? fresh()), [moves, setMoves] = useState<Move[]>(game?.moves ?? []), [phase, setPhase] = useState<Phase>(() => (!moves.length ? 'before' : moves[moves.length - 1].kind === 'timeout' ? 'stop' : 'play'));
@@ -93,19 +96,34 @@ export default function PlanGame({ game }: { game?: Counted }) {
     else game?.onMoves(l);
     go(p);
   };
+  /** The two teams' colours close over the plan, and open on the floor. */
+  const [tip, setTip] = useState<Move[] | null>(null);
+  useEffect(() => {
+    if (!tip) return;
+    const l = [window.setTimeout(() => call(tip, 'play'), TIP.shut), window.setTimeout(() => setTip(null), TIP.all)];
+    return () => l.forEach((id) => window.clearTimeout(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tip]);
   const drawn = { again: () => start({ ...match, seed: `${match.seed.split('~')[0]}~${Date.now().toString(36)}` }), other: () => start(fresh()) };
   return (
     <div className="nt pg" style={{ '--c': rival.bg, '--k': rival.fg } as CSSProperties}>
       {phase === 'before' ? (
-        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} head={game?.head} scout={game?.scout} onStart={(plan, close, sim) => (wakeAudio(), call([{ kind: 'plan', plan, ...(close ? { close } : {}), ...(sim ? { alone: true } : {}) }], sim ? 'sim' : 'play'))} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
+        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} head={game?.head} scout={game?.scout} onStart={(plan, close, sim) => { wakeAudio(); const l: Move[] = [{ kind: 'plan', plan, ...(close ? { close } : {}), ...(sim ? { alone: true } : {}) }]; if (sim || reducedMotion()) call(l, sim ? 'sim' : 'play'); else setTip(l); }} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
       ) : phase === 'play' ? (
-        <Play key={moves.length} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} from={held} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l, at) => (setHeld(at), call(l, 'stop'))} onDone={(l) => call(l, 'end')} />
+        <Play key={moves.length} wait={!!tip} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} from={held} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l, at) => (setHeld(at), call(l, 'stop'))} onDone={(l) => call(l, 'end')} />
       ) : phase === 'sim' ? (
         <Simmed match={match} start={moves} rival={rival} men={men} onDone={(l) => call(l, 'end')} />
       ) : phase === 'stop' ? (
         <Stopped key={moves.length} match={match} clock={held} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
       ) : (
         <End match={match} t={stateOf(match, moves)} rival={rival} men={men} usual={usual} game={game} drawn={drawn} />
+      )}
+      {tip && (
+        <div className="pg-tip" aria-hidden onClick={() => phase === 'play' && setTip(null)}>
+          <b>{usIn(rival).code}</b>
+          <b className="him">{rival.code}</b>
+          <i>Tip-off</i>
+        </div>
       )}
     </div>
   );

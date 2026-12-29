@@ -168,6 +168,8 @@ const AUTO_FINISH_CHUNK = 6;
 // worker's plan breaks the shape most of the time (28% of teams whole in a test, 100% with plans);
 // waiting a little longer for the worker is the better trade.
 const WORKER_GRACE_MS = 10000;
+/** "Skip to my pick": the rivals' picks go by, one after another. */
+const RUSH_PICK_MS = 90;
 /** The human's likeliest picks the worker looks ahead for, and how many CPU picks deep (2026-12-11). */
 const SPEC_CANDIDATES = 4;
 const SPEC_DEPTH = 6;
@@ -420,6 +422,11 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   const [autoFinishing, setAutoFinishing] = useState(false);
   // "Study the board" off the lottery: the CPU teams wait until the player starts the clock.
   const [studying, setStudying] = useState(studyFirst);
+  const [rushToMe, setRushToMe] = useState(false);
+  const myTurn = draftState.complete || draftState.teams[currentTeamIndex(draftState)].isHuman;
+  useEffect(() => {
+    if (myTurn) setRushToMe(false);
+  }, [myTurn]);
   // 2026-11-05: the CPU picks are worked out in a Web Worker (aiWorkerClient.ts, engine/aiWorker.ts),
   // ahead of time — from the lottery on, and right after each human pick for every CPU pick up to the
   // human's next turn — with planned drafting on there. The page only lays each pick down at its
@@ -490,6 +497,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     // Still working (or still loading, on a slow phone): its pick re-renders this; past
     // `WORKER_GRACE_MS` over the pace the page makes the pick itself, the old way.
     if (viaWorker && !planned && ai.pending(draftState)) delay += WORKER_GRACE_MS;
+    else if (rushToMe) delay = Math.min(delay, RUSH_PICK_MS);
     // 2026-12-25: a league rival's search on a page without a worker (an iPhone, a small phone) runs in slices behind the
     // pick's usual pace, so the screen never stops; with a worker it is only the fallback for a late one.
     if (draftState.league && !planned) {
@@ -518,7 +526,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     // `aiTick`: a pick arriving from the worker re-runs this, so the page lays it down at once instead
     // of waiting out `WORKER_GRACE_MS` and drafting unplanned (2026-11-05: every CPU pick waited the
     // full grace and was made on the page — slow, and the structured rosters broke).
-  }, [ai, aiTick, draftState, phase, autoFinishing, studying, mp]);
+  }, [ai, aiTick, draftState, phase, autoFinishing, studying, mp, rushToMe]);
 
   // AUTO-FINISH (testing): resolves the draft in small chunks so the page keeps painting the
   // progress, then submits your team as drafted with an auto-built rotation.
@@ -843,6 +851,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           onExit={handleReset}
           studying={studying}
           onStartClock={() => setStudying(false)}
+          onSkip={mp || rushToMe ? undefined : () => setRushToMe(true)}
           online={
             mp
               ? {

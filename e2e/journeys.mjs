@@ -58,7 +58,7 @@ export const JOURNEYS = {
     await t.until('button:has-text("All-Time Draft")', [], { label: 'the first result' });
     await t.at('first result');
     await t.tap(/^All-Time Draft$/);
-    await t.until('button:has-text("Draw the lottery")', [], { label: 'the All-Time Draft' });
+    await t.until('button:has-text("Start the draft")', [], { label: 'the All-Time Draft' });
     await t.fresh();
     await t.until('button:has-text("Play the daily")', [], { label: 'the whole menu' });
     await t.at('menu after the first game');
@@ -109,10 +109,11 @@ export const JOURNEYS = {
   },
   async alltime(t) {
     await start(t, /^Start a draft/);
-    await t.until('button:has-text("Draw the lottery")', [], { label: 'All-Time pre-game' });
+    // a first draft (the phone) has no lottery
+    await t.until('button:has-text("Draw the lottery"), button:has-text("Start the draft")', [], { label: 'All-Time pre-game' });
     await t.at('all-time pre-game');
     await draftScreens(t, 'all-time');
-    await t.until('button:has-text("Play the season"), button:text-is("Season")', DRAFT, { limit: 400, label: 'the full roster' });
+    await t.until('button:has-text("Play the season"), .ph-dock button.go:has-text("Season")', DRAFT, { limit: 400, label: 'the full roster' });
     await t.at('all-time rotation');
     await t.tap(/^(Play the season|Season$)/);
     await t.until('.sx-rank', [], { label: 'All-Time results' });

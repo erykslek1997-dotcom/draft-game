@@ -173,7 +173,7 @@ interface Shown {
   done?: () => void;
   before?: string;
 }
-export default function Play({ match, decided, start, from, rival, men, usual, view, onView, onMoves, onLeave, onStop, onDone }: { match: Match; /** Nobody coaches this one: it only runs. */ decided?: Told; start: Move[]; /** What the clock said when the game was stopped. */ from?: Clock; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onMoves?: (l: Move[]) => void; onLeave?: () => void; onStop: (l: Move[], at: Clock) => void; onDone: (l: Move[]) => void }) {
+export default function Play({ match, wait, decided, start, from, rival, men, usual, view, onView, onMoves, onLeave, onStop, onDone }: { match: Match; /** The tip-off is still on. */ wait?: boolean; /** Nobody coaches this one: it only runs. */ decided?: Told; start: Move[]; /** What the clock said when the game was stopped. */ from?: Clock; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onMoves?: (l: Move[]) => void; onLeave?: () => void; onStop: (l: Move[], at: Clock) => void; onDone: (l: Move[]) => void }) {
   const stateAt = (l: Move[]) => (decided ? decided.stateOf(l) : stateOf(match, l)), us = usIn(rival).code;
   const calm = reducedMotion(), alive = useRef(true), moves = useRef(start), answer = useRef<((v: boolean) => void) | null>(null), [sheet, setSheet] = useState<'view' | 'stats' | null>(null), wide = useWide(), panel = wide && view.panel, [paused, setPaused] = useState(false), [skips, setSkips] = useState(false), [shown, setShown] = useState<Shown | null>(null);
   // Back stops the game and asks; the way out lies there too
@@ -182,7 +182,7 @@ export default function Play({ match, decided, start, from, rival, men, usual, v
   const run = useRef({ view, usual, waits: false, called: false, skip: null as number | null, moved: 0 }), hall = useRef<ReturnType<typeof createPlayer> | null>(null);
   run.current.view = view;
   run.current.usual = usual;
-  run.current.waits = !!sheet || paused || !!shown;
+  run.current.waits = !!sheet || paused || !!shown || !!wait;
   const [now, setNow] = useState<Now>(() => {
     const t = stateAt(start), k = t.parts.length - 1;
     return { at: t.parts[k].from - 1, t, k };

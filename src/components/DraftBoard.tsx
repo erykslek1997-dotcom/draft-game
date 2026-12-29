@@ -46,6 +46,7 @@ import { flare } from '../night/groundMood';
 import { NSelect, Actions, Btn, CapBar, ClockBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
 import { CapsBar, LoadMore, Notice, PickLog, PlayerTable, PosTabs, type NightRow } from '../night/draft';
 import { BoardGrid, NineSlots, StretchTable } from '../night/alltime';
+import { flyTo } from '../night/flight';
 import { ScoutFile } from '../night/Scout';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 
@@ -100,6 +101,8 @@ interface Props {
   /** 2026-10-22: "Study the board" off the lottery — the clock is held until `onStartClock`. */
   studying?: boolean;
   onStartClock?: () => void;
+  /** The CPU teams pick at once until it is your turn. */
+  onSkip?: () => void;
   /** An All-Time room (2026-11-13): the pick clock, who runs which team, the live peek; no Desk. */
   online?: OnlineDraft;
 }
@@ -270,6 +273,7 @@ export default function DraftBoard({
   onExit,
   studying = false,
   onStartClock,
+  onSkip,
   online,
 }: Props) {
   const showJudgeMetrics = mode === 'developer';
@@ -825,12 +829,15 @@ export default function DraftBoard({
     return taken;
   }, [state.history, settledFrom, humanTeam.id, spanById, teamCodeByTeamId]);
   const hasGhosts = ghosts.size > 0;
+  // Skipped to your pick: whoever went on the way is off the list almost at once.
+  const skipped = useRef(false);
   useEffect(() => {
     if (!canPick || state.complete || !hasGhosts) return;
     const target = state.history.length;
     const timer = window.setTimeout(() => {
       setSettledAt(target);
-    }, GHOST_SWEEP_MS);
+    }, skipped.current ? 250 : GHOST_SWEEP_MS);
+    skipped.current = false;
     // A pick made mid-sweep (or leaving the screen) settles at once instead of leaving the sweep on.
     return () => {
       window.clearTimeout(timer);
@@ -1524,6 +1531,18 @@ export default function DraftBoard({
   }
 
   /* ---------------- the Draft view ---------------- */
+  /** What the others get once you take him; `tight`: he takes a fifth off what each of them could cost, or leaves under half an even share. */
+  const thenOf = (sp: PlayerSpan) => {
+    const each = Math.max(0, (humanBudget.capLeft - sp.fga) / (humanBudget.slotsLeft - 1));
+    return { each, tight: each < Math.max((humanBudget.capLeft / humanBudget.slotsLeft) * 0.8, (capLimit / ROSTER_SIZE) * 0.5) };
+  };
+  const skip = onSkip && !youOnClock && !studying && (humanPicksAway ?? 0) > 1 ? () => ((skipped.current = true), onSkip()) : undefined;
+  /** His card goes to its place in your ten; on a phone your ten is the Team tab. */
+  const take = (sp: PlayerSpan) => {
+    const i = STARTER_SLOTS.indexOf(sp.primaryPosition), own = document.querySelectorAll(byPos(sp.primaryPosition).length ? '.nine .bench > *' : '.nine .slots > *')[i];
+    flyTo(document.querySelector(`.prow[data-id="${CSS.escape(sp.id)}"]`), own?.getClientRects().length ? own : document.querySelector('.ph-dock button:nth-child(3)'));
+    onPick(sp.id);
+  };
   const bbEntries = bigBoard.map((name) => {
     const live = bigBoardEntries.find((e) => e.name === name);
     return { name, live, taken: live ? undefined : takenAt(name) };
@@ -1650,6 +1669,7 @@ export default function DraftBoard({
         grades: gradesOf(target),
         spans: group.spans.length,
         over: !ghost && !state.complete && target.fga > humanBudget.maxThisPick,
+        then: ghost || ruled || state.complete || humanBudget.slotsLeft < 2 || positionFull(humanTeam.roster, target, state) || target.fga > humanBudget.maxThisPick ? undefined : thenOf(target),
       };
     });
     const open = STARTER_SLOTS.filter((sl) => !humanAssignment[sl]), filtersOn = +!!roleFilter + +(boardSort !== 'best') + +(Number(fgaMin) > 0 || (Number(fgaMax) || CAPS_TOP) < CAPS_TOP);
@@ -1712,10 +1732,10 @@ export default function DraftBoard({
         ) : (
           // 2026-12-24 (the user, "1. Ok" on the consistency audit): someone else's pick in the same grey bar as Draw Five,
           // Mini and the Duel, with your caps beside it.
-          <ClockBar ai stick full={used / capLimit} eb={`On the clock, pick ${overall}${online?.pickerName && !online.pickerAway ? `, ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(humanBudget.capLeft)}>
+          <ClockBar ai stick full={used / capLimit} eb={`On the clock, pick ${overall}${online?.pickerName && !online.pickerAway ? `, ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(humanBudget.capLeft)} action={skip && <Btn onClick={skip}>Skip to my pick</Btn>}>
             {online && (online.pickerName ? <b>{online.pickerName}{online.pickerAway ? ' (away, the CPU picks)' : ''} is picking. </b> : 'A CPU GM is picking. ')}
             {online?.peekLine && <span className="mp-peek">{online.peekLine} </span>}
-            {humanPicksAway === 1 ? 'Your pick is next.' : humanPicksAway ? `Your pick in ${humanPicksAway} picks.` : 'Your ten are in.'} The list stays open while they think.
+            {humanPicksAway === 1 ? 'Your pick is next.' : humanPicksAway ? `Your pick in ${humanPicksAway} picks.` : 'Your ten are in.'}
           </ClockBar>
         )}
         {state.complete && (
@@ -1780,7 +1800,7 @@ export default function DraftBoard({
                 setFgaMax(String(hi));
               }}
             />
-            <PlayerTable rows={rows} variant="alltime" onDraft={(sp) => onPick(sp.id)} onOpen={(name) => setPeekPlayer(name)} onYears={(name) => setYearsFor({ name, from: 'draft' })} onStar={toggleBigBoard} waiting={!canPick && !state.complete} />
+            <PlayerTable rows={rows} variant="alltime" onDraft={take} onOpen={(name) => setPeekPlayer(name)} onYears={(name) => setYearsFor({ name, from: 'draft' })} onStar={toggleBigBoard} waiting={!canPick && !state.complete} />
             {/* 2026-11-13 (UI audit): one clear "Show more" button, the count beside it. */}
             <div className="more more2">
               <span>
@@ -1802,7 +1822,7 @@ export default function DraftBoard({
   }
   return (
     <FaceContext.Provider value={openFace}>
-    <NightGame className="sidemenu" aside={aside} overlay={dialogs}>
+    <NightGame className={cx('sidemenu', !state.complete && !studying && 'atd')} aside={aside} overlay={dialogs}>
       {main}
       {rotation}
       {!state.complete && !yearsGroup && (
@@ -1812,6 +1832,7 @@ export default function DraftBoard({
             { label: youOnClock ? 'Your pick' : 'Draft', on: !boardShown, go: youOnClock && !boardShown, onClick: () => (boardShown ? setBoardShown(false) : window.scrollTo({ top: 0, behavior: 'smooth' })) },
             { label: 'Board', on: boardShown, onClick: () => setBoardShown((v) => !v) },
             { label: `Team ${humanTeam.roster.length}/${ROSTER_SIZE}`, onClick: () => setActiveTab('team') },
+            ...(skip ? [{ label: 'Skip to my pick', go: true, onClick: skip }] : []),
             ...(youOnClock && callsLeft > 0 ? [{ label: `Desk, ${callsLeft}`, onClick: () => setCallSheetOpen(true) }] : []),
           ]}
         />

@@ -529,3 +529,51 @@
   .nt.sidemenu aside h3 { color: var(--ink2); border-color: var(--rule3); }
   .nt.sidemenu aside .kv b { color: var(--ink2); }
 }
+
+/* what moves in the first game and in every one after it (2026-12-29, the user: "brakuje też animacji"): your card flies to your five
+   (`flight.ts`) and lands there, the numbers run, the result is laid out piece by piece */
+.pb-fly.nt { position: absolute; z-index: 50; min-height: 0; padding: 0; margin: 0; background: none; pointer-events: none; will-change: transform, opacity; }
+.pb-fly > .card { width: 100%; height: 100%; margin: 0; transform: none; box-shadow: 0 0 0 2px var(--gold), 0 18px 34px rgba(0, 0, 0, 0.55); }
+@keyframes d5-land { from { opacity: 0; transform: scale(1.12); } 45% { opacity: 1; transform: scale(0.97); } }
+@keyframes d5-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes d5-fill { from { transform: scaleX(0); } }
+@keyframes d5-pop { from { opacity: 0.2; transform: translateY(5px); } }
+.nt.d5 #d5-five .pmini.lands { animation: d5-land 0.42s cubic-bezier(0.2, 0.8, 0.25, 1) 0.36s backwards; }
+.nt.d5 .opp li.new > * { animation: ai-in 0.35s ease-out backwards; }
+.ph-dock button > span { display: inline-block; animation: d5-pop 0.24s ease-out; }
+.nt .btn:not(:disabled):active, .nt .pg-tabs button:active, .nt .pg-men li > button:active { transform: scale(0.98); }
+.nt.d5.res .hero2 h2 { transform-origin: 0 50%; animation: d5-land 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
+.nt.d5.res .hero2 p { animation: d5-rise 0.36s ease-out 0.18s backwards; }
+.nt.d5.res .cmp > * { animation: d5-rise 0.36s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; animation-delay: calc(0.3s + var(--at, 0) * 55ms); }
+.nt.d5.res .cmp > :nth-child(6n + 3) { --at: 1; } .nt.d5.res .cmp > :nth-child(6n + 4) { --at: 2; } .nt.d5.res .cmp > :nth-child(6n + 5) { --at: 3; } .nt.d5.res .cmp > :nth-child(6n) { --at: 4; }
+.nt.d5.res .film p { animation: d5-rise 0.36s ease-out 0.65s backwards; }
+.nt.d5.res .film p + p { animation-delay: 0.8s; }
+.nt.d5.res .film p + p + p { animation-delay: 0.95s; }
+.nt.d5.res .profile .bar i { transform-origin: 0 50%; animation: d5-fill 0.7s cubic-bezier(0.2, 0.8, 0.25, 1) 0.5s backwards; }
+/* the line about your cards stands beside the deck; in the bar only where the deck is not shown */
+@media (max-width: 600px), (min-width: 1001px) { .nt .clockbar .pb-foot.once { display: none; } }
+.nt .hand > .hand-deal .hand-deal-t b { font-style: normal; color: var(--gold); }
+@media (max-width: 600px) { .nt .stage > .deal.say { justify-content: flex-start; } .nt .stage > .deal.say p { display: block; } }
+.nt .hand > .hand-deal.mute .hand-deal-t { visibility: hidden; }
+:root[data-motion="reduced"] .nt.d5 *, :root[data-motion="reduced"] .ph-dock button > span { animation: none; }
+
+/* 2026-12-29, the first draft (the first-game audit): what a pick leaves for the rest, on the card */
+@media all {
+  .pr-cap.has-then b { font-size: 15px; line-height: 1; }
+  .pr-cap.has-then span { font-size: 9px; line-height: 1; }
+  .pr-cap i { display: block; margin-top: 2px; font: 600 12px/1 var(--cond); font-style: normal; letter-spacing: 0.01em; white-space: nowrap; opacity: 0.85; }
+  .pr-cap i.tight { color: #F0A35E; opacity: 1; }
+}
+.nt .d5i-pic.order { gap: 2px; }
+.nt .d5i-pic.order > i { width: 4px; height: 18px; border: 0; border-radius: 1px; background: var(--ink4); }
+.nt .d5i-pic.order > i.on { height: 28px; background: var(--red); }
+@media (max-width: 600px) {
+  /* four players at once: your ten stands in the Team tab, the caps and the round in the bar below */
+  .nt.atd .nine, .nt.atd aside > .tally, .nt.atd aside > .capbar { display: none; }
+  .nt.atd .ph-dock button.go { flex-grow: 1.5; }
+}
+@media (max-width: 385px) {
+  /* the positions in one row, the bar's line on one */
+  .nt.atd .ptabs .pt:first-child span, .nt.atd .pickbar .pb-foot > .pb-k { display: none; }
+  .nt.atd .ptabs .pt { padding-left: 5px; padding-right: 5px; }
+}
