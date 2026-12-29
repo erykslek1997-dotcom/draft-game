@@ -434,7 +434,7 @@ function App() {
                     teams={earlyDraft.teams}
                     stand={earlyDraft.league && !earlyDraft.unranked ? myStand() : undefined}
                     cards={
-                      <Suspense fallback={null}>
+                      <Suspense fallback={<div className="d5i-card wait" aria-hidden />}>
                         <ModeIntroCard mode="alltime" cap={DISPLAY_CAP_LIMIT} />
                       </Suspense>
                     }

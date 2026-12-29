@@ -1,0 +1,22 @@
+/* How a screen and a window come in: `motion.ts` has the rest, and why. `translate` and not `transform`, which already holds many of them
+   in the middle of the page. */
+@keyframes in-fade { from { opacity: 0; } }
+@keyframes in-light { from { filter: brightness(1.9); } }
+@keyframes in-up { from { opacity: 0; translate: 0 10px; } }
+@keyframes in-rise { from { opacity: 0; translate: 0 22px; } }
+/* a screen only fades: anything that moved it would take the bars stuck to the edges along. The phone's bottom bar stays lit: it is the
+   same bar on the next screen. A tab shows and hides parts of the page, so they come in the same way. */
+.nt main > :not(.ph-dock), .nt aside { animation: in-fade 0.24s ease-out; }
+/* the last night's card stays where it is and only what it says is new */
+.nt .sx-last > * > * { animation: in-fade 0.28s ease-out; }
+.nt .sx-last .sx-tm b, .nt .sx-last .sx-say h2 { animation: in-up 0.3s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.nt .sx-last > * { transition: background-color 0.28s; }
+.nt .sx-d.now { animation: in-light 0.4s ease-out; }
+/* the entry page's card comes when the player data has: its place is kept, so nothing under it moves */
+.nt .d5i-card > *, .nt .pg-pairs { animation: in-fade 0.24s ease-out; }
+@media (min-width: 1201px) { .nt .d5i-card.wait { min-height: 476px; } }
+@media (min-width: 1400px) { .nt .d5i-card.wait { min-height: 395px; } }
+.drawer-dim, .jr-dim, .nt .pg-sheet, .caps-info-overlay { animation: in-fade 0.18s ease-out; }
+.dlg, .modal, .jr, .nt .pg-sheet > div, .caps-info-card { animation: in-rise 0.26s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.goes, .goes * { animation: none !important; pointer-events: none; }
+:root[data-motion="reduced"] :is(.nt main > *, .sx-last *, .sx-d.now, .d5i-card > *, .pg-pairs, .nt aside, .drawer-dim, .jr-dim, .pg-sheet, .pg-sheet > div, .dlg, .modal, .jr, .caps-info-overlay, .caps-info-card) { animation: none !important; }

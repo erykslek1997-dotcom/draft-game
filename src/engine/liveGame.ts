@@ -2204,6 +2204,19 @@ export function teamWeakLink(team: Team): string | null {
 
 const emptyLine = (): BoxLineStats => ({ pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, tov: 0, pf: 0, min: 0 });
 
+/** Who is on the floor, trip by trip. A team subs the same way against everybody, so a season asks once per team and pace, not once per rival. */
+const subsKept = new Map<string, number[][]>();
+function fivesOf(roster: GameRoster, trips: number, minutes: number): Player[][] {
+  const { players } = roster;
+  const key = `${trips}|${minutes}|${players.length}|${STARTER_SLOTS.map((slot) => roster.slotMinutes[slot].map((e) => `${players.indexOf(e.player)}:${e.minutes}`).join()).join('|')}`;
+  const kept = subsKept.get(key);
+  if (kept) return kept.map((five) => five.map((i) => players[i]));
+  const bench = new Bench(roster), fives = Array.from({ length: trips }, () => bench.next(minutes)), subs = fives.map((five) => five.map((p) => players.indexOf(p)));
+  if (subsKept.size >= 200) subsKept.clear();
+  if (subs.every((five) => !five.includes(-1))) subsKept.set(key, subs);
+  return fives;
+}
+
 /** Everything decided before tip-off: the whole game's fives (substitutions are deterministic), who
  * tires, and the expected margin of the mechanics at a given shooting tilt (`gapAt`). */
 function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinutes = 48, plans?: GamePlans, trips?: number, orders?: [Orders, Orders]) {
@@ -2220,9 +2233,7 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
   const starting = [courtFor(courts[0], starterFive(rosters[0])), courtFor(courts[1], starterFive(rosters[1]))];
   const possessionMinutes = gameSeconds / POSSESSIONS / 60;
   // The substitutions are deterministic, so the whole game's fives are known before tip-off.
-  const benches = [new Bench(rosters[0]), new Bench(rosters[1])];
-  const schedule: [CourtPlayer[][], CourtPlayer[][]] = [[], []];
-  for (let k = 0; k < POSSESSIONS; k++) for (const side of [0, 1] as GameSide[]) schedule[side].push(courtFor(courts[side], benches[side].next(possessionMinutes)));
+  const schedule = ([0, 1] as GameSide[]).map((side) => fivesOf(rosters[side], POSSESSIONS, possessionMinutes).map((five) => courtFor(courts[side], five))) as [CourtPlayer[][], CourtPlayer[][]];
   const tired = ([0, 1] as GameSide[]).map((side) => {
     const minutes = new Map<string, number>();
     for (const court of schedule[side]) for (const c of court) minutes.set(c.player.label, (minutes.get(c.player.label) ?? 0) + possessionMinutes);
@@ -2250,6 +2261,7 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
   // his share of the fouls away from the ball), and from them the chance he is in foul trouble and
   // the chance his team is in the bonus — what the game plays with the dice.
   const fouling: TripFouls[] = [];
+  const clashes: Clash[] = [];
   {
     const personal = [new Map<string, number>(), new Map<string, number>()];    const team = [0, 0];
     const late = [0, 0];
@@ -2262,6 +2274,7 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
       const off = schedule[o][k];
       const defCourt = schedule[d][k];
       const cl = clashFor(off, defCourt);
+      clashes.push(cl);
       const inTrouble = (label: string) => poissonAtLeast(personal[d].get(label) ?? 0, TROUBLE_FOULS[quarter]);
       const soft = off.map((_, i) => 1 - inTrouble(defCourt[cl.guard[i]].player.label) * (1 - TROUBLE_SOFTEN));
       const inBonus = 1 - (1 - poissonAtLeast(team[d], BONUS_FOULS)) * (1 - (lateNow ? poissonAtLeast(late[d], 1) : 0));
@@ -2289,16 +2302,26 @@ function gameSetup(rosters: [GameRoster, GameRoster], tiring: boolean, gameMinut
       });
     }
   }
-  const trip = (side: GameSide, k: number, scale: number) =>
-    expectedPossession(schedule[side][k], clashFor(schedule[side][k], schedule[1 - side][k]), tired[side], scale, fouling[k]);
+  // Every trip of a side at one shooting scale, worked out once: `gapAt` needs each of them twice, as a trip of its own and as the one before the
+  // other side's. A side has every second trip.
+  const kept: ({ scale: number; trips: TripOdds[] } | null)[] = [null, null];
+  const tripsAt = (side: GameSide, scale: number): TripOdds[] => {
+    const had = kept[side];
+    if (had && had.scale === scale) return had.trips;
+    const trips: TripOdds[] = [];
+    for (let k: number = side; k < POSSESSIONS; k += 2) trips.push(expectedPossession(schedule[side][k], clashes[k], tired[side], scale, fouling[k]));
+    kept[side] = { scale, trips };
+    return trips;
+  };
   /** A side's mean trip, each one a fast break as often as the other side's trip before it ends in
    * a steal or a missed shot this side rebounds (`BREAK_AFTER_STEAL`, `BREAK_AFTER_REBOUND`). */
   const meanPossession = (side: GameSide, scale: number, otherScale = 1) => {
+    const mine = tripsAt(side, scale), theirs = tripsAt((1 - side) as GameSide, otherScale);
     let sum = 0;
     let n = 0;
     for (let k = side; k < POSSESSIONS; k += 2) {
-      const own = trip(side, k, scale);
-      const before = k > 0 ? trip((1 - side) as GameSide, k - 1, otherScale) : null;
+      const own = mine[k >> 1];
+      const before = k > 0 ? theirs[(k - 1) >> 1] : null;
       const breakP = before ? runs[side] * (before.steal * BREAK_AFTER_STEAL + before.defRebound * BREAK_AFTER_REBOUND) : 0;
       sum += (1 - breakP) * own.value + breakP * own.breakValue;
       n++;
@@ -2343,14 +2366,30 @@ function prepareRosters(rosters: [GameRoster, GameRoster], margin: number, tirin
   const { gapAt } = setup;
   return { rosters, setup, nudge: nudgeTo(gapAt, margin * GARBAGE_TUNING.aim), margin };
 }
+/**
+ * Eighteen halvings of the range. The gap only grows with the tilt, so a halving needs just the side of the target its middle is on: a few
+ * straight-line guesses close the target in a narrow stretch first, and only a middle inside that stretch is worked out. The same number as
+ * working out every one of them, for a third of the work (2026-12-29, a season's start on a slow phone).
+ */
 function nudgeTo(gapAt: (n: number) => number, target: number): number {
-  if (gapAt(MAX_NUDGE) <= target) return MAX_NUDGE;
-  if (gapAt(-MAX_NUDGE) >= target) return -MAX_NUDGE;
+  const top = gapAt(MAX_NUDGE), bottom = gapAt(-MAX_NUDGE);
+  if (top <= target) return MAX_NUDGE;
+  if (bottom >= target) return -MAX_NUDGE;
+  let under = -MAX_NUDGE, over = MAX_NUDGE, underGap = bottom, overGap = top;
+  const isUnder = (n: number) => {
+    if (n <= under) return true;
+    if (n >= over) return false;
+    const gap = gapAt(n);
+    if (gap < target) [under, underGap] = [n, gap];
+    else [over, overGap] = [n, gap];
+    return gap < target;
+  };
+  for (const past of [0, 0, 1e-6, -1e-6]) isUnder(under + ((target - underGap) / (overGap - underGap)) * (over - under) + past);
   let lo = -MAX_NUDGE;
   let hi = MAX_NUDGE;
   for (let i = 0; i < 18; i++) {
     const mid = (lo + hi) / 2;
-    if (gapAt(mid) < target) lo = mid;
+    if (isUnder(mid)) lo = mid;
     else hi = mid;
   }
   return (lo + hi) / 2;

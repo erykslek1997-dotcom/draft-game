@@ -8,7 +8,7 @@
  * While the game loads (2026-12-29, "Linia ogień", out of four ideas) the line is the bar: it draws itself from the bottom of the screen
  * to the top, and a glint runs up it when the game is there.
  *
- * One WebGL triangle, 30 pictures a second, nothing at all while the tab is hidden, a still picture with reduced motion, and the plain
+ * One WebGL triangle, 30 pictures a second (as many as the screen shows while a glint or the loading runs), nothing at all while the tab is hidden, a still picture with reduced motion, and the plain
  * black it was before wherever the browser would have to draw it without the graphics chip. It runs in a worker of its own
  * (`ground.worker.ts`) where the browser can: building the player pool holds the page up for a second or two, and the line keeps moving.
  */
@@ -174,7 +174,8 @@ export function paintGround(canvas: HTMLCanvasElement | OffscreenCanvas, lost: (
       if (mine !== turn) return;
       next(tick);
       const since = now - last;
-      if (since < 1000 / FPS - 2) return;
+      // the folds are slow; a glint and the line of the loading are not, and show every picture the screen can
+      if (since < 1000 / FPS - 2 && !loading && ran === 1) return;
       // after a pause it goes on from where it stopped
       ease(Math.min(since, 2000));
       clock += Math.min(since, 100) * pace;

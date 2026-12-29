@@ -632,7 +632,12 @@
 @media (max-width: 600px) {
   .nt main > .btn2.phone-only.playsim { grid-template-columns: 1fr 1fr; }
   .nt .btn2.playsim > .btn:nth-child(3) { grid-column: 1 / -1; }
-  .nt main:has(> .btn2.playsim) { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+  .nt main:has(> .btn2.playsim), .nt main:has(> .btn2.calrun) { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+  /* nights going by on their own: the speeds stand where Play and Sim were, so the bar is as tall as before and the page does not move */
+  .nt aside > .cal-run { display: none; }
+  .nt main > .btn2.phone-only.calrun { grid-template-columns: 1fr 1fr; }
+  .nt .btn2.calrun > .speeds { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; }
+  .nt .btn2.calrun > .speeds > button { min-height: 48px; padding: 0; }
 }
 /* 2026-12-28, the phone audit of the way from the draft to the playoffs */
 .nt .pt-fil { display: none; }

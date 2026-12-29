@@ -389,7 +389,7 @@ export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick
       <div className="pb-top">
         <div className="pb-clock">
           {eb && <span className="pb-eb">{eb}</span>}
-          <span className="pb-title">{title}</span>
+          <span className={cx('pb-title', typeof title === 'string' && title.length > 16 && 'long')}>{title}</span>
         </div>
         <div className="pb-caps">
           <span className="pb-k">{capsK}</span>

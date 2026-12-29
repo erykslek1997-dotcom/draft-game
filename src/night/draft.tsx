@@ -6,6 +6,7 @@ import { maskName } from '../components/bombMask';
 export { LeagueMark, NightLottery, leagueColors, snakePicks } from './league';
 import { CapI, H3, SLOTS, fmtCaps } from './ui';
 import { usePhone } from './frame';
+import { useSlide } from './motion';
 import { PrimeRow, Slot } from './PrimeCard';
 
 /**
@@ -189,9 +190,11 @@ export function PlayerTable({
   }, [ghosts]);
   const shown: (NightRow & { leaving?: boolean })[] = [...rows];
   for (const g of ghosts) if (!rows.some((r) => r.key === g.row.key)) shown.splice(Math.min(g.at, shown.length), 0, { ...g.row, leaving: true, legal: false });
+  const list = useRef<HTMLDivElement>(null);
+  useSlide(list, shown.map((r) => r.key));
   // 2026-12-23 (the user: "karty zamiast tabeli na desktopie"): the desktop lists the same cards as a phone, side by side.
   return (
-      <div className="prows">
+      <div className="prows" ref={list}>
         {shown.map((r) => (
           <PrimeRow
             key={r.key}

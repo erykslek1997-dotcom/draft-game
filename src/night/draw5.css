@@ -289,10 +289,12 @@
   .pr-ct .draft { position: relative; display: block; flex: 1; text-align: center; align-self: stretch; min-height: 30px; margin: 0 3px 3px; padding: 0; border: 0; border-radius: 2px; background: var(--card); color: var(--cink); font: 800 14px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
   .pr-ct em { align-self: stretch; margin: 0 3px; padding: 4px 0; border-top: 1px solid rgba(244, 239, 227, 0.25); text-align: center; font: 700 14px/1.2 var(--cond); letter-spacing: 0.04em; font-style: normal; }
   .prow.second { background: var(--cface); }
+  .prow { transition: filter 0.25s ease-out; }
   .prow.no, .prow.taken { filter: brightness(0.47); } /* not see-through: the ground moves behind the list */
   .prow.hot { box-shadow: 0 0 0 2px var(--red); }
   .prow.leaving { animation: plist-leave 0.9s ease-in forwards; }
 }
+:root[data-motion="reduced"] .nt .prow { transition: none; }
 :root[data-motion="reduced"] .nt .prow.leaving { animation: none; opacity: 0.3; }
 /* 2026-12-23 (the user: "karty zamiast tabeli na desktopie"): a desktop lists the cards side by side */
 @media (min-width: 601px) {
@@ -500,7 +502,9 @@
 .nt .clockbar.ai .pb-v { color: var(--ink); }
 @media (max-width: 600px) {
   .nt .clockbar .pb-clock { flex: 1 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 12px; }
-  .nt .clockbar .pb-title { font-size: 26px; }
+  /* one line whatever the name is: a second one pushed the whole list down and up again as the teams changed */
+  .nt .clockbar .pb-title { max-width: 100%; overflow: hidden; font-size: 26px; line-height: 28px; white-space: nowrap; text-overflow: ellipsis; }
+  .nt .clockbar .pb-title.long { font-size: clamp(16px, 5.1vw, 22px); }
   .nt .clockbar .pb-caps { flex: none; padding: 6px 12px; text-align: right; }
   .nt .clockbar .pb-v { font-size: 20px; }
   .nt .clockbar .pb-foot { padding: 6px 12px; font-size: 13px; }

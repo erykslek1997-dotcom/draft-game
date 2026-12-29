@@ -1,3 +1,4 @@
+import { perTeam } from './teamMemo';
 import { microwaveReserves, sharedBallLoad } from './scoring';
 import { envVar } from './env';
 import type { Team } from './types';
@@ -45,7 +46,11 @@ export interface StyleProfile {
   glass: number;
 }
 
+const teamStyles = perTeam<StyleProfile>();
 export function styleProfile(team: Team): StyleProfile {
+  return teamStyles(team, workOutStyle);
+}
+function workOutStyle(team: Team): StyleProfile {
   const fit = fitScore(team);
   return {
     rimAttack: fit.components.rimPressureTeam,

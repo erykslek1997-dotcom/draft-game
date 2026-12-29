@@ -1,3 +1,4 @@
+import { perTeam } from './teamMemo';
 import { envVar } from './env';
 import { RIM_PROTECTOR_ROLES, type Position, type PlayerSpan, type DefensiveRole } from '../data/schema';
 import { isRimProtector } from './skills';
@@ -402,7 +403,11 @@ const HUNT_HEAD = envVar('HUNT_HEAD') ?? '';
 const HUNT_TEAM = Number(envVar('HUNT_TEAM') ?? '0');
 const HUNT_TEAM_FROM = Number(envVar('HUNT_TEAM_FROM') ?? '70');
 const HUNT_TEAM_FULL = Number(envVar('HUNT_TEAM_FULL') ?? '88');
+const teamHunts = perTeam<DefensiveHuntabilityResult>();
 export function defensiveHuntability(team: Team): DefensiveHuntabilityResult {
+  return teamHunts(team, workOutHuntability);
+}
+function workOutHuntability(team: Team): DefensiveHuntabilityResult {
   const minutesByPlayer = new Map<string, number>();
   // Same starter/bench split `scoring.ts`'s `benchBoostedWeightedAverage` already keys off of —
   // reused here for the opposite adjustment (discount, not boost). A player split across a

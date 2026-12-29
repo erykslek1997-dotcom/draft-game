@@ -483,20 +483,20 @@ export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onS
   return (
     <>
       {last && (
-        <section className="sx-hero">
+        <section className="sx-hero sx-last">
           <div className={cx('sx-tm', !last.won && 'lost')} style={teamPanel(you.name)}>
             <span>{nick(you)}</span>
-            <b>{last.us}</b>
+            <b key={last.game.round}>{last.us}</b>
           </div>
           <div className="sx-star" style={topSpan ? bandStyle(topSpan) : undefined}>
-            {topSpan && <NFace name={topSpan.playerName} span={topSpan} />}
+            {topSpan && <NFace key={topSpan.id} name={topSpan.playerName} span={topSpan} />}
           </div>
           <div className="sx-say">
             <small>
               {dateLabel(season.dates[last.game.round], true)}, game {mine.length}
             </small>
-            <h2>{head.title}</h2>
-            <p>{line}</p>
+            <h2 key={`h${last.game.round}`}>{head.title}</h2>
+            <p key={`p${last.game.round}`}>{line}</p>
             {onWatch && (
               <button type="button" onClick={() => onWatch(last.game)}>
                 Watch it
@@ -504,8 +504,8 @@ export function CalendarDay({ season, day, you, byId, codes, spans, onWatch, onS
             )}
           </div>
           <div className={cx('sx-tm them', last.won && 'lost')} style={teamPanel(byId.get(last.opp)?.name ?? '')}>
-            <span>{oppName}</span>
-            <b>{last.them}</b>
+            <span key={last.opp}>{oppName}</span>
+            <b key={last.game.round}>{last.them}</b>
           </div>
         </section>
       )}

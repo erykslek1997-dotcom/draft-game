@@ -77,24 +77,9 @@ import { effectiveTalent } from '../engine/grades';
 import { LeagueMark } from '../night/league';
 import { RankHero, teamPanel } from '../night/seasonPieces';
 import { primeOf } from '../engine/prime';
+import { cancelIdle, scheduleIdle } from './idle';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 import { DUEL_SCORES, DuelCard, ShareNight, type PosterData } from '../night/Share';
-
-// 2026-09-14, user-reported live: shared scheduling helpers for both background-simulation
-// features below (Title Odds precision upgrade, the live season) — real work deferred until the
-// browser is actually idle, so neither one competes with the results screen's own first paint.
-// `requestIdleCallback` isn't in Safari; a short `setTimeout` is a reasonable stand-in (still
-// yields to the current paint/interaction, just without the "only when truly idle" guarantee).
-// A second at most: with the ground moving (2026-12-28) a slow machine is never idle, and the season never started.
-function scheduleIdle(fn: () => void): number {
-  const w = window as typeof window & { requestIdleCallback?: (cb: () => void, o: { timeout: number }) => number };
-  return w.requestIdleCallback ? w.requestIdleCallback(fn, { timeout: 1000 }) : window.setTimeout(fn, 300);
-}
-function cancelIdle(handle: number): void {
-  const w = window as typeof window & { cancelIdleCallback?: (handle: number) => void };
-  if (w.cancelIdleCallback) w.cancelIdleCallback(handle);
-  else window.clearTimeout(handle);
-}
 
 /** Fast enough to paint instantly even pre-caching; kept modest anyway since the precise pass
  * below replaces it within a moment either way. */

@@ -543,7 +543,7 @@ export default function SeasonView({
   if (state.status === 'running')
     return (
       <div className="sx-root" style={yours}>
-        <Playing progress={state.progress} onClose={onClose} help={help} />
+        <Playing progress={state.progress} teams={teams.length} onClose={onClose} help={help} />
       </div>
     );
   return (
@@ -592,23 +592,32 @@ export interface SeasonHelp {
 }
 const helpLinks = (help?: SeasonHelp) => (help ? { onHowTo: help.onHowTo, onSettings: help.onSettings } : {});
 
-function Playing({ progress, onClose, help }: { progress: SimProgress | null; onClose: () => void; help?: SeasonHelp }) {
-  const share = progress ? progress.played / Math.max(1, progress.total) : 0;
+function Playing({ progress, teams, onClose, help }: { progress: SimProgress | null; teams: number; onClose: () => void; help?: SeasonHelp }) {
+  // Two teams that meet for the first time take ten times as long as when they meet again: the first round of meetings is most of the wait.
+  const { played, total } = progress ?? { played: 0, total: 1 }, first = Math.min(total - 1, (teams * (teams - 1)) / 2);
+  const share = played <= first ? (0.65 * played) / Math.max(1, first) : 0.65 + (0.35 * (played - first)) / Math.max(1, total - first);
+  // The ground draws its line, as while the game loads; the playoffs after the last night have no count of their own.
+  useGround({ load: 0.92 * share });
   return (
     <NightGame
       aside={
         <>
           <Mast title="Your Season" sub={progress ? `${progress.played} of ${progress.total} games, simulating` : 'Tip-off, simulating'} />
-          <div className="sprog keep">
-            <i style={{ width: `${Math.round(share * 100)}%` }} />
-          </div>
+          {!document.querySelector('.ground') && (
+            <div className="sprog keep">
+              <i style={{ width: `${Math.round(share * 100)}%` }} />
+            </div>
+          )}
           <Actions links={{ onMenu: onClose, ...helpLinks(help) }} />
         </>
       }
     >
-      <Prompt title="Playing the season">
-        82 games for every team, then the playoffs for the top eight.
-      </Prompt>
+      <div className="load wait" role="status">
+        <b>Playing the season</b>
+        <p>
+          82 games for every team{progress && <em>{Math.round(share * 100)}%</em>}
+        </p>
+      </div>
     </NightGame>
   );
 }
@@ -2582,6 +2591,15 @@ function CalendarChapter({
     )
   ) : null;
   const ended = day >= total && !pending;
+  const speeds = (
+    <div className="speeds" role="group" aria-label="Speed">
+      {CAL_SPEEDS.map((sp) => (
+        <button key={sp} type="button" className={speed === sp ? 'on' : undefined} aria-pressed={speed === sp} onClick={() => setSpeed(sp)}>
+          {CAL_SPEED_LABEL[sp]}
+        </button>
+      ))}
+    </div>
+  );
   const monthMine = mine.filter((x) => x.game.round >= monthFrom && x.game.round < monthTo);
   const monthTop = monthMine.length
     ? seasonLinesThrough(season, monthTo, monthFrom)
@@ -2610,15 +2628,9 @@ function CalendarChapter({
           <div className="stackb">{nightButtons}</div>
         </section>
       ) : (
-        <section className="keep">
+        <section className="keep cal-run">
           <H3 note="a night every second at 1×">Speed</H3>
-          <div className="speeds" role="group" aria-label="Speed">
-            {CAL_SPEEDS.map((sp) => (
-              <button key={sp} type="button" className={speed === sp ? 'on' : undefined} aria-pressed={speed === sp} onClick={() => setSpeed(sp)}>
-                {CAL_SPEED_LABEL[sp]}
-              </button>
-            ))}
-          </div>
+          {speeds}
           <div className="stackb" style={{ marginTop: 14 }}>
             <Btn
               kind="line"
@@ -2735,11 +2747,12 @@ function CalendarChapter({
   return (
     <NightGame aside={aside} overlay={overlay}>
       {main}
-      <div className={cx('btn2 phone-only', nightButtons && !pending && !ended && !statsOpen && 'playsim')}>
+      <div className={cx('btn2 phone-only', !pending && !ended && !statsOpen && (nightButtons ? 'playsim' : 'calrun'))}>
         {statsOpen ? (
           <Btn onClick={() => setStatsOpen(false)}>Back to the calendar</Btn>
         ) : pending ? breakButtons : ended ? <Btn onClick={onEnd}>The final standings</Btn> : nightButtons ? nightButtons : (
           <>
+            {speeds}
             <Btn kind="line" onClick={() => setRunning((r) => !r)}>
               {running ? 'Pause' : 'Play'}
             </Btn>

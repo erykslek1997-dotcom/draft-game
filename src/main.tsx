@@ -25,6 +25,7 @@ if (cfBeacon && import.meta.env.PROD) {
 import App from './App.tsx'
 import { CrashScreen } from './CrashScreen.tsx'
 import { layGround } from './night/ground'
+import { letWindowsGo } from './night/motion'
 
 // 2026-11-05, the playtest ("dół nie jest przyklejony", Brave on Android): a browser's bottom
 // toolbar can cover the end of the layout viewport, so a bar stuck to `bottom: 0` sits under it.
@@ -50,3 +51,4 @@ createRoot(document.getElementById('root')!).render(
 
 // Nobody waits for it: the ground starts to move once the first screen is there.
 setTimeout(layGround, 300)
+letWindowsGo()

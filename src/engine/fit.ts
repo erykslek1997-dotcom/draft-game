@@ -1,3 +1,4 @@
+import { perTeam } from './teamMemo';
 import { players } from '../data/players';
 import { isShotFirst, playmakingRelief, selfCreatorLevel, switchRoleScore, dataUsageDemand } from './skills';
 import { envVar } from './env';
@@ -819,7 +820,11 @@ export function fiveSwitchability(players: PlayerSpan[], slots: Position[]): num
 
 /** How much of the spacing bottleneck a five pays (`bottleneckScale`; the second unit's read, scoring.ts). */
 const GUARD_WING = Number(envVar('GUARD_WING') ?? '0.95'); // on 2026-12-09: series 0.5857 -> 0.5858, rest unchanged
-export function fitScore(team: Team, options: { bottleneckScale?: number } = {}): FitScoreResult {
+const teamFits = perTeam<FitScoreResult>();
+export function fitScore(team: Team, options?: { bottleneckScale?: number }): FitScoreResult {
+  return options ? workOutFit(team, options) : teamFits(team, workOutFit);
+}
+function workOutFit(team: Team, options: { bottleneckScale?: number } = {}): FitScoreResult {
   const starterEntries = primaryStarters(team);
   const starters = starterEntries.map((entry) => entry.player);
   const notes: string[] = [];

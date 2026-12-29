@@ -1,3 +1,4 @@
+import { perTeam } from './teamMemo';
 import { defenderProfile } from './liveDefense';
 import { isCreator, isPerimeterDefender, isRimProtector, selfCreatorLevel, dataUsageDemand, skill } from './skills';
 import { realResidualPoints } from './realTeamResiduals';
@@ -2698,7 +2699,11 @@ export function positionGaps(team: Team): number {
 }
 const SCORE_V2 = envVar('SCORE_V2') === '1'; // the simple team score (scoringV2.ts) as Overall
 const SC_DUMP = envVar('SC_DUMP') === '1'; // diagnosis only: expose the score's parts
+const teamScores = perTeam<ScoreBreakdown>();
 export function scoreTeam(team: Team): ScoreBreakdown {
+  return teamScores(team, workOutScore);
+}
+function workOutScore(team: Team): ScoreBreakdown {
   const talent = talentScore(team);
   const benchDepth = benchDepthScore(team);
   const unit2 = SC_BENCH ? secondUnit(team) : null;

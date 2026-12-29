@@ -31,6 +31,8 @@ import { roomRotation } from '../engine/rotation';
 import { playerAutoRotation } from '../engine/rotationSearch';
 import { spanOptionsFor } from '../engine/spanOptimizer';
 import { aiRotation, finalizeAiRoster } from '../engine/finalizeAiRoster';
+import { matchupSide } from '../engine/seasonSimulation';
+import { oneByOne } from './idle';
 import { setAiDraftDebug } from '../engine/aiDrafter';
 import { ROSTER_SIZE, BENCH_SLOT_COUNT } from '../engine/positions';
 import { normalizePlayerName } from '../data/schema';
@@ -587,6 +589,13 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftState.complete, aiTeamsFinalized]);
+
+  // While you set your rotation, the teams that are ready are scored one at a time: the result opens at once (2026-12-29, on a slow phone it stood still).
+  useEffect(() => {
+    if (!aiTeamsFinalized || phase !== 'draft') return;
+    return oneByOne(draftState.teams.filter((t) => !t.isHuman && t.rotation).map((t) => () => void matchupSide(t)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiTeamsFinalized, phase]);
 
   // 2026-09-24: each phase starts at the top of the page — Submit sits at the very bottom of the
   // Team tab, and the results screen used to open scrolled down to its last row.

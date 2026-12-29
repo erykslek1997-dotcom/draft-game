@@ -442,6 +442,8 @@ h3 .sw a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .load b { font: 400 clamp(72px, 19vw, 150px) / 0.95 var(--head); text-transform: uppercase; }
 .load p { margin: 6px 0 0; font: 700 20px var(--cond); color: var(--ink2); }
 .load em { margin-left: 20px; font: 600 20px var(--num); color: var(--ink); }
+.load.wait { min-height: calc(100svh - 220px); padding: 0; }
+.load.wait b { font-size: clamp(56px, 14vw, 104px); }
 .load-bar { width: min(100%, 440px); height: 4px; margin-top: 12px; background: var(--rule); }
 .load-bar i { display: block; height: 100%; background: var(--ink2); }
 @media (max-width: 600px) { .dlg { top: 24px; padding: 16px; } .dlg.sm { top: 120px; } .dlg-head h2 { font-size: 28px; } }

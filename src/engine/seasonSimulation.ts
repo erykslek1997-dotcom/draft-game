@@ -16,19 +16,16 @@ import { defensiveHuntability } from './defensiveHuntability';
  * `simulateSeason` quietly rebuilding it fresh inside every one of N calls.
  */
 export function buildMatchupCache(teams: Team[]): Map<string, MatchupTeamCache> {
-  return new Map(
-    teams.map((t) => [
-      t.id,
-      {
-        overall: scoreTeam(t).overallExact,
-        netRating: projectedNetRating(t).net,
-        huntingPotential: fitScore(t).inputs.huntingPotential,
-        huntability: defensiveHuntability(t),
-        style: styleProfile(t),
-      },
-    ]),
-  );
+  return new Map(teams.map((t) => [t.id, matchupSide(t)]));
 }
+/** One team's side of every matchup. Asked for early, it is ready when the result of the draft opens (`teamMemo.ts`). */
+export const matchupSide = (t: Team): MatchupTeamCache => ({
+  overall: scoreTeam(t).overallExact,
+  netRating: projectedNetRating(t).net,
+  huntingPotential: fitScore(t).inputs.huntingPotential,
+  huntability: defensiveHuntability(t),
+  style: styleProfile(t),
+});
 
 /**
  * 2026-08-19, user's own idea: "PR works as it works, but user can simulate 82 game season" —

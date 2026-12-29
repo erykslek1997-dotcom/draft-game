@@ -519,11 +519,11 @@ function runSteps<T>(steps: Generator<SimProgress, T>, onProgress?: (p: SimProgr
 
 /**
  * The same, a slice at a time, handing the main thread back between slices so a page stays
- * responsive while a season plays (~4 s of work in ~30 ms slices). Rejects with an `AbortError` if
+ * responsive while a season plays (~4 s of work in ~16 ms slices). Rejects with an `AbortError` if
  * `signal` aborts.
  */
 async function runStepsAsync<T>(steps: Generator<SimProgress, T>, onProgress?: (p: SimProgress) => void, signal?: AbortSignal): Promise<T> {
-  const SLICE_MS = 30;
+  const SLICE_MS = 16;
   let sliceStart = Date.now();
   for (;;) {
     if (signal?.aborted) throw new DOMException('Season simulation aborted', 'AbortError');
@@ -646,6 +646,7 @@ function* seasonSteps(teams: Team[], seed: string, yours?: YourSeason): Generato
         }
       }
       played++;
+      yield { played, total };
     }
     const month = dates[round].slice(5, 7);
     const sinceLast = round - (snapshots.length ? snapshots[snapshots.length - 1].afterRound : -1);
@@ -662,7 +663,6 @@ function* seasonSteps(teams: Team[], seed: string, yours?: YourSeason): Generato
       const draft = allStarDraft(stars).map((side) => side.map(({ item, pick }) => ({ teamId: item.teamId, span: item.span, pick })));
       allStarGame = playAllStarGame(draft, seed);
     }
-    yield { played, total };
   }
 
   const standings = [...record.values()].sort((x, y) => y.wins - x.wins || y.pointsFor - y.pointsAgainst - (x.pointsFor - x.pointsAgainst));
