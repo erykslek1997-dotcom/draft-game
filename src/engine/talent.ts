@@ -1,4 +1,4 @@
-import { precomputedOffensiveTalent, precomputedUncappedOffensiveTalent } from './precomputedTiers';
+import { precomputedOffensiveTalent, precomputedTalent, precomputedUncappedOffensiveTalent } from './precomputedTiers';
 import { tierCalibrationFor } from './tierCalibration';
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
@@ -2045,7 +2045,8 @@ const TAL_DROP = new Set((envVar('TAL_DROP') ?? '').split(',').filter(Boolean));
 const TD = (k: string) => TAL_DROP.has(k);
 export function computeTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
-  const cached = talentCache.get(span.id);
+  // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
+  const cached = talentCache.get(span.id) ?? precomputedTalent(span.id);
   if (cached !== undefined) return cached;
 
   const ceiling = Math.min(

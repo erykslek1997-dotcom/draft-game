@@ -1,5 +1,6 @@
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { PB2_SPC, pb2Remap } from './pb2Inputs';
+import { precomputedSpacing } from './precomputedTiers';
 import { envVar } from './env';
 import { pullUpLevel, selfCreatorLevel } from './skills';
 import { normalizePlayerName } from '../data/schema';
@@ -588,6 +589,9 @@ function computeSpacingV1(span: PlayerSpan): number {
 // 2026-12-22 (`PB2_SPC=1`): spacing z Primeball 2.0 (pb2Inputs.ts) zamiast spacingu 1.0 — ranking 2.0, skala 1.0.
 const pb2SpcCache = new Map<string, number>();
 export function computeSpacing(span: PlayerSpan): number {
+  // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
+  const made = precomputedSpacing(span.id);
+  if (made !== undefined) return made;
   const own = computeSpacingV1(span);
   if (!PB2_SPC) return own;
   const hit = pb2SpcCache.get(span.id); if (hit !== undefined) return hit;

@@ -1,4 +1,3 @@
-import { computeFinishing } from '../engine/finishing';
 import { offenseRatingGrade, defenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { PlayerSpan } from '../data/schema';
@@ -11,8 +10,7 @@ import { NOT_YET, STEALS_BLOCKS_NOTE, THREE_POINT_LINE_NOTE, hadStealsBlocksReco
 import { teamsForSpan } from '../engine/spanTeams';
 import { draftPool as fullDraftPool } from '../data/draftPool';
 import { primeClass, primeOf } from '../engine/prime';
-import { portabilityGrade, durabilityGrade, finishingGrade, type Grade } from '../engine/grades';
-import { computeDurability } from '../engine/durability';
+import { portabilityGrade, durabilityLetter, finishingLetter, type Grade } from '../engine/grades';
 import { naturalPosition } from '../engine/naturalPosition';
 import { draftButtonTitle } from './DraftBoard';
 import { spanAwards } from '../engine/spanAwards';
@@ -65,8 +63,8 @@ function gradeList(span: PlayerSpan): Array<[string, Grade]> {
     ['Shooting', shootingGrade(span)],
     ['Playmaking', playmakingRatingGrade(span)],
     ['Rebounding', reboundingRatingGrade(span)],
-    ['Finishing', finishingGrade(computeFinishing(span), span)],
-    ['Durability', durabilityGrade(computeDurability(span))],
+    ['Finishing', finishingLetter(span)],
+    ['Durability', durabilityLetter(span)],
     ['Portability', portabilityGrade(span)],
   ];
 }
