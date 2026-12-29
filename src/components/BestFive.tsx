@@ -8,8 +8,8 @@ import { copyLink } from './shareSave';
 import { challengeVerdict, modeChallengeLink, type ModeChallenge } from '../modeChallenge';
 import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS } from '../engine/positions';
-import { firstGameOver } from './firstGame';
-import { markStepDone, stepDone } from './pathProgress';
+import { firstDraft, firstGameOver } from './firstGame';
+import { markStepDone } from './pathProgress';
 import { readDraftSaveSummary } from '../draftSaveSummary';
 import { maskName } from './bombMask';
 import { reducedMotion } from '../settings';
@@ -977,7 +977,7 @@ function BestFiveResult({
 }) {
   useEffect(() => (markStepDone('bestfive'), firstGameOver()), []);
   // 2026-12-29 (the first-game audit): one big button, to the All-Time Draft until you have played one, and after the daily
-  const next = !!onNextStep && (!!daily || !stepDone('draft')), saved = next ? readDraftSaveSummary() : null, nextWord = saved ? `Back to your ${saved.season ? 'season' : 'draft'}` : 'All-Time Draft';
+  const next = !!onNextStep && (!!daily || firstDraft()), saved = next ? readDraftSaveSummary() : null, nextWord = saved ? `Back to your ${saved.season ? 'season' : 'draft'}` : 'All-Time Draft';
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
