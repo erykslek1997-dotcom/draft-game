@@ -175,8 +175,21 @@ export function goAsk(m: Match, base: Plan, most: number): Question {
   };
 }
 /** Everything before the tip: one question for somebody's first game, and two after that. */
-export const firstPlan = (m: Match): Plan => assistantPlan(m);
-export const asked = (m: Match, n: number, base: Plan, so: Answer[]): Question => (so.length ? goAsk(m, { ...base, ...so[0].plan }, 3) : stopAsk(m, base, n > 1 ? 3 : 2));
+/** Worked out once a match: Draw Five asks for both while you still compare the fives, so the question opens at once. */
+const plans = new WeakMap<Match, Plan>(), firsts = new WeakMap<Plan, Map<number, Question>>();
+export function firstPlan(m: Match): Plan {
+  let p = plans.get(m);
+  if (!p) plans.set(m, (p = assistantPlan(m)));
+  return p;
+}
+export function asked(m: Match, n: number, base: Plan, so: Answer[]): Question {
+  if (so.length) return goAsk(m, { ...base, ...so[0].plan }, 3);
+  const most = n > 1 ? 3 : 2, mine = plans.get(m) === base, had = mine ? firsts.get(base)?.get(most) : undefined;
+  if (had) return had;
+  const q = stopAsk(m, base, most);
+  if (mine) firsts.set(base, (firsts.get(base) ?? new Map()).set(most, q));
+  return q;
+}
 
 /* ------------------------------ in a time-out ------------------------------ */
 export interface Reaction {

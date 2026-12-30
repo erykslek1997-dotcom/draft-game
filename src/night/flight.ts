@@ -1,11 +1,13 @@
 import { reducedMotion } from '../settings';
+import { along, bezier } from './reveal';
 
 /**
  * The card you took goes to your five (2026-12-29, the user on the first game: "brakuje też animacji"): a copy of it leaves the table and
  * shrinks into its slot while the table is already changing underneath. The copy lies on the page and not on the screen, so it still lands
  * where it should when the phone scrolls to the next deal. Only transform and opacity: a phone draws both without the main thread.
  */
-export const FLIGHT = 460;
+export const FLIGHT = 480;
+const GO = bezier(0.45, 0, 0.2, 1);
 export function flyTo(card: Element | null | undefined, to: Element | null | undefined): void {
   if (reducedMotion() || !card || !to || typeof document.body.animate !== 'function') return;
   const a = card.getBoundingClientRect(), b = to.getBoundingClientRect();
@@ -20,11 +22,10 @@ export function flyTo(card: Element | null | undefined, to: Element | null | und
   document.body.append(layer);
   const x = b.left + b.width / 2 - (a.left + a.width / 2), y = b.top + b.height / 2 - (a.top + a.height / 2), s = Math.max(0.12, Math.min(b.width / a.width, b.height / a.height));
   const go = layer.animate(
-    [
-      { opacity: 1, transform: 'none', easing: 'cubic-bezier(0.45, 0, 0.3, 1)' },
-      { opacity: 1, transform: `translate(${x * 0.86}px, ${y * 0.86}px) scale(${s + (1 - s) * 0.18}) rotate(-3deg)`, offset: 0.8, easing: 'ease-out' },
-      { opacity: 0, transform: `translate(${x}px, ${y}px) scale(${s})` },
-    ],
+    along(FLIGHT, (u) => {
+      const e = GO(u), air = Math.sin(Math.PI * e);
+      return { opacity: Math.min(1, (1 - u) / 0.12), transform: `translate(${(x * e).toFixed(2)}px, ${(y * e).toFixed(2)}px) scale(${(1 + (s - 1) * e + 0.04 * air).toFixed(4)}) rotate(${(-3 * air).toFixed(2)}deg)` };
+    }),
     { duration: FLIGHT, fill: 'forwards' },
   );
   go.onfinish = go.oncancel = () => layer.remove();

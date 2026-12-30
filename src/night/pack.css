@@ -17,12 +17,13 @@
 .pk-table { --light: 255, 238, 205; }
 .pk-table.star { --light: 255, 190, 60; }
 .pk-mouth, .pk-glow, .pk-rays { position: absolute; pointer-events: none; }
-.pk-mouth { left: 3%; right: 3%; top: 9%; height: 12%; border-radius: 4px; background: linear-gradient(rgba(var(--light), 0.15), rgba(var(--light), 1) 55%); opacity: calc(var(--p) * 3); }
-.pk-glow { left: -45%; right: -45%; top: -34%; height: 96%; background: radial-gradient(closest-side, rgba(var(--light), 0.62), rgba(var(--light), 0.16) 55%, transparent); opacity: calc(var(--p) * 0.85); transform: scale(calc(0.55 + var(--p) * 0.45)); }
-.pk-rays { display: none; }
-.star .pk-rays { display: block; left: -70%; right: -70%; top: -72%; aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(rgba(var(--light), 0.34) 0 7deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 12%, transparent 88%); mask: radial-gradient(closest-side, #000 12%, transparent 88%); opacity: calc((var(--p) - 0.45) * 1.6); animation: pk-turn 26s linear infinite; }
-.pk.open .pk-in { animation: pk-burst 0.62s ease-out; }
-.pk.open .pk-glow { opacity: 1; transform: scale(1.18); transition: transform 0.4s ease-out, opacity 0.2s; }
+.pk-mouth { left: 3%; right: 3%; top: 9%; height: 12%; border-radius: 4px; background: linear-gradient(rgba(var(--light), 0.15), rgba(var(--light), 1) 55%); opacity: 0; }
+.pk-glow { left: -45%; right: -45%; top: -34%; height: 96%; background: radial-gradient(closest-side, rgba(var(--light), 0.62), rgba(var(--light), 0.16) 55%, transparent); opacity: 0; transform: scale(0.55); }
+.pk-rays { left: -70%; right: -70%; top: -72%; aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(rgba(var(--light), 0.34) 0 7deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 12%, transparent 88%); mask: radial-gradient(closest-side, #000 12%, transparent 88%); opacity: 0; animation: pk-turn 26s linear infinite; }
+.pk.open .pk-in { animation: pk-burst 0.4s ease-out; }
+.pk.open .pk-glow { opacity: 1 !important; transform: scale(1.18) !important; transition: transform 0.34s ease-out, opacity 0.2s; }
+/* the strip, off over the page */
+.pk-off { position: absolute; z-index: 60; pointer-events: none; transform-origin: 50% 15%; will-change: transform; background: none; min-height: 0; }
 .pk-sheen { position: absolute; inset: -10% -60%; background: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, 0.3) 50%, transparent 56%); transform: translateX(-60%); animation: pk-sheen 4.6s ease-in-out 0.9s infinite; }
 /* where it tears: a glint along the line until somebody pulls */
 .pk-hint { position: absolute; left: 0; top: calc(100% * 47 / 308 - 1.5px); width: 26%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff, transparent); animation: pk-hint 2.3s ease-in-out 0.8s infinite; pointer-events: none; }
@@ -36,6 +37,9 @@
 @keyframes pk-turn { to { transform: rotate(360deg); } }
 @keyframes pk-sheen { 0%, 12% { transform: translateX(-60%); } 46%, 100% { transform: translateX(60%); } }
 @keyframes pk-hint { 0% { transform: translateX(0); opacity: 0; } 18% { opacity: 0.95; } 62% { opacity: 0.95; } 80%, 100% { transform: translateX(285%); opacity: 0; } }
+
+/* a card that jumps out of the page's foot, or a ring that grows, must not bring the scroll bar: it pushed the whole screen aside */
+.nt.d5 { overflow-y: clip; }
 
 /* the hand, face down until you turn it */
 .pk-empty { display: block; width: 96px; aspect-ratio: 220 / 308; }
@@ -66,12 +70,25 @@
 /* they jump out over the clock, whose bar sticks to the top */
 .nt .hand.out { position: relative; z-index: 7; }
 .nt .hand.out > .hand-deal { z-index: 9; border-color: transparent; }
-.nt .hand.yours > .hand-deal > :not(div) { transition: opacity 0.25s; } .nt .hand.out > .hand-deal > :not(div) { opacity: 0; }
+.nt .hand.yours > .hand-deal > :not(div) { transition: opacity 0.25s; } .nt .hand.out > .hand-deal > :not(div) { opacity: 0; transition: none; }
 .nt .hand.yours .rv-ring { border-width: 2px; border-color: var(--ink); }
 .nt .hand.yours .rv-hot .rv-ring, .nt .hand.yours .card.gold ~ .rv-ring { border-width: 3px; border-color: var(--gold); }
 .nt .hand.yours .rv-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; border-radius: 5px; }
 @media (hover: hover) { .nt .hand.yours:not(.ai-hand) .down:not(.turned) .rv-back:hover .back { transform: perspective(700px) translateY(-7px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); box-shadow: 0 1px 0 #CFC6B2, 0 3px 0 #6E685B, 0 18px 24px rgba(0, 0, 0, 0.6); } .hand.yours .rv-back:hover .back::before { opacity: 1; } }
 .nt .hand.yours:not(.ai-hand) .down:not(.turned) .rv-back:active .back { transform: perspective(700px) translateY(-3px) scale(1.02); }
+/* the card you picked out: the question stands beside the cards on a computer, so the page grows by nothing */
+.nt .hand-ask { display: none; }
+@media (min-width: 1001px) {
+  .nt .hand-ask { display: grid; gap: 10px; width: 100%; animation: ai-in 0.2s ease-out; }
+  .nt .hand-ask p { margin: 0; font: italic 500 15px/1.35 var(--sans); color: var(--ink2); }
+  .nt .hand-ask p b { font: 600 15px var(--num); color: var(--ink); }
+  .nt .hand-ask .btn { width: 100%; padding-inline: 8px; }
+  .nt .hand > .hand-deal.asks .hand-deal-t { display: none; }
+  .nt.d5 main:has(.hand-ask) > .d5-confirm { display: none; }
+}
+/* on the lower edge of his picture and not over his face */
+.nt .ai-hand .pcard .took { top: auto; right: auto; bottom: 103px; left: 50%; translate: -50% 0; white-space: nowrap; }
+@media (max-width: 600px) { .nt .ai-hand .pcard .took { bottom: 70px; } }
 /* the Machine's pack: it opens by itself, and its row keeps one shape from the first card to its pick */
 .nt .ai-hand > .hand-deal .btn { width: auto; min-width: 74px; } .nt .ai-hand > .hand-deal p { white-space: nowrap; }
 .pk-table.auto .pk { cursor: pointer; } .pk-table.auto .pk-hint { display: none; }
@@ -82,7 +99,12 @@
 }
 @media (max-width: 600px) {
   .pk-table { --w: min(56vw, 214px); min-height: 0; padding: 14px 0 20px; gap: 18px; }
-  .pk-empty { width: 46px; }
+  /* the deck's row is lower than in other games: the hand has to fit under your five */
+  .pk-empty { width: 35px; }
+  .nt .hand.packed > .hand-deal { padding: 2px 0; min-height: 55px; }
+  .nt .hand.packed > .hand-deal .hand-deal-t { margin: 0; line-height: 1.2; }
+  /* the pack stands in the middle of what is left of the screen */
+  .nt.d5 main > .pk-table { flex: 1 0 auto; }
   .nt .hand.yours > .hand-deal p { flex: 1; }
   .nt .hand.yours > .hand-deal .btn { flex: none; width: auto; padding-left: 18px; padding-right: 18px; }
 }

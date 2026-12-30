@@ -92,6 +92,10 @@ function noise(dur: number, vol: number, freq: number, delay = 0, type: BiquadFi
 }
 
 export const deckSfx = {
+  /** Starts the audio with the finger down, so the first sound doesn't hold up the first move. */
+  ready(): void {
+    ctx();
+  },
   /** A riffle: a quick run of soft card slaps. */
   shuffle(): void {
     for (let i = 0; i < 9; i++) noise(0.05, 0.16, 2600 + i * 120, i * 0.035);

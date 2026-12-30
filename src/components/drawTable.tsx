@@ -5,7 +5,7 @@ import { STARTER_SLOTS } from '../engine/positions';
 import { primeOf } from '../engine/prime';
 import type { Lineup } from '../engine/bestFive';
 import { Pack, EmptyPack, type PackPrint } from '../night/Pack';
-import { openHand, revealHand, type OpenHand } from '../night/reveal';
+import { openHand, outOfPack, revealHand, type OpenHand } from '../night/reveal';
 import { PrimeMini } from '../night/PrimeCard';
 import { Btn, CardBack, H3, SLOT_NAME, buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
@@ -19,13 +19,14 @@ import { deckSfx } from './deckSounds';
  * its card, the way yours lifts when you take it.
  */
 export const TEMPO = {
-  /** The AI looking at its hand. */
-  think: 1550,
+  /** The AI looking at its hand: its eyes go over the five cards once. */
+  think: 1150,
   /** A taken card held up before the table moves on (yours and the AI's). Playtest 2026-12-23:
-   * "po wyborze nie widać co wybrało AI" — held longer, and its pick stays named above your next deal. */
-  take: 2300,
+   * "po wyborze nie widać co wybrało AI": held longer, and its pick stays named above your next deal.
+   * 2026-12-30 ("tempo animacji"): shorter again, the card flies to its row at the end of it. */
+  take: 1500,
   /** Your card lifting before the next deal. */
-  pick: 900,
+  pick: 560,
 };
 
 /** Tale of the tape: position by position before Submit. */
@@ -87,6 +88,7 @@ export function DeckHand({
   note,
   label,
   tip,
+  ask,
   onDone,
   renderCard,
 }: {
@@ -106,6 +108,8 @@ export function DeckHand({
   label?: string;
   /** The line beside the open hand; null: there is nothing to say. */
   tip?: ReactNode;
+  /** The card you picked out: what is left after him, and the button. Beside the cards on a computer, where it moves nothing. */
+  ask?: ReactNode;
   /** The cards come in a pack that you tear open, and you turn them over yourself; `onOpen` when they are out of it. */
   pack?: PackPrint;
   onOpen?: () => void;
@@ -145,12 +149,25 @@ export function DeckHand({
     const cells = [...handEl.current.querySelectorAll<HTMLElement>('.hand-f')];
     // A phone brings the whole hand above its bottom bar first, so no card turns out of sight.
     const box = handEl.current.getBoundingClientRect();
-    const hidden = Math.min(box.bottom + 72 - window.innerHeight, box.top - 56);
-    if (window.innerWidth <= 600 && hidden > 0) window.scrollBy({ top: hidden, behavior: 'smooth' });
+    const hidden = Math.min(box.bottom + 60 - window.innerHeight, box.top - 56);
+    if (window.innerWidth <= 600 && hidden > 12) window.scrollBy({ top: hidden, behavior: 'smooth' });
     if (pack) {
       const torn = handEl.current.querySelector<HTMLElement>('.pk-empty'), to = torn?.getBoundingClientRect();
       // the empty pack goes to the side, where the deck lies in other games
-      if (torn && to?.width) torn.animate([{ transform: `translate(${reveal.left + reveal.width / 2 - to.left - to.width / 2}px, ${reveal.top + reveal.height / 2 - to.top - to.height / 2}px) scale(${reveal.width / to.width})`, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' }, { transform: 'none' }], { duration: 620, delay: (auto ? 0.8 : 1) * (560 + cards.length * 38), fill: 'backwards' });
+      if (torn && to?.width) {
+        const at = `translate(${reveal.left + reveal.width / 2 - to.left - to.width / 2}px, ${reveal.top + reveal.height / 2 - to.top - to.height / 2}px)`, k = reveal.width / to.width, stay = outOfPack(cards.length, !!auto), ms = stay + 560;
+        // it gives under them as they jump, then goes
+        torn.animate(
+          [
+            { transform: `${at} scale(${k})`, easing: 'ease-out' },
+            { transform: `${at} scale(${k * 0.97}, ${k * 0.985})`, offset: 90 / ms, easing: 'ease-in-out' },
+            { transform: `${at} scale(${k})`, offset: 300 / ms },
+            { transform: `${at} scale(${k})`, offset: stay / ms, easing: 'cubic-bezier(0.5, 0, 0.14, 1)' },
+            { transform: 'none' },
+          ],
+          { duration: ms, fill: 'backwards' },
+        );
+      }
       for (const el of cells) for (const b of el.querySelectorAll<HTMLElement>('.card')) b.inert = true;
       const run = openHand(
         cells.map((el, i) => ({ el, prime: cards[i].id === jokerId ? null : primeOf(cards[i]) })),
@@ -234,11 +251,11 @@ export function DeckHand({
         }}
       >
         {/* a phone keeps the deck's row over the dealt hand, so the cards don't jump up when it would go */}
-        <div className={cx('deal hand-deal', !reveal && !onSkip && tip === null && 'mute')} aria-hidden={onSkip || (reveal ? pack : tip) ? undefined : true}>
+        <div className={cx('deal hand-deal', !reveal && !onSkip && tip === null && !ask && 'mute', !!ask && 'asks')} aria-hidden={onSkip || (reveal ? pack : tip) ? undefined : true}>
           <div>{pack ? <EmptyPack print={pack} light={reveal ? (star ? 'star' : 'plain') : undefined} /> : <CardBack />}</div>
           {onSkip ? (
             <>
-              <p className="hand-deal-t">The Machine’s pack</p>
+              <p className="hand-deal-t">{tip}</p>
               <Btn kind="line">Skip</Btn>
             </>
           ) : reveal && pack ? (
@@ -249,7 +266,10 @@ export function DeckHand({
               </Btn>
             </>
           ) : (
+            <>
+            {ask && <div className="hand-ask">{ask}</div>}
             <p className="hand-deal-t">{reveal ? 'Tap to turn them all over' : tip === undefined ? "Tap a card to see what's left, again to draft him" : tip}</p>
+            </>
           )}
         </div>
         {cards.map((c, i) => (
