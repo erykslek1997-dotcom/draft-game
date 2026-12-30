@@ -190,32 +190,33 @@ export interface Reaction {
 /** What hurts you now and two things you can do about it, or where your points could come from; and you can always leave it as it is. */
 export function askStop(m: Match, t: State, fives: [Lineup, Lineup], hot?: { p: PlayerSpan; points: number; usually: number }): { ask: string; of: Reaction[] } {
   const [was, his] = t.plans!, trips = tripsIn(m), lead = t.score[0] - t.score[1], told: Said = new Set(), on = hot && menOf(fives[1]).find((p) => p.id === hot.p.id);
-  if (hot && on) {
-    const n = nameOf(on);
-    const ways = (['threes', 'paint', 'trap', 'box'] as const).filter((d) => (d === 'trap' || d === 'box' || natural(on).includes(d)) && !(was.defense === d && (was.stop === on.id || d === 'threes' || d === 'paint'))).map((d) => {
-      const plan = { defense: d, stop: on.id, also: undefined }, l = menUnder(trips, fives, { ...was, ...plan })[1], at = l.find((x) => x.p === on)!;
-      return { plan, at, l, v: edgeWith(t.energy, fives, [{ ...was, ...plan }, his]) + STOP.cut * Math.min(STOP.most, -gains(at)) + (natural(on).includes(d) ? STOP.own : 0) };
+  /** The best ways to stop him that you don't play already. */
+  const stops = (p: PlayerSpan, most: number): Reaction[] => {
+    const n = nameOf(p), NAME = { trap: `Two men on ${n}`, threes: `Stay on ${n}`, paint: 'Everybody inside' } as Partial<Record<DefenseFocus, string>>;
+    const ways = (['threes', 'paint', 'trap', 'box'] as const).filter((d) => (d === 'trap' || d === 'box' || natural(p).includes(d)) && !(was.defense === d && (was.stop === p.id || d === 'threes' || d === 'paint'))).map((d) => {
+      const plan = { defense: d, stop: p.id, also: undefined }, l = menUnder(trips, fives, { ...was, ...plan })[1], at = l.find((x) => x.p === p)!;
+      return { plan, at, l, v: edgeWith(t.energy, fives, [{ ...was, ...plan }, his]) + STOP.cut * Math.min(STOP.most, -gains(at)) + (natural(p).includes(d) ? STOP.own : 0) };
     });
-    const NAME = { trap: `Two men on ${n}`, threes: `Stay on ${n}`, paint: 'Everybody inside' } as Partial<Record<DefenseFocus, string>>;
+    return top(ways, (x) => x.v, most).map(({ plan, at, l }) => {
+      const next = gainer(l, p, told);
+      return { key: plan.defense, on: `d-${plan.defense}`, name: NAME[plan.defense] ?? `${nameOf(at.by)} follows ${on ? 'him' : n} everywhere`, says: `${nameOf(next.p)} ${gets(next)}.`, plan };
+    });
+  };
+  if (hot && on)
     return {
-      ask: `${n} has ${hot.points} already. What now?`,
-      of: [
-        ...top(ways, (x) => x.v, 2).map(({ plan, at, l }): Reaction => {
-          const next = gainer(l, on, told);
-          return { key: plan.defense, on: `d-${plan.defense}`, name: NAME[plan.defense] ?? `${nameOf(at.by)} follows him everywhere`, says: `${nameOf(next.p)} ${gets(next)}.`, plan };
-        }),
-        { key: 'keep', name: 'Play on', says: `Usually he has ${hot.usually} by now. It can even out.`, plan: {} },
-      ],
+      ask: `${nameOf(on)} has ${hot.points} already. What now?`,
+      of: [...stops(on, 2), { key: 'keep', name: 'Play on', says: `Usually he has ${hot.usually} by now. It can even out.`, plan: {} }],
     };
-  }
-  const { list, ball, roll } = pathsAt(m, fives, t.energy, was, his), now = (x: Path) => x.way.attack === was.attack && (x.way.attack === 'hunt' ? x.way.hunt === was.hunt : x.way.star === was.star);
+  const { list, ball, roll } = pathsAt(m, fives, t.energy, was, his), now = (x: Path) => x.way.attack === was.attack && (x.way.attack === 'hunt' ? x.way.hunt === was.hunt : x.way.star === was.star), go = list.filter((x) => !now(x)).slice(0, 2);
   return {
     ask: lead < 0 ? `Down ${-lead}. Where do you go now?` : lead ? `Up ${lead}. What next?` : 'All even. What next?',
     of: [
-      ...list.filter((x) => !now(x)).slice(0, 2).map((x): Reaction => {
+      ...go.map((x): Reaction => {
         const n = nameOf(x.p), a = x.way.attack!;
         return { key: `${a}:${x.d.id}`, on: `a-${a}`, name: a === 'hunt' ? `Go at ${nameOf(x.d)}` : a === 'iso' ? `Give ${n} the ball` : a === 'pick' ? 'Pick and roll' : a === 'inside' ? 'Go inside' : 'Shoot threes', says: a === 'hunt' ? `${n} goes at him. ${pays(x, told)}` : a === 'iso' ? `${nameOf(x.d)} guards him. ${pays(x, told)}` : a === 'pick' ? `${nameOf(ball)} and ${nameOf(roll)}. ${pays(x, told)}` : a === 'inside' ? `${n} first. ${pays(x, told)}` : `${n} first. ${DRY}`, plan: { roll: undefined, ...x.way } };
       }),
+      // nowhere else to go: then their best man
+      ...(go.length < 2 ? stops(top(menUnder(trips, fives, was)[1], (x) => x.now.pts)[0].p, 2 - go.length) : []),
       { key: 'keep', name: 'Play on', says: lead > 0 ? 'It works so far.' : 'The same plan, and maybe the shots start to fall.', plan: {} },
     ],
   };

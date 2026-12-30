@@ -1,4 +1,4 @@
-import { initialAndSurname, nicknameIfNeeded } from '../data/nicknames';
+import { FAMILY_FIRST, initialAndSurname, nicknameIfNeeded } from '../data/nicknames';
 import { Fragment, createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Team } from '../engine/types';
 import type { PlayerSpan } from '../data/schema';
@@ -108,7 +108,7 @@ const signed = (v: number, digits = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${
 const LONG_SURNAME = 10;
 const shortName = (name: string) => {
   const i = name.indexOf(' ');
-  if (i < 0) return name;
+  if (i < 0 || name === FAMILY_FIRST) return name;
   const last = name.slice(i + 1);
   // The nickname where "G. Antetokounmpo" would not fit (`nicknameIfNeeded`), else the turned-round form.
   const plain = `${name[0]}. ${last}`;

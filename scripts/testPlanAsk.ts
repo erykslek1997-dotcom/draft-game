@@ -50,7 +50,7 @@ for (let k = from; k < from + Number(process.argv[2] ?? 12); k++) {
   for (const hot of [undefined, { p, points: 14, usually: 8 }]) {
     const q = askStop(m, t, both, hot);
     n++;
-    if (q.of.length < 2 || q.of.length > 3 || q.of[q.of.length - 1].key !== 'keep') fail(`board ${k}, time-out: ${q.of.map((r) => r.key).join()}`);
+    if (q.of.length !== 3 || q.of[q.of.length - 1].key !== 'keep') fail(`board ${k}, time-out: ${q.of.map((r) => r.key).join()}`);
     for (const r of q.of) if (!whole(r.says) || !r.name || /undefined/.test(r.name)) fail(`board ${k}, time-out: "${r.name}", "${r.says}"`);
   }
 }
