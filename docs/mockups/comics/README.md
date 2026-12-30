@@ -1,5 +1,6 @@
-# Comic portraits
+# Drawn portraits
 
+One style for all: painted, thin outline, muted colours (the user chose it over the bold comic look on 2026-12-30).
 The user draws them elsewhere and accepts each one on a card before it goes into the game. Order: players without a photo
 (`../photos-commons/brakujace.md`), then odd silhouettes, then the rest.
 
@@ -12,3 +13,4 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Patrick Ewing | 121.png | 2026-12-30 |
 | Gus Williams | comic-gus-williams.png | 2026-12-30 |
 | Sidney Moncrief | 77626.png | 2026-12-30 |
+| Bobby Jones | 77193.png | 2026-12-30 |

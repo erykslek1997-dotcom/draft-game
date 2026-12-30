@@ -4,7 +4,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 87 | Bobby Jones | 1976-78 |
 | 86 | Mark Price | 1991-93 |
 | 85 | Tim Hardaway | 1996-98 |
 | 85 | Terry Porter | 1989-91 |
