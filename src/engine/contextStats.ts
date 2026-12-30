@@ -63,6 +63,9 @@ function context(span: PlayerSpan): [number, number, number, number, number, num
   return CONTEXT[span.id] ?? DEFAULT_CONTEXT;
 }
 
+/** How many of his two-pointers he takes at the rim, 0 to 1. */
+export const rimShareOf = (span: PlayerSpan): number => context(span)[2] / 1000;
+
 /** Teammates' three-point rate in the modern game. */
 function modernSpacing(mates: PlayerSpan[]): number {
   let threes = 0;

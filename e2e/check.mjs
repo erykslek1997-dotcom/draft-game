@@ -128,5 +128,13 @@ export function lookAtScreen() {
     }
     add('covered button', e, `"${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 30)}" under ${name(top)}`);
   }
+
+  // the end of the page, scrolled all the way down, still under the phone's fixed bar (2026-12-29: the space for it was never there)
+  const bar = dialog ? null : [...document.querySelectorAll('.nt main > *')].find((e) => css(e).position === 'fixed' && seen(e) && e.getBoundingClientRect().bottom > vh - 20 && e.getBoundingClientRect().height < vh / 2);
+  if (bar) {
+    const top = bar.getBoundingClientRect().top, down = page.scrollHeight - vh - page.scrollTop;
+    const under = texts.filter((t) => !layer(t.e) || layer(t.e) === document.body).find((t) => t.r.bottom - down > top + 3);
+    if (under) add('last line under the bar', under.e, under.text);
+  }
   return out;
 }

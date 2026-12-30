@@ -223,7 +223,7 @@ export function createLotteryDrum(canvas: HTMLCanvasElement, opts: LotteryDrumOp
       return;
     }
     b.out = true; b.pick = nextPick; b.fx = b.x; b.fy = b.y; b.ft = vt; b.dur = 0.5; flying.push(b);
-    opts.onStatus(`Pick #${nextPick} — another team.`, false);
+    opts.onStatus(`Pick #${nextPick}, another team.`, false);
     nextPick++;
     setGhost(nextPick);
     nextAt = vt + gapBefore(nextPick);

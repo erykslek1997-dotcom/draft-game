@@ -1,0 +1,13 @@
+/* the experts around a series: before it, after every game, and one of them in a time-out */
+.nt .vxs { list-style: none; margin: 0; padding: 0; display: grid; }
+.nt .vx { list-style: none; padding: 12px 0; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; }
+.nt .vxs .vx + .vx { border-top: 1px solid var(--rule); }
+.nt .vxs .vx:first-child { padding-top: 6px; }
+.nt .vx > span { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: hsl(var(--h) 42% 30%); color: #fff; font: 400 16px/1 var(--head); letter-spacing: 0.02em; }
+.nt .vx p { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 600 15px/1.25 var(--cond); color: var(--ink2); }
+.nt .vx p b { font-weight: 700; color: var(--ink2); }
+.nt .vx p em { flex: none; font-style: normal; font-weight: 700; color: var(--gold); }
+.nt .vx p s { flex: none; color: var(--ink3); }
+.nt .vx q { display: block; margin-top: 2px; font: 600 20px/1.28 var(--cond); color: var(--ink); quotes: none; text-wrap: pretty; overflow-wrap: anywhere; }
+.nt .vx q::before, .nt .vx q::after { content: none; }
+@media (max-width: 699px) { .nt .vx { gap: 12px; padding: 11px 0; } .nt .vx q { font-size: 18px; } }

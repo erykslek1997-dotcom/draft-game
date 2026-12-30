@@ -106,3 +106,5 @@ function shuffled<T>(source: readonly T[], rng: () => number): T[] {
   }
   return out;
 }
+/** As in a sentence: "the Moles"; a team with a name of its own keeps it. */
+export const theTeam = (name: string): string => (franchiseByName(name) ? `the ${teamNickname(name)}` : name);

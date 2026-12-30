@@ -1,0 +1,259 @@
+/* The Run (components/TheRun.tsx, 2026-12-25) */
+/* the win you spend, and the run's end */
+:root .nt .rn-won, :root .nt .rn-end { display: flex; align-items: center; gap: 22px; }
+:root .nt .rn-won > b, :root .nt .rn-end > b { font: 400 92px/0.9 var(--head); color: var(--gold); }
+:root .nt .rn-won small, :root .nt .rn-end small { font: 700 14px var(--cond); color: var(--ink2); }
+:root .nt .rn-won h2, :root .nt .rn-end h2 { margin: 2px 0 4px; font: 400 40px/1 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .rn-won p, :root .nt .rn-end p { margin: 0; font: 600 16px var(--num); color: var(--ink2); }
+:root .nt .rn-end { padding: 26px 28px; background: var(--card); color: var(--cink); border-radius: 4px; }
+:root .nt .rn-end > b { font-size: 150px; color: var(--cink); }
+:root .nt .rn-end small, :root .nt .rn-end p { color: var(--cink2); }
+:root .nt .rn-end h2 { font-size: 52px; color: var(--cink); }
+:root .nt .rn-end p em { margin-left: 14px; padding: 4px 10px; border-radius: 3px; background: var(--gold); color: var(--cink); font: 700 14px var(--cond); }
+:root .nt .rn-end.all { background: var(--gold); }
+:root .nt .rn-end.all p em { background: var(--cink); color: var(--card); }
+
+
+/* a rival: what he has going for him, who he is, his five */
+:root .nt .rn-rival { background: var(--surf); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
+:root .nt .rn-twist { margin: 0; padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; border-bottom: 1px solid var(--rule); font: 400 14px/1.4 var(--sans); color: var(--ink2); }
+:root .nt .rn-twist b { font: 400 22px/1 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .rn-rival.hard .rn-twist { background: var(--gold); color: var(--cink); }
+:root .nt .rn-rival.hard .rn-twist b { color: var(--cink); }
+:root .nt .rn-rival header { display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: var(--c); color: var(--k); }
+:root .nt .rn-rival header > div { flex: 1; min-width: 0; }
+:root .nt .rn-rival h2 { margin: 0 0 3px; font: 400 30px/1 var(--head); text-transform: uppercase; color: inherit; }
+:root .nt .rn-rival header p { margin: 0; font: 400 14px/1.4 var(--sans); color: inherit; }
+:root .nt .rn-rival dl { margin: 0; text-align: right; }
+:root .nt .rn-rival dt { font: 700 14px var(--cond); opacity: 0.85; white-space: nowrap; }
+:root .nt .rn-rival dd { margin: 0; font: 600 24px var(--num); }
+:root .nt .rn-rival .five-row { padding: 14px; gap: 8px; }
+:root .nt .rn-covered > div { height: 128px; border: 1px solid var(--rule2, var(--rule)); border-radius: 4px; display: grid; place-items: center; background: repeating-linear-gradient(135deg, var(--surf2) 0 8px, var(--surf) 8px 16px); }
+:root .nt .rn-covered b { font: 400 24px var(--head); color: var(--ink3); }
+
+/* your men: five on the floor, three beside it; a tap picks one up */
+:root .nt .rn-man { position: relative; display: block; min-width: 0; width: 100%; text-align: inherit; border-radius: 4px; transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
+:root .nt button.rn-man { cursor: pointer; }
+:root .nt .rn-man > .pmini { height: auto; }
+:root .nt .rn-man > em { position: absolute; right: 9px; top: 58px; padding: 3px 8px; border-radius: 3px; background: var(--red); color: #fff; font: 700 13px var(--cond); white-space: nowrap; }
+:root .nt .rn-man.held { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-5px); }
+:root .nt .rn-man.can { box-shadow: 0 0 0 2px var(--ink); }
+:root .nt .rn-man.no { filter: brightness(0.38); }
+:root .nt .rn-row2 { margin-top: 12px; }
+:root .nt .rn-row2-l { grid-column: 4 / 6; align-self: center; padding-left: 8px; font: 400 26px var(--head); text-transform: uppercase; color: var(--ink4, var(--ink3)); }
+:root .nt .rn-tip { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--ink2); }
+:root .nt .rn-tip.bad { color: var(--red); }
+:root .nt .rn-edges { display: flex; flex-wrap: wrap; gap: 8px 22px; font: 400 15px var(--sans); color: var(--ink2); }
+:root .nt .rn-edges b { margin-right: 4px; font: 600 18px var(--num); color: var(--gold); }
+:root .nt .rn-edges .bad b { color: var(--red); }
+
+/* the coaches */
+:root .nt .rn-coach { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+:root .nt .rn-coach b { display: block; font: 700 18px/1.2 var(--cond); }
+:root .nt .rn-coach span { display: block; margin-top: 2px; font: 400 14px/1.4 var(--sans); color: var(--ink2); }
+:root .nt .rn-coach em { flex: none; font: 700 15px var(--cond); }
+:root .nt aside .rn-coach { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+:root .nt .rn-list { display: grid; gap: 10px; }
+:root .nt .rn-list button { padding: 16px 18px; text-align: left; background: var(--card); color: var(--cink); border-radius: 4px; transition: box-shadow 0.18s ease; }
+:root .nt .rn-list .rn-coach span { color: var(--cink2); }
+:root .nt .rn-list .rn-coach b { font: 400 24px/1.1 var(--head); text-transform: uppercase; }
+:root .nt .rn-list .rn-coach em { padding: 9px 14px; border-radius: 3px; background: var(--cink); color: var(--card); }
+:root .nt .rn-list button:disabled { opacity: 0.45; }
+
+/* the start: everything face up, one of each */
+:root .nt .rn-head h2 { margin: 0 0 6px; font: 400 44px/1 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .rn-head p { margin: 0; max-width: 60ch; font: 400 16px/1.5 var(--sans); color: var(--ink2); }
+:root .nt .rn-list.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:root .nt .rn-list button.on { box-shadow: 0 0 0 3px var(--gold); }
+:root .nt .rn-list .rn-coach em:empty { display: none; }
+:root .nt .rn-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* a narrow card has no letters: the man you picked says his under the row */
+:root .nt .rn-said { display: none; }
+
+/* the staff has its own place on a phone, not above every screen */
+:root .nt .rn-staff { display: none; }
+@media (max-width: 600px) {
+  :root .nt .rn-staff { display: block; }
+  :root .nt .rn-staff .rn-coach { padding: 9px 0; border-bottom: 1px solid var(--rule); }
+}
+
+/* your team in numbers */
+:root .nt .rn-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px 36px; align-items: start; }
+:root .nt .rn-two > section { margin: 0; }
+:root .nt .rn-team .profile td.b { padding-right: 14px; }
+:root .nt aside .rn-team .profile td.l { width: 116px; font-size: 14px; }
+:root .nt aside .rn-team .profile td.v { width: 40px; }
+:root .nt .rn-avg { width: 100%; border-collapse: collapse; }
+:root .nt .rn-avg th { padding: 0 0 6px; text-align: right; font: 700 13px var(--cond); color: var(--ink3); }
+:root .nt .rn-avg td { padding: 9px 0; border-top: 1px solid var(--rule); text-align: right; font: 500 15px var(--num); }
+:root .nt .rn-avg th:first-child, :root .nt .rn-avg td:first-child { text-align: left; }
+:root .nt .rn-avg td:first-child { font: 700 17px var(--cond); }
+:root .nt .rn-avg .gone td { color: var(--ink3); }
+
+/* the map */
+:root .nt .rn-map { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, 112px); padding: 0; }
+:root .nt .rn-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+:root .nt .rn-map line { stroke: var(--rule); stroke-width: 2; vector-effect: non-scaling-stroke; }
+:root .nt .rn-map line.past { opacity: 0.5; }
+:root .nt .rn-map line.now { stroke: var(--ink); stroke-dasharray: 5 6; }
+:root .nt .rn-map line.been { stroke: var(--gold); stroke-width: 4; opacity: 1; }
+:root .nt .rn-map button { position: relative; justify-self: center; align-self: center; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 9px; margin-top: 22px; }
+:root .nt .rn-map i { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--surf2); box-shadow: 0 0 0 6px var(--bg, #0b0d11); transition: transform 0.18s ease, box-shadow 0.18s ease; }
+:root .nt .rn-map i > svg { width: 38px; height: 38px; }
+:root .nt .rn-map button:not(.k-game):not(.k-hard) i > svg { width: 30px; height: 30px; fill: none; stroke: var(--ink2); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+:root .nt .rn-map .k-hard i { outline: 2px solid var(--gold); outline-offset: -2px; }
+:root .nt .rn-map .k-boss i { width: 76px; height: 76px; background: var(--red); }
+:root .nt .rn-map .k-boss i > svg { width: 42px !important; height: 42px !important; stroke: #fff !important; }
+:root .nt .rn-map span { padding: 0 5px; background: var(--bg, #0b0d11); font: 700 14px/1.2 var(--cond); color: var(--ink2); }
+:root .nt .rn-map .next i { background: var(--card); }
+:root .nt .rn-map .next:not(.k-game):not(.k-hard) i > svg { stroke: var(--cink); }
+:root .nt .rn-map .k-boss.next i { background: var(--red); }
+:root .nt .rn-map .next span { color: var(--ink); }
+:root .nt .rn-map .been i { background: var(--gold); }
+:root .nt .rn-map .been:not(.k-game):not(.k-hard) i > svg { stroke: var(--cink) !important; }
+:root .nt .rn-map .past { opacity: 0.35; }
+:root .nt .rn-map .on i { box-shadow: 0 0 0 6px var(--bg, #0b0d11), 0 0 0 9px var(--gold); transform: scale(1.06); }
+:root .nt .rn-map button:focus-visible { outline: none; }
+:root .nt .rn-map button:focus-visible i { outline: 2px solid var(--gold); outline-offset: 4px; }
+:root .nt .rn-place { display: grid; gap: 14px; }
+:root .nt .rn-place-h { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+:root .nt .rn-place-h h2 { margin: 0 0 3px; font: 400 32px/1 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .rn-place-h p { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--ink2); }
+:root .nt .rn-place-h .rn-back { flex: none; margin: 0; }
+:root .nt .rn-place-h .btn { width: auto; min-width: 230px; }
+
+/* someone at the door, something happens */
+:root .nt .rn-door { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 26px; align-items: center; }
+:root .nt .rn-door h2, :root .nt .rn-event h2 { margin: 0 0 8px; font: 400 40px/1.02 var(--head); text-transform: uppercase; color: var(--ink); }
+:root .nt .rn-door p, :root .nt .rn-event p { margin: 0 0 16px; max-width: 52ch; font: 400 17px/1.5 var(--sans); color: var(--ink2); }
+:root .nt .rn-door .btn { width: auto; min-width: 230px; margin: 0 10px 8px 0; }
+:root .nt .rn-event { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 28px; background: var(--surf); border-radius: 4px; }
+:root .nt .rn-event-b { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+:root .nt .rn-back .btn { min-width: 150px; min-height: 48px; }
+:root .nt .rn-event-b .btn { width: auto; min-width: 180px; min-height: 52px; padding-block: 0; margin: 0; }
+:root .nt .rn-event-m { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 12px; }
+
+/* the plans */
+:root .nt .rn-rw button:focus-visible, :root .nt .rn-slots button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* the rewards */
+:root .nt .rn-rw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+:root .nt .rn-rw button { display: flex; flex-direction: column; text-align: left; background: var(--card); color: var(--cink); border-radius: 4px; overflow: hidden; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+:root .nt .rn-rw i { display: grid; place-items: center; height: 116px; background: var(--red); color: #fff; font: 400 62px/1 var(--head); }
+:root .nt .rn-rw .top i { background: var(--gold); color: var(--cink); }
+:root .nt .rn-rw div { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 5px; }
+:root .nt .rn-rw b { font: 400 25px/1.05 var(--head); text-transform: uppercase; }
+:root .nt .rn-rw span { font: 400 14px/1.45 var(--sans); color: var(--cink2); }
+@media (hover: hover) { :root .nt .rn-rw button:not(:disabled):hover, :root .nt .rn-slots button:not(:disabled):hover { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-3px); } }
+:root .nt .rn-rw.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root .nt .rn-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+:root .nt .rn-slots button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 6px; background: var(--card); color: var(--cink); border-radius: 4px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+:root .nt .rn-slots button:disabled { opacity: 0.4; }
+:root .nt .rn-slots b { font: 400 32px/1 var(--head); }
+:root .nt .rn-slots span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 600 14px var(--cond); color: var(--cink2); }
+:root .nt #rn-pick .hand > .hand-deal { border-top: 0; }
+:root .nt #rn-pick .d5-confirm { margin-top: 14px; }
+:root .nt .rn-back { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+:root .nt .rn-back:empty { display: none; }
+@media (max-width: 600px) { :root .nt .rn-back.rn-desk { display: none; } }
+:root .nt .rn-back .btn, :root .nt .rn-back .btn + .btn { width: auto; margin: 0; }
+
+:root .nt .rn-games { width: 100%; border-collapse: collapse; }
+:root .nt .rn-games td { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+:root .nt .rn-games td:first-child { width: 40px; font: 500 14px var(--num); color: var(--ink3); }
+:root .nt .rn-games td:last-child { padding-left: 12px; white-space: nowrap; text-align: right; font: 600 16px var(--num); }
+:root .nt .rn-games b { font: 700 19px var(--cond); }
+:root .nt .rn-games small { margin-left: 10px; font: 400 13px var(--sans); color: var(--ink3); }
+:root .nt .rn-games .l td:last-child { color: var(--red); }
+
+@media (max-width: 1000px) {
+  :root .nt .rn-list.three { grid-template-columns: minmax(0, 1fr); }
+  :root .nt .rn-six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root .nt .rn-said { display: block; margin: 12px 0 0; font: 400 14px/1.5 var(--sans); color: var(--ink2); }
+  :root .nt .rn-said b { font-weight: 600; color: var(--ink); }
+  :root .nt .rn-said span { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  :root .nt .rn-said i { font-style: normal; }
+}
+@media (min-width: 601px) and (max-width: 1000px) {
+  :root .nt .rn-man > em { top: 4px; right: 4px; left: 4px; padding: 2px 0; font-size: 12px; text-align: center; }
+  :root .nt .rn-map button { width: 76px; }
+  :root .nt .rn-place-h, :root .nt .rn-event { flex-direction: column; align-items: stretch; }
+  :root .nt .rn-event-m { justify-content: start; }
+  :root .nt .rn-door { grid-template-columns: 170px minmax(0, 1fr); }
+  :root .nt .rn-rw.four { grid-template-columns: minmax(0, 1fr); }
+  /* a tablet's cards, two by two: four across left no room for a name */
+  :root .nt #rn-pick .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root .nt #rn-pick .hand:not(.n5) { grid-template-columns: repeat(2, minmax(0, 230px)); }
+  :root .nt .rn-rw i { height: 90px; font-size: 48px; }
+}
+@media (max-width: 600px) {
+  :root .nt .rn-won { gap: 16px; }
+  :root .nt .rn-won > b { font-size: 72px; }
+  :root .nt .rn-won h2 { font-size: 28px; }
+  :root .nt .rn-won p { font-size: 14px; }
+  :root .nt .rn-end { padding: 18px; gap: 16px; }
+  :root .nt .rn-end > b { font-size: 104px; }
+  :root .nt .rn-end h2 { font-size: 32px; }
+  :root .nt .rn-end p em { display: block; width: fit-content; margin: 8px 0 0; }
+  :root .nt .rn-games small { display: block; margin: 2px 0 0; }
+  :root .nt .rn-twist { padding: 11px 14px; }
+  :root .nt .rn-rival header { padding: 10px 14px; gap: 12px; }
+  :root .nt .rn-rival h2 { font-size: 25px; }
+  :root .nt .rn-rival .five-row { padding: 10px; gap: 6px; }
+  :root .nt .rn-rival dd { font-size: 19px; }
+  :root .nt .rn-covered > div { height: 84px; }
+  :root .nt .rn-rw { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  :root .nt .rn-rw button { flex-direction: row; align-items: stretch; min-height: 88px; }
+  :root .nt .rn-rw i { flex: 0 0 92px; height: auto; font-size: 38px; }
+  :root .nt .rn-rw div { flex: 1; min-width: 0; padding: 12px 14px; justify-content: center; }
+  :root .nt .rn-rw b { font-size: 21px; }
+  :root .nt .rn-rw.four { grid-template-columns: minmax(0, 1fr); }
+  :root .nt .rn-man > em { top: 4px; right: 4px; left: 4px; padding: 2px 0; font-size: 12px; text-align: center; }
+  :root .nt .rn-row2 { margin-top: 8px; }
+  :root .nt .rn-row2-l { font-size: 20px; }
+  :root .nt .rn-tip { font-size: 14px; }
+  :root .nt .rn-team .profile td.l { width: 116px; }
+  :root .nt .rn-head h2 { font-size: 34px; }
+  :root .nt .rn-head p { font-size: 15px; }
+  :root .nt .rn-list button { padding: 13px 14px; }
+  :root .nt .rn-list .rn-coach b { font-size: 20px; }
+  :root .nt .rn-list .rn-coach em { padding: 8px 10px; font-size: 14px; max-width: 92px; text-align: center; }
+  :root .nt .rn-map { grid-template-rows: repeat(3, 92px); }
+  :root .nt .rn-map button { width: 100%; }
+  :root .nt .rn-map i { width: 48px; height: 48px; }
+  :root .nt .rn-map i > svg { width: 30px; height: 30px; }
+  :root .nt .rn-map button:not(.k-game):not(.k-hard) i > svg { width: 25px; height: 25px; }
+  :root .nt .rn-map .k-boss i { width: 58px; height: 58px; }
+  :root .nt .rn-map span { font-size: 13px; }
+  :root .nt .rn-place-h { flex-direction: column; align-items: stretch; gap: 12px; }
+  :root .nt .rn-place-h h2 { font-size: 27px; }
+  :root .nt .rn-door { grid-template-columns: 128px minmax(0, 1fr); gap: 16px; align-items: start; }
+  :root .nt .rn-door h2, :root .nt .rn-event h2 { font-size: 27px; }
+  :root .nt .rn-door p, :root .nt .rn-event p { font-size: 15px; margin-bottom: 12px; }
+  :root .nt .rn-door .btn { width: 100%; min-width: 0; margin: 0 0 8px; }
+  :root .nt .rn-event { flex-direction: column; align-items: stretch; padding: 18px 16px; gap: 18px; }
+  :root .nt .rn-event-b .btn { flex: 1; min-width: 0; }
+  :root .nt .rn-event-m { grid-auto-columns: minmax(0, 170px); }
+  :root .nt .rn-slots { gap: 6px; }
+  :root .nt .rn-slots button { padding: 14px 4px; }
+  :root .nt .rn-slots b { font-size: 26px; }
+}
+
+/* energy, and what a duo brings */
+:root .nt .rn-legs { position: relative; display: block; height: 22px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: var(--surf); }
+:root .nt .rn-legs i { position: absolute; inset: 0 auto 0 0; background: #3f6b4c; }
+:root .nt .rn-legs.low i { background: #9a6a1c; }
+:root .nt .rn-legs.empty i { background: var(--red); }
+:root .nt .rn-legs b { position: relative; display: block; text-align: center; font: 600 13px/22px var(--num); color: #fff; }
+:root .nt .clockbar .pb-v strong { display: block; margin-top: 4px; font: 400 34px/1 var(--head); letter-spacing: 0.02em; }
+:root .nt .clockbar .pb-foot b.up { color: var(--green); }
+:root .nt .clockbar .pb-foot b.dn { color: var(--red); }
+:root .nt .rn-with { width: 100%; min-width: 0; display: flex; flex-direction: column; }
+:root .nt .rn-friend { display: block; margin-top: 6px; padding: 4px 6px; border-radius: 3px; background: var(--gold); color: var(--cink); font: 700 13px/1.2 var(--cond); text-align: center; }
+:root .nt .rn-man > em { background: var(--gold); color: var(--cink); }
+:root .nt .rn-said > em { margin-left: 10px; color: var(--gold); font-weight: 600; }
+@media (max-width: 600px) {
+  :root .nt .rn-legs { height: 19px; margin-top: 4px; }
+  :root .nt .rn-legs b { font-size: 12px; line-height: 19px; }
+  :root .nt .rn-friend { font-size: 12px; }
+}

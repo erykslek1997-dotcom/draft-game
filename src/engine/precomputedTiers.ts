@@ -57,9 +57,12 @@ export type PrecomputedTierRow = [
   shootingGrade: string,
   playmakingRating: number,
   reboundingRating: number,
+  // 2026-12-29 (the user: smoother animations): the last three letters of the player's own card, finishing, durability and
+  // portability, each a place in the whole pool. The first card opened stood still for seconds on a slow phone.
+  letters: string,
 ];
 
-export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effective: number, ratings: { offense: number; defense: number }, defensiveTalent: number, offensiveTalent: number, offensiveTalentUncapped: number, card: { shooting: string; playmaking: number; rebounding: number }): PrecomputedTierRow {
+export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effective: number, ratings: { offense: number; defense: number }, defensiveTalent: number, offensiveTalent: number, offensiveTalentUncapped: number, card: { shooting: string; playmaking: number; rebounding: number; letters: string }): PrecomputedTierRow {
   return [
     span.id,
     ctx.position,
@@ -87,6 +90,7 @@ export function toPrecomputedRow(span: PlayerSpan, ctx: TierGateContext, effecti
     card.shooting,
     card.playmaking,
     card.rebounding,
+    card.letters,
   ];
 }
 
@@ -188,4 +192,20 @@ export function precomputedMetricRating(spanId: string, metric: 'playmaking' | '
 /** The card's OFF or DEF number, if the build shipped it. */
 export function precomputedRating(spanId: string, side: 'offense' | 'defense'): number | undefined {
   return loadRows().get(spanId)?.[side === 'offense' ? 18 : 19];
+}
+
+/** TAL as the team scores read it (`computeTalent`), if the build shipped it. */
+export function precomputedTalent(spanId: string): number | undefined {
+  return loadRows().get(spanId)?.[2];
+}
+
+/** The card's spacing number (`computeSpacing`), if the build shipped it. */
+export function precomputedSpacing(spanId: string): number | undefined {
+  return loadRows().get(spanId)?.[7];
+}
+
+export const LETTERS = ['finishing', 'durability', 'portability'] as const;
+/** One of the letters on the player's own card, if the build shipped them. */
+export function precomputedLetter(spanId: string, of: (typeof LETTERS)[number]): string | undefined {
+  return loadRows().get(spanId)?.[26]?.split(' ')[LETTERS.indexOf(of)];
 }

@@ -44,15 +44,6 @@
   margin: 0 0 8px;
 }
 
-/* 2026-09-11, user-reported live ("głębsza przebudowa", "brzydko to wygląda") — replaces the
-   2026-08-19 table rebuild (which itself replaced an earlier card-per-position grid). That table
-   matched the Team roster table's row shape, but its `<select>`/`<input type=number>` were bare,
-   unstyled native form chrome — the one surface left in the app that didn't share the Face-avatar
-   + colored-pill language Quick Five/Best Five/the Draft tab's own team strip all use. Real cards
-   again, but built from that same shared language this time (see RotationBuilder.tsx's own JSX
-   comment for the full reasoning), with the native controls heavily reskinned rather than
-   replaced — same real `<select>`/`<input>` underneath, unchanged keyboard/a11y behavior. */
-
 /* 2026-08-19, user's explicit ask: real per-player value context right where a rotation decision
    is actually made, not just a name in a dropdown. Same `.tier-badge`/`.at-grade-badge` pill
    shapes the rest of the app already uses for this exact data — no new visual language invented.
@@ -97,63 +88,4 @@
      that there are 3 (Face, name, meta). */
   margin-left: auto;
 }
-
-/* Draft history */
-
-/* Player pool grouped by player */
-
-/* Stable whole-career position label (e.g. "PG/SG") shown right next to the name — a quick
-   identity cue for a player the user doesn't recognize, deliberately muted so it doesn't compete
-   with the name itself. */
-
-/* SPACING tier pills. Each tier gets a fill from its own colour family with text from the
-   dark end of that same family — never plain grey — so the label stays legible against the
-   tint. Dark-mode variants below invert that pairing (dark fill, light text) rather than
-   reusing the light fills, which would go muddy on a dark surface. */
-
-/* One player only (Stephen Curry — see spacing.ts's SHOOTING_ANOMALY_PLAYER). Deliberately the
-   one badge that doesn't follow the cool-to-warm family the other six use: it isn't a rung on
-   the same ladder, so it shouldn't read like one. */
-
-/* Overall-rating tier pills (Cigarette Butt .. Greatest peak) — same .tier-badge shape as the
-   SPACING pills above, but a fully distinct 8-hue palette (grey -> brown -> olive -> green ->
-   cyan -> indigo -> magenta -> gold) so the two badge columns never read as the same scale when
-   they sit in the same row. Greatest peak gets the one gradient treatment, same reasoning as
-   .tier-anomaly: the rarest tier shouldn't look like a rung on the plain ladder below it. */
-/* Sixth Man — deliberately NOT another rung on the grey->gold ladder above (a role description,
-   not a power ranking, same reasoning the playoff Riser/Dropper badges use their own fully
-   separate red/green palette): a warm terracotta that doesn't sit anywhere else in this ladder. */
-/* GOAT — one rung above .rating-peak, deliberately not another shade of gold (it would just
-   read as "brighter Greatest peak" in a shared row): near-black with a bright gold border/text,
-   the one badge on this ladder that breaks the warm-gold family entirely, same reasoning
-   .tier-anomaly/.playoff-*-gold already use for their own rarest tier. */
-
-/* Playoff-performance tag pills — a third palette, fully distinct from both SPACING's and the
-   overall-rating's own hue families: red = efficiency dropped in the playoffs relative to the
-   league average, green = rose above it, darkening with tier. Platinum (the rarest, most
-   extreme tier on each side) gets the one gradient treatment, same reasoning as .tier-anomaly/
-   .rating-peak — but in vivid red/green rather than gold, so it can't be mistaken for either of
-   those two existing gradients when badges from different columns sit in the same row. */
-
-/* DUR tier pills (durability.ts) — a fourth palette, blue-to-violet, distinct from SPACING's
-   cool-to-warm, the overall rating's grey-to-gold, and playoff performance's red/green. DNP
-   reads as flat grey (off/unplayable, not a rung on the blue ladder). Ironman gets the one
-   gradient treatment, same reasoning as the other three families' rarest-tier gradients. */
-
-/* G_SMALL_SAMPLE badge (sampleSize.ts) — a single boolean flag, not a tier ladder, so it
-   deliberately doesn't take a fifth hue family the way SPACING/rating/playoff/DUR each did.
-   Dashed border reads as "advisory" rather than "graded," matching what it actually is: a caution
-   about the underlying data, not a judgment on the player. */
-
-/* G_BLACK_BOX (evidenceReport.ts) — plain-text panel, not a badge, so it gets its own small block
-   rather than reusing .tier-badge's pill styling. */
-
-/* Rendered as a sibling of `.table-scroll`, not a row inside it — a colSpan row that lives inside
-   a horizontally-scrolling table only shows whatever slice of itself the table happens to be
-   scrolled to, which cut off the evidence text on first ship. Full page width, no scroll. */
-
-/* The stat columns are wide enough to need horizontal scrolling on a narrow screen, but the
-   Draft button must never scroll out of reach — pin it to the left edge (2026-08-13, user
-   feedback: had to scroll right past every stat column just to click Draft). ".Why?" stays
-   pinned to the right edge for the same reason, on the opposite side. */
 

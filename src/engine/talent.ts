@@ -1,4 +1,4 @@
-import { precomputedOffensiveTalent, precomputedUncappedOffensiveTalent } from './precomputedTiers';
+import { precomputedOffensiveTalent, precomputedTalent, precomputedUncappedOffensiveTalent } from './precomputedTiers';
 import { tierCalibrationFor } from './tierCalibration';
 import type { OffensiveArchetype, PlayerSpan, Position } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
@@ -1621,41 +1621,6 @@ export function talentTermsForDiagnosis(rawSpan: PlayerSpan): Record<string, num
 }
 
 /**
- * 2026-08-12, G_BLACK_BOX: every named additive/subtractive term in `talentScaled` above, exposed
- * as labeled numbers rather than folded into one opaque total — so `evidenceReport.ts` can build a
- * real "why this rating" breakdown from the SAME numbers `computeTalent` actually used, instead of
- * a second, drifting reimplementation of the formula. Runs the identical usage-scale gate
- * `computeTalent` itself runs (base TAL at usageScale=1.0 decides whether the real usage scale
- * applies) so a caller reading this breakdown never sees a component computed at a different scale
- * than the one that produced the player's displayed TAL.
- */
-export interface TalentBreakdown {
-  usageScaleApplied: number;
-  synergy: number;
-  usagePenalty: number;
-  extremeUsagePenalty: number;
-  hiddenValue: number;
-  shootingAnomaly: number;
-  portability: number;
-  roleScalability: number;
-  playoffPerformance: number;
-  selfCreation: number;
-  darkoDefenseBonus: number;
-  darkoDefenseMalus: number;
-  /** Whether the defense component going into TAL is backed by real plus-minus/accolade data
-   * (`synergyGateDefense`'s corroboration gate), vs. capped as unconfirmed box volume. */
-  defenseCorroborated: boolean;
-  normalizedOffense: number;
-  /** Pre-corroboration-gate reading — compare against `normalizedDefense` to tell whether the
-   * uncorroborated cap actually bound (raw > gated means real box-defense activity is being
-   * held back for lack of confirming real-value/accolade data). */
-  normalizedDefenseRaw: number;
-  normalizedDefense: number;
-  positionCorrection: number;
-}
-
-
-/**
  * 2026-08-01, same day as the usage-scale addition above: with real FGA-based swings now
  * reaching several extra points at the very top of the scale, many genuinely different players
  * started landing on the exact same hard-clipped 100 — checked directly before shipping either
@@ -2080,7 +2045,8 @@ const TAL_DROP = new Set((envVar('TAL_DROP') ?? '').split(',').filter(Boolean));
 const TD = (k: string) => TAL_DROP.has(k);
 export function computeTalent(rawSpan: PlayerSpan): number {
   const span = ratingSpan(rawSpan);
-  const cached = talentCache.get(span.id);
+  // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
+  const cached = talentCache.get(span.id) ?? precomputedTalent(span.id);
   if (cached !== undefined) return cached;
 
   const ceiling = Math.min(

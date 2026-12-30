@@ -4,7 +4,5 @@
 export const BRAND = 'Primeball';
 /** The one-letter mark on the card backs, the menu and the posters (a stand-in until the real mark). */
 export const BRAND_MARK = 'P';
-/** The menu's tagline. */
-export const BRAND_TAGLINE = 'Every player at his peak.';
 /** A file-name-safe form of the name (exports, downloads). */
 export const BRAND_SLUG = 'primeball';

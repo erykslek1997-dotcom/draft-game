@@ -322,12 +322,6 @@ function luminance(hex: string): number {
  * lighter on near-black ones. */
 const patternColor = (field: string) => (luminance(field) < 0.16 ? shade(field, 0.16) : shade(field, -0.3));
 
-/** True when this team name has a franchise logo; names from before the pool (old saves, duel
- * links) keep the old code-and-colour mark. */
-export function hasTeamLogo(name: string): boolean {
-  return franchiseByName(name) !== undefined;
-}
-
 /** The inside of one logo's `<svg viewBox="0 0 100 100">`. `clipId` must be unique on the page. */
 export function logoMarkup(logo: FranchiseLogo, clipId: string, code = ''): string {
   const { shape, pattern, symbol, field, accent, rim } = logo;

@@ -1,3 +1,4 @@
+import { perTeam } from './teamMemo';
 import { microwaveReserves, sharedBallLoad } from './scoring';
 import { envVar } from './env';
 import type { Team } from './types';
@@ -45,7 +46,11 @@ export interface StyleProfile {
   glass: number;
 }
 
+const teamStyles = perTeam<StyleProfile>();
 export function styleProfile(team: Team): StyleProfile {
+  return teamStyles(team, workOutStyle);
+}
+function workOutStyle(team: Team): StyleProfile {
   const fit = fitScore(team);
   return {
     rimAttack: fit.components.rimPressureTeam,
@@ -91,10 +96,6 @@ function styleClashEdge(a: StyleProfile, b: StyleProfile): number {
     return sum + STYLE_CLASH_POINTS_PER_Z * Math.max(0, Math.min(STYLE_CLASH_MAX_Z - STYLE_CLASH_THRESHOLD_Z, gap));
   }, 0);
 }
-
-/** The same clashes one by one, for the results screen's "Vs you": per clash, the points each side
- * gains attacking the other (A attacking B, B attacking A). Their sums are the two `styleClashEdge`s. */
-export type StyleClashKey = 'rim' | 'spacing' | 'star' | 'glass';
 
 /**
  * Where the matchup is played. `single` (the live game: Draw Five, daily) keeps the original

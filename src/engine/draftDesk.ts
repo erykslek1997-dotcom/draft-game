@@ -83,31 +83,31 @@ export function takesFor(roster: PlayerSpan[]): Take[] {
   const nonSpacers = spacing.filter((s) => s.v < 20).map((s) => deskName(s.p));
   if (nonSpacers.length >= 2) {
     takes.push({ topic: 'spacing', expert: 'analyst', kind: 'concern', weight: 0.75,
-      line: `${list(nonSpacers)} don’t shoot it from outside. That paint is going to get crowded fast.`,
+      line: `${list(nonSpacers)} don’t shoot it from outside. The paint will be full.`,
       advice: 'a shooter who spaces the floor' });
   } else if (shooters.length === roster.length && roster.length >= 3) {
     takes.push({ topic: 'spacing', expert: 'analyst', kind: 'strength', weight: 0.85,
-      line: `Best spacing I’ve seen at this desk. ${list(shooters)} — you cannot leave any of them open.` });
+      line: `${list(shooters)} all shoot. You can’t leave any of them.` });
   } else if (shooters.length >= 2) {
     takes.push({ topic: 'spacing', expert: 'analyst', kind: 'strength', weight: 0.6,
-      line: `${list(shooters)} both stretch the floor. That’s real room to operate.` });
+      line: `${list(shooters)} both stretch the floor.` });
   }
 
   const rim = rimPressureTeam(roster);
   if (rim < 55) {
     takes.push({ topic: 'rimPressure', expert: 'analyst', kind: 'concern', weight: 0.6 + (55 - rim) / 100,
-      line: 'Nobody gets to the rim. Defenses will stay home on the shooters and live with long twos.',
+      line: 'Nobody gets to the rim. That means a lot of long twos.',
       advice: 'a slasher or a big who finishes inside' });
   } else if (rim >= 100) {
     const driver = best(roster, rimPressureForFit)!;
     takes.push({ topic: 'rimPressure', expert: 'analyst', kind: 'strength', weight: 0.45,
-      line: `${deskName(driver)} lives at the rim — the defense has to collapse every time he gets downhill.` });
+      line: `${deskName(driver)} gets to the rim whenever he wants.` });
   }
 
   const onBall = roster.filter((p) => ON_BALL_ARCHETYPES.includes(p.offensiveArchetype));
   if (onBall.length >= 3) {
     takes.push({ topic: 'ballShare', expert: 'analyst', kind: 'concern', weight: 0.65,
-      line: `${list(onBall.map(deskName))} all want the ball. Somebody’s going to be standing in the corner, unhappy.`,
+      line: `${list(onBall.map(deskName))} all want the ball. One of them will be standing in the corner.`,
       advice: 'someone who scores without the ball' });
   }
 
@@ -116,11 +116,11 @@ export function takesFor(roster: PlayerSpan[]): Take[] {
   const anchor = best(protectors, d);
   if (!anchor) {
     takes.push({ topic: 'rimProtection', expert: 'coach', kind: 'concern', weight: 0.85,
-      line: 'Nobody back there protects the rim. Every drive ends in a layup.',
+      line: 'Nobody here protects the rim.',
       advice: 'a big who protects the rim' });
   } else if (d(anchor) >= 88) {
     takes.push({ topic: 'rimProtection', expert: 'coach', kind: 'strength', weight: 0.8,
-      line: `${deskName(anchor)} behind them changes everything. Nobody’s getting easy layups.` });
+      line: `${deskName(anchor)} at the rim. No easy layups.` });
   } else if (d(anchor) < RIM_SOFT_DTAL && anchor.box.bpg < RIM_SOFT_BLOCKS) {
     takes.push({ topic: 'rimProtection', expert: 'coach', kind: 'concern', weight: 0.5,
       line: `${deskName(anchor)} is back there, but he’s not scaring anybody at the rim.`,
@@ -129,14 +129,14 @@ export function takesFor(roster: PlayerSpan[]): Take[] {
     // 2026-09-26, user-reported (Embiid 2023-25, D-TAL 63 with 1.7 blocks): a big who still
     // contests at the rim reads as solid-but-not-a-wall, not as someone nobody fears.
     takes.push({ topic: 'rimProtection', expert: 'coach', kind: 'concern', weight: 0.3,
-      line: `${deskName(anchor)} holds the paint, but he’s not the rim protector who shuts drives down on his own.`,
+      line: `${deskName(anchor)} is fine in the paint. He needs help there.`,
       advice: 'a big who protects the rim' });
   }
 
   const stopper = best(roster.filter((p) => isPerimeterDefender(p) && p.primaryPosition !== 'C'), d);
   if (stopper && d(stopper) >= 85) {
     takes.push({ topic: 'perimeterD', expert: 'coach', kind: 'strength', weight: 0.7,
-      line: `${deskName(stopper)} can take the other team’s best scorer every single night. That’s a real weapon.` });
+      line: `${deskName(stopper)} guards the other team’s best scorer every night.` });
   }
   const liability = best(roster.filter((p) => !protectors.includes(p)), (p) => -d(p));
   if (liability && d(liability) < 35) {
@@ -148,11 +148,11 @@ export function takesFor(roster: PlayerSpan[]): Take[] {
   const glass = best(roster, (p) => p.box.rpg)!;
   if (glass.box.rpg < 8) {
     takes.push({ topic: 'rebounding', expert: 'coach', kind: 'concern', weight: 0.7,
-      line: 'Who’s grabbing a rebound? Nobody here cleans the glass.',
+      line: 'Who’s getting a rebound? Nobody here averaged eight.',
       advice: 'a big who rebounds' });
   } else if (glass.box.rpg >= 13) {
     takes.push({ topic: 'rebounding', expert: 'coach', kind: 'strength', weight: 0.45,
-      line: `${deskName(glass)} is going to own the glass. Second chances every night.` });
+      line: `${deskName(glass)} averaged ${glass.box.rpg.toFixed(1)} rebounds. That part is done.` });
   }
 
   // ── Scout ────────────────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ export function takesFor(roster: PlayerSpan[]): Take[] {
       advice: 'a lead ball handler' });
   } else if (creator && pm(creator) >= 90 && onBall.length === 1) {
     takes.push({ topic: 'creation', expert: 'scout', kind: 'strength', weight: 0.75,
-      line: `${deskName(creator)} runs the show, and nobody else needs the ball. Nobody’s stepping on toes.` });
+      line: `${deskName(creator)} runs the offense, and nobody else needs the ball.` });
   } else if (creator && pm(creator) >= 90) {
     takes.push({ topic: 'creation', expert: 'scout', kind: 'strength', weight: 0.6,
       line: `${deskName(creator)} can get a good look out of any possession.` });
@@ -181,11 +181,11 @@ export function takesFor(roster: PlayerSpan[]): Take[] {
   if (stars.length >= 2) {
     takes.push({ topic: 'starPower', expert: 'scout', kind: 'strength', weight: 0.5,
       line: stars.length === roster.length
-        ? `Three picks, three stars in ${list(stars.map(deskName))}. Talent like that wins games by itself.`
-        : `Two real stars already in ${list(stars.map(deskName))}. Talent like that wins games by itself.` });
+        ? `Three picks, three stars. ${list(stars.map(deskName))}.`
+        : `Two real stars already, ${list(stars.map(deskName))}.` });
   } else if (stars.length === 1 && effectiveTalent(stars[0]) >= 95) {
     takes.push({ topic: 'starPower', expert: 'scout', kind: 'strength', weight: 0.4,
-      line: `${deskName(stars[0])} is a franchise player. You build around that and you’re fine.` });
+      line: `${deskName(stars[0])} is one of the best players you can get in this game.` });
   }
 
   return takes;
@@ -194,29 +194,29 @@ export function takesFor(roster: PlayerSpan[]): Take[] {
 /** Hand-written replies for the pairs a desk actually argues about; anything else falls back to
  * the replying expert's own generic opener. */
 const BRIDGES: Partial<Record<`${Topic}>${Topic}`, string>> = {
-  'spacing>rimProtection': 'Spacing doesn’t get you stops.',
-  'spacing>rebounding': 'Spacing doesn’t get you stops.',
-  'spacing>rimPressure': 'Shooting’s great until the shots stop falling.',
+  'spacing>rimProtection': 'They shoot, sure.',
+  'spacing>rebounding': 'They shoot, sure.',
+  'spacing>rimPressure': 'Shooters, yes.',
   'creation>ballShare': 'Too many cooks, though.',
-  'rimProtection>spacing': 'Great — until you have the ball.',
-  'perimeterD>creation': 'Stops are nice. You still have to score.',
-  'starPower>rimProtection': 'Talent’s great. Now look at the back line.',
-  'starPower>spacing': 'Talent, sure. Spacing is another story.',
+  'rimProtection>spacing': 'Now, who shoots?',
+  'perimeterD>creation': 'And who scores?',
+  'starPower>rimProtection': 'Now look behind them.',
+  'starPower>spacing': 'Stars, sure. Shooting?',
 };
 const OPENERS: Record<DeskExpert, string[]> = {
-  coach: ['Nice. But defense wins titles.', 'Pump the brakes.', 'I’m not buying it yet.'],
-  analyst: ['Let me bring it back to the numbers.', 'The numbers tell a different story.'],
-  scout: ['Let me push back a little.', 'Not so fast.'],
+  coach: ['Not there yet for me.', 'I see one problem.', 'Hold on.'],
+  analyst: ['One number bothers me.', 'I looked at the numbers.'],
+  scout: ['I don’t fully agree.', 'One thing, though.'],
 };
 const THIRD_STRENGTH_PREFIX: Record<DeskExpert, string> = {
-  coach: 'I’ll say this:',
-  analyst: 'In fairness,',
-  scout: 'Give the kid credit:',
+  coach: 'I like one thing:',
+  analyst: 'One plus:',
+  scout: 'On the good side:',
 };
 const THIRD_CONCERN_PREFIX: Record<DeskExpert, string> = {
-  coach: 'Here’s what bugs me:',
-  analyst: 'The numbers flag one more thing:',
-  scout: 'My worry is different:',
+  coach: 'What I don’t like:',
+  analyst: 'One minus:',
+  scout: 'What I’d worry about:',
 };
 
 /** Holes one big can fill at once, and how the consensus line names that part of the job. */
@@ -259,7 +259,7 @@ export function buildDraftDesk(roster: PlayerSpan[], picksLeft: number): DraftDe
   } else if (c1) {
     say(c1, `I’ll be honest, I’m worried. ${c1.line}`);
   } else {
-    turns.push({ expert: 'scout', text: 'Solid start. No holes, nothing flashy — just good players.' });
+    turns.push({ expert: 'scout', text: 'Good players, no big hole so far.' });
   }
 
   // 2. The biggest worry, answered by whoever owns it.
@@ -289,7 +289,7 @@ export function buildDraftDesk(roster: PlayerSpan[], picksLeft: number): DraftDe
     const conceding = lead !== undefined && c2.expert === lead.expert && c2.expert !== c1.expert;
     say(c2, conceding
       ? `${DESK_EXPERT_TITLE[c1.expert].replace('The ', '')} has a point, though. ${c2.line}`
-      : `And it’s not just that. ${c2.line}`);
+      : `One more. ${c2.line}`);
   }
 
   // 5. Close on what to go get.
@@ -301,10 +301,10 @@ export function buildDraftDesk(roster: PlayerSpan[], picksLeft: number): DraftDe
   const picks = `${NUMBER_WORDS[picksLeft] ?? picksLeft} more pick${picksLeft === 1 ? '' : 's'}.`;
   let consensus: string;
   if (!c1) {
-    turns.push({ expert: closer('coach'), text: `I’ve got nothing. ${picks} Keep stacking talent.` });
-    consensus = 'Best player available — this start has no hole to fill.';
+    turns.push({ expert: closer('coach'), text: `${picks} I’d just take the best player left.` });
+    consensus = 'The best player left.';
   } else if (oneBigFixesAll) {
-    turns.push({ expert: closer(c1.expert), text: `${picks} One big fixes both of our problems.` });
+    turns.push({ expert: closer(c1.expert), text: `${picks} One big would fix both.` });
     consensus = `A big who ${list(bigJobs)}.`;
   } else {
     turns.push({ expert: closer(c1.expert), text: `${picks} Go get ${c1.advice}.` });

@@ -1,3 +1,6 @@
+/* the moving ground under every screen (`ground.ts`); the plain black stays below it */
+:root:root { background: #0B0D11; }
+.ground { position: fixed; z-index: -1; left: 0; top: 0; width: 100%; height: 100lvh; pointer-events: none; }
 /* Night edition: tokens and base, from docs/mockups/draw-five-night/night.css (approved 2026-10-21). Every rule is scoped to .nt. */
 .nt {
   --bg: #0B0D11; --ink: #ECE6D7; --ink2: #A9A395; --ink3: #8C877C; --rule: #26272A; --rule2: #ECE6D7;
@@ -7,7 +10,6 @@
     --cond: 'Barlow Condensed', var(--sans); --num: 'JetBrains Mono Variable', 'JetBrains Mono', monospace; --sans: 'Inter Variable', Inter, system-ui, sans-serif;
   --cap-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpolygon%20points%3D%2723.60%2C12.00%2022.09%2C13.52%2023.08%2C15.42%2021.19%2C16.43%2021.58%2C18.53%2019.48%2C18.94%2019.23%2C21.07%2017.10%2C20.83%2016.24%2C22.80%2014.27%2C21.94%2012.87%2C23.57%2011.24%2C22.17%209.42%2C23.31%208.27%2C21.49%206.20%2C22.05%205.64%2C19.97%203.50%2C19.89%203.57%2C17.75%201.55%2C17.03%202.25%2C15.01%200.53%2C13.73%201.80%2C12.00%200.53%2C10.27%202.25%2C8.99%201.55%2C6.97%203.57%2C6.25%203.50%2C4.11%205.64%2C4.03%206.20%2C1.95%208.27%2C2.51%209.42%2C0.69%2011.24%2C1.83%2012.87%2C0.43%2014.27%2C2.06%2016.24%2C1.20%2017.10%2C3.17%2019.23%2C2.93%2019.48%2C5.06%2021.58%2C5.47%2021.19%2C7.57%2023.08%2C8.58%2022.09%2C10.48%27%20fill%3D%27%23a8791f%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%20fill%3D%27%23e2b545%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%276.4%27%20fill%3D%27%23e8762c%27%20stroke%3D%27%237a3510%27%20stroke-width%3D%270.8%27/%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%233b1a08%27%20stroke-width%3D%270.75%27%20stroke-linecap%3D%27round%27%3E%3Cline%20x1%3D%2712%27%20y1%3D%275.6%27%20x2%3D%2712%27%20y2%3D%2718.4%27/%3E%3Cline%20x1%3D%275.6%27%20y1%3D%2712%27%20x2%3D%2718.4%27%20y2%3D%2712%27/%3E%3Cpath%20d%3D%27M7.4%207.5%20Q10%2012%207.4%2016.5%27/%3E%3Cpath%20d%3D%27M16.6%207.5%20Q14%2012%2016.6%2016.5%27/%3E%3C/g%3E%3C/svg%3E");
   min-height: 100svh;
-  background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 16px;
@@ -152,7 +154,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .card .st b { display: block; font: 600 20px var(--num); }
 .card .st span { font: 700 12px var(--sans); letter-spacing: 0.1em; color: var(--cink2); }
 .card.sel { box-shadow: 0 0 0 2px var(--red); transform: translateY(-6px); }
-.card.dim { opacity: 0.35; }
+.card.dim { filter: brightness(0.38); }
 .card .over { margin-top: auto; text-align: center; padding: 10px; border-top: 1.5px solid var(--cink); font: italic 600 13px var(--sans); color: var(--cred); }
 .card .took { position: absolute; right: 8px; top: 40px; font: italic 700 13px var(--sans); color: #fff; background: var(--red); padding: 2px 8px; border-radius: 3px; }
 .card.joker { background: var(--gold); }
@@ -353,7 +355,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   .sw2 button { font: 700 16px var(--cond); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink3); padding-bottom: 4px; border-bottom: 2px solid transparent; }
   .sw2 button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .sm-head .x { margin-left: auto; }
-  .story-wrap { display: flex; justify-content: center; }
 }
 .nt {
   .prompt p b.dn { color: var(--red); }
@@ -479,8 +480,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .nt .xhead span { flex: 0 1000 auto; }
 .nt .xhead small { flex: none; }
 .nt .xfeed .xpost p { margin: 2px 0 0; padding: 0; border: 0; font: 400 14px/1.42 var(--sans); color: var(--ink); }
-.nt .xact { display: flex; gap: 28px; margin-top: 8px; font: 400 12px var(--sans); color: var(--ink3); }
-.nt .xact .liked { color: #F91880; }
 
 /* 2026-11-05, the playtest (a phone turned sideways: the page zoomed out, a third of the screen empty,
    the board cramped): between a phone and a laptop the player list drops its stat and report columns,
@@ -600,7 +599,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pickbar .pb-caps { padding: 8px 18px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--rule); }
 .pickbar .pb-k { font: 600 12px var(--sans); color: var(--ink3); text-transform: uppercase; letter-spacing: 0.08em; }
 .pickbar .pb-v { font: 700 22px var(--num); color: var(--gold); white-space: nowrap; }
-.pickbar .pb-v i { font-style: normal; color: var(--ink); }
+.pickbar .pb-v i { font: 500 13px var(--sans); color: var(--ink2); margin-left: 4px; }
 .pickbar .pb-pos { flex: 1 1 320px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 8px 10px; }
 .pickbar .pb-p { min-height: 48px; border-radius: 4px; border: 1.5px solid var(--gold); background: transparent; color: var(--ink); font: 700 18px/1.05 var(--cond); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
 .pickbar .pb-p small { font: 600 12px var(--sans); color: var(--gold); }

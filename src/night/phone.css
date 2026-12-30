@@ -182,7 +182,7 @@
   .nt .m2-mast span { display: none; }
   .nt .m2-resume { margin-top: 12px; padding: 8px 8px 8px 12px; border: 1px solid var(--rule3); border-radius: 8px; background: var(--surf2); }
   .nt .m2-resume small { color: var(--gold); font-size: 12px; }
-  .nt .m2-resume button { padding: 10px 12px; border-radius: 5px; background: var(--ink); color: var(--bg); font: 700 14px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; }
+  .nt .m2-resume button { min-height: 44px; padding: 10px 12px; border-radius: 5px; background: var(--ink); color: var(--bg); font: 700 14px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; }
   .nt .m2-tl { font-size: 12px; }
   .nt .m2-foot { margin-top: 16px; gap: 18px; font-size: 13px; }
 }
@@ -627,4 +627,56 @@
   :root .nt .m2-mast.f3-bar .m2-you-name { max-width: 100%; }
   :root .nt .m2-mast.f3-bar .m2-you > svg, :root .nt .m2-mast.f3-bar .m2-ic:last-of-type { flex: none; }
   :root .nt .m2-mast.f3-bar::after { display: none; }
+}
+/* the calendar where your games count: play it, sim it, or sim to the break (2026-12-28) */
+@media (max-width: 600px) {
+  .nt main > .btn2.phone-only.playsim { grid-template-columns: 1fr 1fr; }
+  .nt .btn2.playsim > .btn:nth-child(3) { grid-column: 1 / -1; }
+  .nt main:has(> .btn2.playsim), .nt main:has(> .btn2.calrun) { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+  /* nights going by on their own: the speeds stand where Play and Sim were, so the bar is as tall as before and the page does not move */
+  .nt aside > .cal-run > * { display: none; }
+  .nt main > .btn2.phone-only.calrun { grid-template-columns: 1fr 1fr; }
+  .nt .btn2.calrun > .speeds { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; }
+  .nt .btn2.calrun > .speeds > button { min-height: 48px; padding: 0; text-align: center; }
+}
+/* 2026-12-28, the phone audit of the way from the draft to the playoffs */
+.nt .pt-fil { display: none; }
+@media (max-width: 600px) {
+  /* the players start on the first screen: the tabs over them say the positions already, the rest waits behind one button */
+  .nt .pickbar:not(.clockbar) .pb-pos { display: none; }
+  .nt .ptabs:has(> .pt-fil) .search { order: -2; flex: 0 1 calc(100% - 112px); }
+  .nt .pt-fil { display: block; order: -1; flex: 0 0 100px; text-align: center; min-height: 44px; margin: 0 0 6px 12px; padding: 0 4px; border-radius: 4px; background: var(--surf2); font: 700 17px/1 var(--cond); color: var(--ink); }
+  .nt .pt-fil[aria-expanded='true'] { background: var(--card); color: var(--cink); }
+  .nt .f-shut .ptabs > .pt-more, .nt .f-shut .capsbar { display: none; }
+  .nt .f-shut .ptabs { margin-bottom: 10px; border-bottom: 1.5px solid var(--rule2); }
+  .nt .pickbar:not(.clockbar) .pb-caps { flex: 1 1 100%; min-width: 0; padding: 9px 14px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+  .nt .pickbar:not(.clockbar) .pb-full { grid-column: 1 / -1; }
+  .nt .pickbar:not(.clockbar) .pb-foot { gap: 6px 16px; }
+  .nt .slots.compact:not(:has(.filled)) .slot { min-height: 0; height: 60px; }
+  .nt .slots.compact:not(:has(.filled)) + .bench:not(:has(.filled)) .b { min-height: 34px; padding: 2px 6px; }
+  /* how your team plays: a line and its button */
+  :root .nt .cal-way { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  :root .nt .cal-way > :is(:first-child, .far, small) { grid-column: 1 / -1; }
+  :root .nt .cal-way > .btn { width: auto; min-height: 44px; padding: 8px 16px; }
+  :root .nt .cal-way > .far + .btn { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .nt .sx-say button { min-height: 44px; }
+  .nt .sx-hero:not(.sx-rank) .sx-say { height: auto; min-height: 176px; }
+  .nt .sx-say h2 { flex: none; }
+  .nt .sx-all { min-height: 44px; }
+  /* the season's pages: a finger needs more than the word */
+  .nt .tabs2 > button { position: relative; }
+  .nt .tabs2 > button::after { content: ''; position: absolute; inset: -6px 0; }
+}
+/* one button for what comes next, the others under it (2026-12-29) */
+@media (max-width: 600px) {
+  .nt main > .btn2.phone-only.lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nt .btn2.lead > .btn:first-child, .nt .btn2.lead > .btn:nth-child(2):last-child { grid-column: 1 / -1; }
+  .nt main:has(> .btn2.lead) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+/* a 360 px phone: the bracket's rounds do not run together, and all five season tabs fit */
+@media (max-width: 380px) {
+  :root .nt .bk-col h4 { font-size: 11px; letter-spacing: 0.02em; }
+  .nt aside section.snav .kv.nav, .nt aside section.snav .kv.nav.on { padding: 7px 6px 8px; }
 }

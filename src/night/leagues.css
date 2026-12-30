@@ -116,3 +116,5 @@
 :root .nt .sc-new span { font: 400 14px var(--sans); color: var(--cink2); }
 /* the main event grew by the league (2026-12-25): the poster grows with it, so both columns still end level */
 @media (min-width: 1025px) { :root .nt .f3-poster { flex: 1; } }
+/* in a side column there is no room beside it (2026-12-29) */
+:root .nt .yrun .lgm { grid-template-columns: minmax(0, 1fr); }

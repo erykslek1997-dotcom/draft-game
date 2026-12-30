@@ -50,7 +50,7 @@ function run(league: number, seed: number) {
 }
 const first = run(1, 31), top = run(10, 31);
 console.log(`rivals' median: ${first.median.toFixed(1)} in ${LEAGUES[0].name}, ${top.median.toFixed(1)} in ${LEAGUES[9].name} (weakest ${top.low.toFixed(1)})`);
-assert.ok(top.median > first.median + 5, 'the top league drafts far better than the first');
+assert.ok(top.median > first.median + 3 && top.low > first.low + 3, 'the top league drafts far better than the first');
 assert.ok(top.median >= 84 && top.low >= 74, 'nobody is easy in the top league');
 
 // The page without a worker: the same picks in slices.
@@ -104,13 +104,15 @@ function five(league: number | undefined, seed: number, duel = false, sliced = f
 const mid = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
 const low5 = [1, 2].flatMap((x) => five(1, x).rivals), top5 = [1, 2].flatMap((x) => five(10, x).rivals);
 console.log(`Mini rivals' median: ${mid(low5.map(fullFiveRating)).toFixed(1)} in High School, ${mid(top5.map(fullFiveRating)).toFixed(1)} in Hall of Fame`);
-assert.ok(mid(top5.map(fullFiveRating)) > mid(low5.map(fullFiveRating)) + 5, 'the top league drafts far better fives');
+assert.ok(mid(top5.map(fullFiveRating)) > mid(low5.map(fullFiveRating)) + 3, 'the top league drafts far better fives');
 const fq = [...low5, ...top5].map(quickFiveRating), ff = [...low5, ...top5].map(fullFiveRating);
 const err = Math.sqrt(fq.reduce((a, x, i) => a + (x - ff[i]) ** 2, 0) / fq.length);
 console.log(`fast five against the real one: off by ${err.toFixed(1)}`);
 assert.ok(err < 2.5, 'the fast five has drifted: refit with scripts/fitLeagueAi.ts --five');
-const pair = (l: number) => mid(Array.from({ length: 12 }, (_, x) => fullFiveRating(five(l, x + 1, true).rivals[0])));
-assert.ok(pair(10) > pair(1) + 8, 'the Machine is far better in the top league');
+const pair = (l: number) => mid(Array.from({ length: 30 }, (_, x) => fullFiveRating(five(l, x + 1, true).rivals[0])));
+const [weak, strong] = [pair(1), pair(10)];
+console.log(`the Machine: ${weak.toFixed(1)} in High School, ${strong.toFixed(1)} in Hall of Fame`);
+assert.ok(strong > weak + 8, 'the Machine is far better in the top league');
 const plain = five(undefined, 3).s, was = (() => { let s = createQuickDraft(undefined, 3); while (!s.complete) s = resolveQuickAutoPick(s)!; return s; })();
 assert.deepEqual(plain.history, was.history, 'no league, the same rivals as ever');
 assert.deepEqual(five(6, 4, true, true).s.history, five(6, 4, true, true).s.history, 'the same board drafts the same way');

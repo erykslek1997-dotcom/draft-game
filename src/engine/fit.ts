@@ -1,3 +1,4 @@
+import { perTeam } from './teamMemo';
 import { players } from '../data/players';
 import { isShotFirst, playmakingRelief, selfCreatorLevel, switchRoleScore, dataUsageDemand } from './skills';
 import { envVar } from './env';
@@ -819,7 +820,11 @@ export function fiveSwitchability(players: PlayerSpan[], slots: Position[]): num
 
 /** How much of the spacing bottleneck a five pays (`bottleneckScale`; the second unit's read, scoring.ts). */
 const GUARD_WING = Number(envVar('GUARD_WING') ?? '0.95'); // on 2026-12-09: series 0.5857 -> 0.5858, rest unchanged
-export function fitScore(team: Team, options: { bottleneckScale?: number } = {}): FitScoreResult {
+const teamFits = perTeam<FitScoreResult>();
+export function fitScore(team: Team, options?: { bottleneckScale?: number }): FitScoreResult {
+  return options ? workOutFit(team, options) : teamFits(team, workOutFit);
+}
+function workOutFit(team: Team, options: { bottleneckScale?: number } = {}): FitScoreResult {
   const starterEntries = primaryStarters(team);
   const starters = starterEntries.map((entry) => entry.player);
   const notes: string[] = [];
@@ -948,7 +953,7 @@ export function fitScore(team: Team, options: { bottleneckScale?: number } = {})
   // offensive systems (pairwiseFit pattern 5) genuinely lacks a playoff identity — dock it from
   // creationStructure rather than leaving it note-only.
   const helioPost = heliocentricPostConflict(starters, starterEntries.map((entry) => entry.slot), demandByPlayer);
-  if (helioPost) notes.push(`${helioPost.lead.playerName} wants an empty paint for his isolations and threes, ${helioPost.post.playerName} wants the ball on the block — two offenses that get in each other's way.`);
+  if (helioPost) notes.push(`${helioPost.lead.playerName} wants the paint empty and ${helioPost.post.playerName} wants the ball in it.`);
   const systemOverloadPenalty = 0;
   const creationStructure = Math.round(
     Math.max(
@@ -1211,7 +1216,7 @@ export function fitScore(team: Team, options: { bottleneckScale?: number } = {})
     (shotFirstLoads[1]?.load ?? 0) * SHOT_FIRST_SECOND_COST + (shotFirstLoads[2]?.load ?? 0) * SHOT_FIRST_THIRD_COST;
   if (shotFirstOverlapPenalty >= 2) {
     const names = shotFirstLoads.slice(0, 3).map(({ player }) => player.playerName);
-    notes.push(`${names.join(' and ')} are ${names.length > 2 ? 'all' : 'both'} shot-first first options — they want the same possessions.`);
+    notes.push(`${names.join(' and ')} are ${names.length > 2 ? 'all' : 'both'} first options who shoot first.`);
   }
   // 2026-09-30, engine calibration session 5 (the user, on Raja Bell beside Magic, George and
   // Embiid: "przy tak ofensywnym talencie Bell ma bronić i rzucać z cornera"; Danny Green likewise):
@@ -1230,7 +1235,7 @@ export function fitScore(team: Team, options: { bottleneckScale?: number } = {})
   );
   const threeAndDCredit = Math.min(THREE_AND_D_MAX_CREDIT, threeAndD.length * THREE_AND_D_CREDIT);
   if (threeAndDCredit > 0) {
-    notes.push(`${threeAndD.map(({ player }) => player.playerName).join(' and ')} ${threeAndD.length > 1 ? 'defend and space' : 'defends and spaces'} the floor around the scorers — the right complement.`);
+    notes.push(`${threeAndD.map(({ player }) => player.playerName).join(' and ')} ${threeAndD.length > 1 ? 'defend and space' : 'defends and spaces'} the floor around the scorers.`);
   }
   if (offBallLiabilities.length > 0) {
     notes.push(`${offBallLiabilities.join(' and ')} ${offBallLiabilities.length > 1 ? 'need' : 'needs'} the ball but can't space the floor when a teammate has it.`);

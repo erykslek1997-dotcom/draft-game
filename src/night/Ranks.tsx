@@ -52,7 +52,7 @@ export function Ranks({ version = 0, daily = true, onShown }: { /** Bump to read
         <span>Leaderboards</span>
         {account === null && (
           <button type="button" className="rk-in" onClick={() => void signInWithGoogle()}>
-            Sign in to get on them →
+            Sign in to get on them
           </button>
         )}
       </div>

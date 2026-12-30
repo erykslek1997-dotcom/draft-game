@@ -18,13 +18,15 @@ interface SavedDraft {
   version: 1;
   state: Omit<DraftState, 'draftedIds' | 'pool'> & { draftedIds: string[] };
   challenger?: ChallengeChallenger;
+  /** The teams are final and the season has begun. */
+  season?: boolean;
 }
 
-export function saveDraft(state: DraftState, challenger: ChallengeChallenger | undefined): void {
+export function saveDraft(state: DraftState, challenger: ChallengeChallenger | undefined, season = false): void {
   if (state.commissionerMode) return;
   const { draftedIds, pool: _pool, ...rest } = state;
   void _pool;
-  const saved: SavedDraft = { version: 1, state: { ...rest, draftedIds: [...draftedIds] }, challenger };
+  const saved: SavedDraft = { version: 1, state: { ...rest, draftedIds: [...draftedIds] }, challenger, ...(season ? { season } : {}) };
   const human = state.teams.find((t) => t.isHuman);
   const summary: DraftSaveSummary = {
     teamName: human?.name ?? 'Your team',
@@ -32,6 +34,7 @@ export function saveDraft(state: DraftState, challenger: ChallengeChallenger | u
     rosterSize: ROSTER_SIZE,
     savedAt: Date.now(),
     ...(state.dailyDay ? { day: state.dailyDay } : {}),
+    ...(season ? { season } : {}),
   };
   const keys = draftSaveKeys(saveSlotFor(state));
   try {
@@ -42,7 +45,7 @@ export function saveDraft(state: DraftState, challenger: ChallengeChallenger | u
   }
 }
 
-export function loadDraft(slot: DraftSaveSlot = 'draft'): { state: DraftState; challenger?: ChallengeChallenger } | null {
+export function loadDraft(slot: DraftSaveSlot = 'draft'): { state: DraftState; challenger?: ChallengeChallenger; season?: boolean } | null {
   try {
     const raw = window.localStorage.getItem(draftSaveKeys(slot).state);
     if (!raw) return null;
@@ -69,7 +72,7 @@ export function loadDraft(slot: DraftSaveSlot = 'draft'): { state: DraftState; c
       clearDraftSave(slot);
       return null;
     }
-    return { state, challenger: saved.challenger };
+    return { state, challenger: saved.challenger, season: saved.season };
   } catch {
     clearDraftSave(slot);
     return null;

@@ -102,7 +102,7 @@ export function AccountBar({ onSynced, menu, quiet, passive }: {
             </span>
           )}
           <span className="m2-pick-row">
-            <button type="submit" className="m2-acct-go">Save →</button>
+            <button type="submit" className="m2-acct-go">Save</button>
             <button type="button" className="lk-inline" onClick={() => void signOut()}>Sign out</button>
           </span>
         </form>
@@ -118,18 +118,18 @@ export function AccountBar({ onSynced, menu, quiet, passive }: {
       <section className="m2-acct" aria-label="Your account">
         <div className="m2-acct-box m2-acct-line">
           <div className="m2-acct-who">
-            <b>{account ? `${account.nickname} · ${levelTitle(lv.level)}` : 'Not signed in'}</b>
+            <b>{account ? `${account.nickname}, ${levelTitle(lv.level)}` : 'Not signed in'}</b>
             <span>
-              Level {lv.level} · {lv.into} / {lv.next} XP
+              Level {lv.level}, {lv.into} / {lv.next} XP
             </span>
           </div>
           {account ? (
             passive ? null : <button type="button" className="m2-acct-go" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-              {open ? 'Close' : 'Profile →'}
+              {open ? 'Close' : 'Profile'}
             </button>
           ) : (
             <button type="button" className="m2-acct-go" onClick={() => void signInWithGoogle()}>
-              Sign in →
+              Sign in
             </button>
           )}
         </div>

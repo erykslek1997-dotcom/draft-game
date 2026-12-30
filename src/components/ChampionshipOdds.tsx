@@ -41,7 +41,7 @@ function MatchupCard({ kind, opponent, seed, seriesWinProb, explanation, chips }
   if (!opponent) return null;
   return (
     <section>
-      <H3 note={`${teamLabel(opponent)}${seed ? ` · ${ordinal(seed)} in the ranking` : ''}`}>{kind === 'best' ? 'Best matchup' : 'Toughest opponent'}</H3>
+      <H3 note={`${teamLabel(opponent)}${seed ? `, ${ordinal(seed)} in the ranking` : ''}`}>{kind === 'best' ? 'Best matchup' : 'Toughest opponent'}</H3>
       <div className="kv">
         <span>Series win chance</span>
         <b>{pct(seriesWinProb)}</b>

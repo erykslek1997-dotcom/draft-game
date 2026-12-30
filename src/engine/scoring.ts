@@ -1,3 +1,4 @@
+import { perTeam } from './teamMemo';
 import { defenderProfile } from './liveDefense';
 import { isCreator, isPerimeterDefender, isRimProtector, selfCreatorLevel, dataUsageDemand, skill } from './skills';
 import { realResidualPoints } from './realTeamResiduals';
@@ -1947,8 +1948,8 @@ export function rotationScore(team: Team): RotationScoreResult {
   if (credibleCenters.length <= 1) {
     notes.push(
       credibleCenters.length === 1
-        ? 'Thin at center — one credible option, so foul trouble or an injury there has no real answer.'
-        : 'No credible center on the roster — the position is covered only by out-of-position or replacement-level players.',
+        ? 'Only one real center.'
+        : 'No real center on the roster.',
     );
   }
 
@@ -2698,7 +2699,11 @@ export function positionGaps(team: Team): number {
 }
 const SCORE_V2 = envVar('SCORE_V2') === '1'; // the simple team score (scoringV2.ts) as Overall
 const SC_DUMP = envVar('SC_DUMP') === '1'; // diagnosis only: expose the score's parts
+const teamScores = perTeam<ScoreBreakdown>();
 export function scoreTeam(team: Team): ScoreBreakdown {
+  return teamScores(team, workOutScore);
+}
+function workOutScore(team: Team): ScoreBreakdown {
   const talent = talentScore(team);
   const benchDepth = benchDepthScore(team);
   const unit2 = SC_BENCH ? secondUnit(team) : null;
@@ -2772,7 +2777,7 @@ export function scoreTeam(team: Team): ScoreBreakdown {
   const certainty = dataCertaintyAdjustment(team);
   const certaintyNotes =
     certainty <= -0.5
-      ? [`${Math.round(preBoxEraShare(team) * 100)}% of the minutes go to players from before 1973-74, whose numbers are partly estimated (no BPM, blocks or steals) — a riskier build (${certainty.toFixed(1)}).`]
+      ? [`${Math.round(preBoxEraShare(team) * 100)}% of the minutes go to players from before 1973-74, whose numbers are partly estimated: no blocks, steals or BPM (${certainty.toFixed(1)}).`]
       : [];
   return {
     talentScore: talent,
@@ -2922,19 +2927,15 @@ export function offenseParts(team: Team): ScorePart[] {
     { key: 'mismatch', label: 'Pick-and-roll & mismatches', w: c.mismatchStructure * OFFENSE_MISMATCH_STRUCTURE_BLEND_WEIGHT },
   ], adj);
 }
+// What the best defenses lose to `applyDefenseKnee` is part of their talent's points (2026-12-29, the user took it for a penalty).
 export function defenseParts(team: Team): ScorePart[] {
   const k = DEFENSE_SD / DEFENSE_RAW_SD;
-  const linear = teamDefensiveTalentScore(team);
   const hunt = DEF_PARTS.hunt ? defensiveHuntability(team).penalty : 0;
   const style = defenseStyleBonus(primaryStarters(team).map((a) => a.player));
-  const adjusted = linear - hunt + style;
-  const clamped = Math.max(0, Math.min(100, adjusted));
-  const kneed = Math.max(0, Math.min(100, DEF_PARTS.knee ? applyDefenseKnee(adjusted) : adjusted));
   const score = defenseScore(team);
   return finishParts(score, [{ key: 'dtal', label: 'Defensive talent', w: 1 }], [
     { key: 'hunt', label: 'A defender to hunt', points: -k * hunt },
     { key: 'style', label: 'Defensive scheme', points: k * style },
-    { key: 'knee', label: 'Diminishing returns at the top', points: k * (kneed - clamped) },
     { key: 'glass', label: 'Defensive rebounding & fouls', points: DEF_PARTS.glass ? teamGlass(team).defensePoints : 0 },
     { key: 'real', label: 'Real-team results', points: realResidualPoints(allAssignments(team), 'defense') },
   ]);

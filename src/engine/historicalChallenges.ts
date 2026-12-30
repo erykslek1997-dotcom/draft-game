@@ -10,16 +10,6 @@ export interface HistoricalChallengeCondition {
   value: string;
 }
 
-export interface HistoricalChallengeResult {
-  id: string;
-  title: string;
-  inspiration: string;
-  bonus: string;
-  completed: boolean;
-  progress: number;
-  conditions: HistoricalChallengeCondition[];
-}
-
 /**
  * 2026-09-26, the user ("może obliczone percentylami będzie lepiej pasować?"): the challenges used
  * fixed numbers ("Switchability minimum 85") that drifted out of reach whenever a score's scale

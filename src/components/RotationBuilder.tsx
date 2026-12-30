@@ -422,7 +422,7 @@ function RotationBuilderComponent({
   const submitBlockedReason = confirmDisabled
     ? confirmDisabledHint
     : slotErrors.length > 0
-      ? `Every position needs a starter and exactly ${GAME_MINUTES} minutes — still open: ${slotErrors.join(', ')}.`
+      ? `Every position needs a starter and exactly ${GAME_MINUTES} minutes. Still open: ${slotErrors.join(', ')}.`
       : overworkedPlayers.length > 0
         ? `Nobody can play more than ${GAME_MINUTES} minutes: ${overworkedPlayers.map((p) => maskName(p.playerName)).join(', ')}.`
         : underMinimum
@@ -464,7 +464,7 @@ function RotationBuilderComponent({
           Rotation
           <span>
             {placedTotal} / {GAME_MINUTES * STARTER_SLOTS.length}
-            {allValid ? ' · ready' : openMinutes > 0 ? ` · ${openMinutes} open` : ''}
+            {allValid ? ', ready' : openMinutes > 0 ? `, ${openMinutes} open` : ''}
           </span>
         </h3>
         {isSuggestion && <p className="empty-note">Suggested from your draft order and listed positions, not optimized. Check who starts where.</p>}
@@ -500,7 +500,7 @@ function RotationBuilderComponent({
                             >
                               {splitActive?.slot === slot && splitActive.leftIdx === filled[k - 1].idx && (
                                 <em>
-                                  {filled[k - 1].row.minutes} · {row.minutes}
+                                  {filled[k - 1].row.minutes}, {row.minutes}
                                 </em>
                               )}
                             </u>
@@ -510,7 +510,7 @@ function RotationBuilderComponent({
                             className={`sg${k === 0 ? ' st' : k >= 2 ? ' third' : ''}${open === idx ? ' sel' : ''}${player && !isPositionEligible(player, slot) ? ' oop' : ''}`}
                             style={{ flex: row.minutes || 0.0001 }}
                             onClick={() => setPicker(open === idx ? null : { slot, rowIdx: idx })}
-                            title={`${name} · ${row.minutes} min — tap to change`}
+                            title={`${name}, ${row.minutes} min, tap to change`}
                           >
                             <b>
                               {sp > 0 ? (
@@ -557,7 +557,7 @@ function RotationBuilderComponent({
                 {open !== null && rows[slot][open] && (
                   <div className="swap" role="listbox" aria-label={`${slot}: who plays here`}>
                     <span className="pop-h">
-                      {slot} ·{' '}
+                      {slot}, {' '}
                       {rows[slot][open].playerId ? `who comes in for ${nameOf(rows[slot][open].playerId).split(' ').slice(-1)[0]}?` : open === 0 ? 'who starts?' : 'who comes in?'}
                     </span>
                     {optionsFor(slot).map(({ player, eligible }) => {
@@ -579,7 +579,7 @@ function RotationBuilderComponent({
                           <small>{player.primaryPosition}</small>
                           <span className={`fit${eligible ? '' : ' bad'}`}>{eligible ? 'fits' : 'out of position'}</span>
                           <span className="now">
-                            {mins} min · can take {cap}
+                            {mins} min, can take {cap}
                           </span>
                         </button>
                       );
@@ -601,7 +601,7 @@ function RotationBuilderComponent({
       </section>
       <section>
         <h3>
-          Who plays how much<span>total · what his legs can take</span>
+          Who plays how much<span>total, what his legs can take</span>
         </h3>
         <table className="who3">
           <tbody>
@@ -619,7 +619,7 @@ function RotationBuilderComponent({
                       <u style={{ left: `${(cap / GAME_MINUTES) * 100}%` }} />
                     </div>
                   </td>
-                  <td className="c">{m === 0 ? 'not in the rotation' : over ? `over by ${m - cap} · costs Rotation` : `can take ${cap}`}</td>
+                  <td className="c">{m === 0 ? 'not in the rotation' : over ? `over by ${m - cap}, costs Rotation` : `can take ${cap}`}</td>
                 </tr>
               );
             })}
@@ -635,7 +635,7 @@ function RotationBuilderComponent({
         <p className="empty-note" style={{ marginTop: 10 }}>
           {durabilityOverworked.length > 0
             ? `Allowed, but ${durabilityOverworked.map(({ player, minutes }) => `${maskName(player.playerName).split(' ').slice(-1)[0]} at ${minutes}`).join(', ')} lowers your Rotation score. `
-            : `${GAME_MINUTES} minutes a spot; drag the ‖ handle between two players to move minutes. `}
+            : `${GAME_MINUTES} minutes a spot. Drag the ‖ handle between two players to move minutes. `}
           {rosterComplete && (
             <>
               <button
@@ -649,7 +649,7 @@ function RotationBuilderComponent({
               >
                 Suggest a rotation
               </button>
-              {' · '}
+              {', '}
             </>
           )}
           <button

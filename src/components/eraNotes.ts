@@ -6,9 +6,9 @@
 import type { PlayerSpan } from '../data/schema';
 import { predatesThreePointLine, stealsBlocksFullyRecorded } from '../engine/era';
 
-export const NOT_YET = '—';
-export const THREE_POINT_LINE_NOTE = 'No 3-point line yet — it arrived in 1979-80.';
-export const STEALS_BLOCKS_NOTE = 'Steals and blocks weren’t officially recorded until 1973-74.';
+export const NOT_YET = '–';
+export const THREE_POINT_LINE_NOTE = 'No 3-point line before 1979-80.';
+export const STEALS_BLOCKS_NOTE = 'Steals and blocks were not counted before 1973-74.';
 
 export function hadThreePointLine(span: Pick<PlayerSpan, 'spanLabel'>): boolean {
   return !predatesThreePointLine(span.spanLabel);
@@ -16,13 +16,5 @@ export function hadThreePointLine(span: Pick<PlayerSpan, 'spanLabel'>): boolean 
 
 export function hadStealsBlocksRecorded(span: Pick<PlayerSpan, 'spanLabel'>): boolean {
   return stealsBlocksFullyRecorded(span.spanLabel);
-}
-
-export type EraKey = 'vintage' | 'showtime' | 'jordan' | 'deadball' | 'modern';
-
-export interface EraStamp {
-  key: EraKey;
-  /** Hover text: which era and why it's remembered. */
-  title: string;
 }
 

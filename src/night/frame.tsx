@@ -1,5 +1,6 @@
 import { Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
+import { useBack } from './back';
 import { getSettings, reducedMotion } from '../settings';
 import './index.css';
 
@@ -107,11 +108,11 @@ const SpanCard = lazy(() => import('../components/PlayerPeekModal').then((m) => 
  * `key` changes, a phone brings the stage's prompt to the top — the cards just dealt, the AI on the
  * clock, your pick coming up. A computer shows it all already.
  */
-export function useStepScroll(key: string | number | null | undefined) {
+export function useStepScroll(key: string | number | null | undefined, of = '.prompt') {
   useEffect(() => {
     if (key == null || typeof window === 'undefined' || window.innerWidth > 600) return;
     const t = window.setTimeout(() => {
-      const el = document.querySelector<HTMLElement>('.nt main .prompt');
+      const el = document.querySelector<HTMLElement>(`.nt main ${of}`);
       if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY - 8;
       if (Math.abs(window.scrollY - top) > 24) window.scrollTo({ top, behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -263,7 +264,7 @@ export function Links({ onMenu, onHowTo, onSettings, menuPhoneOnly, menuLabel }:
       {onMenu && (
         <button type="button" className={cx('lk', 'lk-menu', menuPhoneOnly && 'po')} onClick={onMenu} aria-label={menuLabel ?? 'Menu'}>
           <LkIcon d={<path d="M15 6l-6 6 6 6" />} />
-          <span className="lk-t">← {menuLabel ?? 'Menu'}</span>
+          <span className="lk-t">{menuLabel ?? 'Menu'}</span>
         </button>
       )}
       {onHowTo && (
@@ -330,15 +331,35 @@ export function Btn({
   );
 }
 
-/** The big prompt over the stage. A red eyebrow only when something happens now. */
-export function Prompt({ eb, title, children, now, tone, className }: { eb: ReactNode; title: ReactNode; children?: ReactNode; now?: boolean; tone?: 'gold'; className?: string }) {
+/** The big prompt over the stage. The small line above it only when it says something the title doesn't (2026-12-28: it was on
+ * every screen); red when something happens now. */
+export function Prompt({ eb, title, children, now, tone, className }: { eb?: ReactNode; title: ReactNode; children?: ReactNode; now?: boolean; tone?: 'gold'; className?: string }) {
   return (
     <div className={cx('prompt', className)}>
-      <span className={cx('eb', now && 'now', tone)}>{eb}</span>
+      {eb != null && <span className={cx('eb', now && 'now', tone)}>{eb}</span>}
       <h2>{title}</h2>
       {children != null && <p>{children}</p>}
     </div>
   );
+}
+
+/** A number that runs to its new value instead of jumping there; `from`: where it starts the first time. */
+export function Count({ v, of = (x) => String(Math.round(x)), from, ms = 480 }: { v: number; of?: (x: number) => string; from?: number; ms?: number }) {
+  const [shown, setShown] = useState(from !== undefined && !reducedMotion() ? from : v), at = useRef(shown);
+  useEffect(() => {
+    const a = at.current, was = performance.now();
+    if (a === v) return;
+    let id = 0;
+    const step = () => {
+      const k = reducedMotion() ? 1 : Math.min(1, (performance.now() - was) / ms);
+      at.current = k < 1 ? a + (v - a) * (1 - (1 - k) ** 3) : v;
+      setShown(at.current);
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    step();
+    return () => cancelAnimationFrame(id);
+  }, [v, ms]);
+  return <>{of(shown)}</>;
 }
 
 /**
@@ -346,8 +367,8 @@ export function Prompt({ eb, title, children, now, tone, className }: { eb: Reac
  * Mini Draft"): the pick in the All-Time Draft's bar (`PickBar`): the band with the pick and its title, the caps
  * beside it, and one line under them. Red when it's your pick; grey while someone else picks.
  */
-export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick, children }: {
-  eb: string;
+export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick, foot, children }: {
+  eb?: string;
   title: ReactNode;
   capsK: string;
   caps: ReactNode;
@@ -359,14 +380,16 @@ export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick
   action?: ReactNode;
   /** The bar stays on top while the page scrolls. */
   stick?: boolean;
+  /** `once`: the deck beside the cards says the same, so the bar says it only where there is no deck. */
+  foot?: 'once';
   children?: ReactNode;
 }) {
   return (
-    <section className={cx('pickbar', 'clockbar', ai && 'ai', stick && 'stick')} aria-label={eb}>
+    <section className={cx('pickbar', 'clockbar', ai && 'ai', stick && 'stick')} aria-label={eb ?? (typeof title === 'string' ? title : undefined)}>
       <div className="pb-top">
         <div className="pb-clock">
-          <span className="pb-eb">{eb}</span>
-          <span className="pb-title">{title}</span>
+          {eb && <span className="pb-eb">{eb}</span>}
+          <span className={cx('pb-title', typeof title === 'string' && title.length > 16 && 'long')}>{title}</span>
         </div>
         <div className="pb-caps">
           <span className="pb-k">{capsK}</span>
@@ -380,13 +403,14 @@ export function ClockBar({ eb, title, capsK, caps, ai, full, tags, action, stick
         {tags && <div className="pb-tags">{tags}</div>}
         {action && <div className="pb-act">{action}</div>}
       </div>
-      {children != null && children !== false && <p className="pb-foot">{children}</p>}
+      {children != null && children !== false && <p className={cx('pb-foot', foot)}>{children}</p>}
     </section>
   );
 }
 
 /** A modal over the screen: a dim layer and the dialog (`.dlg` in the mockups). */
 export function Dialog({ title, onClose, children, small, className }: { title: ReactNode; onClose?: () => void; children: ReactNode; small?: boolean; className?: string }) {
+  useBack(onClose);
   useEffect(() => {
     if (!onClose) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -470,7 +494,7 @@ export function PhoneDock({ tabs }: { tabs: DockTab[] }) {
     <nav className="ph-dock" aria-label="Screen" style={gap ? { bottom: gap } : undefined}>
       {all.map((t, i) => (
         <button key={i} type="button" className={cx(t.on && 'on', t.go && 'go')} onClick={t.onClick}>
-          {t.label}
+          <span key={typeof t.label === 'string' ? t.label : i}>{t.label}</span>
           {t.badge ? <b>{t.badge}</b> : null}
         </button>
       ))}

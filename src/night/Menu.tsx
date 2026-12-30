@@ -1,9 +1,10 @@
-import { AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
+import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
+import { asNewcomer, filmDue, filmSeen, firstGameOver, newcomer, pretending } from '../components/firstGame';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
-import { dailyDayLabel, dailyDraftDay, type DailyDraftDay, type DailyDraftMode, type DailyRule } from '../dailyDraftDay';
+import { dailyDayLabel, dailyDraftDay, type DailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
 import { dailyDraftResult, ordinal } from '../components/dailyDraftProgress';
 import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary';
 import { Btn, Dialog } from './frame';
@@ -20,15 +21,18 @@ import { scoutFiles } from '../online/scouting';
 import { LeagueBar } from './Leagues';
 import { Ranks } from './Ranks';
 import { ScoutRoom } from './Scout';
+import { FirstFilm } from './FirstFilm';
 import { levelTitle } from '../online/careerPoints';
 
-export type MenuMode = 'bestfive' | 'quickfive' | 'draft' | 'duel';
+export type MenuMode = 'bestfive' | 'run' | 'quickfive' | 'draft' | 'duel';
 
-const MODES: { id: MenuMode; name: string; line: string; time: string }[] = [
-  { id: 'bestfive', name: 'Draw Five', line: 'Five cards. One cap. Beat the Machine.', time: '5 min' },
-  { id: 'quickfive', name: 'Mini Draft', line: 'Sixteen GMs. Five rounds. No mercy.', time: '8 min' },
-  { id: 'draft', name: 'All-Time Draft', line: 'Ten rounds, a season, a ring.', time: '30 min' },
-  { id: 'duel', name: 'Duel', line: 'One on one. Ten picks, one cap, one game.', time: '5 min' },
+/** `online`: only against people (the Duel since 2026-12-25, the user: "Duel zostaw jako tryb multiplayer"). */
+const MODES: { id: MenuMode; name: string; line: string; time: string; online?: boolean }[] = [
+  { id: 'bestfive', name: 'Draw Five', line: 'Keep one card in four at every position, then play the Machine', time: '5 min' },
+  { id: 'run', name: 'The Run', line: 'Take eight players through three rounds of games', time: '15 min' },
+  { id: 'quickfive', name: 'Mini Draft', line: 'Draft a starting five against 15 CPU teams', time: '8 min' },
+  { id: 'draft', name: 'All-Time Draft', line: 'Draft ten players, then play the season', time: '30 min' },
+  { id: 'duel', name: 'Duel', line: 'Pick five each with a friend, then play one game', time: '5 min', online: true },
 ];
 
 /** The day's number on the stamp: the dailies started with the new menu, 2026-11-13. */
@@ -38,36 +42,7 @@ function dailyNo(day: string): number {
   return Math.max(1, Math.round((Date.UTC(y, m - 1, d) - DAILY_NO_FROM) / 864e5) + 1);
 }
 
-/** "The room on today's rule" (menu F3): two of the desk's voices on the day's rule, one for it,
- * one against. Written here, light, so the menu still imports no engine. */
-const ROOM: Record<DailyRule['kind'], [string, string, number, string][]> = {
-  stars: [
-    ['Lex Superteam', 'SU', 300, 'One superstar? Real GMs draft two and pray nobody checks.'],
-    ['Mattia Sosini', 'SO', 200, 'One star and four who defend. That is a title team, Lex.'],
-  ],
-  team: [
-    ['Igor Bannerman', 'BN', 130, 'Take a franchise out and half the history books go with it.'],
-    ['Natalie Novacka', 'NN', 350, 'Good. Nobody gets the bargain everyone already knows.'],
-  ],
-  era: [
-    ['Jacob Binash', 'BI', 330, 'A whole decade off the board? There go my favourite players.'],
-    ['Mattia Sosini', 'SO', 200, 'Then draft the ones who would play today. Easy.'],
-  ],
-  theme: [
-    ['Bart Moonbat', 'MB', 55, 'Themes are a trap. Draft the best player and dare the rule.'],
-    ['Jake Onoffsky', 'ON', 215, 'Read the rule twice. The value is in who it lets in late.'],
-  ],
-  mates: [
-    ['Mikhail Prabuckov', 'PR', 275, 'Somebody had to pass him the ball. Draft those guys.'],
-    ['Mark Rotation', 'RO', 260, 'Teammates means depth. The bench wins this one.'],
-  ],
-  open: [
-    ['Bart Moonbat', 'MB', 55, 'No rules today. So no excuses either.'],
-    ['Natalie Novacka', 'NN', 350, 'Open day. The cap is the only rule, and it still bites.'],
-  ],
-};
-
-const MODE_BIG: Record<MenuMode, string> = { bestfive: '5', quickfive: '16', draft: '10', duel: '1v1' };
+const MODE_BIG: Record<MenuMode, string> = { bestfive: '5', run: '8', quickfive: '16', draft: '10', duel: '1v1' };
 
 /**
  * The menu (night edition, mockup `alltime.html#menu2`): the masthead, your team, a draft to
@@ -93,7 +68,13 @@ export function NightMenu({
   onFriends,
   onDuel,
   onAllTimeOnline,
+  onFirst,
+  onStill,
 }: {
+  /** Somebody's first game: Draw Five, at once. */
+  onFirst: () => void;
+  /** Its film stands still for a moment: time to get the game ready. */
+  onStill: () => void;
   /** The All-Time Draft online, up to 8 people (2026-11-13). */
   onAllTimeOnline?: () => void;
   /** The Duel, 1v1 (test mode). */
@@ -122,6 +103,10 @@ export function NightMenu({
   onLiveTest?: () => void;
 }) {
   const [synced, setSynced] = useState(0);
+  // 2026-12-29 (the first-game audit): who has never finished a game sees one, and everything else under it
+  const [fresh, setFresh] = useState(newcomer), first = fresh && (pretending() || (!savedDraft && sharedSeed === null));
+  // 2026-12-30 (the user): what the game is, before anything else, once
+  const [film, setFilm] = useState(filmDue);
   const [ranked, setRanked] = useState(false);
   const stand = myStand();
   const [dialog, setDialog] = useState<'settings' | 'howto' | 'you' | 'scouts' | null>(null);
@@ -137,18 +122,20 @@ export function NightMenu({
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+  const here = dialog === 'you' ? 'you' : tab;
   const [howToMode, setHowToMode] = useState<MenuMode>('bestfive');
-  const today = localDayKey();
+  const today = localDayKey(), files = Object.keys(scoutFiles()).length;
   const { account } = useAccount();
   const onlineFor = (id: MenuMode) => (id === 'quickfive' ? onFriends : id === 'draft' ? onAllTimeOnline : id === 'duel' ? onDuel : undefined);
   const hasOnline = MODES.some((m) => onlineFor(m.id));
-  const [playOnline, setPlayOnline] = useState(() => {
+  const [online0, setPlayOnline] = useState(() => {
     try {
       return localStorage.getItem('primeball.online.v1') === '1';
     } catch {
       return false;
     }
   });
+  const playOnline = online0 && !first;
   const setOnline = (on: boolean) => {
     setPlayOnline(on);
     try {
@@ -178,11 +165,10 @@ export function NightMenu({
   const streak = currentStreak(today).current;
   const yesterdayKey = localDayKey(new Date(Date.now() - 864e5));
   const yesterdayAllTime = dailyDraftResult('alltime', yesterdayKey);
-  const room = ROOM[allTime.day.rule.kind] ?? ROOM.open;
   const stampOn = new Date(`${allTime.day.day}T12:00:00`);
   const stampDay = stampOn.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
   const stampDate = stampOn.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
-  const playModes = MODES.map((m) => ({ m, online: onlineFor(m.id) })).filter(({ online }) => !playOnline || online);
+  const playModes = MODES.map((m) => ({ m, online: onlineFor(m.id) })).filter(({ m, online }) => (playOnline ? online : !m.online));
   const mainEvent = playModes.find(({ m }) => m.id === 'draft');
   const howBtn = (m: (typeof MODES)[number]) => (
     <button
@@ -206,6 +192,7 @@ export function NightMenu({
     const open = !played || DAILY_REPLAY_FOR_TESTING;
     return { day, played, open, line: played ? `✓ ${ordinal(played.place)} of ${played.field}` : day.testing ? `testing: ${dailyDayLabel(day.day)}` : day.title };
   })();
+  if (first && film) return <FirstFilm onStill={onStill} onPlay={() => (filmSeen(), onFirst())} onSkip={() => (filmSeen(), setFilm(false))} />;
   return (
     <div className="nt">
       <div className="game solo">
@@ -218,7 +205,7 @@ export function NightMenu({
                 <i>{BRAND.slice(5)}</i>
               </b>
               <span className="m2-icons">
-                <button type="button" className="m2-ic m2-you f3-you" onClick={() => setDialog('you')} title={`${teamName}${account ? ` · ${account.nickname}` : ''}`} aria-label="Your team and account">
+                <button type="button" className="m2-ic m2-you f3-you" onClick={() => setDialog('you')} title={`${teamName}${account ? `, ${account.nickname}` : ''}`} aria-label="Your team and account">
                   <TeamLogo name={teamName} size={30} />
                   <span className="f3-you-t">
                     <span className="m2-you-name">{teamName}</span>
@@ -231,8 +218,9 @@ export function NightMenu({
                 </button>
                 {/* 2026-12-23 (Eryk): on a desktop the bar also shows your level and the XP to the next one */}
                 {(() => {
-                  const lv = levelOf(careerStats().xp);
-                  return (
+                  // 2026-12-28 (the launch review): nothing that would only say zero to somebody who has just come in.
+                  const xp = careerStats().xp, lv = levelOf(xp);
+                  return xp > 0 && (
                     <button type="button" className="f3-lvl" onClick={() => setDialog('you')} title={`${lv.into} / ${lv.next} XP`} aria-label={`Level ${lv.level}, ${lv.into} of ${lv.next} XP`}>
                       <span className="f3-lvl-top">
                         <strong>Level {lv.level}</strong>
@@ -248,8 +236,8 @@ export function NightMenu({
                   );
                 })()}
                 {/* 2026-12-23 (Eryk): the streak sits beside the level; on a desktop it shows at 0 too */}
-                {(
-                  <span className={`f3-streak${streak > 0 ? '' : ' zero'}`} title={`Daily streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}>
+                {streak > 0 && (
+                  <span className="f3-streak" title={`Daily streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}>
                     {Array.from({ length: 7 }, (_, i) => (
                       <i key={i} className={i < Math.min(7, streak) ? 'on' : undefined} />
                     ))}
@@ -268,87 +256,91 @@ export function NightMenu({
             </div>
             {sharedSeed !== null && (
               <div className="m2-resume">
-                <span>Duel loaded: the All-Time Draft opens on a friend’s board</span>
+                <span>A friend sent you a board for the All-Time Draft</span>
                 <button type="button" onClick={() => onMode('draft')}>
-                  Play it →
+                  Play it
                 </button>
               </div>
             )}
-            {savedDraft && (
+            {savedDraft && !first && (
               <div className="m2-resume">
                 <span>
-                  <small>Draft in progress</small>
+                  <small>{savedDraft.season ? 'Season in progress' : 'Draft in progress'}</small>
                   <b>
-                    {savedDraft.teamName} · {savedDraft.humanPicks} of {savedDraft.rosterSize} picks
+                    {savedDraft.teamName}
+                    {!savedDraft.season && `, ${savedDraft.humanPicks} of ${savedDraft.rosterSize} picks`}
                   </b>
                 </span>
                 <button type="button" onClick={onContinue}>
-                  Continue →
+                  Continue
                 </button>
               </div>
             )}
             <div className="f3-cols">
-              <div className="f3-today" id="f3-today">
+              {first && (
+                <div className="f3-today">
+                  <div className="f3-poster f3-first">
+                    <span className="f3-k">Your first game</span>
+                    <strong className="f3-t">Pick your first five</strong>
+                    <p className="f3-rule">Every player is here at his best, from Bill Russell to Victor Wembanyama. Choose one of four at each position, then play a game.</p>
+                    <div className="f3-foot">
+                      <button type="button" className="f3-go" onClick={onFirst}>
+                        Play
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {!first && <div className="f3-today" id="f3-today">
                 <div className="f3-h">
                   <span>Today</span>
                   <small>
-                    {dailiesDone} of 3 · new in {untilTomorrow()}
+                    {dailiesDone > 0 && `${dailiesDone} of 3 done, `}new in {untilTomorrow()}
                   </small>
                 </div>
-                {/* the day's poster: the stamp, the rule, the room on it, the cap and Tip off */}
+                {/* the day's poster: the stamp, the rule, the cap and the button */}
                 <div className={`f3-poster${allTime.played ? ' done' : ''}`}>
                   <div className="f3-stamp" aria-hidden>
                     <span>Daily No.</span>
                     <b>{dailyNo(allTime.day.day)}</b>
                     <small>
-                      <span className="f3-wd">{stampDay} · </span>
+                      <span className="f3-wd">{stampDay}, </span>
                       {stampDate}
                     </small>
                   </div>
-                  <span className="f3-k">1 of 3 · All-Time daily{allTime.day.testing ? ` · testing ${dailyDayLabel(allTime.day.day)}` : ''}</span>
-                  <strong className="f3-t">{allTime.day.title.endsWith('.') ? allTime.day.title : `${allTime.day.title}.`}</strong>
+                  <span className="f3-k">All-Time daily{allTime.day.testing ? `, testing ${dailyDayLabel(allTime.day.day)}` : ''}</span>
+                  <strong className="f3-t">{allTime.day.title.replace(/\.$/, '')}</strong>
                   <p className="f3-rule">{allTime.day.ruleLine}.</p>
-                  <div className="f3-room">
-                    <span className="f3-room-k">The room on today’s rule</span>
-                    {room.map(([name, mono, hue, line]) => (
-                      <p key={name}>
-                        <i style={{ background: `hsl(${hue} 40% 38%)` }}>{mono}</i>
-                        <span>
-                          <b>{name}</b> {line}
-                        </span>
-                      </p>
-                    ))}
-                  </div>
                   <div className="f3-foot">
                     <span className="f3-facts">
-                      {allTime.day.cap} <i>caps</i> · 10 <i>rds</i>
+                      {allTime.day.cap} <i>caps</i> 10 <i>rounds</i>
                     </span>
                     <button type="button" className="f3-go" onClick={() => allTime.open && onDailyDraft(allTime.day)} disabled={!allTime.open}>
-                      {allTime.played ? `✓ ${ordinal(allTime.played.place)} of ${allTime.played.field}` : allTime.inProgress ? `Continue · ${allTime.inProgress.humanPicks}/${allTime.inProgress.rosterSize}` : 'Tip off →'}
+                      {allTime.played ? `✓ ${ordinal(allTime.played.place)} of ${allTime.played.field}` : allTime.inProgress ? `Continue, ${allTime.inProgress.humanPicks} of ${allTime.inProgress.rosterSize}` : 'Play the daily'}
                     </button>
                   </div>
                 </div>
                 <div className="f3-also">
                   <button type="button" className={drawFive && !DAILY_REPLAY_FOR_TESTING ? 'done' : undefined} onClick={onDailyDrawFive}>
                     <span>
-                      <small>2 of 3 · Draw Five daily</small>
+                      <small>Draw Five daily</small>
                       <b>{drawFiveStatus}</b>
                     </span>
-                    <em>{drawFive && !DAILY_REPLAY_FOR_TESTING ? 'See →' : 'Play →'}</em>
+                    <em>{drawFive && !DAILY_REPLAY_FOR_TESTING ? 'See' : 'Play'}</em>
                   </button>
                   <button type="button" className={miniCell.played ? 'done' : undefined} onClick={() => miniCell.open && onDailyDraft(miniCell.day)} disabled={!miniCell.open}>
                     <span>
-                      <small>3 of 3 · Mini daily</small>
+                      <small>Mini daily</small>
                       <b>{miniCell.line}</b>
                     </span>
-                    <em>{miniCell.played ? '' : 'Play →'}</em>
+                    <em>{miniCell.played ? '' : 'Play'}</em>
                   </button>
                 </div>
-              </div>
+              </div>}
               <div className="f3-play" id="f3-play">
                 <div className="f3-h">
-                  <span>Play</span>
-                  {hasOnline && (
+                  <span>{first ? 'Then' : 'Play'}</span>
+                  {hasOnline && !first && (
                     <span className="m2-sw" role="group" aria-label="Solo or online">
                       <button type="button" aria-pressed={!playOnline} onClick={() => setOnline(false)}>
                         Solo
@@ -362,23 +354,22 @@ export function NightMenu({
                 {/* the main event first, compact; the other modes as rows under it */}
                 {mainEvent && (
                   <div className="f3-main">
-                    <small>The main event</small>
                     <b>{mainEvent.m.name}</b>
-                    <span className="f3-meta">{playOnline ? 'Up to 8 GMs online · 10 rounds · a season' : '16 GMs · 10 rounds · a season'}</span>
-                    {!playOnline && (
+                    <span className="f3-meta">{playOnline ? 'Up to 8 GMs online, ten rounds, then a season' : '16 GMs, ten rounds, then a season'}</span>
+                    {!playOnline && !first && (
                       <span className="f3-lg">
-                        <b>League {stand.league} · {leagueAt(stand.league).name}</b>
+                        <b>{leagueAt(stand.league).name}</b>
                         <LeagueBar stand={stand} />
                       </span>
                     )}
                     <div className="f3-main-go">
-                      <button type="button" className="f3-start" onClick={() => (playOnline && mainEvent.online ? mainEvent.online() : onMode('draft'))}>
-                        Start a draft →
+                      <button type="button" className={`f3-start${first ? ' line' : ''}`} onClick={() => (playOnline && mainEvent.online ? mainEvent.online() : onMode('draft'))}>
+                        Start a draft
                       </button>
                       {howBtn(mainEvent.m)}
-                      {!playOnline && (
+                      {!playOnline && files > 0 && (
                         <button type="button" className="lk-inline" onClick={() => setDialog('scouts')}>
-                          Scouting files {Object.keys(scoutFiles()).length}/{FRANCHISES.length}
+                          Scouting files, {files} of {FRANCHISES.length}
                         </button>
                       )}
                     </div>
@@ -386,7 +377,7 @@ export function NightMenu({
                 )}
                 <ol className="f3-modes">
                   {playModes
-                    .filter(({ m }) => m.id !== 'draft')
+                    .filter(({ m }) => m.id !== 'draft' && !(first && m.id === 'bestfive'))
                     .map(({ m, online }) => (
                       <li key={m.id}>
                         <button type="button" className="f3-row" onClick={() => (playOnline && online ? online() : onMode(m.id))}>
@@ -402,29 +393,43 @@ export function NightMenu({
                         {howBtn(m)}
                       </li>
                     ))}
+                  {first && (
+                    <li>
+                      <button type="button" className="f3-row" onClick={() => (window.scrollTo({ top: 0 }), firstGameOver(), setFresh(false))}>
+                        <span className="f3-big">3</span>
+                        <span className="f3-row-t">
+                          <b>Daily games</b>
+                          <small>{hasOnline ? 'The same three for everyone today, and games with friends' : 'The same three for everyone today'}</small>
+                        </span>
+                        <span className="f3-arr" aria-hidden>
+                          →
+                        </span>
+                      </button>
+                    </li>
+                  )}
                 </ol>
                 {/* 2026-12-01: the legal pages and contact (static pages next to the app), and the
                     line that keeps the game clear of any claim to the league's name */}
                 <p className="m2-legal f3-legal">
                   <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy</a>
-                  <span aria-hidden> · </span>
+                  <span aria-hidden>, </span>
                   <a href={`${import.meta.env.BASE_URL}terms.html`}>Terms</a>
-                  <span aria-hidden> · </span>
+                  <span aria-hidden>, </span>
                   <a href="mailto:hello@primeball.app">hello@primeball.app</a>
                   <br />
                   Not affiliated with or endorsed by the NBA or its teams.
                 </p>
               </div>
             </div>
-            {onlineEnabled && <Ranks version={synced} onShown={setRanked} />}
+            {onlineEnabled && !first && <Ranks version={synced} onShown={setRanked} />}
             {/* the notes under both columns, so the poster and the modes end level (the user, 2026-12-23) */}
             <div className="f3-notes">
-            {yesterday.length > 0 && (
+            {yesterday.length > 0 && !first && (
               <p className="m2-note">
                 Yesterday’s {yesterday.length > 1 ? 'Jokers' : 'Joker'}:{' '}
                 {yesterday.map((j, i) => (
                   <span key={j.slot}>
-                    {i > 0 && ' · '}
+                    {i > 0 && ', '}
                     <b>{j.name}</b>, {j.legend ? 'a legend' : 'a scrub'}
                   </span>
                 ))}
@@ -433,10 +438,10 @@ export function NightMenu({
             {/* 2026-12-22 (UX review): the testing reroll only with the testing tools on (`?test=1`), not for every player. */}
             {DAILY_REPLAY_FOR_TESTING && AUTO_FINISH_FOR_TESTING && (
               <p className="m2-note">
-                Testing · reroll the day:{' '}
+                Testing, reroll the day:{' '}
                 {(['mini', 'alltime'] as const).map((m, i) => (
                   <span key={m}>
-                    {i > 0 && ' · '}
+                    {i > 0 && ', '}
                     <button type="button" className="lk-inline" onClick={() => onReroll(m, 1 + Math.floor(Math.random() * 365))}>
                       {m === 'mini' ? 'Mini' : 'All-Time'}
                     </button>
@@ -458,31 +463,40 @@ export function NightMenu({
             </div>
             {/* the phone's tab bar (menu F3 phone) */}
             <nav className="f3-tabs" aria-label="Menu">
-              <button type="button" className={tab === 'home' ? 'on' : undefined} aria-current={tab === 'home' || undefined} onClick={() => { setTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+              <button type="button" className={here === 'home' ? 'on' : undefined} aria-current={here === 'home' || undefined} onClick={() => { setTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                 Home
               </button>
-              <button type="button" className={tab === 'daily' ? 'on' : undefined} aria-current={tab === 'daily' || undefined} onClick={() => { setTab('daily'); goTo('f3-today'); }}>
-                Daily
-              </button>
-              <button type="button" className={tab === 'play' ? 'on' : undefined} aria-current={tab === 'play' || undefined} onClick={() => { setTab('play'); goTo('f3-play'); }}>
+              {!first && (
+                <button type="button" className={here === 'daily' ? 'on' : undefined} aria-current={here === 'daily' || undefined} onClick={() => { setTab('daily'); goTo('f3-today'); }}>
+                  Daily
+                </button>
+              )}
+              <button type="button" className={here === 'play' ? 'on' : undefined} aria-current={here === 'play' || undefined} onClick={() => { setTab('play'); goTo('f3-play'); }}>
                 Play
               </button>
               {ranked && (
-                <button type="button" className={tab === 'ranks' ? 'on' : undefined} aria-current={tab === 'ranks' || undefined} onClick={() => { setTab('ranks'); goTo('ranks'); }}>
+                <button type="button" className={here === 'ranks' ? 'on' : undefined} aria-current={here === 'ranks' || undefined} onClick={() => { setTab('ranks'); goTo('ranks'); }}>
                   Ranks
                 </button>
               )}
-              <button type="button" onClick={() => setDialog('you')}>
+              <button type="button" className={here === 'you' ? 'on' : undefined} aria-current={here === 'you' || undefined} onClick={() => setDialog('you')}>
                 You
               </button>
             </nav>
             {dataStatus}
             {/* 2026-12-04 (Eryk): How to play and Settings left the footer — each mode has its "?", the gear is up top */}
-            {onLiveTest && (
+            {(onLiveTest || AS_NEW_FOR_TESTING) && (
               <div className="m2-foot">
-                <button type="button" onClick={onLiveTest}>
-                  Live game bench (testing)
-                </button>
+                {onLiveTest && (
+                  <button type="button" onClick={onLiveTest}>
+                    Live game bench (testing)
+                  </button>
+                )}
+                {AS_NEW_FOR_TESTING && !first && (
+                  <button type="button" onClick={() => (asNewcomer(), window.scrollTo({ top: 0 }), setFilm(true), setFresh(true))}>
+                    See it as a new player (testing)
+                  </button>
+                )}
               </div>
             )}
           </div>

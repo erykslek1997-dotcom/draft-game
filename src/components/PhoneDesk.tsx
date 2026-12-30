@@ -3,6 +3,7 @@ import { maskName, maskText, maskYears } from './bombMask';
 import type { PlayerSpan } from '../data/schema';
 import { DESK_CAST, type DeskLine } from '../engine/desk';
 import { CALLS_PER_DRAFT, type CallId, type CallOption, type CallResult } from '../engine/deskCalls';
+import { useBack } from '../night/back';
 import { Btn, CapI, Dialog, NFace, fmtCaps } from '../night/ui';
 
 /**
@@ -55,7 +56,7 @@ export function PhoneChip({ left, live, onOpen }: { left: number; live: boolean;
       disabled={!live}
       title={live ? 'Call an expert from the studio' : 'Calls open on your pick'}
     >
-      Phone the desk · {left} left
+      Phone the desk, {left} left
     </button>
   );
 }
@@ -123,6 +124,7 @@ export function CallWindow({
   onStarAll: (players: PlayerSpan[]) => void;
   onClose: () => void;
 }) {
+  useBack(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -131,7 +133,7 @@ export function CallWindow({
   const id = result?.id;
   const title = id === undefined ? 'Dialling…' : id === 'desk' ? 'The Desk' : DESK_CAST[id].name;
   // No lens in the subtitle either: the names give the taste away soon enough.
-  const sub = id === undefined ? '' : id === 'moonbat' ? 'free call' : `${id === 'desk' ? 'chalk talk · ' : id === 'host' ? 'league sources · ' : ''}call ${callNumber ?? '?'} of ${CALLS_PER_DRAFT}`;
+  const sub = id === undefined ? '' : id === 'moonbat' ? 'free call' : `${id === 'desk' ? 'chalk talk, ' : id === 'host' ? 'league sources, ' : ''}call ${callNumber ?? '?'} of ${CALLS_PER_DRAFT}`;
   return (
     <>
       <div className="drawer-dim" onClick={onClose} aria-hidden />
@@ -155,7 +157,7 @@ export function CallWindow({
               <div>
                 <b>{maskName(p.playerName)}</b>
                 <small>
-                  {p.primaryPosition} · {maskYears(p.playerName, p.spanLabel)}
+                  {p.primaryPosition}, {maskYears(p.playerName, p.spanLabel)}
                 </small>
               </div>
               <span className="cst">

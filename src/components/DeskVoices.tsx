@@ -49,7 +49,7 @@ const DESK_KIND_LABEL: Record<DeskLine['kind'], string> = {
   praise: 'loves it',
   concern: 'concern',
   take: 'hot take',
-  right: 'hot take · right this time',
+  right: 'hot take, right this time',
   fact: 'the numbers',
   reply: 'replies',
   call: 'on the line',

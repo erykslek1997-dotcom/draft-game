@@ -37,7 +37,7 @@ function IntroPairs() {
         <div>
           <b>{s.playerName}</b>
           <small>
-            {s.spanLabel} · {spanBand(s).code} · {s.primaryPosition}
+            {s.spanLabel}, {spanBand(s).code}, {s.primaryPosition}
           </small>
         </div>
         <em className={lo ? 'lo' : undefined}>{primeOf(s)}</em>
@@ -47,9 +47,9 @@ function IntroPairs() {
   return (
     <div className="pg-pairs">
       <div>
-        <h3>Who plays: two at a position</h3>
+        <h3>Two players at every position</h3>
         <p>
-          The two players at a position share its <b>48 minutes</b>. Each point of PRIME between them is a minute more for the better one. A star barely needs a backup; two alike split it.
+          Two players share the <b>48 minutes</b> at a position. The better one gets a minute more for every point of PRIME between them.
         </p>
         <div className="pg-scale">
           <span>0 apart: 24–24</span>

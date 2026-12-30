@@ -43,7 +43,8 @@ import AllMetrics, { RivalEdge } from './AllMetrics';
 import { teamMetricValues, type TeamMetricValues } from '../engine/teamMetrics';
 
 import { shortenName } from './ShotChip';
-import SeasonView, { seasonPlayed, type SeasonState } from './SeasonView';
+import { seasonPart, yourGames } from './playedGames';
+import SeasonView, { seasonPlayed, type OnPlayed, type SeasonState } from './SeasonView';
 import { bestNight } from './SeasonCalendar';
 import { teamNickname } from '../engine/teamNames';
 import {
@@ -51,6 +52,7 @@ import {
   type ProfileRow,
   type ReportExtra,
 } from './ResultsReport';
+import { withMemory } from './deskMemory';
 import { DESK_CAST, buildDesk, buildRivalDesk, theirVoice, type DeskLine } from '../engine/desk';
 import { exportFullDraft } from '../engine/draftExport';
 import type { DailyDraftDay } from '../dailyDraftDay';
@@ -75,23 +77,9 @@ import { effectiveTalent } from '../engine/grades';
 import { LeagueMark } from '../night/league';
 import { RankHero, teamPanel } from '../night/seasonPieces';
 import { primeOf } from '../engine/prime';
+import { cancelIdle, scheduleIdle } from './idle';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 import { DUEL_SCORES, DuelCard, ShareNight, type PosterData } from '../night/Share';
-
-// 2026-09-14, user-reported live: shared scheduling helpers for both background-simulation
-// features below (Title Odds precision upgrade, the live season) — real work deferred until the
-// browser is actually idle, so neither one competes with the results screen's own first paint.
-// `requestIdleCallback` isn't in Safari; a short `setTimeout` is a reasonable stand-in (still
-// yields to the current paint/interaction, just without the "only when truly idle" guarantee).
-function scheduleIdle(fn: () => void): number {
-  const w = window as typeof window & { requestIdleCallback?: (cb: () => void) => number };
-  return w.requestIdleCallback ? w.requestIdleCallback(fn) : window.setTimeout(fn, 300);
-}
-function cancelIdle(handle: number): void {
-  const w = window as typeof window & { cancelIdleCallback?: (handle: number) => void };
-  if (w.cancelIdleCallback) w.cancelIdleCallback(handle);
-  else window.clearTimeout(handle);
-}
 
 /** Fast enough to paint instantly even pre-caching; kept modest anyway since the precise pass
  * below replaces it within a moment either way. */
@@ -129,6 +117,10 @@ interface Props {
   /** The draft's rules, for the ? on this screen and in the season. */
   howToPlay?: ReadonlyArray<{ title: string; body: string }>;
   syncPlayoffs?: SyncPlayoffs;
+  /** You came back to a season you had begun. */
+  inSeason?: boolean;
+  /** Your season goes on, or it is over: whether there is something to come back to (a free draft only). */
+  onSeason?: (on: boolean) => void;
   /** Online: no rematch, the room is over. */
   online?: boolean;
   teams: Team[];
@@ -373,12 +365,12 @@ function ChallengeDuel({
  * the results screen used to show the numbers (often a harsh 16th/16, 0% everywhere) without
  * ever saying what to do differently. */
 const NEXT_DRAFT_TIP: Record<string, string> = {
-  Talent: 'Top-end talent was the main gap. Spend early picks on the best player available and fill needs later.',
-  'Bench Depth': 'The bench gave back ground. Save some caps for the late rounds so your 6th–9th men can hold their own.',
-  Offense: 'The offense trailed the field. A second shot creator and more shooting around the stars would help.',
-  Spacing: 'The floor got crowded. Two or three reliable outside shooters around your stars would open it up.',
-  Fit: 'Some pieces overlapped — several players who want the ball or do the same job. Balance creators, shooters and defenders.',
-  Rotation: 'The rotation cost some points. Start players at their natural positions and keep minutes within what each can handle.',
+  Talent: 'Talent was the main gap. The first three picks are where it comes from.',
+  'Bench Depth': 'The bench lost minutes to every other bench. Keep some caps for rounds 6 to 9.',
+  Offense: 'The offense was below the league. It was one creator and a few shooters short.',
+  Spacing: 'Too few shooters. Two or three more in the first eight would fix it.',
+  Fit: 'Several of your players do the same job.',
+  Rotation: 'The rotation cost points: someone is out of position, or plays more minutes than he can take.',
 };
 
 /** 2026-09-25, user-reported ("Too many players needed the ball — nie jest to skład który wymaga
@@ -387,18 +379,18 @@ const NEXT_DRAFT_TIP: Record<string, string> = {
  * Spacing fit 95; Switchability and Rim pressure were the real gaps). The Fit tip now names the
  * weakest component. */
 const FIT_COMPONENT_TIP: Record<keyof FitScoreResult['components'], string> = {
-  creationStructure: 'Creation was unbalanced — too many ball-handlers, or too few. Build around one or two creators with finishers and shooters around them.',
-  pairingStructure: 'No real pick-and-roll pairing. A ball-handler who runs the screen with a big who rolls hard or pops to shoot is the simplest offense there is.',
-  spacingCompatibility: 'The non-shooters got in each other’s way. Pair each big who doesn’t shoot with shooters rather than another non-shooter.',
-  defensiveRoleCoverage: 'One defensive job was left thin. Aim for both a rim protector and a wing who can take the other team’s best scorer.',
-  switchability: 'The lineup struggled to switch. Opponents can pull your slowest big or smallest guard into pick-and-rolls — defenders who guard several positions help.',
-  huntResistance: 'Opponents had a clear matchup to target. Every weaker defender you start becomes their go-to — cover him with help or limit his minutes.',
+  creationStructure: 'Too many players who need the ball, or too few. One or two is the usual number.',
+  pairingStructure: 'No pick-and-roll pair. That takes a ball-handler and a big who rolls or shoots.',
+  spacingCompatibility: 'Two players who don’t shoot shared the floor too often.',
+  defensiveRoleCoverage: 'A rim protector or a wing for the other team’s best scorer was missing.',
+  switchability: 'This five can’t switch. Too few of them can guard more than one position.',
+  huntResistance: 'There was a weak defender to go at, and they went at him.',
   // 2026-11-28 (the user: 25/100 with no weak starter): this reads how close the whole rotation is to an elite unit (mean D-TAL 70 -> 90), not a weakness.
-  defensiveCohesion: 'Solid, but not an elite defensive unit. The bonus grows as the whole rotation — bench minutes too — gets closer to all-defense level.',
-  rimPressureTeam: 'Too reliant on jump shooting — the lineup lacked an inside finisher. A slasher or a big who scores at the rim and draws fouls would balance it.',
-  reboundingBalance: 'Rebounding was a weakness. One real rebounder in the frontcourt would help.',
-  sizeCoverage: 'The lineup was undersized for its positions. Bigger bodies at the forward spots help against physical teams.',
-  championshipStructure: 'The pecking order was unclear. Title teams have one or two stars and role players built around them.',
+  defensiveCohesion: 'A good defense, but not a great one. The bench minutes count here too.',
+  rimPressureTeam: 'Nobody got to the rim. This five lived on jump shots.',
+  reboundingBalance: 'Rebounding was a weakness. The frontcourt had no real rebounder.',
+  sizeCoverage: 'Too small for the positions, most of all at forward.',
+  championshipStructure: 'No clear first option, or too many of them.',
 };
 
 /**
@@ -411,10 +403,10 @@ const FIT_COMPONENT_TIP: Record<keyof FitScoreResult['components'], string> = {
  */
 const MEDIAN_OTAL_BY_SLOT: Record<Position, number> = { PG: 63, SG: 67, SF: 63, PF: 64, C: 62 };
 const OFFENSE_PART_TIP: Record<'spacing' | 'rimPressure' | 'playmaking' | 'selfCreation', string> = {
-  spacing: 'More shooting around your creators would open the floor.',
-  rimPressure: 'The offense was too reliant on jump shooting — it lacked an inside finisher.',
-  playmaking: 'A true passer would get your scorers the ball in rhythm.',
-  selfCreation: 'Late in the clock it lacked someone who can create his own shot.',
+  spacing: 'It needed more shooting around the ball.',
+  rimPressure: 'It had nobody who finishes inside.',
+  playmaking: 'It had no real passer.',
+  selfCreation: 'It had nobody who creates his own shot late in the clock.',
 };
 function offenseTip(team: Team): string {
   const minutes = new Map<string, { player: ResolvedSlotAssignment['player']; total: number; bySlot: Map<Position, number> }>();
@@ -437,8 +429,8 @@ function offenseTip(team: Team): string {
   const [weakestPart] = (['spacing', 'rimPressure', 'playmaking', 'selfCreation'] as const)
     .map((k) => [k, parts[k]] as const)
     .sort((a, b) => a[1] - b[1])[0];
-  if (!drag) return `The offense trailed the field. ${OFFENSE_PART_TIP[weakestPart]}`;
-  return `The offense trailed the field, and ${drag.row.player.playerName} gave it the least: offense ${offenseRating(drag.row.player)} in ${Math.round(drag.row.total)} minutes at ${drag.slot}, where a typical rotation player reads ${RATING_MEDIAN}. ${OFFENSE_PART_TIP[weakestPart]}`;
+  if (!drag) return `The offense was below the league. ${OFFENSE_PART_TIP[weakestPart]}`;
+  return `The offense was below the league. ${drag.row.player.playerName} is a ${offenseRating(drag.row.player)} on offense and plays ${Math.round(drag.row.total)} minutes at ${drag.slot}; the usual there is ${RATING_MEDIAN}. ${OFFENSE_PART_TIP[weakestPart]}`;
 }
 
 /**
@@ -453,8 +445,8 @@ function defenseTip(team: Team): string {
   const hasWing = Boolean(fit.inputs.wingCoverageConfirmed);
   const missing = !hasRim && !hasWing ? 'a rim protector or a wing stopper' : !hasRim ? 'a rim protector' : !hasWing ? 'a wing stopper' : null;
   const lack = missing ? ` The roster also lacked ${missing}.` : '';
-  if (!weakest) return `Defense was the main gap.${lack || ' The defenders didn’t add up to a unit — pair a paint anchor with perimeter stoppers.'}`;
-  return `Defense was the main gap, and ${weakest.name} gave it the least: defense ${weakest.rating} in ${weakest.minutes} minutes at ${weakest.slot}. Opponents hunt him — a better defender at ${weakest.slot}, or fewer minutes for him, would help.${lack}`;
+  if (!weakest) return `Defense was the main gap.${lack || ' Good defenders one by one, less good together.'}`;
+  return `Defense was the main gap. ${weakest.name} is a ${weakest.rating} on defense and plays ${weakest.minutes} minutes at ${weakest.slot}. Opponents go at him.${lack}`;
 }
 
 export function nextDraftTip(label: string, team: Team): string | undefined {
@@ -494,6 +486,21 @@ function deskReceipts(b: ScoreBreakdown, field: ScoreBreakdown[]): Partial<Recor
   };
 }
 
+
+/** What cost you most places, and one thing to do about it: the line under a draft that scored nothing (2026-12-29). */
+const COST: [keyof ScoreBreakdown, string, string][] = [
+  ['talentScore', 'top talent', 'The first three picks are where it comes from.'],
+  ['benchDepthScore', 'bench', 'Keep some caps for rounds 6 to 9.'],
+  ['spacingScore', 'shooting', 'Two or three more shooters would help.'],
+  ['offenseScore', 'offense', 'Look at OFF before you pick.'],
+  ['defenseScore', 'defense', 'Look at DEF before you pick.'],
+  ['fitScore', 'team fit', 'Pick men who do different jobs.'],
+  ['rotationScore', 'rotation', 'Somebody is out of position, or plays too much.'],
+];
+function costLine(b: ScoreBreakdown, field: ScoreBreakdown[]): string {
+  const [, name, tip, place] = COST.map(([k, name, tip]) => [k, name, tip, 1 + field.filter((x) => (x[k] as number) > (b[k] as number)).length] as const).reduce((a, x) => (x[3] > a[3] ? x : a));
+  return `Your ${name} was ${ordinal(place)} of ${field.length}. ${tip}`;
+}
 
 /** Your report's Draft Desk voices. The tone follows the final place (2026-09-24, user-reported
  * live: "wygrałem, czy jest sens żeby mnie pouczało?" — a champion got a "what held you back" list
@@ -538,7 +545,7 @@ function yourVoices({
     Object.entries(scores).sort((a, b) => a[1] - (fieldMedians[a[0]] ?? 0) - (b[1] - (fieldMedians[b[0]] ?? 0)))[0] ?? [];
   // 2026-10-14: "The Desk" (engine/desk.ts) — the same findings, voiced by the panel; the host
   // closes with next draft's tip, which the podium never hears.
-  return buildDesk({
+  return withMemory(String(seed), (recent, now) => buildDesk({
     team,
     strengths: insights.strengths,
     concerns: insights.concerns,
@@ -547,9 +554,10 @@ function yourVoices({
     style: scoutStyleLine(snapshot, insights.strengths.slice(0, podium ? 3 : 2).map((i) => i.id))?.text,
     tip: !podium && weakestLabel ? nextDraftTip(weakestLabel, team) : undefined,
     seed,
+    mem: { recent, now },
     receipts: deskReceipts(breakdown, field),
     ledger: teams.length ? deskLedger(team, teams) : undefined,
-  });
+  }));
 }
 
 /** A rival's panel — the same insight engine, about them: what works, and what can sink them. */
@@ -602,7 +610,7 @@ function ScoreDetails({ team, breakdown, fit, field }: { team: Team; breakdown: 
           Weakest links:{' '}
           {weakDefenders.map((row, i) => (
             <span key={row.name}>
-              {i > 0 && ' · '}
+              {i > 0 && ', '}
               <b>{shortenName(row.name)}</b> defense {row.rating} at {row.slot} ({row.minutes} min)
             </span>
           ))}
@@ -615,7 +623,7 @@ function ScoreDetails({ team, breakdown, fit, field }: { team: Team; breakdown: 
           <span className="sprof-k">Season profile</span>
           <b>{profile.label}</b>
           <span className="sprof-n">
-            Regular season <b>{profile.regularSeason}</b> · Playoffs <b>{profile.playoffs}</b>
+            Regular season <b>{profile.regularSeason}</b>, Playoffs <b>{profile.playoffs}</b>
           </span>
           <small>{profile.explanation}</small>
         </div>
@@ -692,7 +700,7 @@ const GROUP_LABEL: Record<ScoreGroup, string> = { starpower: 'Starpower', offens
 const GROUP_PARTS: Record<ScoreGroup, string[]> = { starpower: ['Talent'], offense: ['Spacing'], defense: [], chemistry: ['Bench', 'Fit', 'Rotation'] };
 const INFO_ROWS = ['Spacing', 'Rotation'];
 
-export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, league, unranked, howToPlay = [], challenger, daily, bomb, syncPlayoffs, online }: Props) {
+export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, league, unranked, howToPlay = [], inSeason, onSeason, challenger, daily, bomb, syncPlayoffs, online }: Props) {
   const onRematch = online ? undefined : rematchProp;
   const [held, setHeld] = useState(false);
   const [helpOpen, setHelpOpen] = useState<'howto' | 'settings' | null>(null);
@@ -713,7 +721,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // own playoff games): played in the background as soon as this screen opens — a few seconds,
   // in slices, so the page stays usable — and opened from the hero's "Your season".
   const [seasonState, setSeasonState] = useState<SeasonState>({ status: 'running', progress: null });
-  const [seasonOpen, setSeasonOpen] = useState(false);
+  const [seasonOpen, setSeasonOpen] = useState(inSeason === true);
   const seasonOpenRef = useRef(false);
   seasonOpenRef.current = seasonOpen;
   // Scores, ranking and matchup simulation must all read the same corrected rotations as the
@@ -763,6 +771,11 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const leagueEval = preciseLeagueEval ?? fastLeagueEval;
   const leagueEvalByTeamId = useMemo(() => new Map(leagueEval.map((entry) => [entry.teamId, entry])), [leagueEval]);
 
+  /** The games you played and how your team plays the others (`playedGames.ts`), where there is one team of yours. */
+  const mySeason = (seed: string) => {
+    const me = scoredTeams.filter((t) => t.isHuman);
+    return me.length === 1 ? seasonPart(seed, me[0].id, league) : undefined;
+  };
   useEffect(() => {
     const abort = new AbortController();
     setSeasonState({ status: 'running', progress: null });
@@ -776,9 +789,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     };
     const seed = seasonSeed(scoredTeams);
     const handle = scheduleIdle(() => {
-      simulateLiveSeasonAsync(scoredTeams, seed, onProgress, abort.signal)
+      simulateLiveSeasonAsync(scoredTeams, seed, onProgress, abort.signal, mySeason(seed))
         .then(async (season) => {
-          const playoffs = await simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, abort.signal);
+          const playoffs = await simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, abort.signal, yourGames(seed).games);
           setSeasonState({ status: 'done', season, playoffs });
         })
         .catch((error: unknown) => {
@@ -790,6 +803,14 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       abort.abort();
     };
   }, [scoredTeams]);
+
+  // A game you played yourself, or another way to play from tonight on (2026-12-26 and 12-28, the match with a plan): the rest follows from it.
+  const recount: OnPlayed = async (what) => {
+    if (seasonState.status !== 'done') return;
+    const seed = seasonSeed(scoredTeams), season = what === 'season' ? await simulateLiveSeasonAsync(scoredTeams, seed, undefined, undefined, mySeason(seed)) : seasonState.season;
+    const playoffs = await simulateLivePlayoffsAsync(scoredTeams, season.standings, seed, undefined, yourGames(seed).games);
+    setSeasonState((s) => (s.status === 'done' && s.season === seasonState.season ? { status: 'done', season, playoffs } : s));
+  };
 
   // The one roster this screen exists to show off — the player's own, or (a defensive fallback for
   // a no-human commissioner draft) the Final Power Ranking's #1. Drives the hero header below.
@@ -993,6 +1014,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // a daily player who never plays it gets the draft's points only). Read from the saved progress
   // each render, so closing the season view brings it in.
   const seasonDone = seasonState.status === 'done' && seasonState.playoffs !== null && seasonPlayed(scoredTeams);
+  const goesOn = (seasonOpen || inSeason === true) && !seasonDone;
+  useEffect(() => onSeason?.(goesOn), [goesOn, onSeason]);
 
   // 2026-10-09, descriptions plan: once the season has been played, one line on whether it agreed
   // with the grade — within two places of the draft rank, or not.
@@ -1068,11 +1091,11 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     if (!daily || !humanRanked) return;
     // No names: the same draft is everyone's today.
     const lines = [
-      `${BRAND} Daily · ${daily.mode === 'bomb' ? 'The Bomb' : 'All-Time'} · ${daily.day}`,
-      daily.bomb ? `${daily.cap} caps · 💣 round ${daily.bomb.round}${bomb?.named ? (daily.bomb.gem ? ' · a gem' : ' · a role player') : ''}` : `${daily.cap} caps · ${daily.title}`,
-      `Power ranking: ${ordinal(humanRanked.rank)} / ${ranked.length} · rating ${humanRanked.breakdown.overall}`,
+      `${BRAND} Daily, ${daily.mode === 'bomb' ? 'The Bomb' : 'All-Time'}, ${daily.day}`,
+      daily.bomb ? `${daily.cap} caps, 💣 round ${daily.bomb.round}${bomb?.named ? (daily.bomb.gem ? ', a gem' : ', a role player') : ''}` : `${daily.cap} caps, ${daily.title}`,
+      `Power ranking: ${ordinal(humanRanked.rank)} / ${ranked.length}, rating ${humanRanked.breakdown.overall}`,
     ];
-    if (dailySeason) lines.push(`Season: ${dailySeason.wins}-${dailySeason.losses} · ${dailySeason.playoffs}`);
+    if (dailySeason) lines.push(`Season: ${dailySeason.wins}-${dailySeason.losses}, ${dailySeason.playoffs}`);
     if (await copyLink(lines.join('\n'))) {
       setDailyCopied(true);
       setTimeout(() => setDailyCopied(false), 2000);
@@ -1088,6 +1111,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   if (!heroRanked) return null;
   const hero = heroRanked;
   const played = seasonDone;
+  // the season is over: the next draft is the button (2026-12-29, the first-game audit)
+  const again = played && !daily && onRematch ? () => onRematch() : undefined;
   const heroTeam = displayTeam(hero.team);
   const fieldSize = ranked.length;
   const tier = resultTierLabel(hero.rank, fieldSize);
@@ -1187,14 +1212,14 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     helpOpen === 'settings' ? (
       <NightSettings onClose={() => setHelpOpen(null)} />
     ) : helpOpen === 'howto' ? (
-      <NightHowTo lead={`All-Time Draft · ${fieldSize} teams, ${ROSTER_SIZE} rounds, then the season.`} rules={howToPlay.map((r) => [r.title, r.body] as [string, ReactNode])} onClose={() => setHelpOpen(null)} />
+      <NightHowTo lead={`All-Time Draft, ${fieldSize} teams, ${ROSTER_SIZE} rounds, then the season.`} rules={howToPlay.map((r) => [r.title, r.body] as [string, ReactNode])} onClose={() => setHelpOpen(null)} />
     ) : null;
   const aside = (
     <>
-      <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title} · final` : `Final · ${fieldSize} teams · 10 rounds`} />
+      <Mast title={daily ? (daily.mode === 'bomb' ? 'Daily Bomb' : 'Daily All-Time Draft') : 'All-Time Draft'} daily={!!daily} sub={daily ? `${daily.title}, final` : `Final, ${fieldSize} teams, 10 rounds`} />
       <Tally you={ordinal(hero.rank)} mid={hero.breakdown.overall} ai={pct(titleOdds)} youK="Power rank" midK="Team rating" aiK="Title" plain />
       {(() => { const g = gameStrength.get(hero.team.id) ?? 0; return <Kv k="Per game" v={`${g >= 0 ? '+' : ''}${g.toFixed(1)} pts`} />; })()}
-      {dailySeasonView && <Kv k="Final" v={`${ordinal(dailySeasonView.place)} · ${dailySeasonView.wins}-${dailySeasonView.losses} · ${dailySeasonView.playoffs}`} gold />}
+      {dailySeasonView && <Kv k="Final" v={`${ordinal(dailySeasonView.place)}, ${dailySeasonView.wins}-${dailySeasonView.losses}, ${dailySeasonView.playoffs}`} gold />}
       <section>
         {/* Caps, not a pick count (mockup MC2): the nine are on the list below. */}
         <H3 note={`${fmtCaps(capsUsed)} / ${fmtCaps(capLimit)} caps`}>Your draft</H3>
@@ -1231,7 +1256,10 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         />
       )}
       <Actions links={{ ...links, menuPhoneOnly: true }}>
-        <Btn onClick={() => setSeasonOpen(true)}>{played ? 'Open the season →' : 'Play the season →'}</Btn>
+        {again && <Btn onClick={again}>Draft again</Btn>}
+        <Btn kind={again ? 'line' : undefined} onClick={() => setSeasonOpen(true)}>
+          {played ? 'Open the season' : 'Play the season'}
+        </Btn>
         <div className="btn2">
           <Btn kind="line" onClick={() => setShareOpen(true)}>
             Share
@@ -1254,9 +1282,11 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         )}
         {!daily && onRematch && (
           <>
-            <Btn kind="line" onClick={() => onRematch()}>
-              New draft
-            </Btn>
+            {!again && (
+              <Btn kind="line" onClick={() => onRematch()}>
+                New draft
+              </Btn>
+            )}
             <Btn kind="line" onClick={() => onRematch(draftSeed)}>
               Rematch this board
             </Btn>
@@ -1341,7 +1371,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           dayPoints={dayPts}
           rows={[
             ['Power ranking', `${ordinal(humanRanked.rank)} of ${ranked.length}`],
-            ['Season', row ? `${row.wins}–${row.losses} · ${ordinal(seed)} seed` : '—'],
+            ['Season', row ? `${row.wins}–${row.losses}, ${ordinal(seed)} seed` : '—'],
             ['Playoffs', po],
           ]}
         />
@@ -1350,7 +1380,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     return (
       <>
         {held && syncPlayoffs && <div className="mp-busy">The room plays the playoffs together: the next round opens when {syncPlayoffs.waiting ?? 'everyone'} has seen this one.</div>}
-        <SeasonView teams={scoredTeams} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} end={{ onMenu: onRestart, onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
+        <SeasonView teams={scoredTeams} place={humanRanked?.rank} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} onPlayed={syncPlayoffs ? undefined : recount} end={{ onMenu: () => (seasonPlayed(scoredTeams) && onSeason?.(false), onRestart()), onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
         {helpWindow && <div className="nt">{helpWindow}</div>}
       </>
     );
@@ -1411,10 +1441,10 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           </div>
         </div>
         <div className="ysea-rows">
-          <Kv k="Awards" v={awards.length ? awards.slice(0, 3).join(' · ') : 'none this year'} />
+          <Kv k="Awards" v={awards.length ? awards.slice(0, 3).join(', ') : 'none this year'} />
           <Kv k="Best scorer" v={scorer ? `${last1(scorer.span.playerName)} ${(scorer.totals.pts / scorer.games).toFixed(1)}` : '—'} />
           <Kv k="Game of the season" v={nightTop && nightSpan ? `${last1(nightSpan.playerName)} ${nightTop.line.pts} vs ${nightOpp ? teamNickname(nightOpp.name) : ''}` : '—'} />
-          <Kv k="The draft said" v={`${ordinalOf(hero.rank)} · the season ${Math.abs(seed - hero.rank) <= 2 ? 'agreed' : 'disagreed'}`} />
+          <Kv k="The draft said" v={`${ordinalOf(hero.rank)}, the season ${Math.abs(seed - hero.rank) <= 2 ? 'agreed' : 'disagreed'}`} />
         </div>
       </section>
     );
@@ -1448,13 +1478,13 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           {seasonVerdictLine ? ` ${seasonVerdictLine}` : ''}
         </p>
       </RankHero>
-      {move && <LeagueMove move={move} />}
+      {move && <LeagueMove move={move} advice={costLine(hero.breakdown, ranked.map((r) => r.breakdown))} />}
       {newFiles > 0 && (
         <button type="button" className="sc-new" onClick={() => setFilesOpen(true)}>
           <b>
             {newFiles} scouting {newFiles === 1 ? 'file' : 'files'} opened
           </b>
-          <span>What the GMs you just met draft for →</span>
+          <span>What the GMs you just met draft for</span>
         </button>
       )}
       {filesOpen && <ScoutRoom onClose={() => setFilesOpen(false)} />}
@@ -1482,7 +1512,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         </p>
       )}
       <section>
-        <H3 note={pairMode ? 'starter 34 · bench 14' : DC ? 'starter · backup · emergency' : 'starter · bench minutes'}>Your roster</H3>
+        <H3 note={pairMode ? 'starter 34, bench 14' : DC ? 'starter, backup, emergency' : 'starter, bench minutes'}>Your roster</H3>
         <RosterList
           roles={!pairMode}
           rows={(chartRows ?? bySlot).map(({ slot, starter, others }) => ({
@@ -1497,7 +1527,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       </section>
       <div className="split">
         <section>
-          <H3 note="yours · grade vs the field">{hero.rank === 1 ? 'Why you won' : 'Why you finished here'}</H3>
+          <H3 note="yours, grade vs the field">{hero.rank === 1 ? 'Why you won' : 'Why you finished here'}</H3>
           {/* 2026-12-10 (the user: Starpower / Offense / Defense / Chemistry, "ładnie, estetycznie, profesjonalnie"): one card a
               group — its score and grade against the field, its share of Overall, a full-width bar; under it the parts. */}
           <div className="sgroups">
@@ -1528,7 +1558,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         ))}
       </section>
       <section>
-        <H3 note="proj = the record the season expects · series = your chance to beat them in a best-of-7">Projected standings</H3>
+        <H3 note="proj = the record the season expects, series = your chance to beat them in a best-of-7">Projected standings</H3>
         <table className="stand2 st-at sx-tab" style={teamPanel(hero.team.name)}>
           <thead>
             <tr>
@@ -1630,11 +1660,13 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       {!daily && onRematch && (
         <section className="phone-only">
           <div className="btn2">
-            <Btn kind="line" onClick={() => onRematch()}>
-              New draft
-            </Btn>
+            {!again && (
+              <Btn kind="line" onClick={() => onRematch()}>
+                New draft
+              </Btn>
+            )}
             <Btn kind="line" onClick={() => onRematch(draftSeed)}>
-              Rematch
+              {again ? 'Rematch this board' : 'Rematch'}
             </Btn>
           </div>
         </section>
@@ -1642,7 +1674,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       <PhoneDock
         tabs={[
           { label: 'Result', on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
-          { label: played ? '▶ Open the season' : '▶ Play the season', go: true, onClick: () => setSeasonOpen(true) },
+          { label: played ? 'Season' : 'Play the season', go: !again, onClick: () => setSeasonOpen(true) },
+          ...(again ? [{ label: 'Draft again', go: true, onClick: again }] : []),
         ]}
       />
     </NightGame>

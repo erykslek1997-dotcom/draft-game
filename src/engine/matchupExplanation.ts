@@ -27,13 +27,13 @@ export function explainMatchup({ own, opponent, seriesWinProb }: MatchupExplanat
   const defenseGap = diff(own.components.defensiveRoleCoverage, opponent.components.defensiveRoleCoverage);
   const creationGap = diff(own.components.creationStructure, opponent.components.creationStructure);
   const sizeGap = diff(own.components.sizeCoverage, opponent.components.sizeCoverage);
-  if (spacingGap >= 10) edges.push({ edge: 'own', text: 'your better spacing makes it hard for them to help off your shooters' });
-  else if (spacingGap <= -10) edges.push({ edge: 'opp', text: 'your weaker spacing lets them pack the paint' });
+  if (spacingGap >= 10) edges.push({ edge: 'own', text: 'you have more shooters than they do' });
+  else if (spacingGap <= -10) edges.push({ edge: 'opp', text: 'they can leave some of your men alone outside' });
   if (defenseGap >= 10) edges.push({ edge: 'own', text: 'you have better defenders for their guards and wings' });
   else if (defenseGap <= -10) edges.push({ edge: 'opp', text: 'their scorers can attack your weaker perimeter defenders' });
   if (creationGap >= 10) edges.push({ edge: 'own', text: 'you have more players who can create a shot late in the clock' });
   else if (creationGap <= -10) edges.push({ edge: 'opp', text: 'they have more players who can create their own shot' });
-  if (sizeGap <= -12) edges.push({ edge: 'opp', text: "they're bigger — more pressure on the boards and at the rim" });
+  if (sizeGap <= -12) edges.push({ edge: 'opp', text: "they're bigger, on the boards and at the rim" });
   else if (sizeGap >= 12) edges.push({ edge: 'own', text: "you're bigger, which limits their scoring at the rim" });
   if (own.inputs.defensiveWeakLinkIsHuntable && own.inputs.defensiveWeakLinkResistance < opponent.inputs.huntingPotential) {
     edges.push({ edge: 'opp', text: `${own.inputs.defensiveWeakLinkPlayer ?? 'your weakest defender'} will be targeted on defense` });
@@ -50,12 +50,12 @@ export function explainMatchup({ own, opponent, seriesWinProb }: MatchupExplanat
   if (reasons.length === 0) {
     reasons.push(
       decisive
-        ? 'it comes down mostly to talent and depth, not style'
-        : 'neither side has a clear edge — expect a close series',
+        ? 'the difference is mostly talent and depth'
+        : 'the two teams are about even',
     );
   }
   const confidence = seriesWinProb >= 0.6 ? 'Favorable matchup.' : seriesWinProb <= 0.4 ? 'Difficult matchup.' : 'Even matchup.';
   // 2026-09-24 copy pass: capitalised after the full stop ("Difficult matchup. they can…").
-  const detail = reasons.slice(0, 2).join('; ');
+  const detail = reasons.slice(0, 2).join(', and ');
   return [`${confidence} ${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`];
 }

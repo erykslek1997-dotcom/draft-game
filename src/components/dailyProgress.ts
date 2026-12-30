@@ -140,6 +140,12 @@ export function recordDailyResult(
   return streak;
 }
 
+/** The game of the day is played after the five is in: its score goes with that day's result, once. */
+export function recordDailyGame(today: string, game: DailyGameRecord): void {
+  const progress = read(), entry = progress.daily[today];
+  if (entry && !entry.game) write({ ...progress, daily: { ...progress.daily, [today]: { ...entry, game } } });
+}
+
 /**
  * 2026-09-28, the user (Daily Slot Machine 2.0): streak rewards — cosmetic only, earned by the best
  * streak so they stay once earned.

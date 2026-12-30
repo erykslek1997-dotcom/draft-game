@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createDraft,
   leaguePickSteps,
@@ -31,8 +31,10 @@ import { roomRotation } from '../engine/rotation';
 import { playerAutoRotation } from '../engine/rotationSearch';
 import { spanOptionsFor } from '../engine/spanOptimizer';
 import { aiRotation, finalizeAiRoster } from '../engine/finalizeAiRoster';
+import { matchupSide } from '../engine/seasonSimulation';
+import { oneByOne } from './idle';
 import { setAiDraftDebug } from '../engine/aiDrafter';
-import { CAP_LIMIT, ROSTER_SIZE, BENCH_SLOT_COUNT } from '../engine/positions';
+import { ROSTER_SIZE, BENCH_SLOT_COUNT } from '../engine/positions';
 import { normalizePlayerName } from '../data/schema';
 import type { PlayerSpan } from '../data/schema';
 import type { Rotation, Team } from '../engine/types';
@@ -51,22 +53,7 @@ import { clearDailyDraftResult } from './dailyDraftProgress';
 import { setBombMask } from './bombMask';
 import { BombLanding } from './BombCards';
 import { cpuPickDelay } from './aiSpeed';
-
-// 2026-09-17, user's own ask: a real "how to play?" affordance on the lottery screen, now that
-// the intro's own always-visible rules list is gone (see App.tsx). This is the same five-item
-// copy that used to live there — real engine constants now that we're safely inside the already
-// lazy-loaded GameShell, unlike App.tsx's own hand-kept `DISPLAY_*` copies.
-// A daily passes its own cap (2026-10-16).
-const draftHowToPlay = (cap: number = CAP_LIMIT) => [
-  { title: 'Draft', body: `${TEAM_COUNT} teams take turns, ${ROSTER_SIZE} rounds — one player each round, two at every position. You control one team; the rest are CPU.` },
-  { title: 'PRIME', body: 'Every player’s number is his PRIME: how good his prime was, in today’s game. 90 is a star, 100 the all-time few.' },
-  { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${cap} caps, so the best player isn't always the pick that fits.` },
-  { title: 'Pairs', body: 'Two players share each position’s 48 minutes. Each point of PRIME between them is a minute more for the better one, from 24–24 up to 38–10. A star barely needs a backup; two alike split it.' },
-  { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
-  { title: 'Season', body: '82 games a team, every one played on the game engine. The top six go straight to the playoffs; 7 to 10 meet in the play-in.' },
-  { title: 'Leagues', body: 'Every All-Time Draft of your own moves you on the ladder: 40 points for first in the Power Ranking, 25 more for the ring, and the bottom half loses some. A Mini Draft moves you half as far. Ten leagues, from High School to the Hall of Fame; the rivals draft better in each. A rematch or a friend’s board doesn’t count.' },
-  { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
-];
+import { draftRules } from '../howTo';
 
 // 2026-08-16, user's own ask: span selection ("Choose Each Player's Span") and rotation-building
 // stopped being their own dedicated full-screen phases here — that whole "screen" is gone, per
@@ -183,6 +170,8 @@ const AUTO_FINISH_CHUNK = 6;
 // worker's plan breaks the shape most of the time (28% of teams whole in a test, 100% with plans);
 // waiting a little longer for the worker is the better trade.
 const WORKER_GRACE_MS = 10000;
+/** "Skip to my pick": the rivals' picks go by, one after another. */
+const RUSH_PICK_MS = 90;
 /** The human's likeliest picks the worker looks ahead for, and how many CPU picks deep (2026-12-11). */
 const SPEC_CANDIDATES = 4;
 const SPEC_DEPTH = 6;
@@ -338,7 +327,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     setBombMask(bombNamed ? null : bombName);
     return () => setBombMask(null);
   }, [bombName, bombNamed]);
-  const howToPlay = draftHowToPlay(draftCapLimit(draftState));
+  const howToPlay = draftRules({ teams: TEAM_COUNT, rounds: ROSTER_SIZE, cap: draftCapLimit(draftState) });
   const [challenger, setChallenger] = useState<ChallengeChallenger | undefined>(() =>
     resumed ? resumed.challenger : challengerFromUrl(),
   );
@@ -360,7 +349,9 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   // assignment (see DraftLottery.tsx's own docstring — the randomization itself isn't new, only
   // this reveal step is) runs once, right after Start Draft, before the real board appears.
   // A draft whose lottery already ran on the intro (App.tsx's early lottery) starts on the board.
-  const [phase, setPhase] = useState<Phase>(mp || resumed || preset ? 'draft' : 'lottery');
+  const [phase, setPhase] = useState<Phase>(resumed?.season ? 'results' : mp || resumed || preset ? 'draft' : 'lottery');
+  // the season of a free draft is kept from its first look to its last game
+  const [inSeason, setInSeason] = useState(resumed?.season === true);
   const mpPicks = mp?.picks;
   const mpSwaps = mp?.swaps;
   // Swaps already on this board (by id). A swap goes in where the log says: normally right now
@@ -398,7 +389,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     const t = window.setInterval(() => setTick((n) => n + 1), 1000);
     return () => window.clearInterval(t);
   }, [mp]);
-  const [finalTeams, setFinalTeams] = useState<Team[] | null>(null);
+  const [finalTeams, setFinalTeams] = useState<Team[] | null>(resumed?.season ? resumed.state.teams : null);
   // Owned here (not inside DraftBoard) so live in-draft reactions survive the phase transition
   // into ResultsScreen's export — see FeedbackToggle's own docstring for why this replaced the
   // old too_high/too_low dropdown flow.
@@ -433,6 +424,11 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   const [autoFinishing, setAutoFinishing] = useState(false);
   // "Study the board" off the lottery: the CPU teams wait until the player starts the clock.
   const [studying, setStudying] = useState(studyFirst);
+  const [rushToMe, setRushToMe] = useState(false);
+  const myTurn = draftState.complete || draftState.teams[currentTeamIndex(draftState)].isHuman;
+  useEffect(() => {
+    if (myTurn) setRushToMe(false);
+  }, [myTurn]);
   // 2026-11-05: the CPU picks are worked out in a Web Worker (aiWorkerClient.ts, engine/aiWorker.ts),
   // ahead of time — from the lottery on, and right after each human pick for every CPU pick up to the
   // human's next turn — with planned drafting on there. The page only lays each pick down at its
@@ -503,6 +499,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     // Still working (or still loading, on a slow phone): its pick re-renders this; past
     // `WORKER_GRACE_MS` over the pace the page makes the pick itself, the old way.
     if (viaWorker && !planned && ai.pending(draftState)) delay += WORKER_GRACE_MS;
+    else if (rushToMe) delay = Math.min(delay, RUSH_PICK_MS);
     // 2026-12-25: a league rival's search on a page without a worker (an iPhone, a small phone) runs in slices behind the
     // pick's usual pace, so the screen never stops; with a worker it is only the fallback for a late one.
     if (draftState.league && !planned) {
@@ -531,7 +528,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     // `aiTick`: a pick arriving from the worker re-runs this, so the page lays it down at once instead
     // of waiting out `WORKER_GRACE_MS` and drafting unplanned (2026-11-05: every CPU pick waited the
     // full grace and was made on the page — slow, and the structured rosters broke).
-  }, [ai, aiTick, draftState, phase, autoFinishing, studying, mp]);
+  }, [ai, aiTick, draftState, phase, autoFinishing, studying, mp, rushToMe]);
 
   // AUTO-FINISH (testing): resolves the draft in small chunks so the page keeps painting the
   // progress, then submits your team as drafted with an auto-built rotation.
@@ -562,7 +559,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   // working in the Team tab, still phase 'draft', until they hit Submit), so without a separate
   // guard this effect would re-fire on every render once `draftState.complete` goes true —
   // each firing produces a NEW `draftState` object, which would just re-trigger itself forever.
-  const [aiTeamsFinalized, setAiTeamsFinalized] = useState(false);
+  const [aiTeamsFinalized, setAiTeamsFinalized] = useState(resumed?.season === true);
   useEffect(() => {
     if (!draftState.complete || aiTeamsFinalized) return;
     let cancelled = false;
@@ -593,6 +590,13 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftState.complete, aiTeamsFinalized]);
 
+  // While you set your rotation, the teams that are ready are scored one at a time: the result opens at once (2026-12-29, on a slow phone it stood still).
+  useEffect(() => {
+    if (!aiTeamsFinalized || phase !== 'draft') return;
+    return oneByOne(draftState.teams.filter((t) => !t.isHuman && t.rotation).map((t) => () => void matchupSide(t)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiTeamsFinalized, phase]);
+
   // 2026-09-24: each phase starts at the top of the page — Submit sits at the very bottom of the
   // Team tab, and the results screen used to open scrolled down to its last row.
   useEffect(() => {
@@ -600,12 +604,13 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   }, [phase]);
 
   // 2026-09-24: autosave after every pick (and the post-draft AI finalization) while drafting;
-  // a submitted team is finished, so its save is dropped.
+  // a submitted team is finished, so its save is dropped, until its season begins.
   useEffect(() => {
     if (commissionerMode || daily?.testing || mp) return;
-    if (phase === 'results') clearDraftSave(saveSlotFor(draftState));
+    if (phase === 'results' && inSeason && finalTeams) saveDraft({ ...draftState, teams: finalTeams }, challenger, true);
+    else if (phase === 'results') clearDraftSave(saveSlotFor(draftState));
     else if (phase === 'draft' && draftState.history.length > 0) saveDraft(draftState, challenger);
-  }, [draftState, phase, challenger, commissionerMode, daily, mp]);
+  }, [draftState, phase, challenger, commissionerMode, daily, mp, inSeason, finalTeams]);
 
   function handlePick(playerId: string) {
     buzz();
@@ -708,6 +713,12 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     onExit();
   }
 
+  /** The season has begun, or it is over and nothing is left to come back to. */
+  const keepSeason = useCallback((on: boolean) => {
+    setInSeason(on);
+    if (!on) clearDraftSave();
+  }, []);
+
   /** 2026-09-24: "New draft" / "Rematch this board" on the results screen. With `seed` it's the
    * same board (same draft slots, same CPU tie-breaks) — the deliberate replacement for the old
    * accidental replay through a URL param that never went away; without, a fresh random draft. */
@@ -721,6 +732,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     setChallenger(undefined);
     setFinalTeams(null);
     setAiTeamsFinalized(false);
+    setInSeason(false);
     setPickReactions({});
     setPickReasoning({});
     setPhase('lottery');
@@ -749,7 +761,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           teams={draftState.teams}
           rounds={ROUNDS}
           title={daily ? 'Daily All-Time Draft' : 'All-Time Draft'}
-          sub={`${draftState.teams.length} teams · ${ROUNDS} rounds · a season after`}
+          sub={`${draftState.teams.length} teams, ${ROUNDS} rounds, a season after`}
           codeOf={(t) => teamCodes(draftState.teams).get(t.id) ?? ''}
           capLimit={draftCapLimit(draftState)}
           scouts={draftState.league !== undefined}
@@ -758,7 +770,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
             ['Each round', '1 player'],
             ['Order', 'Snake'],
             ['Roster', BENCH_SLOT_COUNT === 5 ? '2 per position' : `5 + ${BENCH_SLOT_COUNT} bench`],
-            ...(BENCH_SLOT_COUNT === 5 ? [['Minutes', 'starter 34 · bench 14'] as [string, string], ['Players', 'one peak each'] as [string, string]] : []),
+            ...(BENCH_SLOT_COUNT === 5 ? [['Minutes', 'starter 34, bench 14'] as [string, string], ['Players', 'one peak each'] as [string, string]] : []),
             ['PRIME', "each player's prime, in today's game"],
             ['Rivals', `${draftState.teams.length - 1} CPU GMs`],
             ['Then', 'Season + playoffs'],
@@ -791,7 +803,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
                       rules={[
                         ...(daily && daily.rule.kind !== 'open' ? [{ title: daily.title, line: `${daily.ruleLine}. Only you: the CPU teams can still take them.` }] : []),
                         ...(daily?.bomb && bomb
-                          ? [{ label: 'Only you', title: `A hidden player joins you in round ${daily.bomb.round}.`, line: `His ${fmtCaps(bomb.fga)} caps are set aside from your first pick; who he is waits for the results.` }]
+                          ? [{ label: 'Only you', title: `A hidden player joins you in round ${daily.bomb.round}.`, line: `His ${fmtCaps(bomb.fga)} caps are set aside from your first pick. You will see who he is in the results.` }]
                           : []),
                       ]}
                       cards={<ModeIntroCard mode="alltime" cap={draftCapLimit(draftState)} />}
@@ -828,7 +840,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           <section>
             <H3>The room</H3>
             {friendSlots.map((i) => (
-              <Kv key={i} k={mp.names.get(i)} v={mp.finals.has(i) ? 'ready ✓' : mp.here.has(i) ? 'setting up…' : 'away · auto'} />
+              <Kv key={i} k={mp.names.get(i)} v={mp.finals.has(i) ? 'ready ✓' : mp.here.has(i) ? 'setting up…' : 'away, auto'} />
             ))}
           </section>
         </NightGame>
@@ -848,6 +860,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           onExit={handleReset}
           studying={studying}
           onStartClock={() => setStudying(false)}
+          onSkip={mp || rushToMe ? undefined : () => setRushToMe(true)}
           online={
             mp
               ? {
@@ -876,6 +889,8 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           howToPlay={howToPlay}
           challenger={challenger}
           online={Boolean(mp)}
+          inSeason={inSeason}
+          onSeason={mp || daily || commissionerMode ? undefined : keepSeason}
           syncPlayoffs={mp?.playoffs}
           daily={daily}
           bomb={daily?.bomb && draftBombSpan(draftState) ? { span: draftBombSpan(draftState)!, gem: daily.bomb.gem, named: bombNamed, onNamed: () => {

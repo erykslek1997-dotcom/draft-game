@@ -37,12 +37,12 @@
   .ai-c { display: flex; min-width: 0; }
   .ai-c > .card { flex: 1; }
   .ai-hand.think .ai-c > .card { animation: ai-look 1.55s ease-in-out both; animation-delay: calc(var(--i) * 300ms); }
-  .ai-c .card.dim { animation: ai-dim 0.5s ease-out both; opacity: 1; }
+  .ai-c .card.dim { animation: ai-dim 0.5s ease-out both; filter: none; }
   .ai-c .card.ai-took { box-shadow: 0 0 0 2px var(--red); animation: ai-took 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
   .ai-c .took { animation: ai-tag 0.45s ease-out both; animation-delay: 0.2s; }
   .ai-think::after { content: '…'; display: inline-block; width: 1.2em; text-align: left; animation: ai-dots 1s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
   .hand .card.you-took, .hand-c:hover > .hand-f > .card.you-took { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-8px); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.28s ease; }
-  .hand .card.dim:not(.over) { transition: opacity 0.35s ease; }
+  .hand .card.dim:not(.over) { transition: filter 0.35s ease; }
   
   
   
@@ -56,7 +56,7 @@
 
 /* keyframes cannot nest inside .nt */
 @keyframes ai-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
-@keyframes ai-dim { to { opacity: 0.35; } }
+@keyframes ai-dim { from { filter: brightness(1); } to { filter: brightness(0.38); } }
 @keyframes ai-took { from { transform: none; } to { transform: translateY(-6px); } }
 @keyframes ai-tag { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ai-look { 0%, 100% { transform: none; } 35% { transform: translateY(-4px); } }
@@ -180,7 +180,7 @@
   .pm-pr { grid-row: 1 / 3; grid-column: 2; font: 400 28px/1 var(--head); color: var(--cink); }
   .pmini.gold .pm-pr { color: #9A7415; }
   .pm-nm { min-width: 0; font: 700 18px/1.15 var(--cond); overflow: hidden; }
-  .pm-nm .pm-s { display: none; }
+  .pm-nm .pm-s, .pm-yr { display: none; }
   .pm-win { flex: 1; min-height: 64px; position: relative; overflow: hidden; border-radius: 2px; display: flex; align-items: flex-end; justify-content: center; background: radial-gradient(120% 90% at 50% 25%, color-mix(in srgb, var(--team) 80%, #fff), var(--team) 60%, color-mix(in srgb, var(--team) 60%, #000)); }
   .pm-win .face-btn { display: flex; align-items: flex-end; height: 64px; }
   .pm-win img { display: block; height: 64px; width: auto; max-width: 100%; object-fit: contain; object-position: center bottom; }
@@ -211,6 +211,7 @@
     .pm-nm { align-self: stretch; margin-top: 3px; font-size: 14px; line-height: 1.15; text-align: center; }
     .pm-nm .pm-l { display: none; } .pm-nm .pm-s { display: block; }
     .pmini .pc-rep, .pm-bar span { display: none; }
+    &.rn .pm-yr { display: block; margin-top: 1px; font: 500 12px/1.2 var(--num); letter-spacing: -0.05em; color: var(--cink2); white-space: nowrap; }
     .pm-bar { padding: 2px 0 3px; border-radius: 0; } .pm-bar b { font-size: 13px; }
     .pmini.bn .pm-in { border-top: 5px solid var(--team); }
   }
@@ -288,10 +289,12 @@
   .pr-ct .draft { position: relative; display: block; flex: 1; text-align: center; align-self: stretch; min-height: 30px; margin: 0 3px 3px; padding: 0; border: 0; border-radius: 2px; background: var(--card); color: var(--cink); font: 800 14px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
   .pr-ct em { align-self: stretch; margin: 0 3px; padding: 4px 0; border-top: 1px solid rgba(244, 239, 227, 0.25); text-align: center; font: 700 14px/1.2 var(--cond); letter-spacing: 0.04em; font-style: normal; }
   .prow.second { background: var(--cface); }
-  .prow.no, .prow.taken { opacity: 0.45; }
+  .prow { transition: filter 0.25s ease-out; }
+  .prow.no, .prow.taken { filter: brightness(0.47); } /* not see-through: the ground moves behind the list */
   .prow.hot { box-shadow: 0 0 0 2px var(--red); }
   .prow.leaving { animation: plist-leave 0.9s ease-in forwards; }
 }
+:root[data-motion="reduced"] .nt .prow { transition: none; }
 :root[data-motion="reduced"] .nt .prow.leaving { animation: none; opacity: 0.3; }
 /* 2026-12-23 (the user: "karty zamiast tabeli na desktopie"): a desktop lists the cards side by side */
 @media (min-width: 601px) {
@@ -499,7 +502,9 @@
 .nt .clockbar.ai .pb-v { color: var(--ink); }
 @media (max-width: 600px) {
   .nt .clockbar .pb-clock { flex: 1 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 12px; }
-  .nt .clockbar .pb-title { font-size: 26px; }
+  /* one line whatever the name is: a second one pushed the whole list down and up again as the teams changed */
+  .nt .clockbar .pb-title { max-width: 100%; overflow: hidden; font-size: 26px; line-height: 28px; white-space: nowrap; text-overflow: ellipsis; }
+  .nt .clockbar .pb-title.long { font-size: clamp(16px, 5.1vw, 22px); }
   .nt .clockbar .pb-caps { flex: none; padding: 6px 12px; text-align: right; }
   .nt .clockbar .pb-v { font-size: 20px; }
   .nt .clockbar .pb-foot { padding: 6px 12px; font-size: 13px; }
@@ -527,4 +532,52 @@
   .nt.sidemenu aside > .actions > .btn:disabled { color: var(--ink3); }
   .nt.sidemenu aside h3 { color: var(--ink2); border-color: var(--rule3); }
   .nt.sidemenu aside .kv b { color: var(--ink2); }
+}
+
+/* what moves in the first game and in every one after it (2026-12-29, the user: "brakuje też animacji"): your card flies to your five
+   (`flight.ts`) and lands there, the numbers run, the result is laid out piece by piece */
+.pb-fly.nt { position: absolute; z-index: 50; min-height: 0; padding: 0; margin: 0; background: none; pointer-events: none; will-change: transform, opacity; }
+.pb-fly > .card { width: 100%; height: 100%; margin: 0; transform: none; box-shadow: 0 0 0 2px var(--gold), 0 18px 34px rgba(0, 0, 0, 0.55); }
+@keyframes d5-land { from { opacity: 0; transform: scale(1.12); } 45% { opacity: 1; transform: scale(0.97); } }
+@keyframes d5-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes d5-fill { from { transform: scaleX(0); } }
+@keyframes d5-pop { from { opacity: 0.2; transform: translateY(5px); } }
+.nt.d5 #d5-five .pmini.lands { animation: d5-land 0.42s cubic-bezier(0.2, 0.8, 0.25, 1) 0.36s backwards; }
+.nt.d5 .opp li.new > * { animation: ai-in 0.35s ease-out backwards; }
+.ph-dock button > span { display: inline-block; animation: d5-pop 0.24s ease-out; }
+.nt .btn:not(:disabled):active, .nt .pg-tabs button:active, .nt .pg-men li > button:active { transform: scale(0.98); }
+.nt.d5.res .hero2 h2 { transform-origin: 0 50%; animation: d5-land 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
+.nt.d5.res .hero2 p { animation: d5-rise 0.36s ease-out 0.18s backwards; }
+.nt.d5.res .cmp > * { animation: d5-rise 0.36s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; animation-delay: calc(0.3s + var(--at, 0) * 55ms); }
+.nt.d5.res .cmp > :nth-child(6n + 3) { --at: 1; } .nt.d5.res .cmp > :nth-child(6n + 4) { --at: 2; } .nt.d5.res .cmp > :nth-child(6n + 5) { --at: 3; } .nt.d5.res .cmp > :nth-child(6n) { --at: 4; }
+.nt.d5.res .film p { animation: d5-rise 0.36s ease-out 0.65s backwards; }
+.nt.d5.res .film p + p { animation-delay: 0.8s; }
+.nt.d5.res .film p + p + p { animation-delay: 0.95s; }
+.nt.d5.res .profile .bar i { transform-origin: 0 50%; animation: d5-fill 0.7s cubic-bezier(0.2, 0.8, 0.25, 1) 0.5s backwards; }
+/* the line about your cards stands beside the deck; in the bar only where the deck is not shown */
+@media (max-width: 600px), (min-width: 1001px) { .nt .clockbar .pb-foot.once { display: none; } }
+.nt .hand > .hand-deal .hand-deal-t b { font-style: normal; color: var(--gold); }
+@media (max-width: 600px) { .nt .stage > .deal.say { justify-content: flex-start; } .nt .stage > .deal.say p { display: block; } }
+.nt .hand > .hand-deal.mute .hand-deal-t { visibility: hidden; }
+:root[data-motion="reduced"] .nt.d5 *, :root[data-motion="reduced"] .ph-dock button > span { animation: none; }
+
+/* 2026-12-29, the first draft (the first-game audit): what a pick leaves for the rest, on the card */
+@media all {
+  .pr-cap.has-then b { font-size: 15px; line-height: 1; }
+  .pr-cap.has-then span { font-size: 9px; line-height: 1; }
+  .pr-cap i { display: block; margin-top: 2px; font: 600 12px/1 var(--cond); font-style: normal; letter-spacing: 0.01em; white-space: nowrap; opacity: 0.85; }
+  .pr-cap i.tight { color: #F0A35E; opacity: 1; }
+}
+.nt .d5i-pic.order { gap: 2px; }
+.nt .d5i-pic.order > i { width: 4px; height: 18px; border: 0; border-radius: 1px; background: var(--ink4); }
+.nt .d5i-pic.order > i.on { height: 28px; background: var(--red); }
+@media (max-width: 600px) {
+  /* four players at once: your ten stands in the Team tab, the caps and the round in the bar below */
+  .nt.atd .nine, .nt.atd aside > .tally, .nt.atd aside > .capbar { display: none; }
+  .nt.atd .ph-dock button.go { flex-grow: 1.5; }
+}
+@media (max-width: 385px) {
+  /* the positions in one row, the bar's line on one */
+  .nt.atd .ptabs .pt:first-child span, .nt.atd .pickbar .pb-foot > .pb-k { display: none; }
+  .nt.atd .ptabs .pt { padding-left: 5px; padding-right: 5px; }
 }

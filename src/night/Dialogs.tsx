@@ -3,6 +3,7 @@ import { updateSettings, useSettings, type DraftSpeed, type Settings } from '../
 import { deckSoundsMuted, setDeckSoundsMuted } from '../components/deckSounds';
 import { PHOTO_CREDITS } from '../data/photoCredits';
 import { headshotUrl } from '../data/headshots';
+import { useBack } from './back';
 import { Btn, Dialog } from './frame';
 
 /** Settings → Photo credits: who took the Wikimedia Commons photos, the license, the source and what we changed. */
@@ -25,8 +26,8 @@ function PhotoCredits({ onClose }: { onClose: () => void }) {
                   </a>
                 ) : (
                   c.license
-                )}{' '}
-                ·{' '}
+                )}
+, {' '}
                 <a href={c.source} target="_blank" rel="noreferrer">
                   Source
                 </a>
@@ -67,7 +68,7 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
           {s.draftSpeed === 'calm'
             ? 'Every CPU pick has a moment to read, the first round slowest.'
             : s.draftSpeed === 'fast'
-              ? 'About three times quicker; you can still follow the board.'
+              ? 'About three times quicker.'
               : 'The CPU picks straight through to your turn.'}{' '}
           All-Time and Mini, right away.
         </p>
@@ -86,7 +87,7 @@ export function NightSettings({ onClose }: { onClose: () => void }) {
           {opt('motion', 'full', 'Full')}
           {opt('motion', 'reduced', 'Reduced')}
         </div>
-        <p>Reduced skips card flips and slides; numbers still count up.</p>
+        <p>Reduced has no card flips and no slides.</p>
       </div>
       <div className="set-r">
         <b>Sound</b>
@@ -156,6 +157,7 @@ export function NightHowTo({ lead, rules, onClose }: { lead: ReactNode; rules: [
 
 /** A yes / no question (mockup `alltime.html#leave`). */
 export function NightConfirm({ title, lead, yes, no, onYes, onNo }: { title: ReactNode; lead: ReactNode; yes: string; no: string; onYes: () => void; onNo: () => void }) {
+  useBack(onNo);
   return (
     <Dialog title={title} small>
       <p className="lead">{lead}</p>

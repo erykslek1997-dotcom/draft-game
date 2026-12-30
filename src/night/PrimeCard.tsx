@@ -14,7 +14,7 @@ import { NFace, fitForms, phoneSlotForms, spanBand } from './ui';
  * the team's colour, his scouting letters on the one scale, and the price on a bar that is the same
  * for every card. PRIME 95+ is gold.
  */
-const LETTERS: { key: string; grade: (s: PlayerSpan) => string }[] = [
+export const LETTERS: { key: string; grade: (s: PlayerSpan) => string }[] = [
   { key: 'OFF', grade: offenseRatingGrade },
   { key: 'DEF', grade: defenseRatingGrade },
   { key: 'SHT', grade: shootingGrade },
@@ -62,8 +62,8 @@ export function PrimeCard({
       <div className="pc-lab">
         <div className="pc-lab-l">
           <span>
-            {maskYears(span.playerName, span.spanLabel)} · {band.code}
-            <i> · {span.primaryPosition}</i>
+            {maskYears(span.playerName, span.spanLabel)}, {band.code}
+            <i>, {span.primaryPosition}</i>
           </span>
           <FitName as="b" forms={fitForms(span.playerName, (n) => [n, initialAndSurname(n), initialAndSurname(n).replace(/^\S+\. /, '')])} />
         </div>
@@ -121,6 +121,7 @@ export function PrimeRow({
   cls,
   note,
   over,
+  then,
   foot,
   title,
   onOpen,
@@ -137,6 +138,8 @@ export function PrimeRow({
   note?: string;
   /** Costs more than the next pick may spend: the price in red. */
   over?: boolean;
+  /** What is left for each of the others once you take him; `tight`: not much. */
+  then?: { each: number; tight: boolean };
   /** Under the price where the button would be: his minutes (the rotation). */
   foot?: string;
   title?: string;
@@ -157,6 +160,7 @@ export function PrimeRow({
   const label = <FitName as="b" forms={fitForms(span.playerName, (n) => [n, initialAndSurname(n)])} />;
   return (
     <div
+      data-id={span.id}
       className={cx('prow', !masked && prime >= 95 && 'gold', onOpen && 'clk', cls)}
       style={{ '--team': band.color } as CSSProperties}
       title={title}
@@ -169,14 +173,14 @@ export function PrimeRow({
         <div className="pr-lab">
           <div>
             {note || !onYears || more < 1 ? (
-              <span className={note ? 'nt-why' : undefined}>{note ?? `${maskYears(span.playerName, span.spanLabel)} · ${band.code} · ${pos}`}</span>
+              <span className={note ? 'nt-why' : undefined}>{note ?? `${maskYears(span.playerName, span.spanLabel)}, ${band.code}, ${pos}`}</span>
             ) : (
               <span>
                 <button type="button" className="pr-yrs" onClick={onYears} title="His other stretches">
                   {maskYears(span.playerName, span.spanLabel)}
                   <small>+{more}</small>
                 </button>
-                {` · ${band.code} · ${pos}`}
+                {`, ${band.code}, ${pos}`}
               </span>
             )}
             {onOpen ? (
@@ -211,9 +215,14 @@ export function PrimeRow({
       </div>
       <div className={cx('pr-ct', over && 'over')}>
         {/* 2026-12-23 (the user's red line): the price is as tall as the label, so the label's bottom edge meets the top of Draft */}
-        <div className="pr-cap">
+        <div className={cx('pr-cap', then && 'has-then')}>
           <b>{fmtCaps(span.fga)}</b>
           <span>CAPS</span>
+          {then && (
+            <i className={cx(then.tight && 'tight')} title={`Take him and you have ${fmtCaps(then.each)} caps a player for the rest`}>
+              then {fmtCaps(then.each)}
+            </i>
+          )}
         </div>
         {foot && <em>{foot}</em>}
         {onDraft && (
@@ -232,7 +241,7 @@ export function PrimeJoker({ price, pos, blocked, chosen, onPick }: { price: num
     <button type="button" className={cx('card', 'pcard', 'pjoker', blocked && 'dim', chosen && 'chosen')} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
       <div className="pc-lab">
         <div className="pc-lab-l">
-          <span>{pos} · face down</span>
+          <span>{pos}, face down</span>
           <b>Joker</b>
         </div>
         <div className="pc-lab-r">
@@ -295,7 +304,7 @@ export function PrimeMini({
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick } : {})}
-      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring', bench && 'bn')}
+      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring', land && 'lands', bench && 'bn')}
       style={{ '--team': spanBand(span).color } as CSSProperties}
       title={title ?? maskName(span.playerName)}
     >
@@ -304,7 +313,7 @@ export function PrimeMini({
           <span className="pm-meta">
             {mark && <i aria-label="matches the best five">✓ </i>}
             {pos}
-            <em> · {maskYears(span.playerName, span.spanLabel)}</em>
+            <em>, {maskYears(span.playerName, span.spanLabel)}</em>
           </span>
           <span className="pm-pr" title="PRIME">
             {masked ? '?' : prime}
@@ -312,6 +321,10 @@ export function PrimeMini({
           <span className="pm-nm">
             <FitName className="pm-l" forms={fitForms(span.playerName, (shown) => [initialAndSurname(shown)])} />
             <FitName className="pm-s" forms={fitForms(span.playerName, phoneSlotForms)} />
+          </span>
+          {/* the narrow card has no room for the line over the name; where seasons matter it says them under it */}
+          <span className="pm-yr" aria-hidden>
+            {maskYears(span.playerName, span.spanLabel)}
           </span>
         </div>
         {!bench && (
