@@ -4,9 +4,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 86 | Mark Price | 1991-93 |
-| 85 | Tim Hardaway | 1996-98 |
-| 85 | Terry Porter | 1989-91 |
 | 84 | Shawn Marion | 2004-06 |
 | 84 | Larry Nance | 1991-93 |
 | 84 | Arvydas Sabonis | 1995-97 |

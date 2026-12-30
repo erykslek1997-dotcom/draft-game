@@ -14,3 +14,6 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Gus Williams | comic-gus-williams.png | 2026-12-30 |
 | Sidney Moncrief | 77626.png | 2026-12-30 |
 | Bobby Jones | 77193.png | 2026-12-30 |
+| Mark Price | 899.png | 2026-12-30 |
+| Tim Hardaway | 896.png | 2026-12-30 |
+| Terry Porter | 345.png | 2026-12-30 |
