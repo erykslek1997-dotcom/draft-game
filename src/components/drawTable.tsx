@@ -235,13 +235,14 @@ export function DeckHand({
     const t = window.setTimeout(() => setShown((n) => n + 1), shown === 0 ? 250 : shown === cards.length - 1 ? DEAL_STEP_MS + 350 : DEAL_STEP_MS);
     return () => window.clearTimeout(t);
   }, [drawing, shown, cards.length, onDone, auto]);
-  const n = cards.length;
+  // Six cards stand in two rows: side by side they left a name three letters (2026-12-30, a reward in The Run).
+  const n = cards.length, rows = cx(n >= 5 && 'n5', n > 5 && 'two'), cols = { '--n': n > 5 ? Math.ceil(n / 2) : n } as CSSProperties;
   if (settled || reveal) {
     return (
       <div
         ref={handEl}
-        className={`hand${n >= 5 ? ' n5' : ''}${reveal ? ' rv' : ''}`}
-        style={{ '--n': n } as CSSProperties}
+        className={cx('hand', rows, reveal && 'rv')}
+        style={cols}
         onClickCapture={(e) => {
           // a tap while the cards turn shows them all; it never picks one
           if (!revealing.current) return;
@@ -284,7 +285,7 @@ export function DeckHand({
   }
   const plural = SLOT_NAME[slot].toLowerCase() + 's';
   return (
-    <div className={`stage${n >= 5 ? ' n5' : ''}${auto ? ' auto' : ''}`} style={{ '--n': n } as CSSProperties}>
+    <div className={cx('stage', rows, auto && 'auto')} style={cols}>
       {cards.map((c, i) =>
         i < shown ? (
           <DealtCard key={c.id} pile={pile} fly={drawing}>

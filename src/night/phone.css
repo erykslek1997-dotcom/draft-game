@@ -11,6 +11,7 @@
 @media (min-width: 601px) {
   .nt .hand:has(> .hand-deal) { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) 220px; }
   .nt .hand > .hand-deal { order: 1; }
+  .nt .hand.two > .hand-deal, .nt .stage.two > .deal { grid-column: -2 / -1; grid-row: 1 / span 2; align-self: start; }
   /* 2026-12-25: on a tablet the deck beside the hand left the cards 50px each */
   @media (max-width: 1000px) { .nt .hand:has(> .hand-deal) { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); } .nt .hand > .hand-deal { display: none; } }
   .nt .hand > .hand-deal .hand-deal-t { font-size: 13px; font-style: italic; color: var(--ink2); }
