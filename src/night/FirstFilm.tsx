@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { FILM_BEFORE, FILM_CAP, FILM_FIVE, FILM_GAME, FILM_SHAQ, type FilmCard } from '../components/firstFilmCards';
 import { headshotUrl } from '../data/headshots';
@@ -9,47 +9,66 @@ import { GOLD, flare, useGround } from './groundMood';
 
 /**
  * What the game is, for somebody who has just come in (2026-12-30, the user: "zrobienie intro wprowadzającego jak rozpoznaje że ktoś wchodzi
- * pierwszy raz", then "Dopracuj intro"): fifteen seconds with the game's own cards, once. Three men at their best, one after another. Five who
- * cost too much and five who don't. Their game, with its last shot on the floor of the live game, and the button into his own. A tap goes
- * on, Skip goes to the menu. With reduced motion nothing moves and he turns the pages himself.
+ * pierwszy raz", then "Dopracuj intro" and "trochę niedopracowane"): some seventeen seconds with the game's own cards, once. The name of the
+ * game. Three men, each on his way to his best seasons. Five who cost too much and five who don't. Their game: the points run under the same
+ * five cards, the cards turn into men on the floor of the live game for its last shot, and turn back. Then the button into his own. A tap
+ * goes on, Skip goes to the menu. With reduced motion nothing moves and he turns the pages himself.
  */
-const PAGES = [{ ms: 4000, head: 'Every player at his best' }, { ms: 5400, head: `Buy five with ${FILM_CAP} caps` }, { ms: 0, head: 'Then play the game' }];
-/** On the third page the score runs to the last shot first, then the shot, and the five with their points after a look at it. */
-const LAST = PAGES.length - 1, GAME_MS = 1700, LOOK_MS = 1250;
+const OPEN_MS = 950, TURN = 1380, CLIMB_AT = 300, CLIMB_MS = 560;
+/** On the third page the score runs to the last shot first, the cards go to their places on the floor, the shot, a look at it, and back. */
+const GAME_MS = 1850, PLAY_AT = GAME_MS + 640, LOOK_MS = 1100;
+const PAGES = [{ ms: 3 * TURN + 420, head: 'Every player at his best' }, { ms: 5000, head: `Buy five with ${FILM_CAP} caps` }, { ms: PLAY_AT + PLAY.ms + LOOK_MS, head: 'Then play the game' }], LAST = PAGES.length - 1;
 /** The first page: who comes, in what order, and where he goes when the next one comes. */
 const FAN = [1, 3, 0], SIDE = [-1, 1, 0];
 /** The second page: who has been bought, and when. */
-const BOUGHT: { at: number; ids: number[]; shaq?: boolean }[] = [{ at: 0, ids: [] }, { at: 600, ids: [0, 1, 3] }, { at: 950, ids: [0, 1, 2, 3] }, { at: 1650, ids: [0, 1, 2, 3], shaq: true }, { at: 3500, ids: [0, 1, 2, 3, 4] }];
+const BOUGHT: { at: number; ids: number[]; shaq?: boolean }[] = [{ at: 0, ids: [] }, { at: 430, ids: [0, 1, 3] }, { at: 1000, ids: [0, 1, 2, 3] }, { at: 1600, ids: [0, 1, 2, 3], shaq: true }, { at: 3250, ids: [0, 1, 2, 3, 4] }];
 const SPOTS = ['PG', 'SG', 'SF', 'PF', 'C'], LETTERS = ['OFF', 'DEF', 'SHT', 'REB', 'PLY'];
 
 const over = (cards: FilmCard[]) => cards.reduce((s, c) => s + c.caps, 0) - FILM_CAP;
 /** The years of a card, as people say them. */
 const spoken = (years: string) => `${years.slice(0, 4)} to ${years.slice(0, 2)}${years.slice(-2)}`;
+const SAID = ['two titles, two MVPs', 'a title and an MVP', 'two MVPs, 73 wins'];
 const LINES = {
   still: `Jordan is from ${spoken(FILM_FIVE[1].years)}, LeBron from ${spoken(FILM_FIVE[3].years)}, Curry from ${spoken(FILM_FIVE[0].years)}.`,
   one: `Jordan alone costs ${fmtCaps(FILM_FIVE[1].caps)}.`,
   shaq: `With Shaq it is ${fmtCaps(over([...FILM_FIVE.slice(0, 4), FILM_SHAQ]))} too much.`,
   fits: `Ben Wallace fits, with ${fmtCaps(-over(FILM_FIVE))} left.`,
   game: 'You set the defense and the attack, and you call the time-outs.',
-  yours: 'Now pick your own five.',
+  end: `${FILM_FIVE[PLAY.shooter].short} at the buzzer, ${FILM_GAME[4].join(' to ')}.`,
 };
+const HEAD_END = 'Now pick your own five', LAST_PTS = FILM_GAME[4][0] - FILM_BEFORE[0];
 const tone = (g: string) => (g[0] === 'S' || g[0] === 'A' ? 'hi' : g[0] === 'D' || g[0] === 'F' ? 'lo' : undefined);
 const Photo = ({ of }: { of: FilmCard }) => <img src={headshotUrl(of.name) ?? undefined} alt="" decoding="async" />;
 
+/** His seasons one after another in the same place, and the best ones stay. The browser runs it by itself. */
+const Climb = ({ of, turn, years, still }: { of: FilmCard; turn: number; years?: boolean; still: boolean }) => {
+  const steps = still ? of.climb!.slice(-1) : of.climb!, each = CLIMB_MS / (steps.length - 1), from = (k: number) => turn * TURN + (k && CLIMB_AT + (k - 1) * each);
+  return (
+    <em className="ff-climb">
+      {steps.map((s, k) => (
+        <u key={s[0]} style={{ animationDelay: `${from(k)}ms`, animationDuration: k < steps.length - 1 ? `${from(k + 1) - from(k)}ms` : undefined }}>
+          {years ? (k < steps.length - 1 ? s[0] : `${of.years}, ${of.team}, ${of.pos}`) : s[1]}
+        </u>
+      ))}
+    </em>
+  );
+};
+
 /** `PrimeCard` without the player data, which is still on its way. */
-const Big = ({ of, side, turn }: { of: FilmCard; side: number; turn: number }) => (
+const Big = ({ of, side, turn, still }: { of: FilmCard; side: number; turn: number; still: boolean }) => (
   <div className={cx('card', 'pcard', of.prime >= 95 && 'gold')} data-spot={of.pos} style={{ '--team': of.colour, '--side': side, '--turn': turn } as CSSProperties}>
     <div className="pc-lab">
       <div className="pc-lab-l">
         <span>
-          {of.years}, {of.team}
-          <i>, {of.pos}</i>
+          <Climb of={of} turn={turn} years still={still} />
         </span>
         <b>{of.name}</b>
       </div>
       <div className="pc-lab-r">
         <span>PRIME</span>
-        <b>{of.prime}</b>
+        <b>
+          <Climb of={of} turn={turn} still={still} />
+        </b>
       </div>
     </div>
     <div className="pc-win">
@@ -71,7 +90,7 @@ const Big = ({ of, side, turn }: { of: FilmCard; side: number; turn: number }) =
 );
 
 /** `value`, on its way there from what it was. */
-function useCount(value: number, ms = 260): number {
+function useCount(value: number, ms = 400): number {
   const [shown, setShown] = useState(value), now = useRef(value);
   useEffect(() => {
     const from = now.current, t0 = performance.now();
@@ -104,18 +123,28 @@ function Caps({ cost }: { cost: number }) {
   );
 }
 
-/** The score runs through the quarters to the last shot. Then the clock is the one of the play under it. */
-function Score({ over }: { over: boolean }) {
+/** Milliseconds since this came up, until `end`. */
+function useTime(end: number): number {
   const [t, setT] = useState(0);
   useEffect(() => {
-    if (over) return;
     let f = 0;
-    const t0 = performance.now(), tick = () => (setT(performance.now() - t0), (f = requestAnimationFrame(tick)));
+    const t0 = performance.now(), tick = () => {
+      const now = performance.now() - t0;
+      setT(now);
+      if (now < end) f = requestAnimationFrame(tick);
+    };
     f = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(f);
-  }, [over]);
-  const share = Math.min(1, Math.max(0, (t - 200) / (GAME_MS - 500))), q = Math.min(3, Math.floor(share * 4)), k = share * 4 - q, [a, b] = FILM_GAME[q], [c, d] = q === 3 ? FILM_BEFORE : FILM_GAME[q + 1];
-  const left = Math.max(PLAY.ms / 1000, 720 * (1 - k)), last = Math.max(0, PLAY.ms - Math.max(0, t - GAME_MS)) / 1000;
+  }, [end]);
+  return t;
+}
+/** How much of the game before the last shot is over. */
+const played = (t: number) => Math.min(1, Math.max(0, (t - 200) / (GAME_MS - 350)));
+
+/** The score runs through the quarters to the last shot. Then the clock is the one of the play under it. */
+function Score({ over }: { over: boolean }) {
+  const t = useTime(PLAY_AT + PLAY.ms), share = played(t), q = Math.min(3, Math.floor(share * 4)), k = share * 4 - q, [a, b] = FILM_GAME[q], [c, d] = q === 3 ? FILM_BEFORE : FILM_GAME[q + 1];
+  const left = Math.max(PLAY.ms / 1000, 720 * (1 - k)), last = Math.max(0, PLAY.ms - Math.max(0, t - PLAY_AT)) / 1000;
   const clock = share < 1 ? `Q${q + 1} ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `Q4 ${last.toFixed(1)}`;
   const [ours, theirs] = over ? FILM_GAME[4] : [Math.round(a + (c - a) * k), Math.round(b + (d - b) * k)];
   return (
@@ -132,63 +161,128 @@ function Score({ over }: { over: boolean }) {
     </div>
   );
 }
+/** His points, while the score runs. */
+function Pts({ of, over }: { of: FilmCard; over: boolean }) {
+  const share = played(useTime(GAME_MS)), before = of.pts - (of === FILM_FIVE[PLAY.shooter] ? LAST_PTS : 0);
+  return <span>{over ? of.pts : Math.round(before * share)} pts</span>;
+}
+
+type Pt = [number, number];
+/** Something in the page: where it is without a transform, and where, how much turned and how wide it shows. */
+interface Pose {
+  el: HTMLElement;
+  home: Pt;
+  at: Pt;
+  tilt: number;
+  wide: number;
+}
+const posed = ({ el, home }: Pose, [x, y]: Pt, tilt: number, wide: number, side: number) => `translate(${x - home[0]}px, ${y - home[1]}px) rotate(${tilt}deg) scale(${wide / el.offsetWidth}) skewY(${(side / 90) * 7}deg) rotateY(${side}deg)`;
+const middle = (r: DOMRect): Pt => [r.left + r.width / 2, r.top + r.height / 2];
+const AWAY_MS = 230, HERE_MS = 340;
+/** A card turns over on its way: `a` leaves and shows its edge halfway, `b` comes round from there to its place. */
+function turnOver(a: Pose, b: Pose, delay: number): [Animation, Animation] {
+  const half: Pt = [(a.at[0] + b.at[0]) / 2, (a.at[1] + b.at[1]) / 2], wide = Math.sqrt(a.wide * b.wide);
+  return [
+    a.el.animate([{ transform: posed(a, a.at, a.tilt, a.wide, 0) }, { transform: posed(a, half, a.tilt / 2, wide, 90) }], { duration: AWAY_MS, delay, easing: 'cubic-bezier(0.45, 0, 0.85, 0.7)', fill: 'forwards' }),
+    b.el.animate([{ transform: posed(b, half, a.tilt / 2, wide, -90) }, { transform: posed(b, b.at, 0, b.wide, 0) }], { duration: HERE_MS, delay: delay + AWAY_MS, easing: 'cubic-bezier(0.15, 0.4, 0.2, 1)', fill: 'backwards' }),
+  ];
+}
 
 /** Ours and theirs, in the order of the frames. */
 const FACES = [...FILM_FIVE.map((c) => c.name), ...PLAY.foes];
 /**
  * The last trip of their game, written down from the floor of the live game (`scripts/recordFirstFilm.ts`). The browser moves the men by
- * itself, so they keep running while the page behind them gets the player's own game ready.
+ * itself, so they keep running while the page behind them gets the player's own game ready. The five cards become our men when the score has
+ * run, and the men the cards again when he has seen the shot (`back`).
  */
-const Floor = memo(function Floor({ over, onOver }: { over: boolean; onOver: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
+const Floor = memo(function Floor({ over, back, onOver }: { over: boolean; back: boolean; onOver: () => void }) {
+  const box = useRef<HTMLDivElement>(null), left = useRef<Animation[]>([]);
+  /** The cards in their places and our men where they are now. */
+  const poses = () => {
+    const el = box.current!, r = el.getBoundingClientRect(), home: Pt = [r.left + el.clientLeft, r.top + el.clientTop];
+    const cards = [...el.closest('.ff-body')!.querySelectorAll<HTMLElement>('.ff-slot')].flatMap((slot): Pose[] => {
+      const card = slot.querySelector<HTMLElement>('.ff-small'), at = middle(slot.getBoundingClientRect());
+      return card ? [{ el: card, home: at, at, tilt: 0, wide: card.offsetWidth }] : [];
+    });
+    return { cards, men: [...el.querySelectorAll<HTMLElement>('.ff-man:not(.foe)')].map((x): Pose => ({ el: x, home, at: middle(x.getBoundingClientRect()), tilt: 0, wide: x.offsetWidth })) };
+  };
   useLayoutEffect(() => {
-    const el = box.current!, ft = el.clientWidth / 50, f = PLAY.frames, all: Animation[] = [], when: KeyframeAnimationOptions = { duration: PLAY.ms, delay: GAME_MS, fill: 'both' };
-    const move = (x: Element | null, at: (p: number[]) => Keyframe) => x?.animate && all.push(x.animate(f.map((p, k) => ({ ...at(p), offset: Math.min(1, k === f.length - 1 ? 1 : (k * 100) / PLAY.ms) })), when));
+    const el = box.current!, ft = el.clientWidth / 50, wide = window.innerWidth, f = PLAY.frames, all: Animation[] = [];
+    const run = (x: Element | null, frames: Keyframe[], delay: number, duration: number, fill: FillMode = 'both') => x && all.push(x.animate(frames, { duration, delay, fill, easing: duration === PLAY.ms ? 'linear' : 'ease-out' }));
+    const move = (x: Element | null, at: (p: number[]) => Keyframe, fill?: FillMode) => run(x, f.map((p, k) => ({ ...at(p), offset: Math.min(1, k === f.length - 1 ? 1 : (k * 100) / PLAY.ms) })), PLAY_AT, PLAY.ms, fill);
+    if (!el.animate) return onOver();
+    const { cards, men } = poses();
     el.querySelectorAll('.ff-man').forEach((x, i) => {
       move(x, (p) => ({ transform: `translate(${p[4 + 2 * i] * ft}px, ${p[5 + 2 * i] * ft}px)` }));
-      if (i < 5) move(x.querySelector('em'), (p) => ({ opacity: p[3] === i ? 1 : 0 }));
+      if (i < 5) move(x.querySelector('em'), (p) => ({ opacity: p[3] === i ? 1 : 0 }), 'forwards');
+      else run(x.querySelector('i'), [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)' }], GAME_MS + 320 + (i - 5) * 45, 260);
     });
-    move(el.querySelector('.ff-ball'), (p) => ({ transform: `translate(${p[0] * ft}px, ${(p[1] - 1.6 * p[2]) * ft}px) scale(${1 + 0.8 * p[2]})` }));
-    const t = setTimeout(onOver, GAME_MS + PLAY.ms);
-    // the window has another size: the end of it, not men beside the floor
-    window.addEventListener('resize', onOver);
-    return () => (clearTimeout(t), window.removeEventListener('resize', onOver), all.forEach((a) => a.cancel()));
+    move(el.querySelector('.ff-ball'), (p) => ({ transform: `translate(${p[0] * ft}px, ${(p[1] - 1.6 * p[2]) * ft}px) scale(${1 + p[2]})` }));
+    move(el.querySelector('.ff-shade'), (p) => ({ transform: `translate(${p[0] * ft}px, ${(p[1] + 0.9 * p[2]) * ft}px)`, opacity: Math.min(1, p[2]) }));
+    run(el.querySelector('.ff-lines'), [{ opacity: 0 }, { opacity: 1 }], GAME_MS + 60, 380);
+    run(el.querySelector('.ff-ball i'), [{ opacity: 0 }, { opacity: 1 }], PLAY_AT - 200, 200);
+    cards.forEach((card, i) => {
+      const flip = turnOver(card, { ...men[i], at: [men[i].home[0] + f[0][4 + 2 * i] * ft, men[i].home[1] + f[0][5 + 2 * i] * ft] }, GAME_MS + i * 45);
+      all.push(flip[1]);
+      left.current.push(flip[0]);
+    });
+    const t = setTimeout(onOver, PLAY_AT + PLAY.ms);
+    // the window has another width: the end of it, not men beside the floor
+    const size = () => window.innerWidth !== wide && onOver();
+    window.addEventListener('resize', size);
+    return () => (clearTimeout(t), window.removeEventListener('resize', size), [...all, ...left.current].forEach((a) => a.cancel()));
   }, [onOver]);
+  useLayoutEffect(() => {
+    const el = box.current!, gone = (what: string, delay: number) => el.querySelectorAll(what).forEach((x) => x.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, fill: 'forwards' }));
+    if (over) gone('.ff-ball', 60);
+    if (!back) return;
+    gone('.ff-lines, .foe, .ff-two', 0);
+    const { cards, men } = poses(), went = left.current.some((a) => Number(a.currentTime ?? 0) > GAME_MS);
+    if (went) cards.forEach((card, i) => turnOver(men[i], card, i * 45));
+    else gone('.ff-man', 0);
+    left.current.forEach((a) => a.cancel());
+  }, [over, back]);
   return (
-    <div className="ff-court" ref={box}>
-      <svg viewBox="0 0 50 47">
-        <path d="M17 0V19H33V0M31 19A6 6 0 0 1 19 19M3 0V14A23.75 23.75 0 0 0 47 14V0M22 4H28M31 47A6 6 0 0 0 19 47" />
-        <circle cx="25" cy="5.25" r="0.75" />
-      </svg>
-      {FACES.map((name, i) => (
-        <div key={name} className={cx('ff-man', i > 4 && 'foe')} style={i < 5 ? ({ '--team': FILM_FIVE[i].colour } as CSSProperties) : undefined}>
-          {i < 5 && (
-            <em>
-              <b>{FILM_FIVE[i].short}</b>
-            </em>
-          )}
-          <i>
-            <img src={headshotUrl(name) ?? undefined} alt="" decoding="async" />
-          </i>
-        </div>
-      ))}
-      <u className="ff-ball" />
-      {over && <i className="ff-rim" />}
-      {over && <strong className="ff-two">+2</strong>}
+    <div className="ff-floor">
+      <div className="ff-court" ref={box}>
+        <svg className="ff-lines" viewBox="0 0 50 35">
+          <rect x="17" width="16" height="19" />
+          <path d="M17 0V19H33V0M31 19A6 6 0 0 1 19 19M3 0V14A23.75 23.75 0 0 0 47 14V0M21 4V5.25A4 4 0 0 0 29 5.25V4M22 4H28" />
+          <circle cx="25" cy="5.25" r="0.75" />
+        </svg>
+        {FACES.map((name, i) => (
+          <div key={name} className={cx('ff-man', i > 4 && 'foe')} style={i < 5 ? ({ '--team': FILM_FIVE[i].colour } as CSSProperties) : undefined}>
+            {i < 5 && (
+              <em>
+                <b>{FILM_FIVE[i].short}</b>
+              </em>
+            )}
+            <i>
+              <img src={headshotUrl(name) ?? undefined} alt="" decoding="async" />
+            </i>
+          </div>
+        ))}
+        <u className="ff-shade" />
+        <u className="ff-ball">
+          <i />
+        </u>
+        {over && <i className="ff-rim" />}
+        {over && <strong className="ff-two">+{LAST_PTS}</strong>}
+      </div>
     </div>
   );
 });
 
 export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onSkip: () => void; onStill: () => void }) {
-  const [still] = useState(reducedMotion), [page, setPage] = useState(0), [ready, setReady] = useState(still), [bought, setBought] = useState(0), [over, setOver] = useState(false), [shown, setShown] = useState(false);
-  const stage = useRef<HTMLDivElement>(null), play = useRef<HTMLButtonElement>(null), keys = useRef(false);
+  const [still] = useState(reducedMotion), [page, setPage] = useState(0), [ready, setReady] = useState(still), [begun, setBegun] = useState(still), [bought, setBought] = useState(0), [over, setOver] = useState(false), [shown, setShown] = useState(false);
+  const stage = useRef<HTMLDivElement>(null), play = useRef<HTMLButtonElement>(null), name = useRef<HTMLElement>(null), opening = useRef<Animation | undefined>(undefined), keys = useRef(false);
   const deal = BOUGHT[page === LAST || (still && page === 1) ? BOUGHT.length - 1 : page === 1 ? bought : 0];
   const cost = deal.ids.reduce((s, i) => s + FILM_FIVE[i].caps, deal.shaq ? FILM_SHAQ.caps : 0);
   useGround({ seam: over ? GOLD : undefined });
-  const next = useCallback(() => (page < LAST ? setPage(page + 1) : (setOver(true), setShown(true))), [page]);
+  const next = useCallback(() => (!begun ? (opening.current?.finish(), setBegun(true)) : page < LAST ? setPage(page + 1) : (setOver(true), setShown(true))), [begun, page]);
   const fell = useCallback(() => setOver(true), []);
 
-  // the first card waits for its photo, not for long
+  // the name waits for its letters and the first card for its photo, not for long
   useEffect(() => {
     if (ready) return;
     let on = true;
@@ -197,23 +291,33 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
       const src = headshotUrl(name), img = new Image();
       if (src) img.src = src;
       return n < FAN.length && src ? img.decode().catch(() => {}) : null;
-    })).then(go);
+    }).concat(['400 40px Anton', '700 17px "Barlow Condensed"', '500 19px Inter'].map((font) => document.fonts?.load(font).then(() => {}, () => {}) ?? null))).then(go);
     return () => ((on = false), clearTimeout(t));
   }, [ready]);
 
+  // the name of the game in the middle, and up to its place
+  useLayoutEffect(() => {
+    if (!ready || still) return;
+    const el = name.current!, r = el.getBoundingClientRect(), [x, y] = middle(r), s = Math.min(window.innerWidth * 0.8, 780) / r.width, big = (k: number) => `translate(${window.innerWidth / 2 - x}px, ${window.innerHeight * 0.46 - y}px) scale(${s * k})`;
+    opening.current = el.animate?.([{ transform: big(0.9), opacity: 0, easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)' }, { transform: big(1), opacity: 1, offset: 0.25 }, { transform: big(1.02), opacity: 1, offset: 0.6, easing: 'cubic-bezier(0.6, 0, 0.15, 1)' }, { transform: 'translate(0px, 0px) scale(1)', opacity: 1 }], { duration: OPEN_MS + 330, fill: 'backwards' });
+    flare();
+    const t = setTimeout(() => setBegun(true), OPEN_MS);
+    return () => clearTimeout(t);
+  }, [ready, still]);
+
   useEffect(() => {
-    if (still || !ready || page === LAST) return;
+    if (still || !begun || page === LAST) return;
     const timers = [setTimeout(next, PAGES[page].ms), ...(page === 1 ? BOUGHT.map((b, i) => setTimeout(() => setBought((n) => Math.max(n, i)), b.at)) : [])];
     return () => timers.forEach(clearTimeout);
-  }, [still, ready, page, next]);
+  }, [still, begun, page, next]);
 
   // the game itself is made ready while the browser moves things by itself, or nothing moves: the three men, Shaq is too expensive, the score is final
   useEffect(() => {
     const wait = page === 0 ? 600 : page === 1 ? 500 : 60;
-    if (!ready || (page === 1 && !still && !BOUGHT[bought].shaq) || (page === LAST && !over)) return;
+    if (!begun || (page === 1 && !still && !BOUGHT[bought].shaq) || (page === LAST && !over)) return;
     const t = setTimeout(onStill, wait);
     return () => clearTimeout(t);
-  }, [ready, still, page, bought, over, onStill]);
+  }, [begun, still, page, bought, over, onStill]);
 
   // the last page: the floor says when the shot fell, and after a look at it they get their points
   useEffect(() => {
@@ -228,21 +332,15 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
   }, [over, shown]);
   useEffect(() => void (over && !still && flare()), [over, still]);
 
-  // the three of the fan go to their places in the five
+  // the three of the fan turn over on the way to their places in the five
   useLayoutEffect(() => {
     const box = stage.current;
     if (page !== 1 || still || !box || typeof box.animate !== 'function') return;
-    for (const el of box.querySelectorAll<HTMLElement>('.ff-fan > .card')) {
-      const at = box.querySelector(`.ff-slot[data-spot="${el.dataset.spot}"]`)?.getBoundingClientRect(), a = el.getBoundingClientRect(), look = getComputedStyle(el), m = new DOMMatrixReadOnly(look.transform);
-      if (!at || !a.width) continue;
-      const x = at.left + at.width / 2 - (a.left + a.width / 2 - m.m41), y = at.top + at.height / 2 - (a.top + a.height / 2 - m.m42), s = at.width / el.offsetWidth;
-      const to = { transform: `translate(${x}px, ${y}px) scale(${s})`, opacity: look.opacity };
-      // the small card is under him before he fades, on a slow phone too
-      el.animate([{ transform: look.transform, opacity: look.opacity }, to], { duration: 440, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)', fill: 'forwards' }).onfinish = () => {
-        setBought((n) => Math.max(n, 1));
-        el.animate([to, { ...to, opacity: 0 }], { duration: 160, delay: 40, fill: 'both' });
-      };
-    }
+    box.querySelectorAll<HTMLElement>('.ff-fan > .card').forEach((el, n) => {
+      const slot = box.querySelector<HTMLElement>(`.ff-slot[data-spot="${el.dataset.spot}"]`)!, small = slot.querySelector<HTMLElement>('.ff-small')!, at = middle(slot.getBoundingClientRect());
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform), here = middle(el.getBoundingClientRect());
+      turnOver({ el, home: [here[0] - m.m41, here[1] - m.m42], at: here, tilt: (Math.atan2(m.b, m.a) * 180) / Math.PI, wide: Math.hypot(m.a, m.b) * el.offsetWidth }, { el: small, home: at, at, tilt: 0, wide: small.offsetWidth }, n * 60);
+    });
   }, [page, still]);
 
   useEffect(() => {
@@ -255,12 +353,12 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
     return () => window.removeEventListener('keydown', key);
   }, [next, onSkip]);
 
-  const { head } = PAGES[page], line = page === LAST ? (shown ? LINES.yours : LINES.game) : page === 1 ? (still ? `${LINES.shaq} Ben Wallace fits.` : deal.shaq ? LINES.shaq : deal.ids.length === 5 ? LINES.fits : LINES.one) : LINES.still, floor = page === LAST && !shown;
+  const end = shown && !still, head = end ? HEAD_END : PAGES[page].head, line = end ? LINES.end : page === LAST ? LINES.game : page === 1 ? (still ? `${LINES.shaq} Ben Wallace fits.` : deal.shaq ? LINES.shaq : deal.ids.length === 5 ? LINES.fits : LINES.one) : LINES.still;
   return (
     <div className="nt">
-      <main className={cx('ff', ready && 'on')} onClick={next}>
+      <main className={cx('ff', ready && 'ready', begun && 'on')} style={{ '--each': `${TURN}ms` } as CSSProperties} onClick={next}>
         <div className="ff-top">
-          <b>
+          <b ref={name}>
             {BRAND.slice(0, 5)}
             <i>{BRAND.slice(5)}</i>
           </b>
@@ -270,57 +368,59 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
         </div>
         <div className="ff-pages" aria-hidden>
           {PAGES.map((p, i) => (
-            <i key={p.head} className={i < page || (i === page && (still || i === LAST)) ? 'full' : i === page && ready ? 'runs' : undefined}>
+            <i key={p.head} className={i < page || (i === page && (still || shown)) ? 'full' : i === page && begun ? 'runs' : undefined}>
               <u style={{ animationDuration: `${p.ms}ms` }} />
             </i>
           ))}
         </div>
         <div className="ff-say" aria-live="polite">
-          <div key={page}>
-            <h1>{head}</h1>
-            {page === 0 && !still ? (
-              <p className="ff-turns">
-                {FAN.map((i, n) => (
-                  <span key={i} style={{ '--turn': n } as CSSProperties}>
-                    {FILM_FIVE[i].name}, {spoken(FILM_FIVE[i].years)}
-                  </span>
-                ))}
-              </p>
-            ) : (
-              <p key={line}>{line}</p>
-            )}
-          </div>
+          {begun && (
+            <div key={end ? 'end' : page}>
+              <h1>{head}</h1>
+              {page === 0 && !still ? (
+                <p className="ff-turns">
+                  {FAN.map((i, n) => (
+                    <span key={i} style={{ '--turn': n } as CSSProperties}>
+                      {FILM_FIVE[i].short}, {spoken(FILM_FIVE[i].years)}: {SAID[n]}
+                    </span>
+                  ))}
+                </p>
+              ) : (
+                <p key={line}>{line}</p>
+              )}
+            </div>
+          )}
         </div>
         <div className="ff-stage" ref={stage} aria-hidden>
           <div className={cx('ff-line', page > 0 && 'on')}>{page === LAST ? <Score over={over} /> : <Caps cost={cost} />}</div>
           <div className="ff-body">
-            {floor && (
-              <div className={cx('ff-floor', over && 'over')}>
-                <Floor over={over} onOver={fell} />
-              </div>
-            )}
-            {!floor && (
-              <div key={page === LAST ? 'pts' : 'caps'} className={cx('ff-five', page > 0 && 'on', page === LAST && 'pts')}>
-                {SPOTS.map((spot, i) => {
-                  const c = FILM_FIVE[i], here = deal.ids.includes(i), shaq = i === 4 && page === 1 && (deal.shaq || (here && !still && bought === BOUGHT.length - 1));
-                  return (
-                    <div key={spot} className="ff-slot" data-spot={spot} style={{ '--turn': i } as CSSProperties}>
-                      <span>{spot}</span>
-                      {here && <Small of={c} pts={page === LAST ? c.pts : undefined} />}
-                      {shaq && <Small of={FILM_SHAQ} out={here} over={!here} />}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <div className={cx('ff-five', page > 0 && 'on', page === 1 && deal.ids.length === 5 && 'all', page === LAST && 'ff-late')}>
+              {SPOTS.map((spot, i) => {
+                const c = FILM_FIVE[i], paid = deal.ids.includes(i), here = paid || (page === 1 && FAN.includes(i)), shaq = i === 4 && page === 1 && !still && (deal.shaq || (paid && bought === BOUGHT.length - 1));
+                return (
+                  <div key={spot} className="ff-slot" data-spot={spot} style={{ '--turn': i } as CSSProperties}>
+                    <span>{spot}</span>
+                    {here && (
+                      <Small of={c} next={i === 4 && !still && page > 0}>
+                        {page === LAST ? <Pts of={c} over={over} /> : <span>{fmtCaps(c.caps)}</span>}
+                      </Small>
+                    )}
+                    {shaq && (
+                      <Small of={FILM_SHAQ} out={here} over>
+                        <span>{fmtCaps(FILM_SHAQ.caps)}</span>
+                      </Small>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {page === LAST && !still && <Floor over={over} back={shown} onOver={fell} />}
           </div>
-          {(page === 0 || (page === 1 && !still)) && (
-            <div className="ff-fan">{ready && FAN.map((i, n) => <Big key={SPOTS[i]} of={FILM_FIVE[i]} side={SIDE[n]} turn={n} />)}</div>
-          )}
+          {(page === 0 || (page === 1 && !still)) && <div className="ff-fan">{begun && FAN.map((i, n) => <Big key={SPOTS[i]} of={FILM_FIVE[i]} side={SIDE[n]} turn={n} still={still} />)}</div>}
         </div>
         <div className="ff-foot">
           {page === LAST ? (
-            <button type="button" className="f3-go" ref={play} onClick={(e) => (e.stopPropagation(), onPlay())}>
+            <button type="button" className={cx('f3-go', end && 'now')} ref={play} onClick={(e) => (e.stopPropagation(), onPlay())}>
               Play
             </button>
           ) : (
@@ -337,14 +437,14 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
 }
 
 /** His card in the five: the photo, the name, and what he costs or scores. */
-function Small({ of, out, over, pts }: { of: FilmCard; out?: boolean; over?: boolean; pts?: number }) {
+function Small({ of, out, over, next, children }: { of: FilmCard; out?: boolean; over?: boolean; next?: boolean; children: ReactNode }) {
   return (
-    <div className={cx('ff-small', out && 'out', over && 'over')} style={{ '--team': of.colour } as CSSProperties}>
+    <div className={cx('ff-small', out && 'out', over && 'over', next && 'next')} style={{ '--team': of.colour } as CSSProperties}>
       <i>
         <Photo of={of} />
       </i>
       <b>{of.short}</b>
-      <span key={pts === undefined ? 'caps' : 'pts'}>{pts === undefined ? fmtCaps(of.caps) : `${pts} pts`}</span>
+      {children}
     </div>
   );
 }

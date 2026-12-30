@@ -1,6 +1,7 @@
 import { FILM_BEFORE, FILM_CAP, FILM_FIVE, FILM_GAME, FILM_SHAQ } from '../src/components/firstFilmCards';
 import photos from '../src/data/headshotIds.json';
 import play from '../src/night/filmPlay.json';
+import { players } from '../src/data/players';
 import { teamColors } from '../src/data/teamColors';
 import { spanById } from '../src/engine/bestFive';
 import { primeOf } from '../src/engine/prime';
@@ -24,6 +25,11 @@ for (const c of [...FILM_FIVE, FILM_SHAQ]) {
   const has = [c.name, c.years, c.team, c.colour, c.pos, c.prime, c.caps, ...c.letters].join(' ');
   check(want === has, `${has}${want === has ? '' : `, the game has ${want}`}`);
   check(c.name in photos, `${c.name} has a photo`);
+  if (c.climb) {
+    const all = players.filter((x) => x.playerName === c.name).map((x) => [x.spanLabel, primeOf(x)] as const).sort((a, b) => a[0].localeCompare(b[0])), upTo = all.slice(0, all.findIndex((x) => x[0] === c.years) + 1);
+    check(JSON.stringify(upTo) === JSON.stringify(c.climb), `${c.name} from ${c.climb[0].join(': ')} to ${c.climb.at(-1)!.join(': ')}${JSON.stringify(upTo) === JSON.stringify(c.climb) ? '' : `, the game has ${JSON.stringify(upTo)}`}`);
+    check(all.every((x) => x[1] <= c.prime), `${c.years} are his best years`);
+  }
 }
 const sum = (list: { caps: number }[]) => Math.round(10 * list.reduce((s, c) => s + c.caps, 0)) / 10;
 check(sum(FILM_FIVE) <= FILM_CAP, `the five cost ${sum(FILM_FIVE)} of ${FILM_CAP}`);
@@ -31,7 +37,7 @@ check(sum([...FILM_FIVE.slice(0, 4), FILM_SHAQ]) > FILM_CAP, `with Shaq it is ${
 check(FILM_FIVE.reduce((s, c) => s + c.pts, 0) === FILM_GAME.at(-1)![0], 'their points add up to the score');
 // their last trip, and the shot that turns the game
 const [last] = play.frames.slice(-1), shot = play.frames.findIndex((f, k) => k > 0 && f[3] < 0 && play.frames.slice(k).every((x) => x[3] < 0)), name = FILM_FIVE[play.shooter].name;
-check(FILM_BEFORE[0] < FILM_BEFORE[1] && FILM_GAME[4][0] - FILM_BEFORE[0] === 2 && FILM_GAME[4][1] === FILM_BEFORE[1], `it is ${FILM_BEFORE.join('-')} before the last shot and ${FILM_GAME[4].join('-')} after it`);
+check(FILM_BEFORE[0] < FILM_BEFORE[1] && FILM_GAME[4][0] - FILM_BEFORE[0] === 3 && FILM_GAME[4][1] === FILM_BEFORE[1], `it is ${FILM_BEFORE.join('-')} before the last shot and ${FILM_GAME[4].join('-')} after it`);
 check(play.frames.every((f) => f.length === 24) && play.frames.length === Math.ceil(play.ms / 100) + 1, `${play.frames.length} frames of ten men and a ball`);
 check(shot > 0 && play.frames[shot - 1][3] === play.shooter, `${name} has the ball before the shot`);
 check(Math.hypot(last[0] - 25, last[1] - 5.25) < 0.2 && last[2] === 0, 'the ball ends in the basket');
