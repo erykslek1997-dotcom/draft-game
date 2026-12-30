@@ -2,7 +2,7 @@ import { positionAdjustedTsBaseline } from './era';
 import { envVar } from './env';
 import type { Position, PlayerSpan } from '../data/schema';
 import { ratingSpan } from './ratingPosition';
-import { precomputedEffectiveTalent, precomputedSThreshold } from './precomputedTiers';
+import { precomputedEffectiveTalent, precomputedLetter, precomputedSThreshold, precomputedTierContext } from './precomputedTiers';
 import { normalizePlayerName } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import TEAM_CONTEXT from '../data/teamContext.json';
@@ -244,6 +244,8 @@ let defensivePortabilitySortedValues: number[] | null = null; // sorted ascendin
  * both halves are S. The engine still uses the two values separately.
  */
 export function portabilityGrade(span: PlayerSpan): Grade {
+  const made = precomputedLetter(span.id, 'portability');
+  if (made) return made as Grade;
   const off = computeOffensivePortability(span);
   const def = computeDefensivePortability(span);
   if (offensivePortabilityGrade(off) === 'S' && defensivePortabilityGrade(def) === 'S') return 'S';
@@ -383,6 +385,11 @@ export function finishingGrade(value: number, span?: PlayerSpan): Grade {
   }
   return gradeForValue(percentileRank(value, finishingGradeSortedValues), finishingGradeSThreshold);
 }
+
+/** The Finishing letter on the player's own card. */
+export const finishingLetter = (span: PlayerSpan): Grade => (precomputedLetter(span.id, 'finishing') as Grade | undefined) ?? finishingGrade(computeFinishing(span), span);
+/** The Durability letter on the player's own card. */
+export const durabilityLetter = (span: PlayerSpan): Grade => (precomputedLetter(span.id, 'durability') as Grade | undefined) ?? durabilityGrade(computeDurability(span));
 
 let durabilityGradeSThreshold: number | null = null;
 
@@ -1955,6 +1962,12 @@ export function effectiveTalent(span: PlayerSpan): number {
  * change there, purely a move.
  */
 export function tierContextFor(rawSpan: PlayerSpan): TierGateContext {
+  // Production builds ship this precomputed (precomputedTiers.ts), with the sixth-man flag this one goes without.
+  const made = precomputedTierContext(rawSpan);
+  if (made) {
+    delete made.isSixthMan;
+    return made;
+  }
   const span = ratingSpan(rawSpan);
   const playoffBpm = playoffBpm2ForSpan(span);
   return {

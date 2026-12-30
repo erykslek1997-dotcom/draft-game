@@ -332,20 +332,34 @@ lepszy na O-TAL i D-TAL). Prawdziwe kompromisy zostają bez wpisu.
       1997 (KG, Webber, Malone 1996-98), przegląd razem z Tobą. Rozważyć też to samo dla
       rzutu za 3 przed 1979-80 (brak linii — West, Oscar, Havlicek). (M)
 
-## Sesja nocna — plan na 2026-12-23+ (czeka na sygnał Eryka, tylko gałąź, bez publikacji)
+## Sesja nocna — plan na 2026-12-23+ (START 2026-12-23 wieczorem na sygnał Eryka; tylko gałąź, bez publikacji)
 
-1. [ ] **Trzy ekrany sezonu (makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
+1. [x] **Trzy ekrany sezonu (opublikowane 2026-12-23 na GitHub Pages; makieta zaakceptowana: „wygląda dobrze, wprowadzenie dodaj do sesji nocnej”).** Makiety:
    `docs/mockups/season-2026-12-23/build.py`.
    - Liderzy ligi (`SeasonView.tsx`, `ldr-grid`): punkty, zbiórki, asysty jako plakaty z twarzą lidera; sześć mniejszych kategorii;
      jedna linia na gracza, twarz, pasek do lidera; Twoi gracze w kolorze Twojej drużyny.
    - Ekran sezonu: wynik jak okładka (bohater, nagłówek), terminarz z rywalami i wynikami, tabela z paskami (cała szesnastka),
      następny rywal i najlepsze występy w lidze zamiast pustego „MVP ladder”. Panel po lewej (tempo, Play, pomijanie) zostaje.
    - Pierwsze piątki (`SeasonView.tsx`, „Starting fives”): karty jak w reszcie gry, punkty duże, zbiórki i asysty w osobnych liniach.
-2. [ ] **Wydajność:** pomiar, dane oddzielone od kodu, wczytywanie tylko tego, co potrzebne, ponowny pomiar. Dziś dwa pliki po ~35 MB
+2. [x] **Wydajność (gotowe na gałęzi 2026-12-23; menu bez silnika, dane w osobnych plikach pobieranych raz, D-TAL i O-TAL policzone przy budowaniu):** pomiar, dane oddzielone od kodu, wczytywanie tylko tego, co potrzebne, ponowny pomiar. Dziś dwa pliki po ~35 MB
    (ekrany i AI), 8–10 s zamrożenia po pobraniu; cel: start poniżej 300 KB po kompresji.
-3. [ ] **Porządek w `src/styles/`** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
+3. [x] **Porządek w `src/styles/` (gotowe na gałęzi 2026-12-23: style 468 → 367 KB, 392 klasy, których nic już nie używa)** (~170 KB) i resztki po starych kartach oraz po starej liście na telefonie (`.plist` w `phone.css`).
 
-Poza nocą: transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py`, plan: rodzaj akcji z danych NBA.com
+4. [x] **Transmisja — brakujące zagrywki w makiecie (20 zagrywek w 6 grupach; tylko makieta, bez wdrożenia w grze; Eryk: „tak, dopisz zagrywki do sesji nocnej”):**
+   izolacja, gra tyłem do kosza (post-up), hand-off, rzut po zasłonach (off-screen), cięcie, spot-up.
+
+5. [x] **Przegląd UI (Eryk 2026-12-23: „sprawdzić jeszcze raz UI i wszystko wyrównać do elementów gry nad którymi pracowaliśmy”), na gałęzi:** karta gracza
+   i karta sezonu jako plakat z PRIME i literami jak na kartach; zapowiedź meczu z kartami piątek w każdym trybie; Overview, nagrody, All-Star, gracz i mecz miesiąca
+   z twarzami na kolorze drużyny; Twój zespół w swoim kolorze w całym sezonie; pełne nazwiska, gdzie się mieszczą. Naprawione: „Key moments” zasłaniał „Tip-off” na telefonie.
+   Zostaje: boisko i opisy w meczu na żywo (makieta transmisji), kremowy wiersz Twojej drużyny w tabelach Mini Draftu.
+
+Znalezione przy okazji (do decyzji Eryka): **ten sam gracz w dwóch wersjach pozycji.** `data/players.ts` i `data/draftPool.ts` mają dla części okien
+tę samą `id`, ale inną pozycję (Durant 2012-14 SF / PF, Kemp 1992-94 PF / C), a oceny są zapamiętywane po `id`, więc wygrywa wersja policzona
+pierwsza. Do tego 8 par okien o tym samym nazwisku i latach (dwóch Eddiech Johnsonów, George'ów Johnsonów, Charlesów Jonesów). Różnice 1–4 punkty.
+Naprawa: jedna wersja gracza dla całego silnika; zmieni kilka ocen, więc testy i przypięte wybory AI trzeba wtedy przejrzeć.
+
+Poza nocą (wdrożenie w grze): transmisja z zagrywkami — makieta `docs/mockups/season-2026-12-23/live.py` (31 zagrywek, wznowienia, ball movement).
+Eryk 2026-12-23: podstawowy mecz = największe akcje z Q1–Q3 + ostatnie 5 minut w całości („Highlights”, ok. 6 min przy 2×), „Full game” obok. Plan: rodzaj akcji z danych NBA.com
 (`raw/nbaStats/playtypes_player_offense.csv`), 2–4 zagrywki na rodzaj, tylko obraz i opis; zacząć od pick and rolla w makiecie.
 
 ## Sesja nocna (Eryk 2026-11-05: „zrób to w nocy, powiem ci kiedy”)
@@ -410,20 +424,20 @@ Każdy punkt ma tydzień i właściciela (C = Claude, E = Eryk). Przed launchem 
 | | Punkt | Tydz. | Co konkretnie | Kto |
 |---|---|---|---|---|
 | 🔐 | Brak wycieków kluczy | 4 | W przeglądarce tylko klucz publiczny (anon); klucz serwisowy wyłącznie w funkcjach serwera / sekretach hostingu. `.env` w `.gitignore`, skan repo i historii gita na sekrety (secret scanning GitHub). | C, E (włącza skan w GitHub) |
-| 🔐 | Auth / uprawnienia | 4 | Row Level Security na każdej tabeli: gracz czyta i pisze tylko swoje; wynik w tabeli dziennej wpisuje wyłącznie serwer po przeliczeniu. Test: drugie konto próbuje czytać/zmieniać cudze dane. | C |
+| 🔐 | Auth / uprawnienia | 4 | Row Level Security na każdej tabeli: gracz czyta i pisze tylko swoje; wynik w tabeli dziennej wpisuje wyłącznie serwer po przeliczeniu. Test: drugie konto próbuje czytać/zmieniać cudze dane. **2026-12-24:** sprawdzone na próbnej bazie (`scripts/testDatabase.sh`: gracz, drugi gracz, gość, obcy). Punkty liczy baza z miejsca; punkty za sezon dalej przychodzą z przeglądarki, najwyżej 60. **Działa dopiero po wklejeniu `supabase/schema.sql` w Supabase.** | C |
 | 🗄️ | Bezpieczeństwo bazy | 4 | Brak publicznego zapisu, zapytania tylko przez API z RLS, ograniczona długość pól (nick), bez danych wrażliwych poza e-mailem. | C |
 | ✅ | Unikalne nicki w bazie | 6 | Zrobione 2026-11-12: `profiles_nickname_unique` na `lower(nickname)` w `supabase/schema.sql`; gra łapie 23505 jako „taken” i podsuwa 3 wolne nicki do kliknięcia. | C |
 | 🗑️ | „Delete my account” (RODO) | 5 | Przycisk w panelu konta: usuwa profil, wyniki i konto (funkcja `security definer` albo Edge Function z secret key). Dziś konto usuwa się tylko ręcznie w dashboardzie. | C |
-| 🚦 | Limity zapytań | 6 | Zapisy limitowane w bazie (2026-11-12, `rate_check` w schema.sql: wyniki 20/10 min, drafty 15/10 min, profil 10/dzień). Przed launchem w panelu Supabase: Settings → API → Max rows = 100; Authentication → Rate Limits (zostawić domyślne albo niżej); rozważyć CAPTCHA przy logowaniu, gdyby pojawiły się boty. | C |
+| 🚦 | Limity zapytań | 6 | Zapisy limitowane w bazie (2026-11-12, `rate_check` w schema.sql: wyniki 20/10 min, drafty 15/10 min, profil 10/dzień). Przed launchem w panelu Supabase: Settings → API → Max rows = 100; Authentication → Rate Limits (zostawić domyślne albo niżej); rozważyć CAPTCHA przy logowaniu, gdyby pojawiły się boty. **2026-12-24:** anonimowe zdarzenia: najwyżej 600 na minutę i 150 MB (po wklejeniu SQL). | C |
 | 📡 | Realtime: alert przed limitem | 6 | Darmowy plan: 200 połączeń naraz (tylko multiplayer). Ustawić alert w Supabase Reports; przy zbliżaniu się: plan Pro albo osobny serwer gry. Gra pokazuje „Server full, try again in a minute”. | C |
 | 💸 | Limity kosztów | 4 | Plan darmowy na start, alert budżetowy i twardy limit w panelu dostawcy; limit zapytań na gracza (np. 1 wynik dziennie, ograniczenie liczby zapisów na minutę). | E (panel), C (limity w kodzie) |
-| 🧪 | Testy złych inputów | 4 | Serwer odrzuca: zmyślone picki, picki spoza puli/seeda, podwójne zgłoszenie, zbyt długi nick, zmanipulowany wynik. Testy automatyczne na każdy przypadek. | C |
-| 📱 | Mobile | 5–6 | Przegląd wszystkich ekranów na 390 px (Playwright, zrzuty) + test na prawdziwych telefonach (iOS Safari, Android Chrome). | C (zrzuty), E (telefony) |
+| 🧪 | Testy złych inputów | 4 | Serwer odrzuca: zmyślone picki, picki spoza puli/seeda, podwójne zgłoszenie, zbyt długi nick, zmanipulowany wynik. Testy automatyczne na każdy przypadek. **2026-12-24:** `scripts/testDatabase.sh`. | C |
+| 📱 | Mobile | 5–6 | Przegląd wszystkich ekranów na 390 px (Playwright, zrzuty) + test na prawdziwych telefonach (iOS Safari, Android Chrome). **2026-12-24:** automat sprawdza 412 px przy każdej publikacji; 360 px na żądanie (`npm run play -- mini:small`). Zostają prawdziwe telefony. | C (zrzuty), E (telefony) |
 | 🌐 | Domena + HTTPS | 5 | Zakup domeny, podpięcie do hostingu, certyfikat automatyczny, przekierowanie http→https i starego adresu; przepięcie logowania (adresy zwrotne Google). | E (zakup, DNS), C (konfiguracja) |
-| 💥 | Obsługa błędów | 4–5 | Gra działa bez serwera (tryby offline jak dziś); przy błędzie serwera czytelny komunikat zamiast pustego ekranu, ponowienie zapisu wyniku, granica błędów React na każdym ekranie. | C |
-| 💾 | Backup | 4 | Codzienny automatyczny backup bazy (u dostawcy — w Supabase płatny plan, na darmowym własny eksport raz dziennie), raz próba odtworzenia. | E (plan), C (eksport) |
+| 💥 | Obsługa błędów | 4–5 | Gra działa bez serwera (tryby offline jak dziś); przy błędzie serwera czytelny komunikat zamiast pustego ekranu, ponowienie zapisu wyniku, granica błędów React na każdym ekranie. **2026-12-24:** ekran błędu (`src/CrashScreen.tsx`) i komunikat w `index.html`, gdy gra w ogóle nie ruszy. | C |
+| 💾 | Backup | 4 | Codzienny automatyczny backup bazy (u dostawcy — w Supabase płatny plan, na darmowym własny eksport raz dziennie), raz próba odtworzenia. **2026-12-24:** kopia była publicznym plikiem na GitHubie (repo jest publiczne); teraz szyfrowana i tylko z sekretem `BACKUP_PASSPHRASE` (E). Próba odtworzenia: po pierwszej zaszyfrowanej kopii. | E (plan), C (eksport) |
 | 📈 | Analytics + monitoring błędów | 5 | Prosta analityka bez ciasteczek (np. Plausible / Umami lub wbudowana u hostingu) i monitoring błędów (Sentry, plan darmowy) z alertem na e-mail. | E (konta), C (podpięcie) |
-| 🔄 | Rollback | 4 | Każdy merge = wersja na hostingu, powrót jednym kliknięciem do poprzedniej; zmiany bazy tylko przez migracje z wersją wstecz; tagi wydań w gicie. | C, E (zna przycisk) |
+| 🔄 | Rollback | 4 | Każdy merge = wersja na hostingu, powrót jednym kliknięciem do poprzedniej; zmiany bazy tylko przez migracje z wersją wstecz; tagi wydań w gicie. **2026-12-24:** przed publikacją automat gra zbudowaną grę we wszystkich trybach na telefonie i komputerze (`e2e/play.mjs`, `npm run play`); gdy coś się psuje, strona nie jest podmieniana. | C, E (zna przycisk) |
 | 🔒 | Utrudnienie podglądu silnika | 6 (przed launchem) | Eryk 2026-11-06: „zapisać wszystko gibberishem, żeby nie było do odtworzenia”. (1) Pełna obfuskacja buildu — nie tylko domyślna minifikacja Vite (skraca nazwy), ale javascript-obfuscator na wyjściowym JS (kontrola przepływu, martwy kod, zaszyfrowane napisy); zmierzyć wpływ na rozmiar i czas ładowania, zwłaszcza na iPhonie (pamięć — patrz fix z 2026-11-06). (2) Opcjonalnie zaszyfrować dane graczy (dziś `JSON.parse` jawnie czytelne) i odszyfrowywać w przeglądarce. **Uczciwe zastrzeżenie: gra działa w przeglądarce, więc kod i dane fizycznie trafiają do gracza — 100% ochrony daje tylko logika na serwerze (duża zmiana architektury). Obfuskacja podnosi próg z „kliknij i czytaj” do „sporo pracy”, nie blokuje zdeterminowanego.** Reguły (heliocentryzm, obrona, fit) i tak da się odtworzyć z zachowania gry. | C |
 
 **Konta i hasła przed launchem (Eryk 2026-11-11: „przed launchem powiedz mi, gdzie jakie konto i gdzie zmienić hasła”) — tydz. 6, E (C przypomina i sprawdza listę):**
@@ -539,7 +553,8 @@ Zrobione: pokoje Mini (do 4), Duel (test, 1v1), All-Time online (do 8, 60 s, rot
 - [ ] Podać operatora do dokumentów: imię i nazwisko / nazwa + kraj → podmienić `[OPERATOR NAME, COUNTRY]` i `[COUNTRY]` w `public/privacy.html` i `public/terms.html`.
 - [ ] Porkbun → Email Forwarding: `hello@primeball.app` → prywatna skrzynka (adres jest już w grze i w dokumentach).
 - [ ] Supabase: region projektu w UE? + zaakceptować DPA w ustawieniach organizacji.
-- [ ] Supabase → SQL Editor: wkleić i uruchomić blok „2026-12-02” z końca `supabase/schema.sql` (usuwanie konta + `game_events`). Bez tego przycisk „Delete account” zwróci błąd, a zdarzenia nie zapiszą się.
+- [ ] Supabase → SQL Editor: wkleić i uruchomić **cały** `supabase/schema.sql` (2026-12-24; można ponownie, nic nie kasuje). Bez tego: pokoju All-Time online nie da się otworzyć (limit capów 120), punkty przychodzą z przeglądarki, a bez bloku „2026-12-02” nie działa „Delete account”.
+- [ ] GitHub → Settings → Secrets and variables → Actions: sekret `BACKUP_PASSPHRASE` (20+ znaków, zapisany w menedżerze haseł). Bez niego nie ma kopii bazy.
 - [ ] Cloudflare Web Analytics: dash.cloudflare.com → Analytics & Logs → Web Analytics → Add a site → `primeball.app` (opcja „JS snippet”, bez przenoszenia DNS) → skopiować token z fragmentu `data-cf-beacon` → GitHub Variables: `VITE_CF_BEACON` = token → Run workflow „Deploy”.
 - [ ] Google Search Console (po podpięciu domeny): search.google.com/search-console → Add property → Domain `primeball.app` → rekord TXT do DNS w Porkbun → Verify → Sitemaps: `https://primeball.app/sitemap.xml`.
 - [ ] Domena primeball.app:

@@ -1,18 +1,17 @@
-import { computeFinishing } from '../engine/finishing';
 import { offenseRatingGrade, defenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { isPickLegal, type DraftState } from '../engine/draft';
 import type { Team } from '../engine/types';
-import { CapI, NFace, TagChips, fmtCaps } from '../night/ui';
+import { useBack } from '../night/back';
+import { PlayerPoster } from '../night/seasonPieces';
+import { CapI, TagChips, fmtCaps } from '../night/ui';
 import { NOT_YET, STEALS_BLOCKS_NOTE, THREE_POINT_LINE_NOTE, hadStealsBlocksRecorded, hadThreePointLine } from './eraNotes';
 import { teamsForSpan } from '../engine/spanTeams';
 import { draftPool as fullDraftPool } from '../data/draftPool';
 import { primeClass, primeOf } from '../engine/prime';
-import { portabilityGrade, durabilityGrade, finishingGrade, type Grade } from '../engine/grades';
-import { computeDurability } from '../engine/durability';
+import { portabilityGrade, durabilityLetter, finishingLetter, type Grade } from '../engine/grades';
 import { naturalPosition } from '../engine/naturalPosition';
-import { type GradeKey } from './gradeHelp';
 import { draftButtonTitle } from './DraftBoard';
 import { spanAwards } from '../engine/spanAwards';
 
@@ -57,20 +56,20 @@ function distinctStretches(rows: PlayerSpan[], cardSpan: PlayerSpan): PlayerSpan
 
 const pct = (v: number) => (v * 100).toFixed(1);
 
-function gradeList(span: PlayerSpan): Array<[string, Grade, GradeKey]> {
+function gradeList(span: PlayerSpan): Array<[string, Grade]> {
   return [
-    ['Offense', offenseRatingGrade(span), 'OFF'],
-    ['Defense', defenseRatingGrade(span), 'DEF'],
-    ['Shooting', shootingGrade(span), 'SHT'],
-    ['Playmaking', playmakingRatingGrade(span), 'PLY'],
-    ['Rebounding', reboundingRatingGrade(span), 'REB'],
-    ['Finishing', finishingGrade(computeFinishing(span), span), 'FIN'],
-    ['Durability', durabilityGrade(computeDurability(span)), 'DUR'],
-    ['Portability', portabilityGrade(span), 'POR'],
+    ['Offense', offenseRatingGrade(span)],
+    ['Defense', defenseRatingGrade(span)],
+    ['Shooting', shootingGrade(span)],
+    ['Playmaking', playmakingRatingGrade(span)],
+    ['Rebounding', reboundingRatingGrade(span)],
+    ['Finishing', finishingLetter(span)],
+    ['Durability', durabilityLetter(span)],
+    ['Portability', portabilityGrade(span)],
   ];
 }
 
-/** The eight grades (2026-11-12: Shooting, Playmaking, Rebounding joined) as printed marks: an A in green, a C or lower in red.
+/** The eight grades (2026-11-12: Shooting, Playmaking, Rebounding joined) as printed marks, coloured as on the cards (`letterTone`): S and A in gold, D and F grey.
  * 2026-10-28 (mockup `draft-grades-phone.html`): equal tiles, 3×2 on a phone and one row on a
  * desktop. Open for everyone since 2026-12-23 (the user: "usuń skauta"). */
 function Grades({ span }: { span: PlayerSpan }) {
@@ -79,7 +78,6 @@ function Grades({ span }: { span: PlayerSpan }) {
       {gradeList(span).map(([label, grade]) => {
         // 2026-11-11: a window before the line shows its estimated spacing letter (hand list or
         // statistical twins); its 3P% stays a dash with the era note.
-        // 2026-10-29 (the user: the card "looks like crap"; S read like a B): S and A green, B and C plain, D and F red.
         const tone = /^[SA]/.test(grade) ? 'hi' : /^[DF]/.test(grade) ? 'lo' : undefined;
         return (
           <span key={label} className="gr">
@@ -95,7 +93,7 @@ function Grades({ span }: { span: PlayerSpan }) {
 /** The real awards of a stretch — public record. */
 function Awards({ span }: { span: PlayerSpan }) {
   const list = spanAwards(span.playerName, span.spanLabel);
-  return list.length ? <span className="pk2-aw">{list.join(' · ')}</span> : null;
+  return list.length ? <span className="pk2-aw">{list.join(', ')}</span> : null;
 }
 
 const tierOf = (span: PlayerSpan) => String(primeOf(span));
@@ -130,6 +128,7 @@ export function PlayerPeekModal({
   onPick?: (id: string) => void;
 }) {
   const readOnly = !state || !currentTeam || !onPick;
+  useBack(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -165,19 +164,21 @@ export function PlayerPeekModal({
       <div className="drawer-dim" onClick={onClose} aria-hidden />
       <div className="modal" role="dialog" aria-modal="true" aria-label={`${group.playerName}, his card`}>
         <div className="pk2">
-          <div className="pk2-head">
-            <NFace name={group.playerName} />
-            <div>
-              <h2>{group.playerName}</h2>
-              <span>
-                {naturalPosition(group.playerName)} · {teamCodes.slice(0, 3).join(' · ')}
-                {teamCodes.length > 3 && ` +${teamCodes.length - 3}`} · <span className="pk2-yrs">{careerYears}</span>
-              </span>
-            </div>
+          <PlayerPoster
+            span={cardSpan}
+            label="PRIME"
+            value={tierOf(cardSpan)}
+            sub={
+              <>
+                {naturalPosition(group.playerName)}, {teamCodes.slice(0, 3).join(', ')}
+                {teamCodes.length > 3 && ` +${teamCodes.length - 3}`}, {careerYears}
+              </>
+            }
+          >
             <button type="button" className="x" onClick={onClose} aria-label="Close">
               ✕
             </button>
-          </div>
+          </PlayerPoster>
 
           <section className="pk2-card">
             <div className="pk2-top">
@@ -199,7 +200,6 @@ export function PlayerPeekModal({
             <div className="pk2-grades">
               <Awards span={cardSpan} />
               <TagChips span={cardSpan} className="pk2-tags" />
-              <span className={`pk2-tier ${primeClass(primeOf(cardSpan))}`}>PRIME {tierOf(cardSpan)}</span>
               <Grades span={cardSpan} />
             </div>
             {!readOnly && (
@@ -229,7 +229,7 @@ export function PlayerPeekModal({
                       <button type="button" className={`pk2-li${open ? ' open' : ''}`} onClick={() => setOpenId(open ? null : span.id)} aria-expanded={open}>
                         <span className="y">{span.spanLabel}</span>
                         <span className="bx">
-                          {span.box.ppg.toFixed(1)} · {span.box.rpg.toFixed(1)} · {span.box.apg.toFixed(1)}
+                          {span.box.ppg.toFixed(1)}, {span.box.rpg.toFixed(1)}, {span.box.apg.toFixed(1)}
                           <Awards span={span} />
                         </span>
                         <span className={`t ${primeClass(primeOf(span))}`}>{tierOf(span)}</span>
@@ -263,8 +263,8 @@ export function PlayerPeekModal({
                           <span>
                             {teamsForSpan(span)
                               .map((t) => t.code)
-                              .join(' · ')}{' '}
-                            · plays {span.primaryPosition}
+                              .join(', ')}
+, plays {span.primaryPosition}
                           </span>
                         </div>
                         {!readOnly && (

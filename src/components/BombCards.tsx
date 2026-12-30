@@ -15,7 +15,7 @@ export function BombLanding({ span, round, onContinue }: { span: PlayerSpan; rou
     <div className="nt">
       <div className="drawer-dim" aria-hidden />
       <div className="modal bombm" role="alertdialog" aria-modal="true" aria-label="The Bomb joins your team">
-        <span className="eb">Round {round} · The Bomb</span>
+        <span className="eb">Round {round}, The Bomb</span>
         <h2>Someone joins your team</h2>
         <span className="sil" aria-hidden>
           ?
@@ -52,7 +52,7 @@ export function BombReveal({ span, gem, onNamed }: { span: PlayerSpan; gem: bool
       </H3>
       <div className="br-steps">
         <div className="br">
-          <span className="eb">1 · Description</span>
+          <span className="eb">1, Description</span>
           <span className="sil sm" aria-hidden>
             ?
           </span>
@@ -64,7 +64,7 @@ export function BombReveal({ span, gem, onNamed }: { span: PlayerSpan; gem: bool
           )}
         </div>
         <div className={`br${step >= 1 ? '' : ' hidden'}`}>
-          <span className="eb">2 · Face</span>
+          <span className="eb">2, Face</span>
           {step >= 1 && src ? <img src={src} alt="" /> : <span className="sil sm">?</span>}
           <p>{step >= 1 ? (gem ? 'A gem today.' : 'A role player.') : '…'}</p>
           {step === 1 && (
@@ -74,12 +74,12 @@ export function BombReveal({ span, gem, onNamed }: { span: PlayerSpan; gem: bool
           )}
         </div>
         <div className={`br${step >= 2 ? '' : ' hidden'}`}>
-          <span className="eb">3 · Name</span>
+          <span className="eb">3, Name</span>
           {step >= 2 && src ? <img src={src} alt="" /> : <span className="sil sm">?</span>}
           <p>
             {step >= 2 ? (
               <>
-                <b>{span.playerName}</b> · {span.spanLabel}
+                <b>{span.playerName}</b>, {span.spanLabel}
               </>
             ) : (
               '…'

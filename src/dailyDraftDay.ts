@@ -78,6 +78,10 @@ const BLOCK_DECADES = [1980, 1990, 2000, 2010, 2020];
 const THEMES_FROM = '2026-12-03';
 /** 2026-12-23 (PRIME replaces the tiers): from this day the 'stars' rule counts PRIME 90+, the number the player sees. */
 const PRIME_FROM = '2026-12-24';
+/** 2026-12-30: from this day the All-Time daily takes two players at a position, like the regular draft (a day under way keeps its rules). */
+export const PAIRS_FROM = '2026-12-31';
+/** 2026-12-30: the same for the Mini daily, one player at a position. */
+export const MINI_ONE_FROM = '2026-12-31';
 const CAPS: Record<DailyDraftMode, number[]> = { mini: [65, 70, 75, 80], alltime: [105, 110, 115.9, 120, 125], bomb: [105, 110, 115.9, 120, 125] }; // 2026-12-04: +15 with the ten-man roster (main cap 120 -> 135)
 /** Never in rounds 1-4 (TODO 3.4): rounds 5-8 of nine. */
 const BOMB_ROUNDS = [5, 6, 7, 8];
@@ -156,9 +160,9 @@ const seasonLabel = (end: number) => `${end - 1}-${String(end).slice(2)}`;
 export function dailyRuleWords(rule: DailyRule): Pick<DailyDraftDay, 'title' | 'ruleLine' | 'ruleTag'> {
   switch (rule.kind) {
     case 'team':
-      return { title: `No ${rule.name} today`, ruleLine: `No one who ever played for the ${rule.name}`, ruleTag: `${rule.name} · not today` };
+      return { title: `No ${rule.name} today`, ruleLine: `No one who ever played for the ${rule.name}`, ruleTag: `${rule.name}, not today` };
     case 'era':
-      return { title: `No ${decadeLabel(rule.decade)} today`, ruleLine: `No one who played in the ${rule.decade}s (seasons ${seasonLabel(rule.decade)} ${rule.decade + 9 > new Date().getFullYear() ? 'on' : `to ${seasonLabel(rule.decade + 9)}`})`, ruleTag: `${decadeLabel(rule.decade)} · not today` };
+      return { title: `No ${decadeLabel(rule.decade)} today`, ruleLine: `No one who played in the ${rule.decade}s (seasons ${seasonLabel(rule.decade)} ${rule.decade + 9 > new Date().getFullYear() ? 'on' : `to ${seasonLabel(rule.decade + 9)}`})`, ruleTag: `${decadeLabel(rule.decade)}, not today` };
     case 'stars':
       return rule.prime
         ? { title: 'One superstar, tops', ruleLine: 'At most one player with PRIME 90 or more', ruleTag: 'One PRIME 90+ already' }
@@ -168,13 +172,16 @@ export function dailyRuleWords(rule: DailyRule): Pick<DailyDraftDay, 'title' | '
     case 'mates':
       return { title: `Teammates of ${rule.hub}`, ruleLine: `Only players who shared a club and a season with ${rule.hub}`, ruleTag: `Never with ${rule.hub.split(' ').slice(-1)[0]}` };
     default:
-      return { title: 'Open day', ruleLine: 'No extra rule — just the draft', ruleTag: '' };
+      return { title: 'Open day', ruleLine: 'No extra rule today', ruleTag: '' };
   }
 }
+
+/** A day's rule as another day calls it: "No Lakers today" is tomorrow's "No Lakers". */
+export const dayTitle = (mode: DailyDraftMode, day: string): string => dailyDraftDay(mode, day).title.replace(/ today$/, '');
 
 /** "Thursday · Oct 16". */
 export function dailyDayLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   const date = new Date(y, m - 1, d);
-  return `${date.toLocaleDateString('en-US', { weekday: 'long' })} · ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+  return `${date.toLocaleDateString('en-US', { weekday: 'long' })}, ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 }

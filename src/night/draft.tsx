@@ -6,6 +6,7 @@ import { maskName } from '../components/bombMask';
 export { LeagueMark, NightLottery, leagueColors, snakePicks } from './league';
 import { CapI, H3, SLOTS, fmtCaps } from './ui';
 import { usePhone } from './frame';
+import { useSlide } from './motion';
 import { PrimeRow, Slot } from './PrimeCard';
 
 /**
@@ -121,6 +122,8 @@ export function Notice({ children, action, onAction }: { children: ReactNode; ac
 export interface NightRow {
   key: string;
   span: PlayerSpan;
+  /** The position on his card when the draft holds one at a position (Mini): the one he takes, not all he can play. */
+  pos?: Position;
   tier: string;
   legal: boolean;
   hot?: boolean;
@@ -136,6 +139,8 @@ export interface NightRow {
   spans?: number;
   /** Costs more than your next pick may spend — his caps show in red. */
   over?: boolean;
+  /** Caps left for each of the others after him. */
+  then?: { each: number; tight: boolean };
 }
 
 
@@ -167,33 +172,43 @@ export function PlayerTable({
   // 2026-11-13). Only for one or two rows leaving at once: a filter change swaps many.
   const prevRows = useRef<NightRow[]>(rows);
   const [ghosts, setGhosts] = useState<{ row: NightRow; at: number }[]>([]);
+  const mine = useRef<string | null>(null);
   const keySig = rows.map((r) => r.key).join('|');
   useEffect(() => {
     const keys = new Set(rows.map((r) => r.key));
     const gone = prevRows.current.flatMap((r, i) => (keys.has(r.key) ? [] : [{ row: r, at: i }]));
     prevRows.current = rows;
-    if (gone.length === 0 || gone.length > 2) return;
-    setGhosts(gone);
-    const t = window.setTimeout(() => setGhosts([]), 900);
-    return () => window.clearTimeout(t);
+    // your own pick is on his way to your team already
+    const others = gone.filter((g) => g.row.key !== mine.current);
+    mine.current = null;
+    if (gone.length > 0) setGhosts(gone.length > 2 ? [] : others);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keySig]);
+  // Its own timer: rivals picking within the second used to cancel it, and the row stayed as a hole in the list.
+  useEffect(() => {
+    if (ghosts.length === 0) return;
+    const t = window.setTimeout(() => setGhosts([]), 900);
+    return () => window.clearTimeout(t);
+  }, [ghosts]);
   const shown: (NightRow & { leaving?: boolean })[] = [...rows];
   for (const g of ghosts) if (!rows.some((r) => r.key === g.row.key)) shown.splice(Math.min(g.at, shown.length), 0, { ...g.row, leaving: true, legal: false });
+  const list = useRef<HTMLDivElement>(null);
+  useSlide(list, shown.map((r) => r.key));
   // 2026-12-23 (the user: "karty zamiast tabeli na desktopie"): the desktop lists the same cards as a phone, side by side.
   return (
-      <div className="prows">
+      <div className="prows" ref={list}>
         {shown.map((r) => (
           <PrimeRow
             key={r.key}
             span={r.span}
-            pos={at ? r.span.primaryPosition : naturalPosition(r.span.playerName)}
+            pos={r.pos ?? (at ? r.span.primaryPosition : naturalPosition(r.span.playerName))}
             cls={[r.leaving ? 'leaving' : '', r.hot && r.legal ? 'hot' : '', !r.legal && !r.leaving && !waiting ? 'no' : '', r.taken ? 'taken' : ''].filter(Boolean).join(' ') || undefined}
             note={r.ruleNote ?? r.taken}
             over={r.over}
+            then={r.then}
             title={r.title}
             onOpen={onOpen ? () => onOpen(r.span.playerName) : undefined}
-            onDraft={r.legal ? () => onDraft(r.span) : undefined}
+            onDraft={r.legal ? () => ((mine.current = r.key), onDraft(r.span)) : undefined}
             onYears={!phone && at && onYears ? () => onYears(r.span.playerName) : undefined}
             more={(r.spans ?? 1) - 1}
             starred={r.starred}
@@ -205,12 +220,6 @@ export function PlayerTable({
 }
 
 /* ------------------------------ the board and the ticker ------------------------------ */
-
-export interface BoardPick {
-  pickNumber: number;
-  teamId: string;
-  span: PlayerSpan;
-}
 
 export interface TickerRow {
   n: number;
@@ -230,7 +239,7 @@ export function PickLog({ rows, title = 'The draft so far', note, newestFirst }:
           {shown.map((r, i) => (
             <tr key={r.n} className={`${r.team.isHuman ? 'y' : 'a'}${(newestFirst ? i === 0 : i === shown.length - 1) ? ' latest' : ''}`}>
               <td className="n">{r.n}</td>
-              <td className={r.team.gm ? 'w gm' : 'w'} title={r.team.gm ? `${r.team.gm} · ${r.team.name}` : undefined}>
+              <td className={r.team.gm ? 'w gm' : 'w'} title={r.team.gm ? `${r.team.gm}, ${r.team.name}` : undefined}>
                 {r.team.gm ?? r.code}
               </td>
               <td className="p">

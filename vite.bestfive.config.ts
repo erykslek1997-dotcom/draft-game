@@ -28,7 +28,7 @@ const NETLIFY_TOML = `# Standalone Build the Best 5 — this folder IS the publi
 export default defineConfig({
   plugins: [
     react(),
-    compactJson(),
+    compactJson(null),
     {
       name: 'bestfive-deploy-files',
       closeBundle() {

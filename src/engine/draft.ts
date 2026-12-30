@@ -26,12 +26,14 @@ import {
 import { pickForAi, rememberedPlan, resetAiPlanMemory, setAiClassicTeamScorer, setAiTeamScorer, setAiStructureHoles, AI_GM_PROFILES, type AiDraftRuleset, type AiDraftStrategy, type AiGmProfile } from './aiDrafter';
 import { scoreTeam, spacingLeagueCost, relCost, relFeatures, topTwoUsage } from './scoring';
 import { envVar } from './env';
-import { autoAssignRotation } from './rotation';
+import { autoAssignRotation, MAX_MINUTES_PER_PLAYER } from './rotation';
 import { aiMaxOn, AI_MAX_STRATEGY } from './aiMax';
 import { mulberry32, mixSeed, randomSeed } from './rng';
 import { dailyRuleBlocks } from './dailyDraft';
 import { effectiveTalent } from './grades';
-import type { DailyBomb, DailyRule } from '../dailyDraftDay';
+import { maxSustainableMinutes } from './durability';
+import { forgetLeaguePlans, leaguePick, leagueSearch, type LeagueTurn } from './leagueAi';
+import { PAIRS_FROM, type DailyBomb, type DailyRule } from '../dailyDraftDay';
 import { dailyBombSpan } from './dailyBomb';
 
 // The AI's bench picks read the real team score (aiDrafter.ts `setAiTeamScorer`).
@@ -149,7 +151,6 @@ import type { DraftHistoryEntry, Team } from './types';
 import { isBannedOldWindow } from './oldEra';
 import { readStructure, structuredRotation } from './structuredRoster';
 import { STRUCTURED_AI } from './structuredMode';
-import { buildJointPlan } from './jointPlan';
 
 export { TEAM_COUNT };
 export const ROUNDS = ROSTER_SIZE; // 9 rounds x TEAM_COUNT teams
@@ -205,6 +206,11 @@ export interface DraftState {
   /** The Bomb daily: the hidden player who joins the human team in `round` (1-based). His caps
    * and his roster slot are set aside from the first pick; nobody else can draft him. */
   bomb?: { spanId: string; round: number };
+  /** The ladder's league (leagues.ts, 1 = High School): the rivals draft with leagueAi.ts. Unset in the dailies, the online
+   * rooms, a friend's old link and drafts saved before it: there the rivals are the ones everybody meets. */
+  league?: number;
+  /** A friend's board or a rematch: played in its league, but it doesn't move you on the ladder. */
+  unranked?: boolean;
 }
 
 /** This draft's cap: the day's in a daily, else the real one. */
@@ -268,7 +274,9 @@ export function createDraft(
   presetTeams?: Team[],
   /** A daily's cap (every team) and rule (the human only) — 2026-10-16. */
   daily?: { day: string; cap: number; rule: DailyRule; bomb?: DailyBomb },
+  league?: number,
 ): DraftState {
+  forgetLeaguePlans();
   planClaimsBySeed.delete(seed);
   // Plan memory is keyed by each team's board seed (`boardSeed` below).
   for (let slot = 0; slot <= 32; slot++) resetAiPlanMemory(mixSeed(seed, 0x7b00 + slot));
@@ -292,6 +300,7 @@ export function createDraft(
     pool,
     seed,
     ...(daily ? { capLimit: daily.cap, dailyRule: daily.rule.kind !== 'open' ? daily.rule : undefined, dailyDay: daily.day } : {}),
+    ...(league && !daily ? { league } : {}),
     ...(bombSpan && daily?.bomb ? { bomb: { spanId: bombSpan.id, round: daily.bomb.round } } : {}),
   };
 }
@@ -345,10 +354,14 @@ export function makeBombPick(state: DraftState): DraftState {
 const POS_PAIRS = (envVar('POS_PAIRS') ?? '1') === '1' && ROSTER_SIZE === 10;
 /** 2026-12-22: ile miejsc na pozycji (POS_PAIRS) — dla licznika w UI; null, gdy reguła wyłączona. */
 export const POSITION_SLOTS: number | null = POS_PAIRS ? 2 : null;
+/** Two at a position in this draft: always, but in a daily only from `PAIRS_FROM` on (its screens promised it before it was so). */
+export const pairsIn = (state?: DraftState): boolean => POS_PAIRS && (!state?.dailyDay || state.dailyDay >= PAIRS_FROM);
+/** The Bomb's position is a secret until he lands, so before that only your own picks count: he can be the third at his. */
 export function positionFull(roster: PlayerSpan[], player: PlayerSpan, state?: DraftState): boolean {
-  // Dailies keep their own rules (their caps and fives were tuned without the pairs; testDailyDraft).
-  if (state?.dailyDay) return false;
-  return POS_PAIRS && roster.filter((p) => p.primaryPosition === player.primaryPosition).length >= 2;
+  if (!pairsIn(state)) return false;
+  const here = roster.filter((p) => p.primaryPosition === player.primaryPosition).length;
+  if (here < 2) return false;
+  return !state?.dailyRule || !state.teams.some((t) => t.isHuman && t.roster === roster) || here >= ruleDayLimit(state);
 }
 function ruleBlocks(state: DraftState, player: PlayerSpan): boolean {
   const team = state.teams[currentTeamIndex(state)];
@@ -414,6 +427,113 @@ export function isHumanRosterImpossible(state: DraftState): boolean {
   return uniqueRemaining < slotsStillNeeded;
 }
 
+/** Per position (POS_PAIRS): each available player's cheapest window at that primary position, cheapest first. */
+const posLookupCache = new WeakMap<DraftState, Map<Position, { name: string; fga: number }[]>>();
+function cheapestByPosition(state: DraftState): Map<Position, { name: string; fga: number }[]> {
+  let cached = posLookupCache.get(state);
+  if (!cached) {
+    const per = new Map<Position, Map<string, number>>();
+    for (const p of availablePlayers(state)) {
+      const m = per.get(p.primaryPosition) ?? new Map<string, number>();
+      const key = normalizePlayerName(p.playerName);
+      if (!(m.get(key)! <= p.fga)) m.set(key, p.fga);
+      per.set(p.primaryPosition, m);
+    }
+    cached = new Map([...per].map(([pos, m]) => [pos, [...m].map(([name, fga]) => ({ name, fga })).sort((a, b) => a.fga - b.fga)]));
+    posLookupCache.set(state, cached);
+  }
+  return cached;
+}
+
+/**
+ * QA 2026-12-24: with two players at every position (`POS_PAIRS`, 2026-12-22) the slots left are
+ * the positions left, but the reserve still set aside the cheapest players of any position — a
+ * team could spend into a last pick at SG whose cheapest SG cost more than was left, and the
+ * forced pick (tier 3 of `isPickLegal`) took it over the cap (3 of 4 simulated "best player
+ * left" drafts ended 0.1–0.9 over). What filling the open positions — after `picked`, if
+ * given — costs at the cheapest: Infinity when a position can't be filled. Null when the rule is off.
+ */
+function positionReserve(state: DraftState, team: Team, picked?: PlayerSpan): number | null {
+  if (!pairsIn(state)) return null;
+  if (team.isHuman && (state.dailyRule || state.bomb)) return ruleReserve(state, team, picked);
+  const roster = [...team.roster, ...(picked ? [picked] : [])];
+  const lookup = cheapestByPosition(state);
+  const skip = picked ? normalizePlayerName(picked.playerName) : undefined;
+  let sum = 0;
+  for (const pos of ['PG', 'SG', 'SF', 'PF', 'C'] as Position[]) {
+    let need = 2 - roster.filter((p) => p.primaryPosition === pos).length;
+    if (need <= 0) continue;
+    for (const e of lookup.get(pos) ?? []) {
+      if (e.name === skip) continue;
+      sum += e.fga;
+      if (--need === 0) break;
+    }
+    if (need > 0) return Infinity;
+  }
+  return sum;
+}
+
+/** What a day's rule lets the player have, cheapest first, one entry a name and position. */
+const allowedCache = new WeakMap<DraftState, { name: string; fga: number; pos: Position }[]>();
+function allowedByRule(state: DraftState, roster: PlayerSpan[]): { name: string; fga: number; pos: Position }[] {
+  let cached = allowedCache.get(state);
+  if (!cached) {
+    const best = new Map<string, { name: string; fga: number; pos: Position }>();
+    for (const p of availablePlayers(state)) {
+      if (dailyRuleBlocks(state.dailyRule, p, roster)) continue;
+      const name = normalizePlayerName(p.playerName), key = `${name}|${p.primaryPosition}`;
+      if (!(best.get(key)?.fga! <= p.fga)) best.set(key, { name, fga: p.fga, pos: p.primaryPosition });
+    }
+    cached = [...best.values()].sort((a, b) => a.fga - b.fga);
+    allowedCache.set(state, cached);
+  }
+  return cached;
+}
+
+/** `positionReserve` for the player on a day with a rule or the Bomb: only whom the rule lets in, and anybody of them for a spot nobody is left for. */
+function ruleReserve(state: DraftState, team: Team, picked?: PlayerSpan): number {
+  const bomb = reservedBomb(state, team);
+  const roster = [...team.roster, ...(bomb ? [bomb] : []), ...(picked ? [picked] : [])];
+  const need = new Map((['PG', 'SG', 'SF', 'PF', 'C'] as Position[]).map((pos) => [pos, 2 - roster.filter((p) => p.primaryPosition === pos).length]));
+  const list = allowedByRule(state, team.roster);
+  const taken = new Set(picked ? [normalizePlayerName(picked.playerName)] : []);
+  let left = ROSTER_SIZE - roster.length, sum = 0;
+  for (const spots of [true, false]) {
+    for (const e of list) {
+      if (left <= 0) return sum;
+      if (taken.has(e.name) || (spots && need.get(e.pos)! <= 0)) continue;
+      if (spots) need.set(e.pos, need.get(e.pos)! - 1);
+      taken.add(e.name);
+      sum += e.fga;
+      left--;
+    }
+  }
+  return left > 0 ? Infinity : sum;
+}
+
+/**
+ * How many the player may have at a position on a day with a rule. Two, like everywhere, but a rule can leave nobody for
+ * the open spots (Small ball has one center, Villains no shooting guard): then three, and more only if three isn't enough.
+ */
+const ruleDayLimitCache = new WeakMap<DraftState, number>();
+function ruleDayLimit(state: DraftState): number {
+  let limit = ruleDayLimitCache.get(state);
+  if (limit === undefined) {
+    const team = state.teams.find((t) => t.isHuman)!;
+    const capLeft = draftCapLimit(state) - totalFga(committedFgas(state, team));
+    const after = ownSlotsLeft(state, team) - 1;
+    const fits = availablePlayers(state).filter((p) => p.fga <= capLeft + 1e-9 && !dailyRuleBlocks(state.dailyRule, p, team.roster));
+    limit = 2;
+    while (limit < ROSTER_SIZE) {
+      const open = new Set((['PG', 'SG', 'SF', 'PF', 'C'] as Position[]).filter((pos) => team.roster.filter((p) => p.primaryPosition === pos).length < limit!));
+      if (fits.some((p) => open.has(p.primaryPosition) && (after <= 0 || ruleReserve(state, team, p) <= capLeft - p.fga - MARGIN_PER_CONTENDING_TEAM * (TEAM_COUNT - 1) * after + 1e-9))) break;
+      limit++;
+    }
+    ruleDayLimitCache.set(state, limit);
+  }
+  return limit;
+}
+
 function getCheapestLookup(state: DraftState): CheapestLookup {
   let cached = lookupCache.get(state);
   if (!cached) {
@@ -469,7 +589,9 @@ function strictPickLegal(state: DraftState, playerId: string): boolean {
 
   const capRemainingAfterPick = draftCapLimit(state) - totalFga([...currentFgas, player.fga]);
   const lookup = getCheapestLookup(state);
-  return canFillFromLookup(lookup, slotsLeftAfterPick, capRemainingAfterPick, normalizePlayerName(player.playerName));
+  if (!canFillFromLookup(lookup, slotsLeftAfterPick, capRemainingAfterPick, normalizePlayerName(player.playerName))) return false;
+  const byPosition = positionReserve(state, team, player);
+  return byPosition === null || byPosition <= capRemainingAfterPick - MARGIN_PER_CONTENDING_TEAM * (TEAM_COUNT - 1) * slotsLeftAfterPick + 1e-9;
 }
 
 /**
@@ -537,6 +659,14 @@ export function pickBudget(state: DraftState, team: Team = state.teams[currentTe
   if (slotsAfter > 0) {
     const { sorted } = getCheapestLookup(state);
     for (let i = 0; i < slotsAfter && i < sorted.length; i++) reserved += sorted[i].fga;
+    // With the position pairs, the cheapest way to fill what's left after a pick at one of the
+    // open positions (the pick goes where it leaves the least to set aside).
+    if (positionReserve(state, team) !== null) {
+      const roster = [...team.roster, ...(reservedBomb(state, team) ? [reservedBomb(state, team)!] : [])];
+      const open = (['PG', 'SG', 'SF', 'PF', 'C'] as Position[]).filter((pos) => roster.filter((p) => p.primaryPosition === pos).length < 2);
+      const byPos = open.map((pos) => positionReserve(state, team, { primaryPosition: pos, playerName: '' } as PlayerSpan)!);
+      if (byPos.length) reserved = Math.max(reserved, Math.min(...byPos));
+    }
     reserved += MARGIN_PER_CONTENDING_TEAM * (TEAM_COUNT - 1) * slotsAfter;
   }
   const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -774,8 +904,43 @@ function forecastPicks(state: DraftState, teamIdx: number, available: PlayerSpan
   return out;
 }
 
+/** A league rival's turn as his search needs it (leagueAi.ts); null outside the leagues and on your own turn. */
+function leagueTurn(state: DraftState): LeagueTurn | null {
+  const teamIdx = currentTeamIndex(state);
+  const team = state.teams[teamIdx];
+  if (!state.league || state.complete || team.isHuman) return null;
+  const made = state.round * TEAM_COUNT + state.pickInRound;
+  const turns: number[] = [];
+  for (let n = made; n < ROSTER_SIZE * TEAM_COUNT; n++) if (snakeOrderIndex(Math.floor(n / TEAM_COUNT), n % TEAM_COUNT) === teamIdx) turns.push(n - made);
+  return {
+    league: state.league,
+    team,
+    board: availablePlayers(state).filter((p) => maxSustainableMinutes(p, MAX_MINUTES_PER_PLAYER) > 0),
+    cap: draftCapLimit(state),
+    turns,
+    seed: mixSeed(state.seed, 0x1ea000 + made),
+    legal: (p) => isPickLegal(state, p.id),
+  };
+}
+
+/** The same pick in small steps, for a page that has no worker: `next()` until it is done, then the state after it. */
+export function* leaguePickSteps(state: DraftState): Generator<void, DraftState | null> {
+  const turn = leagueTurn(state);
+  const player = turn ? yield* leagueSearch(turn) : null;
+  const next = player ? makePick(state, player.id) : state;
+  if (next !== state) return next;
+  const plain = resolveAiPickIfNeeded({ ...state, league: undefined });
+  return plain && { ...plain, league: state.league };
+}
+
 function resolveAutomatedPick(state: DraftState): DraftState | null {
   if (isBombTurn(state)) return makeBombPick(state);
+  const turn = leagueTurn(state);
+  if (turn) {
+    const player = leaguePick(turn);
+    const next = player ? makePick(state, player.id) : state;
+    if (next !== state) return next;
+  }
   const teamIdx = currentTeamIndex(state);
   const team = state.teams[teamIdx];
   // Auto-finish (testing) drafts the human team too: it keeps to today's rule like the player must.
@@ -803,7 +968,7 @@ function resolveAutomatedPick(state: DraftState): DraftState | null {
     profileStrength: max ? 0 : aiProfileStrengthForSlot(state.seed, team.draftSlot),
     boardSeed: mixSeed(state.seed, 0x7b00 + team.draftSlot),
     planTeam: team.id,
-    planClaims: jointClaims(state),
+    planClaims: planClaimsFor(state.seed),
     forecast: AI_FORECAST ? forecastPicks(state, teamIdx, available) : undefined,
     between: envVar('AI_V2') === '1' ? teamsBefore(state, teamIdx) : undefined,
   };
@@ -837,18 +1002,6 @@ function planClaimsFor(seed: number): Map<string, string> {
   }
   return claims;
 }
-
-/**
- * The draft's plan claims; with the joint pre-draft plan on (JOINT=1, jointPlan.ts) they are built
- * once, at the first CPU pick, from a simulated draft: every CPU team's planned players, its plan
- * memory seeded from them.
- */
-function jointClaims(state: DraftState): Map<string, string> {
-  const claims = planClaimsFor(state.seed);
-  return claims;
-}
-/** The last joint plan built (for the test scripts' report). */
-export let lastJointPlan: ReturnType<typeof buildJointPlan> | null = null;
 
 /** Resolves the current pick if it belongs to an AI team. Returns null if it's the human's turn or the draft is already complete. */
 export function resolveAiPickIfNeeded(state: DraftState): DraftState | null {

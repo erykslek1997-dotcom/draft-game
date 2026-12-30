@@ -3,110 +3,11 @@
   text-align: left;
 }
 
-/* 2026-09-12, user-reported live ("trzeba to zrobić lepiej") — a small legend above the table so
-   the red↔green scale reads as an intentional heat map instead of an unexplained color wash, plus
-   the row-label tightening below (the team name was wrapping to two lines against the narrow `<th>`
-   the browser gave it by default). */
-
-/* 2026-09-11, user-reported live ("po rozwinięciu nie można zamknąć") — an explicit close control,
-   pushed to the row's end regardless of how much the heading's other flex-wrap items take up. */
-
-/* 2026-09-12, user-reported live ("to jest zbyt duże zanim rozwiniemy" — a closed card, which
-   shows nothing but its one-line title + %, was taking the same padding/font as an open one full
-   of conditions, so a 0-7/N attempt read as a grid of oversized near-empty boxes). Collapsed cards
-   get a visibly tighter footprint; `[open]` keeps the roomier padding/type since it's actually
-   showing detail then. */
-
-/* Each card is its own `<details>` now (see HistoricalChallengesPanel.tsx) — the summary carries
-   the same bold title treatment `strong` used to, just as a real disclosure widget instead of
-   static text, with the browser's default marker swapped for a rotating chevron. */
-
-/* 2026-09-17, user's own ask, seen on a genuinely wide monitor: below this width the hero
-   (wordmark + team name) and the mode list just stack top to bottom, same as always. At and
-   above it there's real width to spend, so the hero moves into the vertical centre of the screen
-   instead of sitting pinned near the top with a large empty area below it, and the mode list
-   becomes its own column to the right instead of a third stacked block. */
-
-/* "How to Play" toggle + panel — 2026-08-16, replaces the old always-visible rules paragraph
-   (user's own ask: the splash screen should read as a splash screen, not a wall of instructional
-   text). Styled like a plain secondary button; the panel below borrows `.draft-history`'s box
-   shape (border + radius + padding) rather than inventing a new container style. */
-
-/* 2026-08-16, user's own ask: lets the human name their own team before the draft, so it reads
-   as theirs (not one more random "Place Mascot" name) everywhere it's listed — the Draft Lottery
-   reveal, the Overview grid, the results screen.
-   2026-09-17: label moved onto its own line above the input+dice row (was inline before it) —
-   user's own ask, reads more like a real form field than a single dense line. */
-.team-name-row {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-.team-name-input-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.team-name-label {
-  font-size: 14px;
-  color: var(--text-h);
-}
-.team-pick {
-  box-sizing: border-box;
-  width: 240px;
-  max-width: calc(100vw - 128px);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px 6px 8px;
-  text-align: left;
-}
-.team-pick-name { display: grid; min-width: 0; line-height: 1.15; }
-.team-pick-name small { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
-.team-pick-name b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.team-name-randomize {
-  margin: 0;
-  padding: 8px 8px;
-  font-size: 16px;
-  line-height: 1;
-}
-
-/* Mode selector, shown on the intro screen only — the choice is made once, before "Start Draft"
-   / "Browse Draft Pool", instead of the old header toggle that could be flipped anytime
-   (including mid-draft). Two equal-width cards, not a single flip-button, so both options and
-   their one-line descriptions are visible at once instead of requiring a click to see what the
-   other mode even is. */
-
-/* 2026-08-19, "NBA-touch" full redesign: the splash screen's own `.at-shell` card — see App.tsx's
-   own comment on why this got the same wrapper as the rest of the app. `.at-shell` itself sets
-   `padding: 0` (its other consumers bring their own inner `.at-card` padding); this is that
-   padding for the splash screen specifically, plus the same blue/red brand bar under the title
-   `.at-board-brand::after` uses elsewhere, so the very first thing a session sees already carries
-   the two-colour identity. */
-
-/* 2026-09-17, user's own ask ("przypomniało bardziej to jak wygląda draft board w nba, a nie
-   generyczny design") with a real broadcast-graphic photo as reference: the title used to sit
-   directly on the shell's plain near-black background, so the two brand colours only ever showed
-   up as a thin 3px line underneath — everything else on this screen (mode tiles, panel) read as
-   flat monochrome. This gives the wordmark the same navy marquee-plate treatment the real board's
-   video screen uses for its "NBA DRAFT" banner, full-bleed against `.at-shell`'s own rounded top
-   corners, with the same blue->red sweep as before now as a solid stripe under the plate instead
-   of a floating pill. Kept to the app's own existing `--sans` — no new display face (see `.at-cond`
-   above: a heavier condensed face was explicitly rejected here on 2026-08-16 as "too shouty").
-   No real team logos/wordmarks: this game's 16 teams are randomly-generated fictional names, and
-   the reference photo's actual NBA branding isn't ours to reproduce. */
-
 /* No longer absolutely positioned against .app-header (2026-07-30): Reset now lives in its own
    .game-controls row, not sharing space with the centred title/tagline text the absolute
    positioning existed to avoid overlapping — see the load-time-split note in App.tsx for why the
    controls moved out of the header at all. 2026-09-17: GameShell's own "Exit Draft"/"Auto-finish"
    row was removed (user's own ask); QuickFive's "Exit" is the only remaining user of this class. */
-.reset-btn {
-  margin: 0;
-}
 
 .loading-panel {
   text-align: center;
@@ -115,14 +16,6 @@
   font-size: 16px;
   max-width: 420px;
   margin: 0 auto;
-}
-/* 2026-09-24: real progress bar for the data download (gameLoader.ts). The indeterminate variant
-   animates `transform` only, so it keeps moving on the compositor even while the engine's module
-   evaluation blocks the main thread during "Preparing players". */
-
-@keyframes loading-bar-slide {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(250%); }
 }
 
 /* 2026-09-11, "Duel na seedzie" — shown only when `?draftSeed=` is present in the URL (a friend's
@@ -158,199 +51,10 @@ button.active{
   margin-top: 16px;
 }
 
-.secondary-btn {
-  margin: 8px 0 16px;
-}
-
-/* 2026-09-11, mode-card grid — replaces the earlier `.intro-actions` column (Self-Scout Report
-   finding #1: real CTA hierarchy instead of bare buttons wrapping as text) now that a third real
-   mode (Szybka 5) exists: three same-shape cards read as a real choice, where a third stacked
-   button would've just resumed the growing-pile problem that fix started solving. Icon + name +
-   one line, `.mode-card--featured` (Draft) gets the accent border/background every other piece of
-   this screen already points at — the other two are real, equal-footing picks, not afterthoughts,
-   so they share one plain card shape rather than each inventing their own weight. */
-
-/* 2026-09-17, user's own ask: one full-width row per mode instead of three side by side — a
-   two-column icon-grid (icon spans both text rows, name/desc stack to its right) instead of the
-   old column-flex vertical stack, so a full-width card still reads as one row, not a stretched
-   version of the narrower card. */
-/* 2026-09-17, user's own ask: a "?" on each mode card, so the full rules are a glance away right
-   on the menu instead of only reachable after already picking a mode. The card itself is a real
-   `<button>` (navigates on click) so the help button can't nest inside it (invalid HTML) — this
-   wrapper holds both as siblings, the help button positioned on top of the card's own corner;
-   since they're siblings, not nested, clicking the (smaller, topmost) help button never also
-   triggers the card's own click, no `stopPropagation` gymnastics needed for that part. */
-
-/* 2026-09-17, follow-up: the per-card panel was an inline expand-in-place list at first (pushed
-   the cards below it down the page) — user's own ask, switched to a real modal/popup instead: one
-   shared overlay, centred, closes on backdrop click or Escape. */
-.mode-help-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  z-index: 50;
-}
-.mode-help-modal {
-  width: 100%;
-  max-width: 480px;
-  max-height: min(560px, 80vh);
-  overflow-y: auto;
-  padding: 16px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--at-line, var(--border));
-  background: var(--at-paper-raised, var(--bg));
-  box-shadow: var(--at-shadow, var(--shadow));
-}
-.mode-help-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.mode-help-modal-title {
-  font-size: 20px;
-  color: var(--text-h);
-}
-
-/* Draft keeps the solid-navy "featured" plate every other piece of this screen already points
-   at (the header banner above, the blue half of the brand stripe) — a real fill instead of a
-   14%-tint border so it reads as the one board slot that's already lit up, the other two as real
-   equal-footing choices rather than afterthoughts (same hierarchy call as before, stronger now). */
-
-/* Icon sits in its own light chip — the board's own team-logo-badge motif, without borrowing a
-   real team's actual mark (this game's teams are fictional/randomly named). */
-
-/* 2026-09-17, "DraftBallr" (draftballr.com) terminal/data-board experiment — the user's own
-   reference, explicitly scoped to the intro screen ONLY for now ("tylko menu, jako eksperyment"):
-   the rest of the shell (DraftBoard/DraftLottery/ResultsScreen) stays on the NBA-blue/red
-   broadcast identity above, so this is a real style FORK, not a variant of it, and the two will
-   look like different apps back to back until/unless this goes further. Everything below is
-   scoped under `.at-intro-terminal` (an extra class alongside `.at-shell.at-intro` in App.tsx) so
-   dropping the experiment is a one-line revert in App.tsx, no cleanup needed here.
-   Borrowed: JetBrains Mono site-wide (confirmed via the reference's own computed styles),
-   bracket/slash terminal syntax (`[LABEL]`, `//`), a single cyan accent on near-black, corner-
-   bracket HUD frames on panels, a scanline texture. NOT borrowed: their actual product name/copy
-   ("DRAFTBALLR", "SYS.INIT") or real team logos — adapted to this game's own copy throughout. */
-.at-intro-terminal {
-  --term-bg: #06070a;
-  --term-panel: #0a0d12;
-  --term-line: #1c2a30;
-  --term-cyan: #2dd4ee;
-  --term-cyan-dim: #7fa8ae;
-  --term-ink: #d7f4f7;
-  font-family: 'JetBrains Mono', var(--mono), ui-monospace, Consolas, monospace;
-  background: var(--term-bg);
-  background-image:
-    repeating-linear-gradient(180deg, rgba(45, 212, 238, 0.035) 0px, rgba(45, 212, 238, 0.035) 1px, transparent 1px, transparent 3px),
-    linear-gradient(180deg, #08090d 0%, #06070a 100%);
-}
-
-/* 2026-09-17, "Est. 1946" heritage stamp — one small deliberate old-basketball touch on an
-   otherwise modern/terminal screen (user's own ask, see App.tsx's own comment on this element).
-   A real parchment/brass "program card" palette, same one prototyped in the Heritage Board
-   concept (see memory) — kept to this single stamp rather than reskinning the screen, so it reads
-   as an intentional wink at the game's real 1946+ history rather than a second competing theme. */
-.at-intro-terminal .heritage-badge {
-  position: absolute;
-  top: -4px;
-  right: 24px;
-  transform: rotate(-6deg);
-  font-family: 'Bitter', Georgia, serif;
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: #3d2b1f;
-  background: #ece0c3;
-  border: 1.5px solid #a97c37;
-  border-radius: 4px;
-  padding: 4px 8px 4px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
-}
-@media (max-width: 640px) {
-  .at-intro-terminal .heritage-badge {
-    position: static;
-    display: inline-block;
-    transform: rotate(-3deg);
-    margin-bottom: 10px;
-  }
-}
-
-.at-intro-terminal .team-name-label {
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--term-cyan-dim);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.at-intro-terminal .team-name-label::before { content: '[ '; }
-.at-intro-terminal .team-name-label::after { content: ' ]'; }
-.at-intro-terminal .team-pick {
-  background: var(--term-panel);
-  border: 1px solid var(--term-line);
-  color: var(--term-ink);
-  border-radius: 2px;
-}
-.at-intro-terminal .team-name-randomize {
-  background: var(--term-panel);
-  border: 1px solid var(--term-line);
-  border-radius: 2px;
-}
-
-/* Corner-bracket HUD frame — reused on every mode tile below. */
-
-/* 2026-09-17, user-reported live twice in a row: first the permanent glow, then even the plain
-   bright-cyan border alone still read as a stuck hover/active/focus state (that colour IS the
-   interactive-feedback colour everywhere else on this screen — hover, focus ring, corner
-   brackets — so any static use of it on one card reads as "this one's currently selected", not
-   "this one's the default"). Dropped the featured treatment entirely for this experiment: all
-   three cards render identically at rest (no `.mode-card--featured` override left here at all).
-   Draft can still earn a real distinction later (an actual status pill/label reads as static in a
-   way a colour swap apparently can't), just not this way. */
-
 /* The How to Play panel is otherwise plain-dark-board styled (see the base rule near the top of
    this file) — fine everywhere else it's used (the lottery screen, Best 5), but this is the one
    place it renders inside the terminal skin, so it gets the same bracket-numbered/monospace
    treatment as everything else here. */
-
-.at-intro-terminal .mode-help-backdrop {
-  background: rgba(2, 4, 6, 0.75);
-}
-.at-intro-terminal .mode-help-modal {
-  position: relative;
-  background: var(--term-panel);
-  border: 1px solid var(--term-cyan);
-  border-radius: 2px;
-  box-shadow: 0 0 32px rgba(45, 212, 238, 0.15);
-}
-.at-intro-terminal .mode-help-modal::before,
-.at-intro-terminal .mode-help-modal::after {
-  content: '';
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  opacity: 0.8;
-}
-.at-intro-terminal .mode-help-modal::before {
-  top: -1px; left: -1px;
-  border-top: 2px solid var(--term-cyan);
-  border-left: 2px solid var(--term-cyan);
-}
-.at-intro-terminal .mode-help-modal::after {
-  bottom: -1px; right: -1px;
-  border-bottom: 2px solid var(--term-cyan);
-  border-right: 2px solid var(--term-cyan);
-}
-.at-intro-terminal .mode-help-modal-title {
-  color: var(--term-ink);
-  text-shadow: 0 0 10px rgba(45, 212, 238, 0.4);
-}
-.at-intro-terminal .mode-help-modal-title::before { content: '[ '; color: var(--term-cyan); }
-.at-intro-terminal .mode-help-modal-title::after { content: ' ]'; color: var(--term-cyan); }
 
 input {
   font: inherit;
@@ -370,5 +74,4 @@ select {
   color: var(--text-h);
   max-width: 320px;
 }
-/* 2026-09-30: the testing AUTO-FINISH bar of the full draft (GameShell, AUTO_FINISH_FOR_TESTING). */
 

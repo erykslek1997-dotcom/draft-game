@@ -4,7 +4,7 @@
  * result screen can show who won. The All-Time Draft has its own, richer link (`draftSeed` & co.,
  * GameShell.tsx). No engine imports here: App.tsx reads this before any game module loads.
  *
- *   ?play=mini&seed=123&vs=78&vn=Akron%20Hornets
+ *   ?play=mini&seed=123&vs=78&vn=Akron%20Hornets&lg=4
  *   ?play=roulette&deal=roulette-1-4242&vs=64
  */
 export interface ModeChallenge {
@@ -15,9 +15,11 @@ export interface ModeChallenge {
   vs: number | null;
   /** The sender's team name (Mini Draft only). */
   vsName: string | null;
+  /** The league the sender played it in (Mini Draft only). */
+  league?: number;
 }
 
-const PARAMS = ['play', 'seed', 'deal', 'vs', 'vn'];
+const PARAMS = ['play', 'seed', 'deal', 'vs', 'vn', 'lg'];
 
 /** Reads a challenge link from the address bar and removes it, so a later "New draft" or "New
  * board" never silently replays the friend's board. */
@@ -28,24 +30,27 @@ export function takeModeChallengeFromUrl(): ModeChallenge | null {
   const seed = play === 'mini' ? url.searchParams.get('seed') : play === 'roulette' ? url.searchParams.get('deal') : null;
   if (!seed || (play === 'mini' && !Number.isFinite(Number(seed)))) return null;
   const vsRaw = Number(url.searchParams.get('vs'));
+  const league = Number(url.searchParams.get('lg'));
   const challenge: ModeChallenge = {
     mode: play as 'mini' | 'roulette',
     seed,
     vs: url.searchParams.has('vs') && Number.isFinite(vsRaw) ? vsRaw : null,
     vsName: url.searchParams.get('vn'),
+    ...(play === 'mini' && Number.isInteger(league) && league >= 1 && league <= 10 ? { league } : {}),
   };
   for (const key of PARAMS) url.searchParams.delete(key);
   window.history.replaceState(window.history.state, '', url.toString());
   return challenge;
 }
 
-export function modeChallengeLink(mode: 'mini' | 'roulette', seed: string | number, score: number, name?: string): string {
+export function modeChallengeLink(mode: 'mini' | 'roulette', seed: string | number, score: number, name?: string, league?: number): string {
   const url = new URL(window.location.href);
   const params = new URLSearchParams();
   params.set('play', mode);
   params.set(mode === 'mini' ? 'seed' : 'deal', String(seed));
   params.set('vs', String(score));
   if (name) params.set('vn', name);
+  if (league) params.set('lg', String(league));
   url.search = `?${params.toString()}`;
   url.hash = '';
   return url.toString();

@@ -1,0 +1,170 @@
+From f11e6823897c37bb97be4a97e60e92010b3cc145 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:02:25 +0000
+Subject: [PATCH] Online rooms: the mode's pre-game in the lobby
+
+While the room waits for the host, the lobby shows the same pre-game as
+the offline modes: the goal, how you build your team and what a card
+says, with the room's pick clock, and in a Duel your friend's name.
+No buttons: the host starts the draft.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FKsgxMp82xn6XShbjvMBhB
+---
+ src/components/MultiMini.tsx | 22 ++++++++++++++++++++++
+ src/night/ModeIntro.tsx      | 31 ++++++++++++++++++++++---------
+ 2 files changed, 44 insertions(+), 9 deletions(-)
+
+diff --git a/src/components/MultiMini.tsx b/src/components/MultiMini.tsx
+index e336f48d..2fdb74f3 100644
+--- a/src/components/MultiMini.tsx
++++ b/src/components/MultiMini.tsx
+@@ -36,6 +36,8 @@ import { Actions, Btn, H3, Kv, Mast, NightGame, PhoneDock, Prompt, RoomDockConte
+ import { copyLink } from './shareSave';
+ import { TEAM_COUNT } from '../engine/positions';
+ import { QUICK_ROUNDS } from '../engine/quickDraft';
++import { ModeIntro } from '../night/ModeIntro';
++import ModeIntroCard from '../night/ModeIntroCard';
+ 
+ const NICK_KEY = 'draftverse.mp.nick';
+ 
+@@ -478,6 +480,19 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
+                 {starting ? 'Starting…' : members.length < 2 ? 'Start anyway' : 'Start the draft'}
+               </Btn>
+             )}
++            {room && (
++              // 2026-12-24: the mode's pre-game while the room waits (the offline modes show it before the lottery; a room's
++              // draft runs on its clock from the host's start, so it goes here).
++              <ModeIntro
++                mode={room.teams === 2 ? 'duel' : (room.rounds ?? 0) > 5 ? 'alltime' : 'mini'}
++                cap={room.cap ?? 70}
++                rounds={room.rounds ?? QUICK_ROUNDS}
++                board={room.teams === 2 ? 90 : undefined}
++                cards={<ModeIntroCard mode={room.teams === 2 ? 'duel' : (room.rounds ?? 0) > 5 ? 'alltime' : 'mini'} cap={room.cap ?? 70} />}
++                room={{ clock: clockWords(room.clock_s ?? 120), rival: room.teams === 2 ? members.find((m) => m.user_id !== me)?.nickname : undefined }}
++                onStart={() => {}}
++              />
++            )}
+           </>
+         )}
+         <PhoneDock
+@@ -503,6 +518,13 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
+   );
+ }
+ 
++/** A pick clock in words: "45 seconds", "1 minute", "2 minutes". */
++function clockWords(seconds: number): string {
++  if (seconds % 60) return `${seconds} seconds`;
++  const m = seconds / 60;
++  return m === 1 ? 'a minute' : `${m} minutes`;
++}
++
+ /** The room's chat (2026-11-12): a bubble in the corner (the Chat tab of the phone's bar) that opens into the conversation. */
+ function RoomChat({
+   lines,
+diff --git a/src/night/ModeIntro.tsx b/src/night/ModeIntro.tsx
+index df2f3acf..ff430490 100644
+--- a/src/night/ModeIntro.tsx
++++ b/src/night/ModeIntro.tsx
+@@ -75,6 +75,7 @@ export function ModeIntro({
+   rules = [],
+   board,
+   cards,
++  room,
+   onStart,
+ }: {
+   mode: IntroMode;
+@@ -91,6 +92,9 @@ export function ModeIntro({
+   board?: number;
+   /** The sample card band (and All-Time's pairs), from `ModeIntroCard.tsx`. */
+   cards?: ReactNode;
++  /** An online room's lobby (2026-12-24): the same pre-game while you wait for the host — the room's pick clock and,
++   * in a Duel, your friend; no buttons (the host starts the draft). */
++  room?: { clock: string; rival?: string };
+   onStart: () => void;
+ }) {
+   const start = (skip: boolean) => {
+@@ -104,6 +108,8 @@ export function ModeIntro({
+       <>
+         <h2>Top the Power Ranking</h2>
+         <RuleChips rules={rules} />
++        {/* A room's lobby has no league drawn yet. */}
++        {field.length > 0 && (
+         <div className="pg-field" aria-hidden>
+           {field.map((t) => {
+             if (t.isHuman) return <i key={t.id} className="you">YOU</i>;
+@@ -115,10 +121,13 @@ export function ModeIntro({
+             );
+           })}
+         </div>
++        )}
+         <p>
+-          {daily
+-            ? `${cap1(word(n))} GMs, the same board for everyone today. After the last pick the judge ranks all ${word(n)} fives. You get one try today.`
+-            : `${cap1(word(n))} GMs draft a starting five each. After the last pick the judge ranks all ${word(n)} fives. Finish first.`}
++          {room
++            ? `${cap1(word(n))} GMs: you, your friends and CPU GMs in the empty seats. After the last pick the judge ranks all ${word(n)} fives. Finish first. ${cap1(room.clock)} a pick.`
++            : daily
++              ? `${cap1(word(n))} GMs, the same board for everyone today. After the last pick the judge ranks all ${word(n)} fives. You get one try today.`
++              : `${cap1(word(n))} GMs draft a starting five each. After the last pick the judge ranks all ${word(n)} fives. Finish first.`}
+         </p>
+       </>
+     ) : mode === 'alltime' ? (
+@@ -152,14 +161,16 @@ export function ModeIntro({
+           </div>
+         </div>
+         <p>
+-          {daily
+-            ? 'Up to 100 points: 40 for your Power Ranking place, 60 for the season and the playoffs. One try today.'
+-            : `Your ${word(rounds)} play a full season against the other ${word(n - 1)}. The best eight go to the playoffs.`}
++          {room
++            ? `Your ${word(rounds)} play one season with the whole room, against the other ${word(n - 1)}. The best eight go to the playoffs. ${cap1(room.clock)} a pick.`
++            : daily
++              ? 'Up to 100 points: 40 for your Power Ranking place, 60 for the season and the playoffs. One try today.'
++              : `Your ${word(rounds)} play a full season against the other ${word(n - 1)}. The best eight go to the playoffs.`}
+         </p>
+       </>
+     ) : (
+       <>
+-        <h2>Beat the CPU</h2>
++        <h2>{room ? `Beat ${room.rival ?? 'your friend'}` : 'Beat the CPU'}</h2>
+         <div className="pg-vs">
+           <div className="you">
+             <h4>You</h4>
+@@ -171,7 +182,7 @@ export function ModeIntro({
+           </div>
+           <div className="vs">VS</div>
+           <div className="them">
+-            <h4>CPU</h4>
++            <h4>{room ? (room.rival ?? 'Your friend') : 'CPU'}</h4>
+             <div className="five">
+               {[0, 1, 2, 3, 4].map((k) => (
+                 <i key={k} />
+@@ -179,7 +190,7 @@ export function ModeIntro({
+             </div>
+           </div>
+         </div>
+-        <p>Five picks each from the same small board. Then your five plays theirs in one live game.</p>
++        <p>{room ? `Five picks each from the same small board, ${room.clock} a pick. Then your five plays theirs in one live game.` : 'Five picks each from the same small board. Then your five plays theirs in one live game.'}</p>
+       </>
+     );
+   const steps: [ReactNode, string, string][] =
+@@ -219,6 +230,7 @@ export function ModeIntro({
+         </ol>
+       </div>
+       {cards}
++      {!room && (
+       <div className="d5i-go">
+         <Btn onClick={() => start(false)}>{mode === 'duel' ? 'Start the draft →' : 'Draw the lottery →'}</Btn>
+         {!daily && (
+@@ -227,6 +239,7 @@ export function ModeIntro({
+           </button>
+         )}
+       </div>
++      )}
+     </section>
+   );
+ }
+-- 
+2.43.0
+

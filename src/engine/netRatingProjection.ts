@@ -1,3 +1,4 @@
+import { perTeam } from './teamMemo';
 import { computeOffensiveTalent } from './talent';
 import { isRimProtector, isPerimeterDefender } from './skills';
 import { computeDefensiveTalent } from './defensiveTalent';
@@ -92,7 +93,11 @@ export interface NetRatingProjection {
  * regression was trained against) have no such concept, so applying it here would evaluate a
  * different, unvalidated predictor than the one that was actually fit.
  */
+const teamNets = perTeam<NetRatingProjection>();
 export function projectedNetRating(team: Team): NetRatingProjection {
+  return teamNets(team, workOutNet);
+}
+function workOutNet(team: Team): NetRatingProjection {
   const assignments = allAssignments(team);
   const totalMinutes = STARTER_SLOTS.length * GAME_MINUTES;
   if (assignments.length === 0 || totalMinutes === 0) return { offense: 0, defense: 0, net: 0 };

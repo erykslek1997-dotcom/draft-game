@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Team } from '../engine/types';
-import { franchiseByName, initialsCode } from '../data/franchises';
+import { franchiseByName } from '../data/franchises';
 import { teamHue } from '../components/teamLogoKit';
 import { teamLabel } from '../engine/teamNames';
 import { createLotteryDrum, drumHeight, type LotteryDrum } from '../components/lotteryDrum';
@@ -11,6 +11,7 @@ import { reducedMotion } from '../settings';
 /** How long the drum holds on your ball before the result comes in, ms. */
 const LANDED_HOLD_MS = 2100;
 import { Actions, Btn, H3, Kv, Mast, NightGame, PhoneDock, Prompt, Tally, fmtCaps, type NavLinks } from './frame';
+import { gmAlias, ScoutFile } from './Scout';
 
 /** League team marks and the lottery: light pieces (no player data), so the menu's early lottery
  * can show them before the engine loads. */
@@ -78,6 +79,9 @@ export function NightLottery({
   onStudy,
   onRevealed,
   links,
+  intro,
+  daily,
+  scouts,
 }: {
   teams: Team[];
   rounds: number;
@@ -92,12 +96,22 @@ export function NightLottery({
   onStudy?: () => void;
   onRevealed?: () => void;
   links: NavLinks;
+  /** The mode's pre-game (`ModeIntro.tsx`) before the drum; its button draws the lottery. */
+  intro?: (start: () => void) => ReactNode;
+  /** The masthead in the daily's gold. */
+  daily?: boolean;
+  /** A league draft: each rival's line opens his scouting file. */
+  scouts?: boolean;
 }) {
   const human = teams.find((t) => t.isHuman) ?? teams[0];
   const teamCount = teams.length;
   const slot = human.draftSlot;
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(false);
+  const [scout, setScout] = useState<Team | null>(null);
+  const [showIntro, setShowIntro] = useState(Boolean(intro));
+  // The pre-game's "Draw the lottery" spins the drum as soon as it is on screen.
+  const autoStart = useRef(false);
   const [status, setStatus] = useState('Your ball is the red one.');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drumRef = useRef<LotteryDrum | null>(null);
@@ -116,11 +130,16 @@ export function NightLottery({
       },
     });
     drumRef.current = drum;
+    if (autoStart.current) {
+      autoStart.current = false;
+      setStarted(true);
+      drum.start();
+    }
     return () => {
       drum.destroy();
       drumRef.current = null;
     };
-  }, [slot, teamCount]);
+  }, [slot, teamCount, showIntro]);
   useEffect(() => {
     if (!done || !onRevealed) return;
     const id = window.setTimeout(onRevealed, 350);
@@ -131,11 +150,29 @@ export function NightLottery({
   const half = Math.ceil(order.length / 2);
   // Two columns read down: 1–8 on the left, 9–16 on the right.
   const columns = [order.slice(0, half), order.slice(half)];
+  if (showIntro && intro)
+    return (
+      <NightGame
+        className="d5"
+        aside={
+          <>
+            <Mast title={title} sub={sub} daily={daily} />
+            <Actions links={links} />
+          </>
+        }
+      >
+        {intro(() => {
+          autoStart.current = true;
+          setShowIntro(false);
+        })}
+      </NightGame>
+    );
   return (
     <NightGame
+      overlay={scout && <ScoutFile teamName={scout.name} onClose={() => setScout(null)} />}
       aside={
         <>
-          <Mast title={title} sub={sub} />
+          <Mast title={title} sub={sub} daily={daily} />
           <Tally you={fmtCaps(capLimit)} mid={teamCount} ai={rounds} youK="Cap" midK="Teams" aiK="Rounds" plain />
           <section>
             <H3>How it works</H3>
@@ -171,10 +208,10 @@ export function NightLottery({
         </>
       }
     >
-      <Prompt eb="Draft lottery" title={done ? `You pick ${ordinal(slot)}` : started ? 'The balls are out' : 'The lottery'}>
+      <Prompt title={done ? `You pick ${ordinal(slot)}` : 'Draft lottery'}>
         {done ? (
           <>
-            {teamLabel(human)}. In a snake draft that’s picks <b className="w">{picks.join(' · ')}</b>.
+            {teamLabel(human)}. In a snake draft that’s picks <b className="w">{picks.join(', ')}</b>.
           </>
         ) : (
           status
@@ -198,10 +235,12 @@ export function NightLottery({
             </div>
             {picks.length > 0 && (
               <p className="lot-note">
-                Your picks:{' '}
+                <span className="lot-k">Your picks:</span>{' '}
                 {picks.map((p, i) => (
                   <span key={i}>
-                    {i > 0 && ' · '}
+                    {i > 0 && <i className="lot-sep">, </i>}
+                    {/* the round, on a phone only, where the picks stand in a grid beside the ball (2026-12-24) */}
+                    <em className="lot-rd">Rd {i + 1}</em>
                     <b>{p}</b>
                   </span>
                 ))}
@@ -209,7 +248,7 @@ export function NightLottery({
             )}
           </div>
           <section>
-            <H3 note="round 1 · reverses each round">Draft order</H3>
+            <H3 note="round 1, reverses each round">Draft order</H3>
             <div className="order16-cols">
               {columns.map((col, c) => (
                 <ol key={c} className="order16 one">
@@ -217,7 +256,14 @@ export function NightLottery({
                     <li key={t.id} className={t.isHuman ? 'you' : undefined} style={{ '--i': t.draftSlot } as CSSProperties}>
                       <span className="n">{t.draftSlot}</span>
                       <LeagueMark name={t.name} code={codeOf(t)} />
-                      <b>{teamLabel(t)}</b>
+                      {scouts && !t.isHuman ? (
+                        <button type="button" onClick={() => setScout(t)}>
+                          <b>{teamLabel(t)}</b>
+                          <small>{gmAlias(t.name)}</small>
+                        </button>
+                      ) : (
+                        <b>{teamLabel(t)}</b>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -232,13 +278,13 @@ export function NightLottery({
           done
             ? [
                 ...(onStudy ? [{ label: 'Study the board', onClick: onStudy }] : [{ label: 'Menu', onClick: () => links.onMenu?.() }]),
-                { label: '▶ Start the draft', go: true, onClick: onDone },
+                { label: 'Start the draft', go: true, onClick: onDone },
               ]
             : !started
               ? [
                   { label: 'Menu', onClick: () => links.onMenu?.() },
                   {
-                    label: '▶ Draw the lottery',
+                    label: 'Draw the lottery',
                     go: true,
                     onClick: () => {
                       setStarted(true);
@@ -254,7 +300,3 @@ export function NightLottery({
 }
 
 
-/** A franchise's three-letter code from its full name ("Tulsa Twisters" → "TUL"). */
-export function franchiseCode(name: string): string {
-  return franchiseByName(name)?.code ?? initialsCode(name);
-}

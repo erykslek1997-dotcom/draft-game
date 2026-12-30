@@ -167,7 +167,7 @@ export function rememberRoom(code: string | null): void {
   const url = new URL(window.location.href);
   if (code) url.searchParams.set('room', code);
   else url.searchParams.delete('room');
-  window.history.replaceState(null, '', url);
+  window.history.replaceState(window.history.state, '', url);
 }
 export function roomFromUrl(): string | null {
   const fromUrl = new URLSearchParams(window.location.search).get('room');
@@ -263,7 +263,10 @@ export function useRoom(roomId: string | null): RoomLive {
 
   const loadRoom = useCallback(async () => {
     if (!supabase || !roomId) return;
-    const { data } = await supabase.from('mp_rooms').select('id,code,host,seed,max_players,clock_s,status,started_at,teams,cap,rounds').eq('id', roomId).maybeSingle();
+    const { data, error } = await supabase.from('mp_rooms').select('id,code,host,seed,max_players,clock_s,status,started_at,teams,cap,rounds').eq('id', roomId).maybeSingle();
+    // 2026-12-24 (e2e/online.mjs, a lost connection): an answer that never came is not a closed room; it threw the player
+    // out of the draft, back to "Waiting for the host to start".
+    if (error) return;
     setRoom(data ? ({ ...data, seed: Number(data.seed), cap: Number(data.cap ?? 70) } as MpRoom) : null);
   }, [roomId]);
   const loadMembers = useCallback(async () => {

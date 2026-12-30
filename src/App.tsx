@@ -1,11 +1,17 @@
 import { trackEvent } from './online/telemetry';
+import { ModeIntro, introSkipped } from './night/ModeIntro';
+import { firstDraft, firstDraftOn } from './components/firstGame';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import './night/index.css';
 import { BRAND } from './brand';
 import { NightMenu } from './night/Menu';
+import { useBack, useBackButton } from './night/back';
 import { NightConfirm } from './night/Dialogs';
+import { IN_GAME, IN_MENU, useGround } from './night/groundMood';
 import { stepDone } from './components/pathProgress';
+import { RULES } from './components/runRules';
+import { draftRules, drawFiveRules, duelRules, miniRules, type Rule } from './howTo';
 // Small modules with no player data: the franchise pool (names, codes, logo parts; its one engine
 // import is type-only) and the logo kit — safe to pull into the intro screen's eager bundle
 // without regressing the "zero engine dependency until Start Draft" load-time split this file's
@@ -28,6 +34,8 @@ import { getLoadStatus, loadGameModule, prefetchGameData, subscribeLoadStatus, t
 import { aiWorkerClient } from './components/aiWorkerClient';
 import { onlineEnabled } from './online/supabase';
 import { roomFromUrl } from './online/multiplayer';
+import { myStand } from './online/career';
+import { leagueAt } from './engine/leagues';
 
 /**
  * 2026-09-11, `player-skeleton` branch: the real Tester Mode / Player Mode split (mode picker,
@@ -63,9 +71,21 @@ function loadGameShell() {
   return gameShellPromise;
 }
 const GameShell = lazy(loadGameShell);
-const BestFive = lazy(() => loadGameModule(() => import('./components/BestFive')));
+// 2026-12-30: the film of a first visit gets Draw Five ready while it plays (`getFirstGameReady`), so Play deals the cards at once
+let bestFivePromise: ReturnType<typeof loadBestFiveUncached> | null = null;
+function loadBestFiveUncached() {
+  return loadGameModule(() => import('./components/BestFive'));
+}
+function loadBestFive() {
+  return (bestFivePromise ??= loadBestFiveUncached().catch((e: unknown) => ((bestFivePromise = null), Promise.reject(e))));
+}
+const BestFive = lazy(loadBestFive);
+/** Called when nothing on the screen moves: the page stops for a moment. Nothing happens until the data is here. */
+const getFirstGameReady = () => void (getLoadStatus().stage === 'downloaded' && loadBestFive().catch(() => {}));
+const ModeIntroCard = lazy(() => import('./night/ModeIntroCard'));
 const QuickFive = lazy(() => loadGameModule(() => import('./components/QuickFive')));
 const MultiMini = lazy(() => loadGameModule(() => import('./components/MultiMini')));
+const TheRun = lazy(() => loadGameModule(() => import('./components/TheRun')));
 const LiveTestBench = lazy(() => loadGameModule(() => import('./components/LiveTestBench')));
 
 function useLoadStatus(): LoadStatus {
@@ -74,7 +94,7 @@ function useLoadStatus(): LoadStatus {
   return loadStatus;
 }
 
-type View = 'intro' | 'game' | 'bestfive' | 'quickfive' | 'daily' | 'livetest' | 'multi' | 'duel' | 'alltimeOnline' | 'duelSolo';
+type View = 'intro' | 'game' | 'bestfive' | 'quickfive' | 'daily' | 'livetest' | 'multi' | 'duel' | 'alltimeOnline' | 'run';
 
 /** Roster-size figure shown in the Draft mode card's own one-line description, kept in sync with
  * `engine/positions.ts`'s real `ROSTER_SIZE` by the standing check in
@@ -84,6 +104,8 @@ type View = 'intro' | 'game' | 'bestfive' | 'quickfive' | 'daily' | 'livetest' |
  * is exactly the seam that regresses back to eager-loading everything if a future edit adds a
  * heavier import to that file without anyone noticing this render path depends on it). */
 const DISPLAY_ROSTER_SIZE = 10;
+/** Where a first draft puts you: the wait before and after your pick is about the same. */
+const MIDDLE = [6, 7, 8, 9, 10];
 /** Same hand-kept-constant pattern again, for the Quick 5 mode card's own one-line description —
  * kept in sync with `engine/quickDraft.ts`'s real `QUICK_CAP_LIMIT` by the same standing check
  * (`scripts/checkIntroCapLimit.ts`), extended to cover this one too. */
@@ -94,65 +116,34 @@ const DISPLAY_QUICK_CAP_LIMIT = 70;
 const DISPLAY_CAP_LIMIT = 135;
 const DISPLAY_BENCH_SLOT_COUNT = 5;
 
-/** Same copy as each mode's own in-flow "How to play?" (GameShell.tsx's `DRAFT_HOW_TO_PLAY`,
- * QuickFive.tsx's `QUICK_HOW_TO_PLAY`, BestFive.tsx's inline list) — duplicated by hand rather than
- * imported, same reasoning as the `DISPLAY_*` constants above: App.tsx must stay free of any
- * engine import until a mode is actually chosen. Keep these three in sync with their real-mode
- * counterparts if the rules ever change. */
-const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel', { title: string; body: string }[]> = {
-  duel: [
-    { title: 'Draft', body: 'You and one rival GM take turns, snake order, five picks each, from a board of 90 players drawn for this Duel.' },
-    { title: 'Caps', body: 'Every pick costs caps. Your five has to fit under the cap; the list marks what this pick can still afford.' },
-    { title: 'The game', body: 'Then your five play theirs: one live game decides it. Online, both of you click Ready and it tips off on both screens.' },
-  ],
-  draft: [
-    { title: 'Draft', body: `16 teams take turns, ${DISPLAY_ROSTER_SIZE} rounds — one player each round, two at every position. You control one team; the rest are CPU.` },
-    { title: 'PRIME', body: 'Every player’s number is his PRIME: how good his prime was, in today’s game. 90 is a star, 100 the all-time few.' },
-    { title: 'Caps', body: `Every pick costs caps — a player's price is how many shots a game he took in those years. Your whole roster has to fit under ${DISPLAY_CAP_LIMIT} caps, so the best player isn't always the pick that fits.` },
-    { title: 'Pairs', body: 'Two players share each position’s 48 minutes. Each point of PRIME between them is a minute more for the better one, from 24–24 up to 38–10. A star barely needs a backup; two alike split it.' },
-    { title: 'Power Ranking', body: 'Every team gets a Team rating — talent, offense, defense, spacing, fit, rotation — and the Power Ranking orders the field before the season tips off.' },
-    { title: 'Daily points', body: 'In a daily, up to 100: 40 for your Power Ranking place, 60 for the season (record and playoffs), plus a streak bonus.' },
-  ],
-  bestfive: [
-    { title: 'The deck', body: 'Draw four cards for each position. Tap a card to see what’s left after him, tap again to draft him; the next position comes up.' },
-    { title: 'Caps', body: 'Every player costs caps — his shots per game in those years. Your five have to fit under the board’s cap; every card shows his price against the average a player can cost.' },
-    { title: 'PRIME', body: 'The number on each card: how good his prime was, in today’s game.' },
-    { title: 'Grading', body: 'Your five gets a Team rating — starpower, offense, defense, spacing, fit — next to the AI’s five and the best five on the board.' },
-    { title: 'Against the AI', body: 'The AI drafts its own five from the same deck under the same cap — then the two fives play a live game.' },
-  ],
-  quickfive: [
-    { title: 'Draft', body: `16 teams take turns, 5 rounds — one starter each round, no bench. You control one team; the rest are CPU.` },
-    { title: 'Caps', body: `Every pick costs caps — his shots per game in those years. Your five starters have to fit under ${DISPLAY_QUICK_CAP_LIMIT} caps.` },
-    { title: 'Peak only', body: "No choosing years — every player is shown at his single best season, so each pick is quick." },
-    { title: 'Grading', body: 'The judge scores your five the same way the full draft does — talent, offense, defense, spacing, fit — right after your last pick.' },
-  ],
+const MODE_HOW_TO_PLAY: Record<'draft' | 'bestfive' | 'quickfive' | 'duel' | 'run', Rule[]> = {
+  run: RULES.map(([title, body]) => ({ title, body })),
+  duel: duelRules,
+  draft: draftRules({ rounds: DISPLAY_ROSTER_SIZE, cap: DISPLAY_CAP_LIMIT }),
+  bestfive: drawFiveRules(),
+  quickfive: miniRules({ cap: DISPLAY_QUICK_CAP_LIMIT }),
 };
 
-function LoadingPanel({ mode = 'Getting the players ready' }: { mode?: string }) {
-  const { stage, progress } = useLoadStatus();
-  const downloading = stage === 'idle' || stage === 'download';
-  const pct = downloading && progress !== null ? Math.round(progress * 100) : null;
-  // Night edition (mockup `alltime.html#loading`): the masthead, one line, one bar.
+/** The name, what is going on, and the ground's line drawing itself behind them; a bar where the browser has no ground. */
+function LoadingPanel() {
+  const { stage, progress } = useLoadStatus(), [there] = useState(stage === 'ready');
+  const downloading = stage === 'idle' || stage === 'download', share = downloading ? progress : null;
+  useGround({ load: there ? undefined : stage === 'ready' ? 2 : downloading ? 0.8 * (share ?? 0) : 0.96 });
+  if (there) return null;
   return (
     <div className="nt">
-      <div className="game solo">
-        <main>
-          <div className="load" role="status" aria-live="polite">
-            <div className="mast">
-              <b>{BRAND}</b>
-              <small>{mode}</small>
-            </div>
-            <div className="load-l">
-              <span>{downloading ? 'Downloading player data' : 'Preparing players'}</span>
-              <em>{pct !== null ? `${pct}%` : '…'}</em>
-            </div>
-            <div className="load-bar" aria-hidden>
-              <i className={pct === null ? 'indet' : undefined} style={pct !== null ? { width: `${pct}%` } : undefined} />
-            </div>
-            <p>{downloading ? '80 years of real NBA seasons. This only downloads once.' : 'Rating every season in the pool. A few more seconds.'}</p>
+      <main className="load" role="status">
+        <b>{BRAND}</b>
+        <p>
+          {downloading ? 'Downloading player data' : 'Preparing players'}
+          {share !== null && <em>{Math.round(share * 100)}%</em>}
+        </p>
+        {!document.querySelector('.ground') && (
+          <div className="load-bar" aria-hidden>
+            <i className={share === null ? 'indet' : undefined} style={share !== null ? { width: `${share * 100}%` } : undefined} />
           </div>
-        </main>
-      </div>
+        )}
+      </main>
     </div>
   );
 }
@@ -183,6 +174,12 @@ function sharedDraftSeedFromUrl(): number | null {
   return Number.isFinite(n) ? n >>> 0 : null;
 }
 
+/** A friend's board keeps the league he played it in; a link from before the leagues has none. */
+function sharedLeagueFromUrl(): number | undefined {
+  const n = Number(new URLSearchParams(window.location.search).get('lg'));
+  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : undefined;
+}
+
 function App() {
   // 2026-09-27: a Mini Draft / Roulette "Challenge a friend" link opens straight on that board.
   const [modeChallenge] = useState<ModeChallenge | null>(() => takeModeChallengeFromUrl());
@@ -196,6 +193,8 @@ function App() {
   const [miniDaily, setMiniDaily] = useState<DailyDraftDay | null>(null);
   // Today's All-Time daily when it was opened from its strip; null for a regular draft.
   const [allTimeDaily, setAllTimeDaily] = useState<DailyDraftDay | null>(null);
+  // Somebody's first game (firstGame.ts): Draw Five without its entry page.
+  const [first, setFirst] = useState(false);
   // Testing only: how many days from today each mode's daily strip is rerolled to.
   const [dailyReroll, setDailyReroll] = useState<Record<DailyDraftMode, number>>({ mini: 0, alltime: 0, bomb: 0 });
   // Re-read whenever the intro is shown: GameShell strips a shared link's params from the URL once
@@ -210,8 +209,10 @@ function App() {
   // nadal w tle"): a new draft opens straight on its lottery — seed and teams need no player
   // data (engine/draftSetup.ts) — while the data keeps loading behind it. The draft module is
   // prepared once the reel stops, and the board opens with exactly this seed and these teams.
-  const [earlyDraft, setEarlyDraft] = useState<{ seed: number; teams: Team[] } | null>(null);
+  const [earlyDraft, setEarlyDraft] = useState<{ seed: number; teams: Team[]; league?: number; unranked?: boolean } | null>(null);
   const [earlyLotteryDone, setEarlyLotteryDone] = useState(false);
+  // Somebody's first draft has no lottery: he picks in the middle of the order.
+  const [placed, setPlaced] = useState(false);
   // "Study the board" off the lottery: the draft opens with the clock held.
   const [studyBoard, setStudyBoard] = useState(false);
   const prepareDraft = useCallback(() => {
@@ -226,9 +227,19 @@ function App() {
     setConfirmNewDraft(false);
     setResumeDraft(false);
     setAllTimeDaily(null);
-    const seed = sharedDraftSeedFromUrl() ?? randomSeed();
-    setEarlyDraft({ seed, teams: initialTeamsForSeed(seed, teamName) });
-    setEarlyLotteryDone(false);
+    // 2026-12-25: your league sets the rivals; a friend's board is played in his and doesn't count on the ladder.
+    const shared = sharedDraftSeedFromUrl();
+    const first = shared === null && firstDraft();
+    let seed = shared ?? randomSeed(), teams = initialTeamsForSeed(seed, teamName);
+    for (let i = 0; first && i < 60 && !MIDDLE.includes(teams.find((t) => t.isHuman)!.draftSlot); i++) {
+      seed = randomSeed();
+      teams = initialTeamsForSeed(seed, teamName);
+    }
+    firstDraftOn();
+    setPlaced(first);
+    setEarlyDraft({ seed, teams, ...(shared === null ? { league: myStand().league } : { league: sharedLeagueFromUrl(), unranked: true }) });
+    setEarlyLotteryDone(first && introSkipped('alltime'));
+    if (first) prepareDraft();
     void prefetchGameData();
     setView('game');
   }
@@ -238,6 +249,8 @@ function App() {
     setEarlyDraft(null);
     setView('game');
   }
+  /** The way on from Draw Five: the big draft, or the one you left. */
+  const toDraft = () => (readDraftSaveSummary() ? continueDraft() : startNewDraft());
   // 2026-08-16, user's own ask ("żeby wiedział jaką drużynę ma" — so they can actually recognize
   // their own team): the human gets a team of their own, shown on the menu before the draft.
   // 2026-10-14: picked from the franchise pool (data/franchises.ts) with a re-roll instead of typed
@@ -249,6 +262,7 @@ function App() {
     let name: string;
     try {
       name = localStorage.getItem('primeball.team.v1') || randomFranchiseName();
+      localStorage.setItem('primeball.team.v1', name); // the team you were dealt on your first visit is yours
     } catch {
       name = randomFranchiseName();
     }
@@ -276,6 +290,18 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
+  // 2026-12-24 (pre-launch QA): the phone's Back button in a game left the site, and a Mini Draft with it. Back closes what is
+  // open first (`night/back.ts`). Then the All-Time Draft and The Run (both saved) go to the menu; anything else asks.
+  const [backAsk, setBackAsk] = useState(false);
+  const toMenu = useCallback(() => {
+    setRoomCode(null);
+    setDailyOffset(0);
+    setBackAsk(false);
+    setView('intro');
+  }, []);
+  useBackButton();
+  useGround(view === 'intro' ? IN_MENU : IN_GAME);
+  useBack(view !== 'intro' && (() => (view === 'game' || view === 'run' ? toMenu() : setBackAsk(true))));
   // 2026-09-24: start downloading the player data as soon as the menu is up — by the time the
   // player has read the modes and picked a team name, most or all of it is already here.
   useEffect(() => {
@@ -294,6 +320,16 @@ function App() {
   return (
     <div className="app-shell">
       <CapsInfoHost />
+      {backAsk && (
+        <NightConfirm
+          title="Back to the menu?"
+          lead={view === 'multi' || view === 'duel' || view === 'alltimeOnline' ? 'The room plays on: the CPU picks for your team. You can come back with the room’s link.' : 'A game in progress here isn’t saved.'}
+          yes="Back to menu"
+          no="Keep playing"
+          onYes={toMenu}
+          onNo={() => setBackAsk(false)}
+        />
+      )}
       {/* 2026-08-16, user's own report: the intro screen's big "All-Time Draft" title and the
           in-draft shell's own "All-Time Draft" wordmark (DraftBoard.tsx's `.at-wordmark`) both
           rendered at once once a draft started, since this header used to show on every view
@@ -319,8 +355,17 @@ function App() {
             else if (m === 'quickfive') {
               setMiniDaily(null);
               setView('quickfive');
-            } else if (m === 'duel') setView('duelSolo');
-            else setView('bestfive');
+            } else if (m === 'run') setView('run');
+            else {
+              setFirst(false);
+              setView('bestfive');
+            }
+          }}
+          onStill={getFirstGameReady}
+          onFirst={() => {
+            trackEvent('mode_open', 'first');
+            setFirst(true);
+            setView('bestfive');
           }}
           onDailyDrawFive={() => { trackEvent('mode_open', 'daily-drawfive'); setView('daily'); }}
           onDailyDraft={(day) => {
@@ -341,7 +386,7 @@ function App() {
           onReroll={(m, n) => setDailyReroll((r) => ({ ...r, [m]: n }))}
           howTo={MODE_HOW_TO_PLAY}
           dataStatus={<IntroDataStatus />}
-          stepDone={(m) => m !== 'duel' && stepDone(m)}
+          stepDone={(m) => m !== 'duel' && m !== 'run' && stepDone(m)}
           onLiveTest={LIVE_TEST_BENCH_FOR_TESTING ? () => setView('livetest') : undefined}
           onFriends={onlineEnabled ? () => setView('multi') : undefined}
           onDuel={onlineEnabled ? () => setView('duel') : undefined}
@@ -350,9 +395,9 @@ function App() {
             confirmNewDraft && savedDraft ? (
               <NightConfirm
                 title="Start a new draft?"
-                lead={`Your draft in progress (${savedDraft.teamName}, ${savedDraft.humanPicks} of ${savedDraft.rosterSize} picks) will be discarded.`}
+                lead={savedDraft.season ? `Your season with the ${savedDraft.teamName} will be discarded.` : `Your draft in progress (${savedDraft.teamName}, ${savedDraft.humanPicks} of ${savedDraft.rosterSize} picks) will be discarded.`}
                 yes="Start new draft"
-                no="Continue that draft"
+                no={savedDraft.season ? 'Continue that season' : 'Continue that draft'}
                 onYes={startNewDraft}
                 onNo={continueDraft}
               />
@@ -366,10 +411,12 @@ function App() {
           teams={earlyDraft.teams}
           rounds={ROSTER_SIZE}
           title="All-Time Draft"
-          sub={`16 teams · ${DISPLAY_ROSTER_SIZE} rounds · a season after`}
+          sub={`16 teams, ${DISPLAY_ROSTER_SIZE} rounds, a season after`}
           codeOf={(t) => teamCodes(earlyDraft.teams).get(t.id) ?? ''}
           capLimit={DISPLAY_CAP_LIMIT}
+          scouts={earlyDraft.league !== undefined}
           howItWorks={[
+            ...(earlyDraft.league ? [['League', leagueAt(earlyDraft.league).name] as [string, string]] : []),
             ['Each round', '1 player'],
             ['Order', 'Snake'],
             ['Roster', DISPLAY_BENCH_SLOT_COUNT === 5 ? '2 per position' : `5 + ${DISPLAY_BENCH_SLOT_COUNT} bench`],
@@ -387,6 +434,27 @@ function App() {
           }}
           onRevealed={prepareDraft}
           links={{ onMenu: () => setView('intro') }}
+          intro={
+            // 2026-12-23: the pre-game (ModeIntro.tsx) while the player data downloads; its card comes in when it's here.
+            introSkipped('alltime')
+              ? undefined
+              : (start) => (
+                  <ModeIntro
+                    mode="alltime"
+                    cap={DISPLAY_CAP_LIMIT}
+                    rounds={ROSTER_SIZE}
+                    teams={earlyDraft.teams}
+                    stand={earlyDraft.league && !earlyDraft.unranked ? myStand() : undefined}
+                    cards={
+                      <Suspense fallback={<div className="d5i-card wait" aria-hidden />}>
+                        <ModeIntroCard mode="alltime" cap={DISPLAY_CAP_LIMIT} />
+                      </Suspense>
+                    }
+                    place={placed ? earlyDraft.teams.find((t) => t.isHuman)?.draftSlot : undefined}
+                    onStart={placed ? () => (setStudyBoard(false), setEarlyLotteryDone(true)) : start}
+                  />
+                )
+          }
         />
       )}
       {view === 'game' && (resumeDraft || !earlyDraft || earlyLotteryDone) && (
@@ -410,10 +478,8 @@ function App() {
           <BestFive
             mode="player"
             onBack={() => setView('intro')}
-            onNextStep={() => {
-              setMiniDaily(null);
-              setView('quickfive');
-            }}
+            onNextStep={toDraft}
+            first={first}
             challenge={modeChallenge?.mode === 'roulette' ? modeChallenge : undefined}
           />
         </Suspense>
@@ -429,6 +495,7 @@ function App() {
             daily={localDayKey(new Date(Date.now() + dailyOffset * 864e5))}
             testDay={dailyOffset !== 0}
             onAnotherDay={DAILY_REPLAY_FOR_TESTING ? () => setDailyOffset((n) => n + 1) : undefined}
+            onNextStep={toDraft}
             onBack={() => {
               setDailyOffset(0);
               setView('intro');
@@ -443,9 +510,9 @@ function App() {
         </Suspense>
       )}
 
-      {view === 'duelSolo' && (
+      {view === 'run' && (
         <Suspense fallback={<LoadingPanel />}>
-          <QuickFive key="duel" duel onExit={() => setView('intro')} />
+          <TheRun onBack={() => setView('intro')} />
         </Suspense>
       )}
 

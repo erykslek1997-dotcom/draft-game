@@ -319,7 +319,7 @@ alter table public.mp_rooms add column if not exists rounds int not null default
 alter table public.mp_rooms drop constraint if exists mp_rooms_rounds_check;
 alter table public.mp_rooms add constraint mp_rooms_rounds_check check (rounds in (5, 9, 10));
 alter table public.mp_picks drop constraint if exists mp_picks_pick_no_check;
-alter table public.mp_picks add constraint mp_picks_pick_no_check check (pick_no between 1 and 144);
+alter table public.mp_picks add constraint mp_picks_pick_no_check check (pick_no between 1 and 160);
 -- A player's final roster (spans) and rotation after the draft, for the shared season.
 alter table public.mp_members add column if not exists final jsonb check (final is null or octet_length(final::text) < 8000);
 
@@ -560,3 +560,217 @@ begin
 end $$;
 revoke all on function public.mp_team(uuid, jsonb) from public, anon;
 grant execute on function public.mp_team(uuid, jsonb) to authenticated;
+
+-- ============================================================================================
+-- 2026-12-24: before the launch. Safe to run again; no existing row is changed.
+-- ============================================================================================
+
+-- 1 · An All-Time room is 16 teams × 10 rounds = 160 picks; the limit was still 144 (nine rounds),
+--     so the last round could not be finished. Its cap is 135 caps and the limit was 120, so such a
+--     room could not even be opened.
+alter table public.mp_rooms drop constraint if exists mp_rooms_cap_check;
+alter table public.mp_rooms add constraint mp_rooms_cap_check check (cap between 40 and 200);
+alter table public.mp_picks drop constraint if exists mp_picks_pick_no_check;
+alter table public.mp_picks add constraint mp_picks_pick_no_check check (pick_no between 1 and 160);
+alter table public.mp_swaps drop constraint if exists mp_swaps_at_pick_check;
+alter table public.mp_swaps add constraint mp_swaps_at_pick_check check (at_pick between 0 and 160);
+
+-- 2 · The points are worked out here, from the place, not taken from the browser (the same rules as
+--     src/online/points.ts and careerPoints.ts; scripts/testDatabase.sh compares the two).
+create or replace function public.js_round1(x double precision) returns numeric
+language sql immutable as $$ select (floor(x * 10 + 0.5) / 10)::numeric $$;
+
+create or replace function public.place_points(p_place int, p_field int) returns numeric
+language sql immutable as $$
+  select case
+    when p_place <= 1 then 40
+    when p_place = 2 then 34
+    when p_place = 3 then 30
+    else greatest(4, public.js_round1(30 - (p_place - 3) * (case when p_field > 3 then 26.0 / (p_field - 3) else 0 end)))
+  end::numeric
+$$;
+
+create or replace function public.is_checker() returns boolean
+language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'role', '') = 'service_role'
+$$;
+
+create or replace function public.daily_scores_points() returns trigger
+language plpgsql set search_path = public as $$
+declare
+  v_place numeric;
+  v_run int := 0;
+begin
+  if is_checker() then return new; end if;
+  if new.place > new.field then raise exception 'place outside the field' using errcode = 'P0001'; end if;
+  if tg_op = 'UPDATE' then new.created_at := old.created_at; else new.created_at := now(); end if;
+  v_place := place_points(new.place, new.field);
+  if new.mode = 'mini' then
+    -- the draft counts double, with up to 10 for the margin over the day's median
+    new.draft_points := greatest(v_place * 2, least(v_place * 2 + 20, new.draft_points));
+    new.season_points := 0;
+  else
+    new.draft_points := v_place;
+    new.season_points := greatest(0, least(60, new.season_points));
+  end if;
+  -- the streak: the days in a row posted on this account before this one, +2 each, up to +10
+  while v_run < 5 and exists (select 1 from daily_scores where user_id = new.user_id and mode = new.mode and day = new.day - (v_run + 1)) loop
+    v_run := v_run + 1;
+  end loop;
+  new.streak_points := v_run * 2;
+  new.points := new.draft_points + new.season_points + new.streak_points;
+  return new;
+end $$;
+drop trigger if exists daily_scores_points on public.daily_scores;
+create trigger daily_scores_points before insert or update on public.daily_scores
+for each row execute function public.daily_scores_points();
+
+create or replace function public.draft_results_points() returns trigger
+language plpgsql set search_path = public as $$
+declare
+  v_standing double precision;
+  v_weight int;
+begin
+  if is_checker() then return new; end if;
+  if tg_op = 'UPDATE' then
+    -- only the win and the title come later; the draft itself stays as first posted
+    new.id := old.id; new.user_id := old.user_id; new.mode := old.mode; new.daily := old.daily;
+    new.place := old.place; new.field := old.field; new.overall := old.overall; new.created_at := old.created_at;
+  else
+    new.created_at := now();
+  end if;
+  if new.place > new.field then raise exception 'place outside the field' using errcode = 'P0001'; end if;
+  if new.mode = 'drawfive' then new.title := false; else new.won := false; end if;
+  v_weight := case new.mode when 'drawfive' then 2 when 'mini' then 3 else 5 end;
+  v_standing := (new.field - new.place)::double precision / (new.field - 1);
+  new.points := case when new.daily then 0 else js_round1((v_standing - 0.5) * 2 * v_weight + case when new.title then 2 else 0 end) end;
+  new.xp := least(60, floor((10 + floor(10 * v_standing + 0.5) + case when new.won then 5 else 0 end + case when new.title then 15 else 0 end)
+                            * (case when new.daily then 1.5 else 1 end) + 0.5))::int;
+  return new;
+end $$;
+drop trigger if exists draft_results_points on public.draft_results;
+create trigger draft_results_points before insert or update on public.draft_results
+for each row execute function public.draft_results_points();
+
+-- 3 · Anonymous game data can't fill the database: small rows, at most 600 a minute from everyone
+--     together, and none once the table holds 150 MB. Over that a row is dropped without an error,
+--     so the game never notices.
+alter table public.game_events drop constraint if exists game_events_kind_check;
+alter table public.game_events add constraint game_events_kind_check check (kind in ('mode_open', 'draft_end', 'crash'));
+alter table public.game_events drop constraint if exists game_events_small;
+alter table public.game_events add constraint game_events_small check (pg_column_size(data) < 2048) not valid;
+create index if not exists game_events_time on public.game_events (created_at);
+create or replace function public.game_events_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.created_at := now();
+  if pg_total_relation_size('public.game_events') > 150 * 1024 * 1024 then return null; end if;
+  if (select count(*) from (select 1 from game_events where created_at > now() - interval '1 minute' limit 600) x) >= 600 then return null; end if;
+  return new;
+end $$;
+drop trigger if exists game_events_limit on public.game_events;
+create trigger game_events_limit before insert on public.game_events
+for each row execute function public.game_events_limit();
+revoke all on function public.game_events_limit() from public, anon, authenticated;
+
+-- 2026-12-25: the leagues. Each All-Time and Mini draft carries the league it was played in; the ladder is counted
+-- here from the results (the same rules as src/online/ladder.ts; scripts/testDatabase.sh compares the two).
+-- Players read the ladder and never write it.
+alter table public.draft_results add column if not exists league int;
+alter table public.draft_results drop constraint if exists draft_results_league_check;
+alter table public.draft_results add constraint draft_results_league_check check (league is null or (league between 1 and 10 and mode in ('alltime', 'mini') and not daily));
+
+create or replace function public.league_points(p_place int, p_field int, p_title boolean) returns int
+language sql immutable as $$
+  select (array[40, 32, 26, 20, 14, 10, 6, 3, 0, -4, -7, -10, -12, -14, -16, -18])[1 + greatest(0, least(15,
+    case when p_field > 1 then floor((p_place - 1) * 15.0 / (p_field - 1) + 0.5)::int else 0 end))]
+    + case when p_title then 25 else 0 end
+$$;
+-- A Mini Draft is half as long: half the points.
+create or replace function public.league_gain(p_mode text, p_place int, p_field int, p_title boolean) returns int
+language sql immutable as $$
+  select case when p_mode = 'mini' then floor(league_points(p_place, p_field, p_title) / 2.0 + 0.5)::int else league_points(p_place, p_field, p_title) end
+$$;
+
+create table if not exists public.ladder (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  league int not null,
+  points int not null,
+  cold int not null default 0,
+  best int not null,
+  drafts int not null,
+  titles int not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists ladder_order on public.ladder (league desc, points desc);
+alter table public.ladder enable row level security;
+drop policy if exists "the ladder is public" on public.ladder;
+create policy "the ladder is public" on public.ladder for select using (true);
+revoke insert, update, delete on public.ladder from anon, authenticated;
+
+create or replace function public.ladder_stand(p_user uuid) returns table (league int, points int, cold int, best int, drafts int, titles int)
+language plpgsql stable set search_path = public as $$
+declare
+  v_need int[] := array[60, 70, 80, 90, 100, 110, 120, 130, 140];
+  v_gain int;
+  r record;
+begin
+  league := 1; points := 0; cold := 0; best := 1; drafts := 0; titles := 0;
+  for r in select d.league as l, d.mode, d.place, d.field, d.title from draft_results d where d.user_id = p_user and d.league is not null order by d.created_at, d.id loop
+    drafts := drafts + 1;
+    if r.title then titles := titles + 1; end if;
+    -- a guest who signs in keeps the league he played in, up to the fifth
+    if least(r.l, 5) > league then league := least(r.l, 5); points := 0; cold := 0; best := greatest(best, league); end if;
+    continue when r.l < league;
+    v_gain := league_gain(r.mode, r.place, r.field, r.title);
+    points := greatest(0, points + v_gain);
+    cold := case when points = 0 and v_gain <= case when r.mode = 'mini' then -6 else -12 end then cold + 1 else 0 end;
+    if league < 10 and points >= v_need[league] then
+      league := league + 1; points := 0;
+    elsif cold >= 3 and league > 1 then
+      league := league - 1; points := floor(v_need[league] / 2.0 + 0.5); cold := 0;
+    end if;
+    best := greatest(best, league);
+  end loop;
+  return next;
+end $$;
+
+-- The league stays as first posted, like the place.
+create or replace function public.draft_results_league() returns trigger
+language plpgsql as $$ begin new.league := old.league; return new; end $$;
+drop trigger if exists draft_results_league on public.draft_results;
+create trigger draft_results_league before update on public.draft_results
+for each row execute function public.draft_results_league();
+
+create or replace function public.ladder_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.league is not null then
+    insert into ladder (user_id, league, points, cold, best, drafts, titles)
+      select new.user_id, s.league, s.points, s.cold, s.best, s.drafts, s.titles from ladder_stand(new.user_id) s
+      on conflict (user_id) do update set league = excluded.league, points = excluded.points, cold = excluded.cold, best = excluded.best,
+        drafts = excluded.drafts, titles = excluded.titles, updated_at = now();
+  end if;
+  return null;
+end $$;
+drop trigger if exists ladder_update on public.draft_results;
+create trigger ladder_update after insert or update on public.draft_results
+for each row execute function public.ladder_update();
+revoke all on function public.ladder_update() from public, anon, authenticated;
+
+create or replace view public.ladder_board
+with (security_invoker = true) as
+select l.user_id, p.nickname, l.league, l.points, l.best, l.drafts, l.titles, l.updated_at
+from public.ladder l join public.profiles p on p.id = l.user_id;
+grant select on public.ladder to anon, authenticated;
+grant select on public.ladder_board to anon, authenticated;
+
+-- This week in each league, Monday to Sunday (UTC): the ladder points won there, never under zero.
+create or replace view public.league_week
+with (security_invoker = true) as
+select r.league, date_trunc('week', r.created_at at time zone 'utc')::date as week, r.user_id, p.nickname,
+       greatest(0, sum(public.league_gain(r.mode, r.place, r.field, r.title))) as points, count(*) as drafts, count(*) filter (where r.title) as titles
+from public.draft_results r join public.profiles p on p.id = r.user_id
+where r.league is not null
+group by r.league, date_trunc('week', r.created_at at time zone 'utc'), r.user_id, p.nickname;
+grant select on public.league_week to anon, authenticated;

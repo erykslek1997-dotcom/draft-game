@@ -17,19 +17,19 @@ interface MetricDef {
 
 const OFFENSE_METRICS: MetricDef[] = [
   { key: 'otal', label: 'Player offense', hint: 'The players\' own offense, minutes-weighted.' },
-  { key: 'creation', label: 'Creation', hint: 'Half-court shot creation the roster can generate on its own.' },
-  { key: 'spacing', label: 'Spacing', hint: 'The team Spacing score — how well the rotation spaces the floor.' },
-  { key: 'rim', label: 'Rim pressure', hint: 'How much the five collectively bends a defense at the rim.' },
+  { key: 'creation', label: 'Creation', hint: 'How well the roster makes its own shots in the half court.' },
+  { key: 'spacing', label: 'Spacing', hint: 'How well the rotation spaces the floor.' },
+  { key: 'rim', label: 'Rim pressure', hint: 'How much the five scores and draws fouls at the rim.' },
   { key: 'playmaking', label: 'Playmaking', hint: 'Passing and organising the offense.' },
   { key: 'selfCreation', label: 'Self-creation', hint: 'Players who can make their own shot.' },
-  { key: 'mismatch', label: 'Mismatch structure', hint: 'An initiator paired with a screener who forces a switch, surrounded by spacing.' },
+  { key: 'mismatch', label: 'Mismatch structure', hint: 'A ball handler and a screener who force switches, with shooters around them.' },
 ];
 
 const DEFENSE_METRICS: MetricDef[] = [
   { key: 'dtal', label: 'Player defense', hint: 'The players\' own defense, minutes-weighted.' },
-  { key: 'roleCoverage', label: 'Role coverage', hint: 'Whether someone covers each defensive job — point of attack, wing, rim.' },
+  { key: 'roleCoverage', label: 'Role coverage', hint: 'Whether somebody guards the ball, the wing and the rim.' },
   { key: 'switchability', label: 'Switchability', hint: 'How freely the roster can switch across a screen without a mismatch.' },
-  { key: 'huntResistance', label: 'Hunt resistance', hint: 'How well the roster hides its weakest defender in a playoff series.' },
+  { key: 'huntResistance', label: 'Hunt resistance', hint: 'How well the roster hides its weakest defender in a series.' },
   { key: 'rebounding', label: 'Rebounding', hint: 'Two-way rebounding balance.' },
   { key: 'size', label: 'Functional size', hint: 'Functional positional size across the lineup.' },
   { key: 'cohesion', label: 'Defensive cohesion', hint: 'How well the defenders cover for each other as a unit.' },
@@ -96,10 +96,10 @@ export default function AllMetrics({ values, field, offenseScore, defenseScore, 
             <div key={job} className="kv">
               <span>
                 {job}
-                {!confirmed && <i className="est"> · estimated</i>}
+                {!confirmed && <i className="est">, estimated</i>}
               </span>
               <b>
-                {name ?? '—'} · {Math.round(score)}
+                {name ?? '—'}, {Math.round(score)}
               </b>
             </div>
           ))}
@@ -113,8 +113,8 @@ export default function AllMetrics({ values, field, offenseScore, defenseScore, 
                 const span = spanById(o.playerId);
                 return (
                   <span key={o.playerId} title={`Defensive talent ${Math.round(o.defensiveTalent)} on the engine's scale`}>
-                    {i > 0 && ' · '}
-                    <b>{o.playerName}</b> {span ? `DEF ${defenseRatingGrade(span)} · ${defenseRating(span)}` : `Defense ${Math.round(o.defensiveTalent)}`} ({Math.round(o.minutes)} min)
+                    {i > 0 && ', '}
+                    <b>{o.playerName}</b> {span ? `DEF ${defenseRatingGrade(span)}, ${defenseRating(span)}` : `Defense ${Math.round(o.defensiveTalent)}`} ({Math.round(o.minutes)} min)
                   </span>
                 );
               })}
@@ -151,7 +151,7 @@ export default function AllMetrics({ values, field, offenseScore, defenseScore, 
               Plays like the <b>{comp.comp.team}</b>, {comp.match}% match.
             </p>
           )}
-          {inputs.archetypeReport && inputs.archetypeReport.strengths.length > 0 && <p className="empty-note">Strengths: {inputs.archetypeReport.strengths.join(' · ')}.</p>}
+          {inputs.archetypeReport && inputs.archetypeReport.strengths.length > 0 && <p className="empty-note">Strengths: {inputs.archetypeReport.strengths.join(', ')}.</p>}
         </section>
       </div>
     </div>
@@ -177,7 +177,7 @@ function EdgeBars({ rows, code }: { rows: EdgeRow[]; code: string }) {
             <u style={{ width: `${Math.max(0, Math.min(100, r.mine))}%` }} />
           </div>
           <span className="mono eg-v">
-            <em title={code}>{r.theirs}</em> · <em className="y">{r.mine}</em>
+            <em title={code}>{r.theirs}</em>, <em className="y">{r.mine}</em>
           </span>
         </div>
       ))}
@@ -229,11 +229,11 @@ export function RivalEdge({ nick, code = nick.slice(0, 3).toUpperCase(), scores,
       </p>
       <div className="split">
         <section className="edge">
-          <b>{theyWin.length ? `Where the ${nick} beat you` : `The ${nick} beat you nowhere`}</b>
+          <b>{theyWin.length ? `Where the ${nick} beat you` : `The ${nick} are not ahead of you in anything`}</b>
           <EdgeBars rows={theyWin} code={code} />
         </section>
         <section className="edge">
-          <b>{youWin.length ? 'Where you beat them' : 'You beat them nowhere'}</b>
+          <b>{youWin.length ? 'Where you beat them' : 'You are not ahead of them in anything'}</b>
           <EdgeBars rows={youWin} code={code} />
         </section>
       </div>

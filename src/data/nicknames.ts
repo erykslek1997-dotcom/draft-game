@@ -51,12 +51,19 @@ export function nicknameIfNeeded(name: string, regular: string): string {
  * 2026-11-12 (the user: "na desktopie się nie mieści?" — "W. Chamberlain" fits a wide card, "Wilt"
  * was there only because of a character count): the forms a name can take where the room is
  * measured, longest first, the nickname last. The screen shows the first one that fits
- * (`FitName`). A short name shared with another pool player ("M. Johnson") never shows: the
- * nickname is the only form.
+ * (`FitName`). A short name shared with another pool player ("M. Johnson") never shows: it is the
+ * full name, or the nickname.
  */
 export function nameForms(name: string, forms: string[]): string[] {
   const nick = nicknameFor(name);
   if (!nick) return forms;
-  if (SHARED_SHORT_NAME.has(normalizePlayerName(name))) return [nick];
+  if (SHARED_SHORT_NAME.has(normalizePlayerName(name))) return [...forms.filter((f) => f === name), nick];
   return [...forms.filter((f) => f !== nick), nick];
+}
+
+/** A phone's slot has room for about seven letters: a longer surname gives way to the first name
+ * ("Klay" for Thompson; 2026-10-29, the user: "Może być po prostu 'Klay'"). */
+export function surnameOf(shown: string): string {
+  const w = shown.split(' ');
+  return w.length > 2 && /^(Jr\.?|Sr\.?|II|III|IV)$/i.test(w[w.length - 1]) ? w.slice(-2).join(' ') : w[w.length - 1];
 }

@@ -1840,20 +1840,74 @@ const PAIR_MINUTES = { starter: Number(envVar('ROT_PAIR_START') ?? '34') };
 export const PAIR_GAP = (envVar('ROT_PAIR_GAP') ?? '1') === '1';
 export const pairStarterMinutes = (starter: PlayerSpan, backup: PlayerSpan): number =>
   PAIR_GAP ? 24 + Math.max(0, Math.min(14, primeOf(starter) - primeOf(backup))) : PAIR_MINUTES.starter;
-export function pairRotation(roster: PlayerSpan[]): Rotation | null {
-  if (!ROT_PAIRS || roster.length !== 10) return null;
+/** Who holds the two spots at each position so far, the better one first. A third at a position (the Bomb, a daily whose rule leaves nobody else) takes an open spot elsewhere, the one he plays best. */
+export function pairsAt(roster: PlayerSpan[]): Record<Position, PlayerSpan[]> {
   const at = Object.fromEntries(STARTER_SLOTS.map((s) => [s, [] as PlayerSpan[]])) as Record<Position, PlayerSpan[]>;
   const sorted = [...roster].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
   const rest: PlayerSpan[] = [];
   for (const p of sorted) { if (at[p.primaryPosition] && at[p.primaryPosition].length < 2) at[p.primaryPosition].push(p); else rest.push(p); }
   for (const p of rest) {
     const open = STARTER_SLOTS.filter((s) => at[s].length < 2).sort((a, b) => positionCompetenceScore(p, b) - positionCompetenceScore(p, a));
-    at[open[0]].push(p);
+    if (open[0]) at[open[0]].push(p);
   }
-  const slots = Object.fromEntries(STARTER_SLOTS.map((s) => {
-    const [a, b] = [...at[s]].sort((x, y) => effectiveTalent(y) * positionCompetenceScore(y, s) - effectiveTalent(x) * positionCompetenceScore(x, s));
-    const starter = pairStarterMinutes(a, b);
+  return at;
+}
+/** The better one at this position first. */
+const betterFirst = (two: PlayerSpan[], s: Position): PlayerSpan[] =>
+  [...two].sort((x, y) => effectiveTalent(y) * positionCompetenceScore(y, s) - effectiveTalent(x) * positionCompetenceScore(x, s));
+/** The two at each position, the starter first. */
+export type Pairs = Record<Position, PlayerSpan[]>;
+export function pairRotation(roster: PlayerSpan[]): Rotation | null {
+  const pairs = defaultPairs(roster);
+  return pairs && rotationOf(pairs);
+}
+export function defaultPairs(roster: PlayerSpan[]): Pairs | null {
+  if (!ROT_PAIRS || roster.length !== 10) return null;
+  const at = pairsAt(roster);
+  return Object.fromEntries(STARTER_SLOTS.map((s) => [s, betterFirst(at[s], s)])) as Pairs;
+}
+/** Their minutes: by the gap in PRIME, and an even split when the weaker one starts. */
+export const rotationOf = (pairs: Pairs): Rotation => ({
+  slots: Object.fromEntries(STARTER_SLOTS.map((s) => {
+    const [a, b] = pairs[s], starter = pairStarterMinutes(a, b);
     return [s, [{ playerId: a.id, minutes: starter }, { playerId: b.id, minutes: 48 - starter }]];
-  })) as Rotation['slots'];
-  return { slots };
+  })) as Rotation['slots'],
+});
+
+/**
+ * 2026-12-30 (a player with Shai Gilgeous-Alexander and Luka Doncic, both point guards: "dajcie mi grać Luką i Shaiem"):
+ * two players can switch spots, across positions too, when each really plays where the other stands.
+ */
+const playsAt = (p: PlayerSpan, s: Position) => p.primaryPosition === s || realSecondaryPositions(p).includes(s);
+const spotOf = (pairs: Pairs, id: string) => STARTER_SLOTS.find((s) => pairs[s].some((p) => p.id === id))!;
+export function canSwitch(pairs: Pairs, a: PlayerSpan, b: PlayerSpan): boolean {
+  if (a.id === b.id) return false;
+  const x = spotOf(pairs, a.id), y = spotOf(pairs, b.id);
+  return x === y || (playsAt(a, y) && playsAt(b, x));
+}
+/** In one pair the starter goes to the bench. Across two positions each takes the other's place and the higher PRIME of each new pair starts, as the screen says. */
+export function switchSpots(pairs: Pairs, a: PlayerSpan, b: PlayerSpan): Pairs {
+  if (!canSwitch(pairs, a, b)) return pairs;
+  const x = spotOf(pairs, a.id), y = spotOf(pairs, b.id);
+  if (x === y) return { ...pairs, [x]: [...pairs[x]].reverse() };
+  const put = (s: Position, out: PlayerSpan, into: PlayerSpan) => pairs[s].map((p) => (p.id === out.id ? into : p)).sort((p, q) => primeOf(q) - primeOf(p));
+  return { ...pairs, [x]: put(x, a, b), [y]: put(y, b, a) };
+}
+/** The pairs as saved (names, since a player's years can still change), or null when they no longer fit this roster. */
+export function pairsFromNames(roster: PlayerSpan[], names: Partial<Record<Position, string[]>>): Pairs | null {
+  const base = defaultPairs(roster);
+  if (!base) return null;
+  const byName = new Map(roster.map((p) => [p.playerName, p]));
+  const seen = new Set<string>();
+  for (const s of STARTER_SLOTS) for (const n of names[s] ?? []) {
+    const p = byName.get(n);
+    if (p && (playsAt(p, s) || base[s].includes(p))) seen.add(n);
+  }
+  if (seen.size !== 10 || STARTER_SLOTS.some((s) => names[s]?.length !== 2)) return null;
+  return Object.fromEntries(STARTER_SLOTS.map((s) => [s, names[s]!.map((n) => byName.get(n)!)])) as Pairs;
+}
+
+/** A room's rotation with its positions in the one order every screen uses (the database returns them in its own). */
+export function roomRotation(r: Rotation): Rotation {
+  return { ...r, slots: Object.fromEntries(STARTER_SLOTS.map((p) => [p, r.slots[p] ?? []])) as Rotation['slots'] };
 }

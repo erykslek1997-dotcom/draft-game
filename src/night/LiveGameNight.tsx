@@ -3,8 +3,9 @@ import type { PlayerSpan } from '../data/schema';
 import { pregameOdds, type BoxLineStats, type GameMoment, type LiveGameResult } from '../engine/liveGame';
 import { gameCalls, sayPlay } from '../engine/gameCalls';
 import { gameWinProbability } from '../engine/matchup';
-import { maskName } from '../components/bombMask';
-import { Actions, Btn, H3, Mast, NFace, NightGame, Prompt, SLOTS, Tally, buzz, shortName, type NavLinks } from './ui';
+import { maskName, maskYears } from '../components/bombMask';
+import { FiveCard } from './seasonPieces';
+import { Actions, Btn, FitName, H3, Mast, NightGame, Prompt, Tally, buzz, fitForms, lastName, shortName, type NavLinks } from './ui';
 
 /**
  * A game played out live, night edition (mockups: Draw Five `index.html#game` / `#preGame`, All-Time
@@ -189,6 +190,7 @@ export default function LiveGameNight({
   onPlayer,
   intro,
   asideExtra,
+  part,
 }: {
   game: LiveGameResult;
   sides: LiveSides;
@@ -208,11 +210,13 @@ export default function LiveGameNight({
   /** One line before tip-off on what came before (the series' last game). */
   intro?: string;
   asideExtra?: ReactNode;
+  /** One part of a game you call yourself (The Run): it starts at this moment, and unless `over` the end of it is a break, not the final. */
+  part?: { from: number; over: boolean; title: ReactNode; line: ReactNode; eb: string };
 }) {
   const total = game.moments.length;
   // Reduced motion (the setting or the phone's own) used to jump straight to the final — the
   // user pressed Play and saw the score (2026-11-12). The game is a text feed; it plays either way.
-  const [shown, setShown] = useState(autoStart ? (autoPlay ? 0 : -1) : total);
+  const [shown, setShown] = useState(autoStart ? (autoPlay ? (part?.from ?? 0) : -1) : total);
   const [running, setRunning] = useState(autoStart && autoPlay);
   // 2026-12-23 (the user: "1/8 powinna być podstawowa"): ⅛ by default, then the speed you last chose.
   const [speed, setSpeedState] = useState<Speed>(() => {
@@ -267,14 +271,15 @@ export default function LiveGameNight({
     };
   }, [running, shown, speed, total, game.moments]);
 
-  const done = shown >= total;
+  const ended = shown >= total, paused = ended && part?.over === false;
+  const done = ended && !paused;
   const finishedOnce = useRef(false);
   useEffect(() => {
-    if (!done || finishedOnce.current) return;
+    if (!ended || finishedOnce.current) return;
     finishedOnce.current = true;
     if (autoStart) buzz([30, 60, 30]);
     onFinish?.();
-  }, [done, onFinish, autoStart]);
+  }, [ended, onFinish, autoStart]);
 
   const upto = Math.max(0, Math.min(shown, total));
   const keyMomentIdx = game.moments.findIndex((m) => m.left <= KEY_MOMENTS_LEFT);
@@ -348,12 +353,12 @@ export default function LiveGameNight({
         });
       }
       const lead = Math.sign(m.score[0] - m.score[1]);
-      if (lead !== 0 && leader !== 0 && lead !== leader && m.quarter >= 3) rows.push({ key: `l${i}`, kind: 'call', tone: tone(lead > 0 ? 0 : 1), text: `Lead change · ${short[lead > 0 ? 0 : 1]} in front` });
+      if (lead !== 0 && leader !== 0 && lead !== leader && m.quarter >= 3) rows.push({ key: `l${i}`, kind: 'call', tone: tone(lead > 0 ? 0 : 1), text: `Lead change, ${short[lead > 0 ? 0 : 1]} in front` });
       if (lead !== 0) leader = lead;
       if (m.play && !m.play.quiet) {
         const side = m.play.side;
         const label = game.labels[side].find((l) => m.play!.text.startsWith(l));
-        const said = label ? sayPlay(m.play.text, label, i) : m.play.text;
+        const said = (label ? sayPlay(m.play.text, label, i) : m.play.text).replace(/ — /g, ', ');
         const stat = label && !m.play.minor && m.score[side] > before[side] ? playStat(m.play.text, m.lines[side][game.labels[side].indexOf(label)]) : undefined;
         rows.push({
           key: `p${i}`,
@@ -363,7 +368,7 @@ export default function LiveGameNight({
           text: (
             <>
               {withNames(/[.!?)]$/.test(said) ? said : `${said}.`, [...game.labels[0], ...game.labels[1]])}
-              {stat && <> <span className="pstat">· {stat}</span></>}
+              {stat && <> <span className="pstat">, {stat}</span></>}
             </>
           ),
           score: `${m.score[0]}–${m.score[1]}`,
@@ -403,7 +408,7 @@ export default function LiveGameNight({
       const side = m.play.side;
       const label = game.labels[side].find((l) => m.play!.text.startsWith(l)) ?? '';
       const k = game.labels[side].indexOf(label);
-      return { i, side, zone, label, pts, time: quarterClock(m, game.gameSeconds), text: m.play.text.split(' (')[0].slice(label.length).trim().replace(/\.$/, ''), line: k >= 0 ? m.lines[side][k] : undefined };
+      return { i, side, zone, label, pts, time: quarterClock(m, game.gameSeconds), text: m.play.text.split(' (')[0].slice(label.length).trim().replace(/\.$/, '').replace(/ — /g, ', '), line: k >= 0 ? m.lines[side][k] : undefined };
     }
     return null;
   }, [game.moments, game.labels, upto]);
@@ -426,7 +431,10 @@ export default function LiveGameNight({
   const headline = useMemo(() => {
     if (done) {
       const margin = Math.abs(game.final[0] - game.final[1]);
-      const title = won ? `${short[you]} win` : `${short[them]} win`;
+      // A rival who is one person or the Machine wins; a team win.
+      const one = short[them] === 'Machine' || names[them] === short[them];
+      const rival = short[them] === 'Machine' ? 'The Machine' : short[them];
+      const title = won ? `${short[you]} win` : `${rival} ${one ? 'wins' : 'win'}`;
       // Your side's best line, said once (playtest 2026-10-22: "Pippen did what he could. Pippen: 23
       // points…", and "They were the better team" read wrong when you play as the second side).
       const lines = Object.entries(game.box[you]);
@@ -435,10 +443,11 @@ export default function LiveGameNight({
       // The engine's recap speaks for side 0; keep it when it says something the line below doesn't
       // (who got hunted on defense), else say it plainly from your side.
       if (you === 0 && !game.recap.includes(game.star.name)) return { eb: 'Final', title, line: <>{game.recap} {maskName(starLabel)}: {stat}.</>, margin };
-      const line = won ? `${maskName(starLabel)} led the way: ${stat}.` : `The ${short[them]} were the better team. ${maskName(starLabel)} did what he could: ${stat}.`;
+      const line = `${maskName(starLabel)} had ${stat}.`;
       return { eb: 'Final', title, line: <>{line}</>, margin };
     }
-    const at = `Live · ${periodLabel(now?.quarter ?? 0)} · ${quarterClock(now, game.gameSeconds)}`;
+    if (paused && part) return { eb: part.eb, title: part.title, line: part.line, margin: 0 };
+    const at = `Live, ${periodLabel(now?.quarter ?? 0)}, ${quarterClock(now, game.gameSeconds)}`;
     for (let i = upto - 1; i >= Math.max(0, upto - 6); i--) {
       const m = game.moments[i];
       if (!m.play || m.play.quiet || m.play.minor) continue;
@@ -449,7 +458,7 @@ export default function LiveGameNight({
       const leadBefore = before[side] - before[1 - side];
       const leadNow = m.score[side] - m.score[1 - side];
       const who = maskName(label);
-      const title = leadBefore <= 0 && leadNow > 0 ? `${who} puts ${short[side]} ahead` : leadNow === 0 ? `${who} ties it` : leadBefore < 0 ? `${who} answers` : /three/.test(m.play.text) ? `${who} from deep` : `${who} scores`;
+      const title = leadBefore <= 0 && leadNow > 0 ? `${who} puts ${short[side] === 'You' ? 'you' : names[side] === short[side] && short[side] !== 'Machine' ? short[side] : `the ${short[side]}`} ahead` : leadNow === 0 ? `${who} ties it` : /three/.test(m.play.text) ? `${who} hits a three` : `${who} scores`;
       const lead = m.score[you] - m.score[them];
       const minutes = Math.round(m.left / 60);
       const when = m.quarter >= 3 ? (minutes > 1 ? ` with ${WORDS[minutes] ?? minutes} minutes left` : ' in the final minute') : ` in Q${m.quarter + 1}`;
@@ -459,7 +468,7 @@ export default function LiveGameNight({
         <>
           {runText}
           {lead === 0 ? (
-            <>All square{when}.</>
+            <>Tied{when}.</>
           ) : (
             <>
               <b className={lead > 0 ? 'up' : 'dn'}>{lead > 0 ? `+${lead}` : `−${-lead}`}</b>
@@ -470,9 +479,9 @@ export default function LiveGameNight({
       );
       return { eb: at, title, line, margin: lead };
     }
-    return { eb: at, title: `${short[0]} ${score[0]}, ${short[1]} ${score[1]}`, line: <>Tip-off. The fives as drafted.</>, margin: 0 };
+    return { eb: at, title: `${short[0]} ${score[0]}, ${short[1]} ${score[1]}`, line: <>Tip-off.</>, margin: 0 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done, upto, game, short[0], short[1], you]);
+  }, [done, paused, upto, game, short[0], short[1], you]);
 
   /* ---------- the box by period ---------- */
   const periodBox = useMemo(() => {
@@ -537,25 +546,27 @@ export default function LiveGameNight({
   // 2026-10-22, the playtest: Play is the main action (filled), Skip the shortcut (outline); once the
   // game is over the controls go, and "Watch again" sits once under the next step (`endActions`).
   const controls = (cls: string) =>
-    done ? null : (
+    ended ? null : (
       <div className={cls}>
         <Btn onClick={() => setRunning((r) => !r)}>{running ? 'Pause' : 'Play'}</Btn>
-        {keyMomentIdx > upto && (
+        {!part && keyMomentIdx > upto && (
           <Btn kind="line" onClick={() => setShown(keyMomentIdx)}>
             Key moments
           </Btn>
         )}
         <Btn kind="line" onClick={skip}>
-          Skip to final
+          {part?.over === false ? 'Skip to the break' : 'Skip to final'}
         </Btn>
       </div>
     );
   const endActions = (
     <>
       {doneSlot}
-      <Btn kind="line" onClick={() => start(0)}>
-        Watch again
-      </Btn>
+      {!paused && (
+        <Btn kind="line" onClick={() => start(0)}>
+          Watch again
+        </Btn>
+      )}
     </>
   );
 
@@ -607,7 +618,7 @@ export default function LiveGameNight({
   );
 
   const quarterTable = (
-    <table className="box">
+    <table className="box by-q">
       <tbody>
         <tr>
           <th>Team</th>
@@ -724,7 +735,8 @@ export default function LiveGameNight({
             <tbody>
               <tr>
                 <th>
-                  {periodName} · {short[0]} {qScore[0]}, {short[1]} {qScore[1]}
+                  {periodName}
+                  <span className="th-score">, {short[0]} {qScore[0]}, {short[1]} {qScore[1]}</span>
                 </th>
                 <th>MIN</th>
                 <th>PTS</th>
@@ -816,7 +828,7 @@ export default function LiveGameNight({
           </div>
         );
       })()}
-      {!done && <p className="lb-note">● on the floor now · ○ on the bench</p>}
+      {!done && <p className="lb-note">● on the floor now, ○ on the bench</p>}
     </>
   );
 
@@ -850,12 +862,12 @@ export default function LiveGameNight({
           </>
         }
       >
-        <Prompt eb={pregame?.eb ?? 'Before tip-off'} title={pregame?.title ?? 'Starting fives'} now={pregame?.now}>
+        <Prompt eb={pregame?.eb} title={pregame?.title ?? 'Starting fives'} now={pregame?.now}>
           {intro ? `${intro} ` : ''}
           {pregame?.line}
         </Prompt>
         <section>
-          <H3 note="the engine's odds">Pre-game</H3>
+          <H3 note="the engine's odds">Who wins</H3>
           <div className="odds">
             <i style={{ width: `${odds.side0}%` }} />
             <u style={{ width: `${100 - odds.side0}%` }} />
@@ -872,58 +884,28 @@ export default function LiveGameNight({
           </div>
         </section>
         <section>
-          <div className="vs5-h">
-            <span>{names[0]}</span>
-            <span>{names[1]}</span>
+          <div className="sx-two">
+            {([0, 1] as const).map((k) => (
+              <div key={k}>
+                <div className="sx-tn">{names[k]}</div>
+                <div className="sx-fv">
+                  {starters[k].map((sp) => (
+                    <FiveCard key={sp.id} span={sp} name={<FitName forms={fitForms(sp.playerName, (shown) => [lastName(shown)])} />} pts={sp.box.ppg.toFixed(1)} lines={[maskYears(sp.playerName, sp.spanLabel)]} />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
-          <table className="vs5">
-            <tbody>
-              {SLOTS.map((slot, i) => {
-                const side = (sp: PlayerSpan | undefined) =>
-                  sp ? (
-                    <div className="pl">
-                      <NFace name={sp.playerName} span={sp} />
-                      <div>
-                        <b>
-                          {(() => {
-                            const n = maskName(sp.playerName);
-                            const at = n.indexOf(' ');
-                            return at > 0 ? (
-                              <>
-                                <span className="fn">{n.slice(0, at)} </span>
-                                {n.slice(at + 1)}
-                              </>
-                            ) : (
-                              n
-                            );
-                          })()}
-                        </b>
-                        <small>
-                          <span className="yy">{sp.spanLabel} · </span>
-                          <span className="pp">{sp.box.ppg.toFixed(1)} ppg</span>
-                        </small>
-                      </div>
-                    </div>
-                  ) : null;
-                return (
-                  <tr key={slot}>
-                    <td>{side(starters[0][i])}</td>
-                    <td className="ps">{slot}</td>
-                    <td className="r">{side(starters[1][i])}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
         </section>
-        <Btn className="phone-only" onClick={() => start(0)}>
-          Tip-off
-        </Btn>
-        {keyMomentIdx > 0 && (
-          <Btn kind="line" className="phone-only" onClick={() => start(keyMomentIdx)}>
-            Key moments
-          </Btn>
-        )}
+        {/* 2026-12-23: one bar for both; pinned each on its own, "Key moments" covered "Tip-off" on a phone */}
+        <div className="btn2 phone-only">
+          <Btn onClick={() => start(0)}>Tip-off</Btn>
+          {keyMomentIdx > 0 && (
+            <Btn kind="line" onClick={() => start(keyMomentIdx)}>
+              Key moments
+            </Btn>
+          )}
+        </div>
       </NightGame>
     );
   }
@@ -942,7 +924,7 @@ export default function LiveGameNight({
           <>
             <Mast title={mast.title} sub={done ? mast.sub : (mast.liveSub ?? mast.sub)} daily={mast.daily} />
             {tallyEl}
-            {!done && (
+            {!ended && (
               <section>
                 <H3>Broadcast</H3>
                 {speedsEl}
@@ -950,26 +932,26 @@ export default function LiveGameNight({
               </section>
             )}
             <section>
-              <H3 note={`${short[0].toLowerCase()} · ${short[1]}`}>Team stats</H3>
+              <H3 note={`${short[0].toLowerCase()}, ${short[1]}`}>Team stats</H3>
               {teamStats}
             </section>
             {asideExtra}
-            <Actions links={links}>{done && endActions}</Actions>
+            <Actions links={links}>{ended && endActions}</Actions>
           </>
         }
       >
         {prompt}
-        {!done && (
+        {!ended && (
           <section className="phone-only">
             <H3>Broadcast</H3>
             {speedsEl}
             {controls('stackb')}
           </section>
         )}
-        {done && <div className="phone-only stackb">{endActions}</div>}
+        {ended && <div className="phone-only stackb">{endActions}</div>}
         <div className="split">
           <section>
-            <H3 note={done ? 'newest first' : `${periodLabel(liveQuarter)} · newest first`}>Play-by-play</H3>
+            <H3 note={done ? 'newest first' : `${periodLabel(liveQuarter)}, newest first`}>Play-by-play</H3>
             {feedEl}
           </section>
           <div className="stack">
@@ -981,7 +963,7 @@ export default function LiveGameNight({
               <div className="tabs">
                 {([you, them] as const).map((s) => (
                   <button key={s} type="button" className={boxSide === s ? 'on' : undefined} onClick={() => setBoxSide(s)}>
-                    {s === you ? 'Your five' : names[s]}
+                    {s === you ? (game.labels[you].length > 5 ? 'Your men' : 'Your five') : names[s]}
                   </button>
                 ))}
               </div>
@@ -996,6 +978,8 @@ export default function LiveGameNight({
                   </tr>
                   {lines[boxSide].map((l, k) => {
                     const top = Math.max(...lines[boxSide].map((x) => x.pts));
+                    // With a bench, whoever hasn't played yet has no line.
+                    if (lines[boxSide].length > 5 && l.min === 0) return null;
                     return (
                       <tr key={k}>
                         <td>
@@ -1046,12 +1030,12 @@ export default function LiveGameNight({
             </section>
           )}
           <section>
-            <H3 note={`${short[0]} · ${short[1]}`}>{done ? 'Leaders' : 'Leaders so far'}</H3>
+            <H3 note={`${short[0]}, ${short[1]}`}>{done ? 'Leaders' : 'Leaders so far'}</H3>
             {l0.map(({ k, a, b }) => (
               <div key={k} className="ldr2">
                 <span className="k">{k.toUpperCase()}</span>
                 <span>
-                  <b>{a?.label}</b> {a?.v} · {b?.label} {b?.v}
+                  <b>{a?.label}</b> {a?.v}, {b?.label} {b?.v}
                 </span>
                 <em />
               </div>
@@ -1085,12 +1069,12 @@ export default function LiveGameNight({
         </section>
         <div className="stack">
           <section>
-            <H3 note={lastShot ? `${maskName(lastShot.label)} · ${lastShot.time}` : undefined}>Last basket</H3>
+            <H3 note={lastShot ? `${maskName(lastShot.label)}, ${lastShot.time}` : undefined}>Last basket</H3>
             {court}
             {lastShot && (
               <p className="court-l">
-                <b>{maskName(lastShot.label)}</b> {lastShot.text} · +{lastShot.pts}
-                {lastShot.line ? ` · ${lastShot.line.fgm} of ${lastShot.line.fga} tonight` : ''}
+                <b>{maskName(lastShot.label)}</b> {lastShot.text}, +{lastShot.pts}
+                {lastShot.line ? `, ${lastShot.line.fgm} of ${lastShot.line.fga} tonight` : ''}
               </p>
             )}
           </section>

@@ -90,12 +90,12 @@ export function CapsInfoHost() {
           <h2>Caps</h2>
         </div>
         <p>
-          <b>Caps are your draft budget.</b> Every player costs caps — as many as the shots a game he took in those
-          years. Stars who took a lot of shots cost a lot; role players and defenders are cheap.
+          <b>Caps are your draft budget.</b> A player costs as many caps as the shots a game he took in those years.
+          Allen Iverson costs a lot, Dennis Rodman almost nothing.
         </p>
         <p>
-          Your whole team has to fit under the cap shown on the meter. Spend big on early stars and you’ll need
-          bargains later — a cheaper stretch of the same player’s career can be the one that fits.
+          The whole team has to fit under the cap on the meter. The same player can be cheaper in other years of his
+          career.
         </p>
         <p className="caps-info-foot">The name is a nod to the NBA’s salary cap.</p>
         <div className="caps-info-actions">

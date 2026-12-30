@@ -1,0 +1,90 @@
+/* The share poster (Share.tsx, 2026-12-24). It is saved with html-to-image: no SVG filters, no blend modes, no masks. */
+.nt {
+  .shx { box-sizing: border-box; width: 540px; height: 675px; padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 10px; background: #0B0D11; color: #ECE6D7; font-family: var(--cond); overflow: hidden; }
+  .shx.tall { height: 960px; padding: 52px 24px 44px; gap: 14px; }
+  .shx img, .shx .ini { background: none; }
+
+  .shx-m { display: flex; align-items: center; gap: 9px; }
+  .shx-m .shx-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: #ECE6D7; color: #0B0D11; font: 400 19px/1 var(--head); }
+  .shx-m b { font: 400 22px/1 var(--head); text-transform: uppercase; letter-spacing: 0.01em; }
+  .shx-m > span:last-child { margin-left: auto; font: 600 17px/1 var(--cond); color: #A8A395; }
+
+  .shx-h { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; margin-bottom: -10px; border-radius: 4px 4px 0 0; overflow: hidden; }
+  .shx.tall .shx-h { margin-bottom: -14px; }
+  .shx-t { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; background: var(--tc); color: var(--ti); }
+  .shx-t span { font: 700 23px/1.1 var(--cond); }
+  .shx-t b { font: 400 100px/1.12 var(--head); white-space: nowrap; }
+  .shx-t b.m { font-size: 84px; } .shx-t b.s { font-size: 72px; }
+  .shx.tall .shx-t b { font-size: 134px; } .shx.tall .shx-t b.m { font-size: 96px; } .shx.tall .shx-t b.s { font-size: 76px; }
+  .shx.tall .shx-t span { font-size: 27px; }
+  .shx:not(.tall) .shx-t b { margin: -4px 0; }
+  .shx-star { position: relative; overflow: hidden; background-color: var(--team); background-image: radial-gradient(120% 100% at 60% 25%, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 60%, rgba(0, 0, 0, 0.35)); color: var(--team-ink, #fff); }
+  .shx-star img { position: absolute; left: 50%; bottom: 0; height: 96%; width: auto; max-width: none; transform: translateX(-50%); }
+  .shx-star .ini { position: absolute; inset: 0; display: grid; place-items: center; font: 400 110px/1 var(--head); opacity: 0.45; }
+  .shx .shx-back { display: grid; place-items: center; background: repeating-linear-gradient(45deg, #17191F 0 8px, #22252D 8px 16px); color: #E5C06A; }
+  .shx-star.shx-back span { font: 400 120px/1 var(--head); }
+
+  .shx-s { padding: 11px 16px 13px; background: #F4EFE3; color: #1B1A16; border-radius: 0 0 4px 4px; }
+  .shx-s small { display: block; font: 600 17px/1.2 var(--cond); color: #5D584C; }
+  .shx-s h2 { margin: 1px 0 0; font: 400 42px/1.12 var(--head); text-transform: uppercase; white-space: nowrap; }
+  .shx-s h2.s { font-size: 33px; }
+  .shx-s p { margin: 2px 0 0; font: 600 18px/1.25 var(--cond); }
+  .shx.tall .shx-s { padding: 16px 20px 18px; } .shx.tall .shx-s h2 { font-size: 48px; } .shx.tall .shx-s h2.s { font-size: 36px; }
+  .shx.tall .shx-s small, .shx.tall .shx-s p { font-size: 20px; }
+  .shx.gold .shx-s { background: #DDAE3C; } .shx.gold .shx-s small { color: #3F3208; }
+
+  .shx-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+  .shx-p { border-radius: 4px; overflow: hidden; background: #F4EFE3; color: #1B1A16; text-align: center; }
+  .shx-f { height: 68px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; background-color: var(--team); color: var(--team-ink, #fff); }
+  .shx-f img { display: block; height: 66px; width: auto; max-width: none; }
+  .shx-f .ini { align-self: center; font: 400 32px/1 var(--head); opacity: 0.6; }
+  .shx-f.shx-back span { font: 400 38px/1 var(--head); }
+  .shx-c { padding: 5px 3px 6px; }
+  .shx-c b { display: block; font: 700 18px/1.1 var(--cond); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shx-c small { display: block; font: 600 15px/1.2 var(--cond); color: #5D584C; }
+  .shx-c em { display: flex; align-items: center; justify-content: center; font: 400 21px/1.2 var(--head); }
+  .shx em { font-style: normal; } .shx em small { margin-left: 3px; font: 600 14px/1 var(--cond); }
+  .shx.tall .shx-f { height: 88px; } .shx.tall .shx-f img { height: 86px; }
+
+  .shx-b { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; }
+  .shx-b > div { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .shx-b > div > span:last-child { min-width: 0; }
+  .shx-r { flex: none; display: flex; align-items: flex-end; justify-content: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--team); color: var(--team-ink, #fff); }
+  .shx-r img { display: block; height: 34px; width: auto; max-width: none; } .shx-r .ini { align-self: center; font: 700 14px/1 var(--cond); }
+  .shx-b b { display: block; font: 700 16px/1.1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shx-b em { display: flex; align-items: center; font: 400 16px/1.2 var(--head); color: #C9C3B4; }
+
+  /* five on the bench: smaller faces, so "Mutombo" is whole */
+  .shx-b.many { gap: 5px; } .shx-b.many > div { gap: 5px; } .shx-b.many .shx-r { width: 30px; height: 30px; } .shx-b.many .shx-r img { height: 28px; } .shx-b.many b { font-size: 15px; }
+
+  .shx-road { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; text-align: center; }
+  .shx-road > div { padding: 6px 2px 7px; border-radius: 4px; background: #191B21; color: #A8A395; }
+  .shx-road .w { background: #24683A; color: #fff; } .shx-road .l { background: #8E2A30; color: #fff; }
+  .shx-road span, .shx-road small { display: block; font: 600 15px/1.2 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shx-road b { display: block; font: 400 24px/1.15 var(--head); }
+
+  .shx-prof, .shx-n { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .shx-prof { padding-top: 9px; border-top: 1px solid #2B2E36; }
+  .shx-prof span, .shx-n span { display: block; font: 600 16px/1.15 var(--cond); color: #A8A395; white-space: nowrap; }
+  .shx-prof b { display: block; font: 400 23px/1.2 var(--head); }
+  .shx-prof b i { margin-left: 5px; font: 400 13px/1 var(--sans); vertical-align: 3px; }
+  .shx-prof .hi b { color: #5FBF85; } .shx-prof .lo b { color: #EE6A6E; }
+  .shx-n { background: #15171C; border-radius: 4px; }
+  .shx-n > div { padding: 8px 12px 7px; min-width: 0; } .shx-n > div + div { border-left: 1px solid #2B2E36; }
+  .shx-n b { display: block; font: 400 27px/1.2 var(--head); white-space: nowrap; }
+  .shx-foot { font: 600 16px/1.2 var(--cond); color: #A8A395; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shx.tall .shx-foot { font-size: 18px; }
+
+  /* the duel card (`DuelCard`) */
+  .shx-vs { display: grid; gap: 5px; }
+  .shx-vs > div { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 42px; border-radius: 4px; background: #15171C; }
+  .shx-vs > div > span { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0 28px 0 5px; }
+  .shx-vs > div > span.r { flex-direction: row-reverse; padding: 0 5px 0 28px; }
+  .shx-vs b { min-width: 0; font: 700 21px/1.1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shx-vs i { position: absolute; inset: 0; display: grid; place-items: center; font: 600 17px/1 var(--cond); color: #A8A395; }
+  .shx-sc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+  .shx-sc span { font: 600 15px/1.2 var(--cond); color: #A8A395; }
+  .shx-sc b { padding: 2px 0 1px; border-radius: 3px; border-left: 4px solid var(--tc); background: #15171C; font: 400 20px/1.3 var(--head); }
+  .shx-sc b.w { background: var(--tc); color: var(--ti); }
+  .shx-off { position: fixed; left: -2000px; top: 0; width: 540px; pointer-events: none; }
+}

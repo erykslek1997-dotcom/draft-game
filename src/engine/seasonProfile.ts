@@ -1,7 +1,7 @@
 import type { FitScoreResult } from './fit';
 import type { ScoreBreakdown } from './scoring';
 
-export type SeasonProfileLabel = 'Playoff riser' | 'Regular-season machine' | 'Balanced contender' | 'Fragile in both phases';
+export type SeasonProfileLabel = 'Better in the playoffs' | 'Better in the regular season' | 'Even in both' | 'Weak in both';
 
 export interface SeasonProfileResult {
   regularSeason: number;
@@ -67,18 +67,18 @@ export function seasonProfile(breakdown: ScoreBreakdown, fit: FitScoreResult): S
   const playoffs = calibrateSeasonProfileScore(rawPlayoffs, PLAYOFF_ANCHORS);
   const delta = rawPlayoffs - rawRegularSeason;
   const label: SeasonProfileLabel = rawRegularSeason < 60 && rawPlayoffs < 60
-    ? 'Fragile in both phases'
+    ? 'Weak in both'
     : delta >= 6
-      ? 'Playoff riser'
+      ? 'Better in the playoffs'
       : delta <= -6
-        ? 'Regular-season machine'
-        : 'Balanced contender';
-  const explanation = label === 'Playoff riser'
-    ? 'Built for the playoffs: half-court scoring and defense matter more once rotations shorten.'
-    : label === 'Regular-season machine'
-      ? 'Depth wins regular-season games, but the playoff closing lineup is less convincing.'
-      : label === 'Fragile in both phases'
-        ? 'Neither the depth for the regular season nor a clear playoff identity.'
-        : 'Keeps most of its value when the playoff rotation shortens.';
+        ? 'Better in the regular season'
+        : 'Even in both';
+  const explanation = label === 'Better in the playoffs'
+    ? 'Defense and half-court scoring count for more once the rotation is shorter.'
+    : label === 'Better in the regular season'
+      ? 'The bench wins games over 82 nights. The closing five is a step behind it.'
+      : label === 'Weak in both'
+        ? 'Below the league’s usual level over 82 games and in a series.'
+        : 'About the same team over 82 games and in a series.';
   return { regularSeason, playoffs, label, explanation };
 }

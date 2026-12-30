@@ -22,6 +22,14 @@ export function useSaveCardImage(cardRef: RefObject<HTMLElement | null>, filenam
     setSaveState('building');
     try {
       const { toBlob } = await import('html-to-image');
+      // 2026-12-24: faces went missing from the saved image. `decoding="async"` is copied with each <img>, so the picture
+      // was drawn before the new ones were decoded (10 of 12 test saves; none with the photos loaded and decoded first).
+      const photos = [...card.querySelectorAll('img')];
+      for (const img of photos) {
+        img.loading = 'eager';
+        img.decoding = 'sync';
+      }
+      await Promise.race([Promise.all(photos.map((img) => img.decode().catch(() => undefined))), new Promise((done) => window.setTimeout(done, 5000))]);
       const background = getComputedStyle(card).backgroundColor;
       // 2026-10-29 (playtest 13: "Saving…" never came back on a phone): a capture that hangs ends
       // as an error after SAVE_TIMEOUT_MS, so the button offers to try again.
@@ -67,7 +75,8 @@ export function useSaveCardImage(cardRef: RefObject<HTMLElement | null>, filenam
 
 /** "Sacramento Kings #3" -> "sacramento-kings-3-mini-draft.png". */
 export function shareFilename(name: string, mode: string): string {
-  return `${name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'my-team'}-${mode}.png`;
+  const slug = (t: string) => t.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
+  return `${slug(name) || 'my-team'}-${slug(mode)}.png`;
 }
 
 /** Copies `url` to the clipboard; resolves false when the browser refuses. */

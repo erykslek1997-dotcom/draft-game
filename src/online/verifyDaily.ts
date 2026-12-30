@@ -22,7 +22,7 @@ import { AI_PLAN } from '../engine/aiDrafter';
  *           CPU in a worker; if that ever differs, the row stays but without the ✓.
  *
  * The season's points can't be re-run cheaply (a whole season per row) and are taken as posted,
- * capped by the database.
+ * capped at 60 by the database, which works out the rest of the points from the place (schema.sql, 2026-12-24).
  */
 export interface DailyProof {
   /** The human team's name (it seeds nothing, but the draft is created with it). */

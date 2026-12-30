@@ -25,6 +25,17 @@ import type { InsightCategory, RosterInsight } from './insights';
  */
 type Lines = { praise?: string[]; concern?: string[] };
 
+/** The lines to leave out (said after the last drafts) and the ones said now. */
+export interface Said { recent: ReadonlySet<string>; now: Set<string> }
+/** The ones not heard lately. */
+export const unheard = <T,>(items: readonly T[], keyOf: (x: T) => string, mem?: Said): T[] => items.filter((x) => !mem || !(mem.recent.has(keyOf(x)) || mem.now.has(keyOf(x))));
+/** One of these lines, not heard lately; null when they all were (the show goes on without it). */
+export function newLine(rng: () => number, lines: readonly string[], mem?: Said): string | null {
+  const left = unheard(lines, (l) => l, mem), line = left[Math.floor(rng() * left.length)] ?? null;
+  if (line) mem?.now.add(line);
+  return line;
+}
+
 const TALK: Partial<Record<string, Lines>> = {
   // ── creation: Prabuckov ────────────────────────────────────────────────
   ELITE_PRIMARY_CREATOR: {
@@ -36,7 +47,7 @@ const TALK: Partial<Record<string, Lines>> = {
   },
   SINGLE_CREATOR_DEPENDENCY: {
     concern: [
-      'It’s {a} or nothing. He sits five minutes and the offense flatlines. Not a team. A one-man podcast.',
+      'It’s {a} or nothing. He sits five minutes and the offense flatlines. A one-man podcast.',
       'Everything through {a}. Cute in November. In a Game 7 they send two at him and the other four start looking at the floor.',
     ],
   },
@@ -97,7 +108,7 @@ const TALK: Partial<Record<string, Lines>> = {
     concern: ['{a} and {b} don’t shoot threes. Their defenders will be sitting in the paint eating popcorn.'],
   },
   MULTIPLE_NON_SPACERS: {
-    concern: ['{a}, {b}, {c}. Zero shooters between them. That’s not a lineup, that’s a traffic jam. Ratio.'],
+    concern: ['{a}, {b}, {c}. Zero shooters between them. Traffic jam.'],
   },
   NO_FRONTCOURT_SPACING: {
     concern: ['{a} and {b} together, neither of them shoots. Two big guys, one tiny paint. Good luck, genius.'],
@@ -210,7 +221,7 @@ const TALK: Partial<Record<string, Lines>> = {
 
   // ── caps: Natalie ──────────────────────────────────────────────────────
   STAR_FGA_COST_HURTS_DEPTH: {
-    concern: ['{a} eats {n} caps and look at the scraps around him. That’s not a team, that’s a receipt. Fraud contract.'],
+    concern: ['{a} eats {n} caps and look at the scraps around him. Fraud contract.'],
   },
   ELITE_DEFENSE_LOW_FGA_COST: {
     praise: ['Elite defense from guys who cost nothing. That’s how you build. Lex could never.'],
@@ -284,7 +295,7 @@ type Exchange = [string, string, string, string?];
 const PUSHBACK: Partial<Record<InsightCategory, { praise?: Exchange[]; concern?: Exchange[] }>> = {
   perimeter_defense: {
     praise: [
-      ['jert', '@{who} for the record, the 1989 Pistons held teams under 100 with less athletic guards than these. Context matters. You lack it.', 'They win, Mattheus. Context is rings.', 'footnote: Pistons rings 2. your rings 0'],
+      ['jert', '@{who} for the record, the 1990 Pistons held teams under 100 with less athletic guards than these. Context matters. You lack it.', 'They win, Mattheus. Context is rings.', 'footnote: Bad Boys rings 2. your rings 0'],
       ['binash', '@{who} cute. Michael Cooper would’ve locked up all three of these guys in one quarter. In short shorts.', 'Cooper was great. These are better. Watch the tape.', 'I OWN the tape'],
       ['zoran', '@{who} defense defense defense. in Europe we also pass the ball, you know', 'Pass it to the other team? Sure, Zoran.', 'I will not dignify this'],
       ['sosini', '@{who} imagine celebrating a charge in 2026 💀', 'They win. You post.', 'ratio + nobody asked'],
@@ -344,7 +355,7 @@ const PUSHBACK: Partial<Record<InsightCategory, { praise?: Exchange[]; concern?:
       ['natalie', '@{who} deep bench, love it. cheap too. someone here finally can count', 'Thank you. Rare.', 'don’t get used to it'],
       ['prab', '@{who} bench, bench, bench. Kobe didn’t need a bench. he needed the ball', 'Kobe had Fisher and Odom, my friend.', 'don’t you dare'],['lex', '@{who} lovely bench. where are the stars? oh. there aren’t any', 'Stars get hurt, Lex. Benches don’t.', 'benches don’t get banners either']],
     concern: [
-      ['jert', '@{who} for the record, the 1996 Bulls played 7 guys in the Finals. you don’t need a bench', 'Their 7 were good, Mattheus.', 'footnote: so are these'],
+      ['jert', '@{who} for the record, the 1996 Bulls leaned on 7 guys in the Finals. you don’t need a bench', 'Their 7 were good, Mattheus.', 'footnote: so are these'],
       ['bannerman', '@{who} the 2008 Celtics had Big Baby and Posey off the bench. that’s depth. this is a group chat', 'Exactly.', 'just saying. banners'],['lex', '@{who} stars play 40. who needs a bench. this take is unemployed', 'Everybody in February, Lex.', 'February is for losers']],
   },
   rotation: {
@@ -364,7 +375,7 @@ const PUSHBACK: Partial<Record<InsightCategory, { praise?: Exchange[]; concern?:
   },
   fga: {
     concern: [
-      ['prab', '@{who} stars cost money, Natalie. Kobe cost money', 'Kobe’s team had Pau, my friend.', 'don’t'],['lex', '@{who} stars cost money. deal with it, accountant', 'Nine stars don’t fit under 110 caps. That’s the rule.', 'rules are for role players']],
+      ['prab', '@{who} stars cost money, Natalie. Kobe cost money', 'Kobe’s team had Pau, my friend.', 'don’t'],['lex', '@{who} stars cost money. deal with it, accountant', 'Ten stars don’t fit under one cap. That’s the rule.', 'rules are for role players']],
   },
   fit: {
     concern: [
@@ -388,25 +399,29 @@ function namesIn(insight: RosterInsight, roster: string[]): string[] {
 }
 
 /** A human line for this finding in its expert's voice, or null to fall back on the finding. */
-export function talkFor(insight: RosterInsight, kind: 'praise' | 'concern', roster: string[], rng: () => number): string | null {
+export function talkFor(insight: RosterInsight, kind: 'praise' | 'concern', roster: string[], rng: () => number, mem?: Said): string | null {
   const lines = TALK[insight.id]?.[kind];
   if (!lines?.length) return null;
   const names = namesIn(insight, roster).map(surnameOf);
   const num = insight.message.match(/\d+(?:\.\d+)?/)?.[0];
   const fill: Record<string, string | undefined> = { a: names[0], b: names[1], c: names[2], n: num };
   const usable = lines.filter((l) => [...l.matchAll(/\{([abcn])\}/g)].every((m) => fill[m[1]] !== undefined));
-  if (!usable.length) return null;
-  const line = usable[Math.floor(rng() * usable.length)];
+  // Nothing new to say about it: the finding itself, in plain words.
+  const fresh = unheard(usable, (l) => l, mem);
+  if (!fresh.length) return null;
+  const line = fresh[Math.floor(rng() * fresh.length)];
+  mem?.now.add(line);
   return line.replace(/\{([abcn])\}/g, (_, k: string) => fill[k]!);
 }
 
 /** A real answer to a take on a finding: who pushes back, his line, and the first expert's reply —
  * or null when nobody in that field argues (`pileOn` then backs it instead). */
-export function exchangeFor(insight: RosterInsight, kind: 'praise' | 'concern', who: string, whoSurname: string, rng: () => number, busy: (expert: string) => boolean = () => false): { by: string; push: string; answer: string; last?: string } | null {
+export function exchangeFor(insight: RosterInsight, kind: 'praise' | 'concern', who: string, whoSurname: string, rng: () => number, busy: (expert: string) => boolean = () => false, mem?: Said): { by: string; push: string; answer: string; last?: string } | null {
   // 2026-10-29 (the user: "wszędzie Sossini… po prostu więcej postaci się kłóci"): whoever has
   // talked enough tonight sits this one out.
-  const options = (PUSHBACK[insight.category]?.[kind] ?? []).filter(([by]) => by !== who && !busy(by));
+  const options = unheard((PUSHBACK[insight.category]?.[kind] ?? []).filter(([by]) => by !== who && !busy(by)), ([, push]) => push, mem);
   if (!options.length) return null;
   const [by, push, answer, last] = options[Math.floor(rng() * options.length)];
+  mem?.now.add(push);
   return { by, push: push.replace('{who}', whoSurname), answer, last };
 }

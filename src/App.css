@@ -2,7 +2,6 @@
    files are imported in their original order, so the cascade is exactly what it was. New rules go
    in the file of the screen they style. */
 @import './styles/01-base-intro.css';
-@import './styles/02-draft-legacy.css';
 @import './styles/03-rotation-badges.css';
 @import './styles/04-results.css';
 @import './styles/05-board-shell.css';

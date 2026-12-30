@@ -75,12 +75,12 @@ function logDraftDebug(
   const label = pickNumber != null ? `pick #${pickNumber}` : 'pick';
   // eslint-disable-next-line no-console
   console.groupCollapsed(
-    `%c[draft] ${label} — roster ${roster.length}/${ROSTER_SIZE} → ${top[chosenIndex]?.player.playerName} ${top[chosenIndex]?.player.spanLabel}`,
+    `%c[draft] ${label} — roster ${roster.length}/${ROSTER_SIZE} ${top[chosenIndex]?.player.playerName} ${top[chosenIndex]?.player.spanLabel}`,
     'color:#4f8cff',
   );
   // eslint-disable-next-line no-console
   console.log(
-    `lottery roll ${roll.toFixed(2)} / ${totalWeight} (weights ${weights.join(':')}) → index ${chosenIndex}`,
+    `lottery roll ${roll.toFixed(2)} / ${totalWeight} (weights ${weights.join(':')}) index ${chosenIndex}`,
   );
   // eslint-disable-next-line no-console
   console.table(
@@ -2043,10 +2043,6 @@ export function rememberedPlan(planSeed: number, team: string): string[] | undef
 export function resetAiPlanMemory(planSeed?: number): void {
   if (planSeed === undefined) return planMemory.clear();
   for (const k of [...planMemory.keys()]) if (k.startsWith(`${planSeed}|`)) planMemory.delete(k);
-}
-/** Seeds a team's plan memory — the joint pre-draft plan (jointPlan.ts) is where it starts. */
-export function seedPlanMemory(planSeed: number, team: string, names: string[]): void {
-  planMemory.set(`${planSeed}|${team}`, names);
 }
 const PLAN_MEMORY_MAX = 4_000;
 const AI_BENCH_FGA = Number(envVar('AI_BENCH_FGA') ?? '0');

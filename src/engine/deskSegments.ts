@@ -1,6 +1,7 @@
 import type { PlayerSpan } from '../data/schema';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { surname, type DeskLine, type ExpertId, type RosterRead } from './desk';
+import { newLine, type Said } from './deskTalk';
 import { effectiveTalent } from './grades';
 
 /**
@@ -84,14 +85,18 @@ const JAB = [
 ];
 
 /** One quick segment, or null when this roster can't fill one. */
-export function deskSegment(read: RosterRead, good: boolean, rng: () => number, names: Record<ExpertId, string>): DeskLine[] | null {
+export function deskSegment(read: RosterRead, good: boolean, rng: () => number, names: Record<ExpertId, string>, mem?: Said): DeskLine[] | null {
   const kind = pick(rng, ['mvp', 'worst', 'word'] as const);
+  // Asked lately: no segment tonight.
+  const ask = newLine(rng, kind === 'mvp' ? MVP_ASK : kind === 'worst' ? WORST_ASK : WORD_ASK, mem);
+  if (!ask) return null;
+  const wrap = (): DeskLine[] => { const text = newLine(rng, WRAP, mem); return text ? [{ who: 'host', kind: 'host', text, seg: kind }] : []; };
   if (kind === 'word') {
     const who = shuffle(rng, Object.keys(WORDS) as ExpertId[]).slice(0, 4);
     return [
-      { who: 'host', kind: 'host', text: pick(rng, WORD_ASK), seg: kind },
+      { who: 'host', kind: 'host', text: ask, seg: kind },
       ...who.map((w) => ({ who: w, kind: 'reply' as const, text: pick(rng, WORDS[w]![good ? 'good' : 'bad']), reply: true, seg: kind })),
-      { who: 'host', kind: 'host', text: pick(rng, WRAP), seg: kind },
+      ...wrap(),
     ];
   }
   const picks = shuffle(rng, kind === 'mvp' ? mvpPicks(read) : worstPicks(read));
@@ -99,11 +104,12 @@ export function deskSegment(read: RosterRead, good: boolean, rng: () => number, 
   const chosen: Pick[] = [];
   for (const p of picks) if (chosen.length < 3 && !chosen.some((c) => c.p.id === p.p.id || c.who === p.who)) chosen.push(p);
   if (chosen.length < 2) return null;
-  const lines: DeskLine[] = [{ who: 'host', kind: 'host', text: pick(rng, kind === 'mvp' ? MVP_ASK : WORST_ASK), seg: kind }];
+  const lines: DeskLine[] = [{ who: 'host', kind: 'host', text: ask, seg: kind }];
   for (const c of chosen) lines.push({ who: c.who, kind: 'reply', text: c.line, reply: true, seg: kind });
   const [a, b] = [chosen[chosen.length - 1], chosen[0]];
-  lines.push({ who: a.who, kind: 'reply', text: pick(rng, JAB).replace('{at}', handle(b.who, names)).replace('{p}', sur(b.p)), reply: true, seg: kind });
-  lines.push({ who: b.who, kind: 'reply', text: pick(rng, COMEBACK).replace('{at}', handle(a.who, names)).replace('{p}', sur(a.p)), reply: true, seg: kind });
-  lines.push({ who: 'host', kind: 'host', text: pick(rng, WRAP), seg: kind });
+  const jab = newLine(rng, JAB, mem), comeback = jab && newLine(rng, COMEBACK, mem);
+  if (jab) lines.push({ who: a.who, kind: 'reply', text: jab.replace('{at}', handle(b.who, names)).replace('{p}', sur(b.p)), reply: true, seg: kind });
+  if (comeback) lines.push({ who: b.who, kind: 'reply', text: comeback.replace('{at}', handle(a.who, names)).replace('{p}', sur(a.p)), reply: true, seg: kind });
+  lines.push(...wrap());
   return lines;
 }

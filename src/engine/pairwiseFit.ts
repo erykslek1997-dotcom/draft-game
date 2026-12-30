@@ -132,7 +132,7 @@ export function pairwiseFitNotes(
   );
   if (postHubs.length >= 2) {
     notes.push(
-      `${postHubs.map((p) => p.playerName).join(' and ')} are both post-up hubs in the same frontcourt — they want the same block and neither spaces the floor for the other.`,
+      `${postHubs.map((p) => p.playerName).join(' and ')} both want the ball in the post, and neither spaces the floor for the other.`,
     );
   }
 
@@ -143,7 +143,7 @@ export function pairwiseFitNotes(
     const shootersAround = starters.filter((_, j) => j !== i && plusShooter[j]).length;
     if (shootersAround < 2) {
       notes.push(
-        `${p.playerName} attacks off the dribble with ${shootersAround === 0 ? 'no' : 'only one'} plus-shooter alongside him — help defense never has to leave the paint.`,
+        `${p.playerName} attacks off the dribble with ${shootersAround === 0 ? 'no' : 'only one'} good shooter next to him, so the help can stay in the paint.`,
       );
     }
   });
@@ -171,7 +171,7 @@ export function pairwiseFitNotes(
   );
   if (pgLead && postCenter) {
     notes.push(
-      `${pgLead.player.playerName} is a pick-and-roll lead guard paired with a block-camping center (${postCenter.playerName}) — a screen-and-pop big and a back-to-the-basket scorer are different jobs.`,
+      `${pgLead.player.playerName} plays the pick-and-roll, and ${postCenter.playerName} wants the ball with his back to the basket.`,
     );
   }
 
@@ -182,7 +182,7 @@ export function pairwiseFitNotes(
   );
   if (rollBigs.length >= 2) {
     notes.push(
-      `${rollBigs.map((p) => p.playerName).join(' and ')} are both non-shooting roll bigs — the frontcourt offers the offense no floor spacing.`,
+      `${rollBigs.map((p) => p.playerName).join(' and ')} are two bigs who only finish at the rim. Neither shoots from outside.`,
     );
   }
 
@@ -218,18 +218,6 @@ function offensiveSystemBuckets(starters: PlayerSpan[], demandByPlayer: number[]
 }
 
 /**
- * Points to dock from `creationStructure` when a five over-commits to too many offensive systems
- * — 2026-09-05, user's call ("powinno to liczyć w fit"): the pattern-5 note was diagnostic-only;
- * a five running 3+ co-primary systems genuinely lacks an offensive identity in a playoff series.
- * `PENALTY_PER_EXTRA_SYSTEM` per system beyond 2, capped at `MAX_SYSTEM_OVERLOAD_PENALTY`.
- */
-const PENALTY_PER_EXTRA_SYSTEM = 6;
-const MAX_SYSTEM_OVERLOAD_PENALTY = 12;
-/** Same real-demand bar `offensiveSystemBuckets` itself already gates on, reused below rather
- * than a second threshold. */
-const HIGH_DEMAND_THRESHOLD = 0.5;
-
-/**
  * 2026-09-23, user-reported live (Magic/Kobe/Pierce/Barkley starting five, Fit 79 despite four
  * ball-dominant starters): `offensiveSystemBuckets` dedupes by offensive STYLE — two Slashers (or
  * any same-archetype pair) collapse into one bucket, so a five stacked with same-archetype
@@ -256,14 +244,6 @@ export function heliocentricPostConflict(starters: PlayerSpan[], slots: Position
     (p, i) => slots[i] === 'C' && p.offensiveArchetype === 'Post Scorer' && p.fga >= HELIO_POST.postFga && teamSpacingValue(p) < HELIO_POST.postSpacing,
   );
   return lead && post ? { lead, post } : null;
-}
-
-export function offensiveSystemOverloadPenalty(starters: PlayerSpan[], demandByPlayer: number[]): number {
-  const distinctSystems = offensiveSystemBuckets(starters, demandByPlayer).length;
-  const highDemandStarters = demandByPlayer.filter((d) => d >= HIGH_DEMAND_THRESHOLD).length;
-  const count = Math.max(distinctSystems, highDemandStarters);
-  if (count < 3) return 0;
-  return Math.min(MAX_SYSTEM_OVERLOAD_PENALTY, (count - 2) * PENALTY_PER_EXTRA_SYSTEM);
 }
 
 /**

@@ -1,0 +1,107 @@
+/* Pre-game for every mode, on the Draw Five entry (.d5i): the goal on its own colour, how you build,
+   what a card says, one button. Only the pictures new to a mode are drawn here. */
+
+/* mockup chrome: the switch above the app, not part of the screen */
+.mk { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 24px; background: #000; border-bottom: 1px solid #333; font: 500 13px 'Inter Variable', Inter, sans-serif; color: #aaa; }
+.mk a { color: #ddd; }
+.mk b { color: #fff; font-weight: 700; }
+.mk .sw { display: inline-flex; border: 1px solid #444; border-radius: 4px; overflow: hidden; }
+.mk .sw button { padding: 5px 12px; border: 0; background: none; color: #ccc; font: inherit; cursor: pointer; }
+.mk .sw button.on { background: #ECE6D7; color: #111; }
+[data-v]:not(.on-v) { display: none !important; }
+
+/* the day's rule, inside the goal */
+.pg-rule { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; padding: 10px 14px; border-radius: 3px; background: rgba(0, 0, 0, 0.22); }
+.pg-rule small { flex: none; font: 700 12px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+.pg-rule b { font: 700 20px/1.15 var(--cond); }
+.pg-rule span { font-size: 14px; opacity: 0.85; }
+
+/* Mini Draft: the sixteen GMs */
+.pg-field { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.pg-field i { height: 52px; display: grid; place-items: center; border-radius: 3px; font: 800 17px/1 var(--cond); font-style: normal; letter-spacing: 0.04em; background: var(--c); color: var(--k); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.pg-field i.you { background: var(--card); color: var(--cink); box-shadow: 0 0 0 3px var(--gold); }
+
+/* All-Time: draft → season → playoffs → ring */
+.pg-path { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: st; }
+.pg-path > div { position: relative; padding: 14px 14px 12px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+.pg-path > div + div::before { content: '→'; position: absolute; left: -12px; top: 50%; width: 12px; transform: translateY(-50%); text-align: center; font: 700 16px var(--cond); opacity: 0.7; }
+.pg-path b { display: block; font: 400 40px/1 var(--head); }
+.pg-path span { display: block; margin-top: 6px; font: 700 16px/1.1 var(--cond); }
+.pg-path small { display: block; margin-top: 2px; font-size: 13px; opacity: 0.8; }
+.pg-path > div.ring { background: var(--gold); color: var(--cink); }
+
+/* Duel: the two fives face to face */
+.pg-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.pg-vs h4 { margin: 0 0 8px; font: 800 18px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; }
+.pg-vs .five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pg-vs .five i { height: 96px; display: grid; place-items: center; border-radius: 3px; font: 800 20px var(--cond); font-style: normal; }
+.pg-vs .you i { border: 1.5px dashed rgba(255, 255, 255, 0.55); color: rgba(255, 255, 255, 0.8); }
+.pg-vs .them i { border: 1.5px solid var(--ink); background: repeating-linear-gradient(45deg, #121418 0 6px, #1C1F25 6px 12px); color: transparent; }
+.pg-vs .vs { font: 400 44px/1 var(--head); }
+.pg-vs .ready { display: inline; margin-left: 8px; font: 700 15px var(--cond); letter-spacing: 0.04em; }
+.pg-vs .ready.ok { color: #9BE3B4; }
+
+/* how-you-build pictures new to these modes */
+.d5i-pic.balls { display: grid; grid-template-columns: repeat(5, 13px); gap: 4px; place-content: center; place-items: center; }
+.d5i-pic.balls > i { width: 12px; height: 12px; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #9AA3B2); }
+.d5i-pic.balls > i.on { background: radial-gradient(circle at 35% 30%, #FF8A8F, #B0222B); width: 15px; height: 15px; }
+.d5i-pic.slots { gap: 4px; }
+.d5i-pic.slots > i { width: 14px; height: 20px; border: 1.5px dashed var(--ink4); border-radius: 2px; background: none; }
+.d5i-pic.slots > i.on { border: 0; background: var(--card); }
+.d5i-pic.slots2 { display: grid; grid-template-columns: repeat(5, 14px); grid-auto-rows: 16px; gap: 3px; place-content: center; }
+.d5i-pic.slots2 > i { width: 14px; height: 16px; box-sizing: border-box; border: 1.5px dashed var(--ink4); border-radius: 2px; background: none; }
+.d5i-pic.slots2 > i.on { border: 0; background: var(--card); }
+.d5i-pic.board { display: grid; grid-template-columns: repeat(9, 7px); grid-auto-rows: 10px; gap: 2px; place-content: center; }
+.d5i-pic.board > i { width: 7px; height: 10px; border: 0; border-radius: 1px; background: var(--ink3); }
+.d5i-pic.board > i.on { background: var(--card); }
+.d5i-pic.snake { gap: 3px; }
+.d5i-pic.snake > i { width: 7px; height: 22px; border: 0; border-radius: 2px; background: var(--ink4); }
+.d5i-pic.snake > i.on { background: var(--card); }
+
+/* All-Time: a pair shares the position's minutes */
+.pg-pairs { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; align-items: center; padding: 20px 24px 22px; border-radius: 4px; background: #15171C; }
+.pg-pairs p { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink2); }
+.pg-pairs p b { color: var(--ink); font-weight: 600; }
+.pg-pair { display: grid; gap: 10px; }
+.pg-pl { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.pg-pl img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; object-position: top; background: var(--team); }
+.pg-pl b { font: 700 19px/1.1 var(--cond); }
+.pg-pl small { display: block; font: 500 12px var(--num); color: var(--ink3); }
+.pg-pl em { font: 400 30px/1 var(--head); font-style: normal; color: var(--gold); }
+.pg-pl em.lo { color: var(--ink2); }
+.pg-min { display: flex; height: 34px; border-radius: 3px; overflow: hidden; font: 600 15px/34px var(--num); }
+.pg-min i { font-style: normal; text-align: center; }
+.pg-min i:first-child { background: var(--card); color: var(--cink); }
+.pg-min i:last-child { background: #2A2C32; color: var(--ink2); }
+.pg-min-l { display: flex; justify-content: space-between; font: 600 12px var(--num); color: var(--ink3); }
+.pg-scale { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 14px; font: 600 13px var(--num); color: var(--ink3); }
+.pg-scale span { white-space: nowrap; padding: 4px 7px; font-size: 12px; border-radius: 3px; background: var(--bg); }
+
+/* a fourth line on the card legend (All-Time: the years) */
+.d5i-read dt.yr { font: 700 15px/34px var(--cond); background: var(--bg); color: var(--ink); border: 1px dashed var(--ink4); }
+
+@media (max-width: 1200px) and (min-width: 601px) { .nt .pg-pairs { grid-column: auto; } }
+
+@media (max-width: 600px) {
+  .mk { padding: 8px 12px; gap: 6px 10px; }
+  .pg-rule { flex-wrap: wrap; gap: 4px 10px; margin-bottom: 12px; padding: 8px 10px; }
+  .pg-rule b { font-size: 17px; }
+  .pg-field { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+  .pg-field i { height: 34px; font-size: 12px; }
+  .pg-path { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+  .pg-path > div { padding: 10px 10px 9px; }
+  .pg-path > div:nth-child(3)::before { display: none; }
+  .pg-path > div + div::before { left: -13px; }
+  .pg-path b { font-size: 28px; }
+  .pg-path span { font-size: 15px; }
+  .pg-path small { font-size: 12px; }
+  .pg-vs { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pg-vs h4 { margin-bottom: 6px; font-size: 15px; }
+  .pg-vs .five { gap: 5px; }
+  .pg-vs .five i { height: 48px; font-size: 15px; }
+  .pg-vs .vs { font-size: 22px; line-height: 1; text-align: center; }
+  .pg-pairs { display: block; border-radius: 0; padding: 14px 16px; background: none; }
+  .pg-pairs p { font-size: 13.5px; margin-top: 8px; }
+  .pg-pair { margin-top: 12px; }
+  .pg-pl b { font-size: 17px; }
+}

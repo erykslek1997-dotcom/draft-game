@@ -1,9 +1,14 @@
 name: Back up the database
 
 # 2026-11-11: Supabase's free plan has no automatic backups, so a nightly dump of the game's
-# tables is kept here as a workflow artifact (90 days). Needs one repository secret:
-# SUPABASE_DB_URL — the connection string from Supabase → Settings → Database (URI). Without it the
-# job says so and does nothing. Restore: psql "<connection string>" < backup.sql
+# tables is kept here as a workflow artifact (90 days).
+# 2026-12-24: this repository is public, so anyone signed in to GitHub can download its artifacts.
+# The dump is encrypted before it is kept, and nothing is kept without a passphrase.
+# Needs two repository secrets:
+#   SUPABASE_DB_URL     the connection string from Supabase → Settings → Database (URI)
+#   BACKUP_PASSPHRASE   a long password (20+ characters), also saved in your password manager:
+#                       without it a backup can't be opened
+# Restore: gpg --decrypt backup.sql.gpg > backup.sql   then   psql "<connection string>" < backup.sql
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -16,27 +21,36 @@ jobs:
   dump:
     runs-on: ubuntu-latest
     steps:
-      - name: Check the secret
+      - name: Check the secrets
         id: check
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
-          if [ -z "$DB_URL" ]; then echo "SUPABASE_DB_URL is not set; nothing to back up."; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          if [ -z "$DB_URL" ]; then echo "::warning::SUPABASE_DB_URL is not set; nothing to back up."; echo "skip=1" >> "$GITHUB_OUTPUT"
+          elif [ "${#PASSPHRASE}" -lt 20 ]; then echo "::warning::BACKUP_PASSPHRASE is missing or shorter than 20 characters; no backup is kept."; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - name: Install the Postgres client
         if: steps.check.outputs.skip != '1'
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q postgresql-client-16 || sudo apt-get install -y -q postgresql-client
-      - name: Dump the public schema
+      - name: Dump the public schema, encrypted
         if: steps.check.outputs.skip != '1'
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
-          pg_dump "$DB_URL" --schema=public --no-owner --no-privileges --file=backup.sql
-          ls -l backup.sql
+          set -euo pipefail
+          pg_dump "$DB_URL" --schema=public --no-owner --no-privileges --file="$RUNNER_TEMP/backup.sql"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            --output backup.sql.gpg "$RUNNER_TEMP/backup.sql" 3<<<"$PASSPHRASE"
+          # it must open again with the same password before it counts as a backup
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt backup.sql.gpg 3<<<"$PASSPHRASE" | cmp - "$RUNNER_TEMP/backup.sql"
+          rm "$RUNNER_TEMP/backup.sql"
+          ls -l backup.sql.gpg
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.skip != '1'
         with:
-          name: db-backup-${{ github.run_id }}
-          path: backup.sql
+          name: db-backup-encrypted-${{ github.run_id }}
+          path: backup.sql.gpg
           retention-days: 90

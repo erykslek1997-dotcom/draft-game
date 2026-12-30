@@ -241,7 +241,7 @@ const CORE_BEEFS: Beef[] = [
         open: `*stands up* ${c.names(c.read.celtics, 4)}! Celtic DNA. Count the banners: eighteen. EIGHTEEN.`,
         lines: [
           ['prab', '@Bannerman and the best player on this roster is still Kobe. Calm down, it’s a draft, not a parade.'],
-          ['bannerman', 'Love that for him. Ask him about Game 6, 2008. Thirty-nine points. That’s not a loss, that’s a funeral.'],
+          ['bannerman', 'Love that for him. Ask him about Game 6, 2008. Lost by thirty-nine.'],
           ['prab', '2010. Game 7. Who was holding the trophy? I’ll wait.'],
           ['bannerman', 'Gasol won you that ring and you know it. 🍀'],
           ['prab', '*long pause* …We don’t talk about 2008.'],
@@ -293,7 +293,7 @@ const CORE_BEEFS: Beef[] = [
             ? `Your bench is ${c.names(c.read.bench, 2)} and a prayer. Somebody call a doctor. Call two.`
             : 'Your bench is a rumour and a prayer. Somebody call a doctor. Call two.'],
           ['lex', '2017 Warriors. Four All-Stars. 16–1 in the playoffs. Ratio.'],
-          ['natalie', '@Lex the Warriors could pay for that. You have 110 caps, same as everyone. Rules are rules.', 'cuts'],
+          ['natalie', '@Lex the Warriors could pay for that. You have the same cap as everyone. Rules are rules.', 'cuts'],
           ['lex', 'Money is for people who can’t win without counting it.'],
           ['natalie', 'So is your bench.'],
         ],
@@ -442,7 +442,7 @@ const CORE_BEEFS: Beef[] = [
       () => ({
         lines: [
           ['solin', '@May the ’90s were soft next to 2004. We had hand-checks AND bad intentions.'],
-          ['jeremy', 'You had Finals games in the seventies, Davyd. That’s not defense, that’s a hostage situation.'],
+          ['jeremy', 'You had Finals games in the seventies, Davyd. Nobody watched those twice.'],
           ['solin', '*cracks his knuckles* Thank you.'],
         ],
       }),
@@ -867,7 +867,7 @@ const MORE_BEEFS: Beef[] = [
       () => ({
         lines: [
           ['solin', '@Sosini all these shooters and not one guy who’d set a real screen.'],
-          ['sosini', 'Davyd, three is more than two. That’s not an opinion. That’s arithmetic.'],
+          ['sosini', 'Davyd, three is more than two.'],
           ['solin', 'Arithmetic never won a fight in the paint.'],
           ['sosini', 'Nobody fights in the paint anymore. They shoot over it.'],
         ],

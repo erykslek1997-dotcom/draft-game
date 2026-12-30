@@ -5,6 +5,7 @@ import './index.css'
 import './night/punk.css'
 import './night/menu.css'
 import './night/menuF3.css'
+import './night/firstFilm.css'
 
 // 2026-12-03: the worn-print filter the big headlines use (night/punk.css).
 document.body.insertAdjacentHTML(
@@ -23,6 +24,9 @@ if (cfBeacon && import.meta.env.PROD) {
   document.head.appendChild(s)
 }
 import App from './App.tsx'
+import { CrashScreen } from './CrashScreen.tsx'
+import { layGround } from './night/ground'
+import { letWindowsGo } from './night/motion'
 
 // 2026-11-05, the playtest ("dół nie jest przyklejony", Brave on Android): a browser's bottom
 // toolbar can cover the end of the layout viewport, so a bar stuck to `bottom: 0` sits under it.
@@ -40,6 +44,12 @@ if (vv) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashScreen>
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )
+
+// Nobody waits for it: the ground starts to move once the first screen is there.
+setTimeout(layGround, 300)
+letWindowsGo()

@@ -19,6 +19,7 @@ export interface StoryStat {
 
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 const f1 = (n: number) => n.toFixed(1);
+const up = (s: string) => s[0].toUpperCase() + s.slice(1);
 const poss = (b: BoxLineStats) => b.fga + 0.44 * b.fta + b.tov;
 
 function teamStats(season: LiveSeasonResult) {
@@ -53,7 +54,7 @@ function storyStats(season: LiveSeasonResult, teamId: string): StoryStat[] {
     { key: 'offense', place: placeOf((t) => t.offense), of: n, value: me.offense, text: `${f1(me.offense)} points per 100 possessions` },
     { key: 'defense', place: placeOf((t) => t.defense, true), of: n, value: me.defense, text: `${f1(me.defense)} allowed per 100 possessions` },
     { key: 'threes', place: placeOf((t) => t.threes), of: n, value: me.threes, text: `${f1(me.threes)} threes a game at ${f1(100 * me.threePct)}%` },
-    { key: 'boards', place: placeOf((t) => t.boards), of: n, value: me.boards, text: `${me.boards >= 0 ? '+' : ''}${f1(me.boards)} rebounds a game` },
+    { key: 'boards', place: placeOf((t) => t.boards), of: n, value: me.boards, text: `${f1(Math.abs(me.boards))} ${me.boards >= 0 ? 'more' : 'fewer'} rebounds a game than the other team` },
     { key: 'bench', place: placeOf((t) => t.bench), of: n, value: me.bench, text: `${f1(me.bench)} points a night from the bench` },
     ...(closeGames >= 6
       ? [{ key: 'close' as const, place: placeOf(closePct), of: n, value: closePct(me), text: `${me.closeW}-${me.closeL} in games decided by five or fewer` }]
@@ -107,14 +108,14 @@ export function seasonStory(season: LiveSeasonResult, teamId: string, report: Ro
     if (line.type === 'concern') {
       out.push(
         isBottom(s)
-          ? `The Analyst's warning about ${SUBJECT_NAME[key]} came true: ${s.text}, ${where}.`
-          : `The worry about ${SUBJECT_NAME[key]} never showed: ${s.text}, ${where}.`,
+          ? `The draft report worried about ${SUBJECT_NAME[key]}, and it was right. ${up(s.text)}, ${where}.`
+          : `The draft report worried about ${SUBJECT_NAME[key]} for nothing. ${up(s.text)}, ${where}.`,
       );
     } else {
       out.push(
         isTop(s)
-          ? `The Coach was right about ${SUBJECT_NAME[key]}: ${s.text}, ${where}.`
-          : `${SUBJECT_NAME[key][0].toUpperCase()}${SUBJECT_NAME[key].slice(1)} didn't hold up the way the draft said: ${s.text}, ${where}.`,
+          ? `The draft report liked ${SUBJECT_NAME[key]}, and it was right. ${up(s.text)}, ${where}.`
+          : `The draft report liked ${SUBJECT_NAME[key]}, but it was one of the worst in the league. ${up(s.text)}, ${where}.`,
       );
     }
     used.add(key);
@@ -125,41 +126,9 @@ export function seasonStory(season: LiveSeasonResult, teamId: string, report: Ro
   const rest = stats.filter((s) => !used.has(s.key) && (isTop(s) || isBottom(s))).sort((a, b) => a.place - b.place);
   const best = rest.find(isTop);
   const worst = [...rest].reverse().find(isBottom);
-  if (best) out.push(best.place === 1 ? `Best in the league in one thing: ${best.text}.` : `${best.text[0].toUpperCase()}${best.text.slice(1)}, ${ord(best.place)} in the league.`);
-  if (worst && out.length < 4) out.push(`The weak spot: ${worst.text}, ${ord(worst.place)} of ${worst.of}.`);
+  if (best) out.push(`${up(best.text)}, ${ord(best.place)} in the league.`);
+  if (worst && out.length < 4) out.push(`${up(worst.text)}, ${worst.place === worst.of ? 'last' : ord(worst.place)} in the league.`);
   return out.slice(0, 4);
-}
-
-/** What your side's strength meets on theirs: offense against their defense and back, boards against boards. */
-const OPPOSITE: Partial<Record<StoryStat['key'], StoryStat['key']>> = { offense: 'defense', defense: 'offense', threes: 'defense', boards: 'boards' };
-
-/**
- * Two sentences before a series: the opponent's best weapon against what you have for it, and
- * yours against theirs. Places only, so the numbers can be checked in the standings.
- */
-export function seriesPreview(season: LiveSeasonResult, youId: string, oppId: string): string[] {
-  const mine = new Map(storyStats(season, youId).map((s) => [s.key, s]));
-  const theirs = new Map(storyStats(season, oppId).map((s) => [s.key, s]));
-  const best = (stats: Map<StoryStat['key'], StoryStat>, skip: StoryStat['key'][]) =>
-    [...stats.values()].filter((s) => s.key in OPPOSITE && !skip.includes(s.key)).sort((a, b) => a.place - b.place)[0];
-  const name = (key: StoryStat['key']) => SUBJECT_NAME[key].replace('the ', '');
-  const out: string[] = [];
-  const theirBest = best(theirs, []);
-  const used: StoryStat['key'][] = [];
-  if (theirBest) {
-    const counter = mine.get(OPPOSITE[theirBest.key]!);
-    out.push(
-      `Their weapon is ${SUBJECT_NAME[theirBest.key]}: ${theirBest.text}, ${ord(theirBest.place)} in the league.${counter ? ` Against it, your ${name(counter.key)} (${ord(counter.place)}).` : ''}`,
-    );
-    // That matchup is told; your own best weapon is a different one.
-    if (counter) used.push(counter.key);
-  }
-  const yourBest = best(mine, used);
-  if (yourBest) {
-    const counter = theirs.get(OPPOSITE[yourBest.key]!);
-    out.push(`Yours is ${SUBJECT_NAME[yourBest.key]}: ${yourBest.text}, ${ord(yourBest.place)}${counter ? `, against their ${name(counter.key)} (${ord(counter.place)})` : ''}.`);
-  }
-  return out;
 }
 
 /** How a finished series was won or lost, as the tail of the line that already gives the result
@@ -170,7 +139,7 @@ export function seriesVerdict(finals: [number, number][], youWon: boolean): stri
   const avg = margins.reduce((s, m) => s + m, 0) / Math.max(1, margins.length);
   const close = margins.filter((m) => Math.abs(m) <= 5).length;
   if (youWon) {
-    return close >= 2 ? `the hard way: ${close} of the ${margins.length} games were decided by five or fewer.` : `by ${f1(Math.abs(avg))} points a game.`;
+    return close >= 2 ? `and ${close} of the ${margins.length} games were decided by five points or fewer.` : `by ${f1(Math.abs(avg))} points a game.`;
   }
-  return close >= 2 ? `and ${close} of the ${margins.length} games came down to five points or fewer.` : `outscored by ${f1(Math.abs(avg))} a game.`;
+  return close >= 2 ? `and ${close} of the ${margins.length} games were decided by five points or fewer.` : `by ${f1(Math.abs(avg))} points a game.`;
 }

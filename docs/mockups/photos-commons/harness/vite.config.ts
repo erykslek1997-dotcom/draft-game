@@ -20,7 +20,7 @@ export default defineConfig({
       },
     },
     react(),
-    compactJson(),
+    compactJson(null),
   ],
   server: { port: 5199 },
 });

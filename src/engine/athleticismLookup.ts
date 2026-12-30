@@ -25,11 +25,8 @@ import athleticismData from '../data/awards/athleticism.json';
 interface AthleticismRow {
   name: string;
   season: string; // "2013-14"
-  position: string;
   score: number; // 0-100
   grade: string; // S/A/B/C/D/F
-  confidence: string;
-  scoreStatus: string;
 }
 const rows = athleticismData as AthleticismRow[];
 

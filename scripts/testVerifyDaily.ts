@@ -42,7 +42,8 @@ function play(mode: 'alltime' | 'bomb', day: string) {
   return { proof, claim: { overall: me.breakdown.overall, place: me.rank, field: ranked.length } };
 }
 
-for (const [mode, day] of [['alltime', '2026-11-10'], ['bomb', '2026-11-11']] as const) {
+// 2026-12-31: the first day with two at a position (dailyDraftDay.ts PAIRS_FROM).
+for (const [mode, day] of [['alltime', '2026-11-10'], ['bomb', '2026-11-11'], ['alltime', '2026-12-31']] as const) {
   const { proof, claim } = play(mode, day);
   const v = verifyDaily(mode, day, proof, claim);
   check(v.status === 'ok', `${mode}: an honest draft passes`, JSON.stringify(v));

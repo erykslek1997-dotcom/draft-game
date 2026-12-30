@@ -52,6 +52,10 @@ export function DailyLeaderboard({ mode, day, testing, version = 0, proof }: { m
 
   if (!onlineEnabled || testing) return null;
   const myIndex = account ? (rows ?? []).findIndex((r) => r.userId === account.id) : -1;
+  // 2026-12-24: the server works the points out itself (its streak counts the days posted), so once your row is in
+  // the table your line says what the table says
+  const posted = tab === 'day' ? rows?.[myIndex] : undefined;
+  const own: PointsBreakdown | null = posted?.breakdown ? { ...posted.breakdown, total: posted.points } : mine;
 
   return (
     <section className="dlb" aria-label="Today's leaderboard">
@@ -92,13 +96,13 @@ export function DailyLeaderboard({ mode, day, testing, version = 0, proof }: { m
           </button>
         ) : null}
       </div>
-      {mine && tab === 'day' && (
+      {own && tab === 'day' && (
         <p className="dlb-mine">
-          Your points today: <b>{mine.total.toFixed(1)}</b>
-          <span> · draft {mine.draft.toFixed(1)}{mode !== 'mini' ? ` · season ${mine.season ? mine.season.toFixed(1) : '— play it for up to 47'}` : ''}{mine.streak ? ` · streak +${mine.streak}` : ''}</span>
+          Your points today: <b>{own.total.toFixed(1)}</b>
+          <span>, draft {own.draft.toFixed(1)}{mode !== 'mini' ? own.season ? `, season ${own.season.toFixed(1)}` : ', season not played yet (up to 60)' : ''}{own.streak ? `, streak +${own.streak}` : ''}</span>
         </p>
       )}
-      {status === 'error' && <p className="dlb-note">Couldn’t send your score. It’s saved here; it will go up next time.</p>}
+      {status === 'error' && <p className="dlb-note">Your score didn’t go through. It is saved here and will be sent next time.</p>}
       {rows === null ? (
         <p className="dlb-note">{loaded ? 'The leaderboard is offline right now. Your result is saved here.' : 'Loading…'}</p>
       ) : rows.length === 0 ? (
@@ -109,7 +113,7 @@ export function DailyLeaderboard({ mode, day, testing, version = 0, proof }: { m
             <li key={r.userId} className={i === myIndex ? 'is-me' : undefined}>
               <span className="dlb-rank">{i + 1}</span>
               <span className="dlb-name">{r.nickname}{r.verified ? <span className="dlb-ok" title="Checked by the server"> ✓</span> : null}</span>
-              <span className="dlb-score">{r.points.toFixed(1)}{r.days !== undefined ? <small> · {r.days}d</small> : null}</span>
+              <span className="dlb-score">{r.points.toFixed(1)}{r.days !== undefined ? <small>, {r.days}d</small> : null}</span>
             </li>
           ))}
           {myIndex >= 10 && rows[myIndex] && (

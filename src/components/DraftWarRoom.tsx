@@ -1,5 +1,4 @@
 
-import type { PlayerSpan, Position } from '../data/schema';
 
 /**
  * 2026-10-14, the draft screen redesign (approved mockups "v2 Desktop"/"v2 Phone"): the pieces
@@ -26,12 +25,3 @@ export function upcomingPicks(start: number, teamCount: number, rounds: number):
   return out;
 }
 
-/** Starter slots a roster has filled, by the same best assignment the rest of the screen uses. */
-export type FiveAssignment = Partial<Record<Position, PlayerSpan>>;
-
-export interface BigBoardEntry {
-  name: string;
-  span: PlayerSpan;
-  /** Can be drafted with this pick. */
-  legal: boolean;
-}

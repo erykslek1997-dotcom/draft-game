@@ -1,10 +1,10 @@
 import { spanAwards } from '../engine/spanAwards';
 import { offenseRatingGrade, defenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ROLE_FILTERS, ROLE_POSITIONS, matchesRoleFilter } from './cardRoles';
 import type { PlayerSpan, Position } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
-import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, playerPositionOf, POSITION_SLOTS, positionFull, type DraftState } from '../engine/draft';
+import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, playerPositionOf, POSITION_SLOTS, pairsIn, positionFull, type DraftState } from '../engine/draft';
 import { dailyRuleWords } from '../dailyDraftDay';
 import { dailyRuleBlocks } from '../engine/dailyDraft';
 import { ROSTER_SIZE, totalFga, STARTER_SLOTS } from '../engine/positions';
@@ -15,10 +15,10 @@ import { spanOptionsFor } from '../engine/spanOptimizer';
 import RotationBuilder from './RotationBuilder';
 import DepthChartBuilder from './DepthChartBuilder';
 import MinutesTable from './MinutesTable';
-import { DC, MIN_TABLE, ROT_PAIRS } from '../engine/rotation';
+import { DC, MIN_TABLE, pairsAt, ROT_PAIRS } from '../engine/rotation';
 import { PairRotation } from './PairRotation';
 import { primeClass, primeOf } from '../engine/prime';
-import { PickBar } from './PickBar';
+import { capsHint, PickBar } from './PickBar';
 import { DRAFT_EXPERIMENT } from '../engine/draftExperiment';
 import type { Rotation, Team } from '../engine/types';
 import {
@@ -41,9 +41,13 @@ import { BOMB_MIN_MINUTES } from '../engine/dailyBomb';
 import { PlayerPeekModal } from './PlayerPeekModal';
 import { CallSheet, CallWindow, PhoneChip, WarRoomBanner } from './PhoneDesk';
 import { CALLS_PER_DRAFT, EMPTY_CALL_LOG, callOptions, logCall, placeCall, type CallId, type CallLog, type CallResult } from '../engine/deskCalls';
-import { NSelect, Actions, Btn, CapBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
+import { useBack } from '../night/back';
+import { flare } from '../night/groundMood';
+import { NSelect, Actions, Btn, CapBar, ClockBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
 import { CapsBar, LoadMore, Notice, PickLog, PlayerTable, PosTabs, type NightRow } from '../night/draft';
 import { BoardGrid, NineSlots, StretchTable } from '../night/alltime';
+import { flyTo } from '../night/flight';
+import { ScoutFile } from '../night/Scout';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
 
 /** Max player rows the Draft tab renders at once. The list is tier-sorted, so this is the top-N
@@ -97,6 +101,8 @@ interface Props {
   /** 2026-10-22: "Study the board" off the lottery — the clock is held until `onStartClock`. */
   studying?: boolean;
   onStartClock?: () => void;
+  /** The CPU teams pick at once until it is your turn. */
+  onSkip?: () => void;
   /** An All-Time room (2026-11-13): the pick clock, who runs which team, the live peek; no Desk. */
   online?: OnlineDraft;
 }
@@ -174,12 +180,12 @@ export { tierContextFor };
 export function draftButtonTitle(state: DraftState, spanId: string, canPick: boolean, currentTeam: Team, label?: string): string | undefined {
   if (!canPick) return `${teamLabel(currentTeam)} is picking…`;
   const reason = pickBlockReason(state, spanId);
-  if (reason === 'position') return `You already have two ${playerPositionOf(spanId) ?? 'players at this position'}s — every position takes exactly two.`;
-  if (reason === 'rule' && state.dailyRule) return `Not today — ${dailyRuleWords(state.dailyRule).ruleLine.toLowerCase()}.`;
-  if (reason === 'cap') return 'Over the cap — pick a cheaper player, or cheaper years for this one.';
+  if (reason === 'position') return `You already have two ${playerPositionOf(spanId) ?? 'players at this position'}s. Every position takes two.`;
+  if (reason === 'rule' && state.dailyRule) return `Today’s rule: ${dailyRuleWords(state.dailyRule).ruleLine.toLowerCase()}.`;
+  if (reason === 'cap') return 'Over the cap. Pick a cheaper player, or cheaper years for this one.';
   if (reason === 'reserve') {
     const budget = pickBudget(state);
-    return `Too expensive right now — you need to keep ${budget.reserved} caps for your other ${budget.slotsLeft - 1} pick${budget.slotsLeft - 1 === 1 ? '' : 's'}. This pick can cost up to ${budget.maxThisPick} caps.`;
+    return `You can spend up to ${budget.maxThisPick} caps here. The other ${budget.reserved} are for your last ${budget.slotsLeft - 1} pick${budget.slotsLeft - 1 === 1 ? '' : 's'}.`;
   }
   return label;
 }
@@ -267,10 +273,13 @@ export default function DraftBoard({
   onExit,
   studying = false,
   onStartClock,
+  onSkip,
   online,
 }: Props) {
   const showJudgeMetrics = mode === 'developer';
   const [search, setSearch] = useState('');
+  // A rival's scouting file (2026-12-25), opened from his column on the draft board.
+  const [scout, setScout] = useState<Team | null>(null);
   // 2026-10-14, the list redesign (the user: "gracz może sobie odznaczyć pokazywanie PG, SG itd"):
   // tick the positions the list shows. Until the player touches them, the starter slots already
   // filled are unticked (all shown again once the five is set); a touch makes the choice his.
@@ -392,6 +401,8 @@ export default function DraftBoard({
     saveBigBoard(bigBoard.includes(name) ? bigBoard.filter((n) => n !== name) : [...bigBoard, name]);
   }
   const [activeTab, setActiveTab] = useState<AtTab>('draft');
+  // on a phone the role, the sort and the caps wait behind one button, so the players start higher (2026-12-28)
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // 2026-10-14 (playtest: "po skończonym drafcie mogłoby przenosić automatycznie do zakładki Team"):
   // the last pick in, the Team tab opens — your years and rotation are what's left to do.
   useEffect(() => {
@@ -404,6 +415,7 @@ export default function DraftBoard({
   const closeHelp = useCallback(() => setHelpOpen(false), []);
   // The draft board over the list, one button away (mockup `#board`).
   const [boardShown, setBoardShown] = useState(false);
+  useBack((boardShown || (activeTab === 'team' && !state.complete)) && (() => (setBoardShown(false), setActiveTab('draft'))));
   const closeExitDialog = useCallback(() => setConfirmExit(false), []);
   // Collision-safe team codes for the Overview grid's broadcast-style chips — must be computed
   // across the whole `state.teams` list at once, not per-team, since `teamCodes` resolves
@@ -817,12 +829,15 @@ export default function DraftBoard({
     return taken;
   }, [state.history, settledFrom, humanTeam.id, spanById, teamCodeByTeamId]);
   const hasGhosts = ghosts.size > 0;
+  // Skipped to your pick: whoever went on the way is off the list almost at once.
+  const skipped = useRef(false);
   useEffect(() => {
     if (!canPick || state.complete || !hasGhosts) return;
     const target = state.history.length;
     const timer = window.setTimeout(() => {
       setSettledAt(target);
-    }, GHOST_SWEEP_MS);
+    }, skipped.current ? 250 : GHOST_SWEEP_MS);
+    skipped.current = false;
     // A pick made mid-sweep (or leaving the screen) settles at once instead of leaving the sweep on.
     return () => {
       window.clearTimeout(timer);
@@ -831,6 +846,26 @@ export default function DraftBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPick, state.complete, hasGhosts]);
 
+  // "Show players that fit" lists only the players this pick can take (a daily's rule can bury
+  // them under rows it blocks); any change to the filters, or the next pick, ends that view.
+  const [fitView, setFitView] = useState<string | null>(null);
+  const viewKey = (t: Position | 'ALL', lo: string, hi: string) => `${state.history.length}|${t}|${lo}|${hi}`;
+  // 2026-12-28: when nobody at the top of the plain list fits the pick, the list shows the ones who do by itself, for this pick.
+  const [autoFit, setAutoFit] = useState<{ pick: number; on: boolean } | null>(null);
+  const plainList = !search && !roleFilter && !warRoomSet && fgaMin === '0' && fgaMax === '30';
+  const autoFitOn = canPick && plainList && autoFit?.pick === state.history.length && autoFit.on;
+  const fitOnly = autoFitOn || (canPick && fitView === viewKey(on, fgaMin, fgaMax) && !search && !roleFilter);
+  // 2026-12-24 (the user: "w daily po prostu powinni być pokazani tylko dostępni"): a daily lists, counts and finds only
+  // the players you can take: the ones this pick allows, or on a rival's pick the ones your next one would.
+  const dailyOpen = useCallback(
+    (g: { spans: PlayerSpan[] }) => {
+      if (!state.dailyDay || state.commissionerMode || state.complete) return true;
+      if (canPick) return g.spans.some((sp) => isPickLegal(state, sp.id));
+      const { maxThisPick } = pickBudget(state, humanTeam);
+      return g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp) && (humanTeam.roster.length >= ROSTER_SIZE || !positionFull(humanTeam.roster, sp, state)));
+    },
+    [state, canPick, humanTeam],
+  );
   const { groups, totalMatched } = useMemo(() => {
     const q = search.toLowerCase();
     const matched = enrichedGroups
@@ -839,6 +874,8 @@ export default function DraftBoard({
       .filter((g) => g.playerName.toLowerCase().includes(q))
       .filter((g) => matchesRoleFilter(g.bestTalentSpan, roleFilter))
       .filter((g) => !warRoomSet || warRoomSet.has(normalizePlayerName(g.playerName)))
+      .filter((g) => !fitOnly || g.spans.some((s) => isPickLegal(state, s.id)))
+      .filter((g) => ghosts.has(normalizePlayerName(g.playerName)) || dailyOpen(g))
       .sort((a, b) => {
         // Onoffsky's War Room: no order, no numbers — just grouped by position.
         if (warRoomSet) {
@@ -884,7 +921,7 @@ export default function DraftBoard({
       });
     return { groups: matched.slice(0, DRAFT_LIST_LIMIT), totalMatched: matched.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet]);
+  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet, fitOnly, dailyOpen, state]);
   // Position tab counts: everyone still on the board for the search, role and caps shown.
   const counts = useMemo(() => {
     const c: Record<Position, number> = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 };
@@ -892,11 +929,11 @@ export default function DraftBoard({
     for (const g of enrichedGroups) {
       if (state.draftedIds.has(g.spans[0].id)) continue;
       if (q && !g.playerName.toLowerCase().includes(q)) continue;
-      if (!matchesRoleFilter(g.bestTalentSpan, roleFilter)) continue;
+      if (!matchesRoleFilter(g.bestTalentSpan, roleFilter) || !dailyOpen(g)) continue;
       c[careerPosition(g)] += 1;
     }
     return c;
-  }, [enrichedGroups, state.draftedIds, search, roleFilter]);
+  }, [enrichedGroups, state.draftedIds, search, roleFilter, dailyOpen]);
   const humanPicksAway = useMemo(() => {
     const start = state.round * TEAM_COUNT + state.pickInRound;
     for (let k = start; k < TEAM_COUNT * ROUNDS; k++) {
@@ -921,12 +958,18 @@ export default function DraftBoard({
   // 2026-09-24: budget for whoever is on the clock (the human outside Commissioner Mode) — drives
   // the "Your pick" banner, the stuck-board notice below it and the sidebar's own budget line.
   const currentBudget = useMemo(() => pickBudget(state), [state]);
+  // The tab of a position you have your two at.
+  const tabFull = humanTeam.roster.length < ROSTER_SIZE && on !== 'ALL' && positionFull(humanTeam.roster, { primaryPosition: on } as PlayerSpan, state);
   const anyVisibleLegal = useMemo(
     () =>
       !canPick ||
+      hasGhosts || // the players just taken are still folding away, often the whole first ten
       groups.slice(0, visibleCount).some((g) => g.spans.some((s) => isPickLegal(state, s.id))),
-    [canPick, groups, visibleCount, state],
+    [canPick, hasGhosts, groups, visibleCount, state],
   );
+  useLayoutEffect(() => {
+    if (canPick && !anyVisibleLegal && plainList && !tabFull && autoFit?.pick !== state.history.length) setAutoFit({ pick: state.history.length, on: true });
+  }, [canPick, anyVisibleLegal, plainList, autoFit, state.history.length, tabFull]);
   // The human's own budget (the strip and the "Only what I can afford" switch read it on CPU turns too).
   const humanBudget = useMemo(() => pickBudget(state, humanTeam), [state, humanTeam]);
   /** The best years the board shows for a player: his best, or — when a daily's rule keeps those
@@ -950,16 +993,29 @@ export default function DraftBoard({
     const span = canPick && isPickLegal(state, best.id) ? best : cardSpanFor(group);
     return [{ name, span, legal: canPick && isPickLegal(state, span.id) }];
   });
+  // QA 2026-12-24: this set the caps to the max rounded down (2.8 → 0–2), which hid the players at
+  // 2.1–2.8, and a forced last pick (the cheapest player left, over the max) never showed at all:
+  // the draft sat on "None of these fit". It now opens the range and the position of the players
+  // you can actually draft.
   function showAffordable() {
+    const legal = allGroups.filter((g) => !state.draftedIds.has(g.spans[0].id) && g.spans.some((s) => isPickLegal(state, s.id)));
+    const fgas = legal.flatMap((g) => g.spans.filter((s) => isPickLegal(state, s.id)).map((s) => s.fga));
+    const positions = new Set(legal.map(careerPosition));
     setSearch('');
-    setTab('ALL');
+    setRoleFilter(null);
+    const t = positions.size === 1 ? [...positions][0] : 'ALL';
+    const hi = String(Math.max(1, Math.ceil(fgas.length ? Math.max(...fgas) : humanBudget.maxThisPick)));
+    setTab(t);
     setFgaMin('0');
-    setFgaMax(String(Math.max(1, Math.floor(humanBudget.maxThisPick))));
+    setFgaMax(hi);
+    setFitView(viewKey(t, '0', hi));
   }
 
-  // A short buzz when you come on the clock (settings: Vibration).
+  // A short buzz when you come on the clock (settings: Vibration), and a glint along the line in the ground.
   useEffect(() => {
-    if (youOnClock) buzz([15, 40, 15]);
+    if (!youOnClock) return;
+    buzz([15, 40, 15]);
+    flare();
   }, [youOnClock]);
   // A phone brings your pick to the top when you're on the clock.
   useStepScroll(youOnClock ? `you-${state.history.length}` : null);
@@ -968,7 +1024,7 @@ export default function DraftBoard({
   const totalPicks = state.teams.length * ROUNDS;
   const overall = Math.min(state.round * TEAM_COUNT + state.pickInRound + 1, totalPicks);
   const round = Math.min(state.round + 1, ROUNDS);
-  const dailyTitle = state.bomb ? `The Bomb · round ${state.bomb.round}` : state.dailyRule ? dailyRuleWords(state.dailyRule).title : state.dailyDay ? 'Open day' : null;
+  const dailyTitle = state.bomb ? `The Bomb, round ${state.bomb.round}` : state.dailyRule ? dailyRuleWords(state.dailyRule).title : state.dailyDay ? 'Open day' : null;
   const title = state.dailyDay || state.bomb ? 'Daily All-Time Draft' : 'All-Time Draft';
   const links = { onMenu: () => setConfirmExit(true), onHowTo: () => setHelpOpen(true), onSettings: () => setSettingsOpen(true) };
   const pickSpans = useMemo(() => {
@@ -995,10 +1051,11 @@ export default function DraftBoard({
   const spotWord = (n: number) => (n === 1 ? 'one spot' : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} spots`);
   // 2026-12-22 (two per position): the slots read as pairs — the better of each position's two starts, the other sits under
   // him on the bench row.
-  const pairMode = !!POSITION_SLOTS && ROSTER_SIZE === 10 && !state.dailyDay;
+  const pairMode = pairsIn(state);
   const byPos = (pos: Position) => humanTeam.roster.filter((p) => p.primaryPosition === pos).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
-  const lineup = pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, byPos(pos)[0]]).filter(([, p]) => p)) as Partial<Record<Position, PlayerSpan>>) : (humanAssignment as Partial<Record<Position, PlayerSpan>>);
-  const pairBench = pairMode ? STARTER_SLOTS.map((pos) => byPos(pos)[1]) : undefined;
+  const pairs = pairsAt(humanTeam.roster);
+  const lineup = pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, pairs[pos][0]]).filter(([, p]) => p)) as Partial<Record<Position, PlayerSpan>>) : (humanAssignment as Partial<Record<Position, PlayerSpan>>);
+  const pairBench = pairMode ? STARTER_SLOTS.map((pos) => pairs[pos][1]) : undefined;
   // Online: no Desk calls (the room plays on equal terms, 2026-11-13).
   const callsLeft = online ? 0 : CALLS_PER_DRAFT - callLog.used.length;
   const gradeTone = (v: string) => (v === 'S' ? 'top' : v.startsWith('A') ? 'hi' : /^[CDF]/.test(v) ? 'lo' : undefined);
@@ -1015,7 +1072,7 @@ export default function DraftBoard({
 
   const asideTop = (
     <>
-      <Mast title={title} daily={!!dailyTitle} sub={state.complete ? (online ? `Draft done · season in ${fmtClock(online.clock)}` : 'Draft done · set your rotation') : `${dailyTitle ? `${dailyTitle} · ` : ''}Round ${round} of ${ROUNDS} · pick ${overall} of ${totalPicks}`} />
+      <Mast title={title} daily={!!dailyTitle} sub={state.complete ? (online ? `Draft done, season in ${fmtClock(online.clock)}` : 'Draft done, set your rotation') : `${dailyTitle ? `${dailyTitle}, ` : ''}Round ${round} of ${ROUNDS}, pick ${overall} of ${totalPicks}`} />
       <Tally
         you={fmtCaps(humanBudget.capLeft)}
         mid={state.complete ? '—' : youOnClock ? 'Now' : humanPicksAway ? `in ${humanPicksAway}` : '—'}
@@ -1027,6 +1084,7 @@ export default function DraftBoard({
 
   // The years view (from the list or the team): one player's stretches.
   const [yearsFor, setYearsFor] = useState<{ name: string; from: 'draft' | 'team' } | null>(null);
+  useBack(yearsFor && (() => setYearsFor(null)));
   useEffect(() => setYearsFor((y) => (y?.from === 'draft' ? null : y)), [state.history.length]);
   useEffect(() => {
     if (yearsFor) window.scrollTo({ top: 0 });
@@ -1036,13 +1094,20 @@ export default function DraftBoard({
 
   const dialogs = (
     <>
+      {scout && (
+        <ScoutFile
+          teamName={scout.name}
+          picks={(state.teams.find((t) => t.id === scout.id) ?? scout).roster.map((p) => ({ name: p.playerName, pos: p.primaryPosition, caps: fmtCaps(p.fga) }))}
+          onClose={() => setScout(null)}
+        />
+      )}
       {settingsOpen && <NightSettings onClose={() => setSettingsOpen(false)} />}
       {confirmExit && (
         <NightConfirm
           title="Leave the draft?"
           lead={
             state.dailyDay ? (
-              <>Today’s draft is saved. Pick it up again from the menu; it is still your one try.</>
+              <>Today’s draft is saved. You can go on with it from the menu, and it is still your one try.</>
             ) : (
               <>
                 Your draft is saved. Pick it up again from the menu with <b style={{ color: 'var(--ink)' }}>Continue</b>.
@@ -1057,7 +1122,7 @@ export default function DraftBoard({
       )}
       {helpOpen && (
         <NightHowTo
-          lead={`All-Time Draft · ${state.teams.length} teams, ${ROUNDS} rounds, one player a round.`}
+          lead={`All-Time Draft, ${state.teams.length} teams, ${ROUNDS} rounds, one player a round.`}
           rules={howToPlay.map((r) => [r.title, r.body] as [string, ReactNode])}
           onClose={closeHelp}
         />
@@ -1066,7 +1131,7 @@ export default function DraftBoard({
         <CallSheet
           options={callOptions(state, state.seed, callLog)}
           left={callsLeft}
-          pickLabel={`Round ${round} · pick ${callPickNo + 1}`}
+          pickLabel={`Round ${round}, pick ${callPickNo + 1}`}
           onCall={placeDeskCall}
           onClose={() => setCallSheetOpen(false)}
         />
@@ -1205,12 +1270,12 @@ export default function DraftBoard({
   if (activeTab === 'team') {
     const aside = (
       <>
-        <Mast title={title} daily={!!dailyTitle} sub={state.complete ? (online ? `Draft done · season in ${fmtClock(online.clock)}` : 'Draft done · set your rotation') : `Round ${round} of ${ROUNDS} · pick ${overall} of ${totalPicks}`} />
+        <Mast title={title} daily={!!dailyTitle} sub={state.complete ? (online ? `Draft done, season in ${fmtClock(online.clock)}` : 'Draft done, set your rotation') : `Round ${round} of ${ROUNDS}, pick ${overall} of ${totalPicks}`} />
         <Tally you={fmtCaps(capLimit - teamCapUsed)} mid={fmtCaps(capLimit)} ai={`${humanTeam.roster.length}/${ROSTER_SIZE}`} youK="Caps left" aiK="Picks" />
         <CapBar used={teamCapUsed} cap={capLimit} />
         <SubNote>
           <b>{fmtCaps(teamCapUsed)} caps</b> used of {fmtCaps(capLimit)}
-          {chosenRosterOverCap && ' · over the cap'}
+          {chosenRosterOverCap && ', over the cap'}
         </SubNote>
         <section>
           <H3>Before the season</H3>
@@ -1242,13 +1307,13 @@ export default function DraftBoard({
       main = (
         <>
           <div className="prompt">
-            <span className="eb">Your team · his years</span>
+            <span className="eb">Your team, his years</span>
             <div className="who-head">
               <NFace name={teamYears.playerName} />
               <div>
                 <h2>{maskName(teamYears.playerName)}</h2>
                 <small>
-                  {current.primaryPosition} · {maskYears(teamYears.playerName, current.spanLabel)} · PRIME {displayedOverallTier(current)}
+                  {current.primaryPosition}, {maskYears(teamYears.playerName, current.spanLabel)}, PRIME {displayedOverallTier(current)}
                 </small>
               </div>
             </div>
@@ -1271,7 +1336,7 @@ export default function DraftBoard({
                   tier: displayedOverallTier(o),
                   // 2026-11-04, the user ("fajnie jakbym tu widział OFF DEF 3PT"; 2026-11-12 SHT PLY REB): he is on your team,
                   // so his grades show here.
-                  grades: `${g.off} · ${g.def} · ${g.sht} · ${g.ply} · ${g.reb}`,
+                  grades: `${g.off}, ${g.def}, ${g.sht}, ${g.ply}, ${g.reb}`,
                   peak: o.id === peakId,
                   current: o.id === current.id,
                   action:
@@ -1290,10 +1355,10 @@ export default function DraftBoard({
     } else {
       main = (
         <>
-          <Prompt eb="Your team" title={teamLabel(humanTeam)}>
+          <Prompt title={teamLabel(humanTeam)}>
             {state.complete
-              ? pairMode ? 'Five pairs, 48 minutes each: the bigger the PRIME gap, the more the better one plays, up to 38. Tap ⇄ to swap who starts.' : `Ten players, 240 minutes. Change anyone’s years in the table; cheaper years free caps.`
-              : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. Set minutes as you go; the season opens when all ten are in.`}
+              ? pairMode ? 'Five pairs share 48 minutes each. The bigger the PRIME gap, the more the better one plays, up to 38. Tap two players to swap their spots.' : `Ten players share 240 minutes. You can still change anyone’s years in the table.`
+              : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. You can set the minutes now or later.`}
           </Prompt>
           {chosenRosterOverCap && (
             <Notice>
@@ -1302,9 +1367,9 @@ export default function DraftBoard({
           )}
           {/* 2026-12-22 (the user's team-screen mock-up): with the pairs the ten sit in the rotation below — no second table */}
           {!pairMode && (<section>
-            <H3 note="off · def · shooting · playmaking · rebounding">Roster</H3>
+            <H3 note="off, def, shooting, playmaking, rebounding">Roster</H3>
             {/* 2026-11-25 (UX review): the phone hides the heading note, so the grade letters get their key here */}
-            <p className="rs-key">OFF offense · DEF defense · SHT shooting · PLY playmaking · REB rebounding</p>
+            <p className="rs-key">OFF offense, DEF defense, SHT shooting, PLY playmaking, REB rebounding</p>
             <table className="plist roster">
               <colgroup>
                 <col style={{ width: 44 }} />
@@ -1324,7 +1389,7 @@ export default function DraftBoard({
                   <th>Rd</th>
                   <th>Slot</th>
                   <th />
-                  <th>Player · years</th>
+                  <th>Player, years</th>
                   <th className="c-hide">PRIME</th>
                   <th className="num c-hide">Off</th>
                   <th className="num c-hide">Def</th>
@@ -1358,7 +1423,7 @@ export default function DraftBoard({
                         </div>
                         <div className="mt">
                           {masked ? (
-                            <i>Revealed on the results · plays {BOMB_MIN_MINUTES}+ min</i>
+                            <i>Revealed on the results, plays {BOMB_MIN_MINUTES}+ min</i>
                           ) : spanOpt && spanOpt.options.length > 1 ? (
                             <button type="button" className="yrs-btn" onClick={() => setYearsFor({ name: pl.playerName, from: 'team' })}>
                               {eff.spanLabel}
@@ -1392,7 +1457,7 @@ export default function DraftBoard({
                       </td>
                       <td className="tier c-hide">
                         {masked ? '?' : <span className={primeClass(primeOf(eff))}>{displayedOverallTier(eff)}</span>}
-                        {!masked && spanAwards(eff.playerName, eff.spanLabel).length > 0 && <span className="rs-aw">{spanAwards(eff.playerName, eff.spanLabel).join(' · ')}</span>}
+                        {!masked && spanAwards(eff.playerName, eff.spanLabel).length > 0 && <span className="rs-aw">{spanAwards(eff.playerName, eff.spanLabel).join(', ')}</span>}
                       </td>
                       <td className="num gd c-hide"><b className={gradeTone(g.off)}>{masked ? '' : g.off}</b></td>
                       <td className="num gd c-hide"><b className={gradeTone(g.def)}>{masked ? '' : g.def}</b></td>
@@ -1438,7 +1503,7 @@ export default function DraftBoard({
                 {humanUpcoming
                   .slice(1, ROSTER_SIZE - humanTeam.roster.length)
                   .map((u) => `#${u.pick}`)
-                  .join(' · ')}
+                  .join(', ')}
               </p>
             )}
           </section>)}
@@ -1455,11 +1520,11 @@ export default function DraftBoard({
           // (playtest 1: a dead button took the room).
           <PhoneDock
             tabs={[
-              ...(!state.complete ? [{ label: 'Draft', onClick: () => setActiveTab('draft') }] : []),
+              ...(!state.complete ? [{ label: youOnClock ? 'Your pick' : 'Draft', go: youOnClock, onClick: () => { setBoardShown(false); setActiveTab('draft'); } }] : []),
               // 2026-11-25 (UX review): the same tabs as on the draft (Draft · Board · Team), so the bar doesn't change under the thumb
               ...(!state.complete ? [{ label: 'Board', onClick: () => { setBoardShown(true); setActiveTab('draft'); } }] : []),
               { label: `Team ${humanTeam.roster.length}/${ROSTER_SIZE}`, on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
-              ...(state.complete || canSubmit ? [{ label: '▶ Season', go: true, onClick: () => submitRef.current?.() }] : []),
+              ...(state.complete || canSubmit ? [{ label: 'Season', go: true, onClick: () => submitRef.current?.() }] : []),
             ]}
           />
         )}
@@ -1469,6 +1534,18 @@ export default function DraftBoard({
   }
 
   /* ---------------- the Draft view ---------------- */
+  /** What the others get once you take him; `tight`: he takes a fifth off what each of them could cost, or leaves under half an even share. */
+  const thenOf = (sp: PlayerSpan) => {
+    const each = Math.max(0, (humanBudget.capLeft - sp.fga) / (humanBudget.slotsLeft - 1));
+    return { each, tight: each < Math.max((humanBudget.capLeft / humanBudget.slotsLeft) * 0.8, (capLimit / ROSTER_SIZE) * 0.5) };
+  };
+  const skip = onSkip && !youOnClock && !studying && (humanPicksAway ?? 0) > 1 ? () => ((skipped.current = true), onSkip()) : undefined;
+  /** His card goes to its place in your ten; on a phone your ten is the Team tab. */
+  const take = (sp: PlayerSpan) => {
+    const i = STARTER_SLOTS.indexOf(sp.primaryPosition), own = document.querySelectorAll(byPos(sp.primaryPosition).length ? '.nine .bench > *' : '.nine .slots > *')[i];
+    flyTo(document.querySelector(`.prow[data-id="${CSS.escape(sp.id)}"]`), own?.getClientRects().length ? own : document.querySelector('.ph-dock button:nth-child(3)'));
+    onPick(sp.id);
+  };
   const bbEntries = bigBoard.map((name) => {
     const live = bigBoardEntries.find((e) => e.name === name);
     return { name, live, taken: live ? undefined : takenAt(name) };
@@ -1476,6 +1553,22 @@ export default function DraftBoard({
   const aside = (
     <>
       {asideTop}
+      <Actions links={links}>
+        {state.complete ? (
+          <Btn onClick={() => setActiveTab('team')}>Go to your team</Btn>
+        ) : (
+          <>
+            {/* 2026-12-22 (UX review): the team — where the rotation is set — leads, filled */}
+            <Btn kind="line" onClick={() => setActiveTab('team')}>
+              Your team <small>{humanTeam.roster.length}/{ROSTER_SIZE}</small>
+            </Btn>
+            <Btn kind="line" onClick={() => setBoardShown((v) => !v)}>
+              {boardShown ? 'Hide draft board' : 'Draft board'}
+            </Btn>
+            {!online && <PhoneChip left={callsLeft} live={youOnClock && callsLeft >= 0} onOpen={() => setCallSheetOpen(true)} />}
+          </>
+        )}
+      </Actions>
       <SubNote>
         {humanBudget.slotsLeft > 0 ? (
           <>
@@ -1506,27 +1599,11 @@ export default function DraftBoard({
         )}
       </section>
       {logRows.length > 0 && <PickLog rows={logRows} title="Latest picks" note="around the league" newestFirst />}
-      <Actions links={links}>
-        {state.complete ? (
-          <Btn onClick={() => setActiveTab('team')}>Go to your team</Btn>
-        ) : (
-          <>
-            {/* 2026-12-22 (UX review): the team — where the rotation is set — leads, filled */}
-            <Btn onClick={() => setActiveTab('team')}>
-              Team · {humanTeam.roster.length}/{ROSTER_SIZE}
-            </Btn>
-            <Btn kind="line" onClick={() => setBoardShown((v) => !v)}>
-              {boardShown ? 'Hide draft board' : 'Show draft board'}
-            </Btn>
-            {!online && <PhoneChip left={callsLeft} live={youOnClock && callsLeft >= 0} onOpen={() => setCallSheetOpen(true)} />}
-          </>
-        )}
-      </Actions>
     </>
   );
 
   const board = (
-    <BoardGrid teams={state.teams} rounds={ROUNDS} picks={pickSpans} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => setBoardShown(false)} gmOf={online ? (t) => t.gm : undefined} />
+    <BoardGrid teams={state.teams} rounds={ROUNDS} picks={pickSpans} onClock={state.complete ? null : overall} round={state.round} codeOf={codeOf} onHide={() => setBoardShown(false)} gmOf={online ? (t) => t.gm : undefined} onTeam={state.league ? setScout : undefined} />
   );
   const yearsGroup = yearsFor?.from === 'draft' ? (groups.find((g) => g.playerName === yearsFor.name) ?? enrichedGroups.find((g) => g.playerName === yearsFor.name)) : undefined;
 
@@ -1538,7 +1615,7 @@ export default function DraftBoard({
     main = (
       <>
         <div className="prompt">
-          <span className={`eb${youOnClock ? ' now' : ''}`}>{youOnClock ? `On the clock · Round ${round} · Pick ${overall}` : `Pick ${overall} · ${teamLabel(currentTeam)} on the clock`}</span>
+          <span className={`eb${youOnClock ? ' now' : ''}`}>{youOnClock ? `On the clock, Round ${round}, pick ${overall}` : `Pick ${overall}, ${teamLabel(currentTeam)} on the clock`}</span>
           <div className="who-head">
             <NFace name={yearsGroup.playerName} />
             <div>
@@ -1556,7 +1633,7 @@ export default function DraftBoard({
               return {
                 span: sp,
                 tier: displayedOverallTier(sp),
-                grades: `${g.off} · ${g.def} · ${g.sht} · ${g.ply} · ${g.reb}`,
+                grades: `${g.off}, ${g.def}, ${g.sht}, ${g.ply}, ${g.reb}`,
                 peak: sp.id === best.id,
                 action: { label: 'Draft', disabled: !legal, title: draftButtonTitle(state, sp.id, canPick, currentTeam), onClick: () => onPick(sp.id) },
               };
@@ -1569,7 +1646,7 @@ export default function DraftBoard({
           )}
           <div style={{ maxWidth: 320, marginTop: 16 }}>
             <Btn kind="line" onClick={() => setYearsFor(null)}>
-              ← Back to the list
+              Back to the list
             </Btn>
           </div>
         </section>
@@ -1590,14 +1667,15 @@ export default function DraftBoard({
         legal,
         title: draftButtonTitle(state, target.id, canPick, currentTeam, `Draft ${maskName(group.playerName)}`),
         ruleNote: !ghost && !state.complete && positionFull(humanTeam.roster, target, state) ? `2 ${target.primaryPosition}s already` : ruled && state.dailyRule ? dailyRuleWords(state.dailyRule).ruleTag : undefined,
-        taken: ghost ? `taken #${ghost.pickNumber} · ${ghost.teamCode}` : undefined,
+        taken: ghost ? `taken #${ghost.pickNumber}, ${ghost.teamCode}` : undefined,
         starred: bigBoard.includes(group.playerName),
         grades: gradesOf(target),
         spans: group.spans.length,
         over: !ghost && !state.complete && target.fga > humanBudget.maxThisPick,
+        then: ghost || ruled || state.complete || humanBudget.slotsLeft < 2 || positionFull(humanTeam.roster, target, state) || target.fga > humanBudget.maxThisPick ? undefined : thenOf(target),
       };
     });
-    const open = STARTER_SLOTS.filter((sl) => !humanAssignment[sl]);
+    const open = STARTER_SLOTS.filter((sl) => !humanAssignment[sl]), filtersOn = +!!roleFilter + +(boardSort !== 'best') + +(Number(fgaMin) > 0 || (Number(fgaMax) || CAPS_TOP) < CAPS_TOP);
     main = (
       <>
         {boardShown && board}
@@ -1605,14 +1683,14 @@ export default function DraftBoard({
           lineup={lineup}
           bench={pairBench ?? humanBench}
           benchSlots={ROSTER_SIZE - STARTER_SLOTS.length}
-          benchLabel={pairMode ? (i) => `${STARTER_SLOTS[i]} · 2nd` : undefined}
-          note={`${humanTeam.roster.length} of ${ROSTER_SIZE} · ${teamLabel(humanTeam)}`}
+          benchLabel={pairMode ? (i) => `${STARTER_SLOTS[i]}, 2nd` : undefined}
+          note={`${humanTeam.roster.length} of ${ROSTER_SIZE}, ${teamLabel(humanTeam)}`}
           sel={on === 'ALL' ? null : on}
           onSlot={(pos) => setTab(pos)}
           emptyLabel={(pos) => (pos === on ? `showing ${counts[pos]} ▾` : TAP_TO_SHOW)}
         />
         {state.complete ? (
-          <Prompt eb={online ? `Draft done · season in ${fmtClock(online.clock)}` : 'Draft done'} title="Your ten are in">
+          <Prompt eb={online ? `Season in ${fmtClock(online.clock)}` : undefined} title="Draft done">
             Set the years and the rotation, then play the season.
           </Prompt>
         ) : youOnClock && pairMode ? (
@@ -1621,37 +1699,47 @@ export default function DraftBoard({
             pick={overall}
             clock={online ? fmtClock(online.clock) : undefined}
             capsLeft={fmtCaps(humanBudget.capLeft)}
-            maxThisPick={fmtCaps(humanBudget.maxThisPick)}
+            hint={capsHint(humanBudget)}
             positions={STARTER_SLOTS.map((pos) => ({ pos, n: byPos(pos).length }))}
             slots={POSITION_SLOTS ?? 2}
             selected={on === 'ALL' ? null : on}
             onPosition={(pos) => setTab((t) => (t === pos ? 'ALL' : pos))}
             recent={logRows.slice(-3).reverse().map((r) => ({ n: r.n, code: r.code, name: maskName(r.span.playerName) }))}
+            full={used / capLimit}
             next={humanUpcoming[1] ? { pick: humanUpcoming[1].pick, away: humanUpcoming[1].pick - overall } : null}
           />
         ) : youOnClock ? (
-          <Prompt eb={`On the clock · Round ${round} · Pick ${overall}${online ? ` · ${fmtClock(online.clock)}` : ''}`} title="Your pick" now className="ph-keep yours">
-            {/* 2026-10-22, the playtest ("może jednak bez tej podpowiedzi"): no advice on who to take,
-                only the hard limit — what this pick may cost and still leave enough for the rest. */}
-            {/* 2026-11-05, the playtest ("dałbym ile mamy caps albo jakoś to zaznaczyć"): what's left, and
-                the list marks in red whoever this pick can't afford */}
-            {/* 2026-11-25 (UX review): the short form; the over-budget caps still show in red in the list */}
-            <b>{fmtCaps(humanBudget.capLeft)} caps left</b> · max {fmtCaps(humanBudget.maxThisPick)} this pick.{!open.length && ' Your five is set; this one is for the bench.'}
-            {/* 2026-12-22: the five pair slots above show what's open at each position. */}
-          </Prompt>
+          // 2026-12-24: the daily and the online room get the same bar as Mini, Draw Five and the Duel. The hard limit only,
+          // no advice on who to take (2026-10-22, the playtest); the list marks in red whoever this pick can't afford.
+          <ClockBar
+            stick
+            full={used / capLimit}
+            eb={`Round ${round}, pick ${overall}${online ? `, ${fmtClock(online.clock)}` : ''}`}
+            title="Your pick"
+            capsK="Caps left"
+            caps={
+              <>
+                {fmtCaps(humanBudget.capLeft)} <i>{capsHint(humanBudget)}</i>
+              </>
+            }
+          >
+            {!open.length && 'Your five is set, this one is for the bench.'}
+          </ClockBar>
         ) : studying ? (
           <div className="study">
-            <Prompt eb="Before the clock" title="Study the board" className="ph-keep">
-              Nobody picks yet. Star the players you want, then start the clock.
+            <Prompt title="Before you start" className="ph-keep">
+              Nobody is picking yet. Star the players you want, then start the clock.
             </Prompt>
             {onStartClock && <Btn onClick={onStartClock}>Start the clock</Btn>}
           </div>
         ) : (
-          <Prompt eb={`On the clock · Pick ${overall}${online?.pickerName && !online.pickerAway ? ` · ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} now>
+          // 2026-12-24 (the user, "1. Ok" on the consistency audit): someone else's pick in the same grey bar as Draw Five,
+          // Mini and the Duel, with your caps beside it.
+          <ClockBar ai stick full={used / capLimit} eb={`On the clock, pick ${overall}${online?.pickerName && !online.pickerAway ? `, ${fmtClock(online.clock)}` : ''}`} title={teamLabel(currentTeam)} capsK="Your caps left" caps={fmtCaps(humanBudget.capLeft)} action={skip && <Btn onClick={skip}>Skip to my pick</Btn>}>
             {online && (online.pickerName ? <b>{online.pickerName}{online.pickerAway ? ' (away, the CPU picks)' : ''} is picking. </b> : 'A CPU GM is picking. ')}
             {online?.peekLine && <span className="mp-peek">{online.peekLine} </span>}
-            {humanPicksAway === 1 ? 'Your pick is next.' : humanPicksAway ? `Your pick in ${humanPicksAway} picks.` : 'Your ten are in.'} The list stays open while they think.
-          </Prompt>
+            {humanPicksAway === 1 ? 'Your pick is next.' : humanPicksAway ? `Your pick in ${humanPicksAway} picks.` : 'Your ten are in.'}
+          </ClockBar>
         )}
         {state.complete && (
           <div className="btn2" style={{ maxWidth: 360, marginBottom: 24 }}>
@@ -1659,11 +1747,21 @@ export default function DraftBoard({
           </div>
         )}
         {!state.complete && (
-          <section>
+          <section className={cx(!filtersOpen && 'f-shut')}>
             {callLog.warRoomPick === callPickNo && callLog.warRoom && youOnClock && (
               <WarRoomBanner count={callLog.warRoom.length} showAll={warRoomShowAll} onToggle={() => setWarRoomShowAll((v) => !v)} />
             )}
-            {canPick && !anyVisibleLegal && (
+            {autoFitOn && anyVisibleLegal && (
+              <Notice action="Show everyone" onAction={() => setAutoFit({ pick: state.history.length, on: false })}>
+                <b>You can spend up to {fmtCaps(currentBudget.maxThisPick)} caps here.</b> The list shows who fits.
+              </Notice>
+            )}
+            {tabFull && (canPick || !!state.dailyDay) && !search && (
+              <Notice action="Show open positions" onAction={() => setTab('ALL')}>
+                <b>You already have {['two', 'three', 'four'][byPos(on as Position).length - 2] ?? byPos(on as Position).length} {on}s.</b>
+              </Notice>
+            )}
+            {canPick && !anyVisibleLegal && !tabFull && (
               <Notice action="Show players that fit" onAction={showAffordable}>
                 <b>None of these fit this pick.</b> It can cost up to {fmtCaps(currentBudget.maxThisPick)} caps.
               </Notice>
@@ -1677,22 +1775,27 @@ export default function DraftBoard({
               search={search}
               onSearch={setSearch}
               extra={
-                <span className="pt-more">
-                  <span>Role</span>
-                  <NSelect label="Role" value={roleFilter ?? ''} onChange={(v) => setRoleFilter(v || null)} options={[{ value: '', label: 'Any' }, ...Object.keys(ROLE_FILTERS).filter(roleFits).map((role) => ({ value: role, label: role }))]} />
-                  <span>Sort</span>
-                  <NSelect
-                    label="Sort"
-                    value={boardSort}
-                    onChange={setBoardSort}
-                    options={[
-                      { value: 'best', label: 'Best first' },
-                      { value: 'value', label: 'Most for the caps' },
-                      { value: 'cheapest', label: 'Cheapest first' },
-                      { value: 'priciest', label: 'Most caps first' },
-                    ]}
-                  />
-                </span>
+                <>
+                  <button type="button" className="pt-fil" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+                    Filters{filtersOn > 0 && `, ${filtersOn}`}
+                  </button>
+                  <span className="pt-more">
+                    <span>Role</span>
+                    <NSelect label="Role" value={roleFilter ?? ''} onChange={(v) => setRoleFilter(v || null)} options={[{ value: '', label: 'Any' }, ...Object.keys(ROLE_FILTERS).filter(roleFits).map((role) => ({ value: role, label: role }))]} />
+                    <span>Sort</span>
+                    <NSelect
+                      label="Sort"
+                      value={boardSort}
+                      onChange={setBoardSort}
+                      options={[
+                        { value: 'best', label: 'Best first' },
+                        { value: 'value', label: 'Most for the caps' },
+                        { value: 'cheapest', label: 'Cheapest first' },
+                        { value: 'priciest', label: 'Most caps first' },
+                      ]}
+                    />
+                  </span>
+                </>
               }
             />
             <CapsBar
@@ -1705,12 +1808,12 @@ export default function DraftBoard({
                 setFgaMax(String(hi));
               }}
             />
-            <PlayerTable rows={rows} variant="alltime" onDraft={(sp) => onPick(sp.id)} onOpen={(name) => setPeekPlayer(name)} onYears={(name) => setYearsFor({ name, from: 'draft' })} onStar={toggleBigBoard} waiting={!canPick && !state.complete} />
+            <PlayerTable rows={rows} variant="alltime" onDraft={take} onOpen={(name) => setPeekPlayer(name)} onYears={(name) => setYearsFor({ name, from: 'draft' })} onStar={toggleBigBoard} waiting={!canPick && !state.complete} />
             {/* 2026-11-13 (UI audit): one clear "Show more" button, the count beside it. */}
             <div className="more more2">
               <span>
                 Showing {shown.length} of {totalMatched.toLocaleString('en-US')}
-                {totalMatched > groups.length && visibleCount >= groups.length && ' · search a name to see the rest'}
+                {totalMatched > groups.length && visibleCount >= groups.length && ', search a name to see the rest'}
               </span>
               {/* Scrolling to the end loads the next ten (2026-11-13: "płynny scroll"). */}
               <LoadMore active={visibleCount < groups.length} onMore={() => setVisibleCount((c) => Math.min(groups.length, c + DRAFT_VISIBLE_STEP))} />
@@ -1727,7 +1830,7 @@ export default function DraftBoard({
   }
   return (
     <FaceContext.Provider value={openFace}>
-    <NightGame aside={aside} overlay={dialogs}>
+    <NightGame className={cx('sidemenu', !state.complete && !studying && 'atd')} aside={aside} overlay={dialogs}>
       {main}
       {rotation}
       {!state.complete && !yearsGroup && (
@@ -1737,7 +1840,8 @@ export default function DraftBoard({
             { label: youOnClock ? 'Your pick' : 'Draft', on: !boardShown, go: youOnClock && !boardShown, onClick: () => (boardShown ? setBoardShown(false) : window.scrollTo({ top: 0, behavior: 'smooth' })) },
             { label: 'Board', on: boardShown, onClick: () => setBoardShown((v) => !v) },
             { label: `Team ${humanTeam.roster.length}/${ROSTER_SIZE}`, onClick: () => setActiveTab('team') },
-            ...(youOnClock && callsLeft > 0 ? [{ label: `Desk · ${callsLeft}`, onClick: () => setCallSheetOpen(true) }] : []),
+            ...(skip ? [{ label: 'Skip to my pick', go: true, onClick: skip }] : []),
+            ...(youOnClock && callsLeft > 0 ? [{ label: `Desk, ${callsLeft}`, onClick: () => setCallSheetOpen(true) }] : []),
           ]}
         />
       )}

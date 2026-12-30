@@ -32,3 +32,5 @@ const TESTING_TOOLS = typeof window !== 'undefined' && readTestingFlag();
 export const AUTO_FINISH_FOR_TESTING = TESTING_TOOLS;
 export const TEAM_EXPORT_FOR_TESTING = TESTING_TOOLS;
 export const LIVE_TEST_BENCH_FOR_TESTING = TESTING_TOOLS;
+/** The menu as somebody sees it who comes in for the first time (`firstGame.ts`); in the preview build for everybody. */
+export const AS_NEW_FOR_TESTING = TESTING_TOOLS || import.meta.env.VITE_PREVIEW === '1';

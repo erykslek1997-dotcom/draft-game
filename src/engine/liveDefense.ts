@@ -1,5 +1,6 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import { isRimProtector, isPerimeterDefender } from './skills';
+import { getHeightInches } from '../data/heightLookup';
 import defenseData from '../data/spanDefense.json';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { computeOffensiveTalent } from './talent';
@@ -89,6 +90,25 @@ function guardFit(defender: PlayerSpan, slot: Position): number {
   return Math.max(fit, versatile ? 0.6 : 0.25);
 }
 
+/** What `defender` is worth on a man at `slot`: his D-TAL there. */
+export const guardQuality = (defender: PlayerSpan, slot: Position): number => (50 + 10 * defenderProfile(defender).dtal) * guardFit(defender, slot);
+
+/**
+ * What he is worth on a man at `slot` when you put him there yourself (matches with a plan, 2026-12-27). `guardFit` asks where a man can
+ * *play*, and a man guards more than that: Garnett and Antetokounmpo stay with a small forward, Rodman had anybody. One position away and
+ * two, by what kind of a defender he is, and less against bigger men the shorter he is.
+ */
+const REACH: Record<PlayerSpan['defensiveRole'], [one: number, two: number]> = {
+  'Switch Big': [0.95, 0.85], 'Wing Stopper': [0.96, 0.87], 'Mobile Big': [0.93, 0.8], 'Point of Attack': [0.95, 0.8], Chaser: [0.9, 0.74], Helper: [0.88, 0.7], 'Anchor Big': [0.76, 0.52], 'Post Defender': [0.8, 0.54], 'Low Activity': [0.88, 0.7],
+};
+const TALL: Record<Position, number> = { PG: 74.5, SG: 77.5, SF: 79.5, PF: 81.5, C: 83.5 };
+export function staysWith(defender: PlayerSpan, slot: Position): number {
+  const away = STARTER_SLOTS.indexOf(slot) - STARTER_SLOTS.indexOf(defender.primaryPosition), [one, two] = REACH[defender.defensiveRole] ?? REACH.Helper, far = Math.abs(away);
+  const short = away > 0 ? Math.max(0, TALL[slot] - 2 - (getHeightInches(defender.playerName) ?? 78)) * 0.025 : 0;
+  const reach = far === 0 ? 1 : (far === 1 ? one : far === 2 ? two : two - 0.12 * (far - 2)) - short;
+  return (50 + 10 * defenderProfile(defender).dtal) * Math.max(0.25, reach, positionFitMultiplier(defender, slot));
+}
+
 const PERMUTATIONS: number[][] = (() => {
   const out: number[][] = [];
   const go = (rest: number[], acc: number[]) => {
@@ -111,7 +131,7 @@ export function assignMatchups(attackers: PlayerSpan[], usage: number[], defende
   // anything of him — Bruce Bowen, Shane Battier: guarded close, but their shots come from others —
   // not on a non-shooter who beats him another way (Simmons off the dribble, Rodman on the glass).
   const danger = attackers.map((a, i) => usage[i] * computeOffensiveTalent(a) * (0.6 + 0.4 * exploitsMismatch(a, usage[i])));
-  const quality = defenders.map((d) => attackers.map((a, i) => (50 + 10 * defenderProfile(d).dtal) * guardFit(d, STARTER_SLOTS[i] ?? a.primaryPosition)));
+  const quality = defenders.map((d) => attackers.map((a, i) => guardQuality(d, STARTER_SLOTS[i] ?? a.primaryPosition)));
   let best = PERMUTATIONS[0];
   let bestScore = -Infinity;
   for (const perm of PERMUTATIONS) {

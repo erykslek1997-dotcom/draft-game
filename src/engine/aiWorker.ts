@@ -13,6 +13,7 @@
 import { activeDraftPool, currentTeamIndex, makePick, resolveAiPickIfNeeded, type DraftState } from './draft';
 import { AI_PLAN } from './aiDrafter';
 import { finalizeAiRoster } from './finalizeAiRoster';
+import { forgetLeaguePlans } from './leagueAi';
 import type { Team } from './types';
 
 AI_PLAN.on = true;
@@ -27,6 +28,8 @@ type Inbound =
 // Typed by hand: the app's tsconfig carries the DOM lib, which clashes with the WebWorker one.
 const scope = self as unknown as { postMessage(message: unknown): void; onmessage: ((event: MessageEvent<Inbound>) => void) | null };
 let current = 0;
+let seed: number | null = null;
+let seen = 0;
 
 function step(gen: number, state: DraftState): void {
   if (gen !== current) return;
@@ -85,6 +88,12 @@ scope.onmessage = (event: MessageEvent<Inbound>) => {
   if (message.type === 'cancel') {
     current++;
     return;
+  }
+  // A new draft, or the same board again: the rivals' plans from the last one go.
+  if ('state' in message) {
+    if (message.state.seed !== seed || message.state.history.length < seen) forgetLeaguePlans();
+    seed = message.state.seed;
+    seen = message.state.history.length;
   }
   if (message.type === 'runAhead') {
     current = message.gen;

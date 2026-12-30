@@ -8,13 +8,6 @@ import { rimPressureTeam } from '../engine/rimPressure';
  * confirm.
  */
 
-export interface TickerPick {
-  pickNumber: number;
-  teamCode: string;
-  isHuman: boolean;
-  shortName: string;
-}
-
 /** 2026-09-25, user-reported ("miałem niski rim pressure… nie ma żadnej takiej informacji podczas
  * draftu"): the results screen scores team rim pressure, but nothing warned about it while there
  * was still time to fix it. Same `rimPressureTeam` the fit score reads, on the current starters.

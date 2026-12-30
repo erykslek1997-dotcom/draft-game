@@ -48,7 +48,7 @@ const seedFromKey = hashSeed;
 // ---------------------------------------------------------------------------
 
 let bestSpanCache: Map<string, PlayerSpan> | null = null;
-function bestSpanByPlayer(): Map<string, PlayerSpan> {
+export function bestSpanByPlayer(): Map<string, PlayerSpan> {
   if (bestSpanCache) return bestSpanCache;
   const m = new Map<string, PlayerSpan>();
   for (const s of draftPool) {
@@ -167,7 +167,7 @@ function percentileWithin(values: number[]): (v: number) => number {
   };
 }
 
-function dailyPool(key: string = dayKey()): DailyPool {
+export function dailyPool(key: string = dayKey()): DailyPool {
   const rng = mulberry32(seedFromKey(key));
   const best = bestSpanByPlayer();
 
@@ -387,6 +387,8 @@ export type Lineup = Partial<Record<Position, PlayerSpan>>;
 
 export interface LineupScore {
   composite: number;
+  /** The same, before rounding. */
+  exact: number;
   talent: number;
   offense: number;
   defense: number;
@@ -419,9 +421,10 @@ export function scoreLineup(lineup: Lineup): LineupScore {
   const defense = defenseScore(team);
   const spacing = spacingScore(team);
   const fr = fitScore(team);
-  const composite = Math.round((talent * W.talent + offense * W.offense + defense * W.defense + fr.score * W.fit) / WSUM);
+  const exact = (talent * W.talent + offense * W.offense + defense * W.defense + fr.score * W.fit) / WSUM;
   return {
-    composite,
+    composite: Math.round(exact),
+    exact,
     talent,
     offense,
     defense,
@@ -656,11 +659,11 @@ export const GRADE_LABEL: Record<GolfGrade, string> = {
 };
 
 export const GRADE_BLURB: Record<GolfGrade, string> = {
-  eagle: 'You drew up the exact five the film room would start. Hang the banner.',
-  birdie: 'You beat the fan-vote five — the biggest names weren’t the best team.',
-  par: 'Same number as starting the five biggest names. Solid, but no edge.',
-  bogey: 'A step behind the fan-vote five — something in the rotation isn’t clicking.',
-  'double-bogey': 'The pieces don’t play together — check the spacing and who protects the rim.',
+  eagle: 'One of the best fives in the deal.',
+  birdie: 'Better than starting the five biggest names.',
+  par: 'As good as starting the five biggest names.',
+  bogey: 'A little worse than starting the five biggest names.',
+  'double-bogey': 'A lot worse than starting the five biggest names.',
 };
 
 // ---------------------------------------------------------------------------
@@ -684,19 +687,19 @@ export const WEIGHTED_AXES: { key: WeightedAxis; label: string; pct: number }[] 
  * `LineupScore`, not actually Best-Five-specific in what it says, so reuse keeps the voice
  * consistent between both bare-five modes rather than drifting. */
 export const WEAK_AXIS_REASON: Record<WeightedAxis, (s: LineupScore) => string> = {
-  talent: () => 'The five just don’t have the raw individual quality — better players were on the board.',
+  talent: () => 'There were better players in the cards.',
   offense: (s) =>
     s.spacing < 70
-      ? 'Not enough scoring punch, and thin floor spacing (Spacing ' + Math.round(s.spacing) + ') lets defenders help off.'
-      : 'Not enough shot creation or efficiency across the unit.',
+      ? 'Too few shooters (Spacing ' + Math.round(s.spacing) + ') for the scorers to have room.'
+      : 'Too few players who make their own shot, or make it well.',
   defense: (s) =>
     s.weakLink
-      ? 'Thin on the defensive end — ' + s.weakLink + ' especially can be hunted.'
-      : 'Short on rim protection and point-of-attack defense.',
+      ? s.weakLink + ' is the weak defender here.'
+      : 'Nobody to protect the rim or to guard the ball.',
   fit: (s) =>
     s.notes[0]
-      ? 'The pieces don’t complement each other. ' + s.notes[0] // a note can open with a name ("Pau Gasol and…"), so no lowercasing
-      : 'The pieces don’t complement each other — overlapping roles, or no floor spacing, drags the five even when the names are big.',
+      ? s.notes[0] // a note can open with a name ("Pau Gasol and…"), so no lowercasing
+      : 'Too many players here do the same job, or too few of them shoot.',
 };
 
 export interface ResultExplanation {
@@ -800,13 +803,6 @@ export function explainResult(lineup: Lineup, pool: DailyPool, targets: DailyTar
 // name planted just before the stop on some reels (the near miss), deterministic per board.
 // ---------------------------------------------------------------------------
 
-export interface SlotReels {
-  /** One strip per dealt card, in `pool.bySlot[slot]` order; the dealt player is NOT included. */
-  reels: PlayerSpan[][];
-  /** Recognisable names that spun past this slot, for the "flew past" line. */
-  nearMisses: string[];
-}
-
 // ---------------------------------------------------------------------------
 // the reactive deal — 2026-09-28, the user: "powinna zawsze być jakaś opcja, generować więcej kart
 // i być reaktywne do tego co brakuje". Of a position's POOL_PER_SLOT cards the machine shows
@@ -888,10 +884,11 @@ export function spanById(id: string): PlayerSpan | undefined {
   return spanIndex.get(id);
 }
 
-export function dealFor(pool: DailyPool, slot: Position, lineup: Lineup, cap: number, size = DEAL_SIZE): PlayerSpan[] {
+export function dealFor(pool: DailyPool, slot: Position, lineup: Lineup, cap: number, size = DEAL_SIZE, gone?: PlayerSpan): PlayerSpan[] {
   // The daily Joker is never dealt here: `dailyGame` places his face-down card in the hand itself.
   const joker = pool.bySlot[slot].find((s) => pool.roles[s.id] === 'joker');
-  const cards = pool.bySlot[slot].filter((s) => s !== joker);
+  // `gone`: the card you just took, when the Machine draws from what is left (machineFive.ts).
+  const cards = pool.bySlot[slot].filter((s) => s !== joker && s.playerName !== gone?.playerName);
   const picks = STARTER_SLOTS.map((s) => lineup[s]).filter((p): p is PlayerSpan => Boolean(p));
   const rng = mulberry32(seedFromKey(`${pool.key}:deal:${slot}:${picks.map((p) => p.id).join(',')}`));
   const openAfter = STARTER_SLOTS.filter((s) => s !== slot && !lineup[s]);
@@ -909,7 +906,7 @@ export function dealFor(pool: DailyPool, slot: Position, lineup: Lineup, cap: nu
   // over the caps left (that's the cost of an earlier pick); it only gives way when the deal would
   // otherwise have fewer than two cards to afford.
   const winning = boardOptimal(pool, cap)[slot];
-  if (winning !== joker) add(winning);
+  if (winning !== joker && winning.playerName !== gone?.playerName) add(winning);
   const [need] = needsOf(picks);
   if (need) add(cards.filter((s) => !hand.includes(s) && fits(s)).sort((a, b) => need.score(b) - need.score(a))[0]);
   for (const s of weightedShuffle(cards.filter((c) => !hand.includes(c)), rng, () => 1)) add(s);
@@ -927,7 +924,7 @@ export function dealFor(pool: DailyPool, slot: Position, lineup: Lineup, cap: nu
   if (hand.filter(fits).length < 2) {
     const onBoard = new Set(STARTER_SLOTS.flatMap((s) => pool.bySlot[s].map((p) => p.playerName)));
     const topUp = [...bestSpanByPlayer().values()]
-      .filter((s) => s.primaryPosition === slot && !onBoard.has(s.playerName) && fits(s))
+      .filter((s) => s.primaryPosition === slot && !onBoard.has(s.playerName) && s.playerName !== gone?.playerName && fits(s))
       .sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
     for (const cheap of topUp) {
       if (hand.filter(fits).length >= 2) break;

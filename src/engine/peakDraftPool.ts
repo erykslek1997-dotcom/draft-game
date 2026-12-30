@@ -5,6 +5,7 @@ import { draftPool } from '../data/draftPool';
 import { tierContextWithSixthMan } from './sixthMan';
 import { effectiveTalent } from './grades';
 import { pb2PeakSpan } from './pb2Peak';
+import { USER_WINDOW_ORDER } from '../data/userTierCalibration';
 import { envVar } from './env';
 const PB2_ON = (envVar('PB2') ?? '1') === '1';
 
@@ -74,7 +75,9 @@ export function buildPeakSpanByName(keep: (span: PlayerSpan) => boolean = () => 
     // drafts as a player's representative should be their real, tier-capped best, matching every
     // other real gameplay decision now (see that function's own docstring).
     // 2026-12-22 (PB2): szczyt wg 2.0 (pb2Peak.ts), gdy gracz jest w 2.0; inaczej wg talentu 1.0.
-    const p2 = pb2Peaks && PB2_ON ? pb2PeakSpan(span.playerName) : null;
+    // 2026-12-24 (the user: "tak, LeBron 2012-14"): a player whose windows the user ordered by hand (`USER_WINDOW_ORDER`)
+    // keeps that order's first window — 2.0 gave LeBron 2008-10, PRIME 96, while his 2012-14 reads 101.
+    const p2 = pb2Peaks && PB2_ON && !USER_WINDOW_ORDER[span.playerName] ? pb2PeakSpan(span.playerName) : null;
     if (p2 && keep(p2)) { bestByPlayer.set(key, p2); continue; }
     const currentTal = effectiveTalent(current);
     const spanTal = effectiveTalent(span);

@@ -1,15 +1,15 @@
-import { initialAndSurname, nameForms, nicknameIfNeeded } from '../data/nicknames';
-import { useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { initialAndSurname, nameForms, nicknameIfNeeded, surnameOf } from '../data/nicknames';
+import { useContext, useState, type CSSProperties } from 'react';
 import { DC } from '../engine/rotation';
 import type { PlayerSpan } from '../data/schema';
 import { headshotUrl } from '../data/headshots';
 import { teamColors } from '../data/teamColors';
 import { teamsForSpan } from '../engine/spanTeams';
 import { isBombMasked, maskName, maskText, maskYears } from '../components/bombMask';
-import { cardTags, styleRoles } from '../components/cardRoles';
+import { cardTags } from '../components/cardRoles';
 import { BRAND_MARK } from '../brand';
 import { bandInk } from './color';
-import { FaceContext, FitName, fmtCaps, cx } from './frame';
+import { FaceContext, FitName, cx } from './frame';
 export * from './frame';
 
 /**
@@ -92,7 +92,16 @@ export function NFace({ name, className, span }: { name: string; className?: str
   const [failed, setFailed] = useState<string | null>(null);
   const open = useContext(FaceContext);
   if (isBombMasked(name)) return <span className={cx('ini', className)}>?</span>;
-  const face = src && failed !== src ? <img className={className} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} /> : <span className={cx('ini', className)}>{initials(name)}</span>;
+  // 2026-12-23 (the UI pass): a face whose stretch is known stands on his team's colour, as on the cards (`.nf`).
+  const team = span && bandStyle(span);
+  const face =
+    src && failed !== src ? (
+      <img className={cx(team && 'nf', className) || undefined} style={team} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} />
+    ) : (
+      <span className={cx('ini', team && 'nf', className)} style={team}>
+        {initials(name)}
+      </span>
+    );
   if (!span || !open) return face;
   return (
     <button
@@ -151,7 +160,7 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
                   <NFace name={starter.span.playerName} span={starter.span} />
                 </span>
                 <span className="rc-main">
-                  <b>{maskName(starter.span.playerName)}</b> <span className="rc-meta">{shortYears(maskYears(starter.span.playerName, starter.span.spanLabel))} · {minLabel(starter.minutes, -1, roles)}</span>
+                  <b>{maskName(starter.span.playerName)}</b> <span className="rc-meta">{shortYears(maskYears(starter.span.playerName, starter.span.spanLabel))}, {minLabel(starter.minutes, -1, roles)}</span>
                 </span>
                 <span className="rc-bench">
                   {bench.map((b) => (
@@ -161,7 +170,7 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
                         <NFace name={b.span.playerName} span={b.span} />
                       </span>
                       <span className="rc-bt">
-                        <span className="rc-bn">{maskName(b.span.playerName)}</span> <span className="rc-meta">{shortYears(maskYears(b.span.playerName, b.span.spanLabel))} · {minLabel(b.minutes, bench.indexOf(b), roles)}</span>
+                        <span className="rc-bn">{maskName(b.span.playerName)}</span> <span className="rc-meta">{shortYears(maskYears(b.span.playerName, b.span.spanLabel))}, {minLabel(b.minutes, bench.indexOf(b), roles)}</span>
                       </span>
                     </span>
                   ))}
@@ -188,7 +197,7 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
                 <span className="rl-main">
                   <FitShortName as="b" name={starter.span.playerName} />
                   <span>
-                    {maskYears(starter.span.playerName, starter.span.spanLabel)} · {minLabel(starter.minutes, -1, roles)}
+                    {maskYears(starter.span.playerName, starter.span.spanLabel)}, {minLabel(starter.minutes, -1, roles)}
                   </span>
                 </span>
               </span>
@@ -202,7 +211,7 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
                       <span className="rl-main">
                         <FitShortName as="b" name={b.span.playerName} />
                         <span>
-                          {maskYears(b.span.playerName, b.span.spanLabel)} · {minLabel(b.minutes, bench.indexOf(b), roles)}
+                          {maskYears(b.span.playerName, b.span.spanLabel)}, {minLabel(b.minutes, bench.indexOf(b), roles)}
                         </span>
                       </span>
                     </span>
@@ -221,90 +230,6 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
   );
 }
 
-export function NCard({
-  span,
-  cls,
-  over,
-  took,
-  onClick,
-  disabled,
-  title,
-  costLabel,
-  bandLabel,
-  pos,
-  jokerBand,
-  foot,
-}: {
-  span: PlayerSpan;
-  cls?: string;
-  /** "Over the cap by 0.9" in place of the stats. */
-  over?: string;
-  /** The AI's choice tag. */
-  took?: string;
-  onClick?: () => void;
-  disabled?: boolean;
-  title?: string;
-  costLabel?: ReactNode;
-  bandLabel?: ReactNode;
-  pos?: string;
-  /** A turned-over Joker: the band reads "JOKER · team" in gold. */
-  jokerBand?: boolean;
-  /** A line between the style and the stats (Draw Five: his PRIME and his price against the average). */
-  foot?: ReactNode;
-}) {
-  const band = spanBand(span);
-  const roles = styleRoles(span);
-  const inner = (
-    <>
-      <div className={cx('top', jokerBand && 'jk')}>
-        <span>{bandLabel ?? (jokerBand ? `JOKER · ${band.code}` : band.code)}</span>
-        <span className="cost">{costLabel ?? fmtCaps(span.fga)}</span>
-      </div>
-      <div className="pic">
-        <NFace name={span.playerName} />
-      </div>
-      <div className="nm">{maskName(span.playerName)}</div>
-      <div className="sb">
-        {pos ?? span.primaryPosition} · {maskYears(span.playerName, span.spanLabel)}
-      </div>
-      <div className="roles">{roles.length ? roles.join(' · ') : ' '}</div>
-      {foot && <div className="foot">{foot}</div>}
-      {over ? (
-        <div className="over">{over}</div>
-      ) : (
-        <div className="st">
-          <div>
-            <b>{span.box.ppg.toFixed(1)}</b>
-            <span>PTS</span>
-          </div>
-          <div>
-            <b>{span.box.rpg.toFixed(1)}</b>
-            <span>REB</span>
-          </div>
-          <div>
-            <b>{span.box.apg.toFixed(1)}</b>
-            <span>AST</span>
-          </div>
-        </div>
-      )}
-      {took && <span className="took">{took}</span>}
-    </>
-  );
-  const style = { '--team': band.color, '--team-ink': band.ink } as CSSProperties;
-  if (onClick) {
-    return (
-      <button type="button" className={cx('card', cls)} style={style} onClick={onClick} disabled={disabled} title={title}>
-        {inner}
-      </button>
-    );
-  }
-  return (
-    <div className={cx('card', cls)} style={style} title={title}>
-      {inner}
-    </div>
-  );
-}
-
 /** The face-down deck with the brand mark. */
 export function CardBack() {
   return (
@@ -314,12 +239,6 @@ export function CardBack() {
   );
 }
 
-/** A phone's slot has room for about seven letters: a longer surname gives way to the first name
- * ("Klay" for Thompson; 2026-10-29, the user: "Może być po prostu 'Klay'"). */
-function surnameOf(shown: string): string {
-  const w = shown.split(' ');
-  return w.length > 2 && /^(Jr\.?|Sr\.?|II|III|IV)$/i.test(w[w.length - 1]) ? w.slice(-2).join(' ') : w[w.length - 1];
-}
 /** 2026-11-12: which of these fits is measured (`FitName`), not counted — the surname, else a
  * shorter first name, else the nickname. */
 export function phoneSlotForms(shown: string): string[] {
@@ -329,17 +248,10 @@ export function phoneSlotForms(shown: string): string[] {
 }
 
 /** The desk's lines as printed voices (mockup `mini.html#results` "The room"). */
-/** A stable small number from a string (the room's reply / like counts and post ages). */
-function seeded(text: string, salt: number): number {
-  let h = 2166136261 ^ salt;
-  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return (h >>> 0) / 4294967296;
-}
-const countLabel = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n));
 const handleOf = (name: string) => `@${name.toLowerCase().replace(/[^a-z]+/g, '')}`;
 /** 2026-10-29 (the user: "the room looks uninviting — drop the odd asides, make it a discussion
  * straight off X"): stage cues (*nods*) are dropped, the tag line goes, and each voice is a post —
- * avatar, name, handle, age, text, reply / repost / like counts; a reply hangs off the post above. */
+ * avatar, name, handle, text; a reply hangs off the post above. 2026-12-28: no invented likes or ages. */
 const withoutCues = (text: string) =>
   text.replace(/\*[^*]+\*/g, ' ').replace(/\s+([.,!?…])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 
@@ -369,7 +281,6 @@ export function NightVoices({ voices, cast, fold }: { voices: { who: string; kin
         const x = cast[v.who];
         const name = x?.name ?? v.who;
         const next = posts[i + 1];
-        const likes = Math.round(4 + 1800 * seeded(v.text, 1) ** 3);
         return (
           <article key={i} className={cx('xpost', v.reply && 'reply', next?.reply && i + 1 < cut && 'thread')}>
             <span className="xav" style={{ background: `hsl(${x?.hue ?? 210} 42% 36%)` }} aria-hidden="true">
@@ -378,17 +289,9 @@ export function NightVoices({ voices, cast, fold }: { voices: { who: string; kin
             <div className="xbody">
               <div className="xhead">
                 <b>{name}</b>
-                <span>
-                  {handleOf(name)} · {1 + Math.floor(58 * seeded(v.text, 2))}m
-                </span>
+                <span>{handleOf(name)}</span>
               </div>
               <p>{v.text}</p>
-              <div className="xact" aria-hidden="true">
-                <span>💬 {countLabel(Math.round(likes * (0.05 + 0.1 * seeded(v.text, 3))))}</span>
-                <span>⟲ {countLabel(Math.round(likes * (0.08 + 0.2 * seeded(v.text, 4))))}</span>
-                {/* A post praising the roster is one you liked (the user, 2026-10-29). */}
-                <span className={v.kind === 'praise' ? 'liked' : undefined}>{v.kind === 'praise' ? '♥' : '♡'} {countLabel(likes + (v.kind === 'praise' ? 1 : 0))}</span>
-              </div>
             </div>
           </article>
         );
