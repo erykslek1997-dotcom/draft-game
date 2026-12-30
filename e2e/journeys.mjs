@@ -178,6 +178,9 @@ export const JOURNEYS = {
   /** The Run: a squad built from the board, the map, the first game; then on until the run is over. */
   async run(t) {
     await start(t, /^\d*The Run/);
+    await t.until('.d5i-go .btn', [], { label: 'The Run pre-game' });
+    await t.at('run pre-game');
+    await t.tap(/^Build your squad/);
     await t.until('#rn-coach', [], { label: 'the board' });
     await t.at('run board');
     await t.open('run how to play', /^How to play/);

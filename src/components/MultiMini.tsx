@@ -36,6 +36,8 @@ import { Actions, Btn, H3, Kv, Mast, NightGame, PhoneDock, Prompt, RoomDockConte
 import { copyLink } from './shareSave';
 import { TEAM_COUNT } from '../engine/positions';
 import { QUICK_ROUNDS } from '../engine/quickDraft';
+import { ModeIntro } from '../night/ModeIntro';
+import ModeIntroCard from '../night/ModeIntroCard';
 
 const NICK_KEY = 'draftverse.mp.nick';
 
@@ -404,7 +406,7 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
     );
   }
 
-  const link = roomLink(code);
+  const link = roomLink(code), kind = room?.teams === 2 ? 'duel' : (room?.rounds ?? 0) > 5 ? 'alltime' : 'mini';
   const gone = room === null && members.length === 0;
   return (
     <RoomDockContext.Provider value={dock}>
@@ -478,6 +480,17 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
                 {starting ? 'Starting…' : members.length < 2 ? 'Start anyway' : 'Start the draft'}
               </Btn>
             )}
+            {/* 2026-12-30: the mode's pre-game while the room waits. A room's draft runs on its clock from the host's start, so it goes here. */}
+            {room && (
+              <ModeIntro
+                key={kind}
+                mode={kind}
+                cap={room.cap ?? 70}
+                rounds={room.rounds ?? QUICK_ROUNDS}
+                cards={<ModeIntroCard mode={kind} cap={room.cap ?? 70} />}
+                room={{ clock: clockWords(room.clock_s ?? 120), rival: members.find((m) => m.user_id !== me)?.nickname }}
+              />
+            )}
           </>
         )}
         <PhoneDock
@@ -502,6 +515,9 @@ function Room({ roomId, code, me, onExit, onOver }: { roomId: string; code: stri
     </RoomDockContext.Provider>
   );
 }
+
+/** A pick clock in words: "45 seconds", "a minute", "2 minutes". */
+const clockWords = (s: number) => (s % 60 ? `${s} seconds` : s === 60 ? 'a minute' : `${s / 60} minutes`);
 
 /** The room's chat (2026-11-12): a bubble in the corner (the Chat tab of the phone's bar) that opens into the conversation. */
 function RoomChat({

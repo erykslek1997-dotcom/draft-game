@@ -257,3 +257,32 @@
   :root .nt .rn-legs b { font-size: 12px; line-height: 19px; }
   :root .nt .rn-friend { font-size: 12px; }
 }
+
+/* the pre-game (`RunIntro.tsx`) */
+:root .nt .rn-in-l { margin: 16px 0 0; display: grid; gap: 14px; }
+:root .nt .rn-in-l > div { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: center; }
+:root .nt .rn-in-l dt { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--surf2); }
+:root .nt .rn-in-l dt.k-hard { outline: 2px solid var(--gold); outline-offset: -2px; }
+:root .nt .rn-in-l dt.k-boss { background: var(--red); }
+:root .nt .rn-in-l dt:not(.k-game, .k-hard) > svg { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+:root .nt .rn-in-l dd { margin: 0; font-size: 14px; line-height: 1.35; color: var(--ink2); }
+:root .nt .rn-in-l dd b { display: block; font: 700 18px/1.15 var(--cond); color: var(--ink); }
+:root .nt .d5i-pic.road svg { width: 96px; height: 48px; overflow: visible; }
+:root .nt .d5i-pic.road circle { fill: var(--ink4); }
+:root .nt .d5i-pic.road circle.on { fill: var(--card); }
+:root .nt .d5i-pic.road circle.boss { fill: var(--red); }
+:root .nt .d5i-pic.road line { stroke: var(--gold); stroke-width: 2; }
+:root .nt .d5i-pic.up { align-items: flex-end; gap: 5px; padding-bottom: 11px; }
+:root .nt .d5i-pic.up > i { width: 10px; height: calc(10px + var(--i) * 7px); border: 0; border-radius: 1px; background: var(--gold); }
+.nt .d5i.story > .in .d5i-pic.road line { animation: st-in 0.4s ease-out calc(var(--at) + 0.35s + var(--i) * 0.26s) backwards; }
+.nt .d5i.story > .in .d5i-pic.road circle.on { transform-box: fill-box; transform-origin: center; animation: st-pop 0.4s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--at) + 0.35s + var(--i) * 0.26s) backwards; }
+.nt .d5i.story > .in .d5i-pic.up > i { transform-origin: 50% 100%; animation: st-rise 0.45s ease-out calc(var(--at) + 0.35s + var(--i) * 0.18s) backwards; }
+.nt .d5i.story > .in .rn-in-l > div { animation: st-up 0.7s cubic-bezier(0.2, 0.8, 0.25, 1) calc(0.6s + var(--i) * 0.75s) backwards; }
+@keyframes st-rise { from { opacity: 0; transform: scaleY(0); } }
+@media (max-width: 600px) {
+  :root .nt .d5i-pic.up { padding-bottom: 8px; }
+  :root .nt .d5i-pic.up > i { height: calc(8px + var(--i) * 6px); }
+  :root .nt .rn-in-l { gap: 12px; margin-top: 12px; }
+  :root .nt .rn-in-l dd { font-size: 13.5px; }
+  :root .nt .rn-in-l dd b { font-size: 16px; }
+}
