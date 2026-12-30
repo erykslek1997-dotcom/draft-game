@@ -20,7 +20,10 @@ import {
   quickLeaguePickSteps,
   resolveQuickAiPickIfNeeded,
   autoFinishQuickDraft,
+  fiveSoFar,
   isQuickPickLegal,
+  onePerPosition,
+  quickPositionFull,
   isQuickRuleBlocked,
   quickDailyAlternative,
   quickPickBlockReason,
@@ -514,7 +517,11 @@ function QuickDraftBoard({
   };
   const [search, setSearch] = useState('');
   const [caps, setCaps] = useState<[number, number]>([0, CAPS_TOP]);
-  const humanAssignment = useMemo(() => bestPrimaryAssignment(humanTeam.roster).assignment, [humanTeam.roster]);
+  // 2026-12-30: one player at a position (quickDraft.ts `onePerPosition`), so everybody stands at his own.
+  const oneEach = onePerPosition(state);
+  const humanAssignment = useMemo(() => (oneEach ? fiveSoFar(humanTeam.roster) : bestPrimaryAssignment(humanTeam.roster).assignment), [humanTeam.roster, oneEach]);
+  // Nothing is closed once your five is in: the list is there to look at while the others finish.
+  const full = useMemo(() => new Set(SLOTS.filter((s) => humanTeam.roster.length < QUICK_ROUNDS && quickPositionFull(state, humanTeam, s))), [state, humanTeam]);
   const humanStarters = useMemo(() => Object.values(humanAssignment).filter((p): p is PlayerSpan => Boolean(p)), [humanAssignment]);
   const have = useMemo(() => new Set(SLOTS.filter((s) => humanAssignment[s])), [humanAssignment]);
   // The tab: the first open position once you have a player (the list shows what you need), all
@@ -535,14 +542,16 @@ function QuickDraftBoard({
     if (!daily || state.complete) return left;
     return left.filter((e) => {
       const span = quickDailyAlternative(state, e.span.id) ?? e.span;
-      return canPick ? isQuickPickLegal(state, span.id) : span.fga <= budget.maxThisPick && !isQuickRuleBlocked(state, span.id);
+      return canPick ? isQuickPickLegal(state, span.id) : span.fga <= budget.maxThisPick && !isQuickRuleBlocked(state, span.id) && !full.has(span.primaryPosition);
     });
-  }, [state, daily, canPick, budget]);
+  }, [state, daily, canPick, budget, full]);
+  /** Where he plays in the years you would get him in (a daily's rule can leave you his others). */
+  const posOf = useCallback((e: { span: PlayerSpan }) => ((daily && quickDailyAlternative(state, e.span.id)) || e.span).primaryPosition, [daily, state]);
   const counts = useMemo(() => {
     const c = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 } as Record<Position, number>;
-    for (const e of available) c[e.span.primaryPosition] += 1;
+    for (const e of available) if (!full.has(posOf(e))) c[posOf(e)] += 1;
     return c;
-  }, [available]);
+  }, [available, full, posOf]);
   // "Show players that fit" lists only the players this pick can take; any change to the filters,
   // or the next pick, ends that view.
   const [fitView, setFitView] = useState<string | null>(null);
@@ -557,11 +566,12 @@ function QuickDraftBoard({
     const [lo, hi] = caps;
     return available
       .filter((e) => !fitOnly || isQuickPickLegal(state, (daily ? quickDailyAlternative(state, e.span.id) : null)?.id ?? e.span.id))
-      .filter((e) => on === 'ALL' || e.span.primaryPosition === on)
-      .filter((e) => !q || e.span.playerName.toLowerCase().includes(q))
+      .filter((e) => on === 'ALL' || posOf(e) === on)
+      // A position you have leaves the list; a search still finds the player, with the reason on his card.
+      .filter((e) => (q ? e.span.playerName.toLowerCase().includes(q) : !full.has(posOf(e))))
       .filter((e) => e.span.fga >= lo && (hi >= CAPS_TOP || e.span.fga <= hi))
       .sort((a, b) => b.tal - a.tal || allStarCount(b.span.playerName) - allStarCount(a.span.playerName));
-  }, [available, on, search, caps, fitOnly, state, daily]);
+  }, [available, on, search, caps, fitOnly, state, daily, full, posOf]);
   const shown = filtered.slice(0, visible);
   // Live for the room: what you browse on the clock (the tab, the caps filter, your latest star).
   const [eyeing, setEyeing] = useState<string | undefined>(undefined);
@@ -572,8 +582,8 @@ function QuickDraftBoard({
   }, [sendPeek, canPick, on, caps, eyeing]);
   const anyLegal = !canPick || shown.some((e) => isQuickPickLegal(state, e.span.id));
   useLayoutEffect(() => {
-    if (!anyLegal && plainList && autoFit?.pick !== state.draftedIds.size) setAutoFit({ pick: state.draftedIds.size, on: true });
-  }, [anyLegal, plainList, autoFit, state.draftedIds.size]);
+    if (!anyLegal && plainList && !(on !== 'ALL' && full.has(on)) && autoFit?.pick !== state.draftedIds.size) setAutoFit({ pick: state.draftedIds.size, on: true });
+  }, [anyLegal, plainList, autoFit, state.draftedIds.size, on, full]);
 
   const spanById = useMemo(() => new Map(state.teams.flatMap((t) => t.roster.map((p) => [p.id, p] as const))), [state.teams]);
   const teamById = useMemo(() => new Map(state.teams.map((t) => [t.id, t] as const)), [state.teams]);
@@ -709,9 +719,11 @@ function QuickDraftBoard({
     return {
       key: peak.id,
       span,
+      pos: oneEach ? span.primaryPosition : undefined,
       tier,
       legal,
       starred: bigBoard.includes(peak.playerName),
+      ruleNote: !state.complete && full.has(span.primaryPosition) ? `You have your ${span.primaryPosition}` : undefined,
       hot: canPick && i === shown.findIndex((e) => isQuickPickLegal(state, (daily ? quickDailyAlternative(state, e.span.id) : null)?.id ?? e.span.id)),
       title: !canPick
         ? `${teamLabel(currentTeam)} on the clock`
@@ -719,7 +731,9 @@ function QuickDraftBoard({
           ? `Today's rule: ${daily!.ruleLine.toLowerCase()}.`
           : legal
             ? `Draft ${maskName(span.playerName)}`
-            : quickPickBlockReason(state, span.id) === 'reserve'
+            : full.has(span.primaryPosition)
+              ? `You already have your ${span.primaryPosition}.`
+              : quickPickBlockReason(state, span.id) === 'reserve'
               ? `Too expensive right now: keep ${budget.reserved} caps for your other ${budget.slotsLeft - 1} pick${budget.slotsLeft - 1 === 1 ? '' : 's'}. This pick can cost up to ${maxPick}.`
               : `Over the ${state.capLimit}-cap limit.`,
     };
@@ -787,7 +801,12 @@ function QuickDraftBoard({
             <b>You can spend up to {fmtCaps(maxPick)} caps here.</b> The list shows who fits.
           </Notice>
         )}
-        {canPick && !anyLegal && (
+        {on !== 'ALL' && full.has(on) && !search && (
+          <Notice action="Show open positions" onAction={() => setTab('ALL')}>
+            <b>You already have your {on}.</b>
+          </Notice>
+        )}
+        {canPick && !anyLegal && !(on !== 'ALL' && full.has(on)) && (
           <Notice
             action="Show players that fit"
             onAction={() => {

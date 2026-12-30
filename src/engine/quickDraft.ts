@@ -11,6 +11,7 @@ import {
   canFillFromLookup,
   MARGIN_PER_CONTENDING_TEAM,
   isRealPositionFit,
+  positionFitMultiplier,
   type CheapestLookup,
 } from './positions';
 import { pickForAi, type AiDraftRuleset } from './aiDrafter';
@@ -19,7 +20,7 @@ import { forgetLeaguePlans, leagueSearch, type LeagueTurn } from './leagueAi';
 import { effectiveTalent } from './grades';
 import { mulberry32, mixSeed, randomSeed } from './rng';
 import { dailyRuleBlocks } from './dailyDraft';
-import type { DailyRule } from '../dailyDraftDay';
+import { MINI_ONE_FROM, type DailyRule } from '../dailyDraftDay';
 import type { DraftHistoryEntry, Team, Rotation, SlotAssignment } from './types';
 
 /**
@@ -113,6 +114,8 @@ export interface QuickDraftState {
   capLimit: number;
   /** The day's rule in a daily — the human team's only; the CPU drafts from the whole pool. */
   dailyRule?: DailyRule;
+  /** The daily's date (YYYY-MM-DD). */
+  dailyDay?: string;
   /** A Duel's small board (2026-11-12): only these players can be drafted. */
   pool?: Set<string>;
   /** Your league (leagues.ts): the rivals draft with leagueAi.ts. Unset in the dailies and the online rooms. */
@@ -179,7 +182,7 @@ function createInitialTeams(humanTeamName: string | undefined, rng: () => number
 export function createQuickDraft(
   humanTeamName?: string,
   seed: number = randomSeed(),
-  daily?: { cap: number; rule: DailyRule },
+  daily?: { cap: number; rule: DailyRule; day?: string },
 ): QuickDraftState {
   if (import.meta.env?.DEV) {
     // eslint-disable-next-line no-console
@@ -195,13 +198,77 @@ export function createQuickDraft(
     seed,
     capLimit: daily?.cap ?? QUICK_CAP_LIMIT,
     dailyRule: daily && daily.rule.kind !== 'open' ? daily.rule : undefined,
+    ...(daily?.day ? { dailyDay: daily.day } : {}),
   };
 }
 
-/** Whether today's rule keeps `player` from the team on the clock (the human team only). */
+/** Whether today's rule keeps `player` from the team on the clock (the human team only), or his position is taken. */
 function ruleBlocks(state: QuickDraftState, player: PlayerSpan): boolean {
   const team = state.teams[currentTeamIndex(state)];
-  return team.isHuman && dailyRuleBlocks(state.dailyRule, player, team.roster);
+  return (team.isHuman && dailyRuleBlocks(state.dailyRule, player, team.roster)) || quickPositionFull(state, team, player.primaryPosition);
+}
+
+/**
+ * 2026-12-30 (the user: "tak, dodaj limit w Mini Draft", after a player took four centers in a daily): one player at a
+ * position, as the pre-game says ("until you have a starter at every position"). The Duel keeps its free five, and a
+ * daily already under way its old rules.
+ */
+export const onePerPosition = (state: QuickDraftState): boolean => !state.pool && (!state.dailyDay || state.dailyDay >= MINI_ONE_FROM);
+const heldAt = (team: Team, pos: Position) => team.roster.filter((p) => p.primaryPosition === pos).length;
+export function quickPositionFull(state: QuickDraftState, team: Team, pos: Position): boolean {
+  if (!onePerPosition(state)) return false;
+  const here = heldAt(team, pos);
+  return here > 0 && here >= (team.isHuman && state.dailyRule ? ruleDayLimit(state, team) : 1);
+}
+
+/** Cheapest first, one entry a name and position: whom `team` could still take today. */
+const openCache = new WeakMap<QuickDraftState, Map<string, { name: string; fga: number; pos: Position }[]>>();
+function openTo(state: QuickDraftState, team: Team): { name: string; fga: number; pos: Position }[] {
+  const ruled = team.isHuman && !!state.dailyRule, key = ruled ? team.id : '';
+  let byTeam = openCache.get(state);
+  if (!byTeam) openCache.set(state, (byTeam = new Map()));
+  let list = byTeam.get(key);
+  if (!list) {
+    list = availablePlayers(state)
+      .filter((p) => !ruled || !dailyRuleBlocks(state.dailyRule, p, team.roster))
+      .map((p) => ({ name: normalizePlayerName(p.playerName), fga: p.fga, pos: p.primaryPosition }))
+      .sort((a, b) => a.fga - b.fga);
+    byTeam.set(key, list);
+  }
+  return list;
+}
+
+/** What the rest of the five costs at the cheapest after `picked`: one at every open position, and on a day whose rule leaves nobody there, anybody else it lets in. Infinity when there aren't enough. */
+function positionReserve(state: QuickDraftState, team: Team, picked: { name: string; pos: Position }): number {
+  const open = new Set(STARTER_SLOTS.filter((pos) => pos !== picked.pos && heldAt(team, pos) === 0));
+  let left = QUICK_ROSTER_SIZE - team.roster.length - 1, sum = 0;
+  const taken = new Set([picked.name]);
+  for (const onlyOpen of team.isHuman && state.dailyRule ? [true, false] : [true]) {
+    for (const e of openTo(state, team)) {
+      if (left <= 0) return sum;
+      if (taken.has(e.name) || (onlyOpen && !open.has(e.pos))) continue;
+      if (onlyOpen) open.delete(e.pos);
+      taken.add(e.name);
+      sum += e.fga;
+      left--;
+    }
+  }
+  return left > 0 ? Infinity : sum;
+}
+const marginFor = (state: QuickDraftState, slots: number) => MARGIN_PER_CONTENDING_TEAM * (state.teams.length - 1) * slots;
+
+/** How many you may have at a position on a day with a rule: one, but a rule can leave nobody for a spot (Villains has no shooting guard), and then two, and more only if two isn't enough. */
+const ruleDayLimitCache = new WeakMap<QuickDraftState, number>();
+function ruleDayLimit(state: QuickDraftState, team: Team): number {
+  let limit = ruleDayLimitCache.get(state);
+  if (limit === undefined) {
+    const capLeft = state.capLimit - totalFga(team.roster.map((p) => p.fga)), after = QUICK_ROSTER_SIZE - team.roster.length - 1;
+    const fits = openTo(state, team).filter((e) => e.fga <= capLeft + 1e-9);
+    limit = 1;
+    while (limit < QUICK_ROSTER_SIZE && !fits.some((e) => heldAt(team, e.pos) < limit! && (after <= 0 || positionReserve(state, team, e) <= capLeft - e.fga - marginFor(state, after) + 1e-9))) limit++;
+    ruleDayLimitCache.set(state, limit);
+  }
+  return limit;
 }
 
 /**
@@ -213,9 +280,12 @@ export function quickDailyAlternative(state: QuickDraftState, playerId: string):
   const player = spanFor(playerId);
   const rule = state.dailyRule;
   if (!player || !rule) return null;
-  const roster = state.teams.find((t) => t.isHuman)!.roster;
+  const you = state.teams.find((t) => t.isHuman)!, roster = you.roster;
   if (!dailyRuleBlocks(rule, player, roster)) return null;
-  const others = (spansByNormalizedName.get(normalizePlayerName(player.playerName)) ?? []).filter((s) => !dailyRuleBlocks(rule, s, roster));
+  const allowed = (spansByNormalizedName.get(normalizePlayerName(player.playerName)) ?? []).filter((s) => !dailyRuleBlocks(rule, s, roster));
+  // Years at a position you still need come before years at one you have.
+  const fits = allowed.filter((s) => !quickPositionFull(state, you, s.primaryPosition));
+  const others = fits.length ? fits : allowed;
   return others.length ? others.reduce((best, s) => (effectiveTalent(s) > effectiveTalent(best) ? s : best)) : null;
 }
 
@@ -286,7 +356,9 @@ function strictPickLegal(state: QuickDraftState, playerId: string): boolean {
 
   const capRemainingAfterPick = state.capLimit - totalFga([...currentFgas, player.fga]);
   const lookup = getCheapestLookup(state);
-  return canFillFromLookup(lookup, slotsLeftAfterPick, capRemainingAfterPick, normalizePlayerName(player.playerName));
+  const name = normalizePlayerName(player.playerName);
+  if (!canFillFromLookup(lookup, slotsLeftAfterPick, capRemainingAfterPick, name)) return false;
+  return !onePerPosition(state) || positionReserve(state, team, { name, pos: player.primaryPosition }) <= capRemainingAfterPick - marginFor(state, slotsLeftAfterPick) + 1e-9;
 }
 
 function strictCheckIsDeadEnd(state: QuickDraftState): boolean {
@@ -342,19 +414,25 @@ export function quickPickBudget(state: QuickDraftState, team: Team = state.teams
   if (slotsAfter > 0) {
     const { sorted } = getCheapestLookup(state);
     for (let i = 0; i < slotsAfter && i < sorted.length; i++) reserved += sorted[i].fga;
-    reserved += MARGIN_PER_CONTENDING_TEAM * (state.teams.length - 1) * slotsAfter;
+    // One at a position: the cheapest way to fill the other spots, with this pick where it leaves the least to set aside.
+    if (onePerPosition(state)) {
+      const open = STARTER_SLOTS.filter((pos) => heldAt(team, pos) === 0);
+      if (open.length) reserved = Math.max(reserved, Math.min(...open.map((pos) => positionReserve(state, team, { name: '', pos }))));
+    }
+    reserved += marginFor(state, slotsAfter);
   }
   const round1 = (n: number) => Math.round(n * 10) / 10;
   return { capLeft: round1(capLeft), slotsLeft, reserved: round1(reserved), maxThisPick: round1(Math.max(0, capLeft - reserved)) };
 }
 
 /** Why `playerId` can't be drafted right now, for button tooltips — `null` when it can. */
-export function quickPickBlockReason(state: QuickDraftState, playerId: string): 'cap' | 'reserve' | 'rule' | null {
+export function quickPickBlockReason(state: QuickDraftState, playerId: string): 'cap' | 'reserve' | 'rule' | 'position' | null {
   if (isQuickPickLegal(state, playerId)) return null;
   const player = spanFor(playerId);
   if (!player) return 'cap';
-  if (ruleBlocks(state, player)) return 'rule';
   const team = state.teams[currentTeamIndex(state)];
+  if (quickPositionFull(state, team, player.primaryPosition)) return 'position';
+  if (ruleBlocks(state, player)) return 'rule';
   return isCapLegal(team.roster.map((p) => p.fga), player.fga, state.capLimit) ? 'reserve' : 'cap';
 }
 
@@ -420,16 +498,13 @@ function openSlots(roster: PlayerSpan[]): typeof STARTER_SLOTS {
  * exactly mirroring `draft.ts`'s own three-tier shape and its "some pick is always possible"
  * guarantee.
  *
- * Deliberately CPU-only throughout: the human's own turn stays fully unrestricted, same "FULL
- * BOARD FOR HUMAN" philosophy `draft.ts`'s own `strictPickLegal` docstring already established —
- * a human who drafts two SGs and skips SF is a strategic choice to live with, not something to
- * block.
+ * CPU-only: the human's own turn follows `onePerPosition` instead (since 2026-12-30).
  */
 function resolveAutomatedPick(state: QuickDraftState): QuickDraftState | null {
   const teamIdx = currentTeamIndex(state);
   const team = state.teams[teamIdx];
   // Auto-finish (testing) drafts the human team too: it keeps to today's rule like the player must.
-  const fullAvailable = team.isHuman && state.dailyRule ? availablePlayers(state).filter((p) => !ruleBlocks(state, p)) : availablePlayers(state);
+  const fullAvailable = (team.isHuman && state.dailyRule) || onePerPosition(state) ? availablePlayers(state).filter((p) => !ruleBlocks(state, p)) : availablePlayers(state);
   if (fullAvailable.length === 0) return null;
 
   // CPU-only (this function is never called for the human's own turn — see
@@ -521,6 +596,17 @@ export function autoFinishQuickDraft(state: QuickDraftState): QuickDraftState {
     s = next;
   }
   return s;
+}
+
+/** Your five so far with one at a position: everybody at his own, a second one (a daily whose rule leaves nobody else) in the open spot he plays best. */
+export function fiveSoFar(roster: PlayerSpan[]): Partial<Record<Position, PlayerSpan>> {
+  const at: Partial<Record<Position, PlayerSpan>> = {};
+  const rest = roster.filter((p) => (at[p.primaryPosition] ? true : ((at[p.primaryPosition] = p), false)));
+  for (const p of rest) {
+    const open = STARTER_SLOTS.filter((s) => !at[s]).sort((a, b) => positionFitMultiplier(p, b) - positionFitMultiplier(p, a));
+    if (open[0]) at[open[0]] = p;
+  }
+  return at;
 }
 
 /** Every finished team gets a fixed 48-min-per-starter rotation — same "bare five, no bench"

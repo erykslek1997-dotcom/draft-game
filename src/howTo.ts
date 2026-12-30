@@ -19,7 +19,7 @@ export const draftRules = ({ teams = 16, rounds = 10, cap }: { teams?: number; r
 ];
 
 export const miniRules = ({ teams = 16, rounds = 5, cap }: { teams?: number; rounds?: number; cap: number }): Rule[] => [
-  { title: 'Draft', body: `${teams} GMs take turns for ${rounds} rounds. You finish with a starting five and no bench.` },
+  { title: 'Draft', body: `${teams} GMs take turns for ${rounds} rounds. You finish with a starting five, one player at every position, and no bench.` },
   { title: 'Caps', body: `${priceOf} All five have to fit under ${cap}.` },
   { title: 'Years', body: 'Every player comes in his best years. There is nothing else to pick.' },
   { title: 'Rating', body: `After the last pick all ${teams} fives are rated and ranked, and then they play a tournament.` },

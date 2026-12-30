@@ -80,6 +80,8 @@ const THEMES_FROM = '2026-12-03';
 const PRIME_FROM = '2026-12-24';
 /** 2026-12-30: from this day the All-Time daily takes two players at a position, like the regular draft (a day under way keeps its rules). */
 export const PAIRS_FROM = '2026-12-31';
+/** 2026-12-30: the same for the Mini daily, one player at a position. */
+export const MINI_ONE_FROM = '2026-12-31';
 const CAPS: Record<DailyDraftMode, number[]> = { mini: [65, 70, 75, 80], alltime: [105, 110, 115.9, 120, 125], bomb: [105, 110, 115.9, 120, 125] }; // 2026-12-04: +15 with the ten-man roster (main cap 120 -> 135)
 /** Never in rounds 1-4 (TODO 3.4): rounds 5-8 of nine. */
 const BOMB_ROUNDS = [5, 6, 7, 8];

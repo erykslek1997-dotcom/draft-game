@@ -122,6 +122,8 @@ export function Notice({ children, action, onAction }: { children: ReactNode; ac
 export interface NightRow {
   key: string;
   span: PlayerSpan;
+  /** The position on his card when the draft holds one at a position (Mini): the one he takes, not all he can play. */
+  pos?: Position;
   tier: string;
   legal: boolean;
   hot?: boolean;
@@ -199,7 +201,7 @@ export function PlayerTable({
           <PrimeRow
             key={r.key}
             span={r.span}
-            pos={at ? r.span.primaryPosition : naturalPosition(r.span.playerName)}
+            pos={r.pos ?? (at ? r.span.primaryPosition : naturalPosition(r.span.playerName))}
             cls={[r.leaving ? 'leaving' : '', r.hot && r.legal ? 'hot' : '', !r.legal && !r.leaving && !waiting ? 'no' : '', r.taken ? 'taken' : ''].filter(Boolean).join(' ') || undefined}
             note={r.ruleNote ?? r.taken}
             over={r.over}
