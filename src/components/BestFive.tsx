@@ -193,6 +193,8 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   const [stage, setStage] = useState<'intro' | 'draft' | 'game' | 'result'>(savedDaily ? 'result' : first || introSkipped() ? 'draft' : 'intro');
   // A slot's cards stay face down until "Draw" (once per slot).
   const [freshSlot, setFreshSlot] = useState<Position | null>(savedDaily ? null : order[0]);
+  /** The position whose pack is open. */
+  const [opened, setOpened] = useState<Position | null>(null);
   const [result, setResult] = useState<{ score: LineupScore; targets: DailyTargets; grade: GolfGrade } | null>(() =>
     savedDaily ? resultFor(savedDaily, pool, shotsCap) : null,
   );
@@ -354,6 +356,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     setJokerReveal(null);
     setLog([]);
     setLanded(null);
+    setOpened(null);
     setChosen(null);
     setMatch(null);
     setDuel(null);
@@ -566,7 +569,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
         <>
           <section>
             <H3>The draft so far</H3>
-            <EmptyNote>No picks yet. You draw first, then the Machine drafts from its own deal: same deck, same cap.</EmptyNote>
+            <EmptyNote>No picks yet. You open your pack first, then the Machine picks from the cards you didn’t get.</EmptyNote>
           </section>
           {!veteran && <section>
             <H3>How it works</H3>
@@ -613,7 +616,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
           auto
           joker={false}
           daily={false}
-          note="The Machine draws from the same deck, under the same cap."
+          note="The Machine gets the other cards, under the same cap."
           onDone={() => setAiTurn((a) => a && { ...a, phase: 'think' })}
           renderCard={(c) => <PrimeCard span={c} />}
         />
@@ -640,7 +643,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
       ) : daily ? (
         `Today starts at ${activeSlot}. One try.`
       ) : freshSlot === activeSlot ? (
-        `${cards} cards off the deck.`
+        `${cards} of them in the pack, one for you.`
       ) : null,
       jokerHere && filledCount > 0 ? (
         <>
@@ -657,8 +660,8 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
       </span>
     )) : null;
     const him = taking ? hand.find((c) => c.id === taking.id) : undefined, cost = him ? (jokerHere?.card.id === him.id ? jokerHere.price : him.fga) : 0, still = left - cost, more = spotsLeft - (him ? 1 : 0);
-    // once the cards are open the deck beside them says it, where there is a deck
-    const said = freshSlot !== activeSlot || filledCount === 0;
+    // once the pack is open the line beside the cards says it, where there is one
+    const said = freshSlot !== activeSlot || opened === activeSlot;
     promptEl = (
       <ClockBar
         stick
@@ -683,8 +686,12 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
         slot={activeSlot}
         cards={hand}
         fresh={freshSlot === activeSlot}
-        // whoever has just asked for cards gets the first hand; the other four he draws himself
-        open={filledCount === 0}
+        pack={{
+          name: SLOT_NAME[activeSlot],
+          lines: jokerHere ? [`${hand.length - 1} cards and a Joker`, '50% legend, 50% scrub'] : [`${hand.length} cards`],
+          gold: Boolean(daily),
+        }}
+        onOpen={() => setOpened(activeSlot)}
         tip={words ?? (filledCount > 0 ? null : undefined)}
         joker={Boolean(jokerHere)}
         jokerId={jokerHere?.card.id}
@@ -1074,7 +1081,7 @@ function BestFiveResult({
       ['Best', targets.optimal],
       daily ? ['Streak', `🔥 ${streak?.current ?? 1}`] : ['Caps', `${fmtCaps(yourShots)}`],
     ],
-    foot: daily ? 'One board for everyone today. My five stays hidden till tomorrow.' : `Beat my ${score.composite} on the same deck.`,
+    foot: daily ? 'One board for everyone today. My five stays hidden till tomorrow.' : `Beat my ${score.composite} with the same cards.`,
   };
 
   const filmLines: { glyph: '+' | '−' | '!'; body: ReactNode }[] = [];
@@ -1374,7 +1381,7 @@ function JokerRecap({ jokers, lineup }: { jokers: DailyJoker[]; lineup: Lineup }
             <span className="jk">?</span>
             <span>
               {j.slot} Joker: <b>{maskName(j.span.playerName)}</b> {j.span.spanLabel}, {j.legend ? 'a legend' : 'a scrub'}.{' '}
-              {took ? (j.legend ? 'You hit the jackpot.' : 'You drew the short straw.') : j.legend ? 'You left him on the table.' : 'You left him in the deck.'}
+              {took ? (j.legend ? 'You hit the jackpot.' : 'You drew the short straw.') : j.legend ? 'You left him on the table.' : 'You left him in the pack.'}
             </span>
             <span className={`res${res === 'Jackpot' || res === 'Dodged' ? ' g' : ''}`}>{res}</span>
           </p>

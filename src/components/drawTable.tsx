@@ -4,7 +4,8 @@ import { headshotUrl } from '../data/headshots';
 import { STARTER_SLOTS } from '../engine/positions';
 import { primeOf } from '../engine/prime';
 import type { Lineup } from '../engine/bestFive';
-import { revealHand } from '../night/reveal';
+import { Pack, EmptyPack, type PackPrint } from '../night/Pack';
+import { openHand, revealHand, type OpenHand } from '../night/reveal';
 import { Btn, CardBack, H3, NFace, SLOT_NAME, buzz, cx, fmtCaps } from '../night/ui';
 import { reducedMotion } from '../settings';
 import { maskName } from './bombMask';
@@ -63,6 +64,8 @@ export function TaleOfTheTape({ yours, theirs, theirLabel }: { yours: Lineup; th
   );
 }
 
+/** He has a mouse: he clicks, everybody else taps. */
+const MOUSE = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
 const DEAL_STEP_MS = TEMPO.step;
 const DEAL_FLIGHT_MS = TEMPO.flight;
 
@@ -119,7 +122,8 @@ export function DeckHand({
   cards,
   fresh,
   auto,
-  open,
+  pack,
+  onOpen,
   joker,
   jokerId,
   daily,
@@ -144,8 +148,9 @@ export function DeckHand({
   label?: string;
   /** The line beside the open hand; null: there is nothing to say. */
   tip?: ReactNode;
-  /** A game's first hand: it is dealt to him, no button. */
-  open?: boolean;
+  /** The cards come in a pack that you tear open, and you turn them over yourself; `onOpen` when they are out of it. */
+  pack?: PackPrint;
+  onOpen?: () => void;
   onDone: () => void;
   renderCard: (span: PlayerSpan) => ReactNode;
 }) {
@@ -156,15 +161,6 @@ export function DeckHand({
     if (!auto || !fresh || reducedMotion()) return;
     deckSfx.shuffle();
     setDrawing(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (!open || !fresh || reducedMotion()) return;
-    const id = window.setTimeout(() => {
-      deckSfx.shuffle();
-      if (pile.current) setReveal(pile.current.getBoundingClientRect());
-    }, 450);
-    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [settled, setSettled] = useState(!fresh);
@@ -185,10 +181,15 @@ export function DeckHand({
   }, []);
   // Your own hand is revealed (`night/reveal.ts`); the AI's is dealt as before.
   const [reveal, setReveal] = useState<DOMRect | null>(null);
+  /** Somebody at 95 or more; who hides behind the Joker stays his secret. */
+  const star = cards.some((c) => c.id !== jokerId && primeOf(c) >= 95);
   const handEl = useRef<HTMLDivElement>(null);
   const revealing = useRef<{ skip: () => void } | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
+  /** Out of the pack, and so many of them still lie face down (-1: still on their way). */
+  const [down, setDown] = useState(-1);
+  const yours = useRef<OpenHand | null>(null), dragged = useRef(false);
   useLayoutEffect(() => {
     if (!reveal || !handEl.current) return;
     const cells = [...handEl.current.querySelectorAll<HTMLElement>('.hand-f')];
@@ -196,6 +197,29 @@ export function DeckHand({
     const box = handEl.current.getBoundingClientRect();
     const hidden = Math.min(box.bottom + 72 - window.innerHeight, box.top - 56);
     if (window.innerWidth <= 600 && hidden > 0) window.scrollBy({ top: hidden, behavior: 'smooth' });
+    if (pack) {
+      const torn = handEl.current.querySelector<HTMLElement>('.pk-empty'), to = torn?.getBoundingClientRect();
+      // the empty pack goes to the side, where the deck lies in other games
+      if (torn && to?.width) torn.animate([{ transform: `translate(${reveal.left + reveal.width / 2 - to.left - to.width / 2}px, ${reveal.top + reveal.height / 2 - to.top - to.height / 2}px) scale(${reveal.width / to.width})`, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' }, { transform: 'none' }], { duration: 620, delay: 200 + cards.length * 95, fill: 'backwards' });
+      for (const el of cells) for (const b of el.querySelectorAll<HTMLElement>('.card')) b.inert = true;
+      const run = openHand(
+        cells.map((el, i) => ({ el, prime: cards[i].id === jokerId ? null : primeOf(cards[i]) })),
+        reveal,
+        setDown,
+        () => {
+          for (const el of cells) for (const b of el.querySelectorAll<HTMLElement>('.card')) b.inert = false;
+          yours.current = null;
+          setReveal(null);
+          setSettled(true);
+          done.current();
+          buzz();
+        },
+      );
+      yours.current = run;
+      // Enter goes on from the pack to its cards
+      handEl.current.querySelector<HTMLElement>('.rv-back')?.focus({ preventScroll: true });
+      return () => run.cancel();
+    }
     const deck = handEl.current.querySelector<HTMLElement>('.hand-deal .back');
     const run = revealHand(
       cells.map((el, i) => ({ el, prime: cards[i].id === jokerId ? null : primeOf(cards[i]) })),
@@ -241,8 +265,15 @@ export function DeckHand({
     return (
       <div
         ref={handEl}
-        className={cx('hand', rows, reveal && 'rv')}
+        className={cx('hand', rows, reveal && 'rv', reveal && pack && 'yours')}
         style={cols}
+        onPointerDown={() => (dragged.current = false)}
+        onPointerMove={(e) => {
+          // a finger or a mouse held down over them turns each one it passes
+          if (!yours.current || !e.buttons) return;
+          const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.hand-c'), i = c ? [...handEl.current!.querySelectorAll('.hand-c')].indexOf(c) : -1;
+          if (i >= 0 && yours.current.turn(i)) dragged.current = true;
+        }}
         onClickCapture={(e) => {
           // a tap while the cards turn shows them all; it never picks one
           if (!revealing.current) return;
@@ -252,13 +283,20 @@ export function DeckHand({
         }}
       >
         {/* a phone keeps the deck's row over the dealt hand, so the cards don't jump up when it would go */}
-        <div className={cx('deal hand-deal', !reveal && tip === null && 'mute')} aria-hidden={tip && !reveal ? undefined : true}>
-          <div>
-            <CardBack />
-          </div>
-          <p className="hand-deal-t">{reveal && !open ? 'Tap to turn them all over' : tip === undefined ? "Tap a card to see what's left, again to draft him" : tip}</p>
+        <div className={cx('deal hand-deal', !reveal && tip === null && 'mute')} aria-hidden={(reveal ? pack : tip) ? undefined : true}>
+          <div>{pack ? <EmptyPack print={pack} light={reveal ? (star ? 'star' : 'plain') : undefined} /> : <CardBack />}</div>
+          {reveal && pack ? (
+            <>
+              <p className="hand-deal-t">{MOUSE ? 'Click a card to turn it over' : 'Tap a card to turn it over'}</p>
+              <Btn kind="line" disabled={down < 0} onClick={() => yours.current?.all()}>
+                Turn all
+              </Btn>
+            </>
+          ) : (
+            <p className="hand-deal-t">{reveal ? 'Tap to turn them all over' : tip === undefined ? "Tap a card to see what's left, again to draft him" : tip}</p>
+          )}
         </div>
-        {cards.map((c) => (
+        {cards.map((c, i) => (
           <div key={c.id} className="hand-c">
             {/* the card and its reveal layers move together; the cell stays put as the empty slot */}
             <div className="hand-f">
@@ -266,9 +304,15 @@ export function DeckHand({
               {reveal && (
                 <>
                   <span className="rv-lift" aria-hidden />
-                  <span className="rv-back" aria-hidden>
-                    <CardBack />
-                  </span>
+                  {pack ? (
+                    <button type="button" className="rv-back" aria-label={`Turn over card ${i + 1} of ${n}`} onClick={() => !dragged.current && yours.current?.turn(i)}>
+                      <CardBack />
+                    </button>
+                  ) : (
+                    <span className="rv-back" aria-hidden>
+                      <CardBack />
+                    </span>
+                  )}
                   <span className="rv-shade" aria-hidden />
                   <span className="rv-shine" aria-hidden>
                     <i />
@@ -284,6 +328,18 @@ export function DeckHand({
     );
   }
   const plural = SLOT_NAME[slot].toLowerCase() + 's';
+  if (pack)
+    return (
+      <Pack
+        print={pack}
+        star={star}
+        label={`Open the pack, ${n} ${plural}`}
+        onOpen={(from) => {
+          onOpen?.();
+          setReveal(from);
+        }}
+      />
+    );
   return (
     <div className={cx('stage', rows, auto && 'auto')} style={cols}>
       {cards.map((c, i) =>
@@ -298,11 +354,11 @@ export function DeckHand({
         ),
       )}
       {/* Once the hand is out, the phone drops the lone deck row (UI audit 2026-11-13). */}
-      <div className={cx('deal', drawing && shown >= n && 'dealt', open && 'say')} aria-live="polite">
+      <div className={cx('deal', drawing && shown >= n && 'dealt')} aria-live="polite">
         <div ref={pile}>
           <CardBack />
         </div>
-        {open ? null : !drawing ? (
+        {!drawing ? (
           <Btn
             onClick={() => {
               deckSfx.shuffle();
@@ -315,9 +371,7 @@ export function DeckHand({
           <p>Dealing…</p>
         )}
         <p>
-          {open ? (
-            tip
-          ) : note ? (
+          {note ? (
             note
           ) : daily && joker ? (
             <>

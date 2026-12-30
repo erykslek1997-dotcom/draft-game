@@ -557,7 +557,6 @@
 /* the line about your cards stands beside the deck; in the bar only where the deck is not shown */
 @media (max-width: 600px), (min-width: 1001px) { .nt .clockbar .pb-foot.once { display: none; } }
 .nt .hand > .hand-deal .hand-deal-t b { font-style: normal; color: var(--gold); }
-@media (max-width: 600px) { .nt .stage > .deal.say { justify-content: flex-start; } .nt .stage > .deal.say p { display: block; } }
 .nt .hand > .hand-deal.mute .hand-deal-t { visibility: hidden; }
 :root[data-motion="reduced"] .nt.d5 *, :root[data-motion="reduced"] .ph-dock button > span { animation: none; }
 

@@ -27,7 +27,8 @@ export const miniRules = ({ teams = 16, rounds = 5, cap }: { teams?: number; rou
 ];
 
 export const drawFiveRules = (daily?: { jokersMin: number; jokersMax: number }): Rule[] => [
-  { title: 'Cards', body: 'You see a few players for one position and keep one. Tap a card to see what he leaves you, tap again to take him. A pick can’t be undone.' },
+  { title: 'Packs', body: 'Every position comes in a pack. Tear it open, turn the cards over and keep one player. A gold light in the pack means somebody with a PRIME of 95 or more.' },
+  { title: 'Your pick', body: 'Tap a card to see what he leaves you, tap again to take him. A pick can’t be undone.' },
   { title: 'Caps', body: `${priceOf} All five have to fit under the cap.` },
   PRIME,
   { title: 'Rating', body: 'Your five is rated next to the best five these cards had in them.' },
@@ -37,7 +38,7 @@ export const drawFiveRules = (daily?: { jokersMin: number; jokersMax: number }):
         { title: 'Jokers', body: `In ${daily.jokersMin} to ${daily.jokersMax} rounds one of the five cards lies face down. He costs the middle price of the position, and half the time he is a legend and half the time a scrub.` },
         { title: 'The game', body: 'Your five plays the team of the day, one of the great real teams.' },
       ]
-    : [{ title: 'The Machine', body: 'It builds a five from the same deck, under the same cap, out of the cards you didn’t get. Then the two fives play one game.' }]),
+    : [{ title: 'The Machine', body: 'It builds a five out of the cards you didn’t get, under the same cap. Then the two fives play one game.' }]),
 ];
 
 export const duelRules: Rule[] = [

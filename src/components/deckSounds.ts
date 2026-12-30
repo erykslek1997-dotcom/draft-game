@@ -96,6 +96,16 @@ export const deckSfx = {
   shuffle(): void {
     for (let i = 0; i < 9; i++) noise(0.05, 0.16, 2600 + i * 120, i * 0.035);
   },
+  /** Foil tearing, a few millimetres of it. */
+  tear(): void {
+    noise(0.07, 0.26, 3200 + Math.random() * 2600, 0, 'highpass');
+    noise(0.05, 0.16, 1400 + Math.random() * 500, 0.02);
+  },
+  /** The pack is open; with a star in it, a chord under the light. */
+  open(star: boolean): void {
+    noise(0.28, 0.3, 2400, 0, 'highpass');
+    if (star) [262, 392, 523, 784].forEach((f, i) => tone(f, 0.9, 'triangle', 0.07, 0.05 + i * 0.05));
+  },
   /** One card sliding off the deck. */
   deal(): void {
     noise(0.16, 0.2, 1800, 0, 'bandpass');

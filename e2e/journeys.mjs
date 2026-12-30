@@ -21,7 +21,8 @@ const coach = async (t, name) => {
   await t.until('.pg-end', RUNS, { label: `${name}, the final score`, limit: 200 });
   await t.at(`${name} final`);
 };
-const DRAW = [/^Next/, /^Draft [A-Z]/, ['.card.pcard', 1], /^(Draw|Deal) /, /^(▶ )?Submit(?!.* to go)/];
+/** Draw Five: the pack, its cards turned over, the second of them. */
+const DRAW = [/^Next/, /^Draft [A-Z]/, '.pk', /^Turn all$/, ['.card.pcard:not([inert])', 1], /^(Draw|Deal|Start with) /, /^(▶ )?Submit(?!.* to go)/];
 
 const start = (t, mode) => t.tap(mode);
 const draftScreens = async (t, name) => {
@@ -54,7 +55,7 @@ export const JOURNEYS = {
     await t.page.reload();
     await t.until('.f3-first', [], { label: 'the film again after a reload' });
     await t.tap(/^Play$/);
-    await t.until('.card.pcard', [], { label: 'the first cards' });
+    await t.until('.card.pcard:not([inert])', DRAW, { label: 'the first cards' });
     await t.at('first cards');
     await t.until('.pg-report', DRAW, { limit: 90, label: 'the first game' });
     await t.tap(/^Make the plan/);
@@ -84,7 +85,7 @@ export const JOURNEYS = {
     await start(t, /^\d*Draw Five/);
     await t.until('.btn.go', [], { label: 'Draw Five pre-game' });
     await t.at('draw five pre-game');
-    await t.until('.card.pcard', DRAW);
+    await t.until('.hand .card.pcard:not([inert])', DRAW);
     await t.at('draw five cards');
     await t.until('.pg-report', DRAW, { limit: 90, label: 'the game against the Machine' });
     await coach(t, 'draw five');
@@ -195,7 +196,7 @@ export const JOURNEYS = {
     await t.at('all-time daily');
     await t.fresh();
     await t.tap(/Draw Five daily/);
-    await t.until('.card.pcard', DRAW, { label: 'the Draw Five daily' });
+    await t.until('.hand .card.pcard:not([inert])', DRAW, { label: 'the Draw Five daily' });
     await t.at('draw five daily');
     await t.fresh();
     await t.tap(/Mini daily/);

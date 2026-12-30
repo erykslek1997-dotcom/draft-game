@@ -175,3 +175,134 @@ export function revealHand(cards: RevealCard[], from: () => DOMRect, deck: HTMLE
     },
   };
 }
+
+/** A hand you turn over yourself. */
+export interface OpenHand {
+  /** Turns that card over; false when it is over already, or still on its way. */
+  turn: (i: number) => boolean;
+  /** Turns over whatever still lies face down, the best one last. */
+  all: () => void;
+  cancel: () => void;
+}
+const YOURS = { rise: 300, out: 460, step: 105, flip: 540, flipStep: 260, hush: 420, gold: 1000, stamp: 420, after: 700 };
+
+/**
+ * The cards out of a pack (2026-12-30, the user: "kontrolujemy kiedy się otwiera"): they rise out of its mouth, land face down, and stay
+ * so until you turn them. A PRIME 95+ still gets his moment, whenever you come to him. `onUp` says how many still lie face down.
+ */
+export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number) => void, onDone: () => void): OpenHand {
+  let over = false, landed = false, busy = 0;
+  const anims: Animation[] = [], timers: number[] = [], state = cards.map((): 'down' | 'up' => 'down');
+  const part = (c: RevealCard, sel: string) => c.el.querySelector<HTMLElement>(sel), star = (c: RevealCard) => (c.prime ?? 0) >= 95;
+  const at = (ms: number, f: () => void) => void timers.push(window.setTimeout(() => !over && f(), ms));
+  const play = (el: Element | null, frames: Keyframe[], ms: number, delay: number, opts: KeyframeAnimationOptions = {}) => {
+    if (el) anims.push(el.animate(frames, { duration: ms, delay, easing: 'ease-out', fill: 'forwards', ...opts }));
+  };
+  const stop = () => {
+    for (const a of anims) a.cancel();
+    anims.length = 0;
+  };
+  for (const c of cards) {
+    c.el.classList.add('down');
+    const n = part(c, '.pc-lab-r b');
+    if (n && star(c)) n.style.opacity = '0';
+  }
+  // out of the pack: up from its mouth, over, and down in its place
+  cards.forEach((c, i) => {
+    const t = i * YOURS.step, to = c.el.getBoundingClientRect(), k = Math.min((pack.width * 0.86) / to.width, (pack.height * 0.8) / to.height), x = pack.left + pack.width / 2 - (to.left + to.width / 2), y = pack.top + pack.height / 2 - (to.top + to.height / 2), up = y - pack.height * 0.42, ms = YOURS.rise + YOURS.out;
+    at(t + 60, deckSfx.deal);
+    c.el.style.zIndex = '1';
+    play(
+      c.el,
+      [
+        { transform: `translate(${x}px, ${y + 14}px) scale(${k})`, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+        { transform: `translate(${x}px, ${up}px) scale(${k})`, offset: YOURS.rise / ms, easing: 'cubic-bezier(0.35, 0, 0.2, 1)' },
+        { transform: 'translate(0, -8px) scale(1.03) rotate(1deg)', offset: 0.88, easing: 'ease-in' },
+        { transform: 'none' },
+      ],
+      ms,
+      t,
+      { easing: 'linear', fill: 'both' },
+    );
+    play(part(c, '.rv-lift'), [{ opacity: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], ms, t, { easing: 'linear', fill: 'both' });
+  });
+  at((cards.length - 1) * YOURS.step + YOURS.rise + YOURS.out, () => {
+    landed = true;
+    stop();
+    for (const c of cards) c.el.style.zIndex = '';
+    onUp(cards.length);
+  });
+  const clean = () => {
+    for (const id of timers) window.clearTimeout(id);
+    stop();
+    for (const c of cards) {
+      c.el.style.zIndex = '';
+      c.el.classList.remove('down', 'turned', 'rv-hot');
+      const n = part(c, '.pc-lab-r b');
+      if (n) n.style.opacity = '';
+    }
+  };
+  const finish = () => {
+    busy--;
+    if (busy || state.includes('down')) return;
+    over = true;
+    clean();
+    onDone();
+  };
+  const flip = (c: RevealCard, t: number, ms: number, scale: number) => {
+    at(t, deckSfx.flip);
+    const tf = (deg: number, y: number, s: number) => `perspective(1000px) translateY(${y}px) scale(${s}) rotateY(${deg}deg)`, up = scale * 1.04;
+    play(part(c, '.rv-back'), [{ opacity: 1 }, { opacity: 1, offset: 0.42 }, { opacity: 0, offset: 0.421 }, { opacity: 0 }], ms, t, { easing: 'linear' });
+    play(part(c, '.rv-shade'), [{ opacity: 0, easing: 'ease-in' }, { opacity: 0.55, offset: 0.42 }, { opacity: 0.55, offset: 0.421, easing: 'ease-out' }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], ms, t, { easing: 'linear' });
+    play(c.el, [{ transform: tf(0, 0, scale), easing: 'ease-in' }, { transform: tf(90, -12, up), offset: 0.42 }, { transform: tf(-90, -12, up), offset: 0.421, easing: 'ease-out' }, { transform: tf(6, -2, scale), offset: 0.85, easing: 'ease-in-out' }, { transform: tf(0, 0, scale) }], ms, t, { easing: 'linear' });
+  };
+  const turn = (i: number): boolean => {
+    const c = cards[i];
+    if (!landed || over || !c || state[i] === 'up') return false;
+    state[i] = 'up';
+    busy++;
+    c.el.classList.add('turned');
+    onUp(state.filter((s) => s === 'down').length);
+    if (!star(c)) {
+      buzz(8);
+      flip(c, 0, YOURS.flip, 1);
+      at(YOURS.flip, finish);
+      return true;
+    }
+    // he glows before he turns, the others go dark, and his number is stamped on
+    const rest = cards.filter((x) => x !== c);
+    let t = YOURS.hush;
+    buzz(12);
+    c.el.classList.add('rv-hot');
+    c.el.style.zIndex = '3';
+    for (const x of rest) play(x.el, [{ opacity: 1 }, { opacity: 0.3 }], 350, 0);
+    play(c.el, [{ transform: 'none' }, { transform: 'scale(1.06)' }], YOURS.hush, 0);
+    flip(c, t, YOURS.gold, 1.06);
+    t += YOURS.gold;
+    at(t, () => (c.el.classList.remove('rv-hot'), deckSfx.stamp()));
+    play(part(c, '.pc-lab-r b'), [{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'scale(0.96)', offset: 0.75 }, { opacity: 1, transform: 'none' }], YOURS.stamp, t, { easing: 'cubic-bezier(0.3, 0, 0.6, 1)' });
+    t += YOURS.stamp;
+    at(t, () => (deckSfx.jackpot(), buzz([20, 40, 60])));
+    play(part(c, '.rv-flash'), [{ opacity: 0.95 }, { opacity: 0 }], 840, t);
+    play(part(c, '.rv-ring'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.28)' }], 1200, t);
+    play(part(c, '.rv-shine i'), [{ transform: 'translateX(-120%)' }, { transform: 'translateX(120%)' }], 1500, t);
+    t += YOURS.after;
+    for (const x of rest) play(x.el, [{ opacity: 0.3 }, { opacity: 1 }], 400, t);
+    play(c.el, [{ transform: 'scale(1.06)' }, { transform: 'none' }], 400, t);
+    at(t + 400, () => (c.el.style.zIndex = ''));
+    at(t + 400, finish);
+    return true;
+  };
+  return {
+    turn,
+    all: () => {
+      if (!landed) return;
+      const left = revealOrder(cards.map((c) => c.prime)).filter((i) => state[i] === 'down');
+      left.forEach((i, n) => at(n * YOURS.flipStep + (n && n === left.length - 1 ? 180 : 0), () => turn(i)));
+    },
+    cancel: () => {
+      over = true;
+      clean();
+    },
+  };
+}
