@@ -13,7 +13,8 @@ import { BEST_AI, leagueAt } from './leagues';
 import { projectedNetRating } from './netRatingProjection';
 import { mixSeed, mulberry32 } from './rng';
 import { pairStarterMinutes } from './rotation';
-import { scoreTeam } from './scoring';
+import { functionalSize } from './fit';
+import { ballNeed, scoreTeam, sharedBall, usualCosts } from './scoring';
 import { isCreator, isPlaymaker, selfCreatorLevel, skill } from './skills';
 import { computeSpacing } from './spacing';
 import { computeOffensiveTalent } from './talent';
@@ -40,14 +41,14 @@ const FIVE_WIDER = 6;
 const TASTE = 22;
 
 /** A player in numbers, once per player. */
-interface Read { tal: number; off: number; def: number; spc: number; fin: number; fga: number; self: number; maker: number; handle: number; year: number; pos: number; market: number; name: string; big: boolean }
+interface Read { ball: number; size: number; tal: number; off: number; def: number; spc: number; fin: number; fga: number; self: number; maker: number; handle: number; year: number; pos: number; market: number; name: string; big: boolean }
 const reads = new Map<string, Read>();
 function read(p: PlayerSpan): Read {
   let r = reads.get(p.id);
   if (!r) {
     const tal = effectiveTalent(p);
     r = {
-      tal, off: computeOffensiveTalent(p), def: computeDefensiveTalent(p), spc: computeSpacing(p), fin: computeFinishing(p), fga: p.fga,
+      ball: ballNeed(p), size: functionalSize(p, p.primaryPosition), tal, off: computeOffensiveTalent(p), def: computeDefensiveTalent(p), spc: computeSpacing(p), fin: computeFinishing(p), fga: p.fga,
       self: selfCreatorLevel(p) ?? (isCreator(p) ? 0.8 : 0), maker: isPlaymaker(p) ? 1 : 0, handle: skill(p, 'handling') ?? 50,
       year: Number(p.spanLabel.slice(0, 4)), pos: POSITIONS.indexOf(p.primaryPosition), market: tal - 0.35 * p.fga, name: normalizePlayerName(p.playerName),
       big: p.primaryPosition === 'PF' || p.primaryPosition === 'C',
@@ -81,6 +82,7 @@ export function leagueFeatures(roster: PlayerSpan[]): number[] {
     starters[4].def, starters[3].def, starters[0].def, starters[4].spc, starters[3].spc,
     self[2], self[3], self[4], sum(self) ** 2, makers, makers > 0 ? 1 : 0, Math.max(...of('handle')), starters[0].handle, starters[1].handle, bench[0].handle,
     weighed('year') / 10, (Math.max(...years) - Math.min(...years)) / 10, avg(O) * avg(D) / 100, avg(D) * avg(S) / 100,
+    sharedBall(of('ball')), avg(of('size')), under(avg(of('size')), 66), under(weighed('spc'), 37),
   ];
 }
 export function quickRating(roster: PlayerSpan[]): number {
@@ -89,10 +91,11 @@ export function quickRating(roster: PlayerSpan[]): number {
   for (let i = 0; i < f.length; i++) v += FIT.w[i] * f[i];
   return v;
 }
-/** The full judgement the season runs on: the Overall and the projected margin. */
+/** The full judgement the season runs on: the Overall, what it pays next to a usual league, and the projected margin. */
 export function fullRating(roster: PlayerSpan[]): number {
   const team: Team = { id: `gm${roster.map((p) => p.id).join('|')}`, name: '', draftSlot: 1, isHuman: false, roster, rotation: aiRotation(roster) } as Team;
-  return 1.105 * scoreTeam(team).overallExact + 0.15 * projectedNetRating(team).net;
+  const scored = scoreTeam(team);
+  return 1.105 * (scored.overallExact - usualCosts(team, scored)) + 0.15 * projectedNetRating(team).net;
 }
 
 /** The Mini Draft and the Duel: what the stand-in reads off a five, one at every position. */

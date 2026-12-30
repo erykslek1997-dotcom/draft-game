@@ -28,6 +28,7 @@ import { seasonStory, seriesVerdict } from '../engine/seasonStory';
 import { generateRosterInsights, insightContextFor, type RosterInsight } from '../engine/insights';
 import { buildTeamFeatureSnapshot } from '../engine/insightMapper';
 import { rankTeams, scoreTeam, talentOnDefenseScale } from '../engine/scoring';
+import { buildMatchupCache } from '../engine/seasonSimulation';
 import { teamMetricValues } from '../engine/teamMetrics';
 import { RivalEdge } from './AllMetrics';
 import { teamNickname, theTeam } from '../engine/teamNames';
@@ -167,6 +168,7 @@ function TeamWindow({
   const team = byId.get(teamId);
   const [phase, setPhase] = useState<'season' | 'playoffs'>('season');
   const lines = useMemo(() => (rounds >= season.dates.length ? season.players : seasonLinesThrough(season, rounds)).filter((l) => l.teamId === teamId), [season, rounds, teamId]);
+  const cache = useMemo(() => buildMatchupCache([...byId.values()]), [byId]);
   const scores = useMemo(() => (team ? { them: scoreTeam(team), me: scoreTeam(you) } : null), [team, you]);
   if (!team || !scores) return null;
   const view = views.get(teamId);
@@ -178,7 +180,7 @@ function TeamWindow({
   const meetings = teamGames(season, you.id).filter((x) => x.opp === teamId && x.game.round < rounds);
   const mw = meetings.filter((x) => x.won).length;
   const isYou = teamId === you.id;
-  const margin = isYou ? 0 : projectMatchup(you, team, undefined, undefined, 'playoffs').marginA;
+  const margin = isYou ? 0 : projectMatchup(you, team, cache.get(you.id), cache.get(teamId), 'playoffs').marginA;
   const series = Math.round(seriesWinProbability(gameWinProbability(margin)) * 100);
   const nick = mascot(team);
   const edge = (

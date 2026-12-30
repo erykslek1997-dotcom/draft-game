@@ -545,6 +545,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .scg-meter { margin: 12px 0 6px; }
 .scg.good .scg-meter .bar i { background: var(--green); }
 .scg.weak .scg-meter .bar i { background: var(--red); }
+.scg .scg-cost { margin: 10px 0 8px; font: 500 14px/1.4 var(--sans); color: var(--ink2); }
 .scg-more { display: inline-flex; gap: 6px; align-items: center; margin: 2px 0 0; padding: 4px 0; background: none; border: 0; font: 600 12px var(--sans); letter-spacing: 0.02em; color: var(--ink3); cursor: pointer; }
 .scg-more:hover, .scg.open .scg-more { color: var(--ink); }
 .scg-body { display: grid; gap: 14px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
