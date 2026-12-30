@@ -11,7 +11,7 @@ export const draftRules = ({ teams = 16, rounds = 10, cap }: { teams?: number; r
   { title: 'Draft', body: `${teams} GMs take turns for ${rounds} rounds. You finish with ${rounds} players, two at every position.` },
   PRIME,
   { title: 'Caps', body: `${priceOf} All ${rounds} have to fit under ${cap}.` },
-  { title: 'Minutes', body: 'Two players share the 48 minutes at a position. The better one plays more, up to 38.' },
+  { title: 'Minutes', body: 'Two players share the 48 minutes at a position. The better one plays more, up to 38. After the draft you can swap two players if each plays the other’s position.' },
   { title: 'Power Ranking', body: `After the draft every team gets a rating and a place from 1 to ${teams}.` },
   { title: 'Season', body: '82 games, then the playoffs. The first six go straight in, places 7 to 10 meet in the play-in.' },
   { title: 'Leagues', body: 'Ten of them, from High School to the Hall of Fame, and the rivals draft better in each. First place is worth 40 points and the ring 25 more. The bottom half loses points. A Mini Draft counts half.' },
