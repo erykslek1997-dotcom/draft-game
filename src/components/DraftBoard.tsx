@@ -1357,7 +1357,7 @@ export default function DraftBoard({
         <>
           <Prompt title={teamLabel(humanTeam)}>
             {state.complete
-              ? pairMode ? 'Five pairs share 48 minutes each. The bigger the PRIME gap, the more the better one plays, up to 38. Tap ⇄ to swap who starts.' : `Ten players share 240 minutes. You can still change anyone’s years in the table.`
+              ? pairMode ? 'Five pairs share 48 minutes each. The bigger the PRIME gap, the more the better one plays, up to 38. Tap two players to swap their spots.' : `Ten players share 240 minutes. You can still change anyone’s years in the table.`
               : `${humanTeam.roster.length} of ${ROSTER_SIZE} drafted. You can set the minutes now or later.`}
           </Prompt>
           {chosenRosterOverCap && (

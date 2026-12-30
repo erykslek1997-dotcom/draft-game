@@ -1527,7 +1527,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         </p>
       )}
       <section>
-        <H3 note={pairMode ? 'starter 34, bench 14' : DC ? 'starter, backup, emergency' : 'starter, bench minutes'}>Your roster</H3>
+        <H3 note={pairMode ? 'starter, bench' : DC ? 'starter, backup, emergency' : 'starter, bench minutes'}>Your roster</H3>
         <RosterList
           roles={!pairMode}
           rows={(chartRows ?? bySlot).map(({ slot, starter, others }) => ({

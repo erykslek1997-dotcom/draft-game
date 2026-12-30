@@ -626,22 +626,36 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .pairs .pr-head, .pairs .pr-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); gap: 10px; align-items: center; }
 .pairs .pr-head span { font: 700 12px var(--cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink3); }
 .pairs .pr-pos { font: 800 28px var(--cond); color: var(--gold); }
-.pairs .pr-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto auto; gap: 8px; min-height: 58px; align-items: center; background: var(--card); color: var(--cink); border-radius: 4px; padding: 8px 12px; min-width: 0; }
+.pairs .pr-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 10px; min-height: 62px; align-items: center; background: var(--card); color: var(--cink); border-radius: 4px; padding: 8px 12px; min-width: 0; }
 .pairs .pr-card.second { background: #1a1a1f; color: var(--ink); border: 1px solid var(--rule); }
 /* 2026-12-23 (Eryk: „twarze są ściśnięte”): zdjęcia NBA są szersze niż wysokie — przycięte, nie ściśnięte */
+.pairs .pr-face, .pairs .pr-min { grid-row: 1 / 3; }
+.pairs .pr-min { grid-column: 3; align-self: stretch; display: grid; place-content: center end; }
 .pairs .pr-face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: top; }
-.pairs .pr-nm { min-width: 0; display: flex; flex-direction: column; }
-.pairs .pr-nm b { font: 700 19px/1.1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pairs .pr-nm small { font: 500 12px var(--num); color: var(--cink2); }
-.pairs .pr-card.second .pr-nm small { color: var(--ink2); }
+.pairs .pr-l { grid-column: 2; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.pairs .pr-l b { min-width: 0; font: 700 19px/1.15 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pairs .pr-l em { flex: none; font: 600 14px/1.15 var(--cond); font-style: normal; color: var(--cink2); }
+.pairs .pr-l small { flex: 1; min-width: 0; font: 500 14px/1.15 var(--cond); letter-spacing: 0.01em; color: var(--cink2); white-space: nowrap; }
+.pairs .pr-card.second .pr-l small, .pairs .pr-card.second .pr-l em { color: var(--ink2); }
 .pairs .pr-gr { display: flex; gap: 3px; font: 700 13px var(--num); }
 .pairs .pr-gr i { font-style: normal; min-width: 18px; text-align: center; }
-.pairs .pr-cap { font: 700 14px var(--num); color: #8a6a1c; }
+.pairs .pr-card .pr-cap { display: block; height: auto; margin-left: auto; align-self: baseline; font: 700 14px/1.15 var(--num); color: #8a6a1c; }
 .pairs .pr-min { min-width: 52px; padding-left: 10px; border-left: 1px solid var(--cline); text-align: right; font: 700 17px var(--cond); white-space: nowrap; }
 .pairs .pr-card.second .pr-min { border-color: var(--rule3); }
 .pairs .pr-card.second .pr-cap { color: var(--gold); }
 .pairs .pr-swap { display: grid; place-items: center; padding: 0; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #3a3a40; background: #141418; color: var(--gold); font: 700 18px var(--sans); cursor: pointer; justify-self: center; }
 .pairs .pr-swap:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Tap one, then another: the picked one ringed in gold, the ones he can trade places with say Swap, the rest step back. */
+.pairs .pr-tap { cursor: pointer; border-radius: 4px; transition: filter 0.2s ease-out, box-shadow 0.2s ease-out; }
+.pairs .pr-tap.sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold); }
+.pairs .pr-tap.cant { filter: brightness(0.45); }
+.pairs .pr-tap:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.pairs .pr-tap.can .pr-min { color: #8a6a1c; }
+.pairs .pr-tap.can.second .pr-min, .pairs .pr-tap.can .prow em { color: var(--gold); }
+.pairs .pr-tap.moved { animation: pr-moved 0.36s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+@keyframes pr-moved { from { opacity: 0; transform: translateY(10px); } }
+:root[data-motion="reduced"] .pairs .pr-tap { transition: none; animation: none; }
+@media (hover: hover) { .pairs .pr-tap:not(.sel):not(.cant):hover { box-shadow: 0 0 0 1.5px var(--ink3); } }
 .pairs .pr-key { margin: 0; font-size: 13px; color: var(--ink3); }
 .pairs .pr-duo { display: grid; gap: 6px; }
 .pairs .pr-duo + .pr-duo { margin-top: 8px; }
