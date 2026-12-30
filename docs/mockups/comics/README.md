@@ -1,0 +1,23 @@
+# Drawn portraits
+
+One style for all: painted, thin outline, muted colours (the user chose it over the bold comic look on 2026-12-30).
+The user draws them elsewhere and accepts each one on a card before it goes into the game. Order: players without a photo
+(`../photos-commons/brakujace.md`), then odd silhouettes, then the rest.
+
+`cadd.py <image> <key> <player>` cuts the portrait out and sets eyes, chin and centre where every other card has them
+(needs rembg, dlib and face_recognition_models). In the game: 320 × 234 px, 200 colours, under the player's id in
+`public/headshots/`.
+
+| Player | File | Accepted |
+|---|---|---|
+| Patrick Ewing | 121.png | 2026-12-30 |
+| Gus Williams | comic-gus-williams.png | 2026-12-30 |
+| Sidney Moncrief | 77626.png | 2026-12-30 |
+| Bobby Jones | 77193.png | 2026-12-30 |
+| Mark Price | 899.png | 2026-12-30 |
+| Tim Hardaway | 896.png | 2026-12-30 |
+| Terry Porter | 345.png | 2026-12-30 |
+| Shawn Marion | 1890.png | 2026-12-30 |
+| Larry Nance | 77685.png | 2026-12-30 |
+| Arvydas Sabonis | 717.png | 2026-12-30 |
+| Alvan Adams | 76011.png | 2026-12-30 |

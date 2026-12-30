@@ -4,17 +4,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 91 | Patrick Ewing | 1992-94 |
-| 89 | Gus Williams | 1978-80 |
-| 88 | Sidney Moncrief | 1982-84 |
-| 87 | Bobby Jones | 1976-78 |
-| 86 | Mark Price | 1991-93 |
-| 85 | Tim Hardaway | 1996-98 |
-| 85 | Terry Porter | 1989-91 |
-| 84 | Shawn Marion | 2004-06 |
-| 84 | Larry Nance | 1991-93 |
-| 84 | Arvydas Sabonis | 1995-97 |
-| 83 | Alvan Adams | 1975-77 |
 | 83 | Maurice Cheeks | 1980-82 |
 | 83 | Paul Pressey | 1984-86 |
 | 83 | Brandon Roy | 2008-10 |
