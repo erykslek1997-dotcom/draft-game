@@ -14,7 +14,8 @@ c=[c for c in cs if cv2.pointPolygonTest(c,tuple(map(float,q[30])),False)>=0]
 hull=np.zeros_like(al); cv2.fillPoly(hull,[cv2.convexHull(q.astype(np.int32))],255) # only inside the face: teeth and eyes are not background
 _,bl=cv2.connectedComponents((al<=100).astype(np.uint8)); edge=set(bl[0])|set(bl[-1])|set(bl[:,0])|set(bl[:,-1]) # a profile has real background in front of the face
 al=np.where((hull>0)&~np.isin(bl,list(edge)),255,al).astype(np.uint8)
-s=.288*234/m['d']; r=np.dstack([a,al]).astype(np.float32); r[...,:3]*=r[...,3:]/255
+s=.288*234/m['d']*(float(sys.argv[4]) if len(sys.argv)>4 else 1); # a fourth argument scales the head, for wide arms
+r=np.dstack([a,al]).astype(np.float32); r[...,:3]*=r[...,3:]/255
 rot=float(np.clip(m['roll'],-9,9))*.8; M=cv2.getRotationMatrix2D((m['cx'],m['e'][1]),rot,s); M[0,2]+=.497*320-m['cx']; M[1,2]+=.35*234-m['e'][1]
 w=cv2.warpAffine(al,M+np.float32([[0,0,320],[0,0,0]]),(960,234)); xs=np.where((w>128).any(0))[0]-320 # keep both shoulders in the frame when there is room
 lo,hi=xs[0],xs[-1]; sh=int(np.clip((319-hi-lo)/2 if hi-lo>312 else max(4-lo,0)-max(hi-315,0),-34,34)); M[0,2]+=sh
