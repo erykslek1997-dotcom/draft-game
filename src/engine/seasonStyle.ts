@@ -2,7 +2,7 @@ import type { Lineup } from './bestFive';
 import { type AttackFocus, type DefenseFocus, type Focus, type Tempo } from './liveGame';
 import type { Way } from './liveSeason';
 import { attacksFor } from './planCoach';
-import { LEAGUES } from './leagues';
+import { BEST_AI, LEAGUES } from './leagues';
 import { menOf, type Plan } from './planGame';
 import { aimOf, focusOf } from './planTargets';
 import { hashSeed } from './rng';
@@ -72,7 +72,7 @@ export interface Watchers {
 function readBy(l: StyleFrom[] | undefined, attack: AttackFocus, round: number, w: Watchers): number {
   let nights = 0;
   for (let r = 0; r < round; r++) nights = styleAt(l, r)?.attack === attack ? nights + 1 : Math.max(0, nights - READ.forget);
-  const most = w.level ? READ.most[0] + ((READ.most[1] - READ.most[0]) * (w.level - 1)) / (LEAGUES.length - 1) : READ.other;
+  const most = w.level === BEST_AI ? 1 : w.level ? READ.most[0] + ((READ.most[1] - READ.most[0]) * (w.level - 1)) / (LEAGUES.length - 1) : READ.other;
   return most * Math.max(0, Math.min(1, (nights - READ.first) / (READ.all - READ.first)));
 }
 /** How early a team gets to it, 0 to 1, and which of the two answers it likes. */

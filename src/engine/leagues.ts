@@ -33,4 +33,13 @@ export const LEAGUES: readonly League[] = [
   { name: 'Hall of Fame', short: 'HOF', byName: 0, wide: 1, steps: 4500, line: 'Every rival plans every pick.' },
 ];
 
-export const leagueAt = (n: number): League => LEAGUES[Math.max(1, Math.min(LEAGUES.length, n)) - 1];
+/**
+ * 2026-12-30 (the user: "tryb testowy dla siebie gdzie AI jest najlepsze jak może być"; "ogranicza to, że jestem w lidze High School"):
+ * off the ladder, for the testing tools only. Nobody drafts to his own taste (leagueAi.ts), the search is over four times as long as in
+ * the Hall of Fame (+2 Overall a team on the same boards), every team gets ready for your style (seasonStyle.ts) and no coach
+ * misses his best answer (playedGames.ts). Nothing of it counts.
+ */
+export const BEST_AI = 99;
+const BEST: League = { name: 'Best AI (testing)', short: 'TEST', byName: 0, wide: 1, steps: 20000, line: 'Every rival drafts and coaches as well as he can.' };
+
+export const leagueAt = (n: number): League => (n === BEST_AI ? BEST : LEAGUES[Math.max(1, Math.min(LEAGUES.length, n)) - 1]);

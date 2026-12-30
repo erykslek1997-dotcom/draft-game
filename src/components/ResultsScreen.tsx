@@ -75,6 +75,7 @@ import type { PlayerSpan } from '../data/schema';
 import { CAP_LIMIT, ROSTER_SIZE } from '../engine/positions';
 import { Actions, Btn, Dialog, EmptyNote, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName, usePhone } from '../night/ui';
 import { effectiveTalent } from '../engine/grades';
+import { BEST_AI } from '../engine/leagues';
 import { LeagueMark } from '../night/league';
 import { RankHero, teamPanel } from '../night/seasonPieces';
 import { primeOf } from '../engine/prime';
@@ -1080,7 +1081,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const [filesOpen, setFilesOpen] = useState(false);
   const careerTitle = humanRanked && seasonState.status === 'done' && seasonDone ? seasonState.playoffs?.championId === humanRanked.team.id : undefined;
   useEffect(() => {
-    if (!humanRanked || daily?.testing) return;
+    if (!humanRanked || daily?.testing || league === BEST_AI) return;
     // a daily opened again can play its season again: the first one (saved just above) is the one that counts
     const first = daily ? dailyDraftResult(daily.mode, daily.day)?.season : undefined;
     recordDraft({ id: careerId, mode: careerMode, daily: !!daily, place: humanRanked.rank, field: ranked.length, overall: humanRanked.breakdown.overall, title: first ? first.playoffs === 'Champions' : careerTitle, ...(onLadder ? { league } : {}) }, humanRanked.team.roster.map((s) => s.id));

@@ -9,7 +9,7 @@ import { aiRotation } from './finalizeAiRoster';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { computeFinishing } from './finishing';
 import { effectiveTalent } from './grades';
-import { leagueAt } from './leagues';
+import { BEST_AI, leagueAt } from './leagues';
 import { projectedNetRating } from './netRatingProjection';
 import { mulberry32 } from './rng';
 import { pairStarterMinutes } from './rotation';
@@ -192,7 +192,7 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   const { team, board, cap, turns, legal } = turn;
   const league = leagueAt(turn.league);
   const rng = mulberry32(turn.seed);
-  const taste = tasteOf(team);
+  const taste = turn.league === BEST_AI ? BALANCED : tasteOf(team);
   const have = team.roster;
   const room = cap - costOf(have);
   const need: Position[] = POSITIONS.flatMap((pos) => Array<Position>(Math.max(0, (turn.five ? 1 : 2) - have.filter((p) => p.primaryPosition === pos).length)).fill(pos));

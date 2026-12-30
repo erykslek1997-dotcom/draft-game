@@ -67,6 +67,7 @@ export function NightMenu({
   dataStatus,
   confirm,
   onLiveTest,
+  onBestAi,
   onFriends,
   onDuel,
   onAllTimeOnline,
@@ -103,6 +104,7 @@ export function NightMenu({
   confirm?: ReactNode;
   /** Testing: the live game bench. */
   onLiveTest?: () => void;
+  onBestAi?: () => void;
 }) {
   const [synced, setSynced] = useState(0);
   // 2026-12-29 (the first-game audit): who has never finished a game sees one, and everything else under it
@@ -499,6 +501,11 @@ export function NightMenu({
             {/* 2026-12-04 (Eryk): How to play and Settings left the footer — each mode has its "?", the gear is up top */}
             {(onLiveTest || AS_NEW_FOR_TESTING) && (
               <div className="m2-foot">
+                {onBestAi && (
+                  <button type="button" onClick={onBestAi}>
+                    Draft against the best AI (testing)
+                  </button>
+                )}
                 {onLiveTest && (
                   <button type="button" onClick={onLiveTest}>
                     Live game bench (testing)
