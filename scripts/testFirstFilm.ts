@@ -1,5 +1,6 @@
-import { FILM_CAP, FILM_FIVE, FILM_GAME, FILM_SHAQ } from '../src/components/firstFilmCards';
+import { FILM_BEFORE, FILM_CAP, FILM_FIVE, FILM_GAME, FILM_SHAQ } from '../src/components/firstFilmCards';
 import photos from '../src/data/headshotIds.json';
+import play from '../src/night/filmPlay.json';
 import { teamColors } from '../src/data/teamColors';
 import { spanById } from '../src/engine/bestFive';
 import { primeOf } from '../src/engine/prime';
@@ -28,4 +29,11 @@ const sum = (list: { caps: number }[]) => Math.round(10 * list.reduce((s, c) => 
 check(sum(FILM_FIVE) <= FILM_CAP, `the five cost ${sum(FILM_FIVE)} of ${FILM_CAP}`);
 check(sum([...FILM_FIVE.slice(0, 4), FILM_SHAQ]) > FILM_CAP, `with Shaq it is ${sum([...FILM_FIVE.slice(0, 4), FILM_SHAQ])}`);
 check(FILM_FIVE.reduce((s, c) => s + c.pts, 0) === FILM_GAME.at(-1)![0], 'their points add up to the score');
+// their last trip, and the shot that turns the game
+const [last] = play.frames.slice(-1), shot = play.frames.findIndex((f, k) => k > 0 && f[3] < 0 && play.frames.slice(k).every((x) => x[3] < 0)), name = FILM_FIVE[play.shooter].name;
+check(FILM_BEFORE[0] < FILM_BEFORE[1] && FILM_GAME[4][0] - FILM_BEFORE[0] === 2 && FILM_GAME[4][1] === FILM_BEFORE[1], `it is ${FILM_BEFORE.join('-')} before the last shot and ${FILM_GAME[4].join('-')} after it`);
+check(play.frames.every((f) => f.length === 24) && play.frames.length === Math.ceil(play.ms / 100) + 1, `${play.frames.length} frames of ten men and a ball`);
+check(shot > 0 && play.frames[shot - 1][3] === play.shooter, `${name} has the ball before the shot`);
+check(Math.hypot(last[0] - 25, last[1] - 5.25) < 0.2 && last[2] === 0, 'the ball ends in the basket');
+check(play.foes.every((x) => x in photos), `${play.foes.join(', ')} have photos`);
 if (bad) process.exit(1);

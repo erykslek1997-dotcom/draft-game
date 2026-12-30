@@ -1,14 +1,18 @@
 /* The film for somebody's first visit (`FirstFilm.tsx`). Only transform and opacity move. */
 @keyframes ff-run { from { transform: scaleX(0); } }
 @keyframes ff-say { from { opacity: 0; transform: translateY(14px); } }
-@keyframes ff-deal { from { opacity: 0; transform: translateY(70px) rotateY(75deg); } 45% { opacity: 1; } }
-@keyframes ff-fan { from { opacity: 0; transform: scale(0.94); } 30% { opacity: 1; } }
+@keyframes ff-deal { from { opacity: 0; transform: translateY(80px) rotateY(70deg) scale(var(--big)); } 30% { opacity: 1; } }
+@keyframes ff-aside { to { transform: translate(calc(var(--side) * var(--off)), 14px) rotate(calc(var(--side) * 7deg)) scale(calc(var(--big) * 0.76)); } }
+@keyframes ff-off { to { opacity: 0; } }
+@keyframes ff-pts { from { opacity: 0; transform: translateY(22px); } }
+@keyframes ff-two { from { opacity: 0; transform: scale(0.5); } 55% { opacity: 1; transform: scale(1.14); } }
+@keyframes ff-ring { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(3.4); } }
 @keyframes ff-buy { from { opacity: 0; transform: translateY(-26px) scale(1.08); } }
 @keyframes ff-stay { from { opacity: 0; } }
 @keyframes ff-gone { 45% { opacity: 1; } to { opacity: 0; transform: translateY(-62%) rotate(7deg); } }
 @keyframes ff-no { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
-.nt main.ff { min-height: 100dvh; max-width: 980px; margin: 0 auto; padding: 0 24px 28px; display: flex; flex-direction: column; cursor: pointer; user-select: none; -webkit-user-select: none; overflow: hidden; }
-.nt .ff-top { flex: none; display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.nt main.ff { min-height: 100dvh; max-width: 980px; margin: 0 auto; padding: 0 24px 28px; display: flex; flex-direction: column; gap: 0; cursor: pointer; user-select: none; -webkit-user-select: none; overflow: hidden; }
+.nt .ff-top { flex: none; display: flex; align-items: center; justify-content: space-between; height: 96px; }
 .nt .ff-top > b { font: 400 40px/1 var(--head); text-transform: uppercase; letter-spacing: 0.01em; }
 .nt .ff-top i { font-style: normal; }
 .nt .ff-top button { min-width: 64px; min-height: 44px; margin-right: -12px; padding: 0 12px; border: 0; background: none; color: var(--ink2); font: 700 17px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
@@ -18,11 +22,16 @@
 .nt .ff-pages u { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
 .nt .ff-pages .runs u, .nt .ff-pages .full u { transform: none; }
 .nt .ff-pages .runs u { animation: ff-run linear; }
-.nt .ff-say { flex: none; margin-top: auto; padding-top: 24px; min-height: 148px; }
+.nt .ff-say { flex: none; margin-top: auto; padding-top: 28px; min-height: 164px; }
 .nt .ff-say > div { animation: ff-say 0.42s cubic-bezier(0.2, 0.8, 0.25, 1); }
-.nt .ff-say h1 { margin: 0; font: 400 76px/0.95 var(--head); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
+.nt .ff-say h1 { margin: 0; font: 400 min(76px, 9.2vw)/0.95 var(--head); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
 .nt .ff-say p { margin: 14px 0 0; font: 500 19px/1.45 var(--sans); color: var(--ink2); text-wrap: pretty; }
-.nt .ff-stage { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; min-height: 380px; max-height: 480px; perspective: 1100px; }
+.nt .ff-say > div > p { animation: ff-stay 0.3s ease-out; }
+.nt .ff-say .ff-turns { display: grid; animation: none; }
+.nt .ff-turns span { grid-area: 1 / 1; animation: ff-say 0.4s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--turn) * 1.2s + 0.12s) backwards, ff-off 0.16s ease-in calc(var(--turn) * 1.2s + 1.16s) forwards; }
+.nt .ff-turns span:last-child { animation: ff-say 0.4s cubic-bezier(0.2, 0.8, 0.25, 1) 2.52s backwards; }
+.nt .ff-stage { position: relative; flex: none; display: flex; flex-direction: column; gap: 20px; perspective: 1100px; --body: clamp(200px, 100dvh - 470px, 380px); --big: 1.3; --off: 262px; }
+.nt .ff-body { position: relative; height: var(--body); }
 .nt .ff-line { min-height: 74px; display: grid; align-items: end; }
 .nt .ff-line > *, .nt .ff-five { opacity: 0; }
 .nt .ff-line.on > * { opacity: 1; animation: ff-stay 0.3s ease-out 0.1s backwards; }
@@ -36,72 +45,121 @@
 .nt .ff-cap.over em { animation: ff-no 0.36s ease-in-out 0.12s; }
 .nt .ff-cap.over u { background: var(--red); }
 .nt .ff-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 18px; }
-.nt .ff-score p { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.nt .ff-score p { margin: 0; display: flex; align-items: baseline; justify-content: flex-end; gap: 14px; }
+.nt .ff-score p:last-child { justify-content: flex-start; }
 .nt .ff-score span { font: 700 20px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink2); }
 .nt .ff-score b { font: 700 58px/0.95 var(--num); letter-spacing: -0.05em; }
 .nt .ff-score small { min-width: 92px; padding-bottom: 8px; text-align: center; font: 600 17px/1 var(--num); color: var(--ink2); }
 .nt .ff-score.over p:first-child b, .nt .ff-score.over p:first-child span, .nt .ff-score.over small { color: var(--gold); }
-.nt .ff-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.nt .ff-slot { position: relative; height: 196px; border: 1px dashed #3A3B3F; border-radius: 3px; display: grid; place-items: center; }
+.nt .ff-score small.late { font-size: 26px; padding-bottom: 5px; color: var(--ink); }
+.nt .ff-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; height: 100%; max-height: 300px; }
+.nt .ff-five.pts .ff-slot { animation: ff-pts 0.4s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--turn) * 0.07s) backwards; }
+.nt .ff-slot { position: relative; min-height: 0; border: 1px dashed #3A3B3F; border-radius: 3px; display: grid; place-items: center; }
 .nt .ff-slot > span { font: 700 26px var(--cond); color: var(--ink3); }
 .nt .ff-small { position: absolute; inset: -1px; display: flex; flex-direction: column; padding: 5px; border-radius: 3px; background: var(--card); color: var(--cink); text-align: center; }
 /* the three from the fan are uncovered where they land, and so is the one under Shaq */
-.nt .ff-slot[data-spot="SF"] .ff-small, .nt .ff-slot[data-spot="C"] .ff-small:first-of-type:not(.out) { animation: ff-buy 0.34s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.nt .ff-five:not(.pts) .ff-slot[data-spot="SF"] .ff-small, .nt .ff-five:not(.pts) .ff-slot[data-spot="C"] .ff-small:first-of-type:not(.out) { animation: ff-buy 0.34s cubic-bezier(0.2, 0.8, 0.25, 1); }
 .nt .ff-slot .ff-small.out { animation: ff-gone 0.5s cubic-bezier(0.4, 0, 0.7, 0.5) forwards; }
 .nt .ff-small i { flex: 1; min-height: 0; border-radius: 2px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; background: var(--team); }
 .nt .ff-small img { height: 100%; max-width: 100%; object-fit: cover; object-position: 50% 0; }
 .nt .ff-small b { margin-top: 6px; font: 700 21px/1.05 var(--cond); text-transform: uppercase; white-space: nowrap; }
+.nt .ff-small.over span { background: var(--red); color: #FFF; }
 .nt .ff-small span { margin-top: 3px; padding: 5px 0; border-radius: 2px; background: var(--cink); color: var(--card); font: 600 16px/1 var(--num); white-space: nowrap; animation: ff-stay 0.25s ease-out; }
 .nt .ff-fan { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.nt .ff-fan > .card.pcard { grid-area: 1 / 1; width: 232px; min-width: 0; height: auto; cursor: inherit; will-change: transform; transform: translate(calc(var(--side) * 206px), calc(var(--side) * var(--side) * 16px)) rotate(calc(var(--side) * 7deg)); animation: ff-fan 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) calc(0.45s + var(--turn) * 0.4s) backwards; }
-.nt .ff-fan > .card.pcard:first-child { z-index: 1; transform: scale(1.1); animation: ff-deal 0.6s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
-.nt .ff-foot { flex: none; display: flex; justify-content: center; min-height: 60px; margin: 20px 0 auto; }
+.nt .ff-fan > .card.pcard { grid-area: 1 / 1; width: 232px; min-width: 0; height: auto; cursor: inherit; transform: scale(var(--big)); animation: ff-deal 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--turn) * 1.2s) backwards, ff-aside 0.5s cubic-bezier(0.3, 0.7, 0.2, 1) calc(var(--turn) * 1.2s + 1.08s) forwards; }
+.nt .ff-fan > .card.pcard:last-child { animation: ff-deal 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) 2.4s backwards; }
+/* the last shot: the floor from above, as in the live game */
+.nt .ff-floor { position: absolute; inset: 0; display: grid; justify-content: center; animation: ff-stay 0.35s ease-out; }
+.nt .ff-floor.over { animation: ff-off 0.25s ease-in 1s forwards; }
+.nt .ff-floor > * { grid-area: 1 / 1; }
+.nt .ff-court { position: relative; height: var(--body); max-width: 100%; aspect-ratio: 50 / 36; background: rgba(16, 17, 21, 0.72); border-top: 2px solid var(--ink3); overflow: hidden; }
+.nt .ff-court svg { position: absolute; top: 0; left: 0; width: 100%; height: auto; fill: none; stroke: rgba(236, 230, 215, 0.3); stroke-width: 0.22; }
+.nt .ff-man, .nt .ff-ball { position: absolute; top: 0; left: 0; width: 8.4%; aspect-ratio: 1; margin: -4.2% 0 0 -4.2%; }
+.nt .ff-man { z-index: 2; }
+.nt .ff-man.foe { z-index: 1; }
+.nt .ff-man i { position: absolute; inset: 0; border: 2px solid var(--card); border-radius: 50%; overflow: hidden; background: var(--team); }
+.nt .ff-man.foe i { border-color: var(--red); background: #3A1B20; }
+.nt .ff-man img { position: absolute; top: 4%; left: 50%; height: 122%; max-width: none; transform: translateX(-50%); }
+.nt .ff-man em { position: absolute; inset: -3px; border: 3px solid var(--gold); border-radius: 50%; opacity: 0; }
+.nt .ff-man em b { position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%); font: 700 17px/1 var(--cond); text-transform: uppercase; white-space: nowrap; color: var(--ink); text-shadow: 0 0 4px var(--bg), 0 0 2px var(--bg); }
+.nt .ff-ball { z-index: 3; width: 3.6%; margin: -1.8% 0 0 -1.8%; border-radius: 50%; background: #E8833A; box-shadow: 0 0 0 1px #2A1405; }
+/* the basket: a ring goes out from the rim, two points beside it */
+.nt .ff-rim { position: absolute; z-index: 4; left: 48%; width: 4%; top: 0; aspect-ratio: 1; margin-top: 8.5%; border: 3px solid var(--gold); border-radius: 50%; animation: ff-ring 0.6s ease-out both; }
+.nt .ff-two { position: absolute; z-index: 4; left: 57%; top: 0; margin-top: 5%; font: 400 min(64px, 13vw)/1 var(--head); color: var(--gold); animation: ff-two 0.35s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
+.nt .ff-foot { flex: none; display: flex; justify-content: center; min-height: 60px; margin: 28px 0 auto; }
 :root .nt .ff-foot .f3-go { width: 100%; max-width: 420px; min-height: 60px; font-size: 22px; background: var(--card); color: var(--cink); text-align: center; animation: ff-say 0.4s cubic-bezier(0.2, 0.8, 0.25, 1); }
 /* a tall window: the same, larger */
 @media (min-width: 900px) and (min-height: 1000px) {
   .nt main.ff { max-width: 1080px; }
-  .nt .ff-say { min-height: 176px; }
+  .nt .ff-say { min-height: 200px; }
   .nt .ff-say h1 { font-size: 92px; }
   .nt .ff-say p { font-size: 21px; }
-  .nt .ff-stage { max-height: 600px; gap: 28px; }
-  .nt .ff-slot { height: 252px; }
+  .nt .ff-stage { gap: 26px; --body: clamp(380px, 100dvh - 660px, 520px); --big: 1.6; --off: 324px; }
+  .nt .ff-five { max-height: 380px; }
   .nt .ff-small b { font-size: 25px; }
   .nt .ff-small span { font-size: 18px; }
-  .nt .ff-fan > .card.pcard { transform: translate(calc(var(--side) * 256px), calc(var(--side) * var(--side) * 20px)) rotate(calc(var(--side) * 7deg)) scale(1.24); }
-  .nt .ff-fan > .card.pcard:first-child { transform: scale(1.36); }
+  .nt .ff-man em b { font-size: 20px; }
+}
+@media (min-width: 761px) and (max-height: 760px) {
+  .nt .ff-top { height: 64px; }
+  .nt .ff-say { padding-top: 18px; min-height: 116px; }
+  .nt .ff-say h1 { font-size: 54px; }
+  .nt .ff-say p { margin-top: 8px; font-size: 17px; }
+  .nt .ff-stage { gap: 14px; --body: clamp(200px, 100dvh - 376px, 330px); --big: 0.98; --off: 210px; }
+  .nt .ff-line { min-height: 64px; }
+  .nt .ff-foot { margin-top: 18px; }
 }
 @media (max-width: 760px) {
   .nt main.ff { padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
-  .nt .ff-top { height: 56px; }
+  .nt .ff-top { height: 68px; }
   .nt .ff-top > b { font-size: 34px; }
-  .nt .ff-say { margin-top: clamp(14px, 3.4vh, 32px); padding-top: 0; min-height: 170px; }
+  .nt .ff-say { margin-top: clamp(14px, 3.6vh, 36px); padding-top: 0; min-height: 152px; }
   .nt .ff-say h1 { font-size: 50px; }
   .nt .ff-say p { margin-top: 10px; font-size: 16px; }
-  .nt .ff-stage { min-height: 250px; max-height: none; gap: 14px; }
-  .nt .ff-line { min-height: 58px; }
+  .nt .ff-stage { margin: auto 0; gap: 14px; --body: clamp(190px, 100dvh - 426px, min(78vw, 420px)); --big: 0.98; --off: 28vw; }
+  .nt .ff-floor { justify-content: stretch; }
+  .nt .ff-court { aspect-ratio: auto; }
+  .nt .ff-line { min-height: 62px; }
+  .nt .ff-foot { margin: 14px 0 0; }
   .nt .ff-cap p { margin-bottom: 8px; font-size: 16px; }
   .nt .ff-cap b { font-size: 36px; }
   .nt .ff-cap em { margin-top: 17px; font-size: 18px; }
   .nt .ff-score { gap: 8px; }
   .nt .ff-score p { flex-direction: column; align-items: flex-start; gap: 5px; }
-  .nt .ff-score p:last-child { flex-direction: column-reverse; align-items: flex-end; }
+  .nt .ff-score p:last-child { justify-content: flex-end; flex-direction: column-reverse; align-items: flex-end; }
   .nt .ff-score span { font-size: 15px; }
   .nt .ff-score b { font-size: 44px; }
   .nt .ff-score small { font-size: 15px; }
-  .nt .ff-five { gap: 6px; }
-  .nt .ff-slot { height: clamp(116px, 18vh, 148px); }
+  .nt .ff-score small.late { font-size: 22px; }
+  .nt .ff-five { gap: 8px; grid-template: repeat(2, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); }
+  .nt .ff-slot { grid-column: span 2; }
+  .nt .ff-slot[data-spot="PF"] { grid-column: 2 / span 2; }
   .nt .ff-slot > span { font-size: 20px; }
   .nt .ff-small { padding: 3px; }
   .nt .ff-small b { margin-top: 4px; font-size: 15px; }
   .nt .ff-small span { padding: 4px 0; font-size: 13px; letter-spacing: -0.03em; }
-  .nt .ff-fan > .card.pcard { width: min(40vw, 176px); transform: translate(calc(var(--side) * min(27vw, 122px)), calc(var(--side) * var(--side) * 12px)) rotate(calc(var(--side) * 7deg)); }
-  .nt .ff-fan > .card.pcard:first-child { transform: scale(1.12); }
+  /* the card at its full size, not the small one of a phone's hand */
+  .nt .ff-fan .pcard { padding: 7px; gap: 7px; }
+  .nt .ff-fan .pc-lab { padding: 5px 8px; border-width: 2px; }
+  .nt .ff-fan .pc-lab-l span { font-size: 11px; }
+  .nt .ff-fan .pc-lab-l b { font-size: 19px !important; }
+  .nt .ff-fan .pc-lab-r { padding-left: 8px; }
+  .nt .ff-fan .pc-lab-r span { font-size: 10px; letter-spacing: 0.14em; }
+  .nt .ff-fan .pc-lab-r b { font-size: 34px; }
+  .nt .ff-fan .pc-win { height: 168px; }
+  .nt .ff-fan .pc-rep b { font-size: 22px; }
+  .nt .ff-fan .pc-rep span { margin-top: 3px; font-size: 10px; letter-spacing: 0.1em; }
+  .nt .ff-fan .pc-bar { padding: 6px 0 7px; }
+  .nt .ff-fan .pc-bar b { font-size: 20px; }
+  .nt .ff-fan .pc-bar span { font-size: 11px; }
 }
 @media (max-width: 760px) and (max-height: 700px) {
-  .nt .ff-say { min-height: 142px; }
-  .nt .ff-say h1 { font-size: 44px; }
-  .nt .ff-say p { font-size: 15px; }
-  .nt .ff-stage { min-height: 220px; }
-  .nt .ff-foot { margin-top: 12px; }
+  .nt .ff-top { height: 56px; }
+  .nt .ff-say { min-height: 128px; }
+  .nt .ff-say h1 { font-size: 40px; }
+  .nt .ff-say p { margin-top: 8px; font-size: 15px; }
+  .nt .ff-stage { --body: clamp(190px, 100dvh - 376px, 78vw); --big: 0.9; }
+  .nt .ff-foot { margin-top: 10px; min-height: 56px; }
 }
 :root[data-motion="reduced"] .nt .ff * { animation: none !important; }
+:root[data-motion="reduced"] .nt .ff-fan > .card.pcard:not(:last-child) { transform: translate(calc(var(--side) * var(--off)), 14px) rotate(calc(var(--side) * 7deg)) scale(calc(var(--big) * 0.76)); }
