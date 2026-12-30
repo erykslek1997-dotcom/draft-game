@@ -84,16 +84,16 @@ function turnOver(ms: number, dir: number, size: number, spins = 0): { card: Key
  * Plain Web Animations on the hand's own elements, so nothing is mounted twice and the cards stay put.
  */
 const MS = {
-  fly: 620,
-  flyStep: 110,
-  settle: 160,
-  flip: 640,
-  flipStep: 330,
-  beforeBest: 360,
+  fly: 720,
+  flyStep: 130,
+  settle: 360,
+  flip: 760,
+  flipStep: 430,
+  beforeBest: 450,
   bestPause: 250,
-  bestFlip: 720,
+  bestFlip: 860,
   goldPause: 900,
-  goldFlip: 900,
+  goldFlip: 1150,
   goldStamp: 450,
   goldAfter: 800,
 };
@@ -243,11 +243,13 @@ export interface OpenHand {
   all: () => void;
   cancel: () => void;
 }
-const YOURS = { up: 360, upStep: 42, hold: -120, out: 620, outStep: 78, /** So much of the throw, and he lies there: the rest is less than a pixel. */ lies: 0.86, flip: 620, flipStep: 135, hush: 430, gold: 1050, stamp: 340, after: 420, back: 320 };
-/** The Machine's hands are quicker, and nobody taps them: each card turns as it comes to rest. */
-const ITS = 0.82;
+/**
+ * Slow enough to follow one card (2026-12-30, the user, after a round of making it quicker: the cards still go far too fast, "zwłaszcza AI").
+ * The Machine's are thrown the same, and turn over one after another once all of them lie there.
+ */
+const PACE = { up: 560, upStep: 80, hold: 60, out: 940, outStep: 170, /** So much of the throw, and he lies there: the rest is less than a pixel. */ lies: 0.88, flip: 900, flipStep: 420, /** The Machine's cards leave time to see each of them. */ itsStep: 560, /** Before the first of the Machine's turns, and before a star. */ wait: 260, hush: 700, gold: 1350, stamp: 420, after: 800, back: 420 };
 /** When the empty pack may go to the side: the cards are out of it. */
-export const outOfPack = (n: number, auto: boolean): number => ((n - 1) * YOURS.upStep + YOURS.up * 0.8) * (auto ? ITS : 1);
+export const outOfPack = (n: number): number => (n - 1) * PACE.upStep + PACE.up * 0.8;
 
 /**
  * The cards out of a pack (2026-12-30, the user: "kontrolujemy kiedy się otwiera", then "animację tych kart można poprawić", then
@@ -257,7 +259,7 @@ export const outOfPack = (n: number, auto: boolean): number => ((n - 1) * YOURS.
  */
 export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number) => void, onDone: () => void, auto = false): OpenHand {
   let over = false, busy = 0, asked = false;
-  const anims: Animation[] = [], timers: number[] = [], state = cards.map((): 'air' | 'down' | 'up' => 'air'), pace = auto ? ITS : 1;
+  const anims: Animation[] = [], timers: number[] = [], state = cards.map((): 'air' | 'down' | 'up' => 'air');
   const part = (c: RevealCard, sel: string) => c.el.querySelector<HTMLElement>(sel), star = (c: RevealCard) => (c.prime ?? 0) >= 95;
   const at = (ms: number, f: () => void) => void timers.push(window.setTimeout(() => !over && f(), ms));
   const play = (el: Element | null, frames: Keyframe[], ms: number, delay: number, opts: KeyframeAnimationOptions = {}) => {
@@ -271,14 +273,14 @@ export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number
     const n = part(c, '.pc-lab-r b');
     if (n && star(c)) n.style.opacity = '0';
   }
-  const n = cards.length, half = (n - 1) / 2, up = YOURS.up * pace, out = YOURS.out * pace, hang = (n - 1) * YOURS.upStep * pace + up + YOURS.hold * pace;
-  const lies = (i: number) => hang + i * YOURS.outStep * pace + out * YOURS.lies;
+  const n = cards.length, half = (n - 1) / 2, up = PACE.up, out = PACE.out, hang = (n - 1) * PACE.upStep + up + PACE.hold;
+  const lies = (i: number) => hang + i * PACE.outStep + out * PACE.lies;
   cards.forEach((c, i) => {
     const o = i - half, to = places[i], k = Math.min((pack.width * 0.72) / to.width, (pack.height * 0.74) / to.height);
     const x = pack.left + pack.width / 2 - (to.left + to.width / 2), y = pack.top + pack.height / 2 - (to.top + to.height / 2), y0 = y + pack.height * 0.12;
     // the middle of the fan stands highest, and it opens from its foot
     const fx = x + o * pack.width * 0.27, fy = y - pack.height * 0.5 + Math.abs(o) ** 1.6 * 11, lean = o * 11;
-    const rise = i * YOURS.upStep * pace, leave = hang + i * YOURS.outStep * pace, ms = leave + out - rise, side = Math.sign(fx) || 1, arc = Math.min(46, Math.hypot(fx, fy) * 0.11);
+    const rise = i * PACE.upStep, leave = hang + i * PACE.outStep, ms = leave + out - rise, side = Math.sign(fx) || 1, arc = Math.min(46, Math.hypot(fx, fy) * 0.11);
     const when = (u: number): [number, number] => [RISE((u * ms) / up), THROW((u * ms - (leave - rise)) / out)];
     at(rise + 30, deckSfx.deal);
     at(leave + out * 0.62, deckSfx.land);
@@ -305,17 +307,17 @@ export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number
       { fill: 'both' },
     );
     // the light runs over its back as it slides
-    play(part(c, '.rv-gleam i'), [{ transform: 'translateX(-130%)' }, { transform: 'translateX(130%)' }], 620, leave + out * 0.35, { easing: 'ease-in-out' });
+    play(part(c, '.rv-gleam i'), [{ transform: 'translateX(-130%)' }, { transform: 'translateX(130%)' }], 900, leave + out * 0.35, { easing: 'ease-in-out' });
     at(lies(i), () => {
       state[i] = 'down';
       c.el.style.zIndex = '';
-      if (auto) turn(i);
     });
   });
   at(lies(n - 1), () => {
     hand?.classList.remove('out');
     hand?.classList.add('lie');
-    if (!auto) onUp(state.filter((s) => s !== 'up').length);
+    if (auto) at(PACE.wait, all);
+    else onUp(state.filter((s) => s !== 'up').length);
   });
   const clean = () => {
     for (const id of timers) window.clearTimeout(id);
@@ -361,7 +363,7 @@ export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number
     if (!auto && hand?.classList.contains('lie')) onUp(state.filter((s) => s !== 'up').length);
     if (!star(c) || auto) {
       if (!auto) buzz(8);
-      const ms = YOURS.flip * pace, down = flip(c, 0, ms, 1, dir), num = part(c, '.pc-lab-r b');
+      const ms = PACE.flip, down = flip(c, 0, ms, 1, dir), num = part(c, '.pc-lab-r b');
       if (num) num.style.opacity = '';
       at(down, deckSfx.land);
       if (star(c)) shine(c, down);
@@ -374,27 +376,27 @@ export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number
       return true;
     }
     // he shakes under a gold light before he turns, the others go dark, and his number is stamped on
-    const rest = cards.filter((x) => x !== c), hush = YOURS.hush;
+    const rest = cards.filter((x) => x !== c), hush = PACE.hush;
     let t = hush;
     buzz(12);
     c.el.classList.add('rv-hot');
     for (const x of rest) play(x.el, [{ opacity: 1 }, { opacity: 0.3 }], 300, 0, { easing: 'ease-out' });
     play(c.el, along(hush, (u) => ({ transform: `perspective(900px) translateY(0px) scale(${(1 + 0.06 * u * u * (3 - 2 * u)).toFixed(4)}) rotateY(0deg) rotateZ(${(1.5 * u * (1 - u ** 6) * Math.sin(u * hush * 0.058)).toFixed(2)}deg)` })), hush, 0);
-    const down = flip(c, t, YOURS.gold, 1.06, dir, 1);
+    const down = flip(c, t, PACE.gold, 1.06, dir, 1);
     at(down, deckSfx.land);
     // the stamp comes down while the last of the turn dies away
-    t += YOURS.gold * 0.62;
+    t += PACE.gold * 0.62;
     at(t, () => (c.el.classList.remove('rv-hot'), deckSfx.stamp()));
-    play(part(c, '.pc-lab-r b'), [{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'scale(0.96)', offset: 0.75 }, { opacity: 1, transform: 'none' }], YOURS.stamp, t, { easing: 'cubic-bezier(0.3, 0, 0.6, 1)' });
-    t += YOURS.stamp * 0.75;
+    play(part(c, '.pc-lab-r b'), [{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'scale(0.96)', offset: 0.75 }, { opacity: 1, transform: 'none' }], PACE.stamp, t, { easing: 'cubic-bezier(0.3, 0, 0.6, 1)' });
+    t += PACE.stamp * 0.75;
     at(t, () => (deckSfx.jackpot(), buzz([20, 40, 60])));
     shine(c, t);
     play(c.el.parentElement, [{ transform: 'none' }, { transform: 'translate(-3px, 2px)' }, { transform: 'translate(3px, -2px)' }, { transform: 'translate(-1px, 1px)' }, { transform: 'none' }], 260, t, { fill: 'none' });
-    t += YOURS.after;
-    for (const x of rest) play(x.el, [{ opacity: 0.3 }, { opacity: 1 }], YOURS.back, t, { easing: 'ease-out' });
-    play(c.el, [{ transform: 'perspective(900px) translateY(0px) scale(1.06) rotateY(0deg) rotateZ(0deg)' }, { transform: 'perspective(900px) translateY(0px) scale(1) rotateY(0deg) rotateZ(0deg)' }], YOURS.back, t, { easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
-    at(t + YOURS.back, () => (c.el.style.zIndex = ''));
-    at(t + YOURS.back, finish);
+    t += PACE.after;
+    for (const x of rest) play(x.el, [{ opacity: 0.3 }, { opacity: 1 }], PACE.back, t, { easing: 'ease-out' });
+    play(c.el, [{ transform: 'perspective(900px) translateY(0px) scale(1.06) rotateY(0deg) rotateZ(0deg)' }, { transform: 'perspective(900px) translateY(0px) scale(1) rotateY(0deg) rotateZ(0deg)' }], PACE.back, t, { easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    at(t + PACE.back, () => (c.el.style.zIndex = ''));
+    at(t + PACE.back, finish);
     return true;
   }
   const all = () => {
@@ -402,7 +404,7 @@ export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number
     asked = true;
     const left = revealOrder(cards.map((c) => c.prime)).filter((i) => state[i] === 'down'), last = left[left.length - 1];
     // a star waits until the others lie face up
-    left.forEach((i, n) => at(n * YOURS.flipStep + (n && i === last && star(cards[i]) ? 260 : 0), () => turn(i)));
+    left.forEach((i, n) => at(n * (auto ? PACE.itsStep : PACE.flipStep) + (n && i === last && star(cards[i]) ? 500 : 0), () => turn(i)));
   };
   return {
     turn,

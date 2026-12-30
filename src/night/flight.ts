@@ -6,7 +6,7 @@ import { along, bezier } from './reveal';
  * shrinks into its slot while the table is already changing underneath. The copy lies on the page and not on the screen, so it still lands
  * where it should when the phone scrolls to the next deal. Only transform and opacity: a phone draws both without the main thread.
  */
-export const FLIGHT = 480;
+export const FLIGHT = 860;
 const GO = bezier(0.45, 0, 0.2, 1);
 export function flyTo(card: Element | null | undefined, to: Element | null | undefined): void {
   if (reducedMotion() || !card || !to || typeof document.body.animate !== 'function') return;

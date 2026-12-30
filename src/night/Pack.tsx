@@ -119,12 +119,12 @@ function toss(strip: HTMLElement, from: DOMRect, dir: number) {
   document.body.append(layer);
   // not `visibility`: the copy still takes its cut and its colours from this one
   strip.style.opacity = '0';
-  const a = layer.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.35 }, { transform: `translate(${dir * 120}px, -170px) rotate(${dir * 70}deg)`, opacity: 0 }], { duration: 560, easing: 'cubic-bezier(0.15, 0.65, 0.4, 1)', fill: 'forwards' });
+  const a = layer.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.35 }, { transform: `translate(${dir * 120}px, -170px) rotate(${dir * 70}deg)`, opacity: 0 }], { duration: 820, easing: 'cubic-bezier(0.15, 0.65, 0.4, 1)', fill: 'forwards' });
   a.onfinish = a.oncancel = () => layer.remove();
   window.setTimeout(() => layer.remove(), 1700);
 }
 
-export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /** The Machine's: it opens by itself, a tap only hurries it. */ auto?: boolean; /** The light in it is gold: somebody at 95 or more. */ star: boolean; label: string; onOpen: (from: DOMRect) => void }) {
+export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /** The Machine's: it opens by itself, and a stray second click on your card does not hurry it. */ auto?: boolean; /** The light in it is gold: somebody at 95 or more. */ star: boolean; label: string; onOpen: (from: DOMRect) => void }) {
   const box = useRef<HTMLButtonElement>(null), left = useRef<HTMLSpanElement>(null), rest = useRef<HTMLSpanElement>(null), rays = useRef<HTMLSpanElement>(null), glow = useRef<HTMLSpanElement>(null), mouth = useRef<HTMLSpanElement>(null), it = useRef({ p: 0, dir: 1, from: 0, base: 0, down: false, moved: false, heard: 0, over: false, runs: false, raf: 0 }), open = useRef(onOpen);
   const mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
   open.current = onOpen;
@@ -166,14 +166,14 @@ export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /
     const from = el.getBoundingClientRect();
     if (left.current) toss(left.current, from, s.dir);
     // two frames for the strip to be on its way before the hand is built; a star's light stands a moment longer
-    window.setTimeout(() => open.current(from), star && !auto ? 380 : 34);
+    window.setTimeout(() => open.current(from), star && !auto ? 520 : 34);
   };
   /** The rest of it by itself. */
   const run = () => {
     const s = it.current;
     if (s.runs || s.over) return;
     s.runs = true;
-    const a = s.p, t0 = performance.now(), ms = 380 * (1 - a) + 60;
+    const a = s.p, t0 = performance.now(), ms = 620 * (1 - a) + 80;
     const step = (t: number) => {
       const k = Math.min(1, Math.max(0, (t - t0) / ms));
       tear(a + (1 - a) * k * k * (3 - 2 * k));
@@ -184,13 +184,13 @@ export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /
   };
   useEffect(() => {
     tear(0);
-    const s = it.current, id = auto ? window.setTimeout(run, 430) : 0;
+    const s = it.current, id = auto ? window.setTimeout(run, 900) : 0;
     return () => (window.clearTimeout(id), cancelAnimationFrame(s.raf));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const down = (e: Point<HTMLButtonElement>) => {
     const s = it.current;
-    if (s.over || e.button || auto) return;
+    if (s.over || e.button) return;
     cancelAnimationFrame(s.raf);
     deckSfx.ready();
     Object.assign(s, { down: true, moved: false, runs: false, from: e.clientX, base: s.p });
@@ -217,6 +217,7 @@ export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /
         ref={box}
         type="button"
         className="pk"
+        disabled={auto}
         aria-label={label}
         onPointerDown={down}
         onPointerMove={move}

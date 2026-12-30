@@ -28,13 +28,12 @@
   .card.joker:disabled { opacity: 0.35; }
   .deal > div { display: grid; place-items: center; }
   /* the AI's turn after its deal (2026-10-22): think, then take — the same lift as your pick */
-  .ai-hand { cursor: pointer; }
-  .ai-hand.think .hand-f > .card { animation: ai-look 0.52s cubic-bezier(0.4, 0, 0.4, 1) both; animation-delay: calc(60ms + var(--i) * 125ms); }
-  .ai-hand .card.dim { animation: ai-dim 0.5s ease-out both; filter: none; }
-  .ai-hand .card.ai-took { box-shadow: 0 0 0 2px var(--red); animation: ai-took 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
-  .ai-hand .took { animation: ai-tag 0.45s ease-out both; animation-delay: 0.2s; }
+  .ai-hand.think .hand-f > .card { animation: ai-look 0.85s cubic-bezier(0.4, 0, 0.4, 1) both; animation-delay: calc(200ms + var(--i) * 400ms); }
+  .ai-hand .card.dim { animation: ai-dim 0.8s ease-out both; filter: none; }
+  .ai-hand .card.ai-took { box-shadow: 0 0 0 2px var(--red); animation: ai-took 0.8s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+  .ai-hand .took { animation: ai-tag 0.6s ease-out both; animation-delay: 0.4s; }
   .ai-think::after { content: '…'; display: inline-block; width: 1.2em; text-align: left; animation: ai-dots 1s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
-  .hand .card.you-took, .hand-c:hover > .hand-f > .card.you-took { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-8px); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.28s ease; }
+  .hand .card.you-took, .hand-c:hover > .hand-f > .card.you-took { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-8px); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.45s ease; }
   .hand .card.dim:not(.over) { transition: filter 0.35s ease; }
   
   
@@ -50,9 +49,9 @@
 /* keyframes cannot nest inside .nt */
 @keyframes ai-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes ai-dim { from { filter: brightness(1); } to { filter: brightness(0.38); } }
-@keyframes ai-took { from { transform: none; } to { transform: translateY(-6px); } }
+@keyframes ai-took { from { transform: none; } to { transform: translateY(-8px); } }
 @keyframes ai-tag { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ai-look { 0%, 100% { transform: none; } 35% { transform: translateY(-4px); } }
+@keyframes ai-look { 0%, 100% { transform: none; } 40% { transform: translateY(-9px); } }
 @keyframes ai-dots { from { width: 0; } to { width: 1.2em; } }
 .nt .mini span.s { white-space: nowrap; }
 /* One hero on the Draw Five results (playtest 2026-10-22, mockup index.html #dailyResults2) */
@@ -530,7 +529,7 @@
 @keyframes d5-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes d5-fill { from { transform: scaleX(0); } }
 @keyframes d5-pop { from { opacity: 0.2; transform: translateY(5px); } }
-.nt.d5 #d5-five .pmini.lands { animation: d5-land 0.42s cubic-bezier(0.2, 0.8, 0.25, 1) 0.36s backwards; }
+.nt.d5 #d5-five .pmini.lands { animation: d5-land 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) 0.68s backwards; }
 /* the rival's five over yours: the same small cards, lying down (2026-12-30) */
 .nt .opp .back { width: auto; height: auto; min-height: 76px; box-shadow: none; opacity: 0.62; }
 .nt .opp .back .mark { min-width: 34px; font-size: 18px; }
@@ -541,7 +540,7 @@
 .nt .opp .pmini .pm-win :is(.face-btn, img) { height: 58px; }
 .nt .opp .pmini .pm-lab { padding: 1px 6px 2px; border-width: 1.5px; } .nt .opp .pmini .pm-pr { font-size: 24px; } .nt .opp .pmini .pm-nm { font-size: 17px; } .nt .opp .pmini .pm-nm .pm-l { display: none; } .nt .opp .pmini .pm-nm .pm-s { display: block; } .nt .opp .pmini .pm-meta { font-size: 11px; letter-spacing: -0.05em; }
 .nt .opp .pmini .pm-bar { margin-top: 4px; padding: 1px 0 2px; }
-.nt .opp .new .pmini { box-shadow: 0 0 0 2px var(--red); animation: opp-new 0.4s cubic-bezier(0.2, 0.8, 0.25, 1) 0.36s backwards; }
+.nt .opp .new .pmini { box-shadow: 0 0 0 2px var(--red); animation: opp-new 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) 0.68s backwards; }
 @keyframes opp-new { from { opacity: 0; transform: scale(1.08); } }
 /* a low laptop window keeps the pack whole */
 @media (min-width: 601px) and (max-height: 890px) { .nt .opp :is(.back, .pmini) { min-height: 52px; } .nt .opp .pmini .pm-bar { display: none; } .nt .opp .pmini .pm-win :is(.face-btn, img) { height: 44px; } }
@@ -576,9 +575,9 @@
 @media (max-width: 600px) { .nt .vs-b { gap: 0 6px; } .nt .vs-pos { min-width: 34px; margin: 5px 0; padding: 2px 6px 3px; font-size: 15px; } .nt .vs-c .pmini .pm-win, .nt .vs-c .pmini .pm-win :is(.face-btn, img) { height: 62px; } }
 @media (max-width: 600px) and (min-height: 740px) { .nt .vs-c .pmini .pm-win, .nt .vs-c .pmini .pm-win :is(.face-btn, img) { height: 80px; } }
 /* one movement a card, no stops on the way (2026-12-30, the user: "płynność, tempo") */
-.nt .vs-c { animation: vs-you 0.6s cubic-bezier(0.16, 0.9, 0.24, 1.03) calc(100ms + var(--i) * 95ms) backwards; }
+.nt .vs-c { animation: vs-you 0.9s cubic-bezier(0.16, 0.9, 0.24, 1.03) calc(150ms + var(--i) * 210ms) backwards; }
 .nt .vs-c.them { animation-name: vs-them; }
-.nt .vs-pos { animation: vs-pos 0.4s cubic-bezier(0.2, 0.85, 0.25, 1) calc(330ms + var(--i) * 95ms) backwards; }
+.nt .vs-pos { animation: vs-pos 0.5s cubic-bezier(0.2, 0.85, 0.25, 1) calc(560ms + var(--i) * 210ms) backwards; }
 @keyframes vs-you { from { opacity: 0; transform: translateY(-64px) rotate(-4deg); } 40% { opacity: 1; } }
 @keyframes vs-them { from { opacity: 0; transform: translateY(64px) rotate(4deg); } 40% { opacity: 1; } }
 @keyframes vs-pos { from { opacity: 0; transform: scale(1.8); } }

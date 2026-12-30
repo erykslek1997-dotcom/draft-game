@@ -19,14 +19,14 @@ import { deckSfx } from './deckSounds';
  * its card, the way yours lifts when you take it.
  */
 export const TEMPO = {
-  /** The AI looking at its hand: its eyes go over the five cards once. */
-  think: 1150,
+  /** The AI looking at its hand: its eyes go over the cards once, one after another. */
+  think: 2200,
   /** A taken card held up before the table moves on (yours and the AI's). Playtest 2026-12-23:
    * "po wyborze nie widać co wybrało AI": held longer, and its pick stays named above your next deal.
-   * 2026-12-30 ("tempo animacji"): shorter again, the card flies to its row at the end of it. */
-  take: 1500,
+   * 2026-12-30 (the cards go too fast, "zwłaszcza AI"): longer still, then the card flies to its row. */
+  take: 2300,
   /** Your card lifting before the next deal. */
-  pick: 560,
+  pick: 800,
 };
 
 /** Tale of the tape: position by position before Submit. */
@@ -95,7 +95,7 @@ export function DeckHand({
   slot: Position;
   cards: PlayerSpan[];
   fresh: boolean;
-  /** The Machine's hand: its pack opens and its cards turn by themselves; `onSkip` takes a tap anywhere on them. */
+  /** The Machine's hand: its pack opens and its cards turn by themselves; `onSkip` is its button. */
   auto?: 'deal' | 'think' | 'take';
   onSkip?: () => void;
   joker: boolean;
@@ -155,13 +155,13 @@ export function DeckHand({
       const torn = handEl.current.querySelector<HTMLElement>('.pk-empty'), to = torn?.getBoundingClientRect();
       // the empty pack goes to the side, where the deck lies in other games
       if (torn && to?.width) {
-        const at = `translate(${reveal.left + reveal.width / 2 - to.left - to.width / 2}px, ${reveal.top + reveal.height / 2 - to.top - to.height / 2}px)`, k = reveal.width / to.width, stay = outOfPack(cards.length, !!auto), ms = stay + 560;
+        const at = `translate(${reveal.left + reveal.width / 2 - to.left - to.width / 2}px, ${reveal.top + reveal.height / 2 - to.top - to.height / 2}px)`, k = reveal.width / to.width, stay = outOfPack(cards.length), ms = stay + 860;
         // it gives under them as they jump, then goes
         torn.animate(
           [
             { transform: `${at} scale(${k})`, easing: 'ease-out' },
-            { transform: `${at} scale(${k * 0.97}, ${k * 0.985})`, offset: 90 / ms, easing: 'ease-in-out' },
-            { transform: `${at} scale(${k})`, offset: 300 / ms },
+            { transform: `${at} scale(${k * 0.97}, ${k * 0.985})`, offset: 130 / ms, easing: 'ease-in-out' },
+            { transform: `${at} scale(${k})`, offset: 420 / ms },
             { transform: `${at} scale(${k})`, offset: stay / ms, easing: 'cubic-bezier(0.5, 0, 0.14, 1)' },
             { transform: 'none' },
           ],
@@ -238,11 +238,8 @@ export function DeckHand({
           if (i >= 0 && yours.current.turn(i, Math.sign(e.movementX) || 1)) dragged.current = true;
         }}
         onClickCapture={(e) => {
-          if (onSkip) {
-            // once a tap, not twice when it lands on the button
-            e.stopPropagation();
-            return onSkip();
-          }
+          // only its button skips: a second click on your own card landed here and jumped over the Machine's whole turn
+          if (onSkip) return void ((e.target as Element).closest('.btn') && onSkip());
           // a tap while the cards turn shows them all; it never picks one
           if (!revealing.current) return;
           e.stopPropagation();
@@ -314,7 +311,7 @@ export function DeckHand({
       <Pack
         print={pack}
         star={star}
-        label={auto ? 'The Machine’s pack, open it now' : `Open the pack, ${n} ${plural}`}
+        label={auto ? 'The Machine’s pack' : `Open the pack, ${n} ${plural}`}
         auto={!!auto}
         onOpen={(from) => {
           onOpen?.();
