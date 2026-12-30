@@ -32,7 +32,7 @@ import { mulberry32, mixSeed, randomSeed } from './rng';
 import { dailyRuleBlocks } from './dailyDraft';
 import { effectiveTalent } from './grades';
 import { maxSustainableMinutes } from './durability';
-import { forgetLeaguePlans, leaguePick, leagueSearch, type LeagueTurn } from './leagueAi';
+import { forgetLeaguePlans, leaguePick, leagueSearch, slidTooFar, type LeagueTurn } from './leagueAi';
 import { PAIRS_FROM, type DailyBomb, type DailyRule } from '../dailyDraftDay';
 import { dailyBombSpan } from './dailyBomb';
 
@@ -912,14 +912,16 @@ function leagueTurn(state: DraftState): LeagueTurn | null {
   const made = state.round * TEAM_COUNT + state.pickInRound;
   const turns: number[] = [];
   for (let n = made; n < ROSTER_SIZE * TEAM_COUNT; n++) if (snakeOrderIndex(Math.floor(n / TEAM_COUNT), n % TEAM_COUNT) === teamIdx) turns.push(n - made);
+  const board = availablePlayers(state).filter((p) => maxSustainableMinutes(p, MAX_MINUTES_PER_PLAYER) > 0);
   return {
     league: state.league,
     team,
-    board: availablePlayers(state).filter((p) => maxSustainableMinutes(p, MAX_MINUTES_PER_PLAYER) > 0),
+    board,
     cap: draftCapLimit(state),
     turns,
     seed: mixSeed(state.seed, 0x1ea000 + made),
     legal: (p) => isPickLegal(state, p.id),
+    must: state.round === 0 ? slidTooFar(state.pool, board, made + 1, state.seed) : undefined,
   };
 }
 
