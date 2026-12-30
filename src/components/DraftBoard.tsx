@@ -862,7 +862,7 @@ export default function DraftBoard({
       if (!state.dailyDay || state.commissionerMode || state.complete) return true;
       if (canPick) return g.spans.some((sp) => isPickLegal(state, sp.id));
       const { maxThisPick } = pickBudget(state, humanTeam);
-      return g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp) && !positionFull(humanTeam.roster, sp, state));
+      return g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp) && (humanTeam.roster.length >= ROSTER_SIZE || !positionFull(humanTeam.roster, sp, state)));
     },
     [state, canPick, humanTeam],
   );
@@ -958,6 +958,8 @@ export default function DraftBoard({
   // 2026-09-24: budget for whoever is on the clock (the human outside Commissioner Mode) — drives
   // the "Your pick" banner, the stuck-board notice below it and the sidebar's own budget line.
   const currentBudget = useMemo(() => pickBudget(state), [state]);
+  // The tab of a position you have your two at.
+  const tabFull = humanTeam.roster.length < ROSTER_SIZE && on !== 'ALL' && positionFull(humanTeam.roster, { primaryPosition: on } as PlayerSpan, state);
   const anyVisibleLegal = useMemo(
     () =>
       !canPick ||
@@ -966,8 +968,8 @@ export default function DraftBoard({
     [canPick, hasGhosts, groups, visibleCount, state],
   );
   useLayoutEffect(() => {
-    if (canPick && !anyVisibleLegal && plainList && autoFit?.pick !== state.history.length) setAutoFit({ pick: state.history.length, on: true });
-  }, [canPick, anyVisibleLegal, plainList, autoFit, state.history.length]);
+    if (canPick && !anyVisibleLegal && plainList && !tabFull && autoFit?.pick !== state.history.length) setAutoFit({ pick: state.history.length, on: true });
+  }, [canPick, anyVisibleLegal, plainList, autoFit, state.history.length, tabFull]);
   // The human's own budget (the strip and the "Only what I can afford" switch read it on CPU turns too).
   const humanBudget = useMemo(() => pickBudget(state, humanTeam), [state, humanTeam]);
   /** The best years the board shows for a player: his best, or — when a daily's rule keeps those
@@ -1754,15 +1756,14 @@ export default function DraftBoard({
                 <b>You can spend up to {fmtCaps(currentBudget.maxThisPick)} caps here.</b> The list shows who fits.
               </Notice>
             )}
-            {canPick && !anyVisibleLegal && (
+            {tabFull && (canPick || !!state.dailyDay) && !search && (
+              <Notice action="Show open positions" onAction={() => setTab('ALL')}>
+                <b>You already have {['two', 'three', 'four'][byPos(on as Position).length - 2] ?? byPos(on as Position).length} {on}s.</b>
+              </Notice>
+            )}
+            {canPick && !anyVisibleLegal && !tabFull && (
               <Notice action="Show players that fit" onAction={showAffordable}>
-                {on !== 'ALL' && pairMode && positionFull(humanTeam.roster, { primaryPosition: on } as PlayerSpan, state) ? (
-                  <b>You already have {['two', 'three', 'four'][byPos(on).length - 2] ?? byPos(on).length} {on}s.</b>
-                ) : (
-                  <>
-                    <b>None of these fit this pick.</b> It can cost up to {fmtCaps(currentBudget.maxThisPick)} caps.
-                  </>
-                )}
+                <b>None of these fit this pick.</b> It can cost up to {fmtCaps(currentBudget.maxThisPick)} caps.
               </Notice>
             )}
             <PosTabs
