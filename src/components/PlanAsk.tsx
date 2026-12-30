@@ -33,10 +33,19 @@ function Portrait({ p }: { p: PlayerSpan }) {
 function Card({ man, art, name, sub, says, price, n, state, onTake }: { man?: PlayerSpan; art?: ReactNode; name: string; sub?: string; says?: string; price: string; n: number; state?: 'on' | 'off'; onTake: () => void }) {
   return (
     <button type="button" className={cx('ask-card', !man && 'plain', state)} style={{ ...(man ? bandStyle(man) : {}), animationDelay: `${120 + n * 90}ms` }} aria-pressed={state === 'on'} onClick={onTake}>
-      {man ? <Portrait p={man} /> : art}
+      {man ? (
+        <span className="who">
+          <Portrait p={man} />
+          <span>
+            <b>{name}</b>
+            <small>{sub}</small>
+          </span>
+        </span>
+      ) : (
+        art
+      )}
       <span className="tx">
-        <b>{name}</b>
-        {sub && <small>{sub}</small>}
+        {!man && <b>{name}</b>}
         {says && <span>{says}</span>}
         <em>{price}</em>
       </span>
@@ -59,6 +68,8 @@ export default function PlanAsk({ match, n, head, onStart, onFull, onBack }: { m
   const [so, setSo] = useState<Answer[]>([]), base = useMemo(() => firstPlan(match), [match]), q = useMemo(() => asked(match, n, base, so), [match, n, base, so]), plan = (l: Answer[]) => l.reduce((p, a) => ({ ...p, ...a.plan }), base);
   const back = so.length ? () => setSo(so.slice(0, -1)) : onBack;
   useBack(so.length > 0 && back);
+  // (a newer Chrome gives a promise back, which React would take for its clean-up)
+  useEffect(() => void window.scrollTo(0, 0), []);
   const [took, take] = useTaken<Answer>((a) => {
     const l = [...so, a];
     if (l.length < n) (setSo(l), window.scrollTo(0, 0));

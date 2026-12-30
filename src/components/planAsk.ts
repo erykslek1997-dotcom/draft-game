@@ -6,7 +6,7 @@ import { defenderProfile } from '../engine/liveDefense';
 import type { AttackFocus, DefenseFocus } from '../engine/liveGame';
 import { goEdge, madeAlone } from '../engine/liveGame';
 import { assistantPlan, coachOf, menOf, tripsIn, weakOf, whereFrom, type Match, type Plan, type Side, type State } from '../engine/planGame';
-import { aimOf, edgeWith, pairOf } from '../engine/planTargets';
+import { aimOf, attackKey, edgeWith, pairOf } from '../engine/planTargets';
 import { defenseRating, offenseRating } from '../engine/ratingScale';
 import { menUnder, type Man, type Spent } from './planAhead';
 import { canShoot, deep, one, passes, top } from './planFacts';
@@ -70,6 +70,13 @@ export function does(x: Man, said: Said = new Set(), d?: DefenseFocus): string {
 
 /* ------------------------------ whom you stop ------------------------------ */
 const gains = (x: Man) => x.now.pts - x.was.pts;
+/** Two answers with the same price are half a choice: whom the price names is somebody new as long as he counts at least half as much as the first. */
+function named(l: Man[], v: (x: Man) => number, what: (x: Man) => string, told: Said): Man {
+  const all = top(l, v, l.length), x = all.find((y) => v(y) >= Math.max(0.6, v(all[0]) / 2) && !told.has(what(y))) ?? all[0];
+  told.add(what(x));
+  return x;
+}
+const gainer = (l: Man[], but: PlayerSpan, told: Said) => named(l.filter((x) => x.p !== but), gains, (x) => `${x.p.id} ${gets(x)}`, told);
 /** What the man who gets something out of it gets: threes, room inside, or simply the ball. */
 const gets = (x: Man) => (x.now.tpa - x.was.tpa >= 0.5 && canShoot(x.p) ? 'gets open threes' : x.now.rim - x.was.rim >= 0.3 || whereFrom(x.p).rim >= 0.5 ? 'gets more room at the rim' : 'gets more shots');
 /** What takes this kind of man away, and what takes anybody away. */
@@ -89,12 +96,12 @@ const likely = (m: Match): Plan => ({ defense: 'man', attack: coachOf(m).plays, 
  */
 const STOP = { least: 2.5, most: 10, cut: 0.4, own: 3, again: 3, far: 6 };
 export function stopAsk(m: Match, base: Plan, most: number): Question {
-  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], trips = tripsIn(m), energy = legs(m), him = likely(m), usual = menUnder(trips, fives, { ...base, defense: undefined })[1], said: Said = new Set();
+  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], trips = tripsIn(m), energy = legs(m), him = likely(m), usual = menUnder(trips, fives, { ...base, defense: undefined })[1], said: Said = new Set(), told: Said = new Set();
   const all = top(usual, (x) => x.was.pts + 0.25 * offenseRating(x.p), 4).map((x) => ({
     x,
     ways: (['threes', 'paint', 'trap', 'box'] as const).filter((d) => d === 'trap' || d === 'box' || natural(x.p).includes(d)).map((d) => {
       const plan = { defense: d, stop: x.p.id, also: undefined }, l = menUnder(trips, fives, { ...base, ...plan })[1], at = l.find((y) => y.p === x.p)!, less = -gains(at);
-      return { plan, at, next: top(l.filter((y) => y.p !== x.p), gains)[0], v: edgeWith(energy, fives, [{ ...base, ...plan }, him]) + STOP.cut * Math.min(STOP.most, less) + (natural(x.p).includes(d) ? STOP.own : 0) - (less < STOP.least ? 20 : 0) };
+      return { plan, at, l, v: edgeWith(energy, fives, [{ ...base, ...plan }, him]) + STOP.cut * Math.min(STOP.most, less) + (natural(x.p).includes(d) ? STOP.own : 0) - (less < STOP.least ? 20 : 0) };
     }).sort((a, b) => b.v - a.v),
   }));
   // his two best men are always asked about; the next two only if stopping them is worth as much
@@ -103,16 +110,17 @@ export function stopAsk(m: Match, base: Plan, most: number): Question {
     ask: 'Who do you stop?',
     under: `${men.length > 2 ? 'Three' : 'Two'} of theirs can beat you. You can take one away.`,
     of: men.map(({ x, ways }) => {
-      const { plan, at, next } = top(ways, (w) => w.v - (taken.has(w.plan.defense) ? (w.plan.defense === 'trap' || w.plan.defense === 'box' ? STOP.again : 99) : 0))[0];
+      const { plan, at, l } = top(ways, (w) => w.v - (taken.has(w.plan.defense) ? (w.plan.defense === 'trap' || w.plan.defense === 'box' ? STOP.again : 99) : 0))[0];
       taken.add(plan.defense);
-      return { key: `stop:${x.p.id}`, man: x.p, says: does(x, said, plan.defense), price: stopPrice(plan.defense, at, next), plan };
+      return { key: `stop:${x.p.id}`, man: x.p, says: does(x, said, plan.defense), price: stopPrice(plan.defense, at, gainer(l, x.p, told)), plan };
     }),
   };
 }
 
 /* ------------------------------ whom you go at ------------------------------ */
 type Way = Pick<Plan, 'attack' | 'star' | 'hunt'> & { roll?: string };
-const GO = { far: 6, good: 78 };
+/** So much worse than the best way it may be; from here on he defends too well; and who goes at him has to be able to score. */
+const GO = { far: 6, good: 78, scores: 58 };
 /** Why he is somebody to go at, next to the man he has tonight. */
 function soft(d: PlayerSpan, mine: PlayerSpan, weakest: boolean, said: Said): string {
   const a = tall(d), b = tall(mine), n = nameOf(mine), worst = weakest && 'Nobody of theirs defends worse.';
@@ -141,23 +149,23 @@ function pathsAt(m: Match, fives: [Lineup, Lineup], energy: Energy, base: Plan, 
     const c = { ...base, roll: undefined, ...x.way };
     return { ...x, l: menUnder(trips, fives, c)[0], v: edgeWith(energy, fives, [c, him]) };
   });
-  const each = foes.flatMap((d) => top(ways.filter((x) => x.d === d), (x) => x.v)).sort((a, b) => b.v - a.v), fair = each.filter((x) => x.way.attack === 'pick' || (defenseRating(x.d) < GO.good && x.v >= each[0].v - GO.far)), list = fair.length > 1 ? fair : each;
+  const each = foes.flatMap((d) => top(ways.filter((x) => x.d === d), (x) => x.v)).sort((a, b) => b.v - a.v), fair = each.filter((x) => x.way.attack === 'pick' || (defenseRating(x.d) < GO.good && offenseRating(x.p) >= GO.scores && x.v >= each[0].v - GO.far)), list = fair.length > 1 ? fair : each;
   // no two answers play the same for the whole team
   return { list: list.filter((x, i) => x.way.attack === 'hunt' || x.way.attack === 'iso' || list.findIndex((y) => y.way.attack === x.way.attack) === i), ball, roll };
 }
 /** Who gets the ball less for it. */
-function pays({ l, p, way }: Path): string {
-  const less = top(l.filter((x) => x.p !== p && x.p.id !== way.star), (x) => x.was.fga - x.now.fga)[0];
+function pays({ l, p, way }: Path, told: Said): string {
+  const less = named(l.filter((x) => x.p !== p && x.p.id !== way.star), (x) => x.was.fga - x.now.fga, (x) => x.p.id, told);
   return less.was.fga - less.now.fga >= 0.6 ? `${nameOf(less.p)} gets fewer shots.` : 'The others mostly watch.';
 }
 const DRY = 'When they miss, there is nothing else.';
 export function goAsk(m: Match, base: Plan, most: number): Question {
-  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], own = menOf(fives[0]), him = { ...likely(m), defense: coachOf(m).opens, ...aimOf(coachOf(m).opens, own) }, weak = weakOf(fives[1]), said: Said = new Set(), { list, ball, roll } = pathsAt(m, fives, legs(m), base, him);
+  const fives = m.teams.map((t) => t.five) as [Lineup, Lineup], own = menOf(fives[0]), him = { ...likely(m), defense: coachOf(m).opens, ...aimOf(coachOf(m).opens, own) }, weak = weakOf(fives[1]), said: Said = new Set(), told: Said = new Set(), { list, ball, roll } = pathsAt(m, fives, legs(m), base, him);
   return {
     ask: 'Who do you go at?',
     under: 'Pick the defender your team attacks all night.',
     of: list.slice(0, most).map((x) => {
-      const { d, p, way } = x, n = nameOf(p), rest = pays(x);
+      const { d, p, way } = x, n = nameOf(p), rest = pays(x, told);
       const says = way.attack === 'pick' && d.box.bpg >= 1.2 ? `Blocked ${one(d.box.bpg)} shots a game. Take him away from the rim and the lane is open.`
         : way.attack === 'inside' ? `${d.box.bpg < 1 ? `Blocked only ${one(d.box.bpg)} shots a game` : 'He is no wall at the rim'}, and ${n} takes ${ten(whereFrom(p).rim)} of 10 shots in there.`
         : way.attack === 'threes' ? `Slow on the outside, and ${n} makes ${ten(deep(p).v)} of 10 threes.` : soft(d, p, d === weak, said);
@@ -181,18 +189,21 @@ export interface Reaction {
 }
 /** What hurts you now and two things you can do about it, or where your points could come from; and you can always leave it as it is. */
 export function askStop(m: Match, t: State, fives: [Lineup, Lineup], hot?: { p: PlayerSpan; points: number; usually: number }): { ask: string; of: Reaction[] } {
-  const [was, his] = t.plans!, trips = tripsIn(m), lead = t.score[0] - t.score[1], on = hot && menOf(fives[1]).find((p) => p.id === hot.p.id);
+  const [was, his] = t.plans!, trips = tripsIn(m), lead = t.score[0] - t.score[1], told: Said = new Set(), on = hot && menOf(fives[1]).find((p) => p.id === hot.p.id);
   if (hot && on) {
     const n = nameOf(on);
     const ways = (['threes', 'paint', 'trap', 'box'] as const).filter((d) => (d === 'trap' || d === 'box' || natural(on).includes(d)) && !(was.defense === d && (was.stop === on.id || d === 'threes' || d === 'paint'))).map((d) => {
       const plan = { defense: d, stop: on.id, also: undefined }, l = menUnder(trips, fives, { ...was, ...plan })[1], at = l.find((x) => x.p === on)!;
-      return { plan, at, next: top(l.filter((x) => x.p !== on), gains)[0], v: edgeWith(t.energy, fives, [{ ...was, ...plan }, his]) + STOP.cut * Math.min(STOP.most, -gains(at)) + (natural(on).includes(d) ? STOP.own : 0) };
+      return { plan, at, l, v: edgeWith(t.energy, fives, [{ ...was, ...plan }, his]) + STOP.cut * Math.min(STOP.most, -gains(at)) + (natural(on).includes(d) ? STOP.own : 0) };
     });
     const NAME = { trap: `Two men on ${n}`, threes: `Stay on ${n}`, paint: 'Everybody inside' } as Partial<Record<DefenseFocus, string>>;
     return {
       ask: `${n} has ${hot.points} already. What now?`,
       of: [
-        ...top(ways, (x) => x.v, 2).map(({ plan, at, next }): Reaction => ({ key: plan.defense, on: `d-${plan.defense}`, name: NAME[plan.defense] ?? `${nameOf(at.by)} follows him everywhere`, says: `${nameOf(next.p)} ${gets(next)}.`, plan })),
+        ...top(ways, (x) => x.v, 2).map(({ plan, at, l }): Reaction => {
+          const next = gainer(l, on, told);
+          return { key: plan.defense, on: `d-${plan.defense}`, name: NAME[plan.defense] ?? `${nameOf(at.by)} follows him everywhere`, says: `${nameOf(next.p)} ${gets(next)}.`, plan };
+        }),
         { key: 'keep', name: 'Play on', says: `Usually he has ${hot.usually} by now. It can even out.`, plan: {} },
       ],
     };
@@ -203,7 +214,7 @@ export function askStop(m: Match, t: State, fives: [Lineup, Lineup], hot?: { p: 
     of: [
       ...list.filter((x) => !now(x)).slice(0, 2).map((x): Reaction => {
         const n = nameOf(x.p), a = x.way.attack!;
-        return { key: `${a}:${x.d.id}`, on: `a-${a}`, name: a === 'hunt' ? `Go at ${nameOf(x.d)}` : a === 'iso' ? `Give ${n} the ball` : a === 'pick' ? 'Pick and roll' : a === 'inside' ? 'Go inside' : 'Shoot threes', says: a === 'hunt' ? `${n} goes at him. ${pays(x)}` : a === 'iso' ? `${nameOf(x.d)} guards him. ${pays(x)}` : a === 'pick' ? `${nameOf(ball)} and ${nameOf(roll)}. ${pays(x)}` : a === 'inside' ? `${n} first. ${pays(x)}` : `${n} first. ${DRY}`, plan: { roll: undefined, ...x.way } };
+        return { key: `${a}:${x.d.id}`, on: `a-${a}`, name: a === 'hunt' ? `Go at ${nameOf(x.d)}` : a === 'iso' ? `Give ${n} the ball` : a === 'pick' ? 'Pick and roll' : a === 'inside' ? 'Go inside' : 'Shoot threes', says: a === 'hunt' ? `${n} goes at him. ${pays(x, told)}` : a === 'iso' ? `${nameOf(x.d)} guards him. ${pays(x, told)}` : a === 'pick' ? `${nameOf(ball)} and ${nameOf(roll)}. ${pays(x, told)}` : a === 'inside' ? `${n} first. ${pays(x, told)}` : `${n} first. ${DRY}`, plan: { roll: undefined, ...x.way } };
       }),
       { key: 'keep', name: 'Play on', says: lead > 0 ? 'It works so far.' : 'The same plan, and maybe the shots start to fall.', plan: {} },
     ],
@@ -224,7 +235,8 @@ export interface Did {
 }
 const share = (now: number, usually: number): 'up' | 'dn' | undefined => (now >= usually * 1.12 ? 'up' : now <= usually * 0.88 ? 'dn' : undefined);
 /** One plan, from one moment to another: what it did to the man you wanted to stop, and to those you sent. */
-export function didOf(fives: [Lineup, Lineup], trips: number, plan: Plan, s: Spent): Did[] {
+/** `base`: nobody asked him about the attack, and as long as it is the one his assistant set, it is not his answer. */
+export function didOf(fives: [Lineup, Lineup], trips: number, plan: Plan, s: Spent, base?: Plan): Did[] {
   const out: Did[] = [], [own, foes] = menUnder(trips, fives, plan);
   const of = (side: Side, id: string) => {
     const l = s.line(side, id);
@@ -235,7 +247,7 @@ export function didOf(fives: [Lineup, Lineup], trips: number, plan: Plan, s: Spe
     const n = nameOf(at.p), rest = foes.filter((x) => x !== at).flatMap((x) => { const y = of(1, x.p.id); return y ? [{ ...y, p: x.p }] : []; }), free = top(rest, (x) => x.pts - x.usually)[0], tone = share(his.pts, his.usually);
     out.push({ key: `stop${at.p.id}`, man: at.p, what: plan.defense === 'trap' ? `Two men on ${n}` : plan.defense === 'box' ? `${nameOf(at.by)} on ${n}, everywhere` : plan.defense === 'threes' ? `You stayed on ${n}` : `Help inside against ${n}`, facts: `He had ${his.pts} points on ${his.shots}. Usually ${his.usually}.`, more: free && free.pts - free.usually >= 3 ? `${nameOf(free.p)} had ${free.pts}, usually ${free.usually}.` : tone === 'dn' ? 'Nobody else made up for it.' : undefined, tone: tone === 'dn' ? 'up' : tone === 'up' ? 'dn' : undefined });
   }
-  const a = plan.attack, one1 = a === 'hunt' ? own.find((x) => x.by.id === plan.hunt) : own.find((x) => x.p.id === (a === 'pick' ? plan.roll : plan.star)), mine = one1 && of(0, one1.p.id), other = a === 'pick' ? own.find((x) => x.p.id === plan.star) : undefined, too = other && of(0, other.p.id);
+  const a = base && attackKey(base) === attackKey(plan) ? undefined : plan.attack, one1 = a === 'hunt' ? own.find((x) => x.by.id === plan.hunt) : own.find((x) => x.p.id === (a === 'pick' ? plan.roll : plan.star)), mine = one1 && of(0, one1.p.id), other = a === 'pick' ? own.find((x) => x.p.id === plan.star) : undefined, too = other && of(0, other.p.id);
   if (a && one1 && mine && ['hunt', 'iso', 'pick', 'inside', 'threes'].includes(a)) {
     const n = nameOf(one1.p);
     if (a === 'threes') {

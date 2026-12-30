@@ -15,6 +15,8 @@ import { maskName } from './bombMask';
 import { reducedMotion } from '../settings';
 import { PrimeCard, PrimeJoker, PrimeMini, Slot } from '../night/PrimeCard';
 import { DeckHand, TaleOfTheTape, TEMPO } from './drawTable';
+import { headshotUrl } from '../data/headshots';
+import { RIVAL, rivalPick, type RivalLevel } from '../engine/drawFiveRival';
 import { firstSeed } from './firstBoards';
 import { flyTo, landAll } from '../night/flight';
 import { DrawFiveIntro } from '../night/DrawFiveIntro';
@@ -114,8 +116,6 @@ const AXES: { key: keyof Pick<LineupScore, 'talent' | 'offense' | 'defense' | 's
 const WORD = ['no', 'one', 'two', 'three', 'four', 'five'];
 /** Lost by this much or less: the same cards once more (2026-12-30, the user). */
 const CLOSE = 5;
-/** How good the coach on the other bench is, 0 to 1. */
-const SKILL = 0.6;
 const PLAYED_KEY = 'primeball.d5played';
 /** "Got it, skip this next time" on the entry screen. */
 const INTRO_KEY = 'primeball.d5intro';
@@ -142,6 +142,8 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   );
   /** His very first five. */
   const fresh1 = !!first && board.n === 1;
+  /** Who sits across the table: somebody's first game is against the Rookie, and it says so. */
+  const level: RivalLevel = fresh1 && !daily ? 'rookie' : 'pro', rank = RIVAL[level].name;
   const pool: DailyPool = dealt.pool;
   const shotsCap = dealt.cap;
   const order = dealt.order;
@@ -156,7 +158,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     // the best five on the board is always a clear favourite
     const best = !!meta && scoreLineup(l).composite >= boardTargets(pool, shotsCap).optimal;
     // the same cards again are a new game, whoever you keep this time
-    return fivesMatch(`${board.seed}${board.again ? `:again${board.again}` : ''}:${STARTER_SLOTS.map((x) => l[x]?.id).join(',')}`, l, them, code, SKILL, meta ? Math.max(expectedMargin(l, fanVoteFive(pool, shotsCap), them), best ? 8 : -25) : undefined);
+    return fivesMatch(`${board.seed}${board.again ? `:again${board.again}` : ''}:${STARTER_SLOTS.map((x) => l[x]?.id).join(',')}`, l, them, code, RIVAL[level].skill, meta ? Math.max(expectedMargin(l, fanVoteFive(pool, shotsCap), them), best ? 8 : -25) : undefined);
   };
 
   function resultFor(l: Lineup, p: DailyPool, cap: number) {
@@ -298,24 +300,11 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     setActiveSlot(nextEmpty ?? null);
   }
 
-  /** The AI's pick at `slot`: from the position's cards that didn't come to you, the one that makes
-   * its five best while leaving room for the rest. It counts on the fifth cheapest of the eight for
-   * each later position and never goes over the cap. */
+  /** What the Machine takes at `slot`, out of the cards that didn't come to you (`engine/drawFiveRival.ts`). */
   function aiTakes(slot: Position, n: number) {
-    const yours = new Set(dealOf(slot).map((c) => c.id));
-    const hand = pool.bySlot[slot].filter((c) => !yours.has(c.id));
-    const ai = aiLineup;
-    if (ai[slot] || hand.length === 0) return;
-    const used = lineupShots(ai);
-    const open = STARTER_SLOTS.filter((s) => s !== slot && !ai[s]);
-    const reserve = open.reduce((sum, s) => {
-      const costs = pool.bySlot[s].map((c) => c.fga).sort((a, b) => a - b);
-      return sum + (costs[Math.min(DEAL_SIZE, costs.length - 1)] ?? 0);
-    }, 0);
-    const fits = hand.filter((c) => used + c.fga + reserve <= shotsCap);
-    const choice = fits.length
-      ? fits.reduce((best, c) => (scoreLineup({ ...ai, [slot]: c }).composite > scoreLineup({ ...ai, [slot]: best }).composite ? c : best))
-      : [...hand].sort((a, b) => a.fga - b.fga)[0];
+    const ai = aiLineup, pick = rivalPick({ pool, cap: shotsCap, slot, yours: new Set(dealOf(slot).map((c) => c.id)), five: ai, level, likes: fresh1 ? (p) => !!headshotUrl(p.playerName) : undefined });
+    if (!pick) return;
+    const { card: choice, hand } = pick;
     setAiLineup({ ...ai, [slot]: choice });
     setAiTurn({ slot, hand: hand.slice(0, DEAL_SIZE).some((c) => c.id === choice.id) ? hand.slice(0, DEAL_SIZE) : [choice, ...hand.filter((c) => c.id !== choice.id).slice(0, DEAL_SIZE - 1)], took: choice.id, phase: reducedMotion() ? 'take' : 'deal' });
     setLog((prev) => [...prev, { n, who: 'AI', span: choice }]);
@@ -460,7 +449,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
           className="d5"
           aside={
             <>
-              <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)}, one board for everyone` : 'Against the Machine (Pro)'} />
+              <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)}, one board for everyone` : `Against the Machine (${rank})`} />
               <Actions links={links} />
             </>
           }
@@ -508,7 +497,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
 
   const aside = (
     <>
-      <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)}, ${filledCount === 0 ? 'one board for everyone' : complete ? 'five set' : `pick ${pickNo} of 5`}` : `${complete ? 'Five set' : `Pick ${pickNo} of 5`}, against the Machine (Pro)`} />
+      <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)}, ${filledCount === 0 ? 'one board for everyone' : complete ? 'five set' : `pick ${pickNo} of 5`}` : `${complete ? 'Five set' : `Pick ${pickNo} of 5`}, against the Machine (${rank})`} />
       {daily ? (
         <Tally you={fmtCaps(shotsUsed)} mid={fmtCaps(shotsCap)} ai={<OppName short={oppShort} />} aiK="Tonight" name />
       ) : (
@@ -764,7 +753,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
             {daily && meta ? (
               <OppRow title={`Game of the day, ${meta.opponent.name}`} note={filledCount === 0 ? 'they play your five after the last pick' : 'after the last pick'} lineup={legends ?? {}} />
             ) : (
-              <OppRow title="The Machine, Pro" note={`${fmtCaps(aiUsed)} of ${fmtCaps(shotsCap)} caps`} lineup={aiShown} nextPos={aiTurn ? null : activeSlot} newId={aiHidden ? undefined : newAi} />
+              <OppRow title={`The Machine, ${rank}`} note={`${fmtCaps(aiUsed)} of ${fmtCaps(shotsCap)} caps`} lineup={aiShown} nextPos={aiTurn ? null : activeSlot} newId={aiHidden ? undefined : newAi} />
             )}
             <section id="d5-five">
               <H3 note={`${filledCount} of 5`}>Your five</H3>
@@ -1006,8 +995,8 @@ function BestFiveResult({
   const opp = opponent?.short ?? 'Machine';
   const won = match ? match.final[0] > match.final[1] : null;
   const margin = match ? Math.abs(match.final[0] - match.final[1]) : 0;
-  /** So close that the same cards are the first thing to offer. */
-  const close = onSameCards && won === false && margin <= CLOSE ? onSameCards : undefined;
+  /** So close that the same cards are the first thing to offer; after somebody's first game they always are. */
+  const close = onSameCards && won === false && (first || margin <= CLOSE) ? onSameCards : undefined;
   const hits = STARTER_SLOTS.filter((s) => lineup[s]?.id === targets.optimalFive[s].id);
   const scoreLine = match ? `${match.final[0]}\u2060–\u2060${match.final[1]}` : '';
   const aiScore = useMemo(() => (aiFive ? scoreLineup(aiFive).composite : null), [aiFive]);
@@ -1015,7 +1004,11 @@ function BestFiveResult({
    * "Playoff Lock" under a win over the AI read as nonsense). The daily keeps its grade. */
   const vsAiLine =
     match && aiScore != null && !daily
-      ? score.composite >= aiScore
+      ? first
+        ? won
+          ? 'That was the Rookie. On the next board the Pro sits across from you.'
+          : 'You know these packs now. Take the same cards and pick again.'
+        : score.composite >= aiScore
         ? won
           ? `Your five rated higher, ${score.composite} to ${aiScore}, and played like it.`
           : `Your five rated higher, ${score.composite} to ${aiScore}. The Machine had the night.`
@@ -1138,7 +1131,7 @@ function BestFiveResult({
   const youWin = won === null ? null : won;
   const aside = (
     <>
-      <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)}, final` : 'Final, against the Machine (Pro)'} />
+      <Mast title={title} daily={Boolean(daily)} sub={daily ? `${dayLabel(daily)}, final` : `Final, against the Machine (${RIVAL[first ? 'rookie' : 'pro'].name})`} />
       {match ? (
         <Tally you={match.final[0]} mid="Final" ai={match.final[1]} midK={match.quarters[0].length > 4 ? 'OT 0:00' : 'Q4 0:00'} aiK={daily ? opp : 'Machine'} plain />
       ) : (

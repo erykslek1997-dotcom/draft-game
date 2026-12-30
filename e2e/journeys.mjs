@@ -5,7 +5,7 @@ const DRAFT = [['button.draft', 2], /Show players that fit/, ...PRE];
 /** A live game: tip off, key moments, to the final. */
 const GAME = [/^Skip to final/, /^Tip-off/];
 /** Your game, on the bench: the report, a plan, the tip, and then on to the final score. */
-const RUNS = [/^Play on/, ['.pg-ctrl .skip', 0], /^Skip$/, /^Final score/];
+const RUNS = [/^Play on/, ['.pg-stop .ask-card:not(.on):not(.off)', 1], ['.pg-ctrl .skip', 0], /^Skip$/, /^Final score/];
 const coach = async (t, name) => {
   await t.until('.pg-report', [], { label: `${name}, the report` });
   await t.at(`${name} report`);
@@ -18,6 +18,21 @@ const coach = async (t, name) => {
   await t.tap(/^Tip off/);
   await t.page.waitForTimeout(9000);
   await t.at(`${name} live`);
+  await t.until('.pg-end', RUNS, { label: `${name}, the final score`, limit: 200 });
+  await t.at(`${name} final`);
+};
+/** The same in Draw Five, where a question or two stand in for the report and the plan. */
+const answers = async (t, name) => {
+  for (let i = 1; await t.seen('.pg-before.pg-ask .ask-card'); i++) {
+    await t.at(`${name} question ${i}`);
+    await t.tap('.ask-card >> nth=1');
+    await t.page.waitForTimeout(1100);
+  }
+  await t.page.waitForTimeout(8000);
+  await t.at(`${name} live`);
+  await t.tap(/^Time-out/);
+  await t.until('.pg-stop .ask-card', [], { label: `${name}, the question in a time-out` });
+  await t.at(`${name} time-out`);
   await t.until('.pg-end', RUNS, { label: `${name}, the final score`, limit: 200 });
   await t.at(`${name} final`);
 };
@@ -57,12 +72,15 @@ export const JOURNEYS = {
     await t.tap(/^Play$/);
     await t.until('.card.pcard:not([inert])', DRAW, { label: 'the first cards' });
     await t.at('first cards');
-    await t.until('.pg-report', DRAW, { limit: 90, label: 'the first game' });
-    await t.tap(/^Make the plan/);
+    await t.until('.pg-ask', DRAW, { limit: 150, label: 'the first game' });
+    await t.at('first question');
+    await t.tap(/^Full settings/);
     await t.at('first plan');
     await t.tap('.pg-rest');
     await t.at('first plan, all of it');
-    await t.tap(/^Tip off/);
+    await t.tap(t.phone ? '.pg-up' : /^Back$/);
+    await t.until('.pg-ask', [], { label: 'the question again' });
+    await t.tap('.ask-card >> nth=0');
     await t.until('.pg-end', RUNS, { label: 'the first final score', limit: 200 });
     await t.at('first final');
     await t.tap(/^See the result/);
@@ -87,8 +105,8 @@ export const JOURNEYS = {
     await t.at('draw five pre-game');
     await t.until('.hand .card.pcard:not([inert])', DRAW);
     await t.at('draw five cards');
-    await t.until('.pg-report', DRAW, { limit: 90, label: 'the game against the Machine' });
-    await coach(t, 'draw five');
+    await t.until('.pg-ask', DRAW, { limit: 150, label: 'the game against the Machine' });
+    await answers(t, 'draw five');
     await t.tap(/^See the result/);
     await t.until('button:has-text("Share")', [], { label: 'the result' });
     await t.at('draw five result');
