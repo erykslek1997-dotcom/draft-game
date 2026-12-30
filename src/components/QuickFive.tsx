@@ -9,6 +9,7 @@ import { flare } from '../night/groundMood';
 import { LeagueMove } from '../night/Leagues';
 import { Ranks } from '../night/Ranks';
 import { ScoutFile, ScoutRoom } from '../night/Scout';
+import { Tomorrow } from '../night/Tomorrow';
 import { RunSummary } from './RunSummary';
 import type { PlayerSpan, Position } from '../data/schema';
 import type { Team } from '../engine/types';
@@ -62,11 +63,11 @@ import { miniMatch } from './oneGame';
 import OneMatch from './OneMatch';
 import { rivalNamed } from './PlanPieces';
 import WatchGame from './WatchGame';
-import type { DailyDraftDay } from '../dailyDraftDay';
+import { dayTitle, type DailyDraftDay } from '../dailyDraftDay';
 import { DailyLeaderboard } from './DailyLeaderboard';
 import { dailyPoints, medianOf } from '../online/points';
 import { clearDailyDraftResult, dailyDraftResult, dailyDraftStreak, ordinal, saveDailyDraftResult } from './dailyDraftProgress';
-import { DAILY_REPLAY_FOR_TESTING, STREAK_TIERS, untilTomorrow } from './dailyProgress';
+import { DAILY_REPLAY_FOR_TESTING, STREAK_TIERS, tomorrowKey } from './dailyProgress';
 import { maskName } from './bombMask';
 import {
   Actions,
@@ -884,6 +885,7 @@ function QuickResults({
   daily?: DailyDraftDay;
   links: { onMenu: () => void; onHowTo: () => void; onSettings: () => void };
 }) {
+  const onPhone = usePhone();
   const TEAM_COUNT = state.teams.length;
   useEffect(() => markStepDone('quickfive'), []);
   const [shareOpen, setShareOpen] = useState(false);
@@ -1110,10 +1112,7 @@ function QuickResults({
               ))}
             </div>
           </section>
-          <section>
-            <H3>Next board</H3>
-            <Kv k="New draft in" v={untilTomorrow()} />
-          </section>
+          <Tomorrow daily="Mini daily" brings={dayTitle('mini', tomorrowKey())} />
         </>
       ) : (
         <>
@@ -1263,7 +1262,7 @@ function QuickResults({
         {!tourneyGate && (
           <section className="voices">
             <H3>The room</H3>
-            <NightVoices voices={voices} cast={DESK_CAST} fold={5} />
+            <NightVoices voices={voices} cast={DESK_CAST} fold={onPhone ? 1 : 5} />
           </section>
         )}
       </div>
@@ -1314,6 +1313,7 @@ function QuickResults({
         </section>
       )}
       {onLadder && <Ranks version={move?.gain ?? -99} daily={false} />}
+      {daily && <Tomorrow phone daily="Mini daily" brings={dayTitle('mini', tomorrowKey())} />}
       {daily && <EmptyNote>Same players, same order for everyone today.</EmptyNote>}
       {daily && <DailyLeaderboard mode="mini" day={daily.day} testing={daily.testing} />}
       <PhoneDock

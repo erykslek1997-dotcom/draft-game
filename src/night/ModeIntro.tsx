@@ -3,6 +3,7 @@ import type { Team } from '../engine/types';
 import { ordinal } from '../components/dailyDraftProgress';
 import { Btn } from './frame';
 import type { Stand } from '../online/ladder';
+import { ladderResults } from '../online/career';
 import { leagueColors } from './league';
 import { LeagueSteps } from './Leagues';
 import { bandInk } from './color';
@@ -163,11 +164,7 @@ export function ModeIntro({
             <small>teams, best of seven</small>
           </div>
         </div>
-        <p>
-          {daily
-            ? 'Up to 100 points: 40 for your place after the draft, 60 for the season and the playoffs. You get one try.'
-            : `Your ${word(rounds)} play a full season against the other ${word(n - 1)}. The best eight go to the playoffs.`}
-        </p>
+        {daily && <p>Up to 100 points: 40 for your place after the draft, 60 for the season and the playoffs. You get one try.</p>}
       </>
     ) : (
       <>
@@ -219,7 +216,6 @@ export function ModeIntro({
       <div className="d5i-goal">
         {goal}
       </div>
-      {stand && <LeagueSteps stand={stand} mini={mode === 'mini'} />}
       <div className="d5i-how">
         <h3>How the draft works</h3>
         <ol>
@@ -233,6 +229,8 @@ export function ModeIntro({
         </ol>
       </div>
       {cards}
+      {/* 2026-12-30 (the audit): under what a draft is, and only once there is a result behind it */}
+      {stand && ladderResults().length > 0 && <LeagueSteps stand={stand} />}
       <div className="d5i-go">
         <Btn onClick={() => start(false)}>{mode === 'duel' || place ? 'Start the draft' : 'Draw the lottery'}</Btn>
         {!daily && (

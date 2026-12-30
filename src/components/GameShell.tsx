@@ -607,7 +607,8 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
   // a submitted team is finished, so its save is dropped, until its season begins.
   useEffect(() => {
     if (commissionerMode || daily?.testing || mp) return;
-    if (phase === 'results' && inSeason && finalTeams) saveDraft({ ...draftState, teams: finalTeams }, challenger, true);
+    // a daily's result stays open all day, its season with it
+    if (phase === 'results' && (inSeason || daily) && finalTeams) saveDraft({ ...draftState, teams: finalTeams }, challenger, true);
     else if (phase === 'results') clearDraftSave(saveSlotFor(draftState));
     else if (phase === 'draft' && draftState.history.length > 0) saveDraft(draftState, challenger);
   }, [draftState, phase, challenger, commissionerMode, daily, mp, inSeason, finalTeams]);
@@ -889,7 +890,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           howToPlay={howToPlay}
           challenger={challenger}
           online={Boolean(mp)}
-          inSeason={inSeason}
+          inSeason={inSeason && !daily}
           onSeason={mp || daily || commissionerMode ? undefined : keepSeason}
           syncPlayoffs={mp?.playoffs}
           daily={daily}

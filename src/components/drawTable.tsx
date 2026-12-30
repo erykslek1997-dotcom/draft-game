@@ -144,7 +144,7 @@ export function DeckHand({
   label?: string;
   /** The line beside the open hand; null: there is nothing to say. */
   tip?: ReactNode;
-  /** Somebody's first hand: it is dealt to him, no button. */
+  /** A game's first hand: it is dealt to him, no button. */
   open?: boolean;
   onDone: () => void;
   renderCard: (span: PlayerSpan) => ReactNode;

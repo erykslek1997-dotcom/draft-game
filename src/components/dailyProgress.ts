@@ -1,5 +1,6 @@
 import type { PlayerSpan, Position } from '../data/schema';
 import type { DailyPool, GolfGrade, Lineup } from '../engine/bestFive';
+import { AS_NEW_FOR_TESTING } from './testingFlags';
 
 /**
  * 2026-09-28, the user: "okej, teraz daily … na ten moment tylko slot machine". The Daily Slot
@@ -161,9 +162,9 @@ export const STREAK_TIERS: { days: number; reward: string }[] = [
 /**
  * 2026-09-28, the user: "na czas testów odblokuj mi możliwość wielokrotnego daily". While this is
  * true the daily result offers "Play today again", which forgets today's result and undoes the day it
- * added to the streak. Set to false to restore one try a day.
+ * added to the streak. 2026-12-30: with the testing tools on (`?test=1`) and in the preview; a player has one try a day.
  */
-export const DAILY_REPLAY_FOR_TESTING = true;
+export const DAILY_REPLAY_FOR_TESTING = AS_NEW_FOR_TESTING;
 
 /** Forgets today's result and takes back the streak day it added (testing only). */
 export function clearDailyResult(today: string): Streak {
@@ -179,6 +180,9 @@ export function clearDailyResult(today: string): Streak {
   write({ daily, streak });
   return currentStreak(today);
 }
+
+/** Tomorrow's key, by the calendar (a day is 23 or 25 hours twice a year). */
+export const tomorrowKey = (now: Date = new Date()): string => localDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
 
 /** Time until the next local midnight, e.g. "5h 12m". */
 export function untilTomorrow(now: Date = new Date()): string {

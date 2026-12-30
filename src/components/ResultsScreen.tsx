@@ -55,7 +55,7 @@ import {
 import { withMemory } from './deskMemory';
 import { DESK_CAST, buildDesk, buildRivalDesk, theirVoice, type DeskLine } from '../engine/desk';
 import { exportFullDraft } from '../engine/draftExport';
-import type { DailyDraftDay } from '../dailyDraftDay';
+import { dayTitle, type DailyDraftDay } from '../dailyDraftDay';
 import { dailyDraftResult, dailyDraftStreak, saveDailyDraftResult, saveDailyDraftSeason } from './dailyDraftProgress';
 import { DailyLeaderboard } from './DailyLeaderboard';
 import { franchiseByName } from '../data/franchises';
@@ -64,15 +64,16 @@ import { openFiles } from '../online/scouting';
 import { LeagueMove } from '../night/Leagues';
 import { Ranks } from '../night/Ranks';
 import { ScoutRoom } from '../night/Scout';
+import { Tomorrow } from '../night/Tomorrow';
 import { dailyPoints, medianOf } from '../online/points';
-import { DAILY_REPLAY_FOR_TESTING } from './dailyProgress';
+import { DAILY_REPLAY_FOR_TESTING, tomorrowKey } from './dailyProgress';
 import { copyLink, shareFilename, useSaveCardImage } from './shareSave';
 import { BombReveal } from './BombCards';
 import { maskText } from './bombMask';
 import { deskLedger } from './deskLedger';
 import type { PlayerSpan } from '../data/schema';
 import { CAP_LIMIT, ROSTER_SIZE } from '../engine/positions';
-import { Actions, Btn, Dialog, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName } from '../night/ui';
+import { Actions, Btn, Dialog, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName, usePhone } from '../night/ui';
 import { effectiveTalent } from '../engine/grades';
 import { LeagueMark } from '../night/league';
 import { RankHero, teamPanel } from '../night/seasonPieces';
@@ -703,6 +704,7 @@ const INFO_ROWS = ['Spacing', 'Rotation'];
 export default function ResultsScreen({ teams, history, onRestart, onRematch: rematchProp, draftSeed, league, unranked, howToPlay = [], inSeason, onSeason, challenger, daily, bomb, syncPlayoffs, online }: Props) {
   const onRematch = online ? undefined : rematchProp;
   const [held, setHeld] = useState(false);
+  const onPhone = usePhone();
   const [helpOpen, setHelpOpen] = useState<'howto' | 'settings' | null>(null);
   // Step 3 of the menu's learning path is done once a full draft reaches its results.
   useEffect(() => markStepDone('draft'), []);
@@ -1255,6 +1257,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           proof={humanRanked?.team.rotation ? { teamName: humanRanked.team.name, picks: history.map((h) => [h.teamId, h.playerId] as [string, string]), roster: humanRanked.team.roster.map((p) => p.id), rotation: humanRanked.team.rotation } : undefined}
         />
       )}
+      {daily && !daily.testing && (
+        <Tomorrow daily="All-Time daily" brings={dayTitle('alltime', tomorrowKey())} />
+      )}
       <Actions links={{ ...links, menuPhoneOnly: true }}>
         {again && <Btn onClick={again}>Draft again</Btn>}
         <Btn kind={again ? 'line' : undefined} onClick={() => setSeasonOpen(true)}>
@@ -1505,6 +1510,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
           )}
         </div>
       </section>
+      {daily && !daily.testing && (
+        <Tomorrow phone daily="All-Time daily" brings={dayTitle('alltime', tomorrowKey())} />
+      )}
       {yourSeason}
       {quote && (
         <p className="host">
@@ -1542,7 +1550,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
         {heroVoices.length > 0 && (
           <section className="voices">
             <H3>The room</H3>
-            <NightVoices voices={heroVoices} cast={DESK_CAST} fold={5} />
+            <NightVoices voices={heroVoices} cast={DESK_CAST} fold={onPhone ? 1 : 5} />
           </section>
         )}
       </div>

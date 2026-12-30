@@ -20,6 +20,16 @@
 :root .nt .lgm.down { border-color: var(--red); }
 @media (max-width: 600px) { :root .nt .lgm { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; } :root .nt .lgm.up b { font-size: 38px; } }
 
+/* what a game added to your level */
+:root .nt .lvl { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
+:root .nt .lvl b { font: 700 17px/1 var(--cond); text-transform: uppercase; }
+:root .nt .lvl > span:not(.lgb-bar) { white-space: nowrap; }
+:root .nt .lvl > span:nth-child(2) { font: 700 14px/1 var(--cond); color: var(--ink2); }
+@media (max-width: 600px) {
+  :root .nt .lvl { grid-template-columns: auto 1fr auto; }
+  :root .nt .lvl .lgb-bar { grid-row: 2; grid-column: 1 / -1; }
+}
+
 /* the way up, on the pre-game */
 :root .nt .lgs { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 18px 32px; padding: 20px 24px; background: var(--surf); border-radius: 3px; }
 :root .nt .lgs-now small { font: 700 13px var(--cond); color: var(--gold); }

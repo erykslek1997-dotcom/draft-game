@@ -2,9 +2,9 @@ import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING } from '../components/testi
 import { asNewcomer, filmDue, filmSeen, firstGameOver, newcomer, pretending } from '../components/firstGame';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
-import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
+import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, tomorrowKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
-import { dailyDayLabel, dailyDraftDay, type DailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
+import { dailyDayLabel, dailyDraftDay, dayTitle, type DailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
 import { dailyDraftResult, ordinal } from '../components/dailyDraftProgress';
 import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary';
 import { Btn, Dialog } from './frame';
@@ -14,6 +14,7 @@ import { TeamLogo } from '../components/TeamLogo';
 import { AccountBar } from '../components/AccountBar';
 import { useAccount } from '../online/account';
 import { careerStats, levelOf, myStand } from '../online/career';
+import { runUnderWay } from '../components/runPeek';
 import { onlineEnabled } from '../online/supabase';
 import { FRANCHISES } from '../data/franchises';
 import { leagueAt } from '../engine/leagues';
@@ -145,6 +146,8 @@ export function NightMenu({
     }
   };
   const drawFive = dailyEntry(today);
+  // 2026-12-28 (the launch review): nothing that would only say zero to somebody who has just come in.
+  const xp = careerStats().xp, lv = levelOf(xp);
   const meta = dailyMeta(dailySeed(today));
   const yesterday = yesterdayJokers(today);
   const draftDay = (mode: DailyDraftMode): DailyDraftDay => {
@@ -155,13 +158,14 @@ export function NightMenu({
   const allTime = (() => {
     const day = draftDay('alltime');
     const played = day.testing ? null : dailyDraftResult('alltime', today);
-    const saved = !played && !day.testing ? readDraftSaveSummary('daily') : null;
-    const inProgress = saved?.day === today ? saved : null;
-    const open = !played || DAILY_REPLAY_FOR_TESTING;
+    const save = day.testing ? null : readDraftSaveSummary('daily'), kept = save?.day === today ? save : null;
+    const inProgress = played ? null : kept;
+    // the result stays open all day (`GameShell.tsx`): its season can wait till the evening
+    const open = !played || DAILY_REPLAY_FOR_TESTING || !!kept;
     return { day, played, inProgress, open };
   })();
   const dailiesDone =
-    (drawFive && !DAILY_REPLAY_FOR_TESTING ? 1 : 0) + (['mini', 'alltime'] as DailyDraftMode[]).filter((m) => !draftDay(m).testing && dailyDraftResult(m, today)).length;
+    (drawFive ? 1 : 0) + (['mini', 'alltime'] as DailyDraftMode[]).filter((m) => !draftDay(m).testing && dailyDraftResult(m, today)).length;
   const streak = currentStreak(today).current;
   const yesterdayKey = localDayKey(new Date(Date.now() - 864e5));
   const yesterdayAllTime = dailyDraftResult('alltime', yesterdayKey);
@@ -185,6 +189,7 @@ export function NightMenu({
     </button>
   );
   const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const run = runUnderWay();
   const drawFiveStatus = drawFive?.game ? `✓ ${drawFive.game.you > drawFive.game.them ? 'beat' : 'lost to'} the ${drawFive.game.opponent}` : drawFive ? '✓ played' : `vs ${meta.opponent.short}`;
   const miniCell = (() => {
     const day = draftDay('mini');
@@ -209,6 +214,14 @@ export function NightMenu({
                   <TeamLogo name={teamName} size={30} />
                   <span className="f3-you-t">
                     <span className="m2-you-name">{teamName}</span>
+                    {xp > 0 && (
+                      <span className="f3-xp">
+                        Level {lv.level}
+                        <i>
+                          <i style={{ width: `${Math.round((100 * lv.into) / lv.next)}%` }} />
+                        </i>
+                      </span>
+                    )}
                     {yesterdayAllTime && (
                       <small>
                         yesterday {ordinal(yesterdayAllTime.place)} of {yesterdayAllTime.field}
@@ -217,24 +230,20 @@ export function NightMenu({
                   </span>
                 </button>
                 {/* 2026-12-23 (Eryk): on a desktop the bar also shows your level and the XP to the next one */}
-                {(() => {
-                  // 2026-12-28 (the launch review): nothing that would only say zero to somebody who has just come in.
-                  const xp = careerStats().xp, lv = levelOf(xp);
-                  return xp > 0 && (
-                    <button type="button" className="f3-lvl" onClick={() => setDialog('you')} title={`${lv.into} / ${lv.next} XP`} aria-label={`Level ${lv.level}, ${lv.into} of ${lv.next} XP`}>
-                      <span className="f3-lvl-top">
-                        <strong>Level {lv.level}</strong>
-                        <span>{levelTitle(lv.level)}</span>
-                      </span>
-                      <span className="f3-lvl-bar">
-                        <i style={{ width: `${Math.round((100 * lv.into) / lv.next)}%` }} />
-                      </span>
-                      <span className="f3-lvl-xp">
-                        {lv.into} / {lv.next} XP
-                      </span>
-                    </button>
-                  );
-                })()}
+                {xp > 0 && (
+                  <button type="button" className="f3-lvl" onClick={() => setDialog('you')} title={`${lv.into} / ${lv.next} XP`} aria-label={`Level ${lv.level}, ${lv.into} of ${lv.next} XP`}>
+                    <span className="f3-lvl-top">
+                      <strong>Level {lv.level}</strong>
+                      <span>{levelTitle(lv.level)}</span>
+                    </span>
+                    <span className="f3-lvl-bar">
+                      <i style={{ width: `${Math.round((100 * lv.into) / lv.next)}%` }} />
+                    </span>
+                    <span className="f3-lvl-xp">
+                      {lv.into} / {lv.next} XP
+                    </span>
+                  </button>
+                )}
                 {/* 2026-12-23 (Eryk): the streak sits beside the level; on a desktop it shows at 0 too */}
                 {streak > 0 && (
                   <span className="f3-streak" title={`Daily streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}>
@@ -242,7 +251,7 @@ export function NightMenu({
                       <i key={i} className={i < Math.min(7, streak) ? 'on' : undefined} />
                     ))}
                     <b>
-                      {streak} {streak === 1 ? 'day' : 'days'} streak
+                      {streak}-day streak
                     </b>
                   </span>
                 )}
@@ -295,7 +304,9 @@ export function NightMenu({
                 <div className="f3-h">
                   <span>Today</span>
                   <small>
-                    {dailiesDone > 0 && `${dailiesDone} of 3 done, `}new in {untilTomorrow()}
+                    {/* the head of a phone has no room for the streak beside a team's name */}
+                    {streak > 0 && <em>{streak}-day streak, </em>}
+                    {dailiesDone > 0 && <span>{dailiesDone} of 3 done, </span>}new in {untilTomorrow()}
                   </small>
                 </div>
                 {/* the day's poster: the stamp, the rule, the cap and the button */}
@@ -310,7 +321,7 @@ export function NightMenu({
                   </div>
                   <span className="f3-k">All-Time daily{allTime.day.testing ? `, testing ${dailyDayLabel(allTime.day.day)}` : ''}</span>
                   <strong className="f3-t">{allTime.day.title.replace(/\.$/, '')}</strong>
-                  <p className="f3-rule">{allTime.day.ruleLine}.</p>
+                  <p className="f3-rule">{allTime.played ? `Tomorrow: ${dayTitle('alltime', tomorrowKey())}` : allTime.day.ruleLine}.</p>
                   <div className="f3-foot">
                     <span className="f3-facts">
                       {allTime.day.cap} <i>caps</i> 10 <i>rounds</i>
@@ -321,12 +332,12 @@ export function NightMenu({
                   </div>
                 </div>
                 <div className="f3-also">
-                  <button type="button" className={drawFive && !DAILY_REPLAY_FOR_TESTING ? 'done' : undefined} onClick={onDailyDrawFive}>
+                  <button type="button" className={drawFive ? 'done' : undefined} onClick={onDailyDrawFive}>
                     <span>
                       <small>Draw Five daily</small>
                       <b>{drawFiveStatus}</b>
                     </span>
-                    <em>{drawFive && !DAILY_REPLAY_FOR_TESTING ? 'See' : 'Play'}</em>
+                    <em>{drawFive ? 'See' : 'Play'}</em>
                   </button>
                   <button type="button" className={miniCell.played ? 'done' : undefined} onClick={() => miniCell.open && onDailyDraft(miniCell.day)} disabled={!miniCell.open}>
                     <span>
@@ -384,10 +395,10 @@ export function NightMenu({
                           <span className="f3-big">{MODE_BIG[m.id]}</span>
                           <span className="f3-row-t">
                             <b>{m.name}</b>
-                            <small>{m.line}</small>
+                            <small>{m.id === 'run' && run ? run : m.line}</small>
                           </span>
-                          <span className="f3-arr" aria-hidden>
-                            →
+                          <span className={m.id === 'run' && run ? 'f3-on' : 'f3-arr'} aria-hidden={!(m.id === 'run' && run)}>
+                            {m.id === 'run' && run ? 'Continue' : '→'}
                           </span>
                         </button>
                         {howBtn(m)}

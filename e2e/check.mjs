@@ -3,7 +3,9 @@
  * as { kind, where, what }. A finding counts only when a second look, after everything has landed, sees
  * it too, so things in flight (cards, slides) don't.
  */
-export function lookAtScreen() {
+export function lookAtScreen(landed = false) {
+  // the second look leaves out what is still in the air: on a slow computer a hand of six takes longer to turn over than anybody waits
+  const moving = landed ? document.getAnimations().filter((m) => m.playState === 'running' && m.effect?.getComputedTiming().iterations !== Infinity).map((m) => m.effect.target).filter(Boolean) : [];
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
   const out = [];
@@ -12,7 +14,7 @@ export function lookAtScreen() {
     const up = e.parentElement && e.parentElement !== document.body ? own(e.parentElement) + ' > ' : '';
     return up + own(e);
   };
-  const add = (kind, e, what) => out.push({ kind, where: name(e), what: String(what).replace(/\s+/g, ' ').trim().slice(0, 80) });
+  const add = (kind, e, what) => !moving.some((m) => m.contains(e)) && out.push({ kind, where: name(e), what: String(what).replace(/\s+/g, ' ').trim().slice(0, 80) });
   const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const quiet = (e) => !!e.closest('[aria-hidden="true"], .sr, .sr-only, .visually-hidden');
   const styles = new Map();
