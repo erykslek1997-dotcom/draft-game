@@ -4,8 +4,8 @@
 .nt .d5i.story > .in { animation: st-in 0.6s ease-out backwards; }
 /* on a computer the button stands in the rules' panel, so the ground is there with it and the rules come later */
 @media (min-width: 1201px) {
-  .nt .d5i.story > .d5i-how { visibility: visible; animation: st-in 0.8s ease-out 0.5s backwards; }
-  .nt .d5i.story > .d5i-how:not(.in) > * { visibility: hidden; }
+  .nt .d5i.story:has(> .d5i-go) > .d5i-how { visibility: visible; animation: st-in 0.8s ease-out 0.5s backwards; }
+  .nt .d5i.story:has(> .d5i-go) > .d5i-how:not(.in) > * { visibility: hidden; }
 }
 .nt .d5i.story > .d5i-go { animation: st-in 0.8s ease-out 0.5s backwards; }
 .nt .d5i.story > .in h3 { animation: st-in 0.6s ease-out 0.15s backwards; }

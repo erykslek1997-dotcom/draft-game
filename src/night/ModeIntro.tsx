@@ -15,7 +15,7 @@ import { useStory } from './story';
  * the goal on its own colour, how you build your team in three steps, what a card says, one button. Light (no player
  * data), so the All-Time lottery can show it before the data loads; the card bands come in `cards`.
  */
-export type IntroMode = 'mini' | 'alltime' | 'duel';
+export type IntroMode = 'mini' | 'alltime' | 'duel' | 'run';
 
 const KEY = (mode: IntroMode) => `primeball.intro.${mode}`;
 export function introSkipped(mode: IntroMode): boolean {
@@ -25,7 +25,7 @@ export function introSkipped(mode: IntroMode): boolean {
     return false;
   }
 }
-function skipIntro(mode: IntroMode) {
+export function skipIntro(mode: IntroMode) {
   try {
     localStorage.setItem(KEY(mode), 'skip');
   } catch {
@@ -36,7 +36,7 @@ function skipIntro(mode: IntroMode) {
 /** The day's rule, in the goal band: "No Mavericks today." / "Nobody from Dallas…". */
 export type IntroRule = { title: string; line: string; label?: string };
 
-const COLOR: Record<IntroMode, string> = { mini: '#5E2750', alltime: '#A3282F', duel: '#1F4D3A' };
+const COLOR: Record<Exclude<IntroMode, 'run'>, string> = { mini: '#5E2750', alltime: '#A3282F', duel: '#1F4D3A' };
 const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'];
 const word = (n: number) => NUMBER[n] ?? String(n);
 const cap1 = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -62,7 +62,7 @@ const Cap = () => (
     </div>
   </div>
 );
-const Pic = ({ cls, on, n }: { cls: string; on: number[]; n: number }) => (
+export const Pic = ({ cls, on, n }: { cls: string; on: number[]; n: number }) => (
   <div className={`d5i-pic ${cls}`} aria-hidden>
     {Array.from({ length: n }, (_, k) => (
       <i key={k} className={on.includes(k) ? 'on' : cls === 'order' && k < on[0] ? 'past' : undefined} style={{ '--i': cls === 'order' || cls === 'board' || cls === 'snake' ? k : on.indexOf(k) } as CSSProperties} />
@@ -83,9 +83,10 @@ export function ModeIntro({
   rivalLeague,
   cards,
   place,
-  onStart,
+  room,
+  onStart = () => undefined,
 }: {
-  mode: IntroMode;
+  mode: Exclude<IntroMode, 'run'>;
   cap: number;
   /** Rounds in the draft (All-Time: ten, a daily nine). */
   rounds: number;
@@ -105,7 +106,10 @@ export function ModeIntro({
   cards?: ReactNode;
   /** No lottery: your place in the order is set. */
   place?: number;
-  onStart: () => void;
+  /** An online room's lobby: the same while you wait for the host, with the room's pick clock ("2 minutes") and, in a Duel, your friend.
+   * No button, because the host starts the draft. */
+  room?: { clock: string; rival?: string };
+  onStart?: () => void;
 }) {
   const start = (skip: boolean) => {
     if (skip) skipIntro(mode);
@@ -120,7 +124,8 @@ export function ModeIntro({
       <>
         <h2>Finish first of {n}</h2>
         <RuleChips rules={rules} />
-        <div className="pg-field" aria-hidden>
+        {/* a room has no league yet */}
+        {field.length > 0 && <div className="pg-field" aria-hidden>
           {field.map((t, i) => {
             if (t.isHuman) return <i key={t.id} className="you" style={{ '--i': i } as CSSProperties}>YOU</i>;
             const { bg, fg } = leagueColors(t.name);
@@ -130,9 +135,11 @@ export function ModeIntro({
               </i>
             );
           })}
-        </div>
+        </div>}
         <p>
-          {daily
+          {room
+            ? `You, your friends and CPU GMs in the empty seats, ${word(n)} in all. After the last pick all ${word(n)} are ranked, then they play a tournament. You have ${room.clock} for a pick.`
+            : daily
             ? `Everyone gets the same board today, and one try. After the last pick all ${word(n)} fives are ranked.`
             : `${cap1(word(n))} GMs draft a starting five each. After the last pick all ${word(n)} are ranked, then they play a tournament.`}
         </p>
@@ -167,11 +174,12 @@ export function ModeIntro({
             <small>teams, best of seven</small>
           </div>
         </div>
+        {room && <p>The whole room plays one season. You have {room.clock} for a pick.</p>}
         {daily && <p>Up to 100 points: 40 for your place after the draft, 60 for the season and the playoffs. You get one try.</p>}
       </>
     ) : (
       <>
-        <h2>Beat the Machine</h2>
+        <h2>Beat {room ? (room.rival ?? 'your friend') : 'the Machine'}</h2>
         <div className="pg-vs">
           <div className="you">
             <h4>You</h4>
@@ -183,7 +191,7 @@ export function ModeIntro({
           </div>
           <div className="vs">VS</div>
           <div className="them">
-            <h4>The Machine{rivalLeague ? `, ${rivalLeague}` : ''}</h4>
+            <h4>{room ? (room.rival ?? 'Your friend') : `The Machine${rivalLeague ? `, ${rivalLeague}` : ''}`}</h4>
             <div className="five">
               {[0, 1, 2, 3, 4].map((k) => (
                 <i key={k} />
@@ -191,7 +199,7 @@ export function ModeIntro({
             </div>
           </div>
         </div>
-        <p>Five picks each from the same board, then your five plays theirs.</p>
+        <p>Five picks each from the same board, then your five plays theirs.{room && ` You have ${room.clock} for a pick.`}</p>
       </>
     );
   const steps: [ReactNode, string, string][] =
@@ -234,14 +242,14 @@ export function ModeIntro({
       {cards}
       {/* 2026-12-30 (the audit): under what a draft is, and only once there is a result behind it */}
       {stand && ladderResults().length > 0 && <LeagueSteps stand={stand} />}
-      <div className="d5i-go">
+      {!room && <div className="d5i-go">
         <Btn onClick={() => start(false)}>{mode === 'duel' || place ? 'Start the draft' : 'Draw the lottery'}</Btn>
         {!daily && (
           <button type="button" className="lk-inline" onClick={() => start(true)}>
             Don’t show this again
           </button>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

@@ -21,6 +21,8 @@ import { cx } from '../night/frame';
 import { NightHowTo, NightSettings } from '../night/Dialogs';
 import { leagueColors } from '../night/league';
 import { LETTERS as REPORT, PrimeCard, PrimeMini } from '../night/PrimeCard';
+import { introSkipped } from '../night/ModeIntro';
+import { RunIntro } from '../night/RunIntro';
 import { RunMap } from '../night/RunMap';
 import '../night/run.css';
 import { ShareNight, type PosterData } from '../night/Share';
@@ -205,6 +207,7 @@ const ownFor = (five: Lineup, x: Lesson): string => (x.startsWith('a-') ? styleA
 export default function TheRun({ onBack }: { onBack?: () => void }) {
   const [run, setRun] = useState<RunState | null>(savedRun);
   const [seed, setSeed] = useState(freshSeed);
+  const [told, setTold] = useState(() => introSkipped('run'));
   const [dialog, setDialog] = useState<'howto' | 'settings' | null>(null);
   const links: NavLinks = { onMenu: onBack, onHowTo: () => setDialog('howto'), onSettings: () => setDialog('settings') };
   const keep = (r: RunState | null) => {
@@ -220,7 +223,19 @@ export default function TheRun({ onBack }: { onBack?: () => void }) {
   return (
     <>
       {run ? (
-        <Night run={run} onRun={keep} links={links} onNew={() => (setSeed(freshSeed()), keep(null), window.scrollTo(0, 0))} />
+        <Night run={run} onRun={keep} links={links} onNew={() => (setTold(true), setSeed(freshSeed()), keep(null), window.scrollTo(0, 0))} />
+      ) : !told ? (
+        <NightGame
+          className="d5 rn sidemenu"
+          aside={
+            <>
+              <Mast title={TITLE} sub="Three rounds" />
+              <Actions links={links} />
+            </>
+          }
+        >
+          <RunIntro onStart={() => (setTold(true), window.scrollTo(0, 0))} />
+        </NightGame>
       ) : (
         <Start seed={seed} links={links} onPick={(s) => (keep(newRun(seed, s)), window.scrollTo(0, 0))} />
       )}

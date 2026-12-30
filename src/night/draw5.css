@@ -442,6 +442,8 @@
 .nt .d5i-read dt.yr { font: 700 15px/34px var(--cond); background: var(--bg); color: var(--ink); border: 1px dashed var(--ink4); }
 
 @media (max-width: 1200px) and (min-width: 601px) { .nt .pg-pairs { grid-column: auto; } }
+/* a room's lobby: nothing to press in it */
+@media (min-width: 1201px) { .nt .d5i:not(:has(> .d5i-go)) .d5i-how { padding-bottom: 22px; } }
 
 @media (max-width: 600px) {
   .nt .pg-rule { flex-wrap: wrap; gap: 4px 10px; margin-bottom: 12px; padding: 8px 10px; }
