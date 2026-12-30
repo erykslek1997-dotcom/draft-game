@@ -117,6 +117,11 @@ export async function loadGameModule<T>(load: () => Promise<T>): Promise<T> {
     // Let the "Preparing players…" state paint before the import's evaluation blocks the thread.
     await new Promise((resolve) => setTimeout(resolve, 50));
     await decodeTables();
+    // 2026-12-30: the players, what is known of them, then the mode: three shorter stops of the page instead of a long one
+    for (const part of [() => import('./data/players'), () => import('./engine/portability')]) {
+      await part();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
   }
   const mod = await load();
   setStatus({ stage: 'ready', progress: 1 });

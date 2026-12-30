@@ -1,5 +1,5 @@
 import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
-import { asNewcomer, firstGameOver, newcomer, pretending } from '../components/firstGame';
+import { asNewcomer, filmDue, filmSeen, firstGameOver, newcomer, pretending } from '../components/firstGame';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
@@ -21,6 +21,7 @@ import { scoutFiles } from '../online/scouting';
 import { LeagueBar } from './Leagues';
 import { Ranks } from './Ranks';
 import { ScoutRoom } from './Scout';
+import { FirstFilm } from './FirstFilm';
 import { levelTitle } from '../online/careerPoints';
 
 export type MenuMode = 'bestfive' | 'run' | 'quickfive' | 'draft' | 'duel';
@@ -68,9 +69,12 @@ export function NightMenu({
   onDuel,
   onAllTimeOnline,
   onFirst,
+  onStill,
 }: {
   /** Somebody's first game: Draw Five, at once. */
   onFirst: () => void;
+  /** Its film stands still for a moment: time to get the game ready. */
+  onStill: () => void;
   /** The All-Time Draft online, up to 8 people (2026-11-13). */
   onAllTimeOnline?: () => void;
   /** The Duel, 1v1 (test mode). */
@@ -101,6 +105,8 @@ export function NightMenu({
   const [synced, setSynced] = useState(0);
   // 2026-12-29 (the first-game audit): who has never finished a game sees one, and everything else under it
   const [fresh, setFresh] = useState(newcomer), first = fresh && (pretending() || (!savedDraft && sharedSeed === null));
+  // 2026-12-30 (the user): what the game is, before anything else, once
+  const [film, setFilm] = useState(filmDue);
   const [ranked, setRanked] = useState(false);
   const stand = myStand();
   const [dialog, setDialog] = useState<'settings' | 'howto' | 'you' | 'scouts' | null>(null);
@@ -186,6 +192,7 @@ export function NightMenu({
     const open = !played || DAILY_REPLAY_FOR_TESTING;
     return { day, played, open, line: played ? `✓ ${ordinal(played.place)} of ${played.field}` : day.testing ? `testing: ${dailyDayLabel(day.day)}` : day.title };
   })();
+  if (first && film) return <FirstFilm onStill={onStill} onPlay={() => (filmSeen(), onFirst())} onSkip={() => (filmSeen(), setFilm(false))} />;
   return (
     <div className="nt">
       <div className="game solo">
@@ -486,7 +493,7 @@ export function NightMenu({
                   </button>
                 )}
                 {AS_NEW_FOR_TESTING && !first && (
-                  <button type="button" onClick={() => (asNewcomer(), window.scrollTo({ top: 0 }), setFresh(true))}>
+                  <button type="button" onClick={() => (asNewcomer(), window.scrollTo({ top: 0 }), setFilm(true), setFresh(true))}>
                     See it as a new player (testing)
                   </button>
                 )}

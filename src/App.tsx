@@ -71,7 +71,17 @@ function loadGameShell() {
   return gameShellPromise;
 }
 const GameShell = lazy(loadGameShell);
-const BestFive = lazy(() => loadGameModule(() => import('./components/BestFive')));
+// 2026-12-30: the film of a first visit gets Draw Five ready while it plays (`getFirstGameReady`), so Play deals the cards at once
+let bestFivePromise: ReturnType<typeof loadBestFiveUncached> | null = null;
+function loadBestFiveUncached() {
+  return loadGameModule(() => import('./components/BestFive'));
+}
+function loadBestFive() {
+  return (bestFivePromise ??= loadBestFiveUncached().catch((e: unknown) => ((bestFivePromise = null), Promise.reject(e))));
+}
+const BestFive = lazy(loadBestFive);
+/** Called when nothing on the screen moves: the page stops for a moment. Nothing happens until the data is here. */
+const getFirstGameReady = () => void (getLoadStatus().stage === 'downloaded' && loadBestFive().catch(() => {}));
 const ModeIntroCard = lazy(() => import('./night/ModeIntroCard'));
 const QuickFive = lazy(() => loadGameModule(() => import('./components/QuickFive')));
 const MultiMini = lazy(() => loadGameModule(() => import('./components/MultiMini')));
@@ -350,6 +360,7 @@ function App() {
               setView('bestfive');
             }
           }}
+          onStill={getFirstGameReady}
           onFirst={() => {
             trackEvent('mode_open', 'first');
             setFirst(true);

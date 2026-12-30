@@ -40,9 +40,17 @@ const draftScreens = async (t, name) => {
 };
 
 export const JOURNEYS = {
-  /** Somebody's first visit: one button, five picks, the game with the plan his assistant set, and on to the big draft. */
+  /** Somebody's first visit: the film, one button, five picks, the game with the plan his assistant set, and on to the big draft. */
   async first(t) {
+    for (const page of ['players', 'five', 'game']) {
+      await t.at(`first film, the ${page}`);
+      if (page !== 'game') await t.tap('.ff-say');
+    }
+    if (!(await t.has(/^Play$/))) throw new Error('the film has no Play at the end');
+    await t.tap(/^Skip$/);
     await t.at('first menu');
+    await t.page.reload();
+    await t.until('.f3-first', [], { label: 'the film again after a reload' });
     await t.tap(/^Play$/);
     await t.until('.card.pcard', [], { label: 'the first cards' });
     await t.at('first cards');
