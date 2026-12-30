@@ -1840,16 +1840,21 @@ const PAIR_MINUTES = { starter: Number(envVar('ROT_PAIR_START') ?? '34') };
 export const PAIR_GAP = (envVar('ROT_PAIR_GAP') ?? '1') === '1';
 export const pairStarterMinutes = (starter: PlayerSpan, backup: PlayerSpan): number =>
   PAIR_GAP ? 24 + Math.max(0, Math.min(14, primeOf(starter) - primeOf(backup))) : PAIR_MINUTES.starter;
-export function pairRotation(roster: PlayerSpan[]): Rotation | null {
-  if (!ROT_PAIRS || roster.length !== 10) return null;
+/** Who holds the two spots at each position so far, the better one first. A third at a position (the Bomb, a daily whose rule leaves nobody else) takes an open spot elsewhere, the one he plays best. */
+export function pairsAt(roster: PlayerSpan[]): Record<Position, PlayerSpan[]> {
   const at = Object.fromEntries(STARTER_SLOTS.map((s) => [s, [] as PlayerSpan[]])) as Record<Position, PlayerSpan[]>;
   const sorted = [...roster].sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
   const rest: PlayerSpan[] = [];
   for (const p of sorted) { if (at[p.primaryPosition] && at[p.primaryPosition].length < 2) at[p.primaryPosition].push(p); else rest.push(p); }
   for (const p of rest) {
     const open = STARTER_SLOTS.filter((s) => at[s].length < 2).sort((a, b) => positionCompetenceScore(p, b) - positionCompetenceScore(p, a));
-    at[open[0]].push(p);
+    if (open[0]) at[open[0]].push(p);
   }
+  return at;
+}
+export function pairRotation(roster: PlayerSpan[]): Rotation | null {
+  if (!ROT_PAIRS || roster.length !== 10) return null;
+  const at = pairsAt(roster);
   const slots = Object.fromEntries(STARTER_SLOTS.map((s) => {
     const [a, b] = [...at[s]].sort((x, y) => effectiveTalent(y) * positionCompetenceScore(y, s) - effectiveTalent(x) * positionCompetenceScore(x, s));
     const starter = pairStarterMinutes(a, b);

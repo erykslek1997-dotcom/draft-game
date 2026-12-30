@@ -33,7 +33,7 @@ import { dailyRuleBlocks } from './dailyDraft';
 import { effectiveTalent } from './grades';
 import { maxSustainableMinutes } from './durability';
 import { forgetLeaguePlans, leaguePick, leagueSearch, type LeagueTurn } from './leagueAi';
-import type { DailyBomb, DailyRule } from '../dailyDraftDay';
+import { PAIRS_FROM, type DailyBomb, type DailyRule } from '../dailyDraftDay';
 import { dailyBombSpan } from './dailyBomb';
 
 // The AI's bench picks read the real team score (aiDrafter.ts `setAiTeamScorer`).
@@ -354,10 +354,14 @@ export function makeBombPick(state: DraftState): DraftState {
 const POS_PAIRS = (envVar('POS_PAIRS') ?? '1') === '1' && ROSTER_SIZE === 10;
 /** 2026-12-22: ile miejsc na pozycji (POS_PAIRS) — dla licznika w UI; null, gdy reguła wyłączona. */
 export const POSITION_SLOTS: number | null = POS_PAIRS ? 2 : null;
+/** Two at a position in this draft: always, but in a daily only from `PAIRS_FROM` on (its screens promised it before it was so). */
+export const pairsIn = (state?: DraftState): boolean => POS_PAIRS && (!state?.dailyDay || state.dailyDay >= PAIRS_FROM);
+/** The Bomb's position is a secret until he lands, so before that only your own picks count: he can be the third at his. */
 export function positionFull(roster: PlayerSpan[], player: PlayerSpan, state?: DraftState): boolean {
-  // Dailies keep their own rules (their caps and fives were tuned without the pairs; testDailyDraft).
-  if (state?.dailyDay) return false;
-  return POS_PAIRS && roster.filter((p) => p.primaryPosition === player.primaryPosition).length >= 2;
+  if (!pairsIn(state)) return false;
+  const here = roster.filter((p) => p.primaryPosition === player.primaryPosition).length;
+  if (here < 2) return false;
+  return !state?.dailyRule || !state.teams.some((t) => t.isHuman && t.roster === roster) || here >= ruleDayLimit(state);
 }
 function ruleBlocks(state: DraftState, player: PlayerSpan): boolean {
   const team = state.teams[currentTeamIndex(state)];
@@ -450,8 +454,9 @@ function cheapestByPosition(state: DraftState): Map<Position, { name: string; fg
  * given — costs at the cheapest: Infinity when a position can't be filled. Null when the rule is off.
  */
 function positionReserve(state: DraftState, team: Team, picked?: PlayerSpan): number | null {
-  if (!POS_PAIRS || state.dailyDay) return null;
-  const roster = [...team.roster, ...(reservedBomb(state, team) ? [reservedBomb(state, team)!] : []), ...(picked ? [picked] : [])];
+  if (!pairsIn(state)) return null;
+  if (team.isHuman && (state.dailyRule || state.bomb)) return ruleReserve(state, team, picked);
+  const roster = [...team.roster, ...(picked ? [picked] : [])];
   const lookup = cheapestByPosition(state);
   const skip = picked ? normalizePlayerName(picked.playerName) : undefined;
   let sum = 0;
@@ -466,6 +471,67 @@ function positionReserve(state: DraftState, team: Team, picked?: PlayerSpan): nu
     if (need > 0) return Infinity;
   }
   return sum;
+}
+
+/** What a day's rule lets the player have, cheapest first, one entry a name and position. */
+const allowedCache = new WeakMap<DraftState, { name: string; fga: number; pos: Position }[]>();
+function allowedByRule(state: DraftState, roster: PlayerSpan[]): { name: string; fga: number; pos: Position }[] {
+  let cached = allowedCache.get(state);
+  if (!cached) {
+    const best = new Map<string, { name: string; fga: number; pos: Position }>();
+    for (const p of availablePlayers(state)) {
+      if (dailyRuleBlocks(state.dailyRule, p, roster)) continue;
+      const name = normalizePlayerName(p.playerName), key = `${name}|${p.primaryPosition}`;
+      if (!(best.get(key)?.fga! <= p.fga)) best.set(key, { name, fga: p.fga, pos: p.primaryPosition });
+    }
+    cached = [...best.values()].sort((a, b) => a.fga - b.fga);
+    allowedCache.set(state, cached);
+  }
+  return cached;
+}
+
+/** `positionReserve` for the player on a day with a rule or the Bomb: only whom the rule lets in, and anybody of them for a spot nobody is left for. */
+function ruleReserve(state: DraftState, team: Team, picked?: PlayerSpan): number {
+  const bomb = reservedBomb(state, team);
+  const roster = [...team.roster, ...(bomb ? [bomb] : []), ...(picked ? [picked] : [])];
+  const need = new Map((['PG', 'SG', 'SF', 'PF', 'C'] as Position[]).map((pos) => [pos, 2 - roster.filter((p) => p.primaryPosition === pos).length]));
+  const list = allowedByRule(state, team.roster);
+  const taken = new Set(picked ? [normalizePlayerName(picked.playerName)] : []);
+  let left = ROSTER_SIZE - roster.length, sum = 0;
+  for (const spots of [true, false]) {
+    for (const e of list) {
+      if (left <= 0) return sum;
+      if (taken.has(e.name) || (spots && need.get(e.pos)! <= 0)) continue;
+      if (spots) need.set(e.pos, need.get(e.pos)! - 1);
+      taken.add(e.name);
+      sum += e.fga;
+      left--;
+    }
+  }
+  return left > 0 ? Infinity : sum;
+}
+
+/**
+ * How many the player may have at a position on a day with a rule. Two, like everywhere, but a rule can leave nobody for
+ * the open spots (Small ball has one center, Villains no shooting guard): then three, and more only if three isn't enough.
+ */
+const ruleDayLimitCache = new WeakMap<DraftState, number>();
+function ruleDayLimit(state: DraftState): number {
+  let limit = ruleDayLimitCache.get(state);
+  if (limit === undefined) {
+    const team = state.teams.find((t) => t.isHuman)!;
+    const capLeft = draftCapLimit(state) - totalFga(committedFgas(state, team));
+    const after = ownSlotsLeft(state, team) - 1;
+    const fits = availablePlayers(state).filter((p) => p.fga <= capLeft + 1e-9 && !dailyRuleBlocks(state.dailyRule, p, team.roster));
+    limit = 2;
+    while (limit < ROSTER_SIZE) {
+      const open = new Set((['PG', 'SG', 'SF', 'PF', 'C'] as Position[]).filter((pos) => team.roster.filter((p) => p.primaryPosition === pos).length < limit!));
+      if (fits.some((p) => open.has(p.primaryPosition) && (after <= 0 || ruleReserve(state, team, p) <= capLeft - p.fga - MARGIN_PER_CONTENDING_TEAM * (TEAM_COUNT - 1) * after + 1e-9))) break;
+      limit++;
+    }
+    ruleDayLimitCache.set(state, limit);
+  }
+  return limit;
 }
 
 function getCheapestLookup(state: DraftState): CheapestLookup {
