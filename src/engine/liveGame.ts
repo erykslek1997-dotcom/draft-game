@@ -1697,7 +1697,8 @@ const RESET_TURNOVER = 0.6;
 const RESET_ASSISTED = 0.85;
 /** Blocks: a sixth of missed twos overall, mostly at the rim and more with a rim protector. */
 /** How a turnover without a steal is called (by the trip, so no dice are spent on the words). */
-const TURNOVER_KINDS = ['bad pass', 'lost ball', 'travel', 'offensive foul', 'out of bounds', 'shot-clock violation'];
+// no offensive foul: it would be one more on his line, and nobody counts it here
+const TURNOVER_KINDS = ['bad pass', 'lost ball', 'travel', 'double dribble', 'out of bounds', 'shot-clock violation'];
 const BLOCKED_AT_RIM = 0.24;
 const BLOCKED_MID = 0.06;
 const BLOCK_PER_RIM = 0.25;

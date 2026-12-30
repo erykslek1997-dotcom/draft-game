@@ -87,6 +87,10 @@ const ZONE: Partial<Record<Plan['defense'], Pt[]>> = {
 };
 
 /** The ten and the ball. `start` a trip with the seconds it has, then `step` to a second of it. */
+/** A pick and roll takes so long before whatever comes of it: the ball to the one who runs it, the screen, round it. */
+const OPENS = 1.6;
+/** They play the pick and roll, and there is time to set it up. */
+const screened = (trip: Trip) => trip.attack === 'pick' && !trip.brk && trip.star >= 0 && trip.roll >= 0;
 export class Sim {
   men: [Man[], Man[]];
   trip: Trip | null = null;
@@ -127,7 +131,7 @@ export class Sim {
     // whoever ends it has to get there himself
     const his = trip.shots[0]?.seat ?? trip.line?.seat ?? trip.lost ?? 0, runs = far(this.men[off][his].at, rim) / 17 + 1.6;
     if (after.off === off) return Math.max(2.6, runs) + line + two;
-    return line + two + Math.max(runs, trip.brk ? 2 + way / 20 : (got ? 0.6 : 1.4) + way / 17.5 + 3);
+    return (screened(trip) ? OPENS - 0.3 : 0) + line + two + Math.max(runs, trip.brk ? 2 + way / 20 : (got ? 0.6 : 1.4) + way / 17.5 + 3);
   }
   /** `after` is the trip before it, when everybody is still where it left them. */
   start(trip: Trip, long: number, after: Trip | null) {
@@ -165,6 +169,8 @@ export class Sim {
     // on the break he who finishes it or passes to him brings it up; else the guard
     const main = ended === 'shot' ? trip.shots[0].seat : ended === 'line' ? trip.line!.seat : (trip.lost ?? 0), second = ended === 'shot' && trip.shots.length > 1 ? trip.shots[1].seat : -1, helper = trip.pass ?? any([0, 0, 1, 2].filter((k) => k !== main && k !== second));
     let brings = quick ? (trip.pass ?? main) : main === 0 || rng() < 0.78 ? 0 : 1;
+    // whoever runs the pick and roll has it from the start, unless he is a big man
+    if (screened(trip) && !quick && trip.star < 3) brings = trip.star;
     if (placed) {
       has = brings;
       cues.push({ t: 0, do: 'held', by: [off, has] });
@@ -216,18 +222,29 @@ export class Sim {
     };
     const bigs = [...(trip.roll >= 0 ? [trip.roll] : []), 4, 3].filter((k) => k !== main && k !== trip.pass), guardOf = (k: number) => trip.guard[k], helps = [4, 3, 2].map((k) => trip.guard[k]).find((k) => k !== guardOf(main) && k !== guardOf(trip.pass ?? -1)) ?? guardOf(4);
     /** A big man stands in the way of whoever guards the ball. */
-    const pick = (seat: number, from: number, till: number, by: Pt, to: Pt) => {
-      const a = toward(by, [0, 0], 3), d = Math.max(1, far(by, to)), spot: Pt = [a[0] + ((to[0] - by[0]) / d) * 2.6, a[1] + ((to[1] - by[1]) / d) * 1.4];
-      go(off, seat, from - 0.9, till, G(spot), RUN.up);
+    const pick = (seat: number, from: number, till: number, by: Pt, to: Pt, on?: number) => {
+      const a = toward(by, [0, 0], 3), d = Math.max(1, far(by, to)), way: Pt = [((to[0] - by[0]) / d) * 2.6, ((to[1] - by[1]) / d) * 1.4], spot = G([a[0] + way[0], a[1] + way[1]]), z = G([0, 0]), w = G(way), side: Pt = [w[0] - z[0], w[1] - z[1]];
+      // up to the man he screens, wherever that one is by now
+      if (on !== undefined) go(off, seat, from - 1.5, till, () => (this.t < from - 0.8 ? spot : ((g): Pt => [g[0] + side[0], g[1] + side[1]])(this.men[def][trip.guard[on]].at)), RUN.sprint);
+      else go(off, seat, from - 0.9, till, spot, RUN.up);
       this.picks.push({ seat, from, till });
     };
+    /**
+     * The pick and roll they came for (2026-12-30, the user: "TH się ustawiał do picka, który nie przychodził"): it was only there when the
+     * shot itself came off a screen. Now it comes first, and then what the trip ends with, unless that is the two of them anyway.
+     */
+    const two = trip.how === 'roll' ? [trip.pass ?? helper, main] : trip.how === 'drive' || trip.how === 'pull' ? [main, trip.pass === trip.roll && trip.shots.length > 1 ? -1 : trip.roll] : [], theirs = ended === 'shot' && trip.shots.length < 2 && two[0] === trip.star && two[1] === trip.roll;
+    const opens = screened(trip) && !quick && !near && !placed && D - set > 2.6 && !theirs ? OPENS : 0;
+    /** The two of the pick and roll, when it is them. */
+    const ours = (seat: number, on: number) => (trip.attack === 'pick' && seat === trip.roll ? on : undefined);
     /** Round the horn until `to` has it when the play begins. */
     let start = set;
+    const begin = (end: number, lead: number) => Math.max(set + Math.min(opens, (end - set) * 0.5), end - lead);
     const plays: (() => void)[] = [];
     /** The play that ends with this shot at `at` (or with the whistle), let go at `off`. */
     const play = (s: Try, how: How, let_: number, by: number | null) => {
-      const lead = LEAD[how], P = (start = Math.max(set, let_ - lead)), q = clamp((let_ - P) / lead, 0.12, 1), T = (x: number) => let_ - x * q, k = s.seat, at: Pt = [s.x, s.y], side = Math.abs(s.x) > 1.5 ? Math.sign(s.x) : coin(), helped = by ?? helper, runs = (from: Pt, to: Pt) => Math.min(lead - 0.5, far(from, to) / 15.5 + 0.35);
-      const big = bigs.find((b) => b !== k && b !== helped), screens = !quick && big !== undefined && q > 0.7, away = (n: number): Pt => arc(side, 1, n, 25.6);
+      const lead = LEAD[how], P = (start = begin(let_, lead)), q = clamp((let_ - P) / lead, 0.12, 1), T = (x: number) => let_ - x * q, k = s.seat, at: Pt = [s.x, s.y], side = Math.abs(s.x) > 1.5 ? Math.sign(s.x) : coin(), helped = by ?? helper, runs = (from: Pt, to: Pt) => Math.min(lead - 0.5, far(from, to) / 15.5 + 0.35);
+      const big = bigs.find((b) => b !== k && b !== helped), screens = !quick && big !== undefined && q > (trip.attack === 'pick' ? 0.55 : 0.7), away = (n: number): Pt => arc(side, 1, n, 25.6);
       if (q < 0.7 && by === null && !near) {
         // no time to set anything up: he goes straight there
         plays.push(() => path(off, k, Math.max(since, let_ - 3), let_ - 0.08, G(at), { stop: s.zone !== 'rim' }));
@@ -237,7 +254,7 @@ export class Sim {
         const from = s.zone === 'rim' || far(at, [0, 0]) < 13 ? arc(s.x || side, Math.max(4, s.y) + 6, coin() * (0.25 + rng() * 0.6), 25.5) : arc(s.x, s.y, 0.3 * coin(), 26), x = runs(from, at), bend = coin() * 3.5, m = mix(from, at, 0.5), d = Math.max(1, far(from, at)), via: Pt = [m[0] - ((at[1] - from[1]) / d) * bend, m[1] + ((at[0] - from[0]) / d) * bend];
         fixed[k] = from;
         plays.push(() => {
-          if (screens && rng() < (trip.attack === 'pick' ? 1 : trip.attack === 'iso' ? 0 : 0.55)) pick(big!, T(2.3), T(x - 0.45), from, via);
+          if (screens && rng() < (trip.attack === 'pick' ? 1 : trip.attack === 'iso' ? 0 : 0.55)) pick(big!, T(2.3), T(x - 0.45), from, via, ours(big!, k));
           path(off, k, T(x), let_, G(at), { via: G(via), stop: s.zone !== 'rim' });
           // the nearest big man leaves his own and meets him at the rim
           go(def, helps, T(x * 0.62), let_ + 0.3, () => mix(rim, this.men[off][k].at, s.made ? 0.3 : 0.5), RUN.up);
@@ -264,7 +281,7 @@ export class Sim {
         plays.push(() => {
           if (how === 'pull') {
             const x = Math.min(1.9, runs(from, at) + 0.25), via = arc((from[0] + at[0]) / 2, (from[1] + at[1]) / 2, 0, Math.max(Math.hypot(from[0], from[1]), Math.hypot(s.x, s.y)) + 1);
-            if (screens && trip.attack !== 'iso') pick(big!, T(2.3), T(x - 0.6), from, at);
+            if (screens && trip.attack !== 'iso') pick(big!, T(2.3), T(x - 0.6), from, at, ours(big!, k));
             path(off, k, T(x), T(0.2), G(at), { via: G(via), stop: true, till: let_ + 0.2 });
           } else {
             // he goes at him, and jumps back
@@ -307,7 +324,7 @@ export class Sim {
         const from = away(0.35 + rng() * 0.3), goal: Pt = [from[0] * 0.55 - side * 5, 15];
         fixed[helped] = from;
         plays.push(() => {
-          pick(k, T(2.8), T(1.65), from, goal);
+          pick(k, T(2.8), T(1.65), from, goal, ours(k, helped));
           path(off, helped, T(2.35), T(1), G(goal), { via: G([(from[0] + goal[0]) / 2 - side * 2, 23]), stop: true, till: T(0.4) });
           path(off, k, T(1.65), let_, G(at));
           // both of them go to the ball
@@ -405,7 +422,7 @@ export class Sim {
       ends.push(() => foul(t));
     } else if (ended === 'lost') {
       const k = trip.lost!, goes = !trip.away && rng() < 0.6, at: Pt = [coin() * 6, 13];
-      start = Math.max(set, D - 2.2);
+      start = begin(D, 2.2);
       first = k;
       fixed[k] = k > 2 ? [coin() * 8, 13] : arc(coin(), 1.4, 0, 25.5);
       if (goes) plays.push(() => path(off, k, D - 1.4, D - 0.15, G(at), { stop: true }));
@@ -457,8 +474,22 @@ export class Sim {
     line.forEach((k, n) => (this.lane[k] = [-20, -10, 10, 20][n]));
     this.lane[brings] = clamp(slots[brings][0] * 0.3, -4, 4);
     if (slots[brings][0] > 14) this.lane[brings] = 3;
+    /* the pick and roll first: he has the ball, the other one comes up to screen for him and rolls */
+    const a = start - Math.min(opens, start - set), open = opens > 0 && start - a > 0.6, runs = open ? trip.star : first;
+    if (open) {
+      const { star, roll } = trip, T = (x: number) => a + ((start - a) * x) / OPENS, f = fixed[star], lean = f ? Math.PI / 2 - Math.atan2(Math.max(1, f[1]), f[0]) : 0, side = f ? Math.sign(f[0]) || 1 : coin();
+      // near the place he shoots from later, when the ball comes back to him
+      const from = f ? arc(f[0], Math.max(1, f[1]), Math.sign(lean) * Math.min(0.75, Math.abs(lean)), 25.5) : arc(side, 3, 0, 25.5), goal: Pt = f && first === star ? f : f ? arc(f[0], Math.max(1, f[1]), Math.sign(lean) * Math.min(0.35, Math.abs(lean)), 21) : [-from[0] * 0.5, 18.5];
+      this.base[star] = [[-1, from], [start, slots[star]]];
+      if (brings === star) this.lane[star] = clamp(from[0] * 0.3, -4, 4);
+      pick(roll, T(0.6), T(1), from, goal, star);
+      // he waits a few steps away from where he will screen
+      this.base[roll] = [[-1, [from[0] + (goal[0] > from[0] ? 9 : -9), Math.max(17, from[1] - 6)]], [start, slots[roll]]];
+      path(off, star, T(0.65), T(1.4), G(goal), { via: G(mix(mix(from, goal, 0.5), TOP, 0.25)), stop: true, till: start });
+      go(off, roll, T(1), Math.max(start, T(1) + 0.9), G(fixed[roll] ?? [Math.sign(goal[0] || side) * 3, 6]), RUN.up);
+    }
     /* before the play: nobody waits for the ball standing still */
-    const room = start - set, moving = [0, 1, 2, 3, 4].filter((k) => !fixed[k] && k !== brings).sort(() => rng() - 0.5);
+    const room = (open ? a - 0.4 : start) - set, moving = [0, 1, 2, 3, 4].filter((k) => !fixed[k] && k !== brings && !(open && (k === trip.star || k === trip.roll))).sort(() => rng() - 0.5);
     if (!quick && moving.length > 1 && room > 1.6) {
       // one cuts through the lane to where the other was, who comes up to his place
       const [a, b] = moving, t = up - 0.2 + rng() * Math.min(2.5, room - 1.4), A = slots[a], B = slots[b];
@@ -472,11 +503,12 @@ export class Sim {
       if (Math.hypot(...slots[k]) > 14) go(off, k, t, t + 0.85, G([slots[k][0] * 0.3, 7]), RUN.up);
     }
     /* the ball goes round until the play begins */
-    const at = (k: number, t: number) => this.slot(k, t), n = quick ? 0 : clamp(Math.floor(room / (trip.attack === 'move' ? 1.4 : 2.3)), 0, trip.attack === 'move' ? 6 : trip.attack === 'iso' ? 1 : 3);
+    const at = (k: number, t: number) => this.slot(k, t), n = quick ? 0 : clamp(Math.floor(Math.max(0, room) / (trip.attack === 'move' ? 1.4 : 2.3)), 0, trip.attack === 'move' ? 6 : trip.attack === 'iso' ? 1 : 3);
     for (let j = 0; j < n; j++) {
-      const t = set + (room * (j + 0.55 + rng() * 0.35)) / (n + 1), l = [0, 1, 2, 3, 4].filter((k) => k !== has && (j < n - 1 || k !== first) && far(at(k, t), at(has, t)) < 32 && Math.hypot(...at(k, t)) > 11), to = any(l);
+      const t = set + (room * (j + 0.55 + rng() * 0.35)) / (n + 1), l = [0, 1, 2, 3, 4].filter((k) => k !== has && (j < n - 1 || k !== runs) && far(at(k, t), at(has, t)) < 32 && Math.hypot(...at(k, t)) > 11), to = any(l);
       if (to !== undefined && !this.orders[off][to].some((o) => t > o.from - 0.5 && t < o.till)) pass(t - 0.2 - far(at(to, t), at(has, t)) / 60, t, to);
     }
+    if (open) pass(a - 0.4, a, trip.star);
     if (!quick) pass(start - 0.45, start, first);
     for (const f of [...plays, ...ends]) f();
     this.now = { ball: this.ball().at, by: this.holder() };

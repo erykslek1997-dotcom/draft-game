@@ -13,12 +13,14 @@ export function layGround(alone = true): void {
     // a browser whose workers cannot do it may still do it here
     if (again) layGround(false);
   };
+  // it comes up out of the black once there is a picture
+  const there = () => canvas.classList.add('there');
   canvas.className = 'ground';
   canvas.setAttribute('aria-hidden', 'true');
   if (alone && 'transferControlToOffscreen' in canvas && typeof Worker !== 'undefined') {
     try {
       const worker = new Worker(new URL('./ground.worker.ts', import.meta.url), { type: 'module' }), sheet = canvas.transferControlToOffscreen();
-      worker.onmessage = ({ data }) => gone(data === 'none');
+      worker.onmessage = ({ data }) => (data === 'there' ? there() : gone(data === 'none'));
       worker.onerror = () => gone(true);
       quit = () => worker.terminate();
       worker.postMessage(sheet, [sheet]);
@@ -26,7 +28,7 @@ export function layGround(alone = true): void {
     } catch {
       return layGround(false);
     }
-  } else say = paintGround(canvas, () => gone());
+  } else say = paintGround(canvas, () => gone(), there);
   if (!say) return;
   document.body.prepend(canvas);
 

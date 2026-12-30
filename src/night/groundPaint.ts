@@ -101,7 +101,7 @@ function leather(scale: number): Uint8Array {
 }
 
 /** Paints until the page is gone. Null: this browser would have to do it without the graphics chip, or not at all. */
-export function paintGround(canvas: HTMLCanvasElement | OffscreenCanvas, lost: () => void): ((word: Word) => void) | null {
+export function paintGround(canvas: HTMLCanvasElement | OffscreenCanvas, lost: () => void, there: () => void): ((word: Word) => void) | null {
   // `alpha: true` though every pixel is solid: the page's own black is then painted under it. With `false` a browser that got the part
   // under a bar wrong (the software-drawn test one does) left a hole there.
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true }) as WebGL2RenderingContext | null;
@@ -150,6 +150,7 @@ export function paintGround(canvas: HTMLCanvasElement | OffscreenCanvas, lost: (
     ran = Math.min(1, ran + ms / (up ? UP_MS : GLINT_MS));
     if (ran === 1) glint = 0;
   };
+  let shown = false;
   const draw = () => {
     gl.uniform2f(R, canvas.width, canvas.height);
     gl.uniform1f(T, clock / 1000);
@@ -159,6 +160,8 @@ export function paintGround(canvas: HTMLCanvasElement | OffscreenCanvas, lost: (
     gl.uniform1f(DRAWN, drawn);
     gl.uniform3f(SEAM, seam[0], seam[1], seam[2]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!shown) there();
+    shown = true;
   };
   const next: (f: (now: number) => void) => void = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f) => setTimeout(() => f(performance.now()), 1000 / FPS);
   const go = () => {

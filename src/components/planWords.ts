@@ -2,7 +2,7 @@ import type { Happened } from '../broadcast/highlights';
 import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { chasedBy, gameThree, onWhom, OPEN, RIM, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
-import { breakPoints, elapsed, foulsOf, freshOf, linesOf, menOf, paceIn, runAt, samePlan, secondsOf, seenOf, shotsOver, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { breakPoints, elapsed, FOUL_OUT, foulsOf, freshOf, linesOf, menOf, paceIn, runAt, samePlan, secondsOf, seenOf, shotsOver, TROUBLE, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { surprises } from '../engine/planTargets';
 import { attackSeen, defenseSeen, nameOf, tempoSeen, type Men } from './planNames';
 
@@ -249,13 +249,14 @@ export interface Signal {
   loose?: boolean;
 }
 const HOT = 5;
+const nth = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n] ?? 'th'}`;
 export const THING: Partial<Record<DefenseFocus, string>> = { zone23: '2-3 zone', zone32: '3-2 zone', zone131: '1-3-1 zone', trap: 'double team', scramble: 'scramble', box: 'box and one', triangle: 'triangle and two', leave: 'trick', switch: 'switching' };
 const an = (n: number) => (n === 8 || n === 11 || n === 18 || (n >= 80 && n < 90) ? 'an' : 'a');
 /** What there is to see in a part of the game, in the order it happens. */
 export function signalsOf(m: Match, t: State, k: number, code: string): Signal[] {
   const p = t.parts[k], live = t.live!, l = live.moments, men = everybody(m), out: Signal[] = [], stop = Math.max(0, ...t.stops.map((s) => s.moment).filter((x) => x <= p.from));
   let told = 0;
-  const streak = new Map<string, number>(), before = p.from ? l[p.from - 1].lines : null;
+  const streak = new Map<string, number>();
   for (let i = Math.max(0, p.from - 60); i < p.to; i++) {
     const was = i ? l[i - 1].lines : null;
     for (const side of [0, 1] as const)
@@ -292,17 +293,30 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
   if (seen.attack !== undefined && seen.attack >= p.from) out.push({ i: seen.attack, text: `${attackSeen(his, men)}.` });
   // how fast they play shows after a few trips
   if (his.tempo !== t.parts[k - 1]?.plans[1].tempo) out.push({ i: Math.min(p.to - 1, p.from + 7), text: `${tempoSeen(his)}.` });
-  // your own men: fouls and legs
-  menOf(p.fives[0]).forEach((man) => {
-    const x = live.players[0].findIndex((q) => q.id === man.id), had = before?.[0][x].pf ?? 0;
-    for (let i = p.from; i < p.to; i++) {
-      const now = l[i].lines[0][x].pf, prev = i > p.from ? l[i - 1].lines[0][x].pf : had, bar = l[i].quarter < 3 ? 4 : 5;
-      if (now > prev && now === bar) out.push({ i, text: `${nameOf(man)}: ${now} fouls`, tone: 'dn' });
-    }
-  });
+  // fouls, yours and theirs: from the one that makes him careful on, each of them. Said so that nobody takes him for the man at the line above it
+  for (const side of [0, 1] as const)
+    live.players[side].forEach((man, x) => {
+      for (let i = p.from; i < p.to; i++) {
+        const now = l[i].lines[side][x].pf, was = i ? l[i - 1].lines[side][x].pf : 0;
+        if (now > was && now >= TROUBLE[Math.min(3, l[i].quarter)]) out.push({ i, text: `Foul on ${nameOf(man)}, his ${nth(now)}${now === FOUL_OUT && l[p.to - 1].lines[side][x].min === l[i].lines[side][x].min ? '. He is out' : ''}`, tone: side ? 'up' : 'dn' });
+      }
+    });
   const weary = menOf(p.fives[0]).filter((man) => p.energy[0][man.id] < 48);
   if (weary.length) out.push({ i: p.from + 3, text: weary.length > 1 ? `Tired legs: ${both(weary.slice(0, 2))}` : `${nameOf(weary[0])} is tired`, tone: 'dn' });
   return out.sort((a, b) => a.i - b.i);
+}
+/** So many fouls, by quarter, and the screen keeps saying it: in the second half already when the next one would make him careful. */
+const TOLD = [2, 3, 3, 4];
+export interface Fouls {
+  p: PlayerSpan;
+  n: number;
+  /** He has to be careful now. */
+  hot: boolean;
+}
+/** Who of these men has fouls to think about after this play, the most first (2026-12-30, the user: "muszę sam śledzić kto ile ma w trakcie, albo robić time out"). */
+export function foulsNow(live: NonNullable<State['live']>, side: Side, on: number[], i: number): Fouls[] {
+  const m = live.moments[i], q = Math.min(3, m.quarter);
+  return on.map((k) => ({ p: live.players[side][k], n: m.lines[side][k].pf })).filter((x) => x.n >= TOLD[q]).map((x) => ({ ...x, hot: x.n >= TROUBLE[q] })).sort((a, b) => b.n - a.n);
 }
 /** Who came in and who sat down, in one line. */
 export function changes(was: Lineup, now: Lineup): string | null {

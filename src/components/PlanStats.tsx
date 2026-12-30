@@ -177,8 +177,8 @@ export function BoxTable({ match, lines, side, onPlayer }: { match: Match; lines
       <thead>
         <tr>
           <th />
-          {['Min', 'Pts', 'FG', '3P', 'Reb', 'Ast', 'TO'].map((k) => <th key={k} scope="col">{k}</th>)}
-          {['Stl', 'Blk', 'PF'].map((k) => <th key={k} scope="col" className="w">{k}</th>)}
+          {['Min', 'Pts', 'FG', '3P', 'Reb', 'Ast', 'TO', 'PF'].map((k) => <th key={k} scope="col">{k}</th>)}
+          {['Stl', 'Blk'].map((k) => <th key={k} scope="col" className="w">{k}</th>)}
         </tr>
       </thead>
       <tbody>
@@ -196,9 +196,9 @@ export function BoxTable({ match, lines, side, onPlayer }: { match: Match; lines
               <td>{l.reb}</td>
               <td>{l.ast}</td>
               <td>{l.tov}</td>
+              <td>{l.pf}</td>
               <td className="w">{l.stl}</td>
               <td className="w">{l.blk}</td>
-              <td className="w">{l.pf}</td>
             </tr>
           );
         })}

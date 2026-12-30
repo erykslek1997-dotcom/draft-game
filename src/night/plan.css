@@ -157,6 +157,14 @@
 :root .nt .pg-tape .quarter b { min-width: 66px; margin-right: 22px; text-align: center; font: inherit; }
 @media (hover: hover) { :root .nt .pg-tape button.row:hover { background: var(--surf2); } :root .nt .pg-tape button.row:hover > svg { fill: var(--ink); } }
 /* how the game runs: under the plays, or on the board where it is wide enough */
+/* who has fouls to think about, over the buttons: the plays above give it the room */
+:root .nt .pg-fouls { position: relative; z-index: 1; flex: none; margin: 0 calc(-1 * var(--pad)); padding: 7px var(--pad) 8px; display: flex; justify-content: space-between; gap: 2px 18px; background: var(--surf); border-top: 1px solid var(--rule); animation: pg-up 0.25s ease-out; }
+:root .nt .pg-fouls p { min-width: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; font: 700 17px/1.25 var(--cond); font-variant-numeric: tabular-nums; }
+:root .nt .pg-fouls p.him { margin-left: auto; justify-content: flex-end; }
+:root .nt .pg-fouls span { font-weight: 600; font-size: 15px; color: var(--ink2); }
+:root .nt .pg-fouls b { font: inherit; color: var(--ink); animation: pg-say 0.22s ease-out; }
+:root .nt .pg-fouls b.hot { color: #F0747B; }
+:root .nt .pg-fouls .him b.hot { color: var(--green); }
 :root .nt .pg-ctrl { flex: none; margin: 0 calc(-1 * var(--pad)); display: flex; background: var(--surf2); }
 :root .nt .pg-ctrl button { flex: 1 1 auto; min-width: 44px; min-height: 46px; padding: 0 4px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 18px/1 var(--cond); font-variant-numeric: tabular-nums; color: var(--ink); }
 :root .nt .pg-ctrl svg { display: block; height: 20px; width: auto; fill: currentColor; }
@@ -417,7 +425,7 @@
   :root .nt .pg-sheet > div { border-radius: 8px; }
   :root .nt .pg-sheet > div.pg-whole { max-width: 760px; height: min(94dvh, 900px); padding: 22px 26px; }
   :root .nt .pg-box .w { display: table-cell; }
-  :root .nt .pg-line, :root .nt .pg-top, :root .nt .pg-tape, :root .nt .pg-ctrl { margin-left: 0; margin-right: 0; }
+  :root .nt .pg-line, :root .nt .pg-top, :root .nt .pg-tape, :root .nt .pg-fouls, :root .nt .pg-ctrl { margin-left: 0; margin-right: 0; }
   :root .nt .pg-line { border-radius: 0 0 6px 6px; padding: 16px 22px 18px; }
   :root .nt .pg-top { height: 162px; padding: 16px 22px 14px; gap: 20px; }
   :root .nt .pg-face.lg { width: 124px; height: 116px; }
@@ -475,11 +483,12 @@
   :root .nt .pg-play > .pg-ctrl .skip { margin-left: 4px; border-left: 0; }
   :root .nt .pg-play .pg-top { margin-top: 14px; border-radius: 6px; }
   /* the shots and the whole game in numbers beside the plays */
-  :root .nt .pg-play.side { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(480px, 44vw, 620px); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 28px; }
+  :root .nt .pg-play.side { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(480px, 44vw, 620px); grid-template-rows: auto auto minmax(0, 1fr) auto auto; column-gap: 28px; }
   :root .nt .pg-play.side .pg-bug { grid-column: 1 / -1; }
   :root .nt .pg-play.side .pg-top, :root .nt .pg-play.side .pg-tape { grid-column: 1; }
-  :root .nt .pg-play.side .pg-go { grid-column: 1; grid-row: 4; }
-  :root .nt .pg-live { grid-column: 2; grid-row: 2 / 5; min-height: 0; padding: 14px 0 12px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; }
+  :root .nt .pg-play.side .pg-fouls { grid-column: 1; grid-row: 4; }
+  :root .nt .pg-play.side .pg-go { grid-column: 1; grid-row: 5; }
+  :root .nt .pg-live { grid-column: 2; grid-row: 2 / 6; min-height: 0; padding: 14px 0 12px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; }
   :root .nt .pg-live .pg-page { min-height: 0; overflow: auto; display: grid; align-content: start; gap: 14px; overscroll-behavior: contain; }
   :root .nt .pg-live .pg-tabs button { min-height: 44px; }
   :root .nt .pg-live .pg-box .w { display: none; }

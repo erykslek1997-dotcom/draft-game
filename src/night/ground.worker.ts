@@ -4,6 +4,6 @@ import { paintGround, type Word } from './groundPaint';
 let paint: ReturnType<typeof paintGround> = null;
 onmessage = ({ data }: MessageEvent<Word | OffscreenCanvas>) => {
   if (!(data instanceof OffscreenCanvas)) return paint?.(data);
-  paint = paintGround(data, () => postMessage('lost'));
+  paint = paintGround(data, () => postMessage('lost'), () => postMessage('there'));
   if (!paint) postMessage('none');
 };
