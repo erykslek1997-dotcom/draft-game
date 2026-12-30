@@ -1,0 +1,12 @@
+# Comic portraits
+
+The user draws them elsewhere and accepts each one on a card before it goes into the game. Order: players without a photo
+(`../photos-commons/brakujace.md`), then odd silhouettes, then the rest.
+
+`cadd.py <image> <key> <player>` cuts the portrait out and sets eyes, chin and centre where every other card has them
+(needs rembg, dlib and face_recognition_models). In the game: 320 × 234 px, 200 colours, under the player's id in
+`public/headshots/`.
+
+| Player | File | Accepted |
+|---|---|---|
+| Patrick Ewing | 121.png | 2026-12-30 |

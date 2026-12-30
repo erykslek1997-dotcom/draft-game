@@ -4,7 +4,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 91 | Patrick Ewing | 1992-94 |
 | 89 | Gus Williams | 1978-80 |
 | 88 | Sidney Moncrief | 1982-84 |
 | 87 | Bobby Jones | 1976-78 |
