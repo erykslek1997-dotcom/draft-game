@@ -858,7 +858,7 @@ function resultTier(rank: number, fieldSize: number): { label: string; line: str
 }
 
 const AXIS_KEYS: (keyof LineupScore)[] = ['talent', 'offense', 'defense', 'spacing', 'fit'];
-const AXIS_LABEL: Record<string, string> = { talent: 'Talent', offense: 'Offense', defense: 'Defense', spacing: 'Spacing', fit: 'Fit' };
+const AXIS_LABEL: Record<string, string> = { talent: 'Starpower', offense: 'Offense', defense: 'Defense', spacing: 'Spacing', fit: 'Fit' };
 
 function QuickResults({
   state,

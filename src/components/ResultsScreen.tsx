@@ -73,7 +73,7 @@ import { maskText } from './bombMask';
 import { deskLedger } from './deskLedger';
 import type { PlayerSpan } from '../data/schema';
 import { CAP_LIMIT, ROSTER_SIZE } from '../engine/positions';
-import { Actions, Btn, Dialog, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName, usePhone } from '../night/ui';
+import { Actions, Btn, Dialog, EmptyNote, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName, usePhone } from '../night/ui';
 import { effectiveTalent } from '../engine/grades';
 import { LeagueMark } from '../night/league';
 import { RankHero, teamPanel } from '../night/seasonPieces';
@@ -1081,13 +1081,17 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const careerTitle = humanRanked && seasonState.status === 'done' && seasonDone ? seasonState.playoffs?.championId === humanRanked.team.id : undefined;
   useEffect(() => {
     if (!humanRanked || daily?.testing) return;
-    recordDraft({ id: careerId, mode: careerMode, daily: !!daily, place: humanRanked.rank, field: ranked.length, overall: humanRanked.breakdown.overall, title: careerTitle, ...(onLadder ? { league } : {}) }, humanRanked.team.roster.map((s) => s.id));
+    // a daily opened again can play its season again: the first one (saved just above) is the one that counts
+    const first = daily ? dailyDraftResult(daily.mode, daily.day)?.season : undefined;
+    recordDraft({ id: careerId, mode: careerMode, daily: !!daily, place: humanRanked.rank, field: ranked.length, overall: humanRanked.breakdown.overall, title: first ? first.playoffs === 'Champions' : careerTitle, ...(onLadder ? { league } : {}) }, humanRanked.team.roster.map((s) => s.id));
     if (onLadder) setMove(moveOf(ladderResults(), careerId));
     if (league) {
       const fresh = openFiles(careerId, ranked.filter((r) => !r.team.isHuman).map((r) => ({ code: franchiseByName(r.team.name)?.code ?? '', above: r.rank > humanRanked.rank })).filter((r) => r.code));
       if (fresh) setNewFiles(fresh);
     }
   }, [careerId, careerMode, daily, humanRanked, ranked, careerTitle, league, onLadder]);
+  /** The season this daily has already had, before you opened it again. */
+  const [seasonBefore] = useState(() => (daily && !daily.testing ? dailyDraftResult(daily.mode, daily.day)?.season : undefined));
   const [dailyCopied, setDailyCopied] = useState(false);
   async function copyDailyResult() {
     if (!daily || !humanRanked) return;
@@ -1113,6 +1117,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   if (!heroRanked) return null;
   const hero = heroRanked;
   const played = seasonDone;
+  const firstSeason = seasonBefore && !played && <EmptyNote>Your first season today was {seasonBefore.wins}–{seasonBefore.losses}. It is the one that counts.</EmptyNote>;
   // the season is over: the next draft is the button (2026-12-29, the first-game audit)
   const again = played && !daily && onRematch ? () => onRematch() : undefined;
   const heroTeam = displayTeam(hero.team);
@@ -1263,8 +1268,9 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       <Actions links={{ ...links, menuPhoneOnly: true }}>
         {again && <Btn onClick={again}>Draft again</Btn>}
         <Btn kind={again ? 'line' : undefined} onClick={() => setSeasonOpen(true)}>
-          {played ? 'Open the season' : 'Play the season'}
+          {played ? 'Open the season' : seasonBefore ? 'Season again' : 'Play the season'}
         </Btn>
+        {firstSeason}
         <div className="btn2">
           <Btn kind="line" onClick={() => setShareOpen(true)}>
             Share
@@ -1513,6 +1519,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       {daily && !daily.testing && (
         <Tomorrow phone daily="All-Time daily" brings={dayTitle('alltime', tomorrowKey())} />
       )}
+      {firstSeason && <section className="phone-only">{firstSeason}</section>}
       {yourSeason}
       {quote && (
         <p className="host">
@@ -1682,7 +1689,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       <PhoneDock
         tabs={[
           { label: 'Result', on: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
-          { label: played ? 'Season' : 'Play the season', go: !again, onClick: () => setSeasonOpen(true) },
+          { label: played ? 'Season' : seasonBefore ? 'Season again' : 'Play the season', go: !again, onClick: () => setSeasonOpen(true) },
           ...(again ? [{ label: 'Draft again', go: true, onClick: again }] : []),
         ]}
       />
