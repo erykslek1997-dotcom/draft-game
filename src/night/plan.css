@@ -459,6 +459,8 @@
   :root .nt .pg-before .pg-board > section:has(> .pg-go) { display: flex; flex-direction: column; }
   :root .nt .pg-before .pg-go { flex-wrap: wrap; margin-top: 10px; padding: 14px 0 16px; background: linear-gradient(transparent, var(--bg) 16px); }
   :root .nt .pg-before .pg-go .btn.go { flex: 1 0 100%; min-height: 66px; font-size: 22px; }
+  /* one more button is no reason for a second row */
+  :root .nt .pg-before .pg-go:not(:has(.btn:nth-child(3))) .btn.go { flex: 1.8 0 0; }
   :root .nt .pg-opts { gap: 10px; }
   :root .nt .pg-sketch { width: 74px; }
   :root .nt .pg-opt { padding: 10px 12px; column-gap: 14px; grid-template-rows: auto minmax(0, 1fr); }
