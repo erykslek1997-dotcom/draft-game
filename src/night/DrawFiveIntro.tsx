@@ -1,4 +1,4 @@
-import { useMemo, useRef, type CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import { STARTER_SLOTS } from '../engine/positions';
@@ -9,7 +9,6 @@ import { Btn, fmtCaps } from './frame';
 import { CardBack, FitShortName, NFace, SLOT_NAME, spanBand } from './ui';
 import { PackPicture } from './Pack';
 import { PrimeCard } from './PrimeCard';
-import { useStory } from './story';
 
 /** The card the entry screen explains: a gold star who isn't in today's game, so nothing is given away. */
 const STARS = ['Stephen Curry', 'Magic Johnson', 'Larry Bird', 'Kevin Durant'];
@@ -95,12 +94,10 @@ export function DrawFiveIntro({
   onStart: (skipNextTime: boolean) => void;
 }) {
   const star = useMemo(() => sampleStar(new Set([...board, ...Object.values(opponent?.lineup ?? {})].flatMap((s) => (s ? [s.playerName] : [])))), [board, opponent]);
-  const box = useRef<HTMLElement>(null);
-  useStory(box, 'five');
   const theirs = STARTER_SLOTS.flatMap((s) => (opponent?.lineup?.[s] ? [opponent.lineup[s]!] : []));
   const band = theirs.length ? spanBand(theirs[0]) : null;
   return (
-    <section ref={box} className="d5i" style={band ? ({ '--opp': band.color, '--opp-ink': band.ink } as CSSProperties) : undefined}>
+    <section className="d5i" style={band ? ({ '--opp': band.color, '--opp-ink': band.ink } as CSSProperties) : undefined}>
       <div className="d5i-goal">
         <h2>Beat {opponent ? `the ${opponent.short}` : 'the Machine'}</h2>
         <div className="d5i-five">
