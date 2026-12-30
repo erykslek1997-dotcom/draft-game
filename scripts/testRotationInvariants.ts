@@ -5,7 +5,7 @@
  */
 import { createDraft, autoFinishDraft } from '../src/engine/draft';
 import { optimizeSpans } from '../src/engine/spanOptimizer';
-import { autoAssignRotation, allAssignments, GAME_MINUTES, MAX_MINUTES_PER_PLAYER, isForcedStarSlot } from '../src/engine/rotation';
+import { autoAssignRotation, allAssignments, GAME_MINUTES, MAX_MINUTES_PER_PLAYER, isForcedStarSlot, defaultPairs, pairStarterMinutes } from '../src/engine/rotation';
 import { positionFitMultiplier, isRealPositionFit, STARTER_SLOTS, CAP_LIMIT } from '../src/engine/positions';
 import { maxSustainableMinutes } from '../src/engine/durability';
 import { minuteProfileForSpan, OVERRUN_BANDS, MINUTES_CAP_TOLERANCE, cardTierMinutesCap } from '../src/engine/rotationRoleMinutes';
@@ -73,9 +73,13 @@ for (const seed of [101, 202, 303]) {
       if (minutes > minuteProfileForSpan(p).ceiling + OVERRUN_BANDS.noticeableUpTo + 5) {
         // Avoidable only if a teammate who plays one of his slots was still under his own limits.
         const hisSlots = assignments.filter((a) => a.player.id === p.id && a.minutes > 0).map((a) => a.slot);
+        // 2026-12-30: ten men play in pairs, two to a position, and split it by the gap in PRIME. Only his own backup can take minutes from
+        // him, and when that one is far worse the rule itself gives the starter 38 (Kukoč 83 in front of Brian Cardinal 56).
+        const pair = Object.values(defaultPairs(roster) ?? {}).find((two) => two[0]?.id === p.id);
         const cover = roster.filter(
           (q) =>
             q.id !== p.id &&
+            (!pair || (q.id === pair[1]?.id && minutes > pairStarterMinutes(p, q))) &&
             // 2026-11-05: a teammate who really plays the slot (listed there), not a fallback fit —
             // Stojaković at PG is not cover for Conley.
             hisSlots.some((slot) => isRealPositionFit(q, slot)) &&
