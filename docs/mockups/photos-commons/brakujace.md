@@ -4,7 +4,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 89 | Gus Williams | 1978-80 |
 | 88 | Sidney Moncrief | 1982-84 |
 | 87 | Bobby Jones | 1976-78 |
 | 86 | Mark Price | 1991-93 |

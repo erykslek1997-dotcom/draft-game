@@ -10,3 +10,4 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Player | File | Accepted |
 |---|---|---|
 | Patrick Ewing | 121.png | 2026-12-30 |
+| Gus Williams | comic-gus-williams.png | 2026-12-30 |
