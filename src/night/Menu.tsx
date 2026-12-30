@@ -1,4 +1,5 @@
 import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
+import { untell } from './story';
 import { asNewcomer, filmDue, filmSeen, firstGameOver, newcomer, pretending } from '../components/firstGame';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BRAND } from '../brand';
@@ -504,7 +505,7 @@ export function NightMenu({
                   </button>
                 )}
                 {AS_NEW_FOR_TESTING && !first && (
-                  <button type="button" onClick={() => (asNewcomer(), window.scrollTo({ top: 0 }), setFilm(true), setFresh(true))}>
+                  <button type="button" onClick={() => (asNewcomer(), untell(), window.scrollTo({ top: 0 }), setFilm(true), setFresh(true))}>
                     See it as a new player (testing)
                   </button>
                 )}
