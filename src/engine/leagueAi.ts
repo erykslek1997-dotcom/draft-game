@@ -8,13 +8,16 @@ import { scoreLineup, type Lineup } from './bestFive';
 import { aiRotation } from './finalizeAiRoster';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { computeFinishing } from './finishing';
+import { knownCard } from './fame';
 import { effectiveTalent } from './grades';
 import { BEST_AI, leagueAt } from './leagues';
 import { projectedNetRating } from './netRatingProjection';
 import { mixSeed, mulberry32 } from './rng';
 import { pairStarterMinutes } from './rotation';
 import { functionalSize } from './fit';
-import { ballNeed, scoreTeam, sharedBall, usualCosts } from './scoring';
+import { positionAdjustedTsBaseline } from './era';
+import { helioLoad, offBallValue } from './heliocentric';
+import { ballNeed, orgDupCost, scoreTeam, sharedBall, usualCosts } from './scoring';
 import { isCreator, isPlaymaker, selfCreatorLevel, skill } from './skills';
 import { computeSpacing } from './spacing';
 import { computeOffensiveTalent } from './talent';
@@ -27,7 +30,7 @@ import type { Team } from './types';
  * that plan who would go first. He sees what you see: the board, the rosters, the order. Nothing about you is read.
  *
  * A full team score takes ~3 ms, too slow to try thousands of tens on a phone. `quickRating` stands in for it (a linear
- * fit on ~54,000 scored tens, scripts/fitLeagueAi.ts; R² 0.94 on tens it never saw); only the best few plans it finds
+ * fit on ~64,000 scored tens, scripts/fitLeagueAi.ts; R² 0.93 on the tens of the first and the last league); only the best few plans it finds
  * get the full score. Refit after any change to the rating model (scripts/testLeagueAi.ts fails when it has drifted).
  */
 const POSITIONS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
@@ -39,16 +42,31 @@ const GONE = 0.8;
 const FIVE_WIDER = 6;
 /** Team points a whole roster of a GM's ideal players is worth to him. */
 const TASTE = 22;
+/**
+ * 2026-12-31 (the user: the lower leagues "bardziej pod common knowledge i 'ładnie' wizualnie"), times the league's `fame`. `pick`: PRIME points a
+ * name everybody knows is worth to a GM who picks by the name, and when he makes his list for a plan. `team`: rating points a ten of such
+ * names is worth in a plan, two thirds of it for the five on the court. `keep`: caps he keeps back for every open spot, on top of the usual 3,
+ * so that the last ones are still somebody.
+ */
+const FAME = { pick: 45, team: 24, keep: 4.5 };
+const fameOfTen = (roster: PlayerSpan[]): number => {
+  const l = roster.map(knownCard).sort((a, b) => b - a), n = Math.min(5, l.length);
+  let v = 0;
+  l.forEach((k, i) => { v += i < n ? (roster.length > 5 ? 0.67 : 1) * (k / n) : 0.33 * (k / (l.length - n)); });
+  return v;
+};
 
 /** A player in numbers, once per player. */
-interface Read { ball: number; size: number; tal: number; off: number; def: number; spc: number; fin: number; fga: number; self: number; maker: number; handle: number; year: number; pos: number; market: number; name: string; big: boolean }
+interface Read { ball: number; idle: number; apg: number; eff: number; size: number; tal: number; off: number; def: number; spc: number; fin: number; fga: number; self: number; maker: number; handle: number; year: number; pos: number; market: number; name: string; big: boolean }
 const reads = new Map<string, Read>();
 function read(p: PlayerSpan): Read {
   let r = reads.get(p.id);
   if (!r) {
     const tal = effectiveTalent(p);
     r = {
-      ball: ballNeed(p), size: functionalSize(p, p.primaryPosition), tal, off: computeOffensiveTalent(p), def: computeDefensiveTalent(p), spc: computeSpacing(p), fin: computeFinishing(p), fga: p.fga,
+      ball: ballNeed(p), idle: p.primaryPosition === 'PF' || p.primaryPosition === 'C' ? 0 : helioLoad(p) * (1 - offBallValue(p)), apg: p.box.apg,
+      eff: 100 * (p.box.tsPct - positionAdjustedTsBaseline(p.primaryPosition, p.fga, p.spanLabel)),
+      size: functionalSize(p, p.primaryPosition), tal, off: computeOffensiveTalent(p), def: computeDefensiveTalent(p), spc: computeSpacing(p), fin: computeFinishing(p), fga: p.fga,
       self: selfCreatorLevel(p) ?? (isCreator(p) ? 0.8 : 0), maker: isPlaymaker(p) ? 1 : 0, handle: skill(p, 'handling') ?? 50,
       year: Number(p.spanLabel.slice(0, 4)), pos: POSITIONS.indexOf(p.primaryPosition), market: tal - 0.35 * p.fga, name: normalizePlayerName(p.playerName),
       big: p.primaryPosition === 'PF' || p.primaryPosition === 'C',
@@ -60,11 +78,11 @@ function read(p: PlayerSpan): Read {
 
 /** What the stand-in reads off a full ten (two at every position, in any order). */
 export function leagueFeatures(roster: PlayerSpan[]): number[] {
-  const starters: Read[] = [], bench: Read[] = [], share: number[] = [];
+  const five: PlayerSpan[] = [], starters: Read[] = [], bench: Read[] = [], share: number[] = [];
   for (const pos of POSITIONS) {
     const two = roster.filter((p) => p.primaryPosition === pos);
     const [a, b] = effectiveTalent(two[0]) >= effectiveTalent(two[1]) ? two : [two[1], two[0]];
-    starters.push(read(a)); bench.push(read(b)); share.push(pairStarterMinutes(a, b) / 48);
+    five.push(a); starters.push(read(a)); bench.push(read(b)); share.push(pairStarterMinutes(a, b) / 48);
   }
   const asc = (l: number[]) => l.sort((x, y) => x - y);
   const avg = (l: number[]) => l.reduce((x, y) => x + y, 0) / l.length;
@@ -73,6 +91,8 @@ export function leagueFeatures(roster: PlayerSpan[]): number[] {
   const weighed = (k: keyof Read) => starters.reduce((s, r, i) => s + (r[k] as number) * share[i] + (bench[i][k] as number) * (1 - share[i]), 0) / 5;
   const under = (x: number, t: number) => Math.max(0, t - x);
   const T = asc(of('tal')), O = asc(of('off')), D = asc(of('def')), S = asc(of('spc')), B = asc(bench.map((r) => r.tal)), self = asc(of('self')), years = of('year');
+  // The ball: stars with nothing to do without it (past the one who has it), two passers who can't shoot, a passer who misses.
+  const idle = of('idle'), passer = starters.reduce((x, y) => (y.apg > x.apg ? y : x));
   const shots = sum(of('fga')), makers = sum(of('maker'));
   return [
     ...T, Math.max(0, T[3] - 92), Math.max(0, T[4] - 92), avg(T) ** 2 / 100, B[0], avg(B), under(B[0], 70), weighed('tal'),
@@ -83,6 +103,7 @@ export function leagueFeatures(roster: PlayerSpan[]): number[] {
     self[2], self[3], self[4], sum(self) ** 2, makers, makers > 0 ? 1 : 0, Math.max(...of('handle')), starters[0].handle, starters[1].handle, bench[0].handle,
     weighed('year') / 10, (Math.max(...years) - Math.min(...years)) / 10, avg(O) * avg(D) / 100, avg(D) * avg(S) / 100,
     sharedBall(of('ball')), avg(of('size')), under(avg(of('size')), 66), under(weighed('spc'), 37),
+    sum(idle) - Math.max(...idle), orgDupCost(five), under(passer.eff, 5),
   ];
 }
 export function quickRating(roster: PlayerSpan[]): number {
@@ -223,30 +244,33 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   const open = board.filter((p) => need.includes(p.primaryPosition));
   // A five has no second man anywhere: he keeps the caps for a cheap starter at every other spot he still needs.
   const keepFor = new Map(turn.five ? need.map((pos) => { const l = open.filter((p) => p.primaryPosition === pos).map((p) => p.fga).sort((a, b) => a - b); return [pos, l[Math.min(l.length - 1, turn.turns.length > 1 && turn.turns[1] > 2 ? 12 : 3)] ?? 0]; }) : []);
-  const reserve = (p: PlayerSpan) => turn.five ? need.reduce((v, pos) => v + (pos === p.primaryPosition ? 0 : keepFor.get(pos)!), 0) : (need.length - 1) * 3;
+  const reserve = (p: PlayerSpan) => turn.five ? need.reduce((v, pos) => v + (pos === p.primaryPosition ? 0 : keepFor.get(pos)!), 0) : (need.length - 1) * (3 + FAME.keep * league.fame);
 
-  if (rng() < league.byName) {
+  const [byName, wide] = turn.five ? [league.byName, league.wide + FIVE_WIDER] : league.ten ?? [league.byName, league.wide];
+  if (rng() < byName) {
     // By the name: the best players on the list for an open spot, as long as the rest can still be filled.
     const names = open
       .filter((p) => p.fga <= room - reserve(p))
-      .map((p) => ({ p, v: nameValue(taste, p) }))
+      .map((p) => ({ p, v: nameValue(taste, p) + league.fame * FAME.pick * (league.fame ? knownCard(p) : 0) }))
       .sort((a, b) => b.v - a.v);
     const pickable: PlayerSpan[] = [];
     for (const { p } of names) {
+      if (league.fame && pickable.some((q) => read(q).name === read(p).name)) continue;
       if (legal(p)) pickable.push(p);
-      if (pickable.length >= league.wide + (turn.five ? FIVE_WIDER : 0)) break;
+      if (pickable.length >= wide) break;
     }
     if (pickable.length) return pickable[Math.floor(rng() * pickable.length)];
   }
 
+  const liked = (p: PlayerSpan) => (league.fame ? league.fame * FAME.pick * knownCard(p) : 0);
   // Who goes when: the board in the order the market takes it.
   const rank = new Map<string, number>();
-  [...board].sort((a, b) => read(b).market - read(a).market).forEach((p) => {
+  [...board].sort((a, b) => read(b).market + liked(b) - read(a).market - liked(a)).forEach((p) => {
     const n = read(p).name;
     if (!rank.has(n)) rank.set(n, rank.size);
   });
   const rankOf = (p: PlayerSpan) => rank.get(read(p).name)!;
-  const pick = (l: PlayerSpan[], v: (r: Read) => number, n: number) => [...l].sort((a, b) => v(read(b)) - v(read(a))).slice(0, n);
+  const pick = (l: PlayerSpan[], v: (r: Read) => number, n: number) => [...l].sort((a, b) => v(read(b)) + liked(b) - v(read(a)) - liked(a)).slice(0, n);
   const choices = new Map<Position, PlayerSpan[]>();
   for (const pos of new Set(need)) {
     const l = open.filter((p) => p.primaryPosition === pos);
@@ -272,7 +296,7 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   });
   const worth = (plan: PlayerSpan[], rate: (r: PlayerSpan[]) => number) => {
     const ten = [...have, ...plan];
-    return rate(ten) + (turn.five ? 0.5 : 1) * leanOf(taste, ten) - 5 * cantHave(plan);
+    return rate(ten) + (turn.five ? 0.5 : 1) * leanOf(taste, ten) + (league.fame ? league.fame * FAME.team * fameOfTen(ten) : 0) - 5 * cantHave(plan);
   };
   // The first turns decide the most: they look the longest.
   const [quick, full] = turn.five ? [quickFiveRating, fullFiveRating] : [quickRating, fullRating];
