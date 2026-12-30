@@ -15,29 +15,46 @@ function freshen(el: Element | null | undefined): void {
   if (el && !still()) el.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
 }
 
+type Places = Map<string, [number, number]>;
+/** The slide a row is on. */
+const sliding = new WeakMap<Element, Animation>();
+/** Stops it, and says how far from its place the row was. */
+function stopSlide(el: Element): [number, number] {
+  const now = sliding.get(el);
+  if (!now || now.playState !== 'running') return [0, 0];
+  const { m41, m42 } = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+  now.cancel();
+  return [m41, m42];
+}
+
 /**
  * The rows that stay slide to their new places when some of them go, come or trade places; a list that is mostly somebody else is only
- * faded in. Places are kept from the list's own corner, so scrolling in between changes nothing.
+ * faded in. Places are kept from the list's own corner, so scrolling in between changes nothing. Your pick changes the list twice before
+ * the browser draws it (he is gone, and the filter with him): the rows go from what was last seen, not by way of what never was.
  */
 export function useSlide(list: RefObject<HTMLElement | null>, keys: string[]): void {
-  const was = useRef<{ wide: number; at: Map<string, [number, number]> } | null>(null);
+  const was = useRef<{ wide: number; at: Places; before?: Places; frame: unknown } | null>(null);
   useLayoutEffect(() => {
-    const box = list.current, old = was.current;
+    const box = list.current, old = was.current, frame = document.timeline?.currentTime;
     if (!box) return;
-    const rows = [...box.children] as HTMLElement[], at = new Map(rows.map((el, i) => [keys[i], [el.offsetLeft, el.offsetTop] as [number, number]]));
-    was.current = { wide: box.clientWidth, at };
-    if (!old || !old.at.size || !box.clientWidth || old.wide !== box.clientWidth || still()) return;
-    if (keys.filter((k) => old.at.has(k)).length < 0.6 * Math.min(keys.length, old.at.size)) return freshen(box);
-    const top = box.getBoundingClientRect().top - box.offsetTop, high = window.innerHeight;
+    const rows = [...box.children] as HTMLElement[], at: Places = new Map(rows.map((el, i) => [keys[i], [el.offsetLeft, el.offsetTop]]));
+    const unseen = old?.frame === frame, seen = unseen ? old?.before : old?.at;
+    was.current = { wide: box.clientWidth, at, before: seen, frame };
+    if (!seen?.size || !box.clientWidth || old?.wide !== box.clientWidth || still()) return;
+    if (keys.filter((k) => seen.has(k)).length < 0.6 * Math.min(keys.length, seen.size)) {
+      rows.forEach(stopSlide);
+      return freshen(box);
+    }
+    const top = box.getBoundingClientRect().top - box.offsetTop, high = window.innerHeight, near = (v: number) => top + v > -200 && top + v < high + 100;
     rows.forEach((el, i) => {
-      const from = old.at.get(keys[i]), [x, y] = at.get(keys[i])!, seen = (v: number) => top + v > -200 && top + v < high + 100;
-      if (!seen(y) && !(from && seen(from[1]))) return;
+      const from = seen.get(keys[i]), [x, y] = at.get(keys[i])!, rest = stopSlide(el), [ox, oy] = unseen ? [0, 0] : rest;
+      if (!near(y) && !(from && near(from[1]))) return;
       if (!from) return void el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
-      const dx = from[0] - x, dy = from[1] - y, far = Math.hypot(dx, dy);
+      const dx = from[0] + ox - x, dy = from[1] + oy - y, far = Math.hypot(dx, dy);
       if (!far) return;
-      // from across the page he comes the last part of the way
-      const k = Math.min(1, 220 / far), moving = el.getAnimations().length > 0;
-      el.animate([{ transform: `translate(${dx * k}px, ${dy * k}px)`, ...(k < 1 && !moving ? { opacity: 0 } : null) }, { transform: 'translate(0, 0)', ...(k < 1 && !moving ? { opacity: 1 } : null) }], { duration: 280, easing: EASE, composite: moving ? 'add' : 'replace' });
+      // from across the page, or from the other column, he comes the last part of the way
+      const k = Math.min(1, 220 / far, dx ? 40 / Math.abs(dx) : 1), late = k < 1;
+      sliding.set(el, el.animate([{ transform: `translate(${dx * k}px, ${dy * k}px)`, ...(late ? { opacity: 0.3 } : null) }, { transform: 'translate(0, 0)', ...(late ? { opacity: 1 } : null) }], { duration: 280, easing: EASE }));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys.join('|')]);

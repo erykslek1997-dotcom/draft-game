@@ -2927,19 +2927,15 @@ export function offenseParts(team: Team): ScorePart[] {
     { key: 'mismatch', label: 'Pick-and-roll & mismatches', w: c.mismatchStructure * OFFENSE_MISMATCH_STRUCTURE_BLEND_WEIGHT },
   ], adj);
 }
+// What the best defenses lose to `applyDefenseKnee` is part of their talent's points (2026-12-29, the user took it for a penalty).
 export function defenseParts(team: Team): ScorePart[] {
   const k = DEFENSE_SD / DEFENSE_RAW_SD;
-  const linear = teamDefensiveTalentScore(team);
   const hunt = DEF_PARTS.hunt ? defensiveHuntability(team).penalty : 0;
   const style = defenseStyleBonus(primaryStarters(team).map((a) => a.player));
-  const adjusted = linear - hunt + style;
-  const clamped = Math.max(0, Math.min(100, adjusted));
-  const kneed = Math.max(0, Math.min(100, DEF_PARTS.knee ? applyDefenseKnee(adjusted) : adjusted));
   const score = defenseScore(team);
   return finishParts(score, [{ key: 'dtal', label: 'Defensive talent', w: 1 }], [
     { key: 'hunt', label: 'A defender to hunt', points: -k * hunt },
     { key: 'style', label: 'Defensive scheme', points: k * style },
-    { key: 'knee', label: 'Diminishing returns at the top', points: k * (kneed - clamped) },
     { key: 'glass', label: 'Defensive rebounding & fouls', points: DEF_PARTS.glass ? teamGlass(team).defensePoints : 0 },
     { key: 'real', label: 'Real-team results', points: realResidualPoints(allAssignments(team), 'defense') },
   ]);
