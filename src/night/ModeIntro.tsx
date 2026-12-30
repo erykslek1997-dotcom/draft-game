@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Team } from '../engine/types';
 import { ordinal } from '../components/dailyDraftProgress';
 import { Btn } from './frame';
@@ -7,6 +7,7 @@ import { ladderResults } from '../online/career';
 import { leagueColors } from './league';
 import { LeagueSteps } from './Leagues';
 import { bandInk } from './color';
+import { useStory } from './story';
 
 /**
  * Every mode's pre-game (2026-12-23, the user: "każdy tryb gry powinien mieć takie pre-game jak Draw Five"; mockup
@@ -64,7 +65,7 @@ const Cap = () => (
 const Pic = ({ cls, on, n }: { cls: string; on: number[]; n: number }) => (
   <div className={`d5i-pic ${cls}`} aria-hidden>
     {Array.from({ length: n }, (_, k) => (
-      <i key={k} className={on.includes(k) ? 'on' : undefined} />
+      <i key={k} className={on.includes(k) ? 'on' : cls === 'order' && k < on[0] ? 'past' : undefined} style={{ '--i': cls === 'order' || cls === 'board' || cls === 'snake' ? k : on.indexOf(k) } as CSSProperties} />
     ))}
   </div>
 );
@@ -110,6 +111,8 @@ export function ModeIntro({
     if (skip) skipIntro(mode);
     onStart();
   };
+  const box = useRef<HTMLElement>(null);
+  useStory(box, mode);
   const field = teams ?? [];
   const n = field.length || 16;
   const goal =
@@ -118,11 +121,11 @@ export function ModeIntro({
         <h2>Finish first of {n}</h2>
         <RuleChips rules={rules} />
         <div className="pg-field" aria-hidden>
-          {field.map((t) => {
-            if (t.isHuman) return <i key={t.id} className="you">YOU</i>;
+          {field.map((t, i) => {
+            if (t.isHuman) return <i key={t.id} className="you" style={{ '--i': i } as CSSProperties}>YOU</i>;
             const { bg, fg } = leagueColors(t.name);
             return (
-              <i key={t.id} style={{ '--c': bg, '--k': bg.startsWith('#') ? bandInk(bg, fg) : fg } as CSSProperties}>
+              <i key={t.id} style={{ '--i': i, '--c': bg, '--k': bg.startsWith('#') ? bandInk(bg, fg) : fg } as CSSProperties}>
                 {codeOf?.(t) ?? ''}
               </i>
             );
@@ -142,24 +145,24 @@ export function ModeIntro({
             the screen needs no engine. */}
         <div className="pg-path">
           <div>
-            <b>{rounds}</b>
+            <b data-from="0">{rounds}</b>
             <span>The draft</span>
             <small>
               {word(rounds)} rounds, {word(n)} GMs
             </small>
           </div>
           <div>
-            <b>#1</b>
+            <b data-from={n}>#1</b>
             <span>Power Ranking</span>
             <small>your place after the draft</small>
           </div>
           <div>
-            <b>82</b>
+            <b data-from="0">82</b>
             <span>The season</span>
             <small>games</small>
           </div>
           <div className="ring">
-            <b>8</b>
+            <b data-from={n}>8</b>
             <span>The playoffs</span>
             <small>teams, best of seven</small>
           </div>
@@ -212,7 +215,7 @@ export function ModeIntro({
             [<Cap key="c" />, `3. Stay under ${whole(cap)}`, `for all ${word(rounds)}, about ${each(cap, rounds)} each`],
           ];
   return (
-    <section className="d5i pg" style={{ '--opp': COLOR[mode], '--opp-ink': '#FFFFFF' } as CSSProperties}>
+    <section ref={box} className="d5i pg" style={{ '--opp': COLOR[mode], '--opp-ink': '#FFFFFF' } as CSSProperties}>
       <div className="d5i-goal">
         {goal}
       </div>

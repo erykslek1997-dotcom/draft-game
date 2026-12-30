@@ -61,8 +61,8 @@ function IntroPairs() {
         {row(a, false)}
         {row(b, true)}
         <div className="pg-min">
-          <i style={{ flex: mins }}>{mins} min</i>
-          <i style={{ flex: 48 - mins }}>{48 - mins}</i>
+          <i data-from="24" style={{ flex: mins }}>{`${mins} min`}</i>
+          <i data-from="24" style={{ flex: 48 - mins }}>{48 - mins}</i>
         </div>
         <div className="pg-min-l">
           <span>{surname(a.playerName)}</span>
