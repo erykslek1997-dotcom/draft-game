@@ -858,7 +858,7 @@ function OppName({ short }: { short: string }) {
   const [a, ...b] = short.split(' ');
   return b.length ? (
     <>
-      {a}
+      {a}{' '}
       <br />
       {b.join(' ')}
     </>

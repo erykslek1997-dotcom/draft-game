@@ -597,6 +597,8 @@
 @media (max-width: 600px) {
   .nt .tally .t .k { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nt .tally .t b { flex: none; }
+  /* the rival's name on one line, or the page grows by a row */
+  .nt .tally .t b.name { white-space: nowrap; } .nt .tally .t b.name br { display: none; }
 }
 @media (max-width: 380px) {
   .nt .tally { gap: 10px; }

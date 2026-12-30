@@ -23,7 +23,8 @@
 .pk.open .pk-in { animation: pk-burst 0.4s ease-out; }
 .pk.open .pk-glow { opacity: 1 !important; transform: scale(1.18) !important; transition: transform 0.34s ease-out, opacity 0.2s; }
 /* the strip, off over the page */
-.pk-off { position: absolute; z-index: 60; pointer-events: none; transform-origin: 50% 15%; will-change: transform; background: none; min-height: 0; }
+/* fixed: flying past the edge it must not make a phone's page wider */
+.pk-off { position: fixed; z-index: 60; pointer-events: none; transform-origin: 50% 15%; will-change: transform; background: none; min-height: 0; }
 .pk-sheen { position: absolute; inset: -10% -60%; background: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, 0.3) 50%, transparent 56%); transform: translateX(-60%); animation: pk-sheen 4.6s ease-in-out 0.9s infinite; }
 /* where it tears: a glint along the line until somebody pulls */
 .pk-hint { position: absolute; left: 0; top: calc(100% * 47 / 308 - 1.5px); width: 26%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff, transparent); animation: pk-hint 2.3s ease-in-out 0.8s infinite; pointer-events: none; }
@@ -39,7 +40,7 @@
 @keyframes pk-hint { 0% { transform: translateX(0); opacity: 0; } 18% { opacity: 0.95; } 62% { opacity: 0.95; } 80%, 100% { transform: translateX(285%); opacity: 0; } }
 
 /* a card that jumps out of the page's foot, or a ring that grows, must not bring the scroll bar: it pushed the whole screen aside */
-.nt.d5 { overflow-y: clip; }
+.nt.d5 { overflow: clip; }
 
 /* the hand, face down until you turn it */
 .pk-empty { display: block; width: 96px; aspect-ratio: 220 / 308; }

@@ -114,7 +114,7 @@ function toss(strip: HTMLElement, from: DOMRect, dir: number) {
   const layer = document.createElement('div'), copy = strip.cloneNode(true) as HTMLElement;
   layer.className = 'nt pk-off';
   layer.setAttribute('aria-hidden', 'true');
-  Object.assign(layer.style, { left: `${from.left + window.scrollX}px`, top: `${from.top + window.scrollY}px`, width: `${from.width}px`, height: `${from.height}px` });
+  Object.assign(layer.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
   layer.append(copy);
   document.body.append(layer);
   // not `visibility`: the copy still takes its cut and its colours from this one
