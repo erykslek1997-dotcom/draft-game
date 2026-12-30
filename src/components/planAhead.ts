@@ -95,7 +95,7 @@ export type Call = Pick<Plan, 'stop' | 'star' | 'hunt'> & Partial<Pick<Plan, 'de
 const top = <T,>(l: T[], f: (x: T) => number) => l.reduce((b, x) => (f(x) > f(b) ? x : b));
 const n = (v: number, one: string) => `${Math.round(v)} ${one}${Math.round(v) === 1 ? '' : 's'}`;
 /** A man of one side: what he does with nobody told anything, and what he does now, in a whole game. */
-interface Man {
+export interface Man {
   p: PlayerSpan;
   i: number;
   by: PlayerSpan;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Lineup } from '../engine/bestFive';
 import type { AttackFocus, DefenseFocus, Tempo } from '../engine/liveGame';
 import { ATTACKS } from '../engine/planGame';
@@ -42,7 +42,7 @@ const REST = ['zone', 'trap', 'scramble', 'leave'] as const, NAMES: Record<(type
 /** How many of the others have a defense ready for this attack by now. */
 export const readyLine = (n: number, of: number) => (n ? `${n} of ${of} teams ${n === 1 ? 'is' : 'are'} ready for this attack.` : '');
 const BEST = { season: 'Better in the season.', playoffs: 'Better in the playoffs.' };
-function Board({ five, now, set, sofar, ready, practice }: { five: Lineup; now: Partial<Style>; set: (s: Partial<Style>) => void; sofar: Stretch[]; ready: (a: AttackFocus) => string; practice: Practice }) {
+function Board({ five, now, set, sofar, ready, practice, go }: { go?: ReactNode; five: Lineup; now: Partial<Style>; set: (s: Partial<Style>) => void; sofar: Stretch[]; ready: (a: AttackFocus) => string; practice: Practice }) {
   const wide = useWide(), [page, setPage] = useState<'d' | 'a' | 'so'>('d');
   const [last, setLast] = useState<{ man: DefenseFocus; zone: DefenseFocus }>({ man: 'man', zone: 'zone23' }), of = setOf(now.defense), none = () => {};
   const defend = (d: DefenseFocus) => (setLast({ ...last, ...(setOf(d) === 'man' ? { man: d } : setOf(d) === 'zone' ? { zone: d } : {}) }), set({ ...now, defense: d }));
@@ -118,6 +118,7 @@ function Board({ five, now, set, sofar, ready, practice }: { five: Lineup; now: 
         <h2 className="pg-pace">How fast?</h2>
         {paces}
         <p className="pg-legs">{styleRuns(five)}</p>
+        {go}
       </section>
     </div>
   );
@@ -127,6 +128,18 @@ export default function HowWePlay({ five, now, from, sofar, ready, practice, onK
   const [s, setS] = useState<Partial<Style>>(now ?? {}), [busy, setBusy] = useState(false), whole = s.defense && s.attack ? (s as Style) : null, same = !!whole && !!now && styleKey(whole) === styleKey(now);
   useBack(!busy && onBack);
   const wide = useWide();
+  const go = (
+    <div className="pg-go">
+      <button type="button" className="btn go" disabled={!whole || same || busy} onClick={() => (buzz(12), setBusy(true), void onKeep(whole!).finally(() => setBusy(false)))}>
+        {busy ? 'Telling the team…' : same ? 'This is how you play' : 'Play like this'}
+      </button>
+      {wide && (
+        <button type="button" className="btn line" disabled={busy} onClick={onBack}>
+          Back
+        </button>
+      )}
+    </div>
+  );
   return (
     <div className="nt pg">
       <main className="pg-before">
@@ -136,17 +149,8 @@ export default function HowWePlay({ five, now, from, sofar, ready, practice, onK
         </h1>
         <p className="pg-seen">{from ? `From ${from} on. The games before that stay as they are.` : 'All season, or until you change it.'} After {PRACTICE.full} games your team knows a way to play, and in the playoffs it shows.</p>
         {wide && sofar.length > 0 && <SoFar l={sofar} />}
-        <Board five={five} now={s} set={setS} sofar={sofar} ready={ready} practice={practice} />
-        <div className="pg-go">
-          <button type="button" className="btn go" disabled={!whole || same || busy} onClick={() => (buzz(12), setBusy(true), void onKeep(whole!).finally(() => setBusy(false)))}>
-            {busy ? 'Telling the team…' : same ? 'This is how you play' : 'Play like this'}
-          </button>
-          {wide && (
-            <button type="button" className="btn line" disabled={busy} onClick={onBack}>
-              Back
-            </button>
-          )}
-        </div>
+        <Board five={five} now={s} set={setS} sofar={sofar} ready={ready} practice={practice} go={go} />
+        {!wide && go}
       </main>
     </div>
   );
