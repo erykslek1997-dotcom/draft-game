@@ -4,17 +4,17 @@
  */
 export type Rule = { title: string; body: string };
 
-const PRIME: Rule = { title: 'PRIME', body: 'The big number on a card. It says how good he was in those years if he played today. 90 is a star, and the best ever are close to 100.' };
+const PRIME: Rule = { title: 'PRIME', body: 'The big number on a card: how good he was in those years. 90 is a star, the best ever are close to 100.' };
 const priceOf = 'A player costs as many caps as he took shots a game in those years.';
 
 export const draftRules = ({ teams = 16, rounds = 10, cap }: { teams?: number; rounds?: number; cap: number }): Rule[] => [
   { title: 'Draft', body: `${teams} GMs take turns for ${rounds} rounds. You finish with ${rounds} players, two at every position.` },
   PRIME,
   { title: 'Caps', body: `${priceOf} All ${rounds} have to fit under ${cap}.` },
-  { title: 'Minutes', body: 'Two players share the 48 minutes at a position. Equal players get 24 each. The better one gets one more for every point of PRIME between them, up to 38.' },
+  { title: 'Minutes', body: 'Two players share the 48 minutes at a position. The better one plays more, up to 38.' },
   { title: 'Power Ranking', body: `After the draft every team gets a rating and a place from 1 to ${teams}.` },
   { title: 'Season', body: '82 games, then the playoffs. The first six go straight in, places 7 to 10 meet in the play-in.' },
-  { title: 'Leagues', body: 'There are ten, from High School to the Hall of Fame, and the rivals draft better in each. First in the Power Ranking is worth 40 points and the ring 25 more. The bottom half loses points. A Mini Draft counts half, a rematch or a friend’s board doesn’t count.' },
+  { title: 'Leagues', body: 'Ten of them, from High School to the Hall of Fame, and the rivals draft better in each. First place is worth 40 points and the ring 25 more. The bottom half loses points. A Mini Draft counts half.' },
   { title: 'Daily points', body: 'Up to 100 a day: 40 for your place in the Power Ranking and 60 for the season. A streak adds a bonus.' },
 ];
 

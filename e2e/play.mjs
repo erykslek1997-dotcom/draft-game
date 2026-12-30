@@ -73,7 +73,7 @@ async function run(browser, name, device) {
     await page.waitForTimeout(500);
     // a slow computer can still have the cards in the air: the second look waits for them to land
     await page.waitForFunction(() => !document.getAnimations().some((m) => m.playState === 'running' && m.effect?.getComputedTiming().iterations !== Infinity), null, { timeout: 8000 }).catch(() => {});
-    const again = new Set((await page.evaluate(lookAtScreen).catch(() => [])).map((f) => JSON.stringify(f)));
+    const again = new Set((await page.evaluate(lookAtScreen, true).catch(() => [])).map((f) => JSON.stringify(f)));
     const fresh = first.filter((f) => again.has(JSON.stringify(f))).filter(add);
     if (fresh.length) await shot(`found-${fresh[0].kind}`);
   };

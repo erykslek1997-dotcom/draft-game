@@ -176,6 +176,9 @@ export function dailyRuleWords(rule: DailyRule): Pick<DailyDraftDay, 'title' | '
   }
 }
 
+/** A day's rule as another day calls it: "No Lakers today" is tomorrow's "No Lakers". */
+export const dayTitle = (mode: DailyDraftMode, day: string): string => dailyDraftDay(mode, day).title.replace(/ today$/, '');
+
 /** "Thursday · Oct 16". */
 export function dailyDayLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number);

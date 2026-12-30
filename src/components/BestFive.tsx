@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { newDraftId, recordDraft } from '../online/career';
 import { deckSfx } from './deckSounds';
-import { clearDailyResult, DAILY_REPLAY_FOR_TESTING, currentStreak, dailySeed, recordDailyGame, recordDailyResult, savedDailyLineup, untilTomorrow, STREAK_TIERS, type Streak } from './dailyProgress';
+import { clearDailyResult, DAILY_REPLAY_FOR_TESTING, currentStreak, dailySeed, recordDailyGame, recordDailyResult, savedDailyLineup, tomorrowKey, STREAK_TIERS, type Streak } from './dailyProgress';
 import { dailyMeta, DAILY_HAND_SIZE, JOKERS_MAX, JOKERS_MIN, type LegendFive } from '../engine/dailyMeta';
 import { expectedMargin, legendLineup, type LiveGameResult } from '../engine/liveGame';
 import { copyLink } from './shareSave';
@@ -72,6 +72,8 @@ import OneMatch from './OneMatch';
 import { rivalNamed } from './PlanPieces';
 import WatchGame from './WatchGame';
 import { NightHowTo, NightSettings } from '../night/Dialogs';
+import { LevelLine } from '../night/LevelLine';
+import { Tomorrow } from '../night/Tomorrow';
 import { ShareNight, type PosterData } from '../night/Share';
 import { asPairs, drawFiveRules } from '../howTo';
 
@@ -109,6 +111,8 @@ const AXES: { key: keyof Pick<LineupScore, 'talent' | 'offense' | 'defense' | 's
 ];
 
 const WORD = ['no', 'one', 'two', 'three', 'four', 'five'];
+/** Lost by this much or less: the same cards once more (2026-12-30, the user). */
+const CLOSE = 5;
 /** How good the coach on the other bench is, 0 to 1. */
 const SKILL = 0.6;
 const PLAYED_KEY = 'primeball.d5played';
@@ -129,7 +133,7 @@ const NTH = ['next', '3rd', '4th', '5th'];
  * `engine/bestFive.ts` for the pool, the deals, the 5-man scoring and the par bands.
  */
 export default function BestFive({ onBack, onNextStep, first, challenge, daily, testDay, onAnotherDay }: Props) {
-  const [board, setBoard] = useState<{ seed: string; n: number }>(() => ({ seed: daily ? dailySeed(daily) : challenge?.seed ?? (first ? firstSeed() : randomSeed(1)), n: 1 }));
+  const [board, setBoard] = useState<{ seed: string; n: number; again?: number }>(() => ({ seed: daily ? dailySeed(daily) : challenge?.seed ?? (first ? firstSeed() : randomSeed(1)), n: 1 }));
   const meta = useMemo(() => (daily ? dailyMeta(board.seed) : null), [daily, board.seed]);
   const dealt = useMemo(
     () => (meta ? dailyGame(board.seed, meta) : { ...dailyBoard(board.seed), order: STARTER_SLOTS, jokers: [] as DailyJoker[] }),
@@ -150,7 +154,8 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     const code = meta ? (meta.opponent.short.split(' ').slice(-1)[0] ?? 'OPP').slice(0, 3).toUpperCase() : 'MCH';
     // the best five on the board is always a clear favourite
     const best = !!meta && scoreLineup(l).composite >= boardTargets(pool, shotsCap).optimal;
-    return fivesMatch(`${board.seed}:${STARTER_SLOTS.map((x) => l[x]?.id).join(',')}`, l, them, code, SKILL, meta ? Math.max(expectedMargin(l, fanVoteFive(pool, shotsCap), them), best ? 8 : -25) : undefined);
+    // the same cards again are a new game, whoever you keep this time
+    return fivesMatch(`${board.seed}${board.again ? `:again${board.again}` : ''}:${STARTER_SLOTS.map((x) => l[x]?.id).join(',')}`, l, them, code, SKILL, meta ? Math.max(expectedMargin(l, fanVoteFive(pool, shotsCap), them), best ? 8 : -25) : undefined);
   };
 
   function resultFor(l: Lineup, p: DailyPool, cap: number) {
@@ -161,8 +166,8 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     const targets = score.composite > target.optimal ? { ...target, optimal: score.composite, optimalFive: l as Record<Position, PlayerSpan> } : target;
     return { score, targets, grade: gradeVsPar(score.composite, targets.par, targets.optimal) };
   }
-  // The daily board already played today opens straight on its result (not while testing).
-  const savedDaily = useMemo(() => (daily && !DAILY_REPLAY_FOR_TESTING ? savedDailyLineup(daily, pool, spanById) : null), [daily, pool]);
+  // The daily board already played today opens straight on its result.
+  const savedDaily = useMemo(() => (daily && !testDay ? savedDailyLineup(daily, pool, spanById) : null), [daily, pool]);
   const [lineup, setLineup] = useState<Lineup>(() => savedDaily ?? {});
   const [activeSlot, setActiveSlot] = useState<Position | null>(savedDaily ? null : order[0]);
   const [streak, setStreak] = useState<Streak | null>(() => (daily ? currentStreak(daily) : null));
@@ -327,7 +332,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     setDuel(game);
     setMatch(null);
     setStage(game ? 'game' : 'result');
-    if (testDay) return;
+    if (testDay || board.again) return;
     draftId.current = daily ? dayId : newDraftId('drawfive');
     record(next.score.composite, false, !game);
     if (daily) setStreak(recordDailyResult(daily, lineup, next.grade, next.score.composite, { jokers: jokers.map((j) => ({ name: j.span.playerName, legend: j.legend, slot: j.slot })) }));
@@ -337,7 +342,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     recordDraft({ id: draftId.current || dayId, mode: 'drawfive', daily: !!daily, place: won || alone ? 1 : 2, field: 2, overall, won }, Object.values(lineup).filter(Boolean).map((x) => (x as { id: string }).id));
   function played(t: State) {
     setMatch(t.live);
-    if (testDay || !result) return;
+    if (testDay || board.again || !result) return;
     record(result.score.composite, t.score[0] > t.score[1]);
     if (daily && meta) recordDailyGame(daily, { you: t.score[0], them: t.score[1], opponent: meta.opponent.short });
   }
@@ -363,6 +368,12 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     if (!daily) return;
     setStreak(clearDailyResult(daily));
     if (duel) forgetOne(duel.seed);
+    resetPicks();
+  }
+
+  /** The cards you have just lost with, by a basket or two: it is for you, so it counts for nothing. */
+  function sameCards() {
+    setBoard((b) => ({ ...b, again: (b.again ?? 0) + 1 }));
     resetPicks();
   }
 
@@ -404,19 +415,22 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
           result={result}
           shotsCap={shotsCap}
           onNewBoard={newBoard}
+          onSameCards={daily ? undefined : sameCards}
+          careerId={testDay || board.again ? undefined : draftId.current || dayId}
           onReplayDaily={daily && DAILY_REPLAY_FOR_TESTING ? replayDaily : undefined}
           onWatch={duel ? () => (setReplay(!!match), setStage('game')) : undefined}
           daily={daily}
           streak={streak}
           onNextStep={onNextStep}
           seed={board.seed}
-          challenge={challenge && challenge.seed === board.seed ? challenge : undefined}
+          challenge={challenge && challenge.seed === board.seed && !board.again ? challenge : undefined}
           jokers={jokers}
           opponent={meta?.opponent}
           aiFive={!daily && STARTER_SLOTS.every((s) => aiLineup[s]) ? aiLineup : undefined}
           match={match}
           links={links}
           first={fresh1}
+          again={!!board.again}
         />
         {dialogs}
       </>
@@ -644,7 +658,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     )) : null;
     const him = taking ? hand.find((c) => c.id === taking.id) : undefined, cost = him ? (jokerHere?.card.id === him.id ? jokerHere.price : him.fga) : 0, still = left - cost, more = spotsLeft - (him ? 1 : 0);
     // once the cards are open the deck beside them says it, where there is a deck
-    const said = freshSlot !== activeSlot || (fresh1 && filledCount === 0);
+    const said = freshSlot !== activeSlot || filledCount === 0;
     promptEl = (
       <ClockBar
         stick
@@ -669,7 +683,8 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
         slot={activeSlot}
         cards={hand}
         fresh={freshSlot === activeSlot}
-        open={fresh1 && filledCount === 0}
+        // whoever has just asked for cards gets the first hand; the other four he draws himself
+        open={filledCount === 0}
         tip={words ?? (filledCount > 0 ? null : undefined)}
         joker={Boolean(jokerHere)}
         jokerId={jokerHere?.card.id}
@@ -939,6 +954,9 @@ function BestFiveResult({
   result,
   shotsCap,
   onNewBoard,
+  onSameCards,
+  careerId,
+  again: second,
   onReplayDaily,
   onWatch,
   daily,
@@ -961,6 +979,12 @@ function BestFiveResult({
   result: { score: LineupScore; targets: DailyTargets; grade: GolfGrade };
   shotsCap: number;
   onNewBoard: () => void;
+  /** The same cards, after a close loss. */
+  onSameCards?: () => void;
+  /** This game in your career; none: it doesn't count. */
+  careerId?: string;
+  /** The same cards for the second time. */
+  again?: boolean;
   onReplayDaily?: () => void;
   onWatch?: () => void;
   daily?: string;
@@ -975,6 +999,7 @@ function BestFiveResult({
   match: LiveGameResult | null;
   links: { onMenu?: () => void; onHowTo: () => void; onSettings: () => void };
 }) {
+  const tomorrow = `the ${dailyMeta(dailySeed(tomorrowKey())).opponent.short}`;
   useEffect(() => (markStepDone('bestfive'), firstGameOver()), []);
   // 2026-12-29 (the first-game audit): one big button, to the All-Time Draft until you have played one, and after the daily
   const next = !!onNextStep && (!!daily || firstDraft()), saved = next ? readDraftSaveSummary() : null, nextWord = saved ? `Back to your ${saved.season ? 'season' : 'draft'}` : 'All-Time Draft';
@@ -987,6 +1012,8 @@ function BestFiveResult({
   const opp = opponent?.short ?? 'Machine';
   const won = match ? match.final[0] > match.final[1] : null;
   const margin = match ? Math.abs(match.final[0] - match.final[1]) : 0;
+  /** So close that the same cards are the first thing to offer. */
+  const close = onSameCards && won === false && margin <= CLOSE ? onSameCards : undefined;
   const hits = STARTER_SLOTS.filter((s) => lineup[s]?.id === targets.optimalFive[s].id);
   const scoreLine = match ? `${match.final[0]}\u2060–\u2060${match.final[1]}` : '';
   const aiScore = useMemo(() => (aiFive ? scoreLineup(aiFive).composite : null), [aiFive]);
@@ -1135,10 +1162,7 @@ function BestFiveResult({
         </section>
       )}
       {daily ? (
-        <section>
-          <H3>Next board</H3>
-          <Kv k="New deck in" v={untilTomorrow()} />
-        </section>
+        <Tomorrow daily="Game of the day" brings={tomorrow} />
       ) : (
         <section>
           <H3>Your number</H3>
@@ -1150,7 +1174,8 @@ function BestFiveResult({
         </section>
       )}
       <Actions links={{ ...links, menuPhoneOnly: true }}>
-        {next && <Btn onClick={onNextStep}>{nextWord}</Btn>}
+        {close && <Btn onClick={close}>Same cards again</Btn>}
+        {next && <Btn kind={close ? 'line' : undefined} onClick={onNextStep}>{nextWord}</Btn>}
         {daily ? (
           <div className="btn2">
             <Btn kind="line" onClick={copyDailyResult}>
@@ -1162,7 +1187,7 @@ function BestFiveResult({
           </div>
         ) : (
           <>
-            <Btn kind={next ? 'line' : undefined} onClick={onNewBoard}>
+            <Btn kind={next || close ? 'line' : undefined} onClick={onNewBoard}>
               New board
             </Btn>
             <div className="btn2">
@@ -1232,6 +1257,7 @@ function BestFiveResult({
           </div>
         </div>
       </div>
+      {careerId ? <LevelLine careerId={careerId} /> : second && <EmptyNote>The same cards for the second time don’t count for your level.</EmptyNote>}
       <section>
         <H3 note={`${hits.length} of 5 match the best`}>Starting five</H3>
         <div className="cmp">
@@ -1287,6 +1313,7 @@ function BestFiveResult({
       </section>
       </div>
       {daily && jokers.length > 0 && <JokerRecap jokers={jokers} lineup={lineup} />}
+      {daily && <Tomorrow phone daily="Game of the day" brings={tomorrow} />}
       <section className="phone-only">
         <div className="btn2">
           {daily ? (
@@ -1294,7 +1321,7 @@ function BestFiveResult({
               {copied ? '✓ Copied' : 'Copy result'}
             </Btn>
           ) : (
-            (next || !match) && (
+            (next || close || !match) && (
               <Btn kind="line" onClick={onNewBoard}>
                 New board
               </Btn>
@@ -1314,6 +1341,10 @@ function BestFiveResult({
       {onWatch && !match ? (
         <Btn className="phone-only" onClick={onWatch}>
           Play the game
+        </Btn>
+      ) : close ? (
+        <Btn className="phone-only" onClick={close}>
+          Same cards again
         </Btn>
       ) : next ? (
         <Btn className="phone-only" onClick={onNextStep}>

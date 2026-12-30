@@ -262,6 +262,7 @@ function App() {
     let name: string;
     try {
       name = localStorage.getItem('primeball.team.v1') || randomFranchiseName();
+      localStorage.setItem('primeball.team.v1', name); // the team you were dealt on your first visit is yours
     } catch {
       name = randomFranchiseName();
     }

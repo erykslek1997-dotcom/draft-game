@@ -17,6 +17,7 @@
 :root .nt .f3-h { display: flex; justify-content: space-between; align-items: center; min-height: 32px; gap: 12px; }
 :root .nt .f3-h > span:first-child { font: 700 15px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
 :root .nt .f3-h small { font: 400 13px var(--num); color: var(--ink2); }
+:root .nt .f3-h em { display: none; font-style: normal; color: var(--gold); }
 
 /* the poster */
 :root .nt .f3-poster { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 24px 186px 22px 24px; background: var(--card); color: var(--cink); border-radius: 3px 3px 0 0; }
@@ -60,6 +61,7 @@
 :root .nt .f3-row-t b { display: block; font: 700 18px/1 var(--cond); text-transform: uppercase; }
 :root .nt .f3-row-t small { font: italic 400 12px var(--sans); color: var(--ink2); }
 :root .nt .f3-arr { font: 700 18px var(--cond); }
+:root .nt .f3-on { font: 700 15px var(--cond); text-transform: uppercase; color: var(--gold); }
 :root .nt .f3-modes .m2-q { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
 :root .nt .f3-tabs { display: none; }
 
@@ -75,8 +77,8 @@
 @media (max-width: 600px) {
   :root .nt .f3-bar .m2-you-name { max-width: 34vw; }
   :root .nt .f3-you-t small, :root .nt .f3-streak i { display: none; }
-  :root .nt .f3-streak { padding-left: 8px; }
-  :root .nt .f3-streak b { margin: 0; }
+  :root .nt .f3-streak, :root .nt .f3-h em + span { display: none; }
+  :root .nt .f3-h em { display: inline; }
   :root .nt .f3-cols { margin-top: 12px; gap: 20px; }
   :root .nt .f3-poster { padding: 14px 92px 14px 16px; gap: 6px; }
   :root .nt .f3-stamp { width: 76px; }
@@ -109,6 +111,12 @@
 @media (max-width: 1024px) { :root .nt .f3-legal { margin-top: 8px; } }
 :root .nt .f3-notes { margin-top: 12px; }
 :root .nt .f3-notes:empty { display: none; }
+
+/* the same under the team's name where there is no room for the block (2026-12-30) */
+:root .nt .f3-xp { display: flex; align-items: center; gap: 8px; font: 700 13px/1 var(--cond); color: var(--ink2); white-space: nowrap; }
+:root .nt .f3-xp > i { width: 52px; height: 5px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+:root .nt .f3-xp > i > i { display: block; height: 100%; background: var(--gold); }
+@media (min-width: 900px) { :root .nt .f3-xp { display: none; } }
 
 /* 2026-12-23 (Eryk): level, title and XP bar in the desktop masthead */
 :root .nt .f3-lvl { display: none; }
