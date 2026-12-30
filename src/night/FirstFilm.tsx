@@ -145,10 +145,11 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
 
   // the game itself is made ready while nothing moves: all three men are there, Shaq is too expensive, the score is final
   useEffect(() => {
-    if (!ready || (page === LAST && !over)) return;
-    const t = setTimeout(onStill, page === LAST ? 60 : 1850);
+    const wait = page === 0 ? 1850 : page === 1 ? 500 : 60;
+    if (!ready || (page === 1 && !still && !BOUGHT[bought].shaq) || (page === LAST && !over)) return;
+    const t = setTimeout(onStill, wait);
     return () => clearTimeout(t);
-  }, [ready, page, over, onStill]);
+  }, [ready, still, page, bought, over, onStill]);
 
   // the game: the score runs, the last of it counts slower
   useEffect(() => {

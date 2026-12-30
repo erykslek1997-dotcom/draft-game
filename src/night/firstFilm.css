@@ -18,7 +18,7 @@
 .nt .ff-pages u { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
 .nt .ff-pages .runs u, .nt .ff-pages .full u { transform: none; }
 .nt .ff-pages .runs u { animation: ff-run linear; }
-.nt .ff-say { flex: none; margin-top: clamp(20px, 6vh, 64px); min-height: 124px; }
+.nt .ff-say { flex: none; margin-top: auto; padding-top: 24px; min-height: 148px; }
 .nt .ff-say > div { animation: ff-say 0.42s cubic-bezier(0.2, 0.8, 0.25, 1); }
 .nt .ff-say h1 { margin: 0; font: 400 76px/0.95 var(--head); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
 .nt .ff-say p { margin: 14px 0 0; font: 500 19px/1.45 var(--sans); color: var(--ink2); text-wrap: pretty; }
@@ -55,13 +55,26 @@
 .nt .ff-fan { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .nt .ff-fan > .card.pcard { grid-area: 1 / 1; width: 232px; min-width: 0; height: auto; cursor: inherit; will-change: transform; transform: translate(calc(var(--side) * 206px), calc(var(--side) * var(--side) * 16px)) rotate(calc(var(--side) * 7deg)); animation: ff-fan 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) calc(0.45s + var(--turn) * 0.4s) backwards; }
 .nt .ff-fan > .card.pcard:first-child { z-index: 1; transform: scale(1.1); animation: ff-deal 0.6s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
-.nt .ff-foot { flex: none; display: flex; justify-content: center; min-height: 60px; margin-top: 20px; }
+.nt .ff-foot { flex: none; display: flex; justify-content: center; min-height: 60px; margin: 20px 0 auto; }
 :root .nt .ff-foot .f3-go { width: 100%; max-width: 420px; min-height: 60px; font-size: 22px; background: var(--card); color: var(--cink); text-align: center; animation: ff-say 0.4s cubic-bezier(0.2, 0.8, 0.25, 1); }
+/* a tall window: the same, larger */
+@media (min-width: 900px) and (min-height: 1000px) {
+  .nt main.ff { max-width: 1080px; }
+  .nt .ff-say { min-height: 176px; }
+  .nt .ff-say h1 { font-size: 92px; }
+  .nt .ff-say p { font-size: 21px; }
+  .nt .ff-stage { max-height: 600px; gap: 28px; }
+  .nt .ff-slot { height: 252px; }
+  .nt .ff-small b { font-size: 25px; }
+  .nt .ff-small span { font-size: 18px; }
+  .nt .ff-fan > .card.pcard { transform: translate(calc(var(--side) * 256px), calc(var(--side) * var(--side) * 20px)) rotate(calc(var(--side) * 7deg)) scale(1.24); }
+  .nt .ff-fan > .card.pcard:first-child { transform: scale(1.36); }
+}
 @media (max-width: 760px) {
   .nt main.ff { padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
   .nt .ff-top { height: 56px; }
   .nt .ff-top > b { font-size: 34px; }
-  .nt .ff-say { margin-top: clamp(14px, 3.4vh, 32px); min-height: 170px; }
+  .nt .ff-say { margin-top: clamp(14px, 3.4vh, 32px); padding-top: 0; min-height: 170px; }
   .nt .ff-say h1 { font-size: 50px; }
   .nt .ff-say p { margin-top: 10px; font-size: 16px; }
   .nt .ff-stage { min-height: 250px; max-height: none; gap: 14px; }
