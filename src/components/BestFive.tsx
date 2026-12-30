@@ -1371,6 +1371,12 @@ function BestFiveResult({
       {daily && jokers.length > 0 && <JokerRecap jokers={jokers} lineup={lineup} />}
       {daily && <Tomorrow phone daily="Game of the day" brings={tomorrow} />}
       <section className="phone-only">
+        {/* after a loss the button under the thumb is the same cards; the way on is here */}
+        {close && next && (
+          <Btn kind="line" onClick={onNextStep}>
+            {nextWord}
+          </Btn>
+        )}
         <div className="btn2">
           {daily ? (
             <Btn kind="line" onClick={copyDailyResult}>
