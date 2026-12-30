@@ -17,3 +17,7 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Mark Price | 899.png | 2026-12-30 |
 | Tim Hardaway | 896.png | 2026-12-30 |
 | Terry Porter | 345.png | 2026-12-30 |
+| Shawn Marion | 1890.png | 2026-12-30 |
+| Larry Nance | 77685.png | 2026-12-30 |
+| Arvydas Sabonis | 717.png | 2026-12-30 |
+| Alvan Adams | 76011.png | 2026-12-30 |
