@@ -6,15 +6,15 @@
 @keyframes ff-card {
   from { opacity: 0; transform: translate(0, 90px) rotate(0deg) scale(var(--big)) skewY(6deg) rotateY(75deg); animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1); }
   5% { opacity: 1; }
-  31.25%, 71.6% { transform: translate(0, 0) rotate(0deg) scale(var(--big)) skewY(0deg) rotateY(0deg); animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
+  24%, 81% { transform: translate(0, 0) rotate(0deg) scale(var(--big)) skewY(0deg) rotateY(0deg); animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
   to { transform: translate(calc(var(--side) * var(--off)), 14px) rotate(calc(var(--side) * 7deg)) scale(calc(var(--big) * 0.76)) skewY(0deg) rotateY(0deg); }
 }
 @keyframes ff-deal { from { opacity: 0; transform: translate(0, 90px) rotate(0deg) scale(var(--big)) skewY(6deg) rotateY(75deg); } 25% { opacity: 1; } to { transform: translate(0, 0) rotate(0deg) scale(var(--big)) skewY(0deg) rotateY(0deg); } }
-@keyframes ff-line { from { opacity: 0; transform: translateY(14px); animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1); } 29%, 90% { opacity: 1; transform: none; } to { opacity: 0; } }
+@keyframes ff-line { from { opacity: 0; transform: translateY(14px); animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1); } 14%, 94% { opacity: 1; transform: none; } to { opacity: 0; } }
 /* a season of his, for its moment; the best one lands */
-@keyframes ff-while { from, to { opacity: 0; } 1%, 99% { opacity: 1; } }
-@keyframes ff-stays { from { opacity: 0; } 1%, to { opacity: 1; } }
-@keyframes ff-peak { from { opacity: 0; transform: scale(1.45); } 2% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes ff-while { from, to { opacity: 0; } 0.01%, 99.99% { opacity: 1; } }
+@keyframes ff-stays { from { opacity: 0; } 0.01%, to { opacity: 1; } }
+@keyframes ff-peak { from { opacity: 0; transform: scale(1.45); } 0.01% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes ff-two { from { opacity: 0; transform: scale(0.5); } 55% { opacity: 1; transform: scale(1.14); } }
 @keyframes ff-ring { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(3.4); } }
 @keyframes ff-buy { from { opacity: 0; transform: translateY(-26px) scale(1.08); } }
@@ -41,10 +41,10 @@
 .nt .ff-pages .runs u, .nt .ff-pages .full u { transform: none; }
 .nt .ff-pages .runs u { animation: ff-run linear; }
 .nt .ff-say { flex: none; margin-top: auto; padding-top: 28px; min-height: 164px; }
-.nt .ff-say > div { animation: ff-say 0.42s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.nt .ff-say > div { animation: ff-say 0.55s cubic-bezier(0.2, 0.8, 0.25, 1); }
 .nt .ff-say h1 { margin: 0; font: 400 min(76px, 9.2vw)/0.95 var(--head); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
 .nt .ff-say p { margin: 14px 0 0; font: 500 19px/1.45 var(--sans); color: var(--ink2); text-wrap: pretty; }
-.nt .ff-say > div > p { animation: ff-stay 0.3s ease-out; }
+.nt .ff-say > div > p { animation: ff-stay 0.45s ease-out; }
 .nt .ff-say .ff-turns { display: grid; animation: none; }
 .nt .ff-turns span { grid-area: 1 / 1; animation: ff-line calc(var(--each) - 0.02s) linear calc(var(--turn) * var(--each) + 0.12s) both; }
 .nt .ff-turns span:last-child { animation: ff-say 0.4s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--turn) * var(--each) + 0.12s) backwards; }
@@ -60,7 +60,7 @@
 .nt .ff-cap i { display: block; height: 6px; background: var(--rule); overflow: hidden; }
 .nt .ff-cap u { display: block; height: 100%; background: var(--gold); transform-origin: 0 50%; }
 .nt .ff-cap.over b, .nt .ff-cap.over em { color: var(--red); }
-.nt .ff-cap.over em { animation: ff-no 0.36s ease-in-out 0.12s; }
+.nt .ff-cap.over em { animation: ff-no 0.45s ease-in-out 0.35s; }
 .nt .ff-cap.over u { background: var(--red); }
 .nt .ff-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 18px; }
 .nt .ff-score p { margin: 0; display: flex; align-items: baseline; justify-content: flex-end; gap: 14px; }
@@ -68,7 +68,7 @@
 .nt .ff-score span { font: 700 20px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink2); }
 .nt .ff-score b { font: 700 58px/0.95 var(--num); letter-spacing: -0.05em; }
 .nt .ff-score small { min-width: 92px; padding-bottom: 8px; text-align: center; font: 600 17px/1 var(--num); color: var(--ink2); }
-.nt .ff-score.over p:first-child b { transform-origin: 0 80%; animation: ff-win 0.45s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.nt .ff-score.over p:first-child b { transform-origin: 0 80%; animation: ff-win 0.6s cubic-bezier(0.2, 0.8, 0.25, 1); }
 .nt .ff-score.over p:first-child b, .nt .ff-score.over p:first-child span, .nt .ff-score.over small { color: var(--gold); }
 .nt .ff-score small.late { font-size: 26px; padding-bottom: 5px; color: var(--ink); }
 .nt .ff-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; height: 100%; max-height: 300px; }
@@ -76,27 +76,27 @@
 .nt .ff-five.ff-late .ff-slot { border-color: transparent; }
 .nt .ff-five.ff-late .ff-slot > span { opacity: 0; }
 /* they are five */
-.nt .ff-five.all .ff-slot { animation: ff-all 0.42s ease-in-out calc(0.62s + var(--turn) * 0.07s); }
+.nt .ff-five.all .ff-slot { animation: ff-all 0.6s ease-in-out calc(1.2s + var(--turn) * 0.1s); }
 .nt .ff-slot { position: relative; min-height: 0; border: 1px dashed #4A4B50; border-radius: 3px; display: grid; place-items: center; }
 .nt .ff-slot > span { font: 700 26px var(--cond); color: var(--ink3); }
 .nt .ff-small { position: absolute; inset: -1px; display: flex; flex-direction: column; padding: 5px; border-radius: 3px; background: var(--card); color: var(--cink); text-align: center; }
-.nt .ff-slot[data-spot="SF"] .ff-small, .nt .ff-slot .ff-small.over { animation: ff-buy 0.34s cubic-bezier(0.2, 0.8, 0.25, 1); }
-.nt .ff-slot .ff-small.out { animation: ff-turn 0.2s cubic-bezier(0.45, 0, 0.85, 0.7) forwards; }
-.nt .ff-slot .ff-small.next { animation: ff-round 0.34s cubic-bezier(0.15, 0.4, 0.2, 1) 0.2s backwards; }
+.nt .ff-slot[data-spot="SF"] .ff-small, .nt .ff-slot .ff-small.over { animation: ff-buy 0.55s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.nt .ff-slot .ff-small.out { animation: ff-turn 0.35s cubic-bezier(0.45, 0, 0.85, 0.7) forwards; }
+.nt .ff-slot .ff-small.next { animation: ff-round 0.55s cubic-bezier(0.15, 0.4, 0.2, 1) 0.35s backwards; }
 .nt .ff-small i { flex: 1; min-height: 0; border-radius: 2px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; background: var(--team); }
 .nt .ff-small img { height: 100%; max-width: 100%; object-fit: cover; object-position: 50% 0; }
 .nt .ff-small b { margin-top: 6px; font: 700 21px/1.05 var(--cond); text-transform: uppercase; white-space: nowrap; }
 .nt .ff-small.over span { background: var(--red); color: #FFF; }
 .nt .ff-small span { margin-top: 3px; padding: 5px 0; border-radius: 2px; background: var(--cink); color: var(--card); font: 600 16px/1 var(--num); white-space: nowrap; animation: ff-stay 0.25s ease-out; }
 .nt .ff-fan { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.nt .ff-fan > .card.pcard { grid-area: 1 / 1; width: 232px; min-width: 0; height: auto; cursor: inherit; transform: scale(var(--big)); animation: ff-card calc(var(--each) + 0.38s) linear calc(var(--turn) * var(--each)) both; }
-.nt .ff-fan > .card.pcard:last-child { animation: ff-deal 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--turn) * var(--each)) backwards; }
+.nt .ff-fan > .card.pcard { grid-area: 1 / 1; width: 232px; min-width: 0; height: auto; cursor: inherit; transform: scale(var(--big)); animation: ff-card calc(var(--each) + 0.55s) linear calc(var(--turn) * var(--each)) both; }
+.nt .ff-fan > .card.pcard:last-child { animation: ff-deal 0.8s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--turn) * var(--each)) backwards; }
 .nt .ff-climb { display: inline-grid; font-style: normal; }
 .nt .ff-climb u { grid-area: 1 / 1; text-decoration: none; opacity: 0; animation: ff-while linear both; }
 .nt .ff-climb u:last-child { animation: ff-stays 0.2s linear both; }
 .nt .ff-fan .card .pc-lab-r b { background: none; color: var(--cink); }
 .nt .ff-fan .pc-lab-r .ff-climb { justify-items: end; }
-.nt .ff-fan .pc-lab-r u:last-child { background: linear-gradient(160deg, #7A5A12, #C99A2E 40%, #8C6A18 55%, #B8902F); -webkit-background-clip: text; background-clip: text; color: transparent; transform-origin: 100% 50%; animation: ff-peak 0.34s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+.nt .ff-fan .pc-lab-r u:last-child { background: linear-gradient(160deg, #7A5A12, #C99A2E 40%, #8C6A18 55%, #B8902F); -webkit-background-clip: text; background-clip: text; color: transparent; transform-origin: 100% 50%; animation: ff-peak 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 /* the last shot: the floor from above, as in the live game */
 .nt .ff-floor { position: absolute; inset: 0; display: grid; place-content: center; pointer-events: none; }
 .nt .ff-court { position: relative; height: var(--body); aspect-ratio: 50 / 35; }
@@ -114,11 +114,11 @@
 .nt .ff-ball i { position: absolute; inset: 0; border-radius: 50%; background: #E8833A; box-shadow: 0 0 0 1px #2A1405; }
 .nt .ff-shade { position: absolute; z-index: 2; top: 0; left: 0; width: 3.4%; aspect-ratio: 1; margin: -1.7% 0 0 -1.7%; border-radius: 50%; background: rgba(0, 0, 0, 0.55); opacity: 0; }
 /* the basket: a ring goes out from the rim, two points beside it */
-.nt .ff-rim { position: absolute; z-index: 4; left: 48%; width: 4%; top: 0; aspect-ratio: 1; margin-top: 8.5%; border: 3px solid var(--gold); border-radius: 50%; animation: ff-ring 0.6s ease-out both; }
-.nt .ff-two { position: absolute; z-index: 4; left: 57%; top: 0; margin-top: 5%; font: 400 min(64px, 13vw)/1 var(--head); color: var(--gold); animation: ff-two 0.35s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
+.nt .ff-rim { position: absolute; z-index: 4; left: 48%; width: 4%; top: 0; aspect-ratio: 1; margin-top: 8.5%; border: 3px solid var(--gold); border-radius: 50%; animation: ff-ring 0.9s ease-out both; }
+.nt .ff-two { position: absolute; z-index: 4; left: 57%; top: 0; margin-top: 5%; font: 400 min(64px, 13vw)/1 var(--head); color: var(--gold); animation: ff-two 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
 .nt .ff-foot { flex: none; display: flex; justify-content: center; min-height: 60px; margin: 28px 0 auto; }
 :root .nt .ff-foot .f3-go { width: 100%; max-width: 420px; min-height: 60px; font-size: 22px; background: var(--card); color: var(--cink); text-align: center; animation: ff-say 0.4s cubic-bezier(0.2, 0.8, 0.25, 1); }
-:root .nt .ff-foot .f3-go.now { animation: ff-now 0.5s ease-in-out 0.75s; }
+:root .nt .ff-foot .f3-go.now { animation: ff-now 0.6s ease-in-out 1.4s; }
 /* a tall window: the same, larger */
 @media (min-width: 900px) and (min-height: 1000px) {
   .nt main.ff { max-width: 1080px; }

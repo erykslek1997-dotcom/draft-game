@@ -9,19 +9,19 @@ import { GOLD, flare, useGround } from './groundMood';
 
 /**
  * What the game is, for somebody who has just come in (2026-12-30, the user: "zrobienie intro wprowadzającego jak rozpoznaje że ktoś wchodzi
- * pierwszy raz", then "Dopracuj intro" and "trochę niedopracowane"): some seventeen seconds with the game's own cards, once. The name of the
+ * pierwszy raz", then "Dopracuj intro", "trochę niedopracowane" and "dużo za szybka"): half a minute with the game's own cards, once. The name of the
  * game. Three men, each on his way to his best seasons. Five who cost too much and five who don't. Their game: the points run under the same
- * five cards, the cards turn into men on the floor of the live game for its last shot, and turn back. Then the button into his own. A tap
- * goes on, Skip goes to the menu. With reduced motion nothing moves and he turns the pages himself.
+ * five cards, the cards turn into men on the floor of the live game for its last shot, and turn back. Then the button into his own. Every
+ * line stays long enough to be read beside a card that moves. A tap goes on, Skip goes to the menu. With reduced motion nothing moves and he turns the pages himself.
  */
-const OPEN_MS = 950, TURN = 1380, CLIMB_AT = 300, CLIMB_MS = 560;
-/** On the third page the score runs to the last shot first, the cards go to their places on the floor, the shot, a look at it, and back. */
-const GAME_MS = 1850, PLAY_AT = GAME_MS + 640, LOOK_MS = 1100;
-const PAGES = [{ ms: 3 * TURN + 420, head: 'Every player at his best' }, { ms: 5000, head: `Buy five with ${FILM_CAP} caps` }, { ms: PLAY_AT + PLAY.ms + LOOK_MS, head: 'Then play the game' }], LAST = PAGES.length - 1;
+const OPEN_MS = 1600, TURN = 2800, CLIMB_AT = 700, CLIMB_MS = 1000;
+/** On the third page the score runs to the last shot first, the cards go to their places on the floor, the shot in slow motion, a look at it, and back. */
+const GAME_MS = 4200, PLAY_AT = GAME_MS + 1600, SLOW = 1.5, SHOT_MS = PLAY.ms * SLOW, LOOK_MS = 2000;
+const PAGES = [{ ms: 3 * TURN + 800, head: 'Every player at his best' }, { ms: 9400, head: `Buy five with ${FILM_CAP} caps` }, { ms: PLAY_AT + SHOT_MS + LOOK_MS, head: 'Then play the game' }], LAST = PAGES.length - 1;
 /** The first page: who comes, in what order, and where he goes when the next one comes. */
 const FAN = [1, 3, 0], SIDE = [-1, 1, 0];
 /** The second page: who has been bought, and when. */
-const BOUGHT: { at: number; ids: number[]; shaq?: boolean }[] = [{ at: 0, ids: [] }, { at: 430, ids: [0, 1, 3] }, { at: 1000, ids: [0, 1, 2, 3] }, { at: 1600, ids: [0, 1, 2, 3], shaq: true }, { at: 3250, ids: [0, 1, 2, 3, 4] }];
+const BOUGHT: { at: number; ids: number[]; shaq?: boolean }[] = [{ at: 0, ids: [] }, { at: 800, ids: [0, 1, 3] }, { at: 2100, ids: [0, 1, 2, 3] }, { at: 3400, ids: [0, 1, 2, 3], shaq: true }, { at: 6400, ids: [0, 1, 2, 3, 4] }];
 const SPOTS = ['PG', 'SG', 'SF', 'PF', 'C'], LETTERS = ['OFF', 'DEF', 'SHT', 'REB', 'PLY'];
 
 const over = (cards: FilmCard[]) => cards.reduce((s, c) => s + c.caps, 0) - FILM_CAP;
@@ -90,7 +90,7 @@ const Big = ({ of, side, turn, still }: { of: FilmCard; side: number; turn: numb
 );
 
 /** `value`, on its way there from what it was. */
-function useCount(value: number, ms = 400): number {
+function useCount(value: number, ms = 700): number {
   const [shown, setShown] = useState(value), now = useRef(value);
   useEffect(() => {
     const from = now.current, t0 = performance.now();
@@ -139,12 +139,12 @@ function useTime(end: number): number {
   return t;
 }
 /** How much of the game before the last shot is over. */
-const played = (t: number) => Math.min(1, Math.max(0, (t - 200) / (GAME_MS - 350)));
+const played = (t: number) => Math.min(1, Math.max(0, (t - 500) / (GAME_MS - 1100)));
 
 /** The score runs through the quarters to the last shot. Then the clock is the one of the play under it. */
 function Score({ over }: { over: boolean }) {
-  const t = useTime(PLAY_AT + PLAY.ms), share = played(t), q = Math.min(3, Math.floor(share * 4)), k = share * 4 - q, [a, b] = FILM_GAME[q], [c, d] = q === 3 ? FILM_BEFORE : FILM_GAME[q + 1];
-  const left = Math.max(PLAY.ms / 1000, 720 * (1 - k)), last = Math.max(0, PLAY.ms - Math.max(0, t - PLAY_AT)) / 1000;
+  const t = useTime(PLAY_AT + SHOT_MS), share = played(t), q = Math.min(3, Math.floor(share * 4)), k = share * 4 - q, [a, b] = FILM_GAME[q], [c, d] = q === 3 ? FILM_BEFORE : FILM_GAME[q + 1];
+  const left = Math.max(PLAY.ms / 1000, 720 * (1 - k)), last = Math.max(0, PLAY.ms - Math.max(0, t - PLAY_AT) / SLOW) / 1000;
   const clock = share < 1 ? `Q${q + 1} ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `Q4 ${last.toFixed(1)}`;
   const [ours, theirs] = over ? FILM_GAME[4] : [Math.round(a + (c - a) * k), Math.round(b + (d - b) * k)];
   return (
@@ -178,7 +178,7 @@ interface Pose {
 }
 const posed = ({ el, home }: Pose, [x, y]: Pt, tilt: number, wide: number, side: number) => `translate(${x - home[0]}px, ${y - home[1]}px) rotate(${tilt}deg) scale(${wide / el.offsetWidth}) skewY(${(side / 90) * 7}deg) rotateY(${side}deg)`;
 const middle = (r: DOMRect): Pt => [r.left + r.width / 2, r.top + r.height / 2];
-const AWAY_MS = 230, HERE_MS = 340;
+const AWAY_MS = 380, HERE_MS = 560, APART = 80;
 /** A card turns over on its way: `a` leaves and shows its edge halfway, `b` comes round from there to its place. */
 function turnOver(a: Pose, b: Pose, delay: number): [Animation, Animation] {
   const half: Pt = [(a.at[0] + b.at[0]) / 2, (a.at[1] + b.at[1]) / 2], wide = Math.sqrt(a.wide * b.wide);
@@ -208,37 +208,37 @@ const Floor = memo(function Floor({ over, back, onOver }: { over: boolean; back:
   };
   useLayoutEffect(() => {
     const el = box.current!, ft = el.clientWidth / 50, wide = window.innerWidth, f = PLAY.frames, all: Animation[] = [];
-    const run = (x: Element | null, frames: Keyframe[], delay: number, duration: number, fill: FillMode = 'both') => x && all.push(x.animate(frames, { duration, delay, fill, easing: duration === PLAY.ms ? 'linear' : 'ease-out' }));
-    const move = (x: Element | null, at: (p: number[]) => Keyframe, fill?: FillMode) => run(x, f.map((p, k) => ({ ...at(p), offset: Math.min(1, k === f.length - 1 ? 1 : (k * 100) / PLAY.ms) })), PLAY_AT, PLAY.ms, fill);
+    const run = (x: Element | null, frames: Keyframe[], delay: number, duration: number, fill: FillMode = 'both') => x && all.push(x.animate(frames, { duration, delay, fill, easing: duration === SHOT_MS ? 'linear' : 'ease-out' }));
+    const move = (x: Element | null, at: (p: number[]) => Keyframe, fill?: FillMode) => run(x, f.map((p, k) => ({ ...at(p), offset: Math.min(1, k === f.length - 1 ? 1 : (k * 100) / PLAY.ms) })), PLAY_AT, SHOT_MS, fill);
     if (!el.animate) return onOver();
     const { cards, men } = poses();
     el.querySelectorAll('.ff-man').forEach((x, i) => {
       move(x, (p) => ({ transform: `translate(${p[4 + 2 * i] * ft}px, ${p[5 + 2 * i] * ft}px)` }));
       if (i < 5) move(x.querySelector('em'), (p) => ({ opacity: p[3] === i ? 1 : 0 }), 'forwards');
-      else run(x.querySelector('i'), [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)' }], GAME_MS + 320 + (i - 5) * 45, 260);
+      else run(x.querySelector('i'), [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)' }], GAME_MS + 600 + (i - 5) * APART, 400);
     });
     move(el.querySelector('.ff-ball'), (p) => ({ transform: `translate(${p[0] * ft}px, ${(p[1] - 1.6 * p[2]) * ft}px) scale(${1 + p[2]})` }));
     move(el.querySelector('.ff-shade'), (p) => ({ transform: `translate(${p[0] * ft}px, ${(p[1] + 0.9 * p[2]) * ft}px)`, opacity: Math.min(1, p[2]) }));
-    run(el.querySelector('.ff-lines'), [{ opacity: 0 }, { opacity: 1 }], GAME_MS + 60, 380);
-    run(el.querySelector('.ff-ball i'), [{ opacity: 0 }, { opacity: 1 }], PLAY_AT - 200, 200);
+    run(el.querySelector('.ff-lines'), [{ opacity: 0 }, { opacity: 1 }], GAME_MS + 100, 600);
+    run(el.querySelector('.ff-ball i'), [{ opacity: 0 }, { opacity: 1 }], PLAY_AT - 400, 300);
     cards.forEach((card, i) => {
-      const flip = turnOver(card, { ...men[i], at: [men[i].home[0] + f[0][4 + 2 * i] * ft, men[i].home[1] + f[0][5 + 2 * i] * ft] }, GAME_MS + i * 45);
+      const flip = turnOver(card, { ...men[i], at: [men[i].home[0] + f[0][4 + 2 * i] * ft, men[i].home[1] + f[0][5 + 2 * i] * ft] }, GAME_MS + i * APART);
       all.push(flip[1]);
       left.current.push(flip[0]);
     });
-    const t = setTimeout(onOver, PLAY_AT + PLAY.ms);
+    const t = setTimeout(onOver, PLAY_AT + SHOT_MS);
     // the window has another width: the end of it, not men beside the floor
     const size = () => window.innerWidth !== wide && onOver();
     window.addEventListener('resize', size);
     return () => (clearTimeout(t), window.removeEventListener('resize', size), [...all, ...left.current].forEach((a) => a.cancel()));
   }, [onOver]);
   useLayoutEffect(() => {
-    const el = box.current!, gone = (what: string, delay: number) => el.querySelectorAll(what).forEach((x) => x.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, fill: 'forwards' }));
+    const el = box.current!, gone = (what: string, delay: number) => el.querySelectorAll(what).forEach((x) => x.animate?.({ opacity: 0 }, { duration: 350, delay, fill: 'forwards' }));
     if (over) gone('.ff-ball', 60);
     if (!back) return;
     gone('.ff-lines, .foe, .ff-two', 0);
     const { cards, men } = poses(), went = left.current.some((a) => Number(a.currentTime ?? 0) > GAME_MS);
-    if (went) cards.forEach((card, i) => turnOver(men[i], card, i * 45));
+    if (went) cards.forEach((card, i) => turnOver(men[i], card, i * APART));
     else gone('.ff-man', 0);
     left.current.forEach((a) => a.cancel());
   }, [over, back]);
@@ -299,7 +299,7 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
   useLayoutEffect(() => {
     if (!ready || still) return;
     const el = name.current!, r = el.getBoundingClientRect(), [x, y] = middle(r), s = Math.min(window.innerWidth * 0.8, 780) / r.width, big = (k: number) => `translate(${window.innerWidth / 2 - x}px, ${window.innerHeight * 0.46 - y}px) scale(${s * k})`;
-    opening.current = el.animate?.([{ transform: big(0.9), opacity: 0, easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)' }, { transform: big(1), opacity: 1, offset: 0.25 }, { transform: big(1.02), opacity: 1, offset: 0.6, easing: 'cubic-bezier(0.6, 0, 0.15, 1)' }, { transform: 'translate(0px, 0px) scale(1)', opacity: 1 }], { duration: OPEN_MS + 330, fill: 'backwards' });
+    opening.current = el.animate?.([{ transform: big(0.9), opacity: 0, easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)' }, { transform: big(1), opacity: 1, offset: 0.25 }, { transform: big(1.02), opacity: 1, offset: 0.6, easing: 'cubic-bezier(0.6, 0, 0.15, 1)' }, { transform: 'translate(0px, 0px) scale(1)', opacity: 1 }], { duration: OPEN_MS + 500, fill: 'backwards' });
     flare();
     const t = setTimeout(() => setBegun(true), OPEN_MS);
     return () => clearTimeout(t);
@@ -339,7 +339,7 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
     box.querySelectorAll<HTMLElement>('.ff-fan > .card').forEach((el, n) => {
       const slot = box.querySelector<HTMLElement>(`.ff-slot[data-spot="${el.dataset.spot}"]`)!, small = slot.querySelector<HTMLElement>('.ff-small')!, at = middle(slot.getBoundingClientRect());
       const m = new DOMMatrixReadOnly(getComputedStyle(el).transform), here = middle(el.getBoundingClientRect());
-      turnOver({ el, home: [here[0] - m.m41, here[1] - m.m42], at: here, tilt: (Math.atan2(m.b, m.a) * 180) / Math.PI, wide: Math.hypot(m.a, m.b) * el.offsetWidth }, { el: small, home: at, at, tilt: 0, wide: small.offsetWidth }, n * 60);
+      turnOver({ el, home: [here[0] - m.m41, here[1] - m.m42], at: here, tilt: (Math.atan2(m.b, m.a) * 180) / Math.PI, wide: Math.hypot(m.a, m.b) * el.offsetWidth }, { el: small, home: at, at, tilt: 0, wide: small.offsetWidth }, n * 110);
     });
   }, [page, still]);
 

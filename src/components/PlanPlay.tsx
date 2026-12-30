@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onSoundMuted, setSoundMuted, soundMuted } from '../audio/context';
 import { callOf } from '../broadcast/calls';
 import { castOf, silhouette } from '../broadcast/cast';
-import type { Floor } from '../broadcast/floor';
+import { floors, type Floor } from '../broadcast/floor';
 import { happened, planHighlights, rate, type Highlight } from '../broadcast/highlights';
 import { createPlayer } from '../broadcast/player';
 import { createLab, type Lab } from '../broadcast/stage';
 import { headshotUrl } from '../data/headshots';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
-import { drawsUp, fiveNow, outsLeft, stateOf, type Clock, type Match, type Move, type State, type Stop, type Usual } from '../engine/planGame';
+import { drawsUp, fiveNow, menOf, outsLeft, stateOf, type Clock, type Match, type Move, type State, type Stop, type Usual } from '../engine/planGame';
 import { useBack } from '../night/back';
 import { buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
@@ -20,7 +20,7 @@ import { shotsOf } from './planShots';
 import PlanStats, { LiveStats } from './PlanStats';
 import { useWide } from './useWide';
 import type { Told } from './watched';
-import { attacksHow, capital, changes, defendsHow, factOf, looseIn, marksOf, nameOf, planLog, playLine, quarterLine, quarterName, reportOf, signalsOf, tell, timeOf, whenOf, type Line, type Men } from './planWords';
+import { attacksHow, capital, changes, defendsHow, factOf, foulsNow, looseIn, marksOf, nameOf, planLog, playLine, quarterLine, quarterName, reportOf, signalsOf, tell, timeOf, whenOf, type Line, type Men } from './planWords';
 
 /** The match with a plan while it runs: every play in words, one after another, until somebody takes a time-out. */
 
@@ -128,6 +128,25 @@ function Controls({ paused, speed, quarter, skips, onPause, onSpeed, onSkip }: {
           <path d="M2 6l9 6-9 6zM12 6h3.200v12H12z" />
         </svg>
       </button>
+    </div>
+  );
+}
+/** Who on the floor has fouls to think about: right over the time-out, so that nobody has to count them. */
+function FoulLine({ live, fives, at, rival }: { live: NonNullable<State['live']>; fives: State['parts'][number]['fives']; at: number; rival: Rival }) {
+  const all = ([0, 1] as const).map((s) => foulsNow(live, s, floors(live)[at]?.[s] ?? menOf(fives[s]).map((p) => live.players[s].findIndex((q) => q.id === p.id)), at).slice(0, 3));
+  if (!all[0].length && !all[1].length) return null;
+  return (
+    <div className="pg-fouls" role="group" aria-label="Fouls">
+      {all.map((l, s) => l.length > 0 && (
+        <p key={s} className={cx(s === 1 && 'him')}>
+          <span>{s ? `${rival.code} fouls` : rival.us ? `${rival.us.code} fouls` : 'Your fouls'}</span>
+          {l.map((x) => (
+            <b key={`${x.p.id}${x.n}`} className={cx(x.hot && 'hot')}>
+              {nameOf(x.p)} {x.n}
+            </b>
+          ))}
+        </p>
+      ))}
     </div>
   );
 }
@@ -460,6 +479,7 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
       {numbers && <Watch plan={part.plans[0]} report={report} men={men} since={spell.from ? whenOf(spell.at) : undefined} />}
       <Tape live={live} upTo={above ? at : upTo} rival={rival} notes={notes} films={isFilm} calm={calm || skips} onWatch={look} />
       {panel && <LiveStats match={match} live={live} upTo={upTo} rival={rival} marks={marks} shots={shots} plan={plan} floor={floor(false)} />}
+      {x && !skips && <FoulLine live={live} fives={part.fives} at={at} rival={rival} />}
       {!wide && controls}
       {offer ? (
         <div className="pg-go pg-offer" role="alert">

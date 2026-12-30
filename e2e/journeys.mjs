@@ -42,6 +42,8 @@ const draftScreens = async (t, name) => {
 export const JOURNEYS = {
   /** Somebody's first visit: the film, one button, five picks, the game with the plan his assistant set, and on to the big draft. */
   async first(t) {
+    // a tap while the name is still on the screen only ends the opening
+    await t.page.waitForSelector('.ff.on', { timeout: 15000 });
     for (const page of ['players', 'five', 'game']) {
       await t.at(`first film, the ${page}`);
       if (page !== 'game') await t.tap('.ff-say');
