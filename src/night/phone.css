@@ -117,8 +117,6 @@
     .card .roles { padding: 3px 6px 6px; font-size: 12px; }
     .card .st div { padding: 4px 0; }
     .card .st b { font-size: 14px !important; }
-    .opp li { padding: 3px 6px; }
-    .opp .who, .opp li.e .who { font-size: 12px; line-height: 1.15; }
     /* a long name in a small results card wraps; it's never cut ("V. Wembanyama") */
     .mini b { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; font-size: 12px; }
 
@@ -584,7 +582,6 @@
   .nt .slot, .nt .slot.empty, .nt .slot.active, .nt .slots.compact .slot { height: auto; min-height: 104px; align-self: stretch; }
 }
 /* 2026-11-13 (UI audit): the deck row goes once the hand is dealt. */
-@media (max-width: 600px) { .stage > .deal.dealt { display: none; } }
 
 /* 2026-12-23 (UI audit: 53 of 70 draft controls under 44px on a phone): touch targets reach 44px.
    The visible size stays where a bigger box would crowd the row; the hit area grows instead. */

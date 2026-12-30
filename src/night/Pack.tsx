@@ -12,8 +12,8 @@ export interface PackPrint {
   name: string;
   /** Under the name, small. */
   lines: string[];
-  /** The daily's pack, black and gold. */
-  gold?: boolean;
+  /** The daily's pack is black and gold, the Machine's dark with red on it. */
+  look?: 'gold' | 'machine';
 }
 
 const W = 220, H = 308, /** Where it tears. */ TEAR = 47;
@@ -27,13 +27,19 @@ const strip = (a: number, b: number) => `polygon(${[px(a, -20), px(b, -20), px(b
 const BODY = `polygon(${[...EDGE.map(([x, y]) => px(x, y)), px(W, H + 10), px(0, H + 10)].join(', ')})`;
 
 /** The print of it, as one drawing: every piece is this drawing cut another way, so nothing shows before it tears. */
-function PackArt({ name, lines, gold }: PackPrint) {
-  const id = useId(), words = name.toUpperCase().split(' '), size = Math.min(58, 404 / Math.max(...words.map((w) => w.length))), ink = gold ? '#E5C06A' : '#FFF6E6', stops = gold ? ['#0A0B0E', '#2A2C33', '#17181D', '#3A3C45', '#14151A', '#08090B'] : ['#7A2D0C', '#D86C27', '#B14C16', '#F2964A', '#C65C1F', '#79300F'], top = 150 - (words.length - 1) * size * 0.5;
+/** Foil, ink, seams. */
+const LOOKS = {
+  ball: { foil: ['#7A2D0C', '#D86C27', '#B14C16', '#F2964A', '#C65C1F', '#79300F'], ink: '#FFF6E6', seam: '#1C0D05', thick: 3 },
+  gold: { foil: ['#0A0B0E', '#2A2C33', '#17181D', '#3A3C45', '#14151A', '#08090B'], ink: '#E5C06A', seam: '#E5C06A', thick: 1.4 },
+  machine: { foil: ['#1B0A0C', '#3A1418', '#1A0C0E', '#4B1A1F', '#220D10', '#120708'], ink: '#F27A80', seam: '#E0525A', thick: 1.6 },
+};
+function PackArt({ name, lines, look }: PackPrint) {
+  const id = useId(), words = name.toUpperCase().split(' '), size = Math.min(58, 404 / Math.max(...words.map((w) => w.length))), { foil, ink, seam, thick } = LOOKS[look ?? 'ball'], top = 150 - (words.length - 1) * size * 0.5;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} aria-hidden>
       <defs>
         <linearGradient id={`${id}f`} x1="0" y1="0" x2="1" y2="0.18">
-          {stops.map((c, i) => (
+          {foil.map((c, i) => (
             <stop key={i} offset={[0, 0.16, 0.36, 0.6, 0.82, 1][i]} stopColor={c} />
           ))}
         </linearGradient>
@@ -53,7 +59,7 @@ function PackArt({ name, lines, gold }: PackPrint) {
       <g clipPath={`url(#${id}s)`}>
         <rect width={W} height={H} fill={`url(#${id}f)`} />
         {/* the seams of a ball, bigger than the pack */}
-        <g fill="none" stroke={gold ? '#E5C06A' : '#1C0D05'} strokeWidth={gold ? 1.4 : 3} opacity={gold ? 0.5 : 0.5}>
+        <g fill="none" stroke={seam} strokeWidth={thick} opacity={0.5}>
           <path d={`M-10 206 C60 176 160 176 ${W + 10} 206`} />
           <path d="M110 -10 C92 100 92 210 110 330" />
           <path d="M-6 44 C62 100 62 226 -6 292" />
@@ -66,7 +72,7 @@ function PackArt({ name, lines, gold }: PackPrint) {
         <path d={`M0 ${TEAR - 5} l7 5 l-7 5 Z M${W} ${TEAR - 5} l-7 5 l7 5 Z`} fill="#0B0D11" />
       </g>
       <text x={W / 2} y="40" className="pk-brand" fill={ink}>
-        {BRAND.toUpperCase()}
+        {look === 'machine' ? 'THE MACHINE' : BRAND.toUpperCase()}
       </text>
       {words.map((w, i) => (
         <text key={w} x={W / 2} y={top + size * 0.62 + i * size * 1.06} className="pk-name" fontSize={size} fill={ink}>
@@ -103,7 +109,7 @@ export function EmptyPack({ print, light }: { print: PackPrint; /** It has just 
   );
 }
 
-export function Pack({ print, star, label, onOpen }: { print: PackPrint; /** The light in it is gold: somebody at 95 or more. */ star: boolean; label: string; onOpen: (from: DOMRect) => void }) {
+export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /** The Machine's: it opens by itself, a tap only hurries it. */ auto?: boolean; /** The light in it is gold: somebody at 95 or more. */ star: boolean; label: string; onOpen: (from: DOMRect) => void }) {
   const box = useRef<HTMLButtonElement>(null), left = useRef<HTMLSpanElement>(null), rest = useRef<HTMLSpanElement>(null), it = useRef({ p: 0, dir: 1, from: 0, base: 0, down: false, moved: false, heard: 0, over: false, runs: false, raf: 0 }), open = useRef(onOpen);
   const [touched, setTouched] = useState(false), mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
   open.current = onOpen;
@@ -122,7 +128,7 @@ export function Pack({ print, star, label, onOpen }: { print: PackPrint; /** The
     if (p - s.heard > 0.07) {
       s.heard = p;
       deckSfx.tear();
-      buzz(6);
+      if (!auto) buzz(6);
     }
   };
   const done = () => {
@@ -133,7 +139,7 @@ export function Pack({ print, star, label, onOpen }: { print: PackPrint; /** The
     tear(1);
     if (rest.current) rest.current.style.visibility = 'hidden';
     deckSfx.open(star);
-    buzz(star ? [15, 40, 30] : 18);
+    if (!auto) buzz(star ? [15, 40, 30] : 18);
     el.classList.add('open');
     left.current?.animate([{ opacity: 1 }, { transform: `translate(${s.dir * 90}px, -150px) rotate(${s.dir * 62}deg)`, opacity: 0 }], { duration: 520, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)', fill: 'forwards' });
     window.setTimeout(() => open.current(el.getBoundingClientRect()), star ? 620 : 300);
@@ -154,13 +160,13 @@ export function Pack({ print, star, label, onOpen }: { print: PackPrint; /** The
   };
   useEffect(() => {
     tear(0);
-    const s = it.current;
-    return () => cancelAnimationFrame(s.raf);
+    const s = it.current, id = auto ? window.setTimeout(run, 620) : 0;
+    return () => (window.clearTimeout(id), cancelAnimationFrame(s.raf));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const down = (e: Point<HTMLButtonElement>) => {
     const s = it.current;
-    if (s.over || e.button) return;
+    if (s.over || e.button || auto) return;
     cancelAnimationFrame(s.raf);
     Object.assign(s, { down: true, moved: false, runs: false, from: e.clientX, base: s.p });
     box.current!.setPointerCapture(e.pointerId);
@@ -181,7 +187,7 @@ export function Pack({ print, star, label, onOpen }: { print: PackPrint; /** The
     s.down = false;
   };
   return (
-    <div className={cx('pk-table', print.gold && 'gold', star && 'star', touched && 'touched')}>
+    <div className={cx('pk-table', auto && 'auto', star && 'star', touched && 'touched')}>
       <button
         ref={box}
         type="button"
@@ -218,7 +224,7 @@ export function Pack({ print, star, label, onOpen }: { print: PackPrint; /** The
           <i className="pk-hint" aria-hidden />
         </span>
       </button>
-      <p className="pk-say">{mouse ? 'Drag across it to tear it open, or click' : 'Swipe across it to tear it open, or tap'}</p>
+      <p className="pk-say">{auto ? 'The Machine opens its pack' : mouse ? 'Drag across it to tear it open, or click' : 'Swipe across it to tear it open, or tap'}</p>
     </div>
   );
 }

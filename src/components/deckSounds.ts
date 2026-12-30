@@ -110,6 +110,11 @@ export const deckSfx = {
   deal(): void {
     noise(0.16, 0.2, 1800, 0, 'bandpass');
   },
+  /** One card hitting the table. */
+  land(): void {
+    noise(0.05, 0.16, 900, 0, 'lowpass');
+    tone(130, 0.06, 'sine', 0.07);
+  },
   /** A card turning over as it lands. */
   flip(): void {
     noise(0.04, 0.22, 4200, 0, 'highpass');

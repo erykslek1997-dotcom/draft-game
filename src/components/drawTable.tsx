@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import { headshotUrl } from '../data/headshots';
 import { STARTER_SLOTS } from '../engine/positions';
@@ -6,23 +6,19 @@ import { primeOf } from '../engine/prime';
 import type { Lineup } from '../engine/bestFive';
 import { Pack, EmptyPack, type PackPrint } from '../night/Pack';
 import { openHand, revealHand, type OpenHand } from '../night/reveal';
-import { Btn, CardBack, H3, NFace, SLOT_NAME, buzz, cx, fmtCaps } from '../night/ui';
+import { PrimeMini } from '../night/PrimeCard';
+import { Btn, CardBack, H3, SLOT_NAME, buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
-import { maskName } from './bombMask';
 import { deckSfx } from './deckSounds';
 
 /** Draw Five's table: the deck, a dealt hand and the two fives face to face. Shared by the game (BestFive.tsx) and The Run (TheRun.tsx). */
 
 /**
  * One tempo for the table (2026-10-22, playtest: "AI bardzo szybko dostaje karty i pickuje, tempo
- * jest rozjechane"). Your hand and the AI's are dealt the same way, card by card; the AI then
- * thinks for a beat and lifts its card, the way yours lifts when you take it.
+ * jest rozjechane"). Your hand and the AI's come out of a pack the same way; the AI then thinks for a beat and lifts
+ * its card, the way yours lifts when you take it.
  */
 export const TEMPO = {
-  /** Between two cards leaving the deck. */
-  step: 580,
-  /** One card's flight and turn. */
-  flight: 1100,
   /** The AI looking at its hand. */
   think: 1550,
   /** A taken card held up before the table moves on (yours and the AI's). Playtest 2026-12-23:
@@ -34,84 +30,44 @@ export const TEMPO = {
 
 /** Tale of the tape: position by position before Submit. */
 export function TaleOfTheTape({ yours, theirs, theirLabel }: { yours: Lineup; theirs: Lineup; theirLabel: string }) {
-  const side = (p: PlayerSpan | undefined) =>
-    p ? (
-      <div className="pl">
-        <NFace name={p.playerName} span={p} />
-        <div>
-          <b>{maskName(p.playerName)}</b>
-          <small>
-            {p.spanLabel}, {fmtCaps(p.fga)} caps
-          </small>
-        </div>
+  const five = (x: Lineup, side: 'you' | 'them') =>
+    STARTER_SLOTS.map((s, i) => (
+      <div key={side + s} className={`vs-c ${side}`} style={{ '--i': i } as CSSProperties}>
+        {x[s] && <PrimeMini span={x[s]!} pos={s} letters openable />}
       </div>
-    ) : null;
+    ));
   return (
-    <section>
-      <H3 note={`you, ${theirLabel}`}>Tale of the tape</H3>
-      <table className="tape">
-        <tbody>
-          {STARTER_SLOTS.map((s) => (
-            <tr key={s}>
-              <td>{side(yours[s])}</td>
-              <td className="pos">{s}</td>
-              <td className="r">{side(theirs[s])}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <section className="vs">
+      <H3>Tale of the tape</H3>
+      <p className="vs-who">Your five</p>
+      <div className="vs-b">
+        {five(yours, 'you')}
+        {STARTER_SLOTS.map((s, i) => (
+          <b key={s} className="vs-pos" style={{ '--i': i } as CSSProperties}>
+            {s}
+          </b>
+        ))}
+        {five(theirs, 'them')}
+      </div>
+      <p className="vs-who">{theirLabel}</p>
     </section>
   );
 }
 
 /** He has a mouse: he clicks, everybody else taps. */
 const MOUSE = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
-const DEAL_STEP_MS = TEMPO.step;
-const DEAL_FLIGHT_MS = TEMPO.flight;
-
-/** One dealt card (deal animation A, 2026-09-30): it leaves the deck face down, flies to its place
- * and turns over as it lands. */
-function DealtCard({ pile, fly, children }: { pile: RefObject<HTMLDivElement | null>; fly: boolean; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const from = pile.current;
-    if (!fly || !el || !from || typeof el.animate !== 'function') return;
-    const a = from.getBoundingClientRect();
-    const b = el.getBoundingClientRect();
-    const dx = a.left + a.width / 2 - (b.left + b.width / 2);
-    const dy = a.top + a.height / 2 - (b.top + b.height / 2);
-    const scale = Math.min(1, a.width / Math.max(1, b.width));
-    // It flies in face down with a slight turn, settles, then turns over on its own axis: half a
-    // turn to edge-on, the face swaps in, the other half (2026-10-22: the flat squash read cheap).
-    el.animate(
-      [
-        { transform: `perspective(900px) translate(${dx}px, ${dy}px) scale(${scale}) rotate(-8deg)`, easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)' },
-        { transform: 'perspective(900px) translate(0, -6px) scale(1.02) rotate(0deg)', offset: 0.5, easing: 'ease-out' },
-        { transform: 'perspective(900px) translate(0, 0) scale(1) rotate(0deg)', offset: 0.58, easing: 'ease-in' },
-        { transform: 'perspective(900px) rotateY(90deg)', offset: 0.74, easing: 'ease-out' },
-        { transform: 'perspective(900px) rotateY(0deg)' },
-      ],
-      { duration: DEAL_FLIGHT_MS },
-    );
-    el.querySelector<HTMLElement>('.fly-back')?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.739 }, { opacity: 0, offset: 0.74 }, { opacity: 0 }], { duration: DEAL_FLIGHT_MS, fill: 'none' });
-    deckSfx.deal();
-    const flip = window.setTimeout(() => deckSfx.flip(), DEAL_FLIGHT_MS * 0.66);
-    return () => window.clearTimeout(flip);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <div ref={ref} className="dealt">
-      {children}
-      {fly && (
-        <span className="fly-back" aria-hidden>
-          <CardBack />
-        </span>
-      )}
-    </div>
-  );
+/** A card face down leans towards the mouse, and its foil shines where the mouse is. */
+function tilt(e: PointerEvent<HTMLElement>) {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.currentTarget, r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  for (const [k, v] of [['--ty', `${((x - 0.5) * 22).toFixed(1)}deg`], ['--tx', `${((0.5 - y) * 14).toFixed(1)}deg`], ['--mx', `${(x * 100).toFixed(0)}%`], ['--my', `${(y * 100).toFixed(0)}%`]]) el.style.setProperty(k, v);
 }
-
+const flat = (e: PointerEvent<HTMLElement>) => ['--tx', '--ty'].forEach((k) => e.currentTarget.style.removeProperty(k));
+/** Which way it turns: the edge under the finger goes down first. */
+const sideOf = (e: MouseEvent<HTMLElement>) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  return e.clientX && e.clientX < r.left + r.width / 2 ? -1 : 1;
+};
 /**
  * A position's cards (mockups `#start` / `#pick`): face down until "Draw", then each card flies from
  * the deck and turns over, and the hand opens. A position seen before shows its cards face up.
@@ -122,6 +78,7 @@ export function DeckHand({
   cards,
   fresh,
   auto,
+  onSkip,
   pack,
   onOpen,
   joker,
@@ -136,8 +93,9 @@ export function DeckHand({
   slot: Position;
   cards: PlayerSpan[];
   fresh: boolean;
-  /** The AI's hand: dealt at once, no Draw button. */
-  auto?: boolean;
+  /** The Machine's hand: its pack opens and its cards turn by themselves; `onSkip` takes a tap anywhere on them. */
+  auto?: 'deal' | 'think' | 'take';
+  onSkip?: () => void;
   joker: boolean;
   /** The face-down Joker's card: he turns at a fixed moment, so the order never gives him away. */
   jokerId?: string;
@@ -155,14 +113,6 @@ export function DeckHand({
   renderCard: (span: PlayerSpan) => ReactNode;
 }) {
   const pile = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(fresh ? 0 : cards.length);
-  const [drawing, setDrawing] = useState(false);
-  useEffect(() => {
-    if (!auto || !fresh || reducedMotion()) return;
-    deckSfx.shuffle();
-    setDrawing(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const [settled, setSettled] = useState(!fresh);
   // The photos load and decode while the cards still lie face down, so none arrives mid-flight
   // (2026-12-23, the user on Android: "przycina / szarpie").
@@ -200,7 +150,7 @@ export function DeckHand({
     if (pack) {
       const torn = handEl.current.querySelector<HTMLElement>('.pk-empty'), to = torn?.getBoundingClientRect();
       // the empty pack goes to the side, where the deck lies in other games
-      if (torn && to?.width) torn.animate([{ transform: `translate(${reveal.left + reveal.width / 2 - to.left - to.width / 2}px, ${reveal.top + reveal.height / 2 - to.top - to.height / 2}px) scale(${reveal.width / to.width})`, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' }, { transform: 'none' }], { duration: 620, delay: 200 + cards.length * 95, fill: 'backwards' });
+      if (torn && to?.width) torn.animate([{ transform: `translate(${reveal.left + reveal.width / 2 - to.left - to.width / 2}px, ${reveal.top + reveal.height / 2 - to.top - to.height / 2}px) scale(${reveal.width / to.width})`, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' }, { transform: 'none' }], { duration: 620, delay: (auto ? 0.8 : 1) * (560 + cards.length * 38), fill: 'backwards' });
       for (const el of cells) for (const b of el.querySelectorAll<HTMLElement>('.card')) b.inert = true;
       const run = openHand(
         cells.map((el, i) => ({ el, prime: cards[i].id === jokerId ? null : primeOf(cards[i]) })),
@@ -212,12 +162,13 @@ export function DeckHand({
           setReveal(null);
           setSettled(true);
           done.current();
-          buzz();
+          if (!auto) buzz();
         },
+        !!auto,
       );
       yours.current = run;
       // Enter goes on from the pack to its cards
-      handEl.current.querySelector<HTMLElement>('.rv-back')?.focus({ preventScroll: true });
+      if (!auto) handEl.current.querySelector<HTMLElement>('.rv-back')?.focus({ preventScroll: true });
       return () => run.cancel();
     }
     const deck = handEl.current.querySelector<HTMLElement>('.hand-deal .back');
@@ -241,40 +192,40 @@ export function DeckHand({
   useEffect(() => {
     if (fresh && reducedMotion()) {
       setSettled(true);
-      setShown(cards.length);
       onDone();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // skipped before its cards were out: they lie there face up
   useEffect(() => {
-    if (!drawing) return;
-    if (shown >= cards.length) {
-      const t = window.setTimeout(() => {
-        setSettled(true);
-        onDone();
-        if (!auto) buzz();
-      }, DEAL_FLIGHT_MS);
-      return () => window.clearTimeout(t);
-    }
-    const t = window.setTimeout(() => setShown((n) => n + 1), shown === 0 ? 250 : shown === cards.length - 1 ? DEAL_STEP_MS + 350 : DEAL_STEP_MS);
-    return () => window.clearTimeout(t);
-  }, [drawing, shown, cards.length, onDone, auto]);
+    if (!auto || auto === 'deal' || settled) return;
+    yours.current?.cancel();
+    yours.current = null;
+    setReveal(null);
+    setSettled(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto]);
   // Six cards stand in two rows: side by side they left a name three letters (2026-12-30, a reward in The Run).
   const n = cards.length, rows = cx(n >= 5 && 'n5', n > 5 && 'two'), cols = { '--n': n > 5 ? Math.ceil(n / 2) : n } as CSSProperties;
   if (settled || reveal) {
     return (
       <div
         ref={handEl}
-        className={cx('hand', rows, reveal && 'rv', reveal && pack && 'yours')}
+        className={cx('hand', rows, reveal && 'rv', pack && 'packed', reveal && pack && 'yours', auto && 'ai-hand', auto === 'think' && 'think')}
         style={cols}
         onPointerDown={() => (dragged.current = false)}
         onPointerMove={(e) => {
           // a finger or a mouse held down over them turns each one it passes
-          if (!yours.current || !e.buttons) return;
+          if (auto || !yours.current || !e.buttons) return;
           const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.hand-c'), i = c ? [...handEl.current!.querySelectorAll('.hand-c')].indexOf(c) : -1;
-          if (i >= 0 && yours.current.turn(i)) dragged.current = true;
+          if (i >= 0 && yours.current.turn(i, Math.sign(e.movementX) || 1)) dragged.current = true;
         }}
         onClickCapture={(e) => {
+          if (onSkip) {
+            // once a tap, not twice when it lands on the button
+            e.stopPropagation();
+            return onSkip();
+          }
           // a tap while the cards turn shows them all; it never picks one
           if (!revealing.current) return;
           e.stopPropagation();
@@ -283,9 +234,14 @@ export function DeckHand({
         }}
       >
         {/* a phone keeps the deck's row over the dealt hand, so the cards don't jump up when it would go */}
-        <div className={cx('deal hand-deal', !reveal && tip === null && 'mute')} aria-hidden={(reveal ? pack : tip) ? undefined : true}>
+        <div className={cx('deal hand-deal', !reveal && !onSkip && tip === null && 'mute')} aria-hidden={onSkip || (reveal ? pack : tip) ? undefined : true}>
           <div>{pack ? <EmptyPack print={pack} light={reveal ? (star ? 'star' : 'plain') : undefined} /> : <CardBack />}</div>
-          {reveal && pack ? (
+          {onSkip ? (
+            <>
+              <p className="hand-deal-t">The Machine’s pack</p>
+              <Btn kind="line">Skip</Btn>
+            </>
+          ) : reveal && pack ? (
             <>
               <p className="hand-deal-t">{MOUSE ? 'Click a card to turn it over' : 'Tap a card to turn it over'}</p>
               <Btn kind="line" disabled={down < 0} onClick={() => yours.current?.all()}>
@@ -297,7 +253,7 @@ export function DeckHand({
           )}
         </div>
         {cards.map((c, i) => (
-          <div key={c.id} className="hand-c">
+          <div key={c.id} className="hand-c" style={{ '--i': i } as CSSProperties}>
             {/* the card and its reveal layers move together; the cell stays put as the empty slot */}
             <div className="hand-f">
               {renderCard(c)}
@@ -305,12 +261,17 @@ export function DeckHand({
                 <>
                   <span className="rv-lift" aria-hidden />
                   {pack ? (
-                    <button type="button" className="rv-back" aria-label={`Turn over card ${i + 1} of ${n}`} onClick={() => !dragged.current && yours.current?.turn(i)}>
+                    <button type="button" className="rv-back" tabIndex={auto ? -1 : undefined} aria-label={`Turn over card ${i + 1} of ${n}`} onPointerMove={tilt} onPointerLeave={flat} onClick={(e) => !dragged.current && yours.current?.turn(i, sideOf(e))}>
                       <CardBack />
                     </button>
                   ) : (
                     <span className="rv-back" aria-hidden>
                       <CardBack />
+                    </span>
+                  )}
+                  {pack && (
+                    <span className="rv-gleam" aria-hidden>
+                      <i />
                     </span>
                   )}
                   <span className="rv-shade" aria-hidden />
@@ -333,7 +294,8 @@ export function DeckHand({
       <Pack
         print={pack}
         star={star}
-        label={`Open the pack, ${n} ${plural}`}
+        label={auto ? 'The Machine’s pack, open it now' : `Open the pack, ${n} ${plural}`}
+        auto={!!auto}
         onOpen={(from) => {
           onOpen?.();
           setReveal(from);
@@ -341,35 +303,24 @@ export function DeckHand({
       />
     );
   return (
-    <div className={cx('stage', rows, auto && 'auto')} style={cols}>
-      {cards.map((c, i) =>
-        i < shown ? (
-          <DealtCard key={c.id} pile={pile} fly={drawing}>
-            {renderCard(c)}
-          </DealtCard>
-        ) : (
-          <div key={c.id} className="ph" aria-hidden>
-            ?
-          </div>
-        ),
-      )}
-      {/* Once the hand is out, the phone drops the lone deck row (UI audit 2026-11-13). */}
-      <div className={cx('deal', drawing && shown >= n && 'dealt')} aria-live="polite">
+    <div className={cx('stage', rows)} style={cols}>
+      {cards.map((c) => (
+        <div key={c.id} className="ph" aria-hidden>
+          ?
+        </div>
+      ))}
+      <div className="deal">
         <div ref={pile}>
           <CardBack />
         </div>
-        {!drawing ? (
-          <Btn
-            onClick={() => {
-              deckSfx.shuffle();
-              if (pile.current) setReveal(pile.current.getBoundingClientRect());
-            }}
-          >
-            {label ?? `Draw ${n} ${plural}`}
-          </Btn>
-        ) : (
-          <p>Dealing…</p>
-        )}
+        <Btn
+          onClick={() => {
+            deckSfx.shuffle();
+            if (pile.current) setReveal(pile.current.getBoundingClientRect());
+          }}
+        >
+          {label ?? `Draw ${n} ${plural}`}
+        </Btn>
         <p>
           {note ? (
             note

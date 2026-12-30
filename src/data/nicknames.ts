@@ -64,6 +64,8 @@ export function nameForms(name: string, forms: string[]): string[] {
 /** A phone's slot has room for about seven letters: a longer surname gives way to the first name
  * ("Klay" for Thompson; 2026-10-29, the user: "Może być po prostu 'Klay'"). */
 export function surnameOf(shown: string): string {
+  // the family name comes first in his language
+  if (shown === 'Yao Ming') return 'Yao';
   const w = shown.split(' ');
   return w.length > 2 && /^(Jr\.?|Sr\.?|II|III|IV)$/i.test(w[w.length - 1]) ? w.slice(-2).join(' ') : w[w.length - 1];
 }

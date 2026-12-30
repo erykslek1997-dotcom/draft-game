@@ -45,16 +45,36 @@
 @keyframes pk-after { from { opacity: 1; transform: scale(1.18); } }
 .pk-empty > span { position: relative; display: block; width: 100%; height: 100%; }
 /* it takes over from the pack in one frame: no fading in */
-.nt main > .hand.yours { animation: none; }
+.nt main > .hand.packed { animation: none; }
 .hand.yours { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .nt .hand.yours > .hand-deal { position: relative; z-index: 2; }
 .nt .hand.yours .hand-c::before { display: none; }
 .nt .hand.yours .hand-f.down:not(.turned) > :not(.rv-back):not(.rv-lift) { visibility: hidden; }
 .nt .hand.yours .rv-back { pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
 .nt .hand.yours .turned .rv-back { pointer-events: none; }
-.hand.yours .rv-back .back { transition: transform 0.16s ease-out; }
-.nt .hand.yours .rv-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-@media (hover: hover) { .hand.yours .down:not(.turned) .rv-back:hover .back { transform: translateY(-6px); } }
+.nt .hand.yours .rv-back .back { transition: transform 0.18s ease-out; transform: perspective(700px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); }
+/* a card has a thickness, and lies on the table */
+.nt .hand.yours .rv-back .back { box-shadow: 0 1px 0 #CFC6B2, 0 3px 0 #6E685B, 0 8px 14px rgba(0, 0, 0, 0.55); }
+/* foil: a light where the mouse is, and one that runs over the cards by turns while they wait */
+.hand.yours .rv-back .back::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 45% at var(--mx, 50%) var(--my, 0%), rgba(255, 240, 215, 0.22), transparent); opacity: 0; transition: opacity 0.2s; }
+.rv-gleam { position: absolute; inset: 0; overflow: hidden; border-radius: 5px; pointer-events: none; }
+.rv-gleam i { position: absolute; inset: -4% 0; transform: translateX(-130%); background: linear-gradient(105deg, transparent 36%, rgba(255, 236, 205, 0.34) 50%, transparent 64%); }
+.hand.lie .down:not(.turned) .rv-gleam i { animation: rv-idle 4.2s ease-in-out calc(1s + var(--i) * 0.16s) infinite; }
+@keyframes rv-idle { 0% { transform: translateX(-130%); } 22%, 100% { transform: translateX(130%); } }
+.hand.yours .turned .rv-gleam { display: none; }
+.hand.yours .turned .rv-back .back { transform: none; }
+/* they jump out over the clock, whose bar sticks to the top */
+.nt .hand.out { position: relative; z-index: 7; }
+.nt .hand.out > .hand-deal { z-index: 9; border-color: transparent; }
+.nt .hand.yours > .hand-deal > :not(div) { transition: opacity 0.25s; } .nt .hand.out > .hand-deal > :not(div) { opacity: 0; }
+.nt .hand.yours .rv-ring { border-width: 2px; border-color: var(--ink); }
+.nt .hand.yours .rv-hot .rv-ring, .nt .hand.yours .card.gold ~ .rv-ring { border-width: 3px; border-color: var(--gold); }
+.nt .hand.yours .rv-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; border-radius: 5px; }
+@media (hover: hover) { .nt .hand.yours:not(.ai-hand) .down:not(.turned) .rv-back:hover .back { transform: perspective(700px) translateY(-7px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); box-shadow: 0 1px 0 #CFC6B2, 0 3px 0 #6E685B, 0 18px 24px rgba(0, 0, 0, 0.6); } .hand.yours .rv-back:hover .back::before { opacity: 1; } }
+.nt .hand.yours:not(.ai-hand) .down:not(.turned) .rv-back:active .back { transform: perspective(700px) translateY(-3px) scale(1.02); }
+/* the Machine's pack: it opens by itself, and its row keeps one shape from the first card to its pick */
+.nt .ai-hand > .hand-deal .btn { width: auto; min-width: 74px; } .nt .ai-hand > .hand-deal p { white-space: nowrap; }
+.pk-table.auto .pk { cursor: pointer; } .pk-table.auto .pk-hint { display: none; }
 
 @media (max-width: 1000px) and (min-width: 601px) {
   .nt .hand.yours:has(> .hand-deal) > .hand-deal { display: flex; flex-direction: row; grid-column: 1 / -1; order: 1; justify-content: flex-end; border: 0; padding: 0; }

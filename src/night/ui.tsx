@@ -230,11 +230,11 @@ export function RosterList({ rows, compact, roles = DC }: { roles?: boolean; row
   );
 }
 
-/** The face-down deck with the brand mark. */
-export function CardBack() {
+/** The face-down deck with the brand mark. `mark`: a position in place of it, for a place nobody has yet. */
+export function CardBack({ mark }: { mark?: string } = {}) {
   return (
     <div className="back" aria-hidden>
-      <span className="mark">{BRAND_MARK}</span>
+      <span className="mark">{mark ?? BRAND_MARK}</span>
     </div>
   );
 }

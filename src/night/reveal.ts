@@ -178,21 +178,23 @@ export function revealHand(cards: RevealCard[], from: () => DOMRect, deck: HTMLE
 
 /** A hand you turn over yourself. */
 export interface OpenHand {
-  /** Turns that card over; false when it is over already, or still on its way. */
-  turn: (i: number) => boolean;
+  /** Turns that card over, towards `dir` (1: its right edge comes at you); false when it is over already, or still on its way. */
+  turn: (i: number, dir?: number) => boolean;
   /** Turns over whatever still lies face down, the best one last. */
   all: () => void;
   cancel: () => void;
 }
-const YOURS = { rise: 300, out: 460, step: 105, flip: 540, flipStep: 260, hush: 420, gold: 1000, stamp: 420, after: 700 };
+const YOURS = { up: 380, upStep: 38, hold: 150, out: 520, outStep: 88, flip: 640, flipStep: 240, hush: 520, gold: 1250, stamp: 420, after: 700 };
 
 /**
- * The cards out of a pack (2026-12-30, the user: "kontrolujemy kiedy się otwiera"): they rise out of its mouth, land face down, and stay
- * so until you turn them. A PRIME 95+ still gets his moment, whenever you come to him. `onUp` says how many still lie face down.
+ * The cards out of a pack (2026-12-30, the user: "kontrolujemy kiedy się otwiera", then "animację tych kart można poprawić"): they jump out
+ * of its mouth as a fan, hang there a moment, and each is thrown to its place, where it hits the table and gives a little. They lie face
+ * down until you turn them; a PRIME 95+ still gets his moment, whenever you come to him. `onUp` says how many still lie face down.
+ * `auto`: nobody turns the Machine's, they turn by themselves and quicker.
  */
-export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number) => void, onDone: () => void): OpenHand {
+export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number) => void, onDone: () => void, auto = false): OpenHand {
   let over = false, landed = false, busy = 0;
-  const anims: Animation[] = [], timers: number[] = [], state = cards.map((): 'down' | 'up' => 'down');
+  const anims: Animation[] = [], timers: number[] = [], state = cards.map((): 'down' | 'up' => 'down'), pace = auto ? 0.8 : 1;
   const part = (c: RevealCard, sel: string) => c.el.querySelector<HTMLElement>(sel), star = (c: RevealCard) => (c.prime ?? 0) >= 95;
   const at = (ms: number, f: () => void) => void timers.push(window.setTimeout(() => !over && f(), ms));
   const play = (el: Element | null, frames: Keyframe[], ms: number, delay: number, opts: KeyframeAnimationOptions = {}) => {
@@ -207,34 +209,54 @@ export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number
     const n = part(c, '.pc-lab-r b');
     if (n && star(c)) n.style.opacity = '0';
   }
-  // out of the pack: up from its mouth, over, and down in its place
+  const hand = cards[0]?.el.closest('.hand');
+  hand?.classList.add('out');
+  const n = cards.length, half = (n - 1) / 2, up = YOURS.up * pace, hang = (n - 1) * YOURS.upStep * pace + up + YOURS.hold * pace, out = YOURS.out * pace;
+  const places = cards.map((c) => c.el.getBoundingClientRect());
   cards.forEach((c, i) => {
-    const t = i * YOURS.step, to = c.el.getBoundingClientRect(), k = Math.min((pack.width * 0.86) / to.width, (pack.height * 0.8) / to.height), x = pack.left + pack.width / 2 - (to.left + to.width / 2), y = pack.top + pack.height / 2 - (to.top + to.height / 2), up = y - pack.height * 0.42, ms = YOURS.rise + YOURS.out;
-    at(t + 60, deckSfx.deal);
-    c.el.style.zIndex = '1';
+    const o = i - half, to = places[i], k = Math.min((pack.width * 0.72) / to.width, (pack.height * 0.74) / to.height);
+    const x = pack.left + pack.width / 2 - (to.left + to.width / 2), y = pack.top + pack.height / 2 - (to.top + to.height / 2);
+    // the middle of the fan stands highest, and it opens from its foot
+    const fx = x + o * pack.width * 0.27, fy = y - pack.height * 0.5 + Math.abs(o) ** 1.6 * 11, lean = o * 11;
+    const rise = i * YOURS.upStep * pace, leave = hang + i * YOURS.outStep * pace, end = leave + out, ms = end - rise, f = (t: number) => Math.min(1, Math.max(0, (t - rise) / ms));
+    const side = Math.sign(fx) || 1;
+    at(rise + 40, deckSfx.deal);
+    at(leave + out * 0.78, deckSfx.land);
+    // a hand is laid down from left to right, so the last thrown lies on top while it flies
+    c.el.style.zIndex = String(i + 1);
     play(
       c.el,
       [
-        { transform: `translate(${x}px, ${y + 14}px) scale(${k})`, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
-        { transform: `translate(${x}px, ${up}px) scale(${k})`, offset: YOURS.rise / ms, easing: 'cubic-bezier(0.35, 0, 0.2, 1)' },
-        { transform: 'translate(0, -8px) scale(1.03) rotate(1deg)', offset: 0.88, easing: 'ease-in' },
+        { transform: `translate(${x}px, ${y + pack.height * 0.12}px) scale(${k * 0.94}) rotate(0deg)`, easing: 'cubic-bezier(0.15, 0.75, 0.3, 1)' },
+        { transform: `translate(${fx}px, ${fy - 16}px) scale(${k}) rotate(${lean * 1.12}deg)`, offset: f(rise + up * 0.72), easing: 'ease-in-out' },
+        { transform: `translate(${fx}px, ${fy}px) scale(${k}) rotate(${lean}deg)`, offset: f(rise + up), easing: 'linear' },
+        { transform: `translate(${fx}px, ${fy - 5}px) scale(${k}) rotate(${lean}deg)`, offset: f(leave), easing: 'cubic-bezier(0.5, 0, 0.55, 0.9)' },
+        { transform: `translate(${fx * 0.34}px, ${fy * 0.42 - 26}px) scale(${1 + (k - 1) * 0.4 + 0.06}) rotate(${-side * 5 + lean * 0.3}deg)`, offset: f(leave + out * 0.5), easing: 'cubic-bezier(0.3, 0.1, 0.7, 1)' },
+        { transform: 'translate(0, 0) scale(0.975) rotate(0deg)', offset: f(leave + out * 0.8), easing: 'ease-out' },
+        { transform: `translate(0, -5px) scale(1.012) rotate(${side * 0.7}deg)`, offset: f(leave + out * 0.9), easing: 'ease-in' },
         { transform: 'none' },
       ],
       ms,
-      t,
+      rise,
       { easing: 'linear', fill: 'both' },
     );
-    play(part(c, '.rv-lift'), [{ opacity: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], ms, t, { easing: 'linear', fill: 'both' });
+    play(part(c, '.rv-lift'), [{ opacity: 0.35 }, { opacity: 1, offset: f(leave + out * 0.5) }, { opacity: 0.1, offset: f(leave + out * 0.8) }, { opacity: 0 }], ms, rise, { easing: 'linear', fill: 'both' });
+    // the light runs over its back as it comes down
+    play(part(c, '.rv-gleam i'), [{ transform: 'translateX(-130%)' }, { transform: 'translateX(130%)' }], 620, leave + out * 0.55, { easing: 'ease-in-out' });
   });
-  at((cards.length - 1) * YOURS.step + YOURS.rise + YOURS.out, () => {
+  at(hang + (n - 1) * YOURS.outStep * pace + out, () => {
     landed = true;
     stop();
+    hand?.classList.remove('out');
+    hand?.classList.add('lie');
     for (const c of cards) c.el.style.zIndex = '';
     onUp(cards.length);
+    if (auto) all();
   });
   const clean = () => {
     for (const id of timers) window.clearTimeout(id);
     stop();
+    hand?.classList.remove('out', 'lie');
     for (const c of cards) {
       c.el.style.zIndex = '';
       c.el.classList.remove('down', 'turned', 'rv-hot');
@@ -249,57 +271,78 @@ export function openHand(cards: RevealCard[], pack: DOMRect, onUp: (left: number
     clean();
     onDone();
   };
-  const flip = (c: RevealCard, t: number, ms: number, scale: number) => {
-    at(t, deckSfx.flip);
-    const tf = (deg: number, y: number, s: number) => `perspective(1000px) translateY(${y}px) scale(${s}) rotateY(${deg}deg)`, up = scale * 1.04;
-    play(part(c, '.rv-back'), [{ opacity: 1 }, { opacity: 1, offset: 0.42 }, { opacity: 0, offset: 0.421 }, { opacity: 0 }], ms, t, { easing: 'linear' });
-    play(part(c, '.rv-shade'), [{ opacity: 0, easing: 'ease-in' }, { opacity: 0.55, offset: 0.42 }, { opacity: 0.55, offset: 0.421, easing: 'ease-out' }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], ms, t, { easing: 'linear' });
-    play(c.el, [{ transform: tf(0, 0, scale), easing: 'ease-in' }, { transform: tf(90, -12, up), offset: 0.42 }, { transform: tf(-90, -12, up), offset: 0.421, easing: 'ease-out' }, { transform: tf(6, -2, scale), offset: 0.85, easing: 'ease-in-out' }, { transform: tf(0, 0, scale) }], ms, t, { easing: 'linear' });
+  /** Up off the table, over with its edge at you, and down again with a small knock. `spins`: whole turns before that. */
+  const flip = (c: RevealCard, t: number, ms: number, scale: number, dir: number, spins = 0) => {
+    const tf = (deg: number, y: number, s: number, z = 0) => `perspective(900px) translateY(${y}px) scale(${s * scale}) rotateY(${(deg * dir).toFixed(1)}deg) rotateZ(${(z * dir).toFixed(1)}deg)`;
+    const card: Keyframe[] = [{ transform: tf(0, 0, 1), easing: 'cubic-bezier(0.3, 0, 0.5, 1)' }, { transform: tf(-14, -12, 1.04), offset: 0.17, easing: 'cubic-bezier(0.55, 0, 0.9, 0.6)' }];
+    const back: Keyframe[] = [{ opacity: 1 }], shade: Keyframe[] = [{ opacity: 0 }, { opacity: 0, offset: 0.17 }];
+    // the times it stands edge-on; between two of them it shows one side
+    const edges = Array.from({ length: spins * 2 + 1 }, (_, i) => 0.17 + (0.27 * (i + 1)) / (spins * 2 + 1) + spins * 0.045 * i);
+    edges.forEach((e, i) => {
+      card.push({ transform: tf(90, -26, 1.1, -2), offset: e }, { transform: tf(-90, -26, 1.1, 2), offset: e + 0.0005, easing: i === edges.length - 1 ? 'cubic-bezier(0.15, 0.6, 0.35, 1)' : 'linear' });
+      back.push({ opacity: i % 2 ? 0 : 1, offset: e }, { opacity: i % 2 ? 1 : 0, offset: e + 0.0005 });
+      shade.push({ opacity: 0.6, offset: e }, { opacity: 0.1, offset: Math.min(0.98, e + (i === edges.length - 1 ? 0.2 : 0.05)) });
+      at(t + e * ms - 40, deckSfx.flip);
+    });
+    const last = edges[edges.length - 1], rest = 1 - last;
+    card.push({ transform: tf(13, -15, 1.06), offset: last + rest * 0.48, easing: 'ease-in-out' }, { transform: tf(-3, 1, 0.985), offset: last + rest * 0.8, easing: 'ease-out' }, { transform: tf(0, 0, 1) });
+    play(c.el, card, ms, t, { easing: 'linear' });
+    play(part(c, '.rv-back'), [...back, { opacity: 0 }], ms, t, { easing: 'linear' });
+    play(part(c, '.rv-shade'), [...shade, { opacity: 0 }], ms, t, { easing: 'linear' });
+    play(part(c, '.rv-lift'), [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: last }, { opacity: 0, offset: last + rest * 0.8 }, { opacity: 0 }], ms, t, { easing: 'linear' });
+    return t + (last + rest * 0.72) * ms;
   };
-  const turn = (i: number): boolean => {
+  const turn = (i: number, dir = 1): boolean => {
     const c = cards[i];
     if (!landed || over || !c || state[i] === 'up') return false;
     state[i] = 'up';
     busy++;
     c.el.classList.add('turned');
+    c.el.style.zIndex = '3';
     onUp(state.filter((s) => s === 'down').length);
     if (!star(c)) {
-      buzz(8);
-      flip(c, 0, YOURS.flip, 1);
-      at(YOURS.flip, finish);
+      if (!auto) buzz(8);
+      const down = flip(c, 0, YOURS.flip * pace, 1, dir);
+      at(down, deckSfx.land);
+      play(part(c, '.rv-ring'), [{ opacity: 0.55, transform: 'none' }, { opacity: 0, transform: 'scale(1.09)' }], 420, down);
+      play(part(c, '.rv-shine i'), [{ transform: 'translateX(-120%)', opacity: 0.5 }, { transform: 'translateX(120%)', opacity: 0.5 }], 620, down - 60, { easing: 'ease-in-out' });
+      at(YOURS.flip * pace, () => (c.el.style.zIndex = ''));
+      at(YOURS.flip * pace, finish);
       return true;
     }
-    // he glows before he turns, the others go dark, and his number is stamped on
+    // he shakes under a gold light before he turns, the others go dark, and his number is stamped on
     const rest = cards.filter((x) => x !== c);
-    let t = YOURS.hush;
-    buzz(12);
+    let t = YOURS.hush * pace;
+    if (!auto) buzz(12);
     c.el.classList.add('rv-hot');
-    c.el.style.zIndex = '3';
     for (const x of rest) play(x.el, [{ opacity: 1 }, { opacity: 0.3 }], 350, 0);
-    play(c.el, [{ transform: 'none' }, { transform: 'scale(1.06)' }], YOURS.hush, 0);
-    flip(c, t, YOURS.gold, 1.06);
-    t += YOURS.gold;
+    play(c.el, [{ transform: 'none' }, ...Array.from({ length: 6 }, (_, k) => ({ transform: `translateY(${-k}px) scale(${1.01 + k * 0.01}) rotate(${(k % 2 ? 1 : -1) * (0.4 + k * 0.16)}deg)`, offset: 0.3 + k * 0.11 })), { transform: 'perspective(900px) translateY(0) scale(1.06)' }], t, 0, { easing: 'linear' });
+    const ms = YOURS.gold * pace, down = flip(c, t, ms, 1.06, dir, 1);
+    at(down, deckSfx.land);
+    t += ms;
     at(t, () => (c.el.classList.remove('rv-hot'), deckSfx.stamp()));
     play(part(c, '.pc-lab-r b'), [{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'scale(0.96)', offset: 0.75 }, { opacity: 1, transform: 'none' }], YOURS.stamp, t, { easing: 'cubic-bezier(0.3, 0, 0.6, 1)' });
     t += YOURS.stamp;
-    at(t, () => (deckSfx.jackpot(), buzz([20, 40, 60])));
+    at(t, () => (deckSfx.jackpot(), !auto && buzz([20, 40, 60])));
     play(part(c, '.rv-flash'), [{ opacity: 0.95 }, { opacity: 0 }], 840, t);
     play(part(c, '.rv-ring'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.28)' }], 1200, t);
     play(part(c, '.rv-shine i'), [{ transform: 'translateX(-120%)' }, { transform: 'translateX(120%)' }], 1500, t);
-    t += YOURS.after;
+    play(c.el.parentElement, [{ transform: 'none' }, { transform: 'translate(-4px, 2px)' }, { transform: 'translate(4px, -2px)' }, { transform: 'translate(-2px, 1px)' }, { transform: 'none' }], 320, t, { fill: 'none' });
+    t += YOURS.after * pace;
     for (const x of rest) play(x.el, [{ opacity: 0.3 }, { opacity: 1 }], 400, t);
     play(c.el, [{ transform: 'scale(1.06)' }, { transform: 'none' }], 400, t);
     at(t + 400, () => (c.el.style.zIndex = ''));
     at(t + 400, finish);
     return true;
   };
+  function all() {
+    if (!landed) return;
+    const left = revealOrder(cards.map((c) => c.prime)).filter((i) => state[i] === 'down');
+    left.forEach((i, n) => at(n * YOURS.flipStep * pace + (n && n === left.length - 1 ? 180 : 0), () => turn(i)));
+  }
   return {
     turn,
-    all: () => {
-      if (!landed) return;
-      const left = revealOrder(cards.map((c) => c.prime)).filter((i) => state[i] === 'down');
-      left.forEach((i, n) => at(n * YOURS.flipStep + (n && n === left.length - 1 ? 180 : 0), () => turn(i)));
-    },
+    all,
     cancel: () => {
       over = true;
       clean();

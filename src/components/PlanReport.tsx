@@ -239,12 +239,12 @@ function Season({ scout, rival }: { scout: Scout; rival: Rival }) {
   );
 }
 
-export default function PlanReport({ match, rival, usual, head, scout, onStart, other }: { match: Match; rival: Rival; usual: Usual | null; head?: string; scout?: Scout; onStart: (p: Plan, close?: string[], sim?: boolean) => void; other: { label: string; go: () => void } }) {
-  const [a, b] = match.teams, blind = !!match.house?.blind, own = match.home?.style ?? match.house?.style, [step, setStep] = useState<0 | 1>(blind ? 1 : 0), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
+export default function PlanReport({ match, rival, usual, head, scout, first, onStart, other }: { /** From the questions: where to begin, and the plan their answers make. */ first?: { step: 0 | 1; plan: Plan }; match: Match; rival: Rival; usual: Usual | null; head?: string; scout?: Scout; onStart: (p: Plan, close?: string[], sim?: boolean) => void; other: { label: string; go: () => void } }) {
+  const [a, b] = match.teams, blind = !!match.house?.blind, own = match.home?.style ?? match.house?.style, [step, setStep] = useState<0 | 1>(blind ? 1 : (first?.step ?? 0)), last1 = match.before?.[match.before.length - 1], later = !!last1 || !!scout?.games.length, [page, setPage] = useState<Page>(later ? 'series' : 'attack'), wide = useWide();
   // in a series your last plan is still on the board, all season the way you play; before that your assistant's. And people talk about what they saw at practice
-  const yours = last1?.plans[0][last1.plans[0].length - 1]?.plan ?? (own && styleOn(own, a.five, b.five)), his = useMemo(() => (yours ? null : assistantPlan(match)), [match, !yours]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yours = last1?.plans[0][last1.plans[0].length - 1]?.plan ?? (own && styleOn(own, a.five, b.five)), his = useMemo(() => (yours ? null : (first?.plan ?? assistantPlan(match))), [match, !yours]); // eslint-disable-line react-hooks/exhaustive-deps
   const [plan, setPlan] = useState<Draft>({ stop: starOf(menOf(b.five)).id, star: starOf(menOf(a.five)).id, hunt: preyOf(a.five, b.five).id, ...(yours ?? his) }), rumor = useMemo(() => rumorOf(match, stateOf(match, [])), [match]), ready = plan.defense && plan.attack, to = (s: 0 | 1) => (setStep(s), window.scrollTo(0, 0));
-  const back = blind ? other.go : () => to(0);
+  const back = blind || first?.step ? other.go : () => to(0);
   useBack(step === 1 && !blind && back);
   // before the tip you know what their coach always does, or did last time, not what he will do tonight
   const theirs = useMemo((): Plan | undefined => (blind ? undefined : last1 ? longestOf(last1.plans[1]) : { defense: coachOf(match).opens, attack: 'inside', star: '', hunt: '', ...aimOf(coachOf(match).opens, menOf(a.five)) }), [match, a.five, last1, blind]), [last, setLast] = useState<Lineup>(), [subs, setSubs] = useState(false);
@@ -279,7 +279,7 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
           {!wide && <Up onBack={back} />}
           Game plan
         </h1>
-        {his && samePlan(plan as Plan, his) && <p className="pg-seen">Your assistant set this plan. Change what you like.</p>}
+        {his && !first && samePlan(plan as Plan, his) && <p className="pg-seen">Your assistant set this plan. Change what you like.</p>}
         {blind && <p className="pg-seen">{rival.team} let nobody near their practice. There is no scouting report.</p>}
         {rumor && (
           <p className="pg-seen">
@@ -308,10 +308,26 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
           )}
           go={go}
         />
-        {wide && go}
         {subs && <Subs match={match} five={last ?? a.five} onClose={(f) => (setSubs(false), menOf(f).some((p, i) => p !== menOf(a.five)[i]) || last ? setLast(f) : undefined)} />}
       </main>
     );
+  const on = (
+    <div className="pg-go">
+      <button type="button" className="btn go" onClick={() => (buzz(8), to(1))}>
+        Make the plan
+      </button>
+      {ready && (
+        <button type="button" className="btn line" onClick={() => tip()}>
+          Tip off
+        </button>
+      )}
+      {wide && (
+        <button type="button" className="btn line" onClick={other.go}>
+          {other.label}
+        </button>
+      )}
+    </div>
+  );
   return (
     <main className="pg-before pg-report">
       <header>
@@ -332,31 +348,25 @@ export default function PlanReport({ match, rival, usual, head, scout, onStart, 
       {(wide || (page !== 'season' && page !== 'coach' && page !== 'series')) && <p className="pg-tap">Tap a player to open his profile</p>}
       {wide ? (
         <div className="pg-all">
-          {pages.map((k) => (
-            <section key={k}>
-              <h2>{PAGE[k]}</h2>
-              {show[k]()}
-            </section>
+          {[pages.filter((_, i) => i === 0 || i === 2), pages.filter((_, i) => i === 1 || i > 2)].map((l, i) => (
+            <div key={i}>
+              {l.map((k) => (
+                <section key={k}>
+                  <h2>{PAGE[k]}</h2>
+                  {show[k]()}
+                </section>
+              ))}
+              {/* under the shorter column, where the eye ends up (2026-12-30, the user's arrow) */}
+              {i === 1 && on}
+            </div>
           ))}
         </div>
       ) : (
-        show[page]()
+        <>
+          {show[page]()}
+          {on}
+        </>
       )}
-      <div className="pg-go">
-        <button type="button" className="btn go" onClick={() => (buzz(8), to(1))}>
-          Make the plan
-        </button>
-        {ready && (
-          <button type="button" className="btn line" onClick={() => tip()}>
-            Tip off
-          </button>
-        )}
-        {wide && (
-          <button type="button" className="btn line" onClick={other.go}>
-            {other.label}
-          </button>
-        )}
-      </div>
     </main>
   );
 }

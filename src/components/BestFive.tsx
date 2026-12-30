@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newDraftId, recordDraft } from '../online/career';
 import { deckSfx } from './deckSounds';
 import { clearDailyResult, DAILY_REPLAY_FOR_TESTING, currentStreak, dailySeed, recordDailyGame, recordDailyResult, savedDailyLineup, tomorrowKey, STREAK_TIERS, type Streak } from './dailyProgress';
@@ -8,7 +8,7 @@ import { copyLink } from './shareSave';
 import { challengeVerdict, modeChallengeLink, type ModeChallenge } from '../modeChallenge';
 import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS } from '../engine/positions';
-import { firstDraft, firstGameOver } from './firstGame';
+import { allPlans, firstDraft, firstGameOver } from './firstGame';
 import { markStepDone } from './pathProgress';
 import { readDraftSaveSummary } from '../draftSaveSummary';
 import { maskName } from './bombMask';
@@ -45,6 +45,7 @@ import {
   type DealNeed,
 } from '../engine/bestFive';
 import {
+  CardBack,
   Actions,
   Btn,
   CapBar,
@@ -172,6 +173,8 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   const [activeSlot, setActiveSlot] = useState<Position | null>(savedDaily ? null : order[0]);
   const [streak, setStreak] = useState<Streak | null>(() => (daily ? currentStreak(daily) : null));
   const [duel, setDuel] = useState<Match | null>(() => (savedDaily ? duelFor(savedDaily, {}) : null));
+  /** One question before somebody's first match, two before the next ones. */
+  const questions = useMemo(() => (allPlans() ? 2 : 1), [duel]); // eslint-disable-line react-hooks/exhaustive-deps
   /** That game, once you have played it. */
   const [match, setMatch] = useState<LiveGameResult | null>(() => (duel && finished(duel)?.live) ?? null);
   const draftId = useRef(''), dayId = `drawfive:${daily}`;
@@ -403,7 +406,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     return match && replay ? (
       <WatchGame game={match} seed={duel.seed} sides={{ names: ['You', team], codes: ['YOU', duel.teams[1].code], you: 0 }} onBack={toResult} done={<Btn onClick={toResult}>Back to the result</Btn>} />
     ) : (
-      <OneMatch match={duel} rival={rivalNamed(team, duel.teams[1].code)} head={opp ? `Game of the day, ${opp.name}` : 'Your five against his'} back="See the result" onBack={toResult} onOver={played} />
+      <OneMatch asks={questions} match={duel} rival={rivalNamed(team, duel.teams[1].code)} head={opp ? `Game of the day, ${opp.name}` : 'Your five against his'} back="See the result" onBack={toResult} onOver={played} />
     );
   }
 
@@ -589,46 +592,38 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   let table: ReactNode = null;
   if (aiTurn) {
     const took = aiTurn.hand.find((c) => c.id === aiTurn.took);
-    const drew = WORD[aiTurn.hand.length] ?? aiTurn.hand.length;
+    const drew = WORD[aiTurn.hand.length] ?? String(aiTurn.hand.length);
     const aiLeft = shotsCap - aiUsed;
     promptEl = (
       <ClockBar ai stick full={aiUsed / shotsCap} eb={`The Machine, pick ${order.indexOf(aiTurn.slot) + 1}`} title={SLOT_NAME[aiTurn.slot]} capsK="Machine caps left" caps={<Count key="ai" v={aiLeft} of={fmtCaps} />}>
         {aiTurn.phase === 'deal' ? (
-          <>The Machine draws {drew}.</>
+          <>The Machine opens its pack.</>
         ) : aiTurn.phase === 'think' ? (
           <>
-            The Machine drew {drew}. <span className="ai-think">Thinking</span>
+            {drew[0].toUpperCase() + drew.slice(1)} cards. <span className="ai-think">Thinking</span>
           </>
         ) : (
           <>
-            The Machine drew {drew}. It takes <b className="w">{took ? maskName(took.playerName) : ''}</b>.
+            It takes <b className="w">{took ? maskName(took.playerName) : ''}</b>.
           </>
         )}
       </ClockBar>
     );
-    table =
-      aiTurn.phase === 'deal' ? (
-        <DeckHand
-          key={`ai-${pool.key}-${aiTurn.slot}`}
-          slot={aiTurn.slot}
-          cards={aiTurn.hand}
-          fresh
-          auto
-          joker={false}
-          daily={false}
-          note="The Machine gets the other cards, under the same cap."
-          onDone={() => setAiTurn((a) => a && { ...a, phase: 'think' })}
-          renderCard={(c) => <PrimeCard span={c} />}
-        />
-      ) : (
-        <button type="button" className={`hand ai-hand ${aiTurn.phase}${aiTurn.hand.length >= 5 ? ' n5' : ''}`} style={{ '--n': aiTurn.hand.length } as CSSProperties} onClick={nextAiPhase} aria-label="Next">
-          {aiTurn.hand.map((c, i) => (
-            <span key={c.id} style={{ '--i': i } as CSSProperties} className="ai-c">
-              <PrimeCard span={c} cls={aiTurn.phase === 'take' ? (c.id === aiTurn.took ? 'sel ai-took' : 'dim') : undefined} took={aiTurn.phase === 'take' && c.id === aiTurn.took ? 'Machine takes' : undefined} />
-            </span>
-          ))}
-        </button>
-      );
+    table = (
+      <DeckHand
+        key={`ai-${pool.key}-${aiTurn.slot}`}
+        slot={aiTurn.slot}
+        cards={aiTurn.hand}
+        fresh={aiTurn.phase === 'deal'}
+        auto={aiTurn.phase}
+        onSkip={nextAiPhase}
+        pack={{ name: SLOT_NAME[aiTurn.slot], lines: [`${aiTurn.hand.length} cards`], look: 'machine' }}
+        joker={false}
+        daily={false}
+        onDone={() => setAiTurn((a) => a && { ...a, phase: 'think' })}
+        renderCard={(c) => <PrimeCard span={c} cls={aiTurn.phase === 'take' ? (c.id === aiTurn.took ? 'sel ai-took' : 'dim') : undefined} took={aiTurn.phase === 'take' && c.id === aiTurn.took ? 'Machine takes' : undefined} />}
+      />
+    );
   } else if (activeSlot) {
     const n = order.indexOf(activeSlot) + 1;
     // the caps sit in the bar; the line under it says only what the numbers can't
@@ -689,7 +684,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
         pack={{
           name: SLOT_NAME[activeSlot],
           lines: jokerHere ? [`${hand.length - 1} cards and a Joker`, '50% legend, 50% scrub'] : [`${hand.length} cards`],
-          gold: Boolean(daily),
+          look: daily ? 'gold' : undefined,
         }}
         onOpen={() => setOpened(activeSlot)}
         tip={words ?? (filledCount > 0 ? null : undefined)}
@@ -727,7 +722,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
 
   const newAi = aiTurn?.took ?? [...log].reverse().find((l) => l.who === 'AI')?.span.id;
   // The AI's last pick stays named over your next deal, so it can't slip by.
-  const lastAi = !daily && !aiTurn ? [...log].reverse().find((l) => l.who === 'AI') : undefined;
+  const lastAi = !daily && !aiTurn && !complete ? [...log].reverse().find((l) => l.who === 'AI') : undefined;
   // The card you picked out, and the preview of the five after him.
   const chosenCard = activeSlot && !aiTurn && !taking && chosen ? hand.find((c) => c.id === chosen) : undefined;
   const chosenJoker = Boolean(chosenCard && jokerHere?.card.id === chosenCard.id);
@@ -763,26 +758,31 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   return (
     <>
       <NightGame className="d5 sidemenu" aside={aside} overlay={jokerModal}>
-        {daily && meta ? (
-          <OppRow title={`Game of the day, ${meta.opponent.name}`} note={filledCount === 0 ? 'they play your five after the last pick' : 'after the last pick'} lineup={legends ?? {}} legends />
-        ) : (
-          <OppRow title="The Machine, Pro" note={`${fmtCaps(aiUsed)} of ${fmtCaps(shotsCap)} caps`} lineup={aiShown} nextPos={aiTurn ? null : activeSlot} newId={aiHidden ? undefined : newAi} />
-        )}
-        <section id="d5-five">
-          <H3 note={`${filledCount} of 5`}>Your five</H3>
-          <div className="slots">
-            {STARTER_SLOTS.map((s) => (
-              <Slot
-                key={s}
-                pos={s}
-                span={lineup[s]}
-                land={!!lineup[s] && lineup[s]!.id === landed}
-                state={s === activeSlot && !aiTurn ? 'active' : 'empty'}
-                small={s === activeSlot && !aiTurn ? 'your pick' : nextLabels.get(s)}
-              />
-            ))}
-          </div>
-        </section>
+        {/* a full five moves down into the tale of the tape, next to theirs */}
+        {!complete || aiTurn ? (
+          <>
+            {daily && meta ? (
+              <OppRow title={`Game of the day, ${meta.opponent.name}`} note={filledCount === 0 ? 'they play your five after the last pick' : 'after the last pick'} lineup={legends ?? {}} />
+            ) : (
+              <OppRow title="The Machine, Pro" note={`${fmtCaps(aiUsed)} of ${fmtCaps(shotsCap)} caps`} lineup={aiShown} nextPos={aiTurn ? null : activeSlot} newId={aiHidden ? undefined : newAi} />
+            )}
+            <section id="d5-five">
+              <H3 note={`${filledCount} of 5`}>Your five</H3>
+              <div className="slots">
+                {STARTER_SLOTS.map((s) => (
+                  <Slot
+                    key={s}
+                    pos={s}
+                    span={lineup[s]}
+                    land={!!lineup[s] && lineup[s]!.id === landed}
+                    state={s === activeSlot && !aiTurn ? 'active' : 'empty'}
+                    small={s === activeSlot && !aiTurn ? 'your pick' : nextLabels.get(s)}
+                  />
+                ))}
+              </div>
+            </section>
+          </>
+        ) : null}
         {jokerReveal && !jokerReveal.took && !aiTurn && (
           <p className="reveal">
             The {jokerReveal.joker.slot} Joker was <b>{maskName(jokerReveal.joker.span.playerName)}</b> {jokerReveal.joker.span.spanLabel}, {jokerReveal.joker.legend ? 'a legend. He got away.' : 'a scrub. Good dodge.'}
@@ -854,8 +854,8 @@ function DraftLog({ rows }: { rows: { n: number; who: 'You' | 'AI'; span: Player
   );
 }
 
-/** The rival's five across the top: the AI's picks so far, or the legends of the day. */
-function OppRow({ title, note, lineup, nextPos, newId, legends }: { title: string; note?: string; lineup: Lineup; nextPos?: Position | null; newId?: string; legends?: boolean }) {
+/** The rival's five across the top, small cards: the AI's picks so far with backs where nobody is yet, or the legends of the day. */
+function OppRow({ title, note, lineup, nextPos, newId }: { title: string; note?: string; lineup: Lineup; nextPos?: Position | null; newId?: string }) {
   const filled = STARTER_SLOTS.filter((s) => lineup[s]).length;
   return (
     <section>
@@ -863,22 +863,9 @@ function OppRow({ title, note, lineup, nextPos, newId, legends }: { title: strin
       <ul className="opp">
         {STARTER_SLOTS.map((s) => {
           const p = lineup[s];
-          if (!p)
-            return (
-              <li key={s} className="e">
-                <span className="pos">{s}</span>
-                <span className="who">{s === nextPos ? 'picks next' : '—'}</span>
-              </li>
-            );
           return (
-            <li key={s} className={p.id === newId ? 'new' : undefined}>
-              <NFace name={p.playerName} span={p} />
-              <span className="pos">{s}</span>
-              <span className="who">{maskName(p.playerName)}</span>
-              <span className="c">
-                {p.spanLabel}
-                {!legends && <>, {fmtCaps(p.fga)}</>}
-              </span>
+            <li key={s} className={p ? (p.id === newId ? 'new' : undefined) : s === nextPos ? 'e next' : 'e'}>
+              {p ? <PrimeMini span={p} pos={s} openable /> : <CardBack mark={s} />}
             </li>
           );
         })}
