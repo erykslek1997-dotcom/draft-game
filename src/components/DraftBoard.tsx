@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ROLE_FILTERS, ROLE_POSITIONS, matchesRoleFilter } from './cardRoles';
 import type { PlayerSpan, Position } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
-import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, playerPositionOf, POSITION_SLOTS, positionFull, type DraftState } from '../engine/draft';
+import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, playerPositionOf, POSITION_SLOTS, pairsIn, positionFull, type DraftState } from '../engine/draft';
 import { dailyRuleWords } from '../dailyDraftDay';
 import { dailyRuleBlocks } from '../engine/dailyDraft';
 import { ROSTER_SIZE, totalFga, STARTER_SLOTS } from '../engine/positions';
@@ -15,7 +15,7 @@ import { spanOptionsFor } from '../engine/spanOptimizer';
 import RotationBuilder from './RotationBuilder';
 import DepthChartBuilder from './DepthChartBuilder';
 import MinutesTable from './MinutesTable';
-import { DC, MIN_TABLE, ROT_PAIRS } from '../engine/rotation';
+import { DC, MIN_TABLE, pairsAt, ROT_PAIRS } from '../engine/rotation';
 import { PairRotation } from './PairRotation';
 import { primeClass, primeOf } from '../engine/prime';
 import { capsHint, PickBar } from './PickBar';
@@ -862,7 +862,7 @@ export default function DraftBoard({
       if (!state.dailyDay || state.commissionerMode || state.complete) return true;
       if (canPick) return g.spans.some((sp) => isPickLegal(state, sp.id));
       const { maxThisPick } = pickBudget(state, humanTeam);
-      return g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp));
+      return g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp) && !positionFull(humanTeam.roster, sp, state));
     },
     [state, canPick, humanTeam],
   );
@@ -1049,10 +1049,11 @@ export default function DraftBoard({
   const spotWord = (n: number) => (n === 1 ? 'one spot' : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} spots`);
   // 2026-12-22 (two per position): the slots read as pairs — the better of each position's two starts, the other sits under
   // him on the bench row.
-  const pairMode = !!POSITION_SLOTS && ROSTER_SIZE === 10 && !state.dailyDay;
+  const pairMode = pairsIn(state);
   const byPos = (pos: Position) => humanTeam.roster.filter((p) => p.primaryPosition === pos).sort((a, b) => effectiveTalent(b) - effectiveTalent(a));
-  const lineup = pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, byPos(pos)[0]]).filter(([, p]) => p)) as Partial<Record<Position, PlayerSpan>>) : (humanAssignment as Partial<Record<Position, PlayerSpan>>);
-  const pairBench = pairMode ? STARTER_SLOTS.map((pos) => byPos(pos)[1]) : undefined;
+  const pairs = pairsAt(humanTeam.roster);
+  const lineup = pairMode ? (Object.fromEntries(STARTER_SLOTS.map((pos) => [pos, pairs[pos][0]]).filter(([, p]) => p)) as Partial<Record<Position, PlayerSpan>>) : (humanAssignment as Partial<Record<Position, PlayerSpan>>);
+  const pairBench = pairMode ? STARTER_SLOTS.map((pos) => pairs[pos][1]) : undefined;
   // Online: no Desk calls (the room plays on equal terms, 2026-11-13).
   const callsLeft = online ? 0 : CALLS_PER_DRAFT - callLog.used.length;
   const gradeTone = (v: string) => (v === 'S' ? 'top' : v.startsWith('A') ? 'hi' : /^[CDF]/.test(v) ? 'lo' : undefined);
@@ -1755,7 +1756,13 @@ export default function DraftBoard({
             )}
             {canPick && !anyVisibleLegal && (
               <Notice action="Show players that fit" onAction={showAffordable}>
-                <b>None of these fit this pick.</b> It can cost up to {fmtCaps(currentBudget.maxThisPick)} caps.
+                {on !== 'ALL' && pairMode && positionFull(humanTeam.roster, { primaryPosition: on } as PlayerSpan, state) ? (
+                  <b>You already have {['two', 'three', 'four'][byPos(on).length - 2] ?? byPos(on).length} {on}s.</b>
+                ) : (
+                  <>
+                    <b>None of these fit this pick.</b> It can cost up to {fmtCaps(currentBudget.maxThisPick)} caps.
+                  </>
+                )}
               </Notice>
             )}
             <PosTabs

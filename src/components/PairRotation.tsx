@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { maskName } from './bombMask';
 import type { PlayerSpan, Position } from '../data/schema';
 import { STARTER_SLOTS } from '../engine/positions';
-import { pairRotation, pairStarterMinutes } from '../engine/rotation';
+import { pairRotation, pairsAt, pairStarterMinutes } from '../engine/rotation';
 import type { Rotation } from '../engine/types';
 import { NFace, gradeTone } from '../night/ui';
 import { usePhone } from '../night/frame';
@@ -69,7 +69,7 @@ export function PairRotation({ roster, info, onConfirm, rosterComplete, confirmD
           <h3>Rotation <span>two per position, 48 minutes a pair</span></h3>
           <div className="mt-rows">
             {STARTER_SLOTS.map((s) => {
-              const here = roster.filter((p) => p.primaryPosition === s);
+              const here = pairsAt(roster)[s];
               return (
                 <div key={s} className={`mt-row${here.length < 2 ? ' off' : ''}`}>
                   <span className="mt-slot" style={{ width: '2.5em', fontWeight: 700 }}>{s}</span>
