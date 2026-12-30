@@ -1,6 +1,7 @@
 import type { LiveGameResult } from '../engine/liveGame';
 import type { Lineup } from '../engine/bestFive';
 import type { LivePlayoffGame, LiveSeasonResult, PlayedGames, YourSeason } from '../engine/liveSeason';
+import { BEST_AI } from '../engine/leagues';
 import { leftAlone, longestOf, stateOf, type Before, type Match, type Plan } from '../engine/planGame';
 import { kindOf, matchOf, unpacked, type Kept } from '../engine/planSeries';
 import { STARTER_SLOTS } from '../engine/positions';
@@ -122,7 +123,7 @@ interface Arranged {
 export function setOf(f: Fixture, league: string): Arranged | null {
   const at = f.b.id === f.youId ? 1 : 0, [you, opp] = at ? [f.b, f.a] : [f.a, f.b], codes: [string, string] = at ? [f.codes[1], f.codes[0]] : f.codes, games = yourGames(league).games, kept = f.before.map((g): YourGame | undefined => games[g.seed]);
   const match = matchOf(you, opp, at ? -f.margin : f.margin, f.seed, codes, f.round, kept.flatMap((g) => g?.before ?? []), f.home);
-  return match && { match, at, kept };
+  return match && { match: yourGames(league).level === BEST_AI ? { ...match, skill: 1 } : match, at, kept };
 }
 /** The game you played, play by play again: you first. */
 export function replayOf(f: Fixture, league: string): LiveGameResult | null {

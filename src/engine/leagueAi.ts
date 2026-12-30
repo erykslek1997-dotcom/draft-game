@@ -9,9 +9,9 @@ import { aiRotation } from './finalizeAiRoster';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { computeFinishing } from './finishing';
 import { effectiveTalent } from './grades';
-import { leagueAt } from './leagues';
+import { BEST_AI, leagueAt } from './leagues';
 import { projectedNetRating } from './netRatingProjection';
-import { mulberry32 } from './rng';
+import { mixSeed, mulberry32 } from './rng';
 import { pairStarterMinutes } from './rotation';
 import { scoreTeam } from './scoring';
 import { isCreator, isPlaymaker, selfCreatorLevel, skill } from './skills';
@@ -177,6 +177,25 @@ export interface LeagueTurn {
   legal: (p: PlayerSpan) => boolean;
   /** Mini Draft and Duel: five players, one at every position. */
   five?: boolean;
+  /** A great name that has slid far enough (`slidTooFar`): this GM takes him. */
+  must?: PlayerSpan;
+}
+
+/**
+ * 2026-12-30 (the user: "nie może być tak że Jordan spada poniżej 10 picku"): Jordan has the best PRIME of all and the highest price of the
+ * great ones, so the planned teams did better without him and he went 7th to 16th in the Hall of Fame. No GM lets the `names` best
+ * players slide: each is gone at the latest `least` to `least + spread` picks after his place among them, another number every draft.
+ */
+const SLIDE = { names: 10, least: 1, spread: 5 };
+const greats = new WeakMap<PlayerSpan[], string[]>();
+export function slidTooFar(pool: PlayerSpan[], board: PlayerSpan[], pick: number, draftSeed: number): PlayerSpan | undefined {
+  let top = greats.get(pool);
+  if (!top) {
+    top = [...new Set([...pool].sort((a, b) => read(b).tal - read(a).tal).slice(0, SLIDE.names * 6).map((p) => read(p).name))].slice(0, SLIDE.names);
+    greats.set(pool, top);
+  }
+  const due = top.find((name, i) => pick >= i + 1 + SLIDE.least + Math.floor(mulberry32(mixSeed(draftSeed, 0x51de + i))() * SLIDE.spread) && board.some((p) => read(p).name === name));
+  return due === undefined ? undefined : board.filter((p) => read(p).name === due).reduce((a, b) => (read(b).tal > read(a).tal ? b : a));
 }
 
 /** Each team's plan from its last turn: where its next search starts. */
@@ -192,11 +211,12 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   const { team, board, cap, turns, legal } = turn;
   const league = leagueAt(turn.league);
   const rng = mulberry32(turn.seed);
-  const taste = tasteOf(team);
+  const taste = turn.league === BEST_AI ? BALANCED : tasteOf(team);
   const have = team.roster;
   const room = cap - costOf(have);
   const need: Position[] = POSITIONS.flatMap((pos) => Array<Position>(Math.max(0, (turn.five ? 1 : 2) - have.filter((p) => p.primaryPosition === pos).length)).fill(pos));
   if (need.length === 0) return null;
+  if (turn.must && legal(turn.must)) return turn.must;
   const open = board.filter((p) => need.includes(p.primaryPosition));
   // A five has no second man anywhere: he keeps the caps for a cheap starter at every other spot he still needs.
   const keepFor = new Map(turn.five ? need.map((pos) => { const l = open.filter((p) => p.primaryPosition === pos).map((p) => p.fga).sort((a, b) => a - b); return [pos, l[Math.min(l.length - 1, turn.turns.length > 1 && turn.turns[1] > 2 ? 12 : 3)] ?? 0]; }) : []);

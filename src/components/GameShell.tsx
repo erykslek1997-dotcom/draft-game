@@ -23,7 +23,7 @@ import {
   isPickLegal,
   type DraftState,
 } from '../engine/draft';
-import { leagueAt } from '../engine/leagues';
+import { BEST_AI, leagueAt } from '../engine/leagues';
 import { myStand } from '../online/career';
 import { effectiveTalent } from '../engine/grades';
 import { aiWorkerClient } from './aiWorkerClient';
@@ -729,7 +729,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
     // A daily replays only in testing, and only today's draft.
     if (daily && !daily.testing) clearDailyDraftResult(daily.mode, daily.day);
     setBombNamed(false);
-    setDraftState(maskBombOf(daily ? newDailyDraft(daily, humanName) : leagueDraft(humanName, seed === undefined ? { league: myStand().league } : { seed, league: draftState.league, unranked: true }, commissionerMode)));
+    setDraftState(maskBombOf(daily ? newDailyDraft(daily, humanName) : leagueDraft(humanName, seed === undefined ? (draftState.league === BEST_AI ? { league: BEST_AI, unranked: true } : { league: myStand().league }) : { seed, league: draftState.league, unranked: true }, commissionerMode)));
     setChallenger(undefined);
     setFinalTeams(null);
     setAiTeamsFinalized(false);
@@ -765,7 +765,7 @@ export default function GameShell({ mode, commissionerMode, humanTeamName, onExi
           sub={`${draftState.teams.length} teams, ${ROUNDS} rounds, a season after`}
           codeOf={(t) => teamCodes(draftState.teams).get(t.id) ?? ''}
           capLimit={draftCapLimit(draftState)}
-          scouts={draftState.league !== undefined}
+          scouts={draftState.league !== undefined && draftState.league !== BEST_AI}
           howItWorks={[
             ...(draftState.league ? [['League', leagueAt(draftState.league).name] as [string, string]] : []),
             ['Each round', '1 player'],
