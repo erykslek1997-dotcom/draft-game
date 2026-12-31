@@ -93,7 +93,7 @@ export function sayWhy(w: Why): string | undefined {
 }
 
 /* ------------------------------ what is worth seeing ------------------------------ */
-const SHOW = { every: 5, big: 5.2, apart: 25, crunch: { left: 75, by: 6 } };
+const SHOW = { every: 5, big: 5.2, apart: 25, word: 100, crunch: { left: 75, by: 6 } };
 /** The end of a close game: nothing of it is left out. */
 export const crunch = (l: Live['moments'], i: number) => l[i].quarter >= 3 && l[i].left <= SHOW.crunch.left && Math.abs((l[i - 1] ?? l[i]).score[0] - (l[i - 1] ?? l[i]).score[1]) <= SHOW.crunch.by;
 /** Which plays of a part are played on the floor: the biggest ones, one in about five minutes, and what one talks about on the bench. */
@@ -105,7 +105,7 @@ export function shownIn(m: Match, t: State, k: number, code: string): number[] {
     if (p.last || crunch(l, i)) out.push(i);
     else if (w) all.push({ i, v: rate(live, w) + (said.has(i) ? 1.2 : 0) });
   }
-  const minutes = (elapsed(p.ended) - elapsed(p.began)) / 60, n = Math.max(minutes >= 1.2 ? 1 : 0, Math.round(minutes / SHOW.every));
+  const minutes = (elapsed(p.ended) - elapsed(p.began)) / 60, n = Math.max(minutes >= 2.5 ? 1 : 0, Math.round(minutes / SHOW.every));
   for (const x of all.sort((a, b) => b.v - a.v)) {
     if (out.length >= n && x.v < SHOW.big + 1.6) break;
     if (out.length > n || out.some((i) => l[i].quarter === l[x.i].quarter && Math.abs(l[i].left - l[x.i].left) < SHOW.apart)) continue;
@@ -113,12 +113,12 @@ export function shownIn(m: Match, t: State, k: number, code: string): number[] {
   }
   return out.sort((a, b) => a - b);
 }
-const long = (s: number) => (s < 75 ? 'a minute' : s < 105 ? 'a minute and a half' : s < 150 ? 'two minutes' : s < 200 ? 'three minutes' : 'four minutes');
-/** What nobody saw, in a line: "7:4 for you in two minutes", and who scored. */
+const long = (s: number) => (s < 75 ? 'a minute' : s < 105 ? 'a minute and a half' : `${['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][Math.min(10, Math.max(0, Math.round(s / 60) - 2))]} minutes`);
+/** What nobody saw, in a line: "7:4 for you in two minutes", and who scored. A short stretch says nothing. */
 export function sumUp(live: Live, from: number, to: number, codes: [string, string]): { text: string; more?: string; tone?: 'up' | 'dn' } | null {
   if (to - from < 3) return null;
   const l = live.moments, a = from >= 0 ? l[from] : null, b = l[to], secs = elapsed({ quarter: b.quarter, left: b.left }) - (a ? elapsed({ quarter: a.quarter, left: a.left }) : 0), us = b.score[0] - (a?.score[0] ?? 0), them = b.score[1] - (a?.score[1] ?? 0);
-  if (secs < 40) return null;
+  if (secs < SHOW.word) return null;
   const top = ([0, 1] as const).map((s) => live.players[s].map((p, k) => ({ p, v: b.lines[s][k].pts - (a?.lines[s][k].pts ?? 0) })).sort((x, y) => y.v - x.v)[0]), who = top.filter((x) => x.v >= 2).sort((x, y) => y.v - x.v), name = codes[0] === 'You' ? 'you' : codes[0];
   return { text: us + them === 0 ? `Nobody scores for ${long(secs)}` : us === them ? `${us}:${us} in ${long(secs)}` : us > them ? `${us}:${them} for ${name} in ${long(secs)}` : `${them}:${us} for ${codes[1]} in ${long(secs)}`, more: who.length ? `${who.map((x) => `${nameOf(x.p)} ${x.v}`).join(', ')}.` : undefined, tone: us - them >= 3 ? 'up' : them - us >= 3 ? 'dn' : undefined };
 }
