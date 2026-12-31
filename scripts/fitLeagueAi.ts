@@ -41,16 +41,20 @@ function sample(seed: number, ms: number): Samples {
   return { X, Y };
 }
 
+/** Ridge regression. A strong team weighs more than a weak one: that is where the rivals choose. */
+const STRONGER = FIVE ? 0 : 0.8;
 function solve({ X, Y }: Samples) {
   const n = X[0].length, N = X.length;
-  const mean = Array.from({ length: n }, (_, j) => X.reduce((s, x) => s + x[j], 0) / N);
-  const sd = mean.map((m, j) => Math.sqrt(X.reduce((s, x) => s + (x[j] - m) ** 2, 0) / N) + 1e-9);
-  const my = Y.reduce((a, b) => a + b, 0) / N;
+  const plain = Y.reduce((a, b) => a + b, 0) / N, spread = Math.sqrt(Y.reduce((s, y) => s + (y - plain) ** 2, 0) / N);
+  const raw = Y.map((y) => Math.exp((STRONGER * (y - plain)) / spread)), all = raw.reduce((a, b) => a + b, 0), weight = raw.map((v) => (v * N) / all);
+  const mean = Array.from({ length: n }, (_, j) => X.reduce((s, x, i) => s + weight[i] * x[j], 0) / N);
+  const sd = mean.map((m, j) => Math.sqrt(X.reduce((s, x, i) => s + weight[i] * (x[j] - m) ** 2, 0) / N) + 1e-9);
+  const my = Y.reduce((s, y, i) => s + weight[i] * y, 0) / N;
   const A = Array.from({ length: n }, () => new Array<number>(n + 1).fill(0));
   const z = new Array<number>(n);
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < n; j++) z[j] = (X[i][j] - mean[j]) / sd[j];
-    for (let a = 0; a < n; a++) { for (let b = a; b < n; b++) A[a][b] += z[a] * z[b]; A[a][n] += z[a] * (Y[i] - my); }
+    for (let a = 0; a < n; a++) { const v = weight[i] * z[a]; for (let b = a; b < n; b++) A[a][b] += v * z[b]; A[a][n] += v * (Y[i] - my); }
   }
   for (let a = 0; a < n; a++) { A[a][a] += 3; for (let b = 0; b < a; b++) A[a][b] = A[b][a]; }
   for (let c = 0; c < n; c++) {

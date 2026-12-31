@@ -8,7 +8,7 @@ import { playPairingGame, prepareStyledPairing, prepareTeamPairing, teamWeakLink
 import { hashSeed } from './rng';
 import { computeDefensiveTalent } from './defensiveTalent';
 import { bestPrimaryAssignment, primaryStarters } from './rotation';
-import { scoreTeam } from './scoring';
+import { rankTeams } from './scoring';
 
 /**
  * 2026-10-02, stage 2, the user ("najwięcej by nam dała symulacja sezonu"): the regular season
@@ -201,7 +201,7 @@ export function engineTeamViews(teams: Team[]): Map<string, EngineTeamView> {
       expected.set(b.id, (expected.get(b.id) ?? 0) + games * (1 - p));
     }
   }
-  const scored = teams.map((t) => ({ team: t, score: scoreTeam(t) })).sort((x, y) => y.score.overallExact - x.score.overallExact);
+  const scored = rankTeams(teams).map(({ team, breakdown }) => ({ team, score: breakdown }));
   return new Map(
     scored.map(({ team, score }, index) => [
       team.id,
@@ -891,14 +891,13 @@ export function playLiveSeasonGame(teams: Team[], game: LiveSeasonGame, yours?: 
   const a = teams.find((t) => t.id === game.aId);
   const b = teams.find((t) => t.id === game.bId);
   if (!a || !b) return null;
-  const cache = buildMatchupCache([a, b]);
-  const margin = projectMatchup(a, b, cache.get(a.id), cache.get(b.id), 'season').marginA;
+  const margin = seasonMargin(teams, game);
   return playPairingGame(pairingOf(a, b, margin, [teamWeakLink(a), teamWeakLink(b)], yours, wayIn(yours, game.round, a.id, b.id)), game.seed, true);
 }
 /** What the engine expects of a season game when nobody has a plan, team A's view. */
 export function seasonMargin(teams: Team[], game: Pick<LiveSeasonGame, 'aId' | 'bId'>): number {
   const [a, b] = [game.aId, game.bId].map((id) => teams.find((t) => t.id === id)!);
-  const cache = buildMatchupCache([a, b]);
+  const cache = buildMatchupCache(teams);
   return projectMatchup(a, b, cache.get(a.id), cache.get(b.id), 'season').marginA;
 }
 

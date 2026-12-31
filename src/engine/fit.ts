@@ -768,6 +768,8 @@ function physicalProfile(player: PlayerSpan, slot: Position): PhysicalProfile {
   }
   return profile;
 }
+/** One starter's part of the five's `sizeCoverage`. */
+export const functionalSize = (player: PlayerSpan, slot: Position): number => physicalProfile(player, slot).functional ?? 50;
 function computePhysicalProfile(player: PlayerSpan, slot: Position) {
   const rebound = percentile(rpgBySlot[slot], player.box.rpg);
   const height = getHeightInches(player.playerName);

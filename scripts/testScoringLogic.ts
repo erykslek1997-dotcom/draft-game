@@ -1,4 +1,4 @@
-import { huntAdjustment } from '../src/engine/scoring';
+import { huntAdjustment, primeByMinutes } from '../src/engine/scoring';
 import { players } from '../src/data/players';
 import { autoAssignRotation, primaryStarters } from '../src/engine/rotation';
 import { reviewAdjustment } from '../src/engine/reviewRules';
@@ -94,14 +94,12 @@ const breakdown = scoreTeam(fullRoster);
 // pre-audit split and only passed by rounding.
 // 2026-12-23: the weights since moved (scoring.ts `WM_DEFAULT`: talent x1.5, bench x2, fit x0.12, offense x2.25, defense x1.5);
 // the test still carried the 2026-11-26 split and passed only while the terms it leaves out happened to cancel the gap.
-const qT = 0.271 * 1.5, qB = 0.17 * 2, qR = 0;
-const fF = 0.18 * 0.12, fO = 0.13 * 2.25, fD = 0.21 * 1.5;
-const qualitySum = qT + qB + qR;
+// 2026-12-30: a ten's talent is its PRIME by the minutes played (scoring.ts `PRIME_MIN`), offense x2.7, defense x1.1.
+const fF = 0.18 * 0.12, fO = 0.13 * 2.7, fD = 0.21 * 1.1;
 const fitSum = fF + fO + fD;
+const prime = primeByMinutes(fullRoster);
 const recomputedOverall = Math.round(
-  (breakdown.talentScore * (qT / qualitySum) +
-    breakdown.benchDepthScore * (qB / qualitySum) +
-    breakdown.rotationScore * (qR / qualitySum)) * 0.5 +
+  37 + 0.75 * (prime.starters + prime.bench) +
   (breakdown.fitScore * (fF / fitSum) +
     breakdown.offenseScore * (fO / fitSum) +
     breakdown.defenseScore * (fD / fitSum)) * 0.5 +
@@ -125,7 +123,7 @@ const recomputedOverall = Math.round(
 );
 // 2026-11-11: within one point — the parts are read rounded, Overall from their exact values, so a
 // team sitting near a .5 (this one moved there when the lineup search changed) can round apart.
-assert(Math.abs(breakdown.overall - recomputedOverall) <= 1, 'Overall is the 50/50 quality-vs-fit blend, quality folding in rotation and fit folding in offense/defense');
+assert(Math.abs(breakdown.overall - recomputedOverall) <= 1, 'Overall is the talent by the minutes played and the fit, half and half, plus the whole-team terms');
 
 // 2026-09-28: neighbour-season spacing smoothing reads Chris Webber 1996-98 (two of its three
 // seasons on the shortened line) at 43, no longer a shooter, and this "four-shooter" five fell to

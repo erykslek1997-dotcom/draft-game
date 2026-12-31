@@ -7,30 +7,38 @@
  * first league drafts as the fifth did, and the rest go up from there. Then High School alone went back down a step: a first draft of the
  * best numbers that fit finished 12th of 16 on average, now 11th (6th with an eye on the caps); a player who knows the game, 2nd.
  *
+ * 2026-12-31 (the user: the lower leagues "bardziej pod common knowledge i 'ładnie' wizualnie"): `fame` came in and the first three leagues' GMs
+ * of a ten go by the name more often. Twelve drafts each: a first draft finishes 10th, 13th, 14th, 13th on average in the first four
+ * leagues, a player who knows the game 2nd, 1st, 3rd, 5th or 6th.
+ *
  * `byName`: the chance a pick goes to one of the `wide` best names still out there, no plan behind it; otherwise the GM
  * searches for the best whole team he can still get (leagueAi.ts). `steps`: how long that search is.
  */
 export interface League {
   name: string;
   short: string;
+  /** How much the rivals draft like a fan: the names everybody knows, in the years they are known for (fame.ts). 0: by strength alone. */
+  fame: number;
   byName: number;
   wide: number;
+  /** `byName` and `wide` for a ten (the All-Time Draft) where they differ from the fives' (Mini Draft, Duel, Draw Five, The Run). */
+  ten?: [byName: number, wide: number];
   steps: number;
   /** One line on the rivals. */
   line: string;
 }
 
 export const LEAGUES: readonly League[] = [
-  { name: 'High School', short: 'HS', byName: 0.78, wide: 5, steps: 600, line: 'The rivals go for the big name in 8 picks out of 10.' },
-  { name: 'NCAA', short: 'NCAA', byName: 0.66, wide: 5, steps: 800, line: 'The big name goes first in two picks out of three.' },
-  { name: 'Overseas', short: 'OVS', byName: 0.62, wide: 5, steps: 950, line: 'A big name in 6 picks out of 10. The rest is planned.' },
-  { name: 'Summer League', short: 'SUM', byName: 0.57, wide: 5, steps: 1100, line: 'A big name in a bit more than half the picks.' },
-  { name: 'Rookie', short: 'ROOK', byName: 0.52, wide: 5, steps: 1300, line: 'Half the picks are planned, so the cheap good ones go early.' },
-  { name: 'Starter', short: 'STAR', byName: 0.46, wide: 5, steps: 1600, line: 'More planned picks than big names.' },
-  { name: 'All-Star', short: 'ALST', byName: 0.39, wide: 4, steps: 2000, line: 'Six picks out of 10 are planned.' },
-  { name: 'All-League', short: 'ALL', byName: 0.3, wide: 4, steps: 2600, line: 'Seven picks out of 10 are planned.' },
-  { name: 'MVP', short: 'MVP', byName: 0.16, wide: 4, steps: 3400, line: 'Only one pick in six is still made for the name.' },
-  { name: 'Hall of Fame', short: 'HOF', byName: 0, wide: 1, steps: 4500, line: 'Every rival plans every pick.' },
+  { name: 'High School', short: 'HS', fame: 1, byName: 0.78, wide: 5, ten: [0.9, 8], steps: 600, line: 'The rivals draft the names everybody knows.' },
+  { name: 'NCAA', short: 'NCAA', fame: 0.9, byName: 0.66, wide: 5, ten: [0.8, 7], steps: 800, line: 'Mostly big names, with a planned pick now and then.' },
+  { name: 'Overseas', short: 'OVS', fame: 0.8, byName: 0.62, wide: 5, ten: [0.68, 6], steps: 950, line: 'A big name in two picks out of three. The rest is planned.' },
+  { name: 'Summer League', short: 'SUM', fame: 0.7, byName: 0.57, wide: 5, steps: 1100, line: 'A big name in a bit more than half the picks.' },
+  { name: 'Rookie', short: 'ROOK', fame: 0.55, byName: 0.52, wide: 5, steps: 1300, line: 'Half the picks are planned, so the cheap good ones go early.' },
+  { name: 'Starter', short: 'STAR', fame: 0.42, byName: 0.46, wide: 5, steps: 1600, line: 'More planned picks than big names.' },
+  { name: 'All-Star', short: 'ALST', fame: 0.3, byName: 0.39, wide: 4, steps: 2000, line: 'Six picks out of 10 are planned.' },
+  { name: 'All-League', short: 'ALL', fame: 0.18, byName: 0.3, wide: 4, steps: 2600, line: 'Seven picks out of 10 are planned.' },
+  { name: 'MVP', short: 'MVP', fame: 0.08, byName: 0.16, wide: 4, steps: 3400, line: 'Only one pick in six is still made for the name.' },
+  { name: 'Hall of Fame', short: 'HOF', fame: 0, byName: 0, wide: 1, steps: 4500, line: 'Every rival plans every pick.' },
 ];
 
 /**
@@ -40,6 +48,6 @@ export const LEAGUES: readonly League[] = [
  * misses his best answer (playedGames.ts). Nothing of it counts.
  */
 export const BEST_AI = 99;
-const BEST: League = { name: 'Best AI (testing)', short: 'TEST', byName: 0, wide: 1, steps: 20000, line: 'Every rival drafts and coaches as well as he can.' };
+const BEST: League = { name: 'Best AI (testing)', short: 'TEST', fame: 0, byName: 0, wide: 1, steps: 20000, line: 'Every rival drafts and coaches as well as he can.' };
 
 export const leagueAt = (n: number): League => (n === BEST_AI ? BEST : LEAGUES[Math.max(1, Math.min(LEAGUES.length, n)) - 1]);
