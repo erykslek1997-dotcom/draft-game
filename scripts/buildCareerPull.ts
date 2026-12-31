@@ -7,6 +7,8 @@
  *
  *  - Down: the best window is well above what its own numbers and honours are worth. Men with a real career of honours are left alone.
  *  - Up: only men with All-Star Games or All-NBA teams. They move towards the place their whole career has among all careers.
+ *  - Scorers ("tak, podnieś strzelców"): an All-Star with 20 points a game and no All-Defense team was still 1 to 2 under his honours on
+ *    average (shooting guards 1.8), men with one 1.5 over. They get `shot` more, on top of `most`.
  *
  * `npx tsx scripts/buildCareerPull.ts` writes the file, `--check` only says whether it is up to date.
  */
@@ -22,7 +24,7 @@ const { readFileSync, writeFileSync } = await import('node:fs');
 
 const FILE = new URL('../src/data/careerPull.json', import.meta.url);
 /** Down: only what is over `free` standard deviations, and `take` of that. Up: `up` of the way, at most `most`. Nobody at `top` or over moves up. */
-const RULE = { free: 1.3, take: 0.6, up: 0.5, most: 5.5, top: 96, topFrom: 8, honours: 0.8, sure: 4, safe: [3, 6], minutes: 15, least: 0.3 };
+const RULE = { free: 1.3, take: 0.6, up: 0.5, most: 5.5, top: 96, topFrom: 8, honours: 0.8, sure: 4, safe: [3, 6], minutes: 15, least: 0.3, shot: 1.5, points: 20 };
 
 const award = (f: string) => JSON.parse(readFileSync(new URL(`../src/data/awards/${f}.json`, import.meta.url), 'utf8'));
 type Years = Map<string, Map<number, number>>;
@@ -63,10 +65,14 @@ const off = known.map((w) => w.tal - dot(w.f, wOwn)), mean = off.reduce((s, v) =
 // a man: his best window in the draft, his best numbers and all his honours in the years the draft covers
 const active = new Set(activeDraftPool.map((p) => p.id)), byName = new Map<string, typeof windows>();
 for (const w of windows) if (active.has(w.p.id)) byName.set(w.k, [...(byName.get(w.k) ?? []), w]);
+// the draft shows one window a man (Ray Allen: Boston), so the points of a scorer are looked up in all his years
+const points = new Map<string, number>();
+for (const w of windows) if (w.end >= 1985) points.set(w.k, Math.max(points.get(w.k) ?? 0, w.p.box.ppg));
 const men = [...byName].map(([k, l]) => {
   const best = l.reduce((a, b) => (b.tal > a.tal ? b : a)), old = best.end < 1985, on = (y: number) => old || y >= 1984, most = (f: (w: (typeof l)[number]) => number) => Math.max(...l.map(f));
   const all = sum(nba, k, on), star = sum(stars, k, on), bpm = best.bpm ?? 0, mpg = best.mpg ?? 25;
-  return { k, best, tal: best.tal, mpg, honours: Math.min(star, 12) + all, f: [1, Math.sqrt(Math.min(all, 18)), Math.sqrt(Math.min(star, 10)), most((w) => w.p.box.ppg), most((w) => w.p.box.rpg), most((w) => w.p.box.apg), mpg, bpm, Math.max(bpm, 0) ** 2, Math.sqrt(Math.min(sum(def, k, on), 10))], career: 0, byHonours: 0, byAll: 0 };
+  const scorer = Math.max(points.get(k) ?? 0, best.p.box.ppg) >= RULE.points && sum(def, k, () => true) === 0;
+  return { k, best, tal: best.tal, mpg, scorer, honours: Math.min(star, 12) + all, f: [1, Math.sqrt(Math.min(all, 18)), Math.sqrt(Math.min(star, 10)), most((w) => w.p.box.ppg), most((w) => w.p.box.rpg), most((w) => w.p.box.apg), mpg, bpm, Math.max(bpm, 0) ** 2, Math.sqrt(Math.min(sum(def, k, on), 10))], career: 0, byHonours: 0, byAll: 0 };
 }).filter((m) => m.mpg >= RULE.minutes);
 const good = men.filter((m) => m.tal >= 55), wCareer = fit(good.map((m) => m.f), good.map((m) => m.tal));
 for (const m of men) m.career = dot(m.f, wCareer);
@@ -80,8 +86,8 @@ for (const m of [...men].sort((a, b) => (a.k < b.k ? -1 : 1))) {
   let pull = 0;
   if (over > 0 && much > 0) pull = -much * clamp((RULE.safe[1] - m.honours) / (RULE.safe[1] - RULE.safe[0]));
   else if (m.honours > 0) {
-    const goal = RULE.honours * m.byHonours + (1 - RULE.honours) * m.byAll;
-    pull = Math.min(RULE.most, Math.max(much, clamp(m.honours / RULE.sure) * RULE.up * Math.max(0, goal - m.tal))) * clamp((RULE.top - m.tal) / RULE.topFrom);
+    const goal = RULE.honours * m.byHonours + (1 - RULE.honours) * m.byAll, sure = clamp(m.honours / RULE.sure);
+    pull = (Math.min(RULE.most, Math.max(much, sure * RULE.up * Math.max(0, goal - m.tal))) + (m.scorer ? sure * RULE.shot : 0)) * clamp((RULE.top - m.tal) / RULE.topFrom);
   }
   if (Math.abs(pull) >= RULE.least) out[m.k] = [Math.round(pull * 10) / 10, Math.round(m.tal * 10) / 10];
 }

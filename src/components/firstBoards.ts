@@ -4,5 +4,5 @@
  * ever opens has the gold light in it (2026-12-30): Curry, Magic or Gilgeous-Alexander, with room under the cap for four good men after him.
  * `scripts/testFirstBoards.ts` keeps them that way when the players change.
  */
-export const FIRST_BOARDS = ['first-20317', 'first-34199', 'first-20127', 'first-20132', 'first-24152', 'first-24155', 'first-24205', 'first-30016', 'first-30288', 'first-30315', 'first-30375', 'first-34026', 'first-34114', 'first-34152', 'first-20003', 'first-20041', 'first-20052', 'first-20061', 'first-20064', 'first-20110', 'first-20128', 'first-20137', 'first-20169', 'first-20203'];
+export const FIRST_BOARDS = ['first-60108', 'first-61019', 'first-70105', 'first-50056', 'first-50148', 'first-50207', 'first-50216', 'first-50351', 'first-50369', 'first-51005', 'first-51386', 'first-60075', 'first-60203', 'first-60270', 'first-50004', 'first-50017', 'first-50050', 'first-50091', 'first-50096', 'first-50133', 'first-50171', 'first-50183', 'first-50285', 'first-50286'];
 export const firstSeed = (): string => FIRST_BOARDS[Math.floor(Math.random() * FIRST_BOARDS.length)];
