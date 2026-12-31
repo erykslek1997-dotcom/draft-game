@@ -9,7 +9,9 @@
  *
  * 2026-12-31 (the user: the lower leagues "bardziej pod common knowledge i 'ładnie' wizualnie"): `fame` came in and the first three leagues' GMs
  * of a ten go by the name more often. Twelve drafts each: a first draft finishes 10th, 13th, 14th, 13th on average in the first four
- * leagues, a player who knows the game 2nd, 1st, 3rd, 5th or 6th.
+ * leagues, a player who knows the game 2nd, 1st, 3rd, 5th or 6th. The same evening's ratings (men with few minutes came down, so a
+ * layman's cheap bench did too) sent him to 12th or 13th in High School; with every pick of a ten there made by the name he is 10th again
+ * (48 drafts, `ten` 0.9 → 1).
  *
  * `byName`: the chance a pick goes to one of the `wide` best names still out there, no plan behind it; otherwise the GM
  * searches for the best whole team he can still get (leagueAi.ts). `steps`: how long that search is.
@@ -29,7 +31,7 @@ export interface League {
 }
 
 export const LEAGUES: readonly League[] = [
-  { name: 'High School', short: 'HS', fame: 1, byName: 0.78, wide: 5, ten: [0.9, 8], steps: 600, line: 'The rivals draft the names everybody knows.' },
+  { name: 'High School', short: 'HS', fame: 1, byName: 0.78, wide: 5, ten: [1, 8], steps: 600, line: 'The rivals draft the names everybody knows.' },
   { name: 'NCAA', short: 'NCAA', fame: 0.9, byName: 0.66, wide: 5, ten: [0.8, 7], steps: 800, line: 'Mostly big names, with a planned pick now and then.' },
   { name: 'Overseas', short: 'OVS', fame: 0.8, byName: 0.62, wide: 5, ten: [0.68, 6], steps: 950, line: 'A big name in two picks out of three. The rest is planned.' },
   { name: 'Summer League', short: 'SUM', fame: 0.7, byName: 0.57, wide: 5, steps: 1100, line: 'A big name in a bit more than half the picks.' },

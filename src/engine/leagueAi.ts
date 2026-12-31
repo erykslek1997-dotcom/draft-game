@@ -17,7 +17,7 @@ import { pairStarterMinutes } from './rotation';
 import { functionalSize } from './fit';
 import { positionAdjustedTsBaseline } from './era';
 import { helioLoad, offBallValue } from './heliocentric';
-import { ballNeed, orgDupCost, scoreTeam, sharedBall, usualCosts } from './scoring';
+import { ballNeed, easedBall, orgDupCost, scoreTeam, sharedBall, usualCosts } from './scoring';
 import { isCreator, isPlaymaker, selfCreatorLevel, skill } from './skills';
 import { computeSpacing } from './spacing';
 import { computeOffensiveTalent } from './talent';
@@ -103,7 +103,7 @@ export function leagueFeatures(roster: PlayerSpan[]): number[] {
     self[2], self[3], self[4], sum(self) ** 2, makers, makers > 0 ? 1 : 0, Math.max(...of('handle')), starters[0].handle, starters[1].handle, bench[0].handle,
     weighed('year') / 10, (Math.max(...years) - Math.min(...years)) / 10, avg(O) * avg(D) / 100, avg(D) * avg(S) / 100,
     sharedBall(of('ball')), avg(of('size')), under(avg(of('size')), 66), under(weighed('spc'), 37),
-    sum(idle) - Math.max(...idle), orgDupCost(five), under(passer.eff, 5),
+    sum(idle) - Math.max(...idle), easedBall(orgDupCost(five)), under(passer.eff, 5),
   ];
 }
 export function quickRating(roster: PlayerSpan[]): number {
