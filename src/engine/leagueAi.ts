@@ -245,6 +245,12 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   // A five has no second man anywhere: he keeps the caps for a cheap starter at every other spot he still needs.
   const keepFor = new Map(turn.five ? need.map((pos) => { const l = open.filter((p) => p.primaryPosition === pos).map((p) => p.fga).sort((a, b) => a - b); return [pos, l[Math.min(l.length - 1, turn.turns.length > 1 && turn.turns[1] > 2 ? 12 : 3)] ?? 0]; }) : []);
   const reserve = (p: PlayerSpan) => turn.five ? need.reduce((v, pos) => v + (pos === p.primaryPosition ? 0 : keepFor.get(pos)!), 0) : (need.length - 1) * (3 + FAME.keep * league.fame);
+  // The least he has to keep when no man fits that: at every other spot somebody still there once the others have picked.
+  const least = (p: PlayerSpan) => need.reduce((v, pos) => {
+    if (pos === p.primaryPosition) return v;
+    const l = open.filter((x) => x.primaryPosition === pos).map((x) => x.fga).sort((x, y) => x - y);
+    return v + (l[Math.min(l.length - 1, Math.max(0, (turn.turns[1] ?? 1) - 1), 12)] ?? 0);
+  }, 0);
 
   const [byName, wider] = turn.five ? [league.byName, league.wide + FIVE_WIDER] : league.ten ?? [league.byName, league.wide];
   // The last picks are cheap men: a few places down the list nobody knows them.
@@ -345,6 +351,8 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   if (turn.five) {
     for (const p of inOrder) if (p.fga <= room - reserve(p) && legal(p)) return p;
     for (const p of pick(open, (r) => r.tal, open.length)) if (p.fga <= room - reserve(p) && legal(p)) return p;
+    for (const p of inOrder) if (p.fga <= room - least(p) && legal(p)) return p;
+    for (const p of pick(open, (r) => r.tal, open.length)) if (p.fga <= room - least(p) && legal(p)) return p;
   }
   for (const p of inOrder) if (legal(p)) return p;
   return null;
