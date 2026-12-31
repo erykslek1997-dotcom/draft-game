@@ -8,8 +8,8 @@
  * best numbers that fit finished 12th of 16 on average, now 11th (6th with an eye on the caps); a player who knows the game, 2nd.
  *
  * 2026-12-31 (the user: the lower leagues "bardziej pod common knowledge i 'ładnie' wizualnie"): `fame` came in and the first three leagues' GMs
- * of a ten go by the name more often. Twelve drafts each: a first draft finishes 9th, 13th, 14th, 13th on average in the first four
- * leagues, a player who knows the game 1st, 1st, 3rd, 5th or 6th.
+ * of a ten go by the name more often. Twelve drafts each: a first draft finishes 10th, 13th, 14th, 13th on average in the first four
+ * leagues, a player who knows the game 2nd, 1st, 3rd, 5th or 6th.
  *
  * `byName`: the chance a pick goes to one of the `wide` best names still out there, no plan behind it; otherwise the GM
  * searches for the best whole team he can still get (leagueAi.ts). `steps`: how long that search is.

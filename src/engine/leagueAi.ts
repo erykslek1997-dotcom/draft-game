@@ -246,7 +246,9 @@ export function* leagueSearch(turn: LeagueTurn): Generator<void, PlayerSpan | nu
   const keepFor = new Map(turn.five ? need.map((pos) => { const l = open.filter((p) => p.primaryPosition === pos).map((p) => p.fga).sort((a, b) => a - b); return [pos, l[Math.min(l.length - 1, turn.turns.length > 1 && turn.turns[1] > 2 ? 12 : 3)] ?? 0]; }) : []);
   const reserve = (p: PlayerSpan) => turn.five ? need.reduce((v, pos) => v + (pos === p.primaryPosition ? 0 : keepFor.get(pos)!), 0) : (need.length - 1) * (3 + FAME.keep * league.fame);
 
-  const [byName, wide] = turn.five ? [league.byName, league.wide + FIVE_WIDER] : league.ten ?? [league.byName, league.wide];
+  const [byName, wider] = turn.five ? [league.byName, league.wide + FIVE_WIDER] : league.ten ?? [league.byName, league.wide];
+  // The last picks are cheap men: a few places down the list nobody knows them.
+  const wide = !turn.five && league.fame && have.length >= 5 ? Math.min(wider, 3) : wider;
   if (rng() < byName) {
     // By the name: the best players on the list for an open spot, as long as the rest can still be filled.
     const names = open
