@@ -631,3 +631,39 @@
   .nt.d5 #d5-five .pmini .pm-win { justify-content: flex-start; padding-left: 2px; }
   .nt.d5 #d5-five .pmini .pm-win .ini { font-size: 18px; margin: 0 0 0 6px; }
 }
+/* 2026-12-31, the draft: what your ten have, who went since your last pick, and a list of the men you can take */
+.nt .pb-kinds { display: flex; align-items: center; gap: 6px 8px; padding: 6px 14px; border-top: 1px solid var(--rule); }
+.nt .pb-kinds > .pb-k { margin-right: 8px; }
+.nt .pb-kinds > button { min-height: 36px; padding: 4px 12px; border-radius: 4px; color: var(--ink2); font: 600 16px/1 var(--cond); white-space: nowrap; }
+.nt .pb-kinds > button b { margin-right: 3px; color: var(--ink); font: 700 17px/1 var(--num); }
+.nt .pb-kinds > button.none b { color: var(--gold); }
+.nt .pb-kinds > button:hover { background: var(--surf2); }
+.nt .pb-kinds > button.sel, .nt .pb-kinds > button.sel b { background: var(--gold); color: var(--cink); }
+.nt .pb-gone { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.nt .pb-gone ul { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.nt .pb-gone li { width: 58px; text-align: center; animation: pb-gone 0.32s ease-out both; }
+.nt .pb-gone li > :is(img, .ini) { display: block; width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; object-fit: cover; object-position: 50% 8%; line-height: 38px; }
+.nt .pb-gone li > button.face-btn { display: block; margin: 0 auto; }
+.nt .pb-gone li > button.face-btn > :is(img, .ini) { display: block; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; line-height: 38px; text-align: center; }
+.nt .pb-gone li > span:last-child { display: block; margin-top: 3px; overflow: hidden; color: var(--ink2); font: 600 13px/1.1 var(--cond); white-space: nowrap; text-overflow: ellipsis; }
+.nt .pb-gone li.star > span:last-child { color: var(--gold); }
+.nt .pb-gone li.star :is(img, .ini) { box-shadow: 0 0 0 2px var(--gold); }
+.nt .pb-gone em { color: var(--ink2); font: 700 16px var(--num); font-style: normal; }
+.nt .pb-gone em.narrow { display: none; }
+@keyframes pb-gone { from { opacity: 0; transform: translateY(6px); } }
+:root[data-motion='reduced'] .nt .pb-gone li { animation: none; }
+.nt .can-take { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 0 6px; color: var(--ink2); font-size: 14px; }
+.nt .can-take b { color: var(--ink); }
+.nt .can-take button { min-height: 44px; color: var(--ink); font: 700 15px var(--cond); text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 1279px) and (min-width: 601px) { .nt .pb-gone li:nth-child(n+7) { display: none; } }
+@media (max-width: 600px) {
+  .nt .pb-kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 4px 6px; }
+  .nt .pb-kinds > .pb-k { display: none; }
+  .nt .pb-kinds > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 44px; padding: 3px 0; font-size: 13px; }
+  .nt .pb-kinds > button b { margin: 0; font-size: 16px; }
+  .nt .pb-gone { width: 100%; gap: 0; justify-content: space-between; }
+  .nt .pb-gone > .pb-k { display: none; }
+  .nt .pb-gone ul { flex: 1; justify-content: space-between; gap: 4px; }
+  .nt .pb-gone li:nth-child(n+6), .nt .pb-gone em.wide { display: none; }
+  .nt .pb-gone em.narrow { display: block; margin-left: 8px; }
+}

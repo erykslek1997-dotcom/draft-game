@@ -159,9 +159,19 @@ export const JOURNEYS = {
     await t.until('button:has-text("Skip to the "), button:has-text("Sim to the ")', [/^Continue/], { label: 'the season again', limit: 60 });
     if (await t.has(/^Play game 1/)) {
       await t.tap(/^Play game 1/);
-      await t.until('.pg-report', [], { label: 'the report' });
+      await t.until('.pg-before.pg-ask .ask-card', [], { label: 'the first question' });
       await t.page.evaluate(() => history.back());
       await t.until('button:has-text("Sim to the ")', [], { label: 'the season, one step back', limit: 10 });
+      // the report is one tap further, and then the game in its key moments: a question before each half of the plan, one in every stop
+      await t.tap(/^Play game 1/);
+      await t.tap(/^Full report/);
+      await t.until('.pg-report', [], { label: 'the report' });
+      await t.at('season report');
+      await t.page.evaluate(() => history.back());
+      await t.until('.pg-before.pg-ask .ask-card', [], { label: 'the question again', limit: 10 });
+      await answers(t, 'season game');
+      await t.tap(/^Back to the season/);
+      await t.until('button:has-text("Sim to the ")', [], { label: 'the season after a game', limit: 20 });
     }
     await t.open('season how to play', /^How to play/);
     await t.open('season settings', /^Settings/);

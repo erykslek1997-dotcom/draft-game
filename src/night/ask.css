@@ -111,3 +111,31 @@
   :root .nt .pg-before .ask-card .tx { padding: 16px 20px 18px; }
   :root .nt .pg-stop.pg-ask .ask-stop h2 { font-size: 46px; margin: 0 0 14px; }
 }
+/* ---- a game in its key moments (2026-12-31): what your last answer does, over the plays ---- */
+:root .nt .pg-since { flex: none; margin: 0 calc(-1 * var(--pad)); padding: 7px var(--pad) 8px; display: grid; gap: 3px; background: var(--surf); border-bottom: 1px solid var(--rule); animation: pg-say 0.3s ease-out; }
+:root .nt .pg-since > span { font: 600 15px/1.2 var(--cond); color: var(--ink2); }
+:root .nt .pg-since p { min-width: 0; min-height: 34px; margin: 0; display: grid; grid-template-columns: 34px auto minmax(0, 1fr) auto; align-items: center; gap: 0 9px; font: 700 18px/1.15 var(--cond); font-variant-numeric: tabular-nums; }
+:root .nt .pg-since b { font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .nt .pg-since p > span:not(.pg-face) { animation: pg-say 0.22s ease-out; white-space: nowrap; }
+:root .nt .pg-since small { font: 600 16px/1.15 var(--cond); color: var(--ink2); white-space: nowrap; }
+:root .nt .pg-since .up > span:not(.pg-face) { color: var(--green); }
+:root .nt .pg-since .dn > span:not(.pg-face) { color: #F0747B; }
+:root .nt .pg-ctrl .key { flex: 1 1 auto; padding: 0 10px; white-space: nowrap; }
+:root .nt .pg-ctrl button:first-child:has(+ .key[aria-pressed='true']) { flex: 0 0 52px; }
+:root .nt .ask-card.plain > .ask-ph { width: 82px; height: 100%; }
+@media (max-width: 819px) { :root .nt .pg-ctrl .key[aria-pressed='false']:not(.key + .key) { display: none; } }
+@media (min-width: 820px) {
+  :root .nt .pg-since { margin: 10px 0 0; padding: 9px 22px 11px; border-radius: 6px; border-bottom: 0; }
+  :root .nt .pg-since p { font-size: 21px; }
+  :root .nt .pg-since small { font-size: 18px; }
+  :root .nt .pg-play.side .pg-since { grid-column: 1; }
+  :root .nt .pg-ctrl .key { flex: none; padding: 0 12px; }
+  :root .nt .pg-stop .ask-card.plain > .ask-ph { width: 100%; height: clamp(150px, 26vh, 300px); }
+}
+@media (min-width: 1100px) {
+  :root .nt .pg-play.side.told { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; }
+  :root .nt .pg-play.side.told .pg-since { grid-row: 3; }
+  :root .nt .pg-play.side.told .pg-fouls { grid-row: 5; }
+  :root .nt .pg-play.side.told .pg-go { grid-row: 6; }
+  :root .nt .pg-play.side.told .pg-live { grid-row: 2 / 7; }
+}
