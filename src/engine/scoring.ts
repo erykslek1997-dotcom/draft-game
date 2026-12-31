@@ -2722,6 +2722,18 @@ const POS_REQ = Number(envVar('POS_REQ') ?? '0');
 export function positionGaps(team: Team): number {
   return STARTER_SLOTS.filter((sl) => team.roster.filter((p) => p.primaryPosition === sl || positionFitMultiplier(p, sl) >= 0.9).length < 2).length;
 }
+/**
+ * 2026-12-31 (the user, John Stockton for Chauncey Billups took 7.6 off a team, Dwyane Wade for Eddie Jones 8.8): the terms
+ * in `BALL_TERMS` all say one thing, two men need the same ball, and they added up. Past `from` Overall points together they
+ * count `keep`. 600 real teams read the same with it (SRS r 0.902, forecast 0.725, playoff series 0.617).
+ */
+const BALL_EASE = { from: Number(envVar('BALL_FROM') ?? '2'), keep: Number(envVar('BALL_KEEP') ?? '0.3') };
+const BALL_TERMS = (envVar('BALL_TERMS') ?? 'orgDup,helio').split(',');
+export const easedBall = (cost: number): number => (cost <= BALL_EASE.from ? cost : BALL_EASE.from + (cost - BALL_EASE.from) * BALL_EASE.keep);
+function easeBall(adj: [string, number][]): void {
+  const mine = adj.filter(([name, v]) => BALL_TERMS.includes(name) && v < 0), cost = -mine.reduce((sum, [, v]) => sum + v, 0);
+  if (cost > BALL_EASE.from) for (const a of mine) a[1] *= easedBall(cost) / cost;
+}
 const SCORE_V2 = envVar('SCORE_V2') === '1'; // the simple team score (scoringV2.ts) as Overall
 const SC_DUMP = envVar('SC_DUMP') === '1'; // diagnosis only: expose the score's parts
 const teamScores = perTeam<ScoreBreakdown>();
@@ -2794,6 +2806,7 @@ function workOutScore(team: Team): ScoreBreakdown {
     ['spcAdj', d('spcAdj', () => SPC_ADJ * (spacingScore(team) - SPC_MID) / 10)],
     ['posReq', POS_REQ ? -POS_REQ * positionGaps(team) : 0],
   ];
+  easeBall(adj);
   let overallExact = core;
   if (SCORE_V2) { overallExact = scoreV2(team); for (const a of adj) a[1] = 0; }
   if (SC_DUMP) (globalThis as any).__scDump = { quality: qualityPart, fitPart, adj };
@@ -2882,17 +2895,26 @@ export function relCost(f: RelFeatures, med: RelFeatures): number {
 }
 /** What a team pays, in Overall points, for how it stands next to its league: too small, too little shooting, and more men who need the ball than usual (under zero: fewer). */
 export interface LeagueCosts { size: number; spacing: number; ball: number }
+/** 2026-12-31, as `BALL_EASE`: one swap could take the shooting, the ball and the size cost at once (Dwyane Wade for Vince Carter 6.5). Past `from` together they count `keep`. */
+const LEAGUE_EASE = { from: Number(envVar('LEAGUE_FROM') ?? '3'), keep: Number(envVar('LEAGUE_KEEP') ?? '0.5') };
+function easeLeague(c: LeagueCosts): LeagueCosts {
+  const cost = c.size + c.spacing + Math.max(0, c.ball);
+  if (cost <= LEAGUE_EASE.from) return c;
+  const share = (LEAGUE_EASE.from + (cost - LEAGUE_EASE.from) * LEAGUE_EASE.keep) / cost;
+  return { size: c.size * share, spacing: c.spacing * share, ball: c.ball > 0 ? c.ball * share : c.ball };
+}
 const COST_OF: Record<keyof LeagueCosts, ScoreGroup> = { size: 'defense', spacing: 'offense', ball: 'chemistry' };
 /** 2026-12-30: worked out in one place for the shown Overall and for every game (`matchup.ts`), so the season is played on the rating you see. */
 export function leagueCosts(teams: Team[]): LeagueCosts[] {
   const scored = teams.map(scoreTeam), fs = teams.map((t, i) => relFeatures(t, scored[i])), med = relMedians(fs);
   const spacing = leagueSpacingMedian(scored.map((b) => b.spacingScore)), loads = teams.map(seasonBallLoad), ball = leagueSpacingMedian(loads);
-  return teams.map((_, i) => ({ size: REL_ON ? relCost(fs[i], med) : 0, spacing: SPC_REL ? spacingLeagueCost(scored[i].spacingScore, spacing) : 0, ball: loads[i] - ball }));
+  return teams.map((_, i) => easeLeague({ size: REL_ON ? relCost(fs[i], med) : 0, spacing: SPC_REL ? spacingLeagueCost(scored[i].spacingScore, spacing) : 0, ball: loads[i] - ball }));
 }
 /** The same before the league is known, for a rival judging a ten he could still draft: next to the usual league (the medians of four drafts). */
 const USUAL_LEAGUE = { size: 70, spacing: 57 };
 export function usualCosts(team: Team, scored: ScoreBreakdown): number {
-  return relCost(relFeatures(team, scored), { size: USUAL_LEAGUE.size, weak: 0, bench: 0 }) + spacingLeagueCost(scored.spacingScore, USUAL_LEAGUE.spacing) + seasonBallLoad(team);
+  const c = easeLeague({ size: relCost(relFeatures(team, scored), { size: USUAL_LEAGUE.size, weak: 0, bench: 0 }), spacing: spacingLeagueCost(scored.spacingScore, USUAL_LEAGUE.spacing), ball: seasonBallLoad(team) });
+  return c.size + c.spacing + c.ball;
 }
 export function rankTeams(teams: Team[]): { team: Team; breakdown: ScoreBreakdown; rank: number }[] {
   const costs = leagueCosts(teams);
