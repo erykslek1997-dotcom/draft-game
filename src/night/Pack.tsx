@@ -3,6 +3,21 @@ import type { Position } from '../data/schema';
 import { deckSfx } from '../components/deckSounds';
 import { BRAND } from '../brand';
 import { buzz, cx } from './frame';
+import facePG from './packs/PG.webp';
+import goldPG from './packs/PG-gold.webp';
+import redPG from './packs/PG-machine.webp';
+import faceSG from './packs/SG.webp';
+import goldSG from './packs/SG-gold.webp';
+import redSG from './packs/SG-machine.webp';
+import faceSF from './packs/SF.webp';
+import goldSF from './packs/SF-gold.webp';
+import redSF from './packs/SF-machine.webp';
+import facePF from './packs/PF.webp';
+import goldPF from './packs/PF-gold.webp';
+import redPF from './packs/PF-machine.webp';
+import faceC from './packs/C.webp';
+import goldC from './packs/C-gold.webp';
+import redC from './packs/C-machine.webp';
 
 /**
  * A sealed pack (2026-12-30, the user: "W Draw Five mi brakuje że np otwieramy paczkę z graczami i kontrolujemy kiedy się
@@ -15,11 +30,11 @@ export interface PackPrint {
   lines: string[];
   /** The daily's pack is black and gold, the Machine's dark with red on it. */
   look?: 'gold' | 'machine';
-  /** Whose cards are in it: every position has a drawing of its own, and a colour of its own on your table. */
+  /** Whose cards are in it: every position has a colour and a great one of its own. */
   pos?: Position;
 }
 
-const W = 220, H = 308, /** Where it tears. */ TEAR = 47, /** The strip over it, with its teeth. */ CAP = 56;
+const W = 220, H = 308, /** Where it tears. */ TEAR = 54, /** The strip over it, with its teeth. */ CAP = 63;
 /** The torn edge, the same one on both pieces. */
 const EDGE = Array.from({ length: 23 }, (_, i): [number, number] => [(i * W) / 22, TEAR + (i % 2 ? 2.6 : -1.4) + 1.7 * Math.sin(i * 2.1)]);
 const teeth = (y: number, d: number) => Array.from({ length: 23 }, (_, i) => `${(i * W) / 22},${y + (i % 2 ? d : 0)}`);
@@ -27,137 +42,101 @@ const SHAPE = `M${teeth(4, -4).join(' L')} L${W},${H - 4} L${teeth(H - 4, 4).rev
 const px = (x: number, y: number) => `${((x / W) * 100).toFixed(2)}% ${((y / H) * 100).toFixed(2)}%`;
 /** The upper piece from x to x, and all that lies under the tear. */
 const strip = (a: number, b: number) => `polygon(${[px(a, -20), px(b, -20), px(b, TEAR), ...EDGE.filter(([x]) => x > a && x < b).reverse().map(([x, y]) => px(x, y)), px(a, TEAR)].join(', ')})`;
-const BODY = `polygon(${[...EDGE.map(([x, y]) => px(x, y)), px(W, H + 10), px(0, H + 10)].join(', ')})`;
+// a little under the strip: cut on the same line, the two let a dark hair through on pale paper
+const BODY = `polygon(${[...EDGE.map(([x, y]) => px(x, y - 1.4)), px(W, H + 10), px(0, H + 10)].join(', ')})`;
 
-/** The print of it, as one drawing: every piece is this drawing cut another way, so nothing shows before it tears. */
-/** Foil, ink, the lines pressed into it, and the ball in the drawing. */
-const LOOKS = {
-  // 2027-01-01 (the user: "paczka każdej pozycji może powinna wyglądać inaczej"): a colour and a drawing for each position
-  PG: { foil: ['#7A2D0C', '#D86C27', '#B14C16', '#F2964A', '#C65C1F', '#79300F'], ink: '#FFF6E6', seam: '#1C0D05', thick: 3, ball: '#E77A2E', line: '#1C0D05' },
-  SG: { foil: ['#0B2140', '#1F5FA8', '#16477F', '#4A8FD4', '#1C5496', '#0A1D38'], ink: '#FFF6E6', seam: '#050E1C', thick: 3, ball: '#E77A2E', line: '#1C0D05' },
-  SF: { foil: ['#0B3022', '#1F7A55', '#15583D', '#44A37A', '#1B6748', '#09281C'], ink: '#FFF6E6', seam: '#04130D', thick: 3, ball: '#E77A2E', line: '#1C0D05' },
-  PF: { foil: ['#281138', '#68359A', '#48236E', '#9560C4', '#572C83', '#210E2F'], ink: '#FFF6E6', seam: '#11061A', thick: 3, ball: '#E77A2E', line: '#1C0D05' },
-  C: { foil: ['#1F2329', '#5D6672', '#3E4550', '#87919E', '#4C5460', '#1B1E24'], ink: '#FFF6E6', seam: '#0A0C0F', thick: 3, ball: '#E77A2E', line: '#1C0D05' },
-  gold: { foil: ['#0A0B0E', '#2A2C33', '#17181D', '#3A3C45', '#14151A', '#08090B'], ink: '#E5C06A', seam: '#E5C06A', thick: 1.4, ball: '#17181D', line: '#E5C06A' },
-  machine: { foil: ['#1B0A0C', '#3A1418', '#1A0C0E', '#4B1A1F', '#220D10', '#120708'], ink: '#F27A80', seam: '#E0525A', thick: 1.6, ball: '#2A0E12', line: '#F27A80' },
+/** Pictures of dots, one colour each: the shadows of a photo on the paper packs, its lights on the two dark ones. The paper under him is in the picture, so what is printed behind him stays behind. */
+const FACE: Record<Position, { url: string; gold: string; machine: string; /** Its width for a height of one. */ wide: number }> = {
+  PG: { url: facePG, gold: goldPG, machine: redPG, wide: 152 / 117 },
+  SG: { url: faceSG, gold: goldSG, machine: redSG, wide: 140 / 117 },
+  SF: { url: faceSF, gold: goldSF, machine: redSF, wide: 160 / 117 },
+  PF: { url: facePF, gold: goldPF, machine: redPF, wide: 144 / 117 },
+  C: { url: faceC, gold: goldC, machine: redC, wide: 160 / 117 },
 };
-/** The ball, `r` across its half, turned a little. */
-const Ball = ({ x, y, r, turn = 0, fill, line }: { x: number; y: number; r: number; turn?: number; fill: string; line: string }) => (
-  <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${r / 40})`}>
-    <circle r="40" fill={fill} />
-    <circle cx="-12" cy="-14" r="24" fill="#fff" opacity="0.14" />
-    <path d="M0 -40 V40 M-40 0 H40 M-28 -28.5 C-9 -14 -9 14 -28 28.5 M28 -28.5 C9 -14 9 14 28 28.5" fill="none" stroke={line} strokeWidth={r > 30 ? 2.6 : 3.6} />
-    <circle r="40" fill="none" stroke={line} strokeWidth={r > 30 ? 2.6 : 3.6} />
-  </g>
-);
-/** The same ball on every pack, doing what that man does with it: passed around, shot over the arc, on the wing, on the block, through the rim. */
-function Drawing({ pos, ink, fill, line }: { pos: Position; ink: string; fill: string; line: string }) {
-  const thin = { fill: 'none', stroke: ink, strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const, way = { ...thin, strokeDasharray: '1 7', strokeWidth: 3 };
-  switch (pos) {
-    case 'PG':
-      return (
-        <>
-          <path {...way} d="M70 88 C58 76 48 72 36 72 M150 88 C162 76 172 72 184 72 M72 118 C60 130 50 134 40 134 M148 118 C160 130 170 134 180 134" />
-          {[[25, 72], [195, 72], [28, 134], [192, 134]].map(([x, y]) => <circle key={x} {...thin} cx={x} cy={y} r="8" />)}
-          <Ball x={110} y={102} r={38} turn={-18} fill={fill} line={line} />
-        </>
-      );
-    case 'SG':
-      return (
-        <>
-          <path {...way} d="M22 146 C40 84 82 60 112 62 C142 64 166 80 177 98" />
-          <path {...thin} d="M206 62 V112 M160 108 A18 5 0 0 1 196 108 A18 5 0 0 1 160 108 M196 108 H206 M162 111 L168 138 M194 111 L188 138 M171 113 L187 138 M185 113 L169 138" />
-          <Ball x={92} y={70} r={19} turn={24} fill={fill} line={line} />
-        </>
-      );
-    case 'SF':
-      return (
-        <>
-          <path {...thin} strokeWidth={3.4} d="M124 66 C92 66 54 74 20 100 M120 84 C92 86 60 96 34 118 M126 101 C102 104 76 114 54 132 M138 115 C120 120 96 130 80 144" />
-          <Ball x={156} y={88} r={29} turn={32} fill={fill} line={line} />
-        </>
-      );
-    case 'PF':
-      return (
-        <>
-          <path d="M78 66 H142 L172 146 H48 Z" fill={ink} opacity="0.14" />
-          <path {...thin} d="M78 66 H142 L172 146 H48 Z M78 66 A32 11 0 0 1 142 66 M62 86 H50 M55 106 H42 M158 86 H170 M165 106 H178 M14 146 H206" />
-          <path {...thin} strokeDasharray="5 6" d="M78 66 A32 11 0 0 0 142 66" />
-          <Ball x={146} y={118} r={21} turn={-14} fill={fill} line={line} />
-        </>
-      );
-    default:
-      return (
-        <>
-          <path d="M44 56 H176 V134 H44 Z" fill={ink} opacity="0.12" />
-          <path {...thin} d="M44 56 H176 V134 H44 Z M84 84 H136 V122" />
-          <path {...thin} d="M84 84 V122" />
-          <path {...thin} d="M76 140 L90 192 M144 140 L130 192 M90 143 L122 192 M130 143 L98 192 M83 166 L102 145 M137 166 L118 145 M92 192 L137 166 M128 192 L83 166" />
-          <Ball x={110} y={116} r={25} turn={12} fill={fill} line={line} />
-          {/* the near half of the rim, over the ball on its way through */}
-          <path {...thin} strokeWidth={4} d="M74 136 A36 8 0 0 0 146 136" />
-        </>
-      );
-  }
-}
+/** High enough to go under the colour below it. */
+const FACE_H = 200;
+const PAPER = '#EFE6D0', DARK = '#17181D', CREAM = '#F4EFE3', BLACK = '#1E1C18';
+/** The paper, the colour printed on it, the words on that colour, the line over it, and the wall behind the man. */
+const LOOKS = {
+  PG: { paper: PAPER, print: '#DB642B', ink: CREAM, line: BLACK, wall: '#DB642B' },
+  SG: { paper: PAPER, print: '#2163AE', ink: CREAM, line: BLACK, wall: '#2163AE' },
+  SF: { paper: PAPER, print: '#1F7C57', ink: CREAM, line: BLACK, wall: '#1F7C57' },
+  PF: { paper: PAPER, print: '#6E3DA1', ink: CREAM, line: BLACK, wall: '#6E3DA1' },
+  C: { paper: PAPER, print: '#B3313B', ink: CREAM, line: BLACK, wall: '#B3313B' },
+  gold: { paper: DARK, print: '#E5C06A', ink: BLACK, line: '#E5C06A', wall: '#E5C06A' },
+  machine: { paper: DARK, print: '#8C222C', ink: CREAM, line: '#E0525A', wall: '#E0525A' },
+};
+const wave = (y: number) => `M-10 ${y} C50 ${y - 12} 120 ${y + 12} 230 ${y - 16}`;
+/** The print of it, as one drawing: every piece is this drawing cut another way, so nothing shows before it tears.
+ * 2027-01-01, the user on the packs by position: "Coś pomiędzy A i B, twarze graczy mogą być bardziej w tle", "może zamiast
+ * PRIMEBALL to tam pozycja?", "Primeball może jeszcze w tle za graczem jakoś?": an old paper pack, the position on the band,
+ * a great one of it in pale dots, and the name of the game behind him like the wall at a press conference. */
 function PackArt({ name, lines, look, pos = 'PG', top: cap }: PackPrint & { /** Only what lies over the tear, for the strip: a sixth of the drawing to paint again as it tears. */ top?: boolean }) {
-  const id = useId(), words = name.toUpperCase().split(' '), two = lines.length > 1, size = Math.min(two ? 42 : 50, 372 / Math.max(...words.map((w) => w.length))), { foil, ink, seam, thick, ball, line } = LOOKS[look ?? pos];
-  /** The last line of the name stands over the small ones. */
-  const foot = H - 62 - (lines.length - 1) * 19;
+  const id = useId(), { paper, print, ink, line, wall } = LOOKS[look ?? pos], face = FACE[pos], two = lines.length > 1, /** Where the colour begins. */ low = two ? 247 : 256, word = look === 'machine' ? 'THE MACHINE' : BRAND.toUpperCase();
   return (
     <svg viewBox={`0 0 ${W} ${cap ? CAP : H}`} style={cap ? { height: `${(CAP / H) * 100}%` } : undefined} aria-hidden>
       <defs>
-        <linearGradient id={`${id}f`} x1="0" y1="0" x2="1" y2="0.18">
-          {foil.map((c, i) => (
-            <stop key={i} offset={[0, 0.16, 0.36, 0.6, 0.82, 1][i]} stopColor={c} />
+        {/* the light across it, and down it */}
+        <linearGradient id={`${id}f`} x1="0" y1="0" x2="1" y2="0.06">
+          {([[0, '#000', 0.42], [0.07, '#000', 0.08], [0.17, '#fff', 0.16], [0.3, '#fff', 0], [0.74, '#000', 0.03], [0.86, '#fff', 0.08], [0.94, '#000', 0.16], [1, '#000', 0.46]] as const).map(([at, c, o]) => (
+            <stop key={at} offset={at} stopColor={c} stopOpacity={o} />
           ))}
         </linearGradient>
         <linearGradient id={`${id}v`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.2" />
-          <stop offset="0.3" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.42" />
+          <stop offset="0" stopColor="#fff" stopOpacity="0.12" />
+          <stop offset="0.1" stopColor="#000" stopOpacity="0.12" />
+          <stop offset="0.2" stopColor="#000" stopOpacity="0" />
+          <stop offset="0.82" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.34" />
         </linearGradient>
-        <pattern id={`${id}c`} width="5" height="24" patternUnits="userSpaceOnUse">
-          <rect width="2" height="24" fill="#fff" opacity="0.2" />
-          <rect x="2.5" width="2" height="24" fill="#000" opacity="0.26" />
+        <radialGradient id={`${id}k`}>
+          <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}d`}>
+          <stop offset="0" stopColor="#000" stopOpacity="0.26" />
+          <stop offset="1" stopColor="#000" stopOpacity="0" />
+        </radialGradient>
+        <pattern id={`${id}c`} width="4" height="22" patternUnits="userSpaceOnUse">
+          <rect width="1.6" height="22" fill="#fff" opacity="0.2" />
+          <rect x="2" width="1.6" height="22" fill="#000" opacity="0.24" />
         </pattern>
         <clipPath id={`${id}s`}>
           <path d={SHAPE} />
         </clipPath>
       </defs>
       <g clipPath={`url(#${id}s)`}>
-        <rect width={W} height={H} fill={`url(#${id}f)`} />
-        {/* the seams of a ball, bigger than the pack */}
-        <g fill="none" stroke={seam} strokeWidth={thick} opacity={0.32}>
-          {!cap && <path d={`M-10 206 C60 176 160 176 ${W + 10} 206`} />}
-          <path d="M110 -10 C92 100 92 210 110 330" />
-          <path d="M-6 44 C62 100 62 226 -6 292" />
-          <path d={`M${W + 6} 44 C158 100 158 226 ${W + 6} 292`} />
-        </g>
-        <rect width={W} height={H} fill={`url(#${id}v)`} />
+        <rect width={W} height={H} fill={paper} />
         {!cap && (
-          <g transform={two ? 'translate(17.6 8.6) scale(0.84)' : undefined}>
-            <Drawing pos={pos} ink={ink} fill={ball} line={line} />
-          </g>
+          <>
+            {Array.from({ length: 8 }, (_, i) => (
+              <text key={i} x={i % 2 ? -46 : 6} y={78 + i * 24.5} className="pk-wall" fill={wall} opacity={i % 2 ? 0.17 : 0.1}>{`${word}\u2003${word}\u2003${word}`}</text>
+            ))}
+            <image href={look ? face[look] : face.url} x={(W - face.wide * FACE_H) / 2} y={TEAR} width={face.wide * FACE_H} height={FACE_H} />
+            <path d={`${wave(low)} V330 H-10 Z`} fill={print} />
+            <path d={wave(low - 7)} fill="none" stroke={paper} strokeWidth="4" />
+            <path d={wave(low - 11)} fill="none" stroke={line} strokeWidth="2.5" />
+            {lines.map((l, i) => (
+              <text key={l} x={W / 2} y={two ? 266 + i * 15 : 279} className={two ? 'pk-small' : 'pk-line'} fill={ink}>{l}</text>
+            ))}
+            {/* creases, a light side and a dark one each */}
+            {[[34, 88, -16], [184, 92, 12], [44, 262, 12], [178, 258, -14]].map(([x, y, turn]) => (
+              <g key={x} transform={`translate(${x} ${y}) rotate(${turn})`}>
+                <ellipse rx="7" ry="36" fill={`url(#${id}k)`} />
+                <ellipse cx="8" rx="6" ry="32" fill={`url(#${id}d)`} />
+              </g>
+            ))}
+          </>
         )}
-        <rect width={W} height="24" fill={`url(#${id}c)`} />
-        {!cap && <rect y={H - 24} width={W} height="24" fill={`url(#${id}c)`} />}
+        <rect y="22" width={W} height={TEAR - 22} fill={print} />
+        <text x={W / 2} y="46" className="pk-name" fill={ink}>{name.toUpperCase()}</text>
+        <rect width={W} height={H} fill={`url(#${id}f)`} />
+        <rect width={W} height={H} fill={`url(#${id}v)`} />
+        <rect width={W} height="22" fill={`url(#${id}c)`} />
+        {!cap && <rect y={H - 22} width={W} height="22" fill={`url(#${id}c)`} />}
         <path d={`M0 ${TEAR} H${W}`} stroke="#000" strokeOpacity="0.35" strokeWidth="1.2" strokeDasharray="3 4" />
         <path d={`M0 ${TEAR - 5} l7 5 l-7 5 Z M${W} ${TEAR - 5} l-7 5 l7 5 Z`} fill="#0B0D11" />
       </g>
-      <text x={W / 2} y="40" className="pk-brand" fill={ink}>
-        {look === 'machine' ? 'THE MACHINE' : BRAND.toUpperCase()}
-      </text>
-      {!cap && words.map((w, i) => (
-        <text key={w} x={W / 2} y={foot - (words.length - 1 - i) * size * 1.04} className="pk-name" fontSize={size} fill={ink}>
-          {w}
-        </text>
-      ))}
-      {!cap && lines.map((l, i) => (
-        <text key={l} x={W / 2} y={H - 38 - (lines.length - 1 - i) * 19} className={i ? 'pk-small' : 'pk-line'} fill={ink}>
-          {l}
-        </text>
-      ))}
     </svg>
   );
 }
@@ -202,6 +181,11 @@ export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /
   const box = useRef<HTMLButtonElement>(null), left = useRef<HTMLSpanElement>(null), rest = useRef<HTMLSpanElement>(null), rays = useRef<HTMLSpanElement>(null), glow = useRef<HTMLSpanElement>(null), mouth = useRef<HTMLSpanElement>(null), it = useRef({ p: 0, dir: 1, from: 0, base: 0, down: false, moved: false, heard: 0, over: false, runs: false, ran: false, raf: 0 }), open = useRef(onOpen);
   const mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
   open.current = onOpen;
+  // the faces of the packs still to come, and of the Machine's: they are there before the pack is
+  useEffect(() => {
+    const t = window.setTimeout(() => Object.values(FACE).forEach((f) => [print.look ? f[print.look] : f.url, f.machine].forEach((url) => (new Image().src = url))), 300);
+    return () => window.clearTimeout(t);
+  }, [print.look]);
   /** On the element itself: a render here cost the first move of the finger three frames. */
   const touch = () => box.current?.parentElement?.classList.add('touched');
   /** Torn so far, 0 to 1. */
