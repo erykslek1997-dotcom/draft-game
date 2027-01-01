@@ -27,6 +27,8 @@ export const TEMPO = {
   take: 2300,
   /** Your card lifting before the next deal. */
   pick: 800,
+  /** Its pack and its cards take about 7 seconds; after this long something is wrong with them. */
+  stuck: 15000,
 };
 
 /** Tale of the tape: position by position before Submit. */
