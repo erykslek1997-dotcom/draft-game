@@ -7,6 +7,7 @@ import { planOn } from '../engine/planTargets';
 import { defenseRating, offenseRating } from '../engine/ratingScale';
 import { nightUnder, type Call, type Man, type Spent } from './planAhead';
 import { canShoot, deep, hitFrom, one, passes, rimGuard, rimOf, runs, top } from './planFacts';
+import { filmOf, type Film } from './planFilm';
 import { nameOf } from './planNames';
 import { guardSays, say, type SayKey } from './planSays';
 
@@ -25,6 +26,8 @@ export interface Bet {
   /** If it moves no shots: who gets less of the ball, and who gets more. */
   less?: PlayerSpan;
   more?: PlayerSpan;
+  /** One trip of it, step by step. */
+  film?: Film;
   /** How the bet stands after a part of the game. */
   came: (s: Spent) => Came;
 }
@@ -181,5 +184,6 @@ function yourAttack(l: Man[], them: Man[], fives: [Lineup, Lineup], c: Call): Be
 /** What you bet on when they attack, and when you do. */
 export function betsOf(m: Match, fives: [Lineup, Lineup], c: Call): [Bet, Bet] {
   const trips = tripsIn(m), d = nightUnder(trips, fives, { ...c, attack: undefined, tempo: undefined }), a = nightUnder(trips, fives, { ...c, defense: undefined, guard: undefined });
-  return [yourDefense(d.men[1], fives, c, m.house), yourAttack(a.men[0], a.men[1], fives, c)];
+  const films = [m.house?.noThrees ? undefined : filmOf(1, d, fives, c), filmOf(0, a, fives, c)];
+  return [yourDefense(d.men[1], fives, c, m.house), yourAttack(a.men[0], a.men[1], fives, c)].map((x, i) => (films[i] ? { ...x, film: films[i], came: films[i]!.came } : x)) as [Bet, Bet];
 }

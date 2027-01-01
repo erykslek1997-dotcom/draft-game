@@ -1,6 +1,7 @@
 import { cx } from '../night/ui';
 import type { Bet, Came, Zone } from './planBet';
 import { nameOf } from './planNames';
+import PlanFilm from './PlanFilm';
 import { Face } from './PlanPieces';
 
 /** A half floor of 132 by 104, and where the word of each part of it stands. */
@@ -49,7 +50,8 @@ function Picture({ shots, less, more }: Bet) {
   );
 }
 /** One half of the plan: what you close, what that opens, and what you bet on. */
-export default function BetCard({ of, x, more }: { of: string; x: Bet; more?: string }) {
+export default function BetCard({ of, x, more, still }: { of: string; x: Bet; more?: string; still?: boolean }) {
+  if (x.film) return <PlanFilm key={x.film.key} film={x.film} more={more} still={still} />;
   return (
     <section className="pg-bet" aria-live="polite" aria-label={of}>
       <Picture {...x} />
@@ -68,9 +70,9 @@ export function HowItGoes({ l }: { l: { x: Bet; came: Came }[] }) {
     <ul className="pg-goes">
       {l.map(({ x, came }) => (
         <li key={x.closes} className={came.tone}>
-          <b>{x.opens}</b>
+          <b>{x.film?.name ?? x.opens}</b>
           <span>
-            {came.facts} <i>{came.night}</i>
+            {x.film ? <i>{came.facts}</i> : came.facts} {came.night && <i>{came.night}</i>}
           </span>
         </li>
       ))}

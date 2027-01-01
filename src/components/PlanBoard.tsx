@@ -163,7 +163,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
   };
   const more = (what: string, shown: number, of: number) => shown < of && <More what={what} n={of - shown} onMore={() => (buzz(8), showAllPlans(), setAll(true))} />;
   // whom you named for a plan stays with it while you look at the others
-  const aims = useRef<Partial<Record<DefenseFocus, Aim>>>({}), ways = useRef<Partial<Record<AttackFocus, Way>>>({});
+  const was = useRef(plan), aims = useRef<Partial<Record<DefenseFocus, Aim>>>({}), ways = useRef<Partial<Record<AttackFocus, Way>>>({});
   const set = (x: Partial<Plan>) => {
     const now = { ...plan, ...x };
     if (now.defense) aims.current[now.defense] = { stop: now.stop, also: now.also };
@@ -233,16 +233,18 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
   };
   if (!wide) {
     // one half at a time (2026-12-28, the user: "popracował nad ux na telefonie"; the whole of it was four screens long)
-    const chosen = plan.defense && setOf(plan.defense) === 'man' ? man : plan.defense, says = { d: chosen && talkDefense(mine, his, chosen, { ...aim(chosen), guard: plan.guard }), a: plan.attack && talkAttack(mine, his, plan.attack, way(plan.attack), theirs) }, note = { d: known1, a: known2 };
-    const half = (at: 'd' | 'a', cards: ReactNode, more: ReactNode) => (
+    const chosen = plan.defense && setOf(plan.defense) === 'man' ? man : plan.defense, says = { d: chosen && talkDefense(mine, his, chosen, { ...aim(chosen), guard: plan.guard }), a: plan.attack && talkAttack(mine, his, plan.attack, way(plan.attack), theirs) }, note = { d: known1, a: known2 }, bet = { d: their, a: your };
+    const half = (at: 'd' | 'a', cards: ReactNode, more: ReactNode, last?: ReactNode) => (
       <section>
         <div className="pg-opts tiles">{cards}</div>
-        {says[at] && (
+        {says[at] && !bet[at].film && (
           <p className="pg-says" aria-live="polite">
             {says[at]} {note[at] && <em>{note[at]}</em>}
           </p>
         )}
         {more}
+        {bet[at].film && <BetCard of={at === 'a' ? 'Your attack' : 'Their attack'} x={bet[at]} more={note[at]} />}
+        {last}
       </section>
     );
     return (
@@ -283,8 +285,8 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
                 {ATTACK.map((x) => attack(x, false))}
                 {more('attacks', ATTACK.length, attacksAll)}
               </>,
+              plan.attack && who[plan.attack] && <div className="pg-aim">{who[plan.attack]}</div>,
               <div className="pg-aim">
-                {plan.attack && who[plan.attack]}
                 <p>How fast?</p>
                 {paces}
               </div>,
@@ -292,7 +294,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
           )}
         </div>
         <div className="pg-dock">
-          {page !== 'so' && (page === 'a' ? <BetCard of="Your attack" x={your} /> : <BetCard of="Their attack" x={their} />)}
+          {page !== 'so' && (page === 'a' ? !your.film && <BetCard of="Your attack" x={your} /> : (page === 'five' || !their.film) && <BetCard of="Their attack" x={{ ...their, film: undefined }} />)}
           {go}
         </div>
       </>
@@ -327,7 +329,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
         </div>
         <h2 className="pg-pace">How fast?</h2>
         {paces}
-        <BetCard of="Your attack" x={your} more={known2} />
+        <BetCard of="Your attack" x={your} more={known2} still={plan.attack === was.current.attack} />
         {go}
       </section>
     </div>
