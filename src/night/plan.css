@@ -631,7 +631,7 @@
 :root .nt .pg-bet p { margin: 7px 0 0; font: 600 16.500px/1.28 var(--cond); color: #4A4438; }
 :root .nt .pg-bet p.new { color: #7A5A10; }
 :root .nt .pg-film { border-radius: 5px; overflow: hidden; background: var(--card); color: var(--cink); }
-:root .nt .pg-film .floor { position: relative; display: block; width: 100%; padding: 0; background: #2A2119; }
+:root .nt .pg-film .floor { position: relative; display: flex; align-items: flex-start; width: 100%; padding: 0; background: #2A2119; }
 :root .nt .pg-film svg { display: block; width: 100%; }
 :root .nt .pg-film .l { fill: none; stroke: rgb(236 230 215 / 0.28); stroke-width: 0.25; }
 :root .nt .pg-film .hoop { fill: none; stroke: var(--red); stroke-width: 0.35; }

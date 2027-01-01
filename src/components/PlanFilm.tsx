@@ -54,7 +54,7 @@ export default function PlanFilm({ film, more, still }: { film: Film; more?: str
   return (
     <section className="pg-film" aria-label={film.name}>
       <button type="button" className="floor" aria-label={last ? 'Once more' : 'Next step'} onClick={() => (buzz(8), (rests.current = false), setAt(last ? -1 : k + 1))}>
-        <svg viewBox="-25 -3.9 50 30.9" aria-hidden>
+        <svg viewBox="-25 -3.9 50 30.9" preserveAspectRatio="xMidYMin meet" aria-hidden>
           <defs>
             <clipPath id={id}>
               <circle r={R - 0.2} />

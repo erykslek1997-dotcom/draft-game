@@ -152,7 +152,7 @@ function inside(n: Nights): Film {
     key: `inside${x.p.id}`, name: 'Go inside', off: 0, men: cast(l.map((y) => y.p), them), start, ...turnsAt('two', l, n.men[1], 0),
     steps: [
       { say: say('f.in.1', { x: name, p: nameOf(ball.p) }), fact: say('f.in.more', { a: r(sum(l, 'was', 'rim')), b: r(sum(l, 'now', 'rim')) }), at: a, ball: X, lines: [{ kind: 'pass', from: P, to: X, bend: -2 }], names: [P, X] },
-      { say: say('f.in.2', { h: nameOf(helps.by), m: nameOf(helps.p) }), fact: rim.how === 'blocks' ? say('f.in.blocks', { wall: nameOf(rim.p), k: one(rim.p.box.bpg) }) : rim.how === 'stands' ? say('f.in.stands', { wall: nameOf(rim.p) }) : say('f.in.none'), at: b, ball: X, lines: [{ kind: 'run', from: H }], names: [X, H, `o${helps.i}`] },
+      { say: say('f.in.2', { h: nameOf(helps.by), m: nameOf(helps.p) }), fact: rim.how === 'blocks' ? say(x.by === rim.p ? 'f.in.blocks.on' : 'f.in.blocks', { wall: nameOf(rim.p), x: name, k: one(rim.p.box.bpg) }) : rim.how === 'stands' ? say('f.in.stands', { wall: nameOf(rim.p) }) : say('f.in.none'), at: b, ball: X, lines: [{ kind: 'run', from: H }], names: [X, H, `o${helps.i}`] },
       { say: say('f.in.3', { x: name }), fact: say('f.in.usual', { w }), at: e, ball: 'rim', lines: [], names: [X, `d${x.i}`, H] },
     ],
   };
