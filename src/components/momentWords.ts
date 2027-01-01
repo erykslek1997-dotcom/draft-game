@@ -19,6 +19,8 @@ export const margin = (m: Takes, today: boolean) => (m.need[0] === 'one' ? 1 : 2
 export const needWords = (m: Takes, who: string, within = margin(m, false)): string => {
   const in_ = m.po ? ' in a playoff game' : ' in a game';
   if (m.need[0] === 'one' || m.need[0] === 'close') return `You win a ${m.po ? 'playoff ' : ''}game by ${within === 1 ? 'one point' : `${num(within).toLowerCase()} points or less`} with ${who} on the floor.`;
+  // two minutes, one shot: Joe Johnson's night in Boston
+  if (m.need[0] === 'pts' && m.need[1]! <= 2) return `${who} makes one shot for you${in_}. One is enough.`;
   const n = m.need[1], what: Record<Stat, string> = { pts: `scores ${n}`, tpm: `makes ${n} threes`, reb: `takes ${n} rebounds`, ast: `has ${n} assists`, stl: `has ${n} steals`, blk: `blocks ${n} shots` };
   return `${who} ${what[m.need[0]]} for you${in_}.`;
 };
