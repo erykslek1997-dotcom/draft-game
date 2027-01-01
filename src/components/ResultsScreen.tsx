@@ -5,7 +5,7 @@ import { DC, ROT_PAIRS, rankMinutes } from '../engine/rotation';
 import { ladderResults, recordDraft } from '../online/career';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
-import { rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown, type ScoreGroup } from '../engine/scoring';
+import { ballSharers, rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown, type ScoreGroup } from '../engine/scoring';
 import { SegBar, SegLegend } from './ScoreParts';
 import { cx } from '../night/ui';
 import { evaluateLeague, type TeamLeagueEvaluation } from '../engine/leagueSimulation';
@@ -75,6 +75,7 @@ import type { PlayerSpan } from '../data/schema';
 import { CAP_LIMIT, ROSTER_SIZE } from '../engine/positions';
 import { Actions, Btn, Dialog, EmptyNote, H3, Kv, Mast, NightGame, NightVoices, PhoneDock, RosterList, Tally, fmtCaps, lastName, usePhone } from '../night/ui';
 import { effectiveTalent } from '../engine/grades';
+import { BEST_AI } from '../engine/leagues';
 import { LeagueMark } from '../night/league';
 import { RankHero, teamPanel } from '../night/seasonPieces';
 import { primeOf } from '../engine/prime';
@@ -650,7 +651,17 @@ function ScoreDetails({ team, breakdown, fit, field }: { team: Team; breakdown: 
 /** 2026-12-10 (the user: "usunął ile coś waży, resztę w jednakowym pasku co i dlaczego, albo lista rozwijana"): a score
  * group as a card — name, score and grade, one meter; "What's in it" opens the parts, each on the same bar, and for
  * Offense and Defense the split of where the points came from. */
-function ScoreGroupCard({ g, tone, subs }: { g: { key: ScoreGroup; label: string; value: number; grade: string; parts: ReturnType<typeof offenseParts> | null }; tone?: 'weak' | 'good'; subs: ProfileRow[] }) {
+/** What the team pays next to this league, under the group it comes out of (`leagueCosts`): told from a point up. */
+function leagueCostLine(key: ScoreGroup, team: Team, league: ScoreBreakdown['league']): string | null {
+  const off = (v: number) => `${v.toFixed(1)} off the rating`;
+  if (!league) return null;
+  if (key === 'defense' && league.size >= 1) return `A small five for this league: ${off(league.size)}.`;
+  if (key === 'offense' && league.spacing >= 1) return `Little shooting for this league: ${off(league.spacing)}.`;
+  const men = key === 'chemistry' && league.ball >= 1 ? ballSharers(team).slice(0, 3).map((p) => lastName(p.playerName)) : [];
+  if (men.length < 2) return null;
+  return `${men.slice(0, -1).join(', ')} and ${men[men.length - 1]} ${men.length > 2 ? 'all' : 'both'} need the ball: ${off(league.ball)}. Only in the regular season.`;
+}
+function ScoreGroupCard({ g, tone, subs }: { g: { key: ScoreGroup; label: string; value: number; grade: string; cost: string | null; parts: ReturnType<typeof offenseParts> | null }; tone?: 'weak' | 'good'; subs: ProfileRow[] }) {
   const [open, setOpen] = useState(false);
   const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
   return (
@@ -664,6 +675,7 @@ function ScoreGroupCard({ g, tone, subs }: { g: { key: ScoreGroup; label: string
       <div className="scg-meter">
         <div className="bar"><i style={{ width: pct(g.value) }} /></div>
       </div>
+      {g.cost && <p className="scg-cost">{g.cost}</p>}
       <button type="button" className="scg-more" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         {open ? 'Hide' : 'What’s in it'} <span aria-hidden>{open ? '▴' : '▾'}</span>
       </button>
@@ -1080,7 +1092,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   const [filesOpen, setFilesOpen] = useState(false);
   const careerTitle = humanRanked && seasonState.status === 'done' && seasonDone ? seasonState.playoffs?.championId === humanRanked.team.id : undefined;
   useEffect(() => {
-    if (!humanRanked || daily?.testing) return;
+    if (!humanRanked || daily?.testing || league === BEST_AI) return;
     // a daily opened again can play its season again: the first one (saved just above) is the one that counts
     const first = daily ? dailyDraftResult(daily.mode, daily.day)?.season : undefined;
     recordDraft({ id: careerId, mode: careerMode, daily: !!daily, place: humanRanked.rank, field: ranked.length, overall: humanRanked.breakdown.overall, title: first ? first.playoffs === 'Champions' : careerTitle, ...(onLadder ? { league } : {}) }, humanRanked.team.roster.map((s) => s.id));
@@ -1150,7 +1162,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     const value = g?.score ?? 0;
     // Offense and Defense lead with their own split; the same-named row underneath would repeat them.
     const parts = key === 'offense' ? heroOffenseParts : key === 'defense' ? heroDefenseParts : null;
-    return { key, label: GROUP_LABEL[key], value, share: g?.weight ?? 0, grade: fieldGrade(value), parts };
+    return { key, label: GROUP_LABEL[key], value, share: g?.weight ?? 0, grade: fieldGrade(value), cost: leagueCostLine(key, heroTeam, hero.breakdown.league), parts };
   });
   const groupGap = (r: (typeof groupRows)[number]) => r.value - (medianOf(fieldGroupScores[r.key]) ?? 0);
   const weakGroup = [...groupRows].sort((x, y) => groupGap(x) - groupGap(y))[0]?.key;

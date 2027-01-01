@@ -452,13 +452,15 @@
 @media (min-width: 1100px) {
   :root .nt .pg-before { max-width: 1240px; padding-top: 24px; gap: 20px; }
   :root .nt .pg-all { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 48px; }
-  :root .nt .pg-all > section { display: grid; gap: 14px; align-content: start; }
-  /* the season under their coach, beside the bench */
-  :root .nt .pg-all > section:nth-child(5) { grid-column: 2; }
-  :root .nt .pg-all:has(> :nth-child(5)) > section:nth-child(3) { grid-row: 2 / 4; }
+  :root .nt .pg-all > div { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+  :root .nt .pg-all section { display: grid; gap: 14px; align-content: start; }
   :root .nt .pg-before .pg-board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
-  :root .nt .pg-before .pg-go { margin-top: 8px; justify-content: flex-end; }
-  :root .nt .pg-before .pg-go .btn { flex: 0 1 300px; }
+  /* the way on lies under the right-hand column and stays in sight: one big button, the others under it */
+  :root .nt .pg-before .pg-board > section:has(> .pg-go) { display: flex; flex-direction: column; }
+  :root .nt .pg-before .pg-go { flex-wrap: wrap; margin-top: 10px; padding: 14px 0 16px; background: linear-gradient(transparent, var(--bg) 16px); }
+  :root .nt .pg-before .pg-go .btn.go { flex: 1 0 100%; min-height: 66px; font-size: 22px; }
+  /* one more button is no reason for a second row */
+  :root .nt .pg-before .pg-go:not(:has(.btn:nth-child(3))) .btn.go { flex: 1.8 0 0; }
   :root .nt .pg-opts { gap: 10px; }
   :root .nt .pg-sketch { width: 74px; }
   :root .nt .pg-opt { padding: 10px 12px; column-gap: 14px; grid-template-rows: auto minmax(0, 1fr); }

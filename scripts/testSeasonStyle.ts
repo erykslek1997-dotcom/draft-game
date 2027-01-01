@@ -126,9 +126,9 @@ ok('the replay of a game with a style', same(again.final, w.final), `${again.fin
 /* every way for every five: whole orders, whole sentences */
 for (const team of teams) {
   const own5 = five(team);
-  for (const d of STYLE_DEFENSES) ok('a line on a defense', /^[A-Z].{8,110}\.$/.test(styleDefends(own5, d)) && !/undefined|NaN|\bnull/.test(styleDefends(own5, d)), styleDefends(own5, d));
-  for (const a of ATTACKS) ok('a line on an attack', /^[A-Z].{8,110}\.$/.test(styleAttacks(own5, a)) && !/undefined|NaN|\bnull/.test(styleAttacks(own5, a)), styleAttacks(own5, a));
-  ok('a line on the legs', /^[A-Z].{8,110}\.$/.test(styleRuns(own5)), styleRuns(own5));
+  for (const d of STYLE_DEFENSES) ok('a line on a defense', /^\p{Lu}.{8,110}\.$/u.test(styleDefends(own5, d)) && !/undefined|NaN|\bnull/.test(styleDefends(own5, d)), styleDefends(own5, d));
+  for (const a of ATTACKS) ok('a line on an attack', /^\p{Lu}.{8,110}\.$/u.test(styleAttacks(own5, a)) && !/undefined|NaN|\bnull/.test(styleAttacks(own5, a)), styleAttacks(own5, a));
+  ok('a line on the legs', /^\p{Lu}.{8,110}\.$/u.test(styleRuns(own5)), styleRuns(own5));
 }
 for (const defense of STYLE_DEFENSES) for (const attack of ATTACKS) { const p = styleOn({ defense, attack }, five(you), five(opp)); ok('orders', p.defense === defense && p.attack === attack && !!p.star && !!p.stop && Object.values(styleNames({ defense, attack })).every(Boolean), JSON.stringify(p)); }
 

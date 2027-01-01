@@ -364,6 +364,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
         <h2 className="pg-pace">How fast?</h2>
         {paces}
         <Expect l={your} about="when you attack" more={known2} />
+        {go}
       </section>
     </div>
   );

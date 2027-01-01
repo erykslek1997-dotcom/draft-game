@@ -109,7 +109,8 @@ export function talkAttack(five: Lineup, foes: Lineup, a: AttackFocus, { star, r
       return assists(top(own, passes, 2));
     case 'glass': {
       const mine = top(own, (p) => p.box.rpg, 2), [big] = top(his, (p) => p.box.rpg);
-      return `${boards(mine)} ${nameOf(big)} had ${one(big.box.rpg)} for them.`;
+      const theirs = `${nameOf(big)} had ${one(big.box.rpg)} for them.`;
+      return short(`${boards(mine)} ${theirs}`, `${boards(mine.slice(0, 1))} ${theirs}`);
     }
     default: {
       if (hunt === RIM) return blocks(his);

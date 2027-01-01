@@ -101,17 +101,8 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .links a { color: var(--ink2); font-size: 14px; text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }
 
 /* opponent row */
-.opp { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
-.opp li { padding: 6px 12px; min-width: 0; border-left: 1px solid var(--rule); display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
-.opp li:first-child { border-left: 0; padding-left: 0; }
-.opp img, .opp .ini { grid-row: span 3; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--surf2); display: grid; place-items: center; font: 700 13px var(--cond); color: var(--ink3); }
-.opp .pos { font: 700 12px var(--sans); color: var(--ink3); }
-.opp .who { font: 700 18px/1.1 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.opp .c { font: 500 12px var(--num); color: var(--ink3); white-space: nowrap; }
-.opp li.e { display: block; }
-.opp li.e span { display: block; }
-.opp li.e .who { color: var(--ink3); font: italic 500 16px var(--sans); }
-.opp li.new .who { color: var(--red); }
+.opp { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.opp li { min-width: 0; display: grid; }
 
 /* your five */
 .slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
@@ -176,21 +167,12 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .deal { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; border-top: 1.5px solid var(--rule2); border-bottom: 1.5px solid var(--rule2); padding: 16px 0; }
 .deal p { margin: 0; font-size: 13px; font-style: italic; color: var(--ink2); line-height: 1.45; }
 .deal p b { font-style: normal; color: var(--gold); }
-.back { width: 96px; height: 134px; border-radius: 3px; border: 1.5px solid var(--ink); background: repeating-linear-gradient(45deg, #121418 0 6px, #17191E 6px 12px); display: grid; place-items: center; box-shadow: 4px 4px 0 var(--surf2), 8px 8px 0 var(--surf); }
+/* a dark leather back: the seams of a ball, a cream edge and a thin line inside it (2026-12-30) */
+.back { width: 96px; height: 134px; border-radius: 5px; border: 1.5px solid var(--ink); background: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20200%20200%27%3E%3Cg%20fill=%27none%27%20stroke=%27%23C8641F%27%20stroke-width=%272.4%27%20stroke-opacity=%27.62%27%3E%3Cpath%20d=%27M100-10V210M-10%20100H210M22-10C78%2050%2078%20150%2022%20210M178-10C122%2050%20122%20150%20178%20210%27/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat, radial-gradient(130% 100% at 28% 12%, #32353D, #1B1D23 48%, #0E0F13); outline: 1px solid rgba(236, 230, 215, 0.2); outline-offset: -6px; display: grid; place-items: center; box-shadow: 4px 4px 0 var(--surf2), 8px 8px 0 var(--surf); }
 .mark { position: relative; width: 40px; height: 40px; border-radius: 6px; border: 1.5px solid var(--ink); background: var(--bg); display: grid; place-items: center; font: 800 28px/1 var(--cond); }
 .mark::after { content: ''; position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
 
 /* tale of the tape */
-.tape { width: 100%; border-collapse: collapse; }
-.tape td { padding: 10px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
-.tape td.pos { width: 70px; text-align: center; font: 800 20px var(--cond); color: var(--ink3); }
-.tape .pl { display: flex; align-items: center; gap: 12px; }
-.tape td.r .pl { flex-direction: row-reverse; text-align: right; }
-.tape img, .tape .ini { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--surf2); display: grid; place-items: center; font: 700 14px var(--cond); color: var(--ink3); flex: none; }
-.tape b { display: block; font: 700 20px/1.1 var(--cond); }
-.tape td.r b { color: var(--ink2); }
-.tape small { font: 500 12px var(--num); color: var(--ink3); }
-
 /* live game */
 .speeds { display: flex; gap: 14px; font: 600 16px var(--num); color: var(--ink3); }
 .speeds u { text-decoration: none; color: var(--ink); border-bottom: 2px solid var(--ink); }
@@ -267,8 +249,6 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .recap p .res.g { color: var(--gold); }
 .recap p .jk { font: 800 18px var(--cond); font-style: normal; color: var(--gold); }
 
-/* 2026-12-25: five names in half a tablet's width: the season line ran into the next man */
-@media (min-width: 601px) and (max-width: 1100px) { .opp .c { white-space: normal; overflow-wrap: anywhere; } .opp li { padding: 6px; column-gap: 6px; } .opp img, .opp .ini { width: 28px; height: 28px; } .opp .who { font-size: 15px; } }
 
 /* phone */
 .phone-only { display: none !important; }
@@ -278,14 +258,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
   aside > :not(.keep) { display: none; }
   .phone-only { display: block !important; }
   .t b { font-size: 28px; }
-  .opp { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .opp li { display: block; padding: 4px 4px; text-align: center; }
-  .opp img, .opp .ini { margin: 0 auto 4px; width: 30px; height: 30px; }
-  .opp li span { display: block; }
-  .opp .who { font-size: 13px; white-space: normal; line-height: 1.05; }
-  .opp .c, .opp .pos { display: none !important; }
-  .opp li.e .pos { display: block !important; font: 700 16px var(--cond); }
-  .slots { gap: 6px; }
+  .slots, .opp { gap: 6px; }
   .slot { height: 116px; }
   .slot img, .slot .ini { width: 32px; height: 32px; font-size: 12px; }
   .slot .nm { font-size: 14px; }
@@ -572,6 +545,7 @@ h3.gold { color: var(--gold); border-color: var(--gold); }
 .scg-meter { margin: 12px 0 6px; }
 .scg.good .scg-meter .bar i { background: var(--green); }
 .scg.weak .scg-meter .bar i { background: var(--red); }
+.scg .scg-cost { margin: 10px 0 8px; font: 500 14px/1.4 var(--sans); color: var(--ink2); }
 .scg-more { display: inline-flex; gap: 6px; align-items: center; margin: 2px 0 0; padding: 4px 0; background: none; border: 0; font: 600 12px var(--sans); letter-spacing: 0.02em; color: var(--ink3); cursor: pointer; }
 .scg-more:hover, .scg.open .scg-more { color: var(--ink); }
 .scg-body { display: grid; gap: 14px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }

@@ -1,5 +1,5 @@
 import { perTeam } from './teamMemo';
-import { microwaveReserves, sharedBallLoad } from './scoring';
+import { microwaveReserves, seasonBallLoad, type LeagueCosts } from './scoring';
 import { envVar } from './env';
 import type { Team } from './types';
 import { projectedNetRating } from './netRatingProjection';
@@ -25,6 +25,8 @@ import { computeOffensiveTalent } from './talent';
  * `netRatingA`/`netRatingB` used before this refactor folded them in here too. */
 export interface MatchupTeamCache {
   overall?: number;
+  /** What the shown Overall pays for how the team stands next to its league. In the playoffs the ball costs nothing. */
+  league?: LeagueCosts;
   netRating?: number;
   huntingPotential?: number;
   huntability?: DefensiveHuntabilityResult;
@@ -281,8 +283,6 @@ export interface MatchupProjection {
   seriesWinProbA: number;
 }
 
-// On at 1: season projection vs real SRS 0.8838 → 0.8842 (2 reads the same); Overall, the playoffs and the series judge untouched.
-const USE_SHARE_SEASON = Number(envVar('USE_SHARE_SEASON') ?? '1');
 const PO_MICRO = Number(envVar('PO_MICRO') ?? '2.5'); // playoff-projection series 0.5851 -> ~0.591; Overall, SRS, prior untouched
 const PO_SIM = Number(envVar('PO_SIM') ?? '2'); // 2026-12-16: on (the user)
 const PO_SIM_CAP = Number(envVar('PO_SIM_CAP') ?? '44');
@@ -321,19 +321,20 @@ export function projectMatchup(
   // team plays its shortened rotation (`playoffRotation`) — its own cache, built once a team.
   if (context === 'playoffs' && PO_SIM !== 1) {
     const a = playoffSide(teamA), b = playoffSide(teamB);
-    teamA = a.team; teamB = b.team; cacheA = a.cache; cacheB = b.cache;
+    teamA = a.team; teamB = b.team; cacheA = { ...a.cache, league: cacheA?.league }; cacheB = { ...b.cache, league: cacheB?.league };
   }
   const netMargin = (cacheA?.netRating ?? projectedNetRating(teamA).net) - (cacheB?.netRating ?? projectedNetRating(teamB).net);
   const oA = cacheA?.overall ?? scoreTeam(teamA).overall;
   const oB = cacheB?.overall ?? scoreTeam(teamB).overall;
-  // 2026-12-02 (`USE_SHARE_SEASON`, measurement; the user: Harden with Kareem): two stars on one ball cost over a regular
-  // season (real 1998-2026: -0.7 net), not in the playoffs, where the series judge reads no such cost.
-  const shareCost = context === 'season' && USE_SHARE_SEASON ? USE_SHARE_SEASON * (sharedBallLoad(teamA) - sharedBallLoad(teamB)) : 0;
+  // 2026-12-30: a game is played on the Overall the results screen shows. Before, the season left out what a team pays for its size and
+  // spacing next to the league, and the screen left out the ball its stars share.
+  const paid = (team: Team, c?: MatchupTeamCache) => (c?.league ? c.league.size + c.league.spacing : 0) + (context === 'season' ? (c?.league?.ball ?? seasonBallLoad(team)) : 0);
+  const leagueCost = paid(teamA, cacheA) - paid(teamB, cacheB);
   // 2026-12-04 (`PO_MICRO`, measurement; the user: "to ma sens"): in the playoffs a scoring reserve (the Microwave trait)
   // is worth less than his season says — 316 real playoff teams since 1997, the 29 with one won 0.45 ± 0.15 series fewer
   // than projected (Barbosa's Suns, Crawford's and Lou Williams's Clippers), the rest +0.05.
   const microCost = context === 'playoffs' && PO_MICRO ? PO_MICRO * (microwaveReserves(teamA) - microwaveReserves(teamB)) : 0;
-  const overallMargin = (oA - oB - shareCost - microCost) * (context === 'single' ? OVERALL_POINTS_PER_UNIT : LEAGUE_OVERALL_POINTS_PER_UNIT);
+  const overallMargin = (oA - oB - leagueCost - microCost) * (context === 'single' ? OVERALL_POINTS_PER_UNIT : LEAGUE_OVERALL_POINTS_PER_UNIT);
   const styleWeight = STYLE_WEIGHT[context];
   const styleA = styleWeight > 0 ? (cacheA?.style ?? styleProfile(teamA)) : null;
   const styleB = styleWeight > 0 ? (cacheB?.style ?? styleProfile(teamB)) : null;

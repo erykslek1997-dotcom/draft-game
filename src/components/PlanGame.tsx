@@ -3,13 +3,15 @@ import { reducedMotion } from '../settings';
 import { wakeAudio } from '../audio/context';
 import type { Lineup } from '../engine/bestFive';
 import { dealMatch } from '../engine/planDeal';
-import { drawsUp, elapsed, fiveNow, linesOf, menOf, nextAlone, NIGHTS, outsLeft, samePlan, secondsOf, seenOf, stateOf, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
+import { drawsUp, elapsed, fiveNow, linesOf, menOf, nextAlone, NIGHTS, outsLeft, samePlan, secondsOf, seenOf, stateOf, tripsIn, usualOf, type Clock, type Match, type Move, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { benchFacts, timeoutVoice, type SeriesLine, type SeriesSide } from '../engine/deskSeries';
 import '../night/plan.css';
 import { useBack } from '../night/back';
 import { buzz, cx, H3 } from '../night/ui';
 import { attackSeen, attacksHow, capital, changes, defendsHow, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, tempoSeen, theirFive, theirMen, timeOf, whenOf, type Men, type Spell } from './planWords';
 import { aheadOf, spentOf } from './planAhead';
+import { askStop, didOf, firstPlan } from './planAsk';
+import PlanAsk, { Links, StopAsk, WhatItDid } from './PlanAsk';
 import PlanBoard, { CameTrue, Pairs } from './PlanBoard';
 import { flare, GOLD, useGround } from '../night/groundMood';
 import { Bug, Face, Men5, rivalOf, seamOf, Tabs, usIn, type Draft, type Rival } from './PlanPieces';
@@ -74,6 +76,8 @@ export interface Counted {
   ready: boolean;
   /** By how much you have to win it. */
   needs?: number;
+  /** So many questions in place of the report and the settings, and one in every time-out (`PlanAsk.tsx`). */
+  asks?: number;
 }
 /** Shut after, and gone after. The styles know the same two (`pg-tip`). */
 const TIP = { shut: 330, all: 1300 };
@@ -104,17 +108,27 @@ export default function PlanGame({ game }: { game?: Counted }) {
     return () => l.forEach((id) => window.clearTimeout(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tip]);
+  /** The report or the settings, from the question; its answers so far lie on the board. */
+  const [full, setFull] = useState<{ step: 0 | 1; plan: Plan } | null>(null);
+  const begin = (plan: Plan, close?: string[], sim?: boolean) => {
+    wakeAudio();
+    const l: Move[] = [{ kind: 'plan', plan, ...(close ? { close } : {}), ...(sim ? { alone: true } : {}) }];
+    if (sim || reducedMotion()) call(l, sim ? 'sim' : 'play');
+    else setTip(l);
+  };
   const drawn = { again: () => start({ ...match, seed: `${match.seed.split('~')[0]}~${Date.now().toString(36)}` }), other: () => start(fresh()) };
   return (
     <div className="nt pg" style={{ '--c': rival.bg, '--k': rival.fg } as CSSProperties}>
-      {phase === 'before' ? (
-        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} head={game?.head} scout={game?.scout} onStart={(plan, close, sim) => { wakeAudio(); const l: Move[] = [{ kind: 'plan', plan, ...(close ? { close } : {}), ...(sim ? { alone: true } : {}) }]; if (sim || reducedMotion()) call(l, sim ? 'sim' : 'play'); else setTip(l); }} other={game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
+      {phase === 'before' && game?.asks && !full ? (
+        <PlanAsk key={match.seed} match={match} n={game.asks} head={game.head} onStart={begin} onFull={(step, plan) => (setFull({ step, plan }), window.scrollTo(0, 0))} onBack={game.onBack} />
+      ) : phase === 'before' ? (
+        <PlanReport key={match.seed} match={match} rival={rival} usual={usual} head={game?.head} scout={game?.scout} first={full ?? undefined} onStart={begin} other={full ? { label: 'Back', go: () => (setFull(null), window.scrollTo(0, 0)) } : game ? { label: 'Back', go: game.onBack } : { label: 'Other teams', go: drawn.other }} />
       ) : phase === 'play' ? (
         <Play key={moves.length} wait={!!tip} match={match} start={moves} rival={rival} men={men} usual={usual} view={view} from={held} onView={setView} onMoves={game?.onMoves} onLeave={game?.onBack} onStop={(l, at) => (setHeld(at), call(l, 'stop'))} onDone={(l) => call(l, 'end')} />
       ) : phase === 'sim' ? (
         <Simmed match={match} start={moves} rival={rival} men={men} onDone={(l) => call(l, 'end')} />
       ) : phase === 'stop' ? (
-        <Stopped key={moves.length} match={match} clock={held} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} onCall={(m) => call([...moves, m], 'play')} />
+        <Stopped key={moves.length} match={match} clock={held} numbers={view.numbers} moves={moves} rival={rival} men={men} usual={usual} asks={game?.asks} onCall={(m) => call([...moves, m], 'play')} />
       ) : (
         <End match={match} t={stateOf(match, moves)} rival={rival} men={men} usual={usual} game={game} drawn={drawn} />
       )}
@@ -157,7 +171,7 @@ const TELLS = 4;
 const expected = (m: Match, t: State, x: Spell) => aheadOf(m, t.parts.find((p) => p.from >= x.from)!.fives, x.plan).flat();
 
 /* ------------------------------ a time-out ------------------------------ */
-function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
+function Stopped({ match, moves, clock, numbers, rival, men, usual, asks, onCall }: { asks?: number; match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
   const t = stateOf(match, moves);
   useGround({ seam: seamOf(rival, t.score) });
   const was = t.plans![0], on = t.parts[t.parts.length - 1].fives, foes = theirFive(match, t), theirs = useMemo(() => fiveNow(match, t, 1), [match, t]), wide = useWide(), auto = useMemo(() => fiveNow(match, t, 0), [match, t]), [mine, setMine] = useState<Lineup>(auto);
@@ -242,13 +256,34 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
       </button>
     </div>
   );
-  return (
-    <main className="pg-stop">
+  const [full, setFull] = useState(!asks || !!draw), ask = useMemo(() => {
+    const p = hurts && hurts.who, line = p && linesOf(t.live)[1][p.id], usually = p && theirMen(match, t, usual!).find((x) => x.p === p);
+    return full || !usual ? null : askStop(match, t, [mine, theirs], p && line ? { p, points: line.pts, usually: Math.round(usually?.usually ? usually.pts : 0) } : undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [full, usual, match, t]);
+  const top = (
+    <>
       <Bug score={t.score} when={timeOf(clock ?? t.clock)} rival={rival} />
       <header>
         <h1>{own ? 'Time-out' : 'Their time-out'}</h1>
         <span>{outsLeft(t.stops, 0, t.clock)} left</span>
       </header>
+    </>
+  );
+  const sheet = stats && <PlanStats match={match} live={t.live!} upTo={all} rival={rival} marks={marks} shots={shotsOf(t.live!, match.seed)} plan={was} onClose={() => setStats(false)} />;
+  if (!full)
+    return (
+      <main className="pg-stop pg-ask">
+        {top}
+        {so && so.minutes >= TELLS && <WhatItDid l={didOf(on, tripsIn(match), was, so, asks === 1 ? firstPlan(match) : undefined)} />}
+        {ask && <StopAsk {...ask} onTake={(p) => onCall({ kind: 'plan', plan: { ...was, ...p } })} />}
+        <Links of={[['Full settings', () => (setFull(true), window.scrollTo(0, 0))], ['Stats', () => setStats(true)]]} />
+        {sheet}
+      </main>
+    );
+  return (
+    <main className="pg-stop">
+      {top}
       {wide || draw ? (
         <>
           {news}
@@ -259,7 +294,7 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, onCall }: { 
       ) : (
         <PlanBoard {...board} first={news} five={{ name: 'Your five', now: trouble ? `${nameOf(trouble)}: 5 fouls` : `Energy ${legsOf(t, 0, menOf(mine))}`, warn: !!trouble }} under={sub && <p className="pg-says">{sub}.</p>} go={go} />
       )}
-      {stats && <PlanStats match={match} live={t.live!} upTo={all} rival={rival} marks={marks} shots={shotsOf(t.live!, match.seed)} plan={was} onClose={() => setStats(false)} />}
+      {sheet}
     </main>
   );
 }
@@ -282,6 +317,19 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
     if (won) flare();
   }, [won]);
   useEffect(showAllPlans, []);
+  /** In place of what you expected: what each answer did, a stretch of the game each. Who set everything by himself has given none. */
+  const base = game?.asks === 1 ? firstPlan(match) : undefined, did = game?.asks && usual ? spells.map((x) => ({ x, l: didOf(t.parts.find((p) => p.from >= x.from)!.fives, tripsIn(match), x.plan, spentOf(t, usual, x.from, x.to), base) })).filter(({ l }) => l.length) : [];
+  const answers = did.length > 0 && (
+    <section className="pg-answers">
+      <H3>What your answers did</H3>
+      {did.map(({ x, l }) => (
+        <Fragment key={x.from}>
+          {did.length > 1 && <p className="pg-was"><b>From {whenOf(x.at) === 'Tip-off' ? 'the tip-off' : whenOf(x.at)}</b></p>}
+          <WhatItDid l={l} />
+        </Fragment>
+      ))}
+    </section>
+  );
   return (
     <main className="pg-end">
       <header className={cx(won && 'won')}>
@@ -294,19 +342,22 @@ function End({ match, t, rival, men, usual, game, drawn }: { match: Match; t: St
         box(page === 'you' ? 0 : 1)
       ) : (
         <>
+          {answers}
           <Lead live={t.live!} upTo={t.live!.moments.length} rival={rival} />
           <div className="pg-boxes">
-            <section>
-              <H3>What you expected</H3>
-              {spells.map((x) => (
-                <Fragment key={x.from}>
-                  <p className="pg-was">
-                    <b>{whenOf(x.at)}</b> You {defendsHow(x.plan, men)} and {attacksHow(x.plan, men)}
-                  </p>
-                  {usual && <CameTrue l={expected(match, t, x)} spent={spentOf(t, usual, x.from, x.to)} />}
-                </Fragment>
-              ))}
-            </section>
+            {!answers && (!game?.asks || usual) && (
+              <section>
+                <H3>What you expected</H3>
+                {spells.map((x) => (
+                  <Fragment key={x.from}>
+                    <p className="pg-was">
+                      <b>{whenOf(x.at)}</b> You {defendsHow(x.plan, men)} and {attacksHow(x.plan, men)}
+                    </p>
+                    {usual && <CameTrue l={expected(match, t, x)} spent={spentOf(t, usual, x.from, x.to)} />}
+                  </Fragment>
+                ))}
+              </section>
+            )}
             <section>
               <H3>What {rival.team} did</H3>
               <ol className="pg-log">

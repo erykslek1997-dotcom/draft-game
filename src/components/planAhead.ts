@@ -95,7 +95,7 @@ export type Call = Pick<Plan, 'stop' | 'star' | 'hunt'> & Partial<Pick<Plan, 'de
 const top = <T,>(l: T[], f: (x: T) => number) => l.reduce((b, x) => (f(x) > f(b) ? x : b));
 const n = (v: number, one: string) => `${Math.round(v)} ${one}${Math.round(v) === 1 ? '' : 's'}`;
 /** A man of one side: what he does with nobody told anything, and what he does now, in a whole game. */
-interface Man {
+export interface Man {
   p: PlayerSpan;
   i: number;
   by: PlayerSpan;
@@ -277,7 +277,7 @@ function yours(l: Man[], them: Man[], c: Call, fives: [Lineup, Lineup]): Ahead[]
   }
   if (c.attack === 'inside')
     return [
-      { key: 'in', sure: 'likely', text: `${names([...l].sort((a, b) => b.now.rim - a.now.rim).slice(0, 2).map((x) => x.p))} get the ball under the rim.`, why: blocks(foes), check: innerOf(l, 0, 1) },
+      { key: 'in', sure: 'likely', text: `${names([...l].sort((a, b) => b.now.rim - a.now.rim).slice(0, 2).map((x) => x.p))} get the ball inside.`, why: blocks(foes), check: innerOf(l, 0, 1) },
       met.paint >= 0.6 ? { key: `wall:${wall.id}`, sure: 'risk', text: `${nameOf(wall)} blocks the way.`, why: wallOf(wall), check: twosOf(l) } : cold(less, outside(less)),
     ];
   if (c.attack === 'threes') {

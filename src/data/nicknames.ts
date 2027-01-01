@@ -27,8 +27,11 @@ export function nicknameFor(name: string): string | undefined {
   return NICKNAMES.get(normalizePlayerName(name));
 }
 
+/** The family name comes first in his language: "Y. Ming" would cut the wrong one. */
+export const FAMILY_FIRST = 'Yao Ming';
 /** "Shaquille O'Neal" -> "S. O'Neal". */
 export function initialAndSurname(name: string): string {
+  if (name === FAMILY_FIRST) return name;
   const w = name.split(' ');
   return w.length < 2 ? name : `${w[0][0]}. ${w.slice(1).join(' ')}`;
 }
@@ -64,6 +67,7 @@ export function nameForms(name: string, forms: string[]): string[] {
 /** A phone's slot has room for about seven letters: a longer surname gives way to the first name
  * ("Klay" for Thompson; 2026-10-29, the user: "Może być po prostu 'Klay'"). */
 export function surnameOf(shown: string): string {
+  if (shown === FAMILY_FIRST) return 'Yao';
   const w = shown.split(' ');
   return w.length > 2 && /^(Jr\.?|Sr\.?|II|III|IV)$/i.test(w[w.length - 1]) ? w.slice(-2).join(' ') : w[w.length - 1];
 }

@@ -4,7 +4,7 @@ import { TeamLogo } from '../components/TeamLogo';
 import { PLACE } from '../components/runWords';
 import { cx } from './frame';
 
-const SIGN: Record<Exclude<PlaceKind, 'game' | 'hard'>, ReactNode> = {
+export const SIGN: Record<Exclude<PlaceKind, 'game' | 'hard'>, ReactNode> = {
   market: <path d="M5 9h14l-1.3 10.5H6.3L5 9Zm3.2 0V7a3.8 3.8 0 0 1 7.6 0v2" />,
   camp: <path d="M3 19.5 12 5l9 14.5H3Zm9-6.5-4 6.5h8L12 13Z" />,
   event: <path d="M8.2 9a3.8 3.8 0 1 1 5.6 3.3c-1.2.7-1.8 1.4-1.8 2.7m0 3.4v.4" />,

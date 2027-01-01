@@ -92,13 +92,32 @@ function noise(dur: number, vol: number, freq: number, delay = 0, type: BiquadFi
 }
 
 export const deckSfx = {
+  /** Starts the audio with the finger down, so the first sound doesn't hold up the first move. */
+  ready(): void {
+    ctx();
+  },
   /** A riffle: a quick run of soft card slaps. */
   shuffle(): void {
     for (let i = 0; i < 9; i++) noise(0.05, 0.16, 2600 + i * 120, i * 0.035);
   },
+  /** Foil tearing, a few millimetres of it. */
+  tear(): void {
+    noise(0.07, 0.26, 3200 + Math.random() * 2600, 0, 'highpass');
+    noise(0.05, 0.16, 1400 + Math.random() * 500, 0.02);
+  },
+  /** The pack is open; with a star in it, a chord under the light. */
+  open(star: boolean): void {
+    noise(0.28, 0.3, 2400, 0, 'highpass');
+    if (star) [262, 392, 523, 784].forEach((f, i) => tone(f, 0.9, 'triangle', 0.07, 0.05 + i * 0.05));
+  },
   /** One card sliding off the deck. */
   deal(): void {
     noise(0.16, 0.2, 1800, 0, 'bandpass');
+  },
+  /** One card hitting the table. */
+  land(): void {
+    noise(0.05, 0.16, 900, 0, 'lowpass');
+    tone(130, 0.06, 'sine', 0.07);
   },
   /** A card turning over as it lands. */
   flip(): void {

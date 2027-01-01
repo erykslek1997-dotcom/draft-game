@@ -1,7 +1,7 @@
 import type { Team } from './types';
 import { TEAM_COUNT } from './positions';
 import { projectMatchup, styleProfile, type MatchupTeamCache } from './matchup';
-import { scoreTeam } from './scoring';
+import { leagueCosts, scoreTeam } from './scoring';
 import { projectedNetRating } from './netRatingProjection';
 import { fitScore } from './fit';
 import { defensiveHuntability } from './defensiveHuntability';
@@ -16,8 +16,11 @@ import { defensiveHuntability } from './defensiveHuntability';
  * `simulateSeason` quietly rebuilding it fresh inside every one of N calls.
  */
 export function buildMatchupCache(teams: Team[]): Map<string, MatchupTeamCache> {
-  return new Map(teams.map((t) => [t.id, matchupSide(t)]));
+  const costs = leagueCosts(teams);
+  return new Map(teams.map((t, i) => [t.id, { ...matchupSide(t), league: costs[i] }]));
 }
+/** The same for a bracket of fives or a Duel, which are not rated against a league. */
+export const buildFivesCache = (teams: Team[]): Map<string, MatchupTeamCache> => new Map(teams.map((t) => [t.id, matchupSide(t)]));
 /** One team's side of every matchup. Asked for early, it is ready when the result of the draft opens (`teamMemo.ts`). */
 export const matchupSide = (t: Team): MatchupTeamCache => ({
   overall: scoreTeam(t).overallExact,

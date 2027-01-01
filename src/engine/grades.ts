@@ -7,6 +7,7 @@ import { normalizePlayerName } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import TEAM_CONTEXT from '../data/teamContext.json';
 import { estimatedMinutesPerGame } from './minutesPerGame';
+import { realSpan } from './realAdvancedLookup';
 import { registerNamedShift } from './namedShift';
 import { calibratedDisplayTalent, ENGINE_BLOCKS_OFF, hasUserWindowOrder, labelTierTop, onLabelScale, tabledPlayersByTier, tierBand as calibrationBand, userTalCeiling, userTalTarget, tierCalibrationFor, UNCALIBRATED_DISPLAY_MAX, UNCALIBRATED_TIER_MAX, windowMeasure } from './tierCalibration';
 import {
@@ -1938,6 +1939,28 @@ function pb2Talent(span: PlayerSpan, own: number): number | null {
   const off = USER_WINDOW_ORDER[span.playerName] ? own - (pb2Best.get(k) ?? own) : peak && peak.id === span.id ? 0 : w && p && w.n >= 2 ? e.slope * (w.mean - p.mean) : own - (pb2Best.get(k) ?? own);
   return e.m + Math.min(0, off);
 }
+/**
+ * 2026-12-31 (the user's yes to the table: Patty Mills 80 -> 72, Isaiah Joe 76 -> 72, Vlade Divac 81 -> 78): a man who played under 27 minutes a
+ * game is rated on rates a full night would have worn down, so each minute short costs `per` talent, at most half of what he has over
+ * `floor` (a deep reserve stays what he is). 600 real teams: 0.903 -> 0.902, the forecast 0.730 -> 0.731.
+ */
+const FEW_MINUTES = { from: 27, per: 1.2, floor: 50, share: 0.5 };
+function fewMinutes(span: PlayerSpan, talent: number): number {
+  const mpg = realSpan(span)?.mpg;
+  return mpg === undefined ? 0 : Math.max(0, Math.min(FEW_MINUTES.per * (FEW_MINUTES.from - mpg), FEW_MINUTES.share * (talent - FEW_MINUTES.floor)));
+}
+/**
+ * 2026-12-31 (the user: "Widzisz jeszcze jakiś dziwnych graczy?", "Dla mnie np Ray Allen", "tak, rozszerz regułę"): what the team did with a man on
+ * the floor put helpers of great teams over All-Stars (Danny Green 83, Ray Allen 82, Amar'e Stoudemire 78). A man's best window moves towards what his
+ * numbers and his honours say (scripts/buildCareerPull.ts writes [the move, the talent it was measured at]), his other windows less the further
+ * they are below it, so the order of his own years stays.
+ */
+import careerPullData from '../data/careerPull.json';
+const CAREER_PULL = (envVar('CAREER_PULL') ?? '1') === '1'; const PULL_FADE = 15;
+function careerPull(span: PlayerSpan, talent: number): number {
+  const to = CAREER_PULL ? (careerPullData as unknown as Record<string, [number, number]>)[normalizePlayerName(span.playerName)] : undefined;
+  return to ? to[0] * Math.max(0, Math.min(1, 1 - (to[1] - talent) / PULL_FADE)) : 0;
+}
 export function effectiveTalent(span: PlayerSpan): number {
   const cached = effectiveTalentCache.get(span.id);
   if (cached !== undefined) return cached;
@@ -1948,6 +1971,8 @@ export function effectiveTalent(span: PlayerSpan): number {
   const pre = precomputedEffectiveTalent(span.id);
   let result = (pre ?? displayTalentForSpan(tierContextFor(span))) + (TAL_NUDGE_ENV.get(normalizePlayerName(span.playerName)) ?? 0);
   if (PB2 && pre === undefined) { const m = pb2Talent(span, result); if (m !== null) result = m; }
+  if (pre === undefined) result -= fewMinutes(span, result);
+  if (pre === undefined) result += careerPull(span, result);
   effectiveTalentCache.set(span.id, result);
   return result;
 }

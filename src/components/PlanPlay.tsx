@@ -35,8 +35,10 @@ export interface View {
   floor: boolean;
   /** On a wide screen, the shots and the whole game in numbers beside the plays. */
   panel: boolean;
+  /** The play is drawn on the floor while it runs. */
+  arrows: boolean;
 }
-const VIEW: View = { speed: 12, numbers: false, floor: true, panel: true }, KEY = 'pb-match-view';
+const VIEW: View = { speed: 12, numbers: false, floor: true, panel: true, arrows: true }, KEY = 'pb-match-view';
 export function loadView(): View {
   try {
     const v = { ...VIEW, ...(JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as Partial<View>) };
@@ -89,6 +91,7 @@ function ViewSheet({ view, plain, wide, set, onClose, onLeave }: { view: View; /
           ) : (
             <Pick label="Over the plays" value={view.numbers && !plain ? 'numbers' : view.floor || view.numbers ? 'floor' : 'none'} of={plain ? [['floor', 'The floor'], ['none', 'Nothing']] : [['floor', 'The floor'], ['numbers', 'Your plan'], ['none', 'Nothing']]} onPick={(v) => set({ ...view, floor: v === 'floor', numbers: v === 'numbers' })} />
           )}
+          {(wide ? view.panel : view.floor && !(view.numbers && !plain)) && <Pick label="Arrows on the floor" value={view.arrows ? 1 : 0} of={yes} onPick={(v) => set({ ...view, arrows: !!v })} />}
           <Pick label="Sound" value={muted ? 0 : 1} of={yes} onPick={(v) => setSoundMuted(!v)} />
         </div>
         <button type="button" className="btn go" onClick={onClose}>
@@ -272,6 +275,8 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
         const t = performance.now(), ms = Math.min(100, t - was), v = me.view.speed, left = board.c.left - end, wait = need * Math.min(1, READ / v);
         was = t;
         if (me.waits) continue;
+        // the men have to get there too
+        if (board.takes) ((need = Math.max(need, board.takes * Math.max(1, v / READ))), (board.takes = 0));
         // per second of yours, so many of theirs
         const rate = Math.min(Math.max(1, v / slower), wait > 0 ? (left * 1000) / wait : Infinity);
         need = Math.max(0, need - ms * Math.max(1, v / READ));
@@ -462,7 +467,7 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
   }, [live, filmOf]);
   const isFilm = useCallback((i: number) => !!filmOf(live, i), [live, filmOf]), above = head.i !== null, top = above && !skips ? filmOf(live, head.i!) : null;
   const controls = <Controls paused={paused} speed={view.speed} quarter={quarter} skips={skips} onPause={pause} onSpeed={(speed) => (buzz(8), setPaused(false), onView({ ...view, speed }))} onSkip={!offer && !called && !skips && !part.last && !over ? skip : undefined} />;
-  const floor = (bare: boolean) => <LiveFloor board={board} live={live} shots={shots} upTo={upTo} rival={rival} plan={plan} seed={match.seed} speed={view.speed} still={calm || skips} bare={bare} />;
+  const floor = (bare: boolean) => <LiveFloor board={board} live={live} shots={shots} upTo={upTo} rival={rival} plan={plan} seed={match.seed} speed={view.speed} still={calm || skips} arrows={view.arrows} bare={bare} />;
   const m = shown && shown.live.moments[shown.x.i];
   return (
     <main className={cx('pg-play', panel && 'side')}>

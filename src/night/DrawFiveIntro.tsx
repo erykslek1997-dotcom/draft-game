@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useRef, type CSSProperties } from 'react';
 import type { PlayerSpan, Position } from '../data/schema';
 import { draftPool } from '../data/draftPool';
 import { STARTER_SLOTS } from '../engine/positions';
@@ -7,7 +7,9 @@ import type { Lineup } from '../engine/bestFive';
 import { maskName } from '../components/bombMask';
 import { Btn, fmtCaps } from './frame';
 import { CardBack, FitShortName, NFace, SLOT_NAME, spanBand } from './ui';
+import { PackPicture } from './Pack';
 import { PrimeCard } from './PrimeCard';
+import { useStory } from './story';
 
 /** The card the entry screen explains: a gold star who isn't in today's game, so nothing is given away. */
 const STARS = ['Stephen Curry', 'Magic Johnson', 'Larry Bird', 'Kevin Durant'];
@@ -93,10 +95,12 @@ export function DrawFiveIntro({
   onStart: (skipNextTime: boolean) => void;
 }) {
   const star = useMemo(() => sampleStar(new Set([...board, ...Object.values(opponent?.lineup ?? {})].flatMap((s) => (s ? [s.playerName] : [])))), [board, opponent]);
+  const box = useRef<HTMLElement>(null);
+  useStory(box, 'five');
   const theirs = STARTER_SLOTS.flatMap((s) => (opponent?.lineup?.[s] ? [opponent.lineup[s]!] : []));
   const band = theirs.length ? spanBand(theirs[0]) : null;
   return (
-    <section className="d5i" style={band ? ({ '--opp': band.color, '--opp-ink': band.ink } as CSSProperties) : undefined}>
+    <section ref={box} className="d5i" style={band ? ({ '--opp': band.color, '--opp-ink': band.ink } as CSSProperties) : undefined}>
       <div className="d5i-goal">
         <h2>Beat {opponent ? `the ${opponent.short}` : 'the Machine'}</h2>
         <div className="d5i-five">
@@ -109,19 +113,17 @@ export function DrawFiveIntro({
               ))
             : STARTER_SLOTS.map((s) => <CardBack key={s} />)}
         </div>
-        <p>{opponent ? 'Your five plays theirs. You get one try today.' : 'It builds a five from the same deck. Then the two fives play one game.'}</p>
+        <p>{opponent ? 'Your five plays theirs. You get one try today.' : 'It builds a five out of the cards you don’t get. Then the two fives play one game.'}</p>
       </div>
       <div className="d5i-how">
         <h3>How it works</h3>
         <ol>
           <li>
-            <div className="d5i-pic fan" aria-hidden>
-              {Array.from({ length: cards }, (_, k) => (
-                <i key={k} style={{ '--k': k - (cards - 1) / 2 } as CSSProperties} />
-              ))}
+            <div className="d5i-pic pack" aria-hidden>
+              <PackPicture print={{ name: SLOT_NAME[first], lines: [`${cards} cards`], look: jokers ? 'gold' : undefined }} />
             </div>
-            <b>1. Draw {cards} cards</b>
-            <span>{jokers ? 'for one position, sometimes with a Joker' : 'for one position at a time'}</span>
+            <b>1. Open a pack</b>
+            <span>{cards} players at one position{jokers ? ', sometimes a Joker' : ''}</span>
           </li>
           <li>
             <div className="d5i-pic keep" aria-hidden>
@@ -149,7 +151,7 @@ export function DrawFiveIntro({
       </div>
       {star && <CardRead span={star} cap={cap} />}
       <div className="d5i-go">
-        <Btn onClick={() => onStart(false)}>Deal the {SLOT_NAME[first].toLowerCase()}s</Btn>
+        <Btn onClick={() => onStart(false)}>Start with the {SLOT_NAME[first].toLowerCase()}s</Btn>
         <button type="button" className="lk-inline" onClick={() => onStart(true)}>
           Don’t show this again
         </button>

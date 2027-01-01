@@ -176,7 +176,9 @@ export interface ScoreBreakdown {
    * shown at the same rounded number are still ordered by the model, not by list order. */
   overallExact: number;
   /** The four score groups (Starpower, Offense, Defense, Chemistry) that add up to `overallExact`. */
-  groups?: Record<ScoreGroup, { points: number; weight: number; score: number }>;
+  groups?: ScoreGroups;
+  /** What the team pays for how it stands next to its league (`rankTeams`; already in `overall`). */
+  league?: LeagueCosts;
   notes: string[];
 }
 
@@ -2326,22 +2328,46 @@ const OVR_MULT_REF = Number(envVar('OVR_MULT_REF') ?? '75');
 // statystycznie akcept"): bench x2, defense x2, fit x0.6 — series 0.5868 -> 0.5914, SRS 0.881 -> 0.886, prior 0.689 -> 0.693,
 // fives 17/17; pairs 56 -> 53 (Curry/Stockton, Shaq/Mourning, Nash/Parker, to be fixed). Groups 35/30/16/19 -> 27/23/25/25.
 // 2026-12-10, later (the second audit; the user: "daj to dopasowanie x0,8"): fit 0.15 -> 0.12, series 0.5919 -> 0.5921.
-const WM_DEFAULT: Record<string, number> = { W_TAL: 1.5, W_BENCH: 2, W_FIT: 0.12, W_OFF: 2.25, W_DEF: 1.5 };
-const WM = (k: string) => Number(envVar(k) ?? WM_DEFAULT[k] ?? 1);
-// Normalised: the multipliers change the shares, not the scale (the bucket keeps its sum).
-const Q_SUM = (0.271 * WM('W_TAL') + 0.17 * WM('W_BENCH')) / 0.441;
-const QUALITY_TALENT_WEIGHT = (0.271 / 0.441) * WM('W_TAL') / Q_SUM;
-const QUALITY_BENCH_WEIGHT = (0.17 / 0.441) * WM('W_BENCH') / Q_SUM;
-const QUALITY_ROTATION_WEIGHT = 0;
-const F_SUM = (0.18 * WM('W_FIT') + (0.13 + 0) * WM('W_OFF') + (0.21 - 0) * WM('W_DEF')) / 0.52;
-const FIT_COHERENCE_WEIGHT = (0.18 / 0.52) * WM('W_FIT') / F_SUM;
+// 2026-12-30: a five (Mini Draft, Draw Five, the Duel) keeps these. A team of ten counts its talent by the minutes played (`PRIME_MIN`),
+// with offense 2.25 -> 2.7 and defense 1.5 -> 1.1 (600 real teams: a point of Offense is worth twice a point of Defense).
+const FIVE_WM: Record<string, number> = { W_TAL: 1.5, W_BENCH: 2, W_FIT: 0.12, W_OFF: 2.25, W_DEF: 1.5 };
+const TEN_WM: Record<string, number> = { W_FIT: 0.12, W_OFF: 2.7, W_DEF: 1.1 };
+// Normalised: the multipliers change the shares, not the scale (each half keeps its sum).
+const FIVE_TALENT = (0.271 * FIVE_WM.W_TAL) / (0.271 * FIVE_WM.W_TAL + 0.17 * FIVE_WM.W_BENCH);
+type FitShares = { fit: number; offense: number; defense: number };
 // 2026-10-29 (audit follow-up step 2, `scripts/measureDefenseLean.ts`; the user: "Fair"): real teams
 // leaning to defense (Defense 8+ over Offense) beat their Overall by 0.63 SRS inside their decade.
 // 0.04 of the composite moved from Offense to Defense: that miss 0.63 -> 0.23 (offense-leaning
 // -0.05 -> 0.02), Overall vs real SRS r 0.7725 -> 0.7756, vs the bench leagues' mechanics margin R²
 // 0.559 -> 0.581 (0.06 gave 0.7761 / 0.580). Was .17 / .17.
-const FIT_OFFENSE_WEIGHT = (0.13 / 0.52) * WM('W_OFF') / F_SUM;
-const FIT_DEFENSE_WEIGHT = (0.21 / 0.52) * WM('W_DEF') / F_SUM;
+function fitShares(wm: Record<string, number>, measured: boolean): FitShares {
+  const of = (k: string) => Number((measured ? envVar(k) : undefined) ?? wm[k]);
+  const fit = 0.18 * of('W_FIT'), offense = 0.13 * of('W_OFF'), defense = 0.21 * of('W_DEF'), sum = fit + offense + defense;
+  return { fit: fit / sum, offense: offense / sum, defense: defense / sum };
+}
+const FIVE_FIT = fitShares(FIVE_WM, false), TEN_FIT = fitShares(TEN_WM, true);
+/**
+ * 2026-12-30 (the user's Curry, Wade and Erving came 16th, Lowry, Quickley and Duncan 1st: "według mnie mam lepszy skład"): the talent
+ * of a ten is every player's PRIME by the minutes he plays. Before, the starters' and the reserves' averages had weights of
+ * their own, .27 and .25 Overall a point, so a reserve's PRIME counted almost as much as a starter's, and 24 or 44 minutes of Curry
+ * made two points of difference. On 600 real teams a starter's is worth 2.3 times a reserve's, and PRIME by minutes reads all three judges better:
+ * real SRS 0.8965 -> 0.9046, the forecast 0.712 -> 0.724, playoff series 0.606 -> 0.613. `perPoint`: Overall points for a PRIME
+ * point over all 240 minutes, counted from a usual reserve (`level`), so a minute moved between two of them moves only what they differ by.
+ * `starters` and `bench` place the two parts on the scale they had: a typical team's Overall stays where it was.
+ */
+const PRIME_MIN = { perPoint: 0.75, level: 74, starters: 20.5, bench: 16.5 };
+/** The starters' and the reserves' PRIME over a usual reserve, by the minutes played (team points a minute). */
+export function primeByMinutes(team: Team): { starters: number; bench: number } {
+  const first = new Set(primaryStarters(team).map((a) => a.player.id)), part = { starters: 0, bench: 0 };
+  for (const { player, minutes } of allAssignments(team)) part[first.has(player.id) ? 'starters' : 'bench'] += ((effectiveTalent(player) * durabilityValueFactor(player) - PRIME_MIN.level) * minutes) / 240;
+  return part;
+}
+/** The talent half of Overall in points, from its two parts: the five's and the bench's. */
+function talentPoints(team: Team, talent: number, bench: number): { starters: number; bench: number } {
+  if (team.roster.length <= 5) return { starters: QUALITY_FIT_SPLIT * FIVE_TALENT * talent, bench: QUALITY_FIT_SPLIT * (1 - FIVE_TALENT) * bench };
+  const prime = primeByMinutes(team);
+  return { starters: PRIME_MIN.starters + PRIME_MIN.perPoint * prime.starters, bench: PRIME_MIN.bench + PRIME_MIN.perPoint * prime.bench };
+}
 
 /** Night-session measurement only (`scripts/_ablate.ts`): `SC_DROP=<part>` drops one part of Overall,
  * renormalising the rest of its half. Unset, nothing changes. */
@@ -2350,8 +2376,6 @@ const dropW = (part: string, w: number, bucket: Record<string, number>) => {
   if (!SC_DROP || !(SC_DROP in bucket)) return w;
   return part === SC_DROP ? 0 : w / (1 - bucket[SC_DROP]);
 };
-const QUALITY_BUCKET = { talent: QUALITY_TALENT_WEIGHT, bench: QUALITY_BENCH_WEIGHT, rotation: QUALITY_ROTATION_WEIGHT };
-const FIT_BUCKET = { fit: FIT_COHERENCE_WEIGHT, offense: FIT_OFFENSE_WEIGHT, defense: FIT_DEFENSE_WEIGHT };
 /**
  * 2026-12-10 (the user: "czy każda rzecz musi liczyć się oddzielnie, czy można je posegregować w grupy" — Starpower,
  * Offense, Defense, Chemistry): Overall split into four groups that add up to it. Each group's `points` is its share of
@@ -2368,31 +2392,21 @@ const GROUP_OF: Record<string, ScoreGroup> = {
   lift: 'offense', creator: 'offense', orgEff: 'offense',
   defStack: 'defense', hunt: 'defense',
 };
-export function scoreGroups(talent: number, bench: number, rotation: number, fit: number, offense: number, defense: number, adj: [string, number][]): Record<ScoreGroup, { points: number; weight: number; score: number }> {
-  const qs = QUALITY_FIT_SPLIT, fs = 1 - QUALITY_FIT_SPLIT;
-  const w = {
-    starpower: dropW('talent', QUALITY_TALENT_WEIGHT, QUALITY_BUCKET) * qs,
-    offense: dropW('offense', FIT_OFFENSE_WEIGHT, FIT_BUCKET) * fs,
-    defense: dropW('defense', FIT_DEFENSE_WEIGHT, FIT_BUCKET) * fs,
-    chemistry: dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) * qs + dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET) * qs + dropW('fit', FIT_COHERENCE_WEIGHT, FIT_BUCKET) * fs,
-  };
-  const pts = {
-    starpower: talent * w.starpower,
-    offense: offense * w.offense,
-    defense: defense * w.defense,
-    chemistry: bench * dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) * qs + rotation * dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET) * qs + fit * dropW('fit', FIT_COHERENCE_WEIGHT, FIT_BUCKET) * fs,
-  };
+/** The groups' shares of Overall on the results screen. The talent half splits by the minutes of a five and a bench in a typical team. */
+const TALENT_SHARE = { starters: 0.31, bench: 0.19 };
+export type ScoreGroups = Record<ScoreGroup, { points: number; weight: number; score: number }>;
+export function scoreGroups(talent: { starters: number; bench: number }, fit: number, offense: number, defense: number, shares: FitShares, adj: [string, number][]): ScoreGroups {
+  const half = (part: keyof FitShares) => dropW(part, shares[part], shares) * (1 - QUALITY_FIT_SPLIT);
+  const w = { starpower: TALENT_SHARE.starters, offense: half('offense'), defense: half('defense'), chemistry: TALENT_SHARE.bench + half('fit') };
+  const pts = { starpower: talent.starters, offense: offense * w.offense, defense: defense * w.defense, chemistry: talent.bench + fit * half('fit') };
   for (const [name, v] of adj) pts[GROUP_OF[name] ?? 'chemistry'] += v;
-  const out = {} as Record<ScoreGroup, { points: number; weight: number; score: number }>;
+  const out = {} as ScoreGroups;
   for (const g of ['starpower', 'offense', 'defense', 'chemistry'] as ScoreGroup[]) out[g] = { points: pts[g], weight: w[g], score: w[g] > 0 ? pts[g] / w[g] : 0 };
   return out;
 }
-function teamQualityScore(talent: number, benchDepth: number, rotation: number): number {
-  return talent * dropW('talent', QUALITY_TALENT_WEIGHT, QUALITY_BUCKET) + benchDepth * dropW('bench', QUALITY_BENCH_WEIGHT, QUALITY_BUCKET) + rotation * dropW('rotation', QUALITY_ROTATION_WEIGHT, QUALITY_BUCKET);
-}
 
-function teamFitCompositeScore(fit: number, offense: number, defense: number): number {
-  return fit * dropW('fit', FIT_COHERENCE_WEIGHT, FIT_BUCKET) + offense * dropW('offense', FIT_OFFENSE_WEIGHT, FIT_BUCKET) + defense * dropW('defense', FIT_DEFENSE_WEIGHT, FIT_BUCKET);
+function teamFitCompositeScore(fit: number, offense: number, defense: number, shares: FitShares): number {
+  return fit * dropW('fit', shares.fit, shares) + offense * dropW('offense', shares.offense, shares) + defense * dropW('defense', shares.defense, shares);
 }
 
 /**
@@ -2683,11 +2697,22 @@ export function huntAdjustment(team: Team, fit0 = fitScore(team)): number {
  */
 const USE_SHARE = Number(envVar('USE_SHARE') ?? '0');
 const USE_SHARE_FROM = Number(envVar('USE_SHARE_FROM') ?? '0.45');
-/** The usage past the heaviest ball user, in 0.1s over `USE_SHARE_FROM` (`USE_SHARE` and the season matchups read it). */
-export function sharedBallLoad(team: Team): number {
-  const uses = primaryStarters(team).map((a) => offBallDiscounted(a.player, dataUsageDemand(a.player) ?? 0)).sort((a, b) => b - a).slice(1);
-  return uses.reduce((sum, u) => sum + Math.max(0, u - USE_SHARE_FROM) * 10, 0);
+/** How much of the ball a player needs, less what he does without it. */
+export const ballNeed = (p: PlayerSpan): number => offBallDiscounted(p, dataUsageDemand(p) ?? 0);
+/** The ball needed past the heaviest user, in 0.1s over `USE_SHARE_FROM` (`USE_SHARE` and the season matchups read it). */
+export const sharedBall = (needs: number[]): number => [...needs].sort((a, b) => b - a).slice(1).reduce((sum, u) => sum + Math.max(0, u - USE_SHARE_FROM) * 10, 0);
+/** The starters who take the ball from each other, the one who needs it most first. */
+export function ballSharers(team: Team): PlayerSpan[] {
+  const [first, ...rest] = primaryStarters(team).map((a) => ({ p: a.player, need: ballNeed(a.player) })).sort((a, b) => b.need - a.need), more = rest.filter((x) => x.need > USE_SHARE_FROM);
+  return first && more.length ? [first, ...more].map((x) => x.p) : [];
 }
+export const sharedBallLoad = (team: Team): number => sharedBall(primaryStarters(team).map((a) => ballNeed(a.player)));
+/**
+ * 2026-12-02 (the user: Harden with Kareem): two stars on one ball cost over a regular season (real 1998-2026: -0.7 net), not in the
+ * playoffs, where the series judge reads no such cost. Overall points a unit of `sharedBallLoad`.
+ */
+const USE_SHARE_SEASON = Number(envVar('USE_SHARE_SEASON') ?? '1');
+export const seasonBallLoad = (team: Team): number => (USE_SHARE_SEASON ? USE_SHARE_SEASON * sharedBallLoad(team) : 0);
 function sharedBallCost(team: Team): number {
   return USE_SHARE ? USE_SHARE * sharedBallLoad(team) : 0;
 }
@@ -2696,6 +2721,18 @@ const OVR_DROP = new Set((envVar('OVR_DROP') ?? '').split(',').filter(Boolean));
 const POS_REQ = Number(envVar('POS_REQ') ?? '0');
 export function positionGaps(team: Team): number {
   return STARTER_SLOTS.filter((sl) => team.roster.filter((p) => p.primaryPosition === sl || positionFitMultiplier(p, sl) >= 0.9).length < 2).length;
+}
+/**
+ * 2026-12-31 (the user, John Stockton for Chauncey Billups took 7.6 off a team, Dwyane Wade for Eddie Jones 8.8): the terms
+ * in `BALL_TERMS` all say one thing, two men need the same ball, and they added up. Past `from` Overall points together they
+ * count `keep`. 600 real teams read the same with it (SRS r 0.902, forecast 0.725, playoff series 0.617).
+ */
+const BALL_EASE = { from: Number(envVar('BALL_FROM') ?? '2'), keep: Number(envVar('BALL_KEEP') ?? '0.3') };
+const BALL_TERMS = (envVar('BALL_TERMS') ?? 'orgDup,helio').split(',');
+export const easedBall = (cost: number): number => (cost <= BALL_EASE.from ? cost : BALL_EASE.from + (cost - BALL_EASE.from) * BALL_EASE.keep);
+function easeBall(adj: [string, number][]): void {
+  const mine = adj.filter(([name, v]) => BALL_TERMS.includes(name) && v < 0), cost = -mine.reduce((sum, [, v]) => sum + v, 0);
+  if (cost > BALL_EASE.from) for (const a of mine) a[1] *= easedBall(cost) / cost;
 }
 const SCORE_V2 = envVar('SCORE_V2') === '1'; // the simple team score (scoringV2.ts) as Overall
 const SC_DUMP = envVar('SC_DUMP') === '1'; // diagnosis only: expose the score's parts
@@ -2723,8 +2760,9 @@ function workOutScore(team: Team): ScoreBreakdown {
   const d = (name: string, f: () => number) => (OVR_DROP.has(name) ? 0 : f());
   // 2026-12-04 (`OVR_MULT`, measurement; the user: "ocena całości mnożona przez fit" — with stacked fives and benches the
   // fit should decide): the core blends from quality + fit (0) to quality × fit / `OVR_MULT_REF` (1).
-  const qualityPart = teamQualityScore(talent, benchDepth, rotation.score);
-  const fitPart = teamFitCompositeScore(fit.score, offense, defense);
+  const talents = talentPoints(team, talent, benchDepth), shares = team.roster.length <= 5 ? FIVE_FIT : TEN_FIT;
+  const qualityPart = (talents.starters + talents.bench) / QUALITY_FIT_SPLIT;
+  const fitPart = teamFitCompositeScore(fit.score, offense, defense, shares);
   const additiveCore = qualityPart * QUALITY_FIT_SPLIT + fitPart * (1 - QUALITY_FIT_SPLIT);
   const core = OVR_MULT ? (1 - OVR_MULT) * additiveCore + OVR_MULT * (qualityPart * fitPart / OVR_MULT_REF) : additiveCore;
   // The adjustments past the core, each computed once, summed in the same order as before (2026-12-10, the score groups).
@@ -2768,11 +2806,12 @@ function workOutScore(team: Team): ScoreBreakdown {
     ['spcAdj', d('spcAdj', () => SPC_ADJ * (spacingScore(team) - SPC_MID) / 10)],
     ['posReq', POS_REQ ? -POS_REQ * positionGaps(team) : 0],
   ];
+  easeBall(adj);
   let overallExact = core;
   if (SCORE_V2) { overallExact = scoreV2(team); for (const a of adj) a[1] = 0; }
   if (SC_DUMP) (globalThis as any).__scDump = { quality: qualityPart, fitPart, adj };
   for (const [, v] of adj) overallExact += v;
-  const groups = scoreGroups(talent, benchDepth, rotation.score, fit.score, offense, defense, adj);
+  const groups = scoreGroups(talents, fit.score, offense, defense, shares, adj);
   const overall = Math.round(overallExact);
   const certainty = dataCertaintyAdjustment(team);
   const certaintyNotes =
@@ -2854,19 +2893,41 @@ export function relCost(f: RelFeatures, med: RelFeatures): number {
   if (REL_USG_K && f.usg !== undefined && med.usg !== undefined) c += REL_USG_K * Math.max(0, (f.usg - med.usg) / REL_USG_SD - REL_USG_GAP);
   return c;
 }
+/** What a team pays, in Overall points, for how it stands next to its league: too small, too little shooting, and more men who need the ball than usual (under zero: fewer). */
+export interface LeagueCosts { size: number; spacing: number; ball: number }
+/** 2026-12-31, as `BALL_EASE`: one swap could take the shooting, the ball and the size cost at once (Dwyane Wade for Vince Carter 6.5). Past `from` together they count `keep`. */
+const LEAGUE_EASE = { from: Number(envVar('LEAGUE_FROM') ?? '3'), keep: Number(envVar('LEAGUE_KEEP') ?? '0.5') };
+function easeLeague(c: LeagueCosts): LeagueCosts {
+  const cost = c.size + c.spacing + Math.max(0, c.ball);
+  if (cost <= LEAGUE_EASE.from) return c;
+  const share = (LEAGUE_EASE.from + (cost - LEAGUE_EASE.from) * LEAGUE_EASE.keep) / cost;
+  return { size: c.size * share, spacing: c.spacing * share, ball: c.ball > 0 ? c.ball * share : c.ball };
+}
+const COST_OF: Record<keyof LeagueCosts, ScoreGroup> = { size: 'defense', spacing: 'offense', ball: 'chemistry' };
+/** 2026-12-30: worked out in one place for the shown Overall and for every game (`matchup.ts`), so the season is played on the rating you see. */
+export function leagueCosts(teams: Team[]): LeagueCosts[] {
+  const scored = teams.map(scoreTeam), fs = teams.map((t, i) => relFeatures(t, scored[i])), med = relMedians(fs);
+  const spacing = leagueSpacingMedian(scored.map((b) => b.spacingScore)), loads = teams.map(seasonBallLoad), ball = leagueSpacingMedian(loads);
+  return teams.map((_, i) => easeLeague({ size: REL_ON ? relCost(fs[i], med) : 0, spacing: SPC_REL ? spacingLeagueCost(scored[i].spacingScore, spacing) : 0, ball: loads[i] - ball }));
+}
+/** The same before the league is known, for a rival judging a ten he could still draft: next to the usual league (the medians of four drafts). */
+const USUAL_LEAGUE = { size: 70, spacing: 57 };
+export function usualCosts(team: Team, scored: ScoreBreakdown): number {
+  const c = easeLeague({ size: relCost(relFeatures(team, scored), { size: USUAL_LEAGUE.size, weak: 0, bench: 0 }), spacing: spacingLeagueCost(scored.spacingScore, USUAL_LEAGUE.spacing), ball: seasonBallLoad(team) });
+  return c.size + c.spacing + c.ball;
+}
 export function rankTeams(teams: Team[]): { team: Team; breakdown: ScoreBreakdown; rank: number }[] {
-  const scored = teams.map((team) => ({ team, breakdown: scoreTeam(team) }));
-  if (REL_ON) {
-    const fs = teams.map((t, i) => relFeatures(t, scored[i].breakdown)), med = relMedians(fs);
-    scored.forEach((x, i) => { const c = relCost(fs[i], med); if (c) x.breakdown = { ...x.breakdown, overallExact: x.breakdown.overallExact - c, overall: Math.round(x.breakdown.overallExact - c) }; });
-  }
-  if (SPC_REL) {
-    const med = leagueSpacingMedian(scored.map((x) => x.breakdown.spacingScore));
-    for (const x of scored) {
-      const c = spacingLeagueCost(x.breakdown.spacingScore, med);
-      if (c) x.breakdown = { ...x.breakdown, overallExact: x.breakdown.overallExact - c, overall: Math.round(x.breakdown.overallExact - c) };
+  const costs = leagueCosts(teams);
+  const scored = teams.map((team, i) => {
+    const b = scoreTeam(team), league = costs[i];
+    const overallExact = b.overallExact - league.size - league.spacing - league.ball;
+    const groups = b.groups && ({ ...b.groups } as ScoreGroups);
+    if (groups) for (const k of ['size', 'spacing', 'ball'] as const) {
+      const g = groups[COST_OF[k]], points = g.points - league[k];
+      groups[COST_OF[k]] = { ...g, points, score: g.weight > 0 ? points / g.weight : 0 };
     }
-  }
+    return { team, breakdown: { ...b, overallExact, overall: Math.round(overallExact), groups, league } };
+  });
   // 2026-09-30, engine calibration session 1 (two teams at 83 held 33% and 19% title odds): ties
   // on the rounded number used to fall back to list order, which also decided the bracket seed.
   scored.sort((a, b) => b.breakdown.overallExact - a.breakdown.overallExact);

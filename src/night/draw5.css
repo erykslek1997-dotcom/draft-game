@@ -26,22 +26,14 @@
   .hand .card { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.22s ease; }
   .hand-c:hover > .hand-f > button.card:not(:disabled):not(.dim):not(.you-took), .hand button.card:not(:disabled):not(.dim):focus-visible { box-shadow: 0 0 0 2px var(--red); transform: translateY(-6px); outline: 0; }
   .card.joker:disabled { opacity: 0.35; }
-  /* over the deck's column, so a card in the air passes in front of its lines and note */
-  .dealt { position: relative; z-index: 1; display: flex; min-width: 0; }
-  .dealt > .card { flex: 1; }
-  .fly-back { position: absolute; inset: 0; display: grid; opacity: 0; pointer-events: none; }
-  .fly-back .back { width: auto; height: auto; box-shadow: none; }
   .deal > div { display: grid; place-items: center; }
-  .ai-hand { width: 100%; text-align: inherit; cursor: pointer; }
   /* the AI's turn after its deal (2026-10-22): think, then take — the same lift as your pick */
-  .ai-c { display: flex; min-width: 0; }
-  .ai-c > .card { flex: 1; }
-  .ai-hand.think .ai-c > .card { animation: ai-look 1.55s ease-in-out both; animation-delay: calc(var(--i) * 300ms); }
-  .ai-c .card.dim { animation: ai-dim 0.5s ease-out both; filter: none; }
-  .ai-c .card.ai-took { box-shadow: 0 0 0 2px var(--red); animation: ai-took 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
-  .ai-c .took { animation: ai-tag 0.45s ease-out both; animation-delay: 0.2s; }
+  .ai-hand.think .hand-f > .card { animation: ai-look 0.85s cubic-bezier(0.4, 0, 0.4, 1) both; animation-delay: calc(200ms + var(--i) * 400ms); }
+  .ai-hand .card.dim { animation: ai-dim 0.8s ease-out both; filter: none; }
+  .ai-hand .card.ai-took { box-shadow: 0 0 0 2px var(--red); animation: ai-took 0.8s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+  .ai-hand .took { animation: ai-tag 0.6s ease-out both; animation-delay: 0.4s; }
   .ai-think::after { content: '…'; display: inline-block; width: 1.2em; text-align: left; animation: ai-dots 1s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
-  .hand .card.you-took, .hand-c:hover > .hand-f > .card.you-took { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-8px); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.28s ease; }
+  .hand .card.you-took, .hand-c:hover > .hand-f > .card.you-took { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-8px); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1), box-shadow 0.45s ease; }
   .hand .card.dim:not(.over) { transition: filter 0.35s ease; }
   
   
@@ -52,14 +44,14 @@
   .lk-inline { color: var(--ink2); font-size: 14px; text-decoration: underline; text-decoration-color: var(--ink4); text-underline-offset: 3px; }
   .slot.filled .sb .capi { width: 0.95em; height: 0.95em; }
 }
-:root[data-motion="reduced"] .nt .ai-c, :root[data-motion="reduced"] .nt .ai-c .card, :root[data-motion="reduced"] .nt .ai-c .took, :root[data-motion="reduced"] .nt .ai-think::after { animation-duration: 1ms; animation-delay: 0ms; }
+:root[data-motion="reduced"] .nt .ai-hand .card, :root[data-motion="reduced"] .nt .ai-hand .took, :root[data-motion="reduced"] .nt .ai-think::after { animation-duration: 1ms; animation-delay: 0ms; }
 
 /* keyframes cannot nest inside .nt */
 @keyframes ai-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @keyframes ai-dim { from { filter: brightness(1); } to { filter: brightness(0.38); } }
-@keyframes ai-took { from { transform: none; } to { transform: translateY(-6px); } }
+@keyframes ai-took { from { transform: none; } to { transform: translateY(-8px); } }
 @keyframes ai-tag { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ai-look { 0%, 100% { transform: none; } 35% { transform: translateY(-4px); } }
+@keyframes ai-look { 0%, 100% { transform: none; } 40% { transform: translateY(-9px); } }
 @keyframes ai-dots { from { width: 0; } to { width: 1.2em; } }
 .nt .mini span.s { white-space: nowrap; }
 /* One hero on the Draw Five results (playtest 2026-10-22, mockup index.html #dailyResults2) */
@@ -90,18 +82,14 @@
   .d5-confirm .btn { flex: none; width: auto; padding-inline: 28px; }
   .d5-confirm p { margin: 0; font-size: 16px; font-style: italic; color: var(--ink2); }
   .d5-confirm p b { font: normal 600 16px var(--num); color: var(--ink); }
-  .ai-last { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 12px; border-left: 3px solid var(--red); background: var(--surf2, transparent); font-size: 15px; color: var(--ink2); animation: ai-in 0.35s ease-out both; }
-  .ai-last b { color: var(--ink); }
-  .ai-last img, .ai-last .ini { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; font-size: 12px; display: grid; place-items: center; background: var(--surf2); }
 }
 @media (max-width: 600px) {
   .nt .card .foot { flex-direction: column; align-items: center; gap: 0; padding: 3px 4px; font-size: 12px; }
   .nt .d5-confirm { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 30; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; background: var(--bg); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); }
   .nt .d5-confirm .btn { width: 100%; }
   .nt .d5-confirm p, .nt .d5-confirm p b { font-size: 14px; }
-  .nt .ai-last { font-size: 13px; padding: 6px 10px; }
 }
-:root[data-motion="reduced"] .nt .d5-confirm, :root[data-motion="reduced"] .nt .ai-last { animation: none; }
+:root[data-motion="reduced"] .nt .d5-confirm { animation: none; }
 
 /* The Draw Five card (2026-12-23, the card canvas, "najlepsza wersja"): the graded label with PRIME
    as the grade, the photo on the team's colour, the scouting letters, the price on one bar for all. */
@@ -130,7 +118,7 @@
   .pcard .pc-bar span { font: 700 11px var(--cond); letter-spacing: 0.12em; opacity: 0.85; }
   .pcard .pc-bar.over { background: var(--cred); }
   .pcard .pc-bar.over span { font: italic 600 13px var(--sans); letter-spacing: 0; opacity: 1; text-transform: none; }
-  .pcard .took { top: 52px; right: 12px; }
+  .pcard .took { top: 68px; right: 12px; }
   /* PRIME 95+: gold */
   .card.pcard.gold { box-shadow: inset 0 0 0 2px var(--gold); }
   .pcard.gold .pc-lab { border-color: #C99A2E; }
@@ -161,7 +149,7 @@
   .nt .pcard .pc-bar b { font-size: 14px; }
   .nt .pcard .pc-bar span { font-size: 9px; }
   .nt .pcard .pc-bar.over span { font-size: 11px; }
-  .nt .pcard .took { top: 34px; right: 6px; font-size: 12px; }
+  .nt .pcard .took { top: 55px; right: 8px; font-size: 12px; }
   .nt .pjoker .pc-q { font-size: 44px; }
   .nt .pjoker .pc-jk { font-size: 11px; } .nt .pjoker .pc-jk b { font-size: 14px; }
 }
@@ -248,8 +236,7 @@
   .rv-hot .rv-back .back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 240, 190, 0.7) 50%, transparent 62%); animation: rv-sweep 1.6s ease-in-out infinite; }
 }
 @keyframes rv-sweep { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
-@media (min-width: 601px) { .nt.d5 .stage .ph { min-height: 322px; } .nt.d5 .stage.auto { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) 130px; } }
-@media (min-width: 601px) and (max-width: 1200px) { .nt.d5 .stage.auto { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) 72px; } .stage.auto > .deal .back { width: 60px; height: 84px; box-shadow: none; } .stage.auto > .deal p { display: none; } }
+@media (min-width: 601px) { .nt.d5 .stage .ph { min-height: 322px; } }
 
 /* The card laid flat (`PrimeRow`): a phone's draft list */
 .nt {
@@ -455,6 +442,8 @@
 .nt .d5i-read dt.yr { font: 700 15px/34px var(--cond); background: var(--bg); color: var(--ink); border: 1px dashed var(--ink4); }
 
 @media (max-width: 1200px) and (min-width: 601px) { .nt .pg-pairs { grid-column: auto; } }
+/* a room's lobby: nothing to press in it */
+@media (min-width: 1201px) { .nt .d5i:not(:has(> .d5i-go)) .d5i-how { padding-bottom: 22px; } }
 
 @media (max-width: 600px) {
   .nt .pg-rule { flex-wrap: wrap; gap: 4px 10px; margin-bottom: 12px; padding: 8px 10px; }
@@ -538,12 +527,63 @@
    (`flight.ts`) and lands there, the numbers run, the result is laid out piece by piece */
 .pb-fly.nt { position: absolute; z-index: 50; min-height: 0; padding: 0; margin: 0; background: none; pointer-events: none; will-change: transform, opacity; }
 .pb-fly > .card { width: 100%; height: 100%; margin: 0; transform: none; box-shadow: 0 0 0 2px var(--gold), 0 18px 34px rgba(0, 0, 0, 0.55); }
-@keyframes d5-land { from { opacity: 0; transform: scale(1.12); } 45% { opacity: 1; transform: scale(0.97); } }
+@keyframes d5-land { from { opacity: 0; transform: scale(1.1); } }
 @keyframes d5-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes d5-fill { from { transform: scaleX(0); } }
 @keyframes d5-pop { from { opacity: 0.2; transform: translateY(5px); } }
-.nt.d5 #d5-five .pmini.lands { animation: d5-land 0.42s cubic-bezier(0.2, 0.8, 0.25, 1) 0.36s backwards; }
-.nt.d5 .opp li.new > * { animation: ai-in 0.35s ease-out backwards; }
+.nt.d5 #d5-five .pmini.lands { animation: d5-land 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) 0.68s backwards; }
+/* the rival's five over yours: the same small cards, lying down (2026-12-30) */
+.nt .opp .back { width: auto; height: auto; min-height: 76px; box-shadow: none; opacity: 0.62; }
+.nt .opp .back .mark { min-width: 34px; font-size: 18px; }
+.nt .opp .next .back { opacity: 1; }
+.nt .opp .pmini { height: auto; min-height: 76px; }
+.nt .opp .pmini .pm-in { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 0 5px; padding: 4px; }
+.nt .opp .pmini .pm-win { grid-column: 1; grid-row: 1 / span 2; height: auto; min-height: 0; }
+.nt .opp .pmini .pm-win :is(.face-btn, img) { height: 58px; }
+.nt .opp .pmini .pm-lab { padding: 1px 6px 2px; border-width: 1.5px; } .nt .opp .pmini .pm-pr { font-size: 24px; } .nt .opp .pmini .pm-nm { font-size: 17px; } .nt .opp .pmini .pm-nm .pm-l { display: none; } .nt .opp .pmini .pm-nm .pm-s { display: block; } .nt .opp .pmini .pm-meta { font-size: 11px; letter-spacing: -0.05em; }
+.nt .opp .pmini .pm-bar { margin-top: 4px; padding: 1px 0 2px; }
+.nt .opp .new .pmini { box-shadow: 0 0 0 2px var(--red); animation: opp-new 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) 0.68s backwards; }
+@keyframes opp-new { from { opacity: 0; transform: scale(1.08); } }
+/* a low laptop window keeps the pack whole */
+@media (min-width: 601px) and (max-height: 890px) { .nt .opp :is(.back, .pmini) { min-height: 52px; } .nt .opp .pmini .pm-bar { display: none; } .nt .opp .pmini .pm-win :is(.face-btn, img) { height: 44px; } }
+@media (max-width: 1100px) and (min-width: 601px) { .nt .opp .pmini .pm-in { grid-template-columns: 38px minmax(0, 1fr); } .nt .opp .pmini .pm-lab { padding: 1px 4px 2px; } }
+@media (max-width: 600px) {
+  .nt .opp :is(.back, .pmini) { min-height: 56px; } .nt .opp .back .mark { min-width: 0; padding: 2px 6px; font-size: 14px; }
+  .nt .opp .pmini .pm-in { display: flex; position: relative; padding: 0; gap: 0; }
+  .nt .opp .pmini .pm-win { height: 38px; flex: 1 0 38px; justify-content: flex-start; padding-left: 2px; } .nt .opp .pmini .pm-win :is(.face-btn, img) { height: 37px; }
+  .nt .opp .pmini .pm-win .ini { font-size: 18px; margin: 0 0 0 8px; }
+  .nt .opp .pmini .pm-lab { flex: none; display: block; padding: 1px 2px 2px; }
+  .nt .opp .pmini .pm-pr { position: absolute; top: 4px; right: 5px; z-index: 1; font-size: 20px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+  .nt .opp .pmini.gold .pm-pr { color: #F2D78E; }
+  .nt .opp .pmini .pm-nm { margin: 0; font-size: 13px; } .nt .opp .pmini :is(.pm-bar, .pm-meta) { display: none; }
+}
+
+/* the tale of the tape: five duels, your five over theirs, the pairs meeting one after another */
+.nt .vs { display: flex; flex-direction: column; }
+.nt .vs-who { margin: 10px 0 8px; font: 700 14px/1 var(--cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink2); }
+.nt .vs-who:last-child { margin: 8px 0 0; }
+.nt .vs-go { display: flex; align-items: center; justify-content: flex-end; gap: 24px; }
+/* a low window keeps it in sight over the last row */
+@media (min-width: 601px) and (max-height: 880px) { .nt .vs-go { position: sticky; bottom: 0; z-index: 5; margin-top: -14px; padding: 14px 0; background: linear-gradient(transparent, #060709 14px); } }
+.nt .vs-go p { margin: 0; font: italic 500 16px var(--sans); color: var(--ink2); }
+.nt .vs-go .btn { flex: none; width: 320px; }
+@media (max-width: 600px) { .nt .vs-go { justify-content: center; } .nt .vs-go p { font-size: 14px; } .nt .vs-go .btn { display: none; } }
+.nt .vs-b { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 12px; }
+.nt .vs-c { display: grid; min-width: 0; }
+.nt .vs-c .pmini { height: auto; }
+.nt .vs-pos { position: relative; z-index: 1; justify-self: center; min-width: 46px; margin: 6px 0; padding: 3px 8px 4px; border-radius: 3px; background: var(--red); font: 400 20px/1.15 var(--head); color: #fff; text-align: center; }
+@media (min-width: 601px) { .nt .vs-c .pm-win { min-height: 92px; } .nt .vs-c .pm-win :is(.face-btn, img) { height: 92px; } }
+@media (min-width: 601px) and (min-height: 960px) { .nt .vs-c .pm-win { min-height: 132px; } .nt .vs-c .pm-win :is(.face-btn, img) { height: 130px; } }
+@media (max-width: 600px) { .nt .vs-b { gap: 0 6px; } .nt .vs-pos { min-width: 34px; margin: 5px 0; padding: 2px 6px 3px; font-size: 15px; } .nt .vs-c .pmini .pm-win, .nt .vs-c .pmini .pm-win :is(.face-btn, img) { height: 62px; } }
+@media (max-width: 600px) and (min-height: 740px) { .nt .vs-c .pmini .pm-win, .nt .vs-c .pmini .pm-win :is(.face-btn, img) { height: 80px; } }
+/* one movement a card, no stops on the way (2026-12-30, the user: "płynność, tempo") */
+.nt .vs-c { animation: vs-you 0.9s cubic-bezier(0.16, 0.9, 0.24, 1.03) calc(150ms + var(--i) * 210ms) backwards; }
+.nt .vs-c.them { animation-name: vs-them; }
+.nt .vs-pos { animation: vs-pos 0.5s cubic-bezier(0.2, 0.85, 0.25, 1) calc(560ms + var(--i) * 210ms) backwards; }
+@keyframes vs-you { from { opacity: 0; transform: translateY(-64px) rotate(-4deg); } 40% { opacity: 1; } }
+@keyframes vs-them { from { opacity: 0; transform: translateY(64px) rotate(4deg); } 40% { opacity: 1; } }
+@keyframes vs-pos { from { opacity: 0; transform: scale(1.8); } }
+:root[data-motion="reduced"] .nt :is(.vs-c, .vs-pos, .opp .new .pmini) { animation: none; }
 .ph-dock button > span { display: inline-block; animation: d5-pop 0.24s ease-out; }
 .nt .btn:not(:disabled):active, .nt .pg-tabs button:active, .nt .pg-men li > button:active { transform: scale(0.98); }
 .nt.d5.res .hero2 h2 { transform-origin: 0 50%; animation: d5-land 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
@@ -557,7 +597,6 @@
 /* the line about your cards stands beside the deck; in the bar only where the deck is not shown */
 @media (max-width: 600px), (min-width: 1001px) { .nt .clockbar .pb-foot.once { display: none; } }
 .nt .hand > .hand-deal .hand-deal-t b { font-style: normal; color: var(--gold); }
-@media (max-width: 600px) { .nt .stage > .deal.say { justify-content: flex-start; } .nt .stage > .deal.say p { display: block; } }
 .nt .hand > .hand-deal.mute .hand-deal-t { visibility: hidden; }
 :root[data-motion="reduced"] .nt.d5 *, :root[data-motion="reduced"] .ph-dock button > span { animation: none; }
 
@@ -580,4 +619,15 @@
   /* the positions in one row, the bar's line on one */
   .nt.atd .ptabs .pt:first-child span, .nt.atd .pickbar .pb-foot > .pb-k { display: none; }
   .nt.atd .ptabs .pt { padding-left: 5px; padding-right: 5px; }
+}
+
+/* your five on a phone, the way the Machine's row looks, and as high as an empty place: the table under them stays where it is */
+@media (max-width: 600px) {
+  .nt.d5 #d5-five .pmini { height: 104px; }
+  .nt.d5 #d5-five .pmini .pm-in { position: relative; }
+  .nt.d5 #d5-five .pmini .pm-win, .nt.d5 #d5-five .pmini .pm-win :is(.face-btn, img) { height: 56px; }
+  .nt.d5 #d5-five .pmini .pm-pr { position: absolute; top: 4px; right: 5px; z-index: 1; font-size: 20px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+  .nt.d5 #d5-five .pmini.gold .pm-pr { color: #F2D78E; }
+  .nt.d5 #d5-five .pmini .pm-win { justify-content: flex-start; padding-left: 2px; }
+  .nt.d5 #d5-five .pmini .pm-win .ini { font-size: 18px; margin: 0 0 0 6px; }
 }

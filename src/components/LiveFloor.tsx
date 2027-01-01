@@ -3,7 +3,8 @@ import { headshotUrl } from '../data/headshots';
 import type { Clock, Plan, Side, State } from '../engine/planGame';
 import { cx } from '../night/ui';
 import { FLOOR, place, tripOf, type Pt, type Trip } from './planFloor';
-import { Sim } from './planMoves';
+import { Faces } from './floorFaces';
+import { isWho, Sim, type Mark } from './planMoves';
 import { aimOf, SAID, ZONES } from './PlanMap';
 import { usIn, type Rival } from './PlanPieces';
 import { shotsOf, type Shot, type Zone } from './planShots';
@@ -16,6 +17,8 @@ export interface Board {
   say?: (text: string) => void;
   /** `from` and `to`: what the clock says when the trip begins and ends. `fresh`: everybody is somewhere new, after a time-out or a break. */
   trip?: { i: number; live: Live; parts: State['parts']; from: number; to: number; fresh: boolean };
+  /** So many ms the men need for that trip: a few seconds on the clock with a whole play in them went by like lightning. The clock waits for it, once. */
+  takes?: number;
 }
 /** From above, ten men with their faces, the ball, and a dot for every shot so far: full for a basket, empty for a miss. */
 const EDGE = 1.6, CREAM = '#ECE6D7', GOLD = '#E5C06A', DARK = '#1A1714', RED = '#E0525A';
@@ -26,6 +29,18 @@ const SEEN = 24;
  * "brakuje tego że gra przechodzi z jednej połowy na drugą"). Before, the beginning of the trip was left out, and with it the run.
  */
 const FASTEST = 5;
+/** So many of their seconds in one of yours is the most anybody can follow. */
+const most = (speed: number) => (speed <= 6 ? 6 : speed <= 12 ? 8 : 14);
+/** A drawn line comes in and goes away in so many ms: at a high speed the whole play is still there when the shot has gone up. */
+const INK = { in: 100, stays: 250, out: 650 };
+interface Ink {
+  m: Mark;
+  /** Where he was when it began, and where it goes. */
+  a: Pt;
+  b: Pt;
+  born: number;
+  done?: number;
+}
 interface Fx {
   at: Pt;
   born: number;
@@ -62,11 +77,12 @@ function endOf(x: Trip): Omit<Fx, 'born'> | null {
   if (x.block !== null) return { at: rim, text: 'Block', colour: colour((1 - x.off) as Side), ring: false };
   return last.made ? { at: rim, text: last.zone === 'three' ? '+3' : '+2', colour: colour(x.off), ring: true } : null;
 }
-export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed, speed, still, bare }: { board: Board; live: Live; shots: Shot[]; upTo: number; rival: Rival; plan?: Plan; seed: string; speed: number; /** Nobody moves: only the shots. */ still?: boolean; /** Without the numbers under it. */ bare?: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null), [on, setOn] = useState<Shot | null>(null), seen = useMemo(() => shots.filter((s) => s.i < upTo), [shots, upTo]), look = useRef({ seen, speed, still, plan, upTo, on, stale: true });
-  Object.assign(look.current, { seen, speed, still, plan, upTo, on, stale: true });
+export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed, speed, still, arrows = true, bare }: { board: Board; live: Live; shots: Shot[]; upTo: number; rival: Rival; plan?: Plan; seed: string; speed: number; /** Nobody moves: only the shots. */ still?: boolean; /** The play is drawn while it runs. */ arrows?: boolean; /** Without the numbers under it. */ bare?: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null), [on, setOn] = useState<Shot | null>(null), seen = useMemo(() => shots.filter((s) => s.i < upTo), [shots, upTo]), look = useRef({ seen, speed, still, arrows, plan, upTo, on, stale: true });
+  Object.assign(look.current, { seen, speed, still, arrows, plan, upTo, on, stale: true });
   useEffect(() => {
-    const cv = canvas.current!, g = cv.getContext('2d')!, sim = new Sim(seed), back = document.createElement('canvas'), faces = new Map<string, HTMLImageElement>(), heads = new Map<string, HTMLCanvasElement>(), fx: Fx[] = [];
+    const cv = canvas.current!, g = cv.getContext('2d')!, sim = new Sim(seed), back = document.createElement('canvas'), faces = new Map<string, HTMLImageElement>(), heads = new Map<string, HTMLCanvasElement>(), fx: Fx[] = [], spots = new Faces();
+    let ink: Ink[] = [], drawn = new Set<Mark>(), last = 0;
     let raf = 0, w = 0, dpr = 1, now: Board['trip'], trip: Trip | null = null, left = -1, shown = 0, told = -1, dirty = true, here = false, all: { live?: Live; shots: Shot[] } = { shots: [] };
     const size = () => {
       const width = cv.clientWidth, r = Math.min(3, window.devicePixelRatio || 1);
@@ -152,20 +168,14 @@ export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed,
       g.drawImage(back, 0, 0);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (men && trip) {
-        const by = sim.holder(), ball = sim.ball(), pts = ([(1 - trip.off) as Side, trip.off] as Side[]).flatMap((s) => sim.men[s].map((m, k) => ({ s, k, at: to(m.at) })));
+        const by = sim.holder(), ball = sim.ball(), pts = ([(1 - trip.off) as Side, trip.off] as Side[]).flatMap((s) => sim.men[s].map((m, k) => ({ s, k, key: `${s}${trip!.men[s][k]}`, at: to(m.at) }))), ms = Math.min(100, t - last);
+        last = t;
         // faces that don't cover each other: the defender gives way
-        for (let n = 0; n < 3; n++)
-          for (let a = 0; a < 10; a++)
-            for (let b = a + 1; b < 10; b++) {
-              const p = pts[a].at, q = pts[b].at, dx = p[0] - q[0] || 0.01, dy = p[1] - q[1], d = Math.hypot(dx, dy), gap = 1.86 * r - d;
-              if (gap <= 0) continue;
-              const k = a < 5 && b >= 5 ? 1 : 0.5;
-              pts[a].at = [p[0] + (dx / d) * gap * k, p[1] + (dy / d) * gap * k];
-              pts[b].at = [q[0] - (dx / d) * gap * (1 - k), q[1] - (dy / d) * gap * (1 - k)];
-            }
+        spots.place(pts, r, ms);
+        if (look.current.arrows) lines(t, r);
         g.globalAlpha = Math.min(1, (t - shown) / 140);
-        const last = pts.findIndex((p) => by && p.s === by[0] && p.k === by[1]);
-        if (last >= 0) pts.push(...pts.splice(last, 1));
+        const top = pts.findIndex((p) => by && p.s === by[0] && p.k === by[1]);
+        if (top >= 0) pts.push(...pts.splice(top, 1));
         for (const p of pts) {
           const c = head(p.s, trip.men[p.s][p.k]), [x, y] = [Math.max(r, Math.min(w - r, p.at[0])), Math.max(r, Math.min(cv.height / dpr - r, p.at[1]))];
           p.at = [x, y];
@@ -178,8 +188,8 @@ export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed,
           const name = nameOf(live.players[him.s][trip.men[him.s][him.k]]), high = cv.height / dpr, near = pts.filter((p) => p !== him && Math.abs(p.at[0] - him.at[0]) < 3 * r && Math.abs(p.at[1] - him.at[1]) < 3.4 * r), under = near.filter((p) => p.at[1] > him.at[1]).length, below = him.at[1] < r + 20 || (under <= near.length - under && him.at[1] + r + 17 < high);
           say(name, him.at[0], him.at[1] + (below ? r + 13 : -r - 6), '700 14px "Barlow Condensed", "Arial Narrow", sans-serif', CREAM);
         }
-        const [bx, by0] = to(ball.at), hand = him ? ([him.at[0] + Math.sign(to(place(trip.off, 0, 0))[0] - him.at[0]) * r * 0.95, him.at[1] + r * 0.35] as Pt) : ([bx, by0] as Pt), size1 = Math.max(4, r * 0.4) * (1 + ball.high * 0.75);
-        if (ball.high > 0.05) (g.beginPath(), g.ellipse(bx, by0 + ball.high * r * 1.1, size1 * 0.9, size1 * 0.5, 0, 0, 7), (g.fillStyle = 'rgba(0, 0, 0, 0.35)'), g.fill());
+        const [bx, by0] = to(ball.at), hand = spots.hold(him ? Faces.hand(him.at, to(place(trip.off, 0, 0)), r) : [bx, by0], ms), size1 = Math.max(4, r * 0.4) * (1 + ball.high * 0.75);
+        if (ball.high > 0.05) (g.beginPath(), g.ellipse(hand[0], hand[1] + ball.high * r * 1.1, size1 * 0.9, size1 * 0.5, 0, 0, 7), (g.fillStyle = 'rgba(0, 0, 0, 0.35)'), g.fill());
         (g.beginPath(), g.arc(hand[0], hand[1] - ball.high * r * 0.7, size1, 0, 7), (g.fillStyle = '#E8833A'), g.fill(), (g.strokeStyle = '#2A1405'), (g.lineWidth = 1.2), g.stroke());
         g.globalAlpha = 1;
       }
@@ -195,6 +205,69 @@ export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed,
         say(f.text, tx, y - r - 8 - a * 10, `400 ${wide ? 18 : 24}px Anton, Impact, sans-serif`, f.colour);
         g.globalAlpha = 1;
       }
+    };
+    /** The play as a coach draws it: gold with the ball, his team's colour without it, a pass in dashes, a bar for a screen, dots for the shot. */
+    const lines = (t: number, r: number) => {
+      for (const m of sim.marks) {
+        if (drawn.has(m) || m.from > sim.t) continue;
+        // a screen is drawn when he stands, not while he runs there
+        if (m.kind === 'screen' && Math.hypot(...sim.men[m.by[0]][m.by[1]].v) > 9) {
+          if (sim.t > m.till) drawn.add(m);
+          continue;
+        }
+        drawn.add(m);
+        const a = m.kind === 'shot' || m.kind === 'pass' ? sim.ball().at : sim.men[m.by[0]][m.by[1]].at;
+        ink.push({ m, a: [...a], b: isWho(m.to) ? [...sim.men[m.to[0]][m.to[1]].at] : m.to, born: t });
+      }
+      ink = ink.filter((x) => {
+        const mine = drawn.has(x.m), open = mine && sim.t < x.m.till;
+        if (!open) x.done ??= t;
+        else if (isWho(x.m.to)) x.b = [...sim.men[x.m.to[0]][x.m.to[1]].at];
+        else if (x.m.kind === 'screen') x.a = [...sim.men[x.m.by[0]][x.m.by[1]].at];
+        return x.done === undefined || t - x.done < INK.stays + INK.out;
+      });
+      for (const { m, a, b, born, done } of ink) {
+        const p = to(a), q = to(b), long = Math.hypot(q[0] - p[0], q[1] - p[1]), team = m.by[0] ? lit(rival.bg) : CREAM, ways = m.kind === 'ball' || m.kind === 'cut', stolen = isWho(m.to) && m.to[0] !== m.by[0];
+        // a step or two is not worth a line
+        if (m.kind !== 'screen' && long < 2.6 * r) continue;
+        const u = Math.min(1, (t - born) / INK.in), v = m.via ? to(m.via) : ([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] as Pt), at = (k: number): Pt => [(1 - k) ** 2 * p[0] + 2 * k * (1 - k) * v[0] + k * k * q[0], (1 - k) ** 2 * p[1] + 2 * k * (1 - k) * v[1] + k * k * q[1]];
+        g.globalAlpha = (done === undefined ? 1 : Math.min(1, 1 - (t - done - INK.stays) / INK.out)) * (ways ? 0.95 : 0.9);
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        const colour = stolen ? RED : m.kind === 'ball' ? GOLD : m.kind === 'cut' ? team : m.kind === 'screen' ? team : '#E8833A', wide = Math.max(2, r * 0.2);
+        g.beginPath();
+        if (m.kind === 'screen') {
+          // across the way to the basket, behind him
+          const d = Math.max(1, long), x = (q[0] - p[0]) / d, y = (q[1] - p[1]) / d, half = r * 1.35 * u, c: Pt = [p[0] - x * r * 1.35, p[1] - y * r * 1.35];
+          g.moveTo(c[0] - y * half, c[1] + x * half);
+          g.lineTo(c[0] + y * half, c[1] - x * half);
+        } else {
+          // a pass stops at the face of whoever gets it, a run at its place
+          const n = 24, from = Math.min(0.4, (r * 1.1) / long), till = u * (m.kind === 'pass' ? 1 - Math.min(0.4, (r * 1.25) / long) : m.kind === 'shot' ? 1 - Math.min(0.3, (r * 0.8) / long) : 1);
+          if (till <= from) continue;
+          for (let k = 0; k <= n; k++) {
+            const [x, y] = at(from + ((till - from) * k) / n);
+            if (k) g.lineTo(x, y);
+            else g.moveTo(x, y);
+          }
+          if (m.kind !== 'shot') {
+            const [x, y] = at(till), [x0, y0] = at(Math.max(from, till - 0.08)), w = Math.atan2(y - y0, x - x0), size = r * 0.72;
+            g.moveTo(x - size * Math.cos(w - 0.55), y - size * Math.sin(w - 0.55));
+            g.lineTo(x, y);
+            g.lineTo(x - size * Math.cos(w + 0.55), y - size * Math.sin(w + 0.55));
+          }
+        }
+        g.strokeStyle = 'rgba(11, 13, 17, 0.6)';
+        g.lineWidth = wide + 2.4;
+        g.setLineDash([]);
+        if (m.kind !== 'pass' && m.kind !== 'shot') g.stroke();
+        g.strokeStyle = colour;
+        g.lineWidth = m.kind === 'screen' ? wide * 1.6 : m.kind === 'shot' ? wide * 0.8 : wide;
+        g.setLineDash(m.kind === 'pass' ? [r * 0.55, r * 0.5] : m.kind === 'shot' ? [0.1, r * 0.45] : []);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      g.globalAlpha = 1;
     };
     const say = (text: string, x: number, y: number, font: string, colour: string) => {
       g.font = font;
@@ -230,24 +303,32 @@ export default function LiveFloor({ board, live, shots, upTo, rival, plan, seed,
         if (next) {
           const long = now.from - now.to, had = goes ? trip : null;
           sim.start(next, Math.max(sim.least(next, had), Math.min(long, (long * FASTEST) / l.speed)), had);
-          if (!goes || sim.cut) shown = t;
+          board.takes = (sim.long * 1000) / most(l.speed);
+          // what was drawn before goes away by itself, on the other half
+          drawn = new Set();
+          if (!goes || sim.cut) {
+            shown = t;
+            spots.reset();
+            ink = [];
+          }
           trip = next;
           left = -1;
         }
       }
       if (men && now && trip && trip.i === now.i) {
         const clock = Math.max(now.to, Math.min(now.from, board.c.left)), long = now.from - now.to;
-        if (clock !== left) {
-          const k = long > 0 ? (now.from - clock) / long : 1;
+        const k = long > 0 ? (now.from - clock) / long : 1, to = sim.long * k;
+        if (clock !== left || sim.t < to) {
           // a slow phone, or a page that was away: they are there without the way
-          if (sim.long * k - sim.t > 3 || sim.long * k < sim.t) (sim.jump(sim.long * k), (shown = t));
-          else sim.step(sim.long * k, l.speed > 6 ? 0.08 : 0.05);
+          if (to - sim.t > 3 || to < sim.t) (sim.jump(to), (shown = t));
+          // one frame that took longer is made up for in the next few, not in one leap
+          else sim.step(Math.min(to, sim.t + (most(l.speed) * 1.25 * Math.min(100, Math.max(16, t - last))) / 1000), l.speed > 6 ? 0.08 : 0.05);
           left = clock;
           dirty = true;
-          if (k >= 1) over(t);
+          if (k >= 1 && sim.t >= to) over(t);
         }
       }
-      if (dirty || fx.length || t - shown < 200) draw(t, men);
+      if (dirty || fx.length || ink.length || t - shown < 200) draw(t, men);
       dirty = false;
     };
     raf = requestAnimationFrame(frame);

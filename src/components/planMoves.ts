@@ -8,10 +8,21 @@ import type { Zone } from './planShots';
  * floor each has a lane of his own; a shot comes out of a play that fits what the words say about it: a drive, a post-up, a screen and a
  * roll, a pass out to the corner. The defense sees it a moment later, helps in the paint, gets back out to the shooter and boxes out.
  */
-type Who = [side: Side, seat: number];
+export type Who = [side: Side, seat: number];
 /** What the ball does from `t` on: somebody has it, it flies to somebody, at the basket, or it rolls. */
 type Cue = { t: number } & ({ do: 'held'; by: Who } | { do: 'pass'; till: number; by: Who; to: Who; high?: number } | { do: 'shot'; till: number; by: Who; at: Pt; made: boolean } | { do: 'loose'; till: number; from: Pt | null; to: Who | Pt });
-const isWho = (x: Who | Pt, sides = 2): x is Who => Number.isInteger(x[0]) && x[0] < sides && Number.isInteger(x[1]) && x[1] < 5;
+export const isWho = (x: Who | Pt, sides = 2): x is Who => Number.isInteger(x[0]) && x[0] < sides && Number.isInteger(x[1]) && x[1] < 5;
+/** What a coach would draw of the play: somebody runs, with the ball or without it, a pass, a screen, the shot. */
+export interface Mark {
+  kind: 'ball' | 'cut' | 'pass' | 'screen' | 'shot';
+  by: Who;
+  /** From when on, and when it has happened. */
+  from: number;
+  till: number;
+  /** Where to: a place, or whoever gets it. */
+  to: Pt | Who;
+  via?: Pt;
+}
 /** Something he has to do for a while. With `by` he is there at that second, over `via` if there is one, and `stop`s there or runs on. */
 interface Order {
   from: number;
@@ -114,6 +125,9 @@ export class Sim {
   private picks: { seat: number; from: number; till: number }[] = [];
   private shots: { t: number; end: number; seat: number; at: Pt; zone: Zone; made: boolean; land: Pt; get: Who | null }[] = [];
   private whistle = Infinity;
+  /** The play of this trip, for whoever draws it. */
+  marks: Mark[] = [];
+  private met: { trip: Trip; after: Trip; ball: Pt } | null = null;
   /** Where the ball comes down after the last miss. */
   private land: Pt = [47, 25];
   private near = false;
@@ -123,20 +137,35 @@ export class Sim {
     this.men = [0, 1].map((s) => Array.from({ length: 5 }, (_, k): Man => ({ at: place((1 - s) as Side, (k - 2) * 6, 38 + (k % 2) * 4), v: [0, 0] }))) as [Man[], Man[]];
   }
 
+  /**
+   * The same men as in the trip before, whatever their places are now: after a substitution he who stays may play somewhere else, and he
+   * was drawn there at once. Whoever comes in starts where the one he is in for stood.
+   */
+  private meet(trip: Trip, after: Trip): Trip {
+    if (this.met?.trip === trip) return this.met.after;
+    const ball = this.ball().at, from = ([0, 1] as const).map((s) => {
+      const old = after.men[s], gone = [0, 1, 2, 3, 4].filter((k) => !trip.men[s].includes(old[k]));
+      return trip.men[s].map((m) => (old.includes(m) ? old.indexOf(m) : gone.shift()!));
+    }), seat = (s: Side, k: number) => from[s].indexOf(k);
+    this.men = from.map((l, s) => l.map((k) => this.men[s as Side][k])) as [Man[], Man[]];
+    this.met = { trip, ball, after: { ...after, steal: after.steal === null ? null : seat((1 - after.off) as Side, after.steal), reb: after.reb && { side: after.reb.side, seat: seat(after.reb.side, after.reb.seat) } } };
+    return this.met.after;
+  }
+
   /* ------------------------------ what will happen in it ------------------------------ */
   /** So many seconds a trip needs to be seen from one end to the other: they run up the floor, the play, the shot, the whistle. */
-  least(trip: Trip, after: Trip | null): number {
-    if (!after) return 2.4;
-    const off = trip.off, rim = place(off, 0, 0), got = this.first(after, off), way = Math.max(0, far(got ? this.men[off][got.seat].at : this.ball().at, rim) - 26), line = trip.line ? (trip.line.of - 1) * 1.5 + 2.2 : 0, two = trip.shots.length > 1 ? 1.8 : 0;
+  least(trip: Trip, before: Trip | null): number {
+    if (!before) return 2.4;
+    const after = this.meet(trip, before), off = trip.off, rim = place(off, 0, 0), got = this.first(after, off), way = Math.max(0, far(got ? this.men[off][got.seat].at : this.met!.ball, rim) - 26), line = trip.line ? (trip.line.of - 1) * 1.5 + 2.2 : 0, two = trip.shots.length > 1 ? 1.8 : 0;
     // whoever ends it has to get there himself
     const his = trip.shots[0]?.seat ?? trip.line?.seat ?? trip.lost ?? 0, runs = far(this.men[off][his].at, rim) / 17 + 1.6;
     if (after.off === off) return Math.max(2.6, runs) + line + two;
     return (screened(trip) ? OPENS - 0.3 : 0) + line + two + Math.max(runs, trip.brk ? 2 + way / 20 : (got ? 0.6 : 1.4) + way / 17.5 + 3);
   }
-  /** `after` is the trip before it, when everybody is still where it left them. */
-  start(trip: Trip, long: number, after: Trip | null) {
-    const rng = mulberry32(hashSeed(`${this.seed}:floor:${trip.i}`)), off = trip.off, def = (1 - off) as Side, D = Math.max(1.2, long), cues: Cue[] = [], G = (p: Pt) => place(off, p[0], p[1]), own = (x: number, y: number) => place(def, x, y);
-    const last = trip.shots[trip.shots.length - 1], ended = trip.line ? 'line' : trip.lost !== null ? 'lost' : last ? 'shot' : 'none', ball = this.ball().at, rim = G([0, 0]), any = (l: number[]) => l[Math.floor(rng() * l.length)], coin = () => (rng() < 0.5 ? -1 : 1);
+  /** `before` is the trip before it, when everybody is still where it left them. */
+  start(trip: Trip, long: number, before: Trip | null) {
+    const after = before && this.meet(trip, before), rng = mulberry32(hashSeed(`${this.seed}:floor:${trip.i}`)), off = trip.off, def = (1 - off) as Side, D = Math.max(1.2, long), cues: Cue[] = [], G = (p: Pt) => place(off, p[0], p[1]), own = (x: number, y: number) => place(def, x, y);
+    const last = trip.shots[trip.shots.length - 1], ended = trip.line ? 'line' : trip.lost !== null ? 'lost' : last ? 'shot' : 'none', ball = after ? this.met!.ball : this.ball().at, rim = G([0, 0]), any = (l: number[]) => l[Math.floor(rng() * l.length)], coin = () => (rng() < 0.5 ? -1 : 1);
     // the same basket again: they are all here
     const near = (this.near = !!after && after.off === off), got = after && this.first(after, off), quick = trip.brk && D < 10.5;
     this.cut = !after || D < 2;
@@ -510,7 +539,10 @@ export class Sim {
     }
     if (open) pass(a - 0.4, a, trip.star);
     if (!quick) pass(start - 0.45, start, first);
+    const had = this.orders[off].map((l) => l.length);
     for (const f of [...plays, ...ends]) f();
+    this.marks = quick || D > 3 ? this.drawn(open ? a - 0.45 : start - 0.5, had) : [];
+    if (open) this.marks.push({ kind: 'cut', by: [off, trip.roll], from: a + ((start - a) * 1.05) / OPENS, till: Math.max(start, a + 1.4), to: G(fixed[trip.roll] ?? [Math.sign(slots[trip.roll][0] || 1) * 3, 6]) });
     this.now = { ball: this.ball().at, by: this.holder() };
     if (placed)
       for (const s of [off, def])
@@ -518,6 +550,23 @@ export class Sim {
           m.at = s === off ? G(D < 3 && last?.seat === k && ended === 'shot' ? [last.x, last.y] : slots[k]) : toward(this.men[off][Math.max(0, trip.guard.indexOf(k))].at, rim, 5);
           m.v = [0, 0];
         });
+  }
+  /** What of the orders and of the ball's way a coach would draw, from there on; the orders after the first `had` of each are the play itself. */
+  private drawn(since: number, had: number[]): Mark[] {
+    const { off, line } = this.trip!, out: Mark[] = [];
+    this.orders[off].forEach((l, k) => l.forEach((o, n) => {
+      // he is under way already when the play begins, or picks a ball up: nothing to draw
+      if (o.by === undefined || (n < had[k] && o.from < since) || typeof o.to === 'function' || (line && o.from > this.whistle)) return;
+      const has = this.holder((o.from + o.by) / 2);
+      out.push({ kind: has?.[0] === off && has[1] === k ? 'ball' : 'cut', by: [off, k], from: o.from, till: o.by, to: o.to, via: o.via });
+    }));
+    for (const c of this.cues) {
+      if (c.t < since || c.do === 'held' || c.do === 'loose') continue;
+      if (c.do === 'pass') out.push({ kind: 'pass', by: c.by, from: c.t, till: c.till, to: c.to });
+      else if (!line) out.push({ kind: 'shot', by: c.by, from: c.t, till: c.till, to: c.at });
+    }
+    for (const p of this.picks) if (p.from >= since) out.push({ kind: 'screen', by: [off, p.seat], from: p.from, till: p.till, to: place(off, 0, 0) });
+    return out;
   }
   /** Who has the ball after that trip, when it is still in play. */
   private first(after: Trip, off: Side): { seat: number; soon?: boolean } | null {

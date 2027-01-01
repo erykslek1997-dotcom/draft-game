@@ -177,25 +177,22 @@ export const defenseRatingGrade = (span: PlayerSpan): Grade => ratingGrade(defen
 
 /**
  * 2026-11-12 (the user: "atak, obrona i shooting trochę mało, biorąc pod uwagę, ile tu mamy"): two
- * more scouting grades on the card's scale — a percentile among the rotation windows at his card's position
- * (TAL 55+), the median at 60, the same upper anchors and letters as Offense and Defense.
+ * more scouting grades on the card's scale — a percentile among all rotation windows (TAL 55+), the median at 60,
+ * the same upper anchors and letters as Offense and Defense. Among his card's position until 2026-12-31: Olajuwon's
+ * 12.5 rebounds read C+ and LeBron's 7.5 D-, Curry's 4.8 B, and Curry's 7 assists C+ next to John Starks's 5 at A-.
  *  - Playmaking: his AST% (BBRef; before 1973-74 read from assists a 36 minutes) — the number the
  *    engine's ball-handling reads.
  *  - Rebounding: his rebounds a 36 minutes on the modern box (`modernBox`, pace and misses of his era
  *    taken out) — the glass the live game plays.
  */
 type Metric = 'playmaking' | 'rebounding';
-/** The peers are the players at the position printed on the card (2026-12-23: Marcus Smart's SG card read his
- * passing against point guards, D-). It was his natural position from 2026-11-12, for LeBron's Miami
- * windows listed at PF; since the cards show only a player's best window, those are not on them. */
-const cardPosition = (span: PlayerSpan): string => span.primaryPosition;
 const metricValue = (span: PlayerSpan, metric: Metric): number => {
   if (metric === 'playmaking') return astPctForSpan(span);
   const m = modernBox(span);
   return (m.rpg * 36) / Math.max(10, estimatedMinutesPerGame(span) ?? 32);
 };
 const METRIC_ANCHORS: [number, number][] = [[0, FLOOR_RATING], [0.5, RATING_MEDIAN], ...UPPER_ANCHORS];
-let metricPools: Map<string, number[]> | null = null;
+let metricPools: Map<Metric, number[]> | null = null;
 const metricCache = new Map<string, number>();
 function metricRating(span: PlayerSpan, metric: Metric): number {
   // Production builds ship this precomputed (precomputedTiers.ts) — same value, no start-up cost.
@@ -209,13 +206,14 @@ function metricRating(span: PlayerSpan, metric: Metric): number {
     for (const p of draftPool) {
       if (effectiveTalent(p) < ROTATION_TAL) continue;
       for (const m of ['playmaking', 'rebounding'] as const) {
-        const k = `${cardPosition(p)}|${m}`;
-        metricPools.set(k, [...(metricPools.get(k) ?? []), metricValue(p, m)]);
+        const list = metricPools.get(m) ?? [];
+        if (!list.length) metricPools.set(m, list);
+        list.push(metricValue(p, m));
       }
     }
     for (const list of metricPools.values()) list.sort((a, b) => a - b);
   }
-  const value = Math.round(ratingAt(percentileOf(metricPools.get(`${cardPosition(span)}|${metric}`) ?? [], metricValue(span, metric)), METRIC_ANCHORS));
+  const value = Math.round(ratingAt(percentileOf(metricPools.get(metric) ?? [], metricValue(span, metric)), METRIC_ANCHORS));
   metricCache.set(key, value);
   return value;
 }

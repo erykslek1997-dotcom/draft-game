@@ -27,7 +27,7 @@ import { NightLottery } from './night/league';
 import { CapsInfoHost } from './components/CapIcon';
 import { clearDraftSave, readDraftSaveSummary, type DraftSaveSummary } from './draftSaveSummary';
 import { takeModeChallengeFromUrl, type ModeChallenge } from './modeChallenge';
-import { LIVE_TEST_BENCH_FOR_TESTING } from './components/testingFlags';
+import { AS_NEW_FOR_TESTING, LIVE_TEST_BENCH_FOR_TESTING } from './components/testingFlags';
 import { DAILY_REPLAY_FOR_TESTING, localDayKey } from './components/dailyProgress';
 import type { DailyDraftDay, DailyDraftMode } from './dailyDraftDay';
 import { getLoadStatus, loadGameModule, prefetchGameData, subscribeLoadStatus, type LoadStatus } from './gameLoader';
@@ -35,7 +35,7 @@ import { aiWorkerClient } from './components/aiWorkerClient';
 import { onlineEnabled } from './online/supabase';
 import { roomFromUrl } from './online/multiplayer';
 import { myStand } from './online/career';
-import { leagueAt } from './engine/leagues';
+import { BEST_AI, leagueAt } from './engine/leagues';
 
 /**
  * 2026-09-11, `player-skeleton` branch: the real Tester Mode / Player Mode split (mode picker,
@@ -177,7 +177,7 @@ function sharedDraftSeedFromUrl(): number | null {
 /** A friend's board keeps the league he played it in; a link from before the leagues has none. */
 function sharedLeagueFromUrl(): number | undefined {
   const n = Number(new URLSearchParams(window.location.search).get('lg'));
-  return Number.isInteger(n) && n >= 1 && n <= 10 ? n : undefined;
+  return Number.isInteger(n) && ((n >= 1 && n <= 10) || n === BEST_AI) ? n : undefined;
 }
 
 function App() {
@@ -204,7 +204,8 @@ function App() {
   // return to the intro, since leaving a draft or finishing one changes it.
   const savedDraft = useMemo<DraftSaveSummary | null>(() => (view === 'intro' ? readDraftSaveSummary() : null), [view]);
   const [resumeDraft, setResumeDraft] = useState(false);
-  const [confirmNewDraft, setConfirmNewDraft] = useState(false);
+  /** The draft in progress would go: asked before a new one, `best` when that is the testing one. */
+  const [confirmNewDraft, setConfirmNewDraft] = useState<false | 'ladder' | 'best'>(false);
   // 2026-09-25, user's ask ("zamiast długiego paska ładowania skracamy go czasowo, ładowanie
   // nadal w tle"): a new draft opens straight on its lottery — seed and teams need no player
   // data (engine/draftSetup.ts) — while the data keeps loading behind it. The draft module is
@@ -218,9 +219,10 @@ function App() {
   const prepareDraft = useCallback(() => {
     void loadGameShell();
   }, []);
-  function startNewDraft() {
+  /** `best`: the testing draft against the best AI there is (leagues.ts), which counts for nothing. */
+  function startNewDraft(best = false) {
     if (savedDraft && !confirmNewDraft) {
-      setConfirmNewDraft(true);
+      setConfirmNewDraft(best ? 'best' : 'ladder');
       return;
     }
     clearDraftSave();
@@ -228,8 +230,8 @@ function App() {
     setResumeDraft(false);
     setAllTimeDaily(null);
     // 2026-12-25: your league sets the rivals; a friend's board is played in his and doesn't count on the ladder.
-    const shared = sharedDraftSeedFromUrl();
-    const first = shared === null && firstDraft();
+    const shared = best ? null : sharedDraftSeedFromUrl();
+    const first = !best && shared === null && firstDraft();
     let seed = shared ?? randomSeed(), teams = initialTeamsForSeed(seed, teamName);
     for (let i = 0; first && i < 60 && !MIDDLE.includes(teams.find((t) => t.isHuman)!.draftSlot); i++) {
       seed = randomSeed();
@@ -237,7 +239,7 @@ function App() {
     }
     firstDraftOn();
     setPlaced(first);
-    setEarlyDraft({ seed, teams, ...(shared === null ? { league: myStand().league } : { league: sharedLeagueFromUrl(), unranked: true }) });
+    setEarlyDraft({ seed, teams, ...(best ? { league: BEST_AI, unranked: true } : shared === null ? { league: myStand().league } : { league: sharedLeagueFromUrl(), unranked: true }) });
     setEarlyLotteryDone(first && introSkipped('alltime'));
     if (first) prepareDraft();
     void prefetchGameData();
@@ -387,6 +389,7 @@ function App() {
           howTo={MODE_HOW_TO_PLAY}
           dataStatus={<IntroDataStatus />}
           stepDone={(m) => m !== 'duel' && m !== 'run' && stepDone(m)}
+          onBestAi={AS_NEW_FOR_TESTING ? () => startNewDraft(true) : undefined}
           onLiveTest={LIVE_TEST_BENCH_FOR_TESTING ? () => setView('livetest') : undefined}
           onFriends={onlineEnabled ? () => setView('multi') : undefined}
           onDuel={onlineEnabled ? () => setView('duel') : undefined}
@@ -398,7 +401,7 @@ function App() {
                 lead={savedDraft.season ? `Your season with the ${savedDraft.teamName} will be discarded.` : `Your draft in progress (${savedDraft.teamName}, ${savedDraft.humanPicks} of ${savedDraft.rosterSize} picks) will be discarded.`}
                 yes="Start new draft"
                 no={savedDraft.season ? 'Continue that season' : 'Continue that draft'}
-                onYes={startNewDraft}
+                onYes={() => startNewDraft(confirmNewDraft === 'best')}
                 onNo={continueDraft}
               />
             ) : undefined
@@ -414,7 +417,7 @@ function App() {
           sub={`16 teams, ${DISPLAY_ROSTER_SIZE} rounds, a season after`}
           codeOf={(t) => teamCodes(earlyDraft.teams).get(t.id) ?? ''}
           capLimit={DISPLAY_CAP_LIMIT}
-          scouts={earlyDraft.league !== undefined}
+          scouts={earlyDraft.league !== undefined && earlyDraft.league !== BEST_AI}
           howItWorks={[
             ...(earlyDraft.league ? [['League', leagueAt(earlyDraft.league).name] as [string, string]] : []),
             ['Each round', '1 player'],
