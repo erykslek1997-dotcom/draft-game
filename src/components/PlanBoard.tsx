@@ -7,8 +7,10 @@ import { aimOf, BAD_LINE, canDefend, pairOf, planOn, preyIn, scorers, surprises 
 import { STARTER_SLOTS } from '../engine/positions';
 import { buzz, cx, fmtCaps } from '../night/ui';
 import { allPlans, showAllPlans } from './firstGame';
-import { aheadOf, copes, SURE, threat, type Ahead, type Spent } from './planAhead';
+import { copes, threat } from './planAhead';
 import { Chips, Face, Men5, More, Option, practiced, Tabs, type Draft } from './PlanPieces';
+import BetCard from './BetCard';
+import { betsOf } from './planBet';
 import { talkAttack, talkDefense } from './planTalk';
 import { useWide } from './useWide';
 import { ATTACK_NAME, DEFENSE_NAME, defenseName, MAN, nameOf, SETS, setOf, TAKES_NAME, TEMPO_NAME, TWO_STARS, ZONE_NAME, ZONES } from './planWords';
@@ -133,44 +135,6 @@ export function Pairs({ match, mine, his, plan, set, t, setFive, open }: Board) 
   );
 }
 
-/** What to expect of one half of the plan. A line that is new comes in, the others stay where they are. */
-function Expect({ l, about, more }: { l: Ahead[]; about: string; more?: string }) {
-  return (
-    <section className="pg-ahead" aria-live="polite">
-      <h3>
-        What to expect <span>{about}</span>
-      </h3>
-      <ul>
-        {l.map((x) => (
-          <li key={x.key + x.text} className={x.sure}>
-            <i>{SURE[x.sure]}</i>
-            <b>{x.text}</b>
-            <span>{x.why}</span>
-          </li>
-        ))}
-      </ul>
-      {more && <p>{more}</p>}
-    </section>
-  );
-}
-/** The same on a phone: always in sight over the buttons, a line each. A tap, and it says why. */
-function Short({ l }: { l: Ahead[] }) {
-  const [why, setWhy] = useState(false);
-  return (
-    <button type="button" className={cx('pg-ahead short', why && 'why')} aria-expanded={why} onClick={() => setWhy(!why)}>
-      <ul aria-live="polite">
-        {l.map((x) => (
-          <li key={x.key + x.text} className={x.sure}>
-            <i>{SURE[x.sure]}</i>
-            <b>{x.text}</b>
-            {why && <span>{x.why}</span>}
-          </li>
-        ))}
-      </ul>
-      <u aria-hidden />
-    </button>
-  );
-}
 type Aim = Pick<Plan, 'stop' | 'also'>;
 type Way = Pick<Plan, 'star' | 'roll' | 'hunt'>;
 /** Two cards in a row, and right under the row whom the picked one is about. */
@@ -217,7 +181,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
     return ways.current[a] ?? { star: one?.id ?? (own.some((p) => p.id === plan.star) && plan.attack !== 'pick' ? plan.star : scorers(own)[0].id), roll: two?.id, hunt: preyIn(own, here, theirs).id };
   };
   const call = (d?: DefenseFocus, a?: AttackFocus): Draft => ({ ...plan, ...(d ? { defense: d, ...aim(d) } : {}), ...(a ? { attack: a, ...way(a) } : {}) });
-  const [their, your] = useMemo(() => aheadOf(match, [mine, his], { ...call(look.d, look.a), ...(look.t ? pace(look.t) : {}), theirs }), [match, mine, his, plan, look, theirs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [their, your] = useMemo(() => betsOf(match, [mine, his], { ...call(look.d, look.a), ...(look.t ? pace(look.t) : {}), theirs }), [match, mine, his, plan, look, theirs]); // eslint-disable-line react-hooks/exhaustive-deps
   // a defense they have not seen tonight works best in its first minutes; then it is time for another one
   const about = look.d ?? plan.defense, left = about && surprises(about) ? freshOf(match, t?.parts ?? [], 0, about) : null, news = left === null ? undefined : left > 0.75 * (about === 'leave' || about === 'switch' ? 0.5 : 1) ? 'New to them. It works best in its first minutes.' : left > 0 ? `They have seen it ${t ? 'tonight' : 'in this series'}. It works less and less.` : 'They know it by now, and they wait for it.';
   // what your team has played in the season it knows, and in the playoffs so does everybody else
@@ -328,7 +292,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
           )}
         </div>
         <div className="pg-dock">
-          {page !== 'so' && <Short l={page === 'a' ? your : their} />}
+          {page !== 'so' && (page === 'a' ? <BetCard of="Your attack" x={your} /> : <BetCard of="Their attack" x={their} />)}
           {go}
         </div>
       </>
@@ -346,7 +310,7 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
           <Rows l={others.map(({ x, name }) => ({ key: setOf(x)!, picked: plan.defense === x, card: (wide) => defense(x, name, wide) }))} under={plan.defense && whom[plan.defense] && <div className="pg-aim">{whom[plan.defense]}</div>} />
           {more('defenses', others.length, sets.length)}
         </div>
-        <Expect l={their} about="when they attack" more={known1} />
+        <BetCard of="Their attack" x={their} more={known1} />
       </section>
       <section>
         <h2>How do you attack?</h2>
@@ -363,26 +327,9 @@ export default function PlanBoard({ apart, under, first, five, go, ...b }: Board
         </div>
         <h2 className="pg-pace">How fast?</h2>
         {paces}
-        <Expect l={your} about="when you attack" more={known2} />
+        <BetCard of="Your attack" x={your} more={known2} />
         {go}
       </section>
     </div>
-  );
-}
-/** Afterwards, or in the middle of it: which of them came true. */
-export function CameTrue({ l, spent }: { l: Ahead[]; spent: Spent }) {
-  return (
-    <ul className="pg-came">
-      {l.map((x) => {
-        const { yes, facts } = x.check(spent);
-        return (
-          <li key={x.key} className={yes === (x.sure !== 'risk') ? 'up' : 'dn'}>
-            <i>{yes ? 'Yes' : 'No'}</i>
-            <b>{x.text}</b>
-            <span>{facts}</span>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

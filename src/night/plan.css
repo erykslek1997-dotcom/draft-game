@@ -608,6 +608,35 @@
 /* what to expect stays in sight, right over the buttons */
 :root .nt .pg-dock { position: sticky; bottom: 0; z-index: 4; margin: auto calc(-1 * var(--pad)) 0; padding: 14px var(--pad) 0; background: linear-gradient(transparent, var(--bg) 14px); }
 :root .nt .pg-dock .pg-go { position: static; background: none; }
+:root .nt .pg-bet { padding: 12px 14px 13px 12px; border-radius: 5px; background: var(--card); color: var(--cink); display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; align-items: center; min-height: 172px; }
+:root .nt .pg-bet > svg { width: 132px; height: 104px; display: block; }
+:root .nt .pg-bet .z { fill: transparent; transition: fill 0.25s ease; }
+:root .nt .pg-bet .z.more { fill: rgb(229 160 60 / 0.5); }
+:root .nt .pg-bet .z.less { fill: rgb(30 28 24 / 0.08); }
+:root .nt .pg-bet .l { fill: none; stroke: rgb(30 28 24 / 0.5); stroke-width: 1.5; }
+:root .nt .pg-bet .hoop { fill: none; stroke: #C2410C; stroke-width: 2; }
+:root .nt .pg-bet text { font: 600 16px/1 var(--cond); fill: #4A4438; text-anchor: middle; }
+:root .nt .pg-bet text.more { font-size: 19px; font-weight: 700; fill: var(--cink); }
+:root .nt .pg-bet .men { display: grid; gap: 8px; }
+:root .nt .pg-bet figure { margin: 0; display: flex; align-items: center; gap: 9px; }
+:root .nt .pg-bet figcaption { font: 600 16px/1.1 var(--cond); color: #4A4438; }
+:root .nt .pg-bet figcaption i { display: block; font-style: normal; font-weight: 600; }
+:root .nt .pg-bet figure.more { display: grid; gap: 5px; }
+:root .nt .pg-bet figure.more .pg-face { width: 100%; height: 84px; }
+:root .nt .pg-bet figure.more figcaption { font-weight: 700; font-size: 17px; color: var(--cink); }
+:root .nt .pg-bet figure.more figcaption i { display: inline; color: #7A5A10; font-weight: 700; }
+:root .nt .pg-bet > div:last-child { animation: pg-in 0.22s ease-out; }
+:root .nt .pg-bet b { display: block; font: 700 18px/1.2 var(--cond); }
+:root .nt .pg-bet b + b { margin-top: 5px; }
+:root .nt .pg-bet p { margin: 7px 0 0; font: 600 16.500px/1.28 var(--cond); color: #4A4438; }
+:root .nt .pg-bet p.new { color: #7A5A10; }
+:root .nt .pg-goes { margin: 0; padding: 0; list-style: none; }
+:root .nt .pg-goes li { padding: 8px 0 9px; border-bottom: 1px solid var(--rule); }
+:root .nt .pg-goes b { display: block; font: 700 18px/1.22 var(--cond); color: var(--ink); }
+:root .nt .pg-goes span { font: 600 16px/1.3 var(--cond); color: var(--ink2); }
+:root .nt .pg-goes i { font-style: normal; font-weight: 700; color: var(--ink); }
+:root .nt .pg-goes .up i { color: var(--green); }
+:root .nt .pg-goes .dn i { color: #F0747B; }
 :root .nt .pg-ahead.short { width: 100%; padding: 9px 30px 10px 12px; position: relative; display: block; text-align: left; }
 :root .nt .pg-ahead.short ul { gap: 4px; }
 :root .nt .pg-ahead.short li, :root .nt .pg-ahead.short li:last-child { min-height: 0; grid-template-columns: 84px minmax(0, 1fr); }

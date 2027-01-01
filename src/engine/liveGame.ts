@@ -1826,6 +1826,9 @@ interface TripOdds {
   /** Shooting fouls (and-ones too) each attacker draws a trip, and the share of them at the rim. */
   fouls: number[];
   rimFouls: number[];
+  /** Balls lost and misses it gets back, a trip of the half court. */
+  lost: number;
+  again: number;
 }
 /** What a defender in foul trouble gives back, and the chance a trip ends in two free throws in the
  * bonus (`gameSetup` works both out from the fouls expected so far). */
@@ -1940,6 +1943,8 @@ function expectedPossession(off: CourtPlayer[], cl: Clash, tired: Map<string, nu
     defRebound: ((1 - hacked) * (1 - bonus) * (1 - tov) * miss * (1 - cl.oreb)) / again,
     fouls: fouls.map((f) => f * shotsPerTrip),
     rimFouls,
+    lost: ((1 - hacked) * (1 - bonus) * tov) / again,
+    again: ((1 - hacked) * (1 - bonus) * (1 - tov) * miss * cl.oreb) / again,
   };
 }
 
@@ -3061,18 +3066,31 @@ export function floorEdge(yours: Lineup, theirs: Lineup, orders: [Orders, Orders
 export interface Night extends Each {
   to: number[];
 }
+/** What a team does a hundred trips besides shooting: balls it loses, misses it gets back, and points on the break. */
+export interface TeamNight {
+  lost: number;
+  again: number;
+  breaks: number;
+}
 /** What each of the ten is worth a hundred trips when both sides have these orders, the five of each side from PG to C. */
-export function nightsOf(fives: [Lineup, Lineup], orders: [Orders, Orders] = USUAL_FOCUS): [Night[], Night[]] {
+export const nightsOf = (fives: [Lineup, Lineup], orders: [Orders, Orders] = USUAL_FOCUS): [Night[], Night[]] => wholeNight(fives, orders).men;
+export function wholeNight(fives: [Lineup, Lineup], orders: [Orders, Orders] = USUAL_FOCUS): { men: [Night[], Night[]]; team: [TeamNight, TeamNight] } {
   const setup = gameSetup([plain(fives[0]), plain(fives[1])], false, 48, undefined, 8, orders), odds = ([0, 1] as const).map((s) => {
     const each = { half: [] as Each[], break: [] as Each[] };
     return { each, trip: expectedPossession(setup.starting[s], setup.clashFor(setup.starting[s], setup.starting[1 - s]), new Map(), 1, undefined, each) };
   });
-  return ([0, 1] as const).map((s) => {
-    const { each } = odds[s], before = odds[1 - s].trip, runs = setup.runs[s] * (before.steal * BREAK_AFTER_STEAL + before.defRebound * BREAK_AFTER_REBOUND), of = (i: number, k: keyof Each) => 100 * ((1 - runs) * each.half[i][k] + runs * each.break[i][k]), men = setup.starting[s];
+  const runsOf = (s: 0 | 1) => setup.runs[s] * (odds[1 - s].trip.steal * BREAK_AFTER_STEAL + odds[1 - s].trip.defRebound * BREAK_AFTER_REBOUND);
+  const men = ([0, 1] as const).map((s) => {
+    const { each } = odds[s], runs = runsOf(s), of = (i: number, k: keyof Each) => 100 * ((1 - runs) * each.half[i][k] + runs * each.break[i][k]), men = setup.starting[s];
     // who the pass is from, as the game picks him
     const gives = men.map((to, j) => { const l = men.map((c, i) => (i === j ? 0 : (passerWeight(c.player.span) ** PASSER_POWER + 0.2) * duoBoost(c.player.span, to.player.span) * (c.feeds ?? 1))), all = l.reduce((a, b) => a + b, 0); return l.map((v) => v / all); });
     return men.map((_, i) => ({ ...(Object.fromEntries(EACH.map((k) => [k, of(i, k)])) as Each), to: men.map((_, j) => of(j, 'fed') * gives[j][i]) }));
   }) as [Night[], Night[]];
+  const team = ([0, 1] as const).map((s): TeamNight => {
+    const { trip } = odds[s], runs = runsOf(s);
+    return { lost: 100 * trip.lost * (1 - runs / 2), again: 100 * (1 - runs) * trip.again, breaks: 100 * runs * trip.breakValue };
+  }) as [TeamNight, TeamNight];
+  return { men, team };
 }
 let coached: { table: string; all: [Player[], Player[]]; done: { key: string; part: PreparedGame; start: number; game: LiveGameResult }[] } = { table: '', all: [[], []], done: [] };
 const nudges = new Map<string, number>();

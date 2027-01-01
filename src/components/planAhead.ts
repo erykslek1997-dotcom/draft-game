@@ -2,7 +2,7 @@ import type { PlayerSpan } from '../data/schema';
 import type { Lineup } from '../engine/bestFive';
 import { chaser } from '../engine/defenderFile';
 import { defenderProfile } from '../engine/liveDefense';
-import { chasedBy, focusFits, goEdge, handlerOf, isZone, leftAt, NO_FOCUS, nightsOf, onWhom, OPEN, openMan, pickEdge, reaches, RIM, shooterOf, takes, type BoxLineStats, type Focus, type Night, type Orders } from '../engine/liveGame';
+import { chasedBy, focusFits, goEdge, handlerOf, isZone, leftAt, NO_FOCUS, onWhom, OPEN, openMan, pickEdge, reaches, RIM, shooterOf, takes, wholeNight, type BoxLineStats, type Focus, type Night, type Orders, type TeamNight } from '../engine/liveGame';
 import { breakPoints, elapsed, linesOf, menOf, paceIn, secondsOf, starOf, tripsIn, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { planOn } from '../engine/planTargets';
 import { knownFor } from '../engine/playerFile';
@@ -110,17 +110,20 @@ export interface Man {
 /** They take the defender you go at out for a while: over 400 games this much of it was left. */
 const HUNTED = 0.6;
 const toward = (a: Night, b: Night, k: number) => ({ ...(Object.fromEntries(Object.entries(a).map(([key, v]) => [key, typeof v === 'number' ? v + ((b as unknown as Record<string, number>)[key] - v) * k : v])) as unknown as Night), to: b.to });
-export function menUnder(trips: number, fives: [Lineup, Lineup], call: Call): [Man[], Man[]] {
+export const menUnder = (trips: number, fives: [Lineup, Lineup], call: Call): [Man[], Man[]] => nightUnder(trips, fives, call).men;
+/** The same with what each team does besides shooting. */
+export function nightUnder(trips: number, fives: [Lineup, Lineup], call: Call): { men: [Man[], Man[]]; team: { was: TeamNight; now: TeamNight }[] } {
   const { theirs: known, ...c } = call, k = trips / 200, mine: Focus = planOn(c as Plan, ...fives), open = c.attack === 'hunt' && c.hunt === OPEN && known, him: Focus = open ? { ...planOn(known, fives[1], fives[0]), attack: undefined } : {};
-  const say = (focus: Focus): [Orders, Orders] => [{ ...NO_FOCUS, focus }, { ...NO_FOCUS, focus: him }], was = nightsOf(fives), now = nightsOf(fives, say(mine)), l = fives.map(menOf) as [PlayerSpan[], PlayerSpan[]];
+  const say = (focus: Focus): [Orders, Orders] => [{ ...NO_FOCUS, focus }, { ...NO_FOCUS, focus: him }], plain = wholeNight(fives), ours = wholeNight(fives, say(mine)), was = plain.men, now = ours.men, l = fives.map(menOf) as [PlayerSpan[], PlayerSpan[]];
   const scaled = (x: Night) => ({ ...(Object.fromEntries(Object.entries(x).map(([key, v]) => [key, typeof v === 'number' ? v * k : v])) as unknown as Night), to: x.to.map((v) => v * k) });
-  return ([0, 1] as const).map((s) => {
+  const all = (x: TeamNight): TeamNight => ({ lost: x.lost * k, again: x.again * k, breaks: x.breaks * k }), men = ([0, 1] as const).map((s) => {
     const on = onWhom(l[s], l[1 - s], s ? mine : {});
     return l[s].map((p, i) => {
       const a = scaled(was[s][i]), b = scaled(now[s][i]), x = !s && c.attack === 'hunt' && on[i].by.id === c.hunt ? toward(a, b, HUNTED) : b;
       return { p, i, by: on[i].by, tough: on[i].tough, felt: on[i].felt, was: a, now: x, more: x.pts - a.pts };
     });
   }) as [Man[], Man[]];
+  return { men, team: [0, 1].map((s) => ({ was: all(plain.team[s]), now: all(ours.team[s]) })) };
 }
 /** How far from a usual night it has to be to say it happened: a good part of what the plan should change, for one night is never exact. */
 const part = (now: number, was: number, k = 0.3) => 1 + k * (now / Math.max(0.1, was) - 1);
