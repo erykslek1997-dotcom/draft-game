@@ -26,3 +26,6 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Brandon Roy | comic-brandon-roy.png | 2027-01-01 |
 | Paul Westphal | comic-paul-westphal.png | 2027-01-01 |
 | Michael Ray Richardson | comic-michael-ray-richardson.png | 2027-01-01 |
+| Marques Johnson | comic-marques-johnson.png | 2027-01-01 |
+| Ron Harper | comic-ron-harper.png | 2027-01-01 |
+| Alex English | comic-alex-english.png | 2027-01-01 |

@@ -5,9 +5,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
 | 83 | Ray Williams | 1979-81 |
-| 82 | Alex English | 1981-83 |
-| 82 | Ron Harper | 1987-89 |
-| 82 | Marques Johnson | 1978-80 |
 | 82 | George McGinnis | 1975-77 |
 | 81 | Mark Aguirre | 1986-88 |
 | 81 | Walter Davis | 1977-79 |
