@@ -4,20 +4,7 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 83 | Maurice Cheeks | 1980-82 |
-| 83 | Paul Pressey | 1984-86 |
-| 83 | Brandon Roy | 2008-10 |
-| 83 | Paul Westphal | 1975-77 |
-| 83 | Ray Williams | 1979-81 |
-| 82 | Alex English | 1981-83 |
-| 82 | Ron Harper | 1987-89 |
-| 82 | Marques Johnson | 1978-80 |
-| 82 | George McGinnis | 1975-77 |
-| 81 | Mark Aguirre | 1986-88 |
 | 81 | Walter Davis | 1977-79 |
-| 81 | Calvin Murphy | 1973-75 |
-| 81 | Alvin Robertson | 1985-87 |
-| 81 | Clifford Robinson | 1992-94 |
 | 81 | Jack Sikma | 1981-83 |
 | 80 | John Starks | 1992-94 |
 | 80 | Slick Watts | 1974-76 |
@@ -44,7 +31,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 78 | Nate McMillan | 1991-93 |
 | 78 | Willie Naulls | 1959-61 |
 | 78 | Jermaine O'Neal | 2002-04 |
-| 78 | Michael Ray Richardson | 1979-81 |
 | 78 | Ralph Sampson | 1983-85 |
 | 78 | Kenny Sears | 1957-59 |
 | 78 | Gerald Wallace | 2008-10 |
