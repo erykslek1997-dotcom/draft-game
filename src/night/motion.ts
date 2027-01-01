@@ -69,11 +69,9 @@ export function letWindowsGo(): void {
   const ghosts = new WeakSet<Node>(), scrolled = new WeakMap<Element, number>();
   document.addEventListener('scroll', (e) => e.target instanceof Element && scrolled.set(e.target, e.target.scrollTop), { capture: true, passive: true });
   new MutationObserver((list) => {
-    // one window opening in place of another (a form and what it leads to) is enough to look at
-    const next = list.some((m) => [...m.addedNodes].some((n) => n instanceof HTMLElement && n.matches('.dlg') && !ghosts.has(n)));
     for (const { removedNodes, target } of list)
       for (const el of removedNodes) {
-        if (!(el instanceof HTMLElement) || !el.matches(WINDOWS) || ghosts.has(el) || el.isConnected || !target.isConnected || still() || (next && el.matches('.dlg'))) continue;
+        if (!(el instanceof HTMLElement) || !el.matches(WINDOWS) || ghosts.has(el) || el.isConnected || !target.isConnected || still()) continue;
         ghosts.add(el);
         el.inert = true;
         el.setAttribute('aria-hidden', 'true');

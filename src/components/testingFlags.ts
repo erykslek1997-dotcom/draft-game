@@ -36,5 +36,3 @@ export const LIVE_TEST_BENCH_FOR_TESTING = TESTING_TOOLS;
 export const AS_NEW_FOR_TESTING = TESTING_TOOLS || import.meta.env.VITE_PREVIEW === '1';
 /** Every card of The Collection, to look through them all (`collectionFull.ts`); in the preview build only. */
 export const FULL_COLLECTION_FOR_PREVIEW = import.meta.env.VITE_PREVIEW === '1';
-/** A league with friends without a server: made-up friends (`online/crewDemo.ts`); in the preview build only. */
-export const LEAGUES_FOR_PREVIEW = import.meta.env.VITE_PREVIEW === '1';
