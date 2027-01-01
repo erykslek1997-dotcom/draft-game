@@ -46,3 +46,6 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Jermaine O'Neal | comic-jermaine-o-neal.png | 2027-01-01 |
 | Brad Daugherty | comic-brad-daugherty.png | 2027-01-01 |
 | Jack Sikma | comic-jack-sikma.png | 2027-01-01 |
+| Tom Chambers | comic-tom-chambers.png | 2027-01-01 |
+| Fat Lever | comic-fat-lever.png | 2027-01-01 |
+| Ralph Sampson | comic-ralph-sampson.png | 2027-01-01 |

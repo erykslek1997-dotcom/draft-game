@@ -12,7 +12,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 79 | Bailey Howell | 1960-62 |
 | 79 | Mark Jackson | 1987-89 |
 | 79 | Neil Johnston | 1952-54 |
-| 79 | Fat Lever | 1986-88 |
 | 79 | Clyde Lovellette | 1955-57 |
 | 79 | Kevin Porter | 1973-75 |
 | 79 | Detlef Schrempf | 1994-96 |
@@ -27,7 +26,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 78 | Cedric Maxwell | 1979-81 |
 | 78 | Nate McMillan | 1991-93 |
 | 78 | Willie Naulls | 1959-61 |
-| 78 | Ralph Sampson | 1983-85 |
 | 78 | Kenny Sears | 1957-59 |
 | 78 | Gerald Wallace | 2008-10 |
 | 77 | Kenny Anderson | 1995-97 |
@@ -40,7 +38,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 77 | Hot Rod Williams | 1988-90 |
 | 77 | Micheal Williams | 1990-92 |
 | 76 | Cedric Ceballos | 1992-94 |
-| 76 | Tom Chambers | 1988-90 |
 | 76 | Sleepy Floyd | 1985-87 |
 | 76 | Rich Kelley | 1977-79 |
 | 76 | Sam Lacey | 1977-79 |
