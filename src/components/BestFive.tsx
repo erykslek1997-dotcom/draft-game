@@ -245,6 +245,11 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   // the five to lock in comes to the top of a phone
   useStepScroll(stage === 'draft' && !picking ? 'set' : null, '#d5-hand');
   useEffect(() => {
+    // whatever goes wrong with its pack or its cards, the game goes on without them
+    if (aiPhase === 'deal') {
+      const t = window.setTimeout(() => setAiTurn((a) => (a?.phase === 'deal' ? { ...a, phase: 'take' } : a)), TEMPO.stuck);
+      return () => window.clearTimeout(t);
+    }
     if (aiPhase === 'think') {
       const t = window.setTimeout(() => setAiTurn((a) => a && { ...a, phase: 'take' }), TEMPO.think);
       return () => window.clearTimeout(t);

@@ -199,7 +199,7 @@ function toss(strip: HTMLElement, from: DOMRect, dir: number) {
 }
 
 export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /** The Machine's: it opens by itself, and a stray second click on your card does not hurry it. */ auto?: boolean; /** The light in it is gold: somebody at 95 or more. */ star: boolean; label: string; onOpen: (from: DOMRect) => void }) {
-  const box = useRef<HTMLButtonElement>(null), left = useRef<HTMLSpanElement>(null), rest = useRef<HTMLSpanElement>(null), rays = useRef<HTMLSpanElement>(null), glow = useRef<HTMLSpanElement>(null), mouth = useRef<HTMLSpanElement>(null), it = useRef({ p: 0, dir: 1, from: 0, base: 0, down: false, moved: false, heard: 0, over: false, runs: false, raf: 0 }), open = useRef(onOpen);
+  const box = useRef<HTMLButtonElement>(null), left = useRef<HTMLSpanElement>(null), rest = useRef<HTMLSpanElement>(null), rays = useRef<HTMLSpanElement>(null), glow = useRef<HTMLSpanElement>(null), mouth = useRef<HTMLSpanElement>(null), it = useRef({ p: 0, dir: 1, from: 0, base: 0, down: false, moved: false, heard: 0, over: false, runs: false, ran: false, raf: 0 }), open = useRef(onOpen);
   const mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
   open.current = onOpen;
   /** On the element itself: a render here cost the first move of the finger three frames. */
@@ -264,15 +264,17 @@ export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /
   }, []);
   const down = (e: Point<HTMLButtonElement>) => {
     const s = it.current;
-    if (s.over || e.button) return;
+    // (2027-01-01, the user: the game stood still on the Machine's pick) a button switched off still hears a finger: a touch on the
+    // Machine's pack stopped it half way, and nothing tore the rest
+    if (auto || s.over || e.button) return;
     cancelAnimationFrame(s.raf);
     deckSfx.ready();
-    Object.assign(s, { down: true, moved: false, runs: false, from: e.clientX, base: s.p });
+    Object.assign(s, { down: true, moved: false, ran: s.runs, runs: false, from: e.clientX, base: s.p });
     box.current!.setPointerCapture(e.pointerId);
   };
   const move = (e: Point<HTMLButtonElement>) => {
     const s = it.current, el = box.current!, r = el.getBoundingClientRect(), dx = e.clientX - s.from;
-    if (mouse && !s.over) (el.style.setProperty('--rx', `${((e.clientX - r.left) / r.width - 0.5) * 14}deg`), el.style.setProperty('--ry', `${(0.5 - (e.clientY - r.top) / r.height) * 10}deg`));
+    if (mouse && !auto && !s.over) (el.style.setProperty('--rx', `${((e.clientX - r.left) / r.width - 0.5) * 14}deg`), el.style.setProperty('--ry', `${(0.5 - (e.clientY - r.top) / r.height) * 10}deg`));
     if (!s.down || s.over || (!s.moved && Math.abs(dx) < 6)) return;
     if (!s.moved) (touch(), s.p === 0 && (s.dir = Math.sign(dx)));
     s.moved = true;
@@ -282,7 +284,8 @@ export function Pack({ print, star, label, auto, onOpen }: { print: PackPrint; /
   };
   const up = () => {
     const s = it.current;
-    if (s.down && !s.over && s.moved && s.p > 0.72) run();
+    // it was tearing by itself when the finger came down: it goes on
+    if (s.down && !s.over && (s.ran || (s.moved && s.p > 0.72))) run();
     s.down = false;
   };
   return (
