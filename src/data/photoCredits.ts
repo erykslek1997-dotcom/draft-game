@@ -14,7 +14,6 @@ export interface PhotoCredit {
 }
 
 export const PHOTO_CREDITS: PhotoCredit[] = [
-  { player: 'Antawn Jamison', title: 'Antawn Jamison Wizards 2007-08.jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Antawn_Jamison_Wizards_2007-08.jpg' },
   { player: 'Raja Bell', title: 'Raja Bell Suns 2007-08 (1).jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Raja_Bell_Suns_2007-08_(1).jpg' },
   { player: 'Damon Jones', title: 'Damon Jones.jpg', author: 'Keith Allison from Baltimore, USA', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Damon_Jones.jpg' },
   { player: 'Daniel Gibson', title: 'GibsonCavs.jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:GibsonCavs.jpg' },
