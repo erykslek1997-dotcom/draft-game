@@ -9,7 +9,7 @@ import type { SeasonAwards, SeasonPlayerLine } from '../engine/liveSeason';
 import { isBannedOldWindow } from '../engine/oldEra';
 import { primeOf } from '../engine/prime';
 import { careerAwards } from '../engine/spanAwards';
-import { collectChanges, collectDraft, collectOne, collection, hunts, newsOf, todays, type BestNight, type Change, type Honor, type Mine, type Near } from './collection';
+import { collectChanges, collectDraft, collectOne, collection, type BestNight, type Change, type Honor, type Mine } from './collection';
 
 /**
  * The special cards of The Collection (2027-01-01, the user: "coś w stylu fify", "bardziej mi chodziło o kilka rodzajów", "można się
@@ -28,8 +28,6 @@ export interface SpecialCard {
   about: string;
   /** How it becomes yours. */
   how: string;
-  /** On the day of the night itself: what it takes on any other day. */
-  usual?: string;
 }
 type Stat = 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'tpm';
 /** A famous night: its box score is from Basketball-Reference, `need` is what he has to do for you (`po`: in the playoffs). */
@@ -45,15 +43,6 @@ export interface Moment {
 }
 const moments = momentData.list as unknown as Moment[], rings = ringData.years as Record<string, number[]>;
 const momentsBy = moments.reduce((x, m) => x.set(m.who, [...(x.get(m.who) ?? []), m]), new Map<string, Moment[]>());
-
-const momentById = new Map(moments.map((m) => [m.id, m]));
-const monthDay = () => new Date().toLocaleDateString('sv-SE').slice(5);
-/** Its anniversary (2027-01-01): that day a card takes a fifth less, and no playoffs. Everyone can still earn it on any other day. */
-const isToday = (m: Moment) => m.date.slice(5) === monthDay();
-const onItsDay = (m: Moment): Moment => ({ ...m, po: undefined, need: m.need[0] === 'one' || m.need[0] === 'close' ? m.need : [m.need[0], Math.ceil(m.need[1] * 0.8)] });
-/** Tonight's famous nights, the greatest first. */
-export const momentsToday = (): Moment[] => moments.filter(isToday).sort((a, b) => b.prime - a.prime);
-for (const m of momentsToday()) todays.set(m.who, [...(todays.get(m.who) ?? []), `m:${m.id}`]);
 
 /** How many drafts of yours make a rookie card, and the worth (game score) of a night that makes one. */
 export const ROOKIE_AFTER = 10, NIGHT_FROM = 32;
@@ -89,11 +78,10 @@ function honorOf(name: string): { h: (typeof HONORS)[number]; years: number[] } 
   const a = careerAwards(name), all: Record<Honor, number[]> = { ...a, star: allStarYears(name) }, h = HONORS.find((x) => all[x.key].length);
   return h ? { h, years: all[h.key] } : null;
 }
-/** By how much a close one is won; on its day a little more will do. */
-const margin = (m: Moment) => (m.need[0] === 'one' ? 1 : 2) + (isToday(m) ? 3 : 0);
-const needWords = (m: Moment, who: string, within = m.need[0] === 'one' ? 1 : 2): string => {
+const needWords = (m: Moment, who: string): string => {
   const in_ = m.po ? ' in a playoff game' : ' in a game';
-  if (m.need[0] === 'one' || m.need[0] === 'close') return `You win a ${m.po ? 'playoff ' : ''}game by ${within === 1 ? 'one point' : `${num(within).toLowerCase()} points or less`} with ${who} on the floor.`;
+  if (m.need[0] === 'one') return `You win a game by one point with ${who} on the floor.`;
+  if (m.need[0] === 'close') return `You win a ${m.po ? 'playoff ' : ''}game by two points or less with ${who} on the floor.`;
   const n = m.need[1], what: Record<Stat, string> = { pts: `scores ${n}`, tpm: `makes ${n} threes`, reb: `takes ${n} rebounds`, ast: `has ${n} assists`, stl: `has ${n} steals`, blk: `blocks ${n} shots` };
   return `${who} ${what[m.need[0]]} for you${in_}.`;
 };
@@ -134,11 +122,6 @@ export function cardsOf(any: PlayerSpan, mine?: Mine): SpecialCard[] {
     memo.set(p.playerName, l);
   }
   const b = mine?.b, good = b && b[5] >= NIGHT_FROM;
-  if (todays.has(p.playerName))
-    l = l.map((c) => {
-      const m = c.kind === 'moment' ? momentById.get(c.key.slice(2)) : undefined;
-      return m && isToday(m) ? { ...c, how: needWords(onItsDay(m), who, margin(m)), usual: c.how } : c;
-    });
   return [...l, { key: 'night', kind: 'night', big: good ? `${b[0]} for you` : 'Your night', sub: good ? dated(b[6]) : 'still to come', prime: good ? nightPrime(b) : 0, about: good ? `His best game for you: ${b[0]} points, ${b[1]} rebounds and ${b[2]} assists.` : 'His best game for you, once it is a great one.', how: `${who} has a night of about 30 points for you, or as good in another way.` }];
 }
 export const specialOf = (p: PlayerSpan, key: string, mine?: Mine) => cardsOf(p, mine).find((c) => c.key === key);
@@ -150,38 +133,15 @@ export interface YourLines {
   by: number;
   playoffs?: boolean;
 }
-/** What a game came to for a moment: the number in question, or by how many it was won; nothing when it doesn't count. */
-const came = (any: Moment, g: YourLines, l: BoxLineStats): number | null => {
-  const m = isToday(any) ? onItsDay(any) : any;
-  if (m.po && !g.playoffs) return null;
-  return m.need[0] === 'one' || m.need[0] === 'close' ? (g.by > 0 ? g.by : null) : l[m.need[0]];
-};
-const closer = (m: Moment, a: number | undefined, b: number): number => (a === undefined ? b : m.need[0] === 'one' || m.need[0] === 'close' ? Math.min(a, b) : Math.max(a, b));
 const did = (m: Moment, g: YourLines, l: BoxLineStats): boolean => {
-  const n = came(m, g, l);
-  return n !== null && (m.need[0] === 'one' || m.need[0] === 'close' ? n <= margin(m) : n >= (isToday(m) ? onItsDay(m) : m).need[1]!);
+  if (m.po && !g.playoffs) return false;
+  if (m.need[0] === 'one') return g.by === 1;
+  if (m.need[0] === 'close') return g.by > 0 && g.by <= 2;
+  return l[m.need[0]] >= m.need[1];
 };
-/** How close a hunted card was: "Bryant got to 47 points. The card takes 50." */
-export function nearWords(who: string, key: string, got: number): string {
-  const name = shortName(who);
-  if (key === 'rookie') return `${num(got)} ${got === 1 ? 'draft' : 'drafts'} with ${name}. The card takes ${ROOKIE_AFTER}.`;
-  const any = momentById.get(key.slice(2));
-  if (!any) return '';
-  const m = isToday(any) ? onItsDay(any) : any;
-  if (m.need[0] === 'one' || m.need[0] === 'close') return `Your closest win with ${name}: by ${got}. The card takes ${margin(m)}${margin(m) > 1 ? ' or less' : ''}.`;
-  const what: Record<Stat, string> = { pts: 'point', tpm: 'three', reb: 'rebound', ast: 'assist', stl: 'steal', blk: 'block' };
-  return `${name} got to ${got} ${what[m.need[0]]}${got === 1 ? '' : 's'}. The card takes ${m.need[1]}.`;
-}
 /** What the men of a draft did in its games: their best nights, and the special cards they have earned. */
 export function collectGames(id: string, men: PlayerSpan[], games: YourLines[], honors: Record<string, Honor[]> = {}, whole = false): void {
-  const { men: all } = collection(), day = new Date().toLocaleDateString('sv-SE'), out: Change[] = [], near: Near[] = [...(newsOf(id)?.near ?? [])];
-  /** Cards you are after: the hunt, and tonight's. */
-  const after = (who: string, key: string) => hunts().some((h) => h.who === who && h.key === key) || !!todays.get(who)?.includes(key);
-  const close = (who: string, key: string, n: number, m?: Moment) => {
-    const i = near.findIndex(([w, k]) => w === who && k === key), best: Near = [who, key, m ? closer(m, near[i]?.[2], n) : n];
-    if (i < 0) near.push(best);
-    else near[i] = best;
-  };
+  const { men: all } = collection(), day = new Date().toLocaleDateString('sv-SE'), out: Change[] = [];
   for (const p of men) {
     const mine = all[p.playerName];
     if (!mine) continue;
@@ -192,24 +152,16 @@ export function collectGames(id: string, men: PlayerSpan[], games: YourLines[], 
       if (!l || !(l.min > 0)) continue;
       const worth = Math.round(worthOf(l) * 10) / 10;
       if (!best || worth > best[5]) best = [l.pts, l.reb, l.ast, l.stl, l.blk, worth, day];
-      for (const m of mom) {
-        const key = `m:${m.id}`;
-        if (has(key)) continue;
-        const n = came(m, g, l);
-        if (did(m, g, l)) cards.push(key);
-        else if (n !== null && after(p.playerName, key)) close(p.playerName, key, n, m);
-      }
+      for (const m of mom) if (!has(`m:${m.id}`) && did(m, g, l)) cards.push(`m:${m.id}`);
     }
     const h = honorOf(p.playerName)?.h.key, got = [...(mine.h ?? []), ...(honors[p.playerName] ?? [])];
     if (h && (elder.has(p.playerName) ? (mine.w ?? 0) >= ELDER_WINS : got.includes(h)) && !has('award')) cards.push('award');
     if (mine.t && !has('champion')) cards.push('champion');
     if (mine.n >= ROOKIE_AFTER && !has('rookie') && cardsOf(p).some((c) => c.key === 'rookie')) cards.push('rookie');
     if (best && best[5] >= NIGHT_FROM && !has('night')) cards.push('night');
-    if (!has('rookie') && after(p.playerName, 'rookie')) close(p.playerName, 'rookie', mine.n);
     if (cards.length || best !== mine.b || honors[p.playerName]?.length) out.push({ name: p.playerName, ...(best !== mine.b ? { best } : {}), honors: honors[p.playerName], cards });
   }
-  const earned = new Set(out.flatMap((c) => (c.cards ?? []).map((k) => `${c.name}|${k}`))), still = near.filter(([w, k]) => !earned.has(`${w}|${k}`));
-  if (out.length || whole || JSON.stringify(still) !== JSON.stringify(newsOf(id)?.near ?? [])) collectChanges(id, out, whole, still);
+  if (out.length || whole) collectChanges(id, out, whole);
 }
 /** A draft of yours, or what became of it: the men, the title, the games. Calling it again with the same draft counts nothing twice. */
 export function collect(id: string, men: PlayerSpan[], how: { won?: boolean; title?: boolean } = {}, games: YourLines[] = [], honors?: Record<string, Honor[]>, whole?: boolean): void {
@@ -242,8 +194,6 @@ export const PAGES: { code: string; name: string; also?: string[] }[] = [
 ];
 /** Men whose clubs the data doesn't know. */
 const NO_CLUB: Record<string, string> = { 'Gerald Henderson Sr.': 'OKC', 'Eddie A. Johnson': 'ATL', 'George L. Johnson': 'BKN', 'Charles Jones (Louisville)': 'PHX', 'Reggie Williams (VMI)': 'DEN', 'Mike Dunleavy Sr.': 'HOU', 'Jim Paxson Sr.': 'SAC' };
-/** A team's best: collect them and the page turns gold. */
-export const TOP = 12;
 /** Everybody on his page, the best first. `codeOf`: the club of a card (`spanBand`). */
 export function pagesBy(codeOf: (p: PlayerSpan) => string): Map<string, PlayerSpan[]> {
   const at = new Map(PAGES.flatMap((t) => [t.code, ...(t.also ?? [])].map((c) => [c, t.code]))), out = new Map<string, PlayerSpan[]>(PAGES.map((t) => [t.code, []]));

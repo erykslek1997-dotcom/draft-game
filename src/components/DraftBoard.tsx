@@ -46,7 +46,6 @@ import { flare } from '../night/groundMood';
 import { NSelect, Actions, Btn, CapBar, ClockBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
 import { CapsBar, LoadMore, Notice, PickLog, PlayerTable, PosTabs, type NightRow } from '../night/draft';
 import { BoardGrid, NineSlots, StretchTable } from '../night/alltime';
-import { hunts } from './collection';
 import { flyTo } from '../night/flight';
 import { ScoutFile } from '../night/Scout';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
@@ -1703,11 +1702,6 @@ export default function DraftBoard({
             kind={roleFilter}
             onKind={(kind) => setRoleFilter((k) => (k === kind ? null : kind))}
             full={used / capLimit}
-            hunted={[...new Set(hunts().map((h) => h.who))].filter((who) => enrichedGroups.some((g) => g.playerName === who && !state.draftedIds.has(g.spans[0].id)))}
-            onHunted={(name) => {
-              showAffordable();
-              setSearch(name);
-            }}
             next={humanUpcoming[1] ? { pick: humanUpcoming[1].pick, away: humanUpcoming[1].pick - overall } : null}
           />
         ) : youOnClock ? (

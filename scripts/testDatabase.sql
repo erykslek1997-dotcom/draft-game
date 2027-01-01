@@ -106,19 +106,5 @@ do $$ declare v uuid := current_setting('t.room')::uuid; begin
 end $$;
 
 -- leaving
--- The Collection: two devices of one player, nothing lost on either
-select t.be('a');
-select t.ok(collection_add('{"Kobe Bryant": {"d": "2027-01-02", "n": 3, "w": 1, "b": [40, 5, 5, 1, 0, 30.5, "2027-01-02"], "h": ["nba"], "x": {"night": "2027-01-02"}}, "Ray Allen": {"d": "2027-01-02", "n": 1}}') = 2, 'two men in the collection');
-select t.ok(collection_add('{"Kobe Bryant": {"d": "2027-01-01", "n": 2, "t": 1, "b": [52, 7, 5, 1, 0, 44.1, "2027-01-03"], "h": ["mvp", "nba"], "x": {"night": "2027-01-04", "champion": "2027-01-04"}}, "Nene": {"d": "2027-01-03", "n": 1}}') = 3, 'the other device adds one');
-select t.ok((select men -> 'Kobe Bryant' = '{"d": "2027-01-01", "n": 3, "w": 1, "t": 1, "b": [52, 7, 5, 1, 0, 44.1, "2027-01-03"], "h": ["mvp", "nba"], "x": {"night": "2027-01-02", "champion": "2027-01-04"}}' from collections), 'one man from two devices keeps the best of both');
-select t.ok((select collection_add(men) = 3 from collections) and (select men -> 'Kobe Bryant' ->> 'n' = '3' from collections), 'the same again changes nothing');
-select t.no($$select collection_add('{"x": 5}')$$, 'only men go in');
-select t.no($$select collection_add('[1]')$$, 'only a collection goes in');
-select t.no($$select collection_add((select jsonb_object_agg('man ' || i, '{"d": "2027-01-01", "n": 1}'::jsonb) from generate_series(1, 2600) i))$$, 'a collection has an end');
-select t.no($$update collections set men = '{}'$$, 'nobody writes a collection directly');
-select t.be('b'); select t.ok((select count(*) = 0 from collections), 'a collection is for its owner');
-select t.be('g'); select t.no($$select collection_add('{"Nene": {"d": "2027-01-03", "n": 1}}')$$, 'a guest keeps his in the browser');
-select t.be('anon'); select t.no($$select collection_add('{"Nene": {"d": "2027-01-03", "n": 1}}')$$, 'so does a stranger');
-
 select t.be('a'); select delete_my_account();
 reset role; select t.ok((select count(*) = 0 from daily_scores) and (select count(*) = 0 from draft_results) and (select count(*) = 0 from ladder) and not exists (select 1 from profiles where nickname = 'Ann'), 'deleting the account takes its results along');

@@ -1,7 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { collection, onCollection } from '../components/collection';
-import { TEAM_KITS } from '../components/teamKits';
-import { FULL_COLLECTION_FOR_PREVIEW } from '../components/testingFlags';
+import { useEffect, useState } from 'react';
 import { TeamLogo } from '../components/TeamLogo';
 import {
   CREST_KITS,
@@ -31,13 +28,6 @@ export function currentCrest(teamName: string): FranchiseLogo {
   return mine && mine.name === teamName ? mine.logo : generateCrest(teamName);
 }
 
-/** The teams whose top twelve is yours in The Collection: their colours and patterns are open to your crest. */
-function useGoldTeams(): string[] {
-  const men = useSyncExternalStore(onCollection, collection).men, [twelve, setTwelve] = useState<Record<string, string[]>>({});
-  useEffect(() => void import('../data/topTwelve.json').then((m) => setTwelve(m.default)).catch(() => {}), []);
-  return useMemo(() => Object.entries(twelve).filter(([code, l]) => TEAM_KITS[code] && (FULL_COLLECTION_FOR_PREVIEW || l.every((n) => men[n]))).map(([code]) => code), [men, twelve]);
-}
-
 /**
  * 2026-12-09 (Eryk: "edytor w okienku, duża możliwość customizacji"): your team in the "You" window.
  * Any name; the crest built from our parts (22 shapes, 14 patterns, 115 symbols in five groups),
@@ -55,7 +45,6 @@ export function CrestEditor({ teamName, onTeamName, onRandomTeam }: { teamName: 
     setLogo(currentCrest(teamName));
   }, [teamName]);
 
-  const gold = useGoldTeams();
   const code = franchiseByName(teamName)?.code ?? initialsCode(teamName);
   const set = (patch: Partial<FranchiseLogo>) => {
     const next = { ...logo, ...patch };
@@ -126,7 +115,7 @@ export function CrestEditor({ teamName, onTeamName, onRandomTeam }: { teamName: 
       </div>
 
       {tab === 'shape' && <div className="ce-grid">{CREST_SHAPES.map((s) => tile({ ...logo, shape: s }, s, logo.shape === s, () => set({ shape: s }), s))}</div>}
-      {tab === 'pattern' && <div className="ce-grid">{[...gold.map((c) => TEAM_KITS[c].pattern), ...CREST_PATTERNS].map((p) => tile({ ...logo, pattern: p, symbol: 'none' }, p, logo.pattern === p, () => set({ pattern: p }), p))}</div>}
+      {tab === 'pattern' && <div className="ce-grid">{CREST_PATTERNS.map((p) => tile({ ...logo, pattern: p }, p, logo.pattern === p, () => set({ pattern: p }), p))}</div>}
       {tab === 'symbol' && (
         <>
           <div className="ce-chips">
@@ -143,23 +132,6 @@ export function CrestEditor({ teamName, onTeamName, onRandomTeam }: { teamName: 
       )}
       {tab === 'colors' && (
         <div className="ce-colors">
-          <span className="ce-lab">From The Collection</span>
-          {gold.length ? (
-            <div className="ce-kits">
-              {gold.map((c) => {
-                const { field, accent, rim, pattern } = TEAM_KITS[c];
-                return (
-                  <button key={c} type="button" className="ce-kit" onClick={() => set({ field, accent, rim, pattern, stripe: undefined })} title={c} aria-label={`The colours and pattern of ${c}`}>
-                    <i style={{ background: field }} />
-                    <i style={{ background: accent }} />
-                    <i style={{ background: rim }} />
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="ce-note">Collect the top twelve of a team and its colours and pattern come here.</p>
-          )}
           <span className="ce-lab">Kits</span>
           <div className="ce-kits">
             {CREST_KITS.map(([field, accent, rim], i) => (

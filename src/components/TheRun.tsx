@@ -26,13 +26,12 @@ import { LETTERS as REPORT, PrimeCard, PrimeMini } from '../night/PrimeCard';
 import { introSkipped } from '../night/ModeIntro';
 import { RunIntro } from '../night/RunIntro';
 import { RunMap } from '../night/RunMap';
-import '../night/plan.css'; // the lessons are the same tiles as in a match
 import '../night/run.css';
 import { ShareNight, type PosterData } from '../night/Share';
 import { Actions, Btn, ClockBar, H3, Kv, Mast, NightGame, PhoneDock, buzz, fmtCaps, scrollToSection, useStepScroll } from '../night/ui';
 import { DeckHand } from './drawTable';
 import { begun } from './oneGame';
-import { OneMatch, readyMatch } from './matchScreens';
+import OneMatch from './OneMatch';
 import { Option, rivalNamed } from './PlanPieces';
 import { bestRun, keepBest, savedRun, saveRun } from './runSave';
 import { RULES } from './runRules';
@@ -208,7 +207,6 @@ function Rival({ rival, seen }: { rival: RunRival; /** You are on his floor: not
 /** What your five have for it: a name and a number. */
 const ownFor = (five: Lineup, x: Lesson): string => (x.startsWith('a-') ? styleAttacks(five, x.slice(2) as AttackFocus) : styleDefends(five, x.slice(2) as DefenseFocus));
 export default function TheRun({ onBack }: { onBack?: () => void }) {
-  useEffect(readyMatch, []);
   const [run, setRun] = useState<RunState | null>(savedRun);
   const [seed, setSeed] = useState(freshSeed);
   const [told, setTold] = useState(() => introSkipped('run'));

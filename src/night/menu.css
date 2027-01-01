@@ -58,7 +58,6 @@
 :root .nt .ce-tile.on { border-color: var(--gold); background: var(--surf); }
 :root .nt .ce-colors { display: grid; gap: 10px; }
 :root .nt .ce-lab { font: 700 12px var(--cond); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink3); }
-:root .nt .ce-note { margin: 0; font: 400 14px/1.45 var(--sans); color: var(--ink2); }
 :root .nt .ce-kits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 :root .nt .ce-kit { display: flex; height: 26px; padding: 0; border: 1px solid var(--rule2); border-radius: 4px; overflow: hidden; cursor: pointer; background: none; }
 :root .nt .ce-kit i { flex: 1; }

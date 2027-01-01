@@ -30,11 +30,6 @@ export async function deleteAccount(): Promise<boolean> {
   if (!supabase) return false;
   const { error } = await supabase.rpc('delete_my_account');
   if (error) return false;
-  try {
-    localStorage.removeItem('draftverse.owner.v1'); // nobody's now: signing out below leaves them here (AccountBar's claimProgress)
-  } catch {
-    // nothing was kept
-  }
   await supabase.auth.signOut();
   return true;
 }
