@@ -8,11 +8,15 @@ import { createPlayer } from '../broadcast/player';
 import { createLab, type Lab } from '../broadcast/stage';
 import { headshotUrl } from '../data/headshots';
 import { getBodyWeightLbs, getHeightInches } from '../data/heightLookup';
-import { drawsUp, fiveNow, menOf, outsLeft, stateOf, type Clock, type Match, type Move, type State, type Stop, type Usual } from '../engine/planGame';
+import { drawsUp, fiveNow, menOf, outsLeft, stateOf, tripsIn, type Clock, type Match, type Move, type State, type Stop, type Usual } from '../engine/planGame';
 import { useBack } from '../night/back';
 import { buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
+import { sayWhy, shownIn, stopIn, sumUp, whyAt, type Asked, type Why } from './keyMoments';
 import LiveFloor, { type Board } from './LiveFloor';
+import { spentOf } from './planAhead';
+import { didOf } from './planAsk';
+import { Since } from './PlanAsk';
 import { Film, Replay, Tape, Top, type Note } from './PlanFeed';
 import { flare, useGround } from '../night/groundMood';
 import { Bug, seamOf, usIn, Watch, type Rival } from './PlanPieces';
@@ -28,6 +32,8 @@ import { attacksHow, capital, changes, defendsHow, factOf, foulsNow, looseIn, ma
 /** So many times faster than a real game. At 1 the clock runs as it does in a hall. */
 const SPEEDS = [1, 3, 6, 12, 24, 48];
 export interface View {
+  /** Only the plays that matter, and the game stops by itself (`keyMoments.ts`), where a game can do that. */
+  moments: boolean;
   speed: number;
   /** On a phone, the plan in numbers over the plays instead of the floor: only for who wants it. */
   numbers: boolean;
@@ -38,7 +44,7 @@ export interface View {
   /** The play is drawn on the floor while it runs. */
   arrows: boolean;
 }
-const VIEW: View = { speed: 12, numbers: false, floor: true, panel: true, arrows: true }, KEY = 'pb-match-view';
+const VIEW: View = { moments: true, speed: 12, numbers: false, floor: true, panel: true, arrows: true }, KEY = 'pb-match-view';
 export function loadView(): View {
   try {
     const v = { ...VIEW, ...(JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as Partial<View>) };
@@ -68,7 +74,7 @@ function Pick<T extends string | number>({ label, value, of, onPick }: { label: 
     </div>
   );
 }
-function ViewSheet({ view, plain, wide, set, onClose, onLeave }: { view: View; /** Nobody has a plan in this one. */ plain: boolean; wide: boolean; set: (v: View) => void; onClose: () => void; onLeave?: () => void }) {
+function ViewSheet({ view, keys, plain, wide, set, onClose, onLeave }: { view: View; /** It can go from one key moment to the next. */ keys: boolean; /** Nobody has a plan in this one. */ plain: boolean; wide: boolean; set: (v: View) => void; onClose: () => void; onLeave?: () => void }) {
   const box = useRef<HTMLDivElement>(null), [muted, setMuted] = useState(soundMuted), yes: [number, string][] = [[1, 'On'], [0, 'Off']];
   useBack(onClose);
   useEffect(() => {
@@ -86,6 +92,7 @@ function ViewSheet({ view, plain, wide, set, onClose, onLeave }: { view: View; /
           <span>The game waits</span>
         </header>
         <div className="pg-picks">
+          {keys && <Pick label="What you watch" value={view.moments ? 1 : 0} of={[[1, 'Key moments'], [0, 'The whole game']]} onPick={(v) => set({ ...view, moments: !!v })} />}
           {wide ? (
             <Pick label="The floor and stats beside the plays" value={view.panel ? 1 : 0} of={yes} onPick={(v) => set({ ...view, panel: !!v })} />
           ) : (
@@ -109,7 +116,7 @@ function ViewSheet({ view, plain, wide, set, onClose, onLeave }: { view: View; /
 
 /* ------------------------------ how it runs ------------------------------ */
 /** Stop, go at one of the speeds, or straight to the end of the quarter. */
-function Controls({ paused, speed, quarter, skips, onPause, onSpeed, onSkip }: { paused: boolean; speed: number; quarter: number; skips: boolean; onPause: () => void; onSpeed: (v: number) => void; onSkip?: () => void }) {
+function Controls({ paused, speed, keys, quarter, skips, onPause, onSpeed, onKeys, onSkip }: { paused: boolean; speed: number; /** From one key moment to the next; undefined where a game can't. */ keys?: boolean; onKeys: (v: boolean) => void; quarter: number; skips: boolean; onPause: () => void; onSpeed: (v: number) => void; onSkip?: () => void }) {
   return (
     <div className="pg-ctrl" role="group" aria-label="How the game runs">
       <button type="button" className={cx(paused && 'on')} aria-pressed={paused} aria-label={paused ? 'Go on' : 'Pause'} title={paused ? 'Go on (space)' : 'Pause (space)'} onClick={onPause}>
@@ -117,7 +124,17 @@ function Controls({ paused, speed, quarter, skips, onPause, onSpeed, onSkip }: {
           <path d="M7 5h3.600v14H7zM13.400 5H17v14h-3.600z" />
         </svg>
       </button>
-      {SPEEDS.map((v) => {
+      {keys !== undefined && (
+        <button type="button" className={cx('key', keys && !paused && !skips && 'on')} aria-pressed={keys} title="Only the plays that matter. It stops when you have to decide." onClick={() => onKeys(true)}>
+          Key moments
+        </button>
+      )}
+      {keys && (
+        <button type="button" className="key" aria-pressed={false} title="Every play, at the speed you like" onClick={() => onKeys(false)}>
+          Whole game
+        </button>
+      )}
+      {!keys && SPEEDS.map((v) => {
         const says = v === 1 ? 'Real time' : `${v} times faster, about ${48 / v} minute${v === 48 ? '' : 's'} a game`;
         return (
           <button key={v} type="button" className={cx(!paused && !skips && v === speed && 'on')} aria-pressed={v === speed} aria-label={says} title={says} onClick={() => onSpeed(v)}>
@@ -173,6 +190,13 @@ const WHY = 5;
 const LAST = { left: 24, margin: 3 };
 /** The end of a close game runs slower. */
 const TENSE = { left: 120, margin: 6, slower: 1.5 };
+/**
+ * From one key moment to the next. `run`: how fast a play goes that you watch, so many seconds before the shot it begins (`lead`). `sweep`: how
+ * long the clock takes over what you don't, and `more` for every minute of it. `whistle`: the reason of a time-out stands before the question.
+ */
+const KEYS = { run: 8, lead: 15, sweep: 1000, more: 260, most: 2000, tail: 9, whistle: 1900 };
+/** After so many minutes there is something to say about your last answer. */
+const SINCE = 1.5;
 const CREAM = '#ECE6D7';
 
 /** The drawings of the plays that were already looked for: a play is the same one after a time-out. */
@@ -195,13 +219,13 @@ interface Shown {
   done?: () => void;
   before?: string;
 }
-export default function Play({ match, wait, decided, start, from, rival, men, usual, view, onView, onMoves, onLeave, onStop, onDone }: { match: Match; /** The tip-off is still on. */ wait?: boolean; /** Nobody coaches this one: it only runs. */ decided?: Told; start: Move[]; /** What the clock said when the game was stopped. */ from?: Clock; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onMoves?: (l: Move[]) => void; onLeave?: () => void; onStop: (l: Move[], at: Clock) => void; onDone: (l: Move[]) => void }) {
+export default function Play({ match, wait, decided, start, from, rival, men, usual, view, asked, onView, onMoves, onLeave, onStop, onDone }: { match: Match; /** This game can go from one key moment to the next: what was asked in it so far. */ asked?: Asked[]; /** The tip-off is still on. */ wait?: boolean; /** Nobody coaches this one: it only runs. */ decided?: Told; start: Move[]; /** What the clock said when the game was stopped. */ from?: Clock; rival: Rival; men: Men; usual: Usual | null; view: View; onView: (v: View) => void; onMoves?: (l: Move[]) => void; onLeave?: () => void; onStop: (l: Move[], at: Clock, why?: Why) => void; onDone: (l: Move[]) => void }) {
   const stateAt = (l: Move[]) => (decided ? decided.stateOf(l) : stateOf(match, l)), us = usIn(rival).code;
-  const calm = reducedMotion(), alive = useRef(true), moves = useRef(start), answer = useRef<((v: boolean) => void) | null>(null), [sheet, setSheet] = useState<'view' | 'stats' | null>(null), wide = useWide(), panel = wide && view.panel, [paused, setPaused] = useState(false), [skips, setSkips] = useState(false), [shown, setShown] = useState<Shown | null>(null);
+  const calm = reducedMotion(), alive = useRef(true), moves = useRef(start), answer = useRef<((v: boolean) => void) | null>(null), [sheet, setSheet] = useState<'view' | 'stats' | null>(null), wide = useWide(), panel = wide && view.panel, [paused, setPaused] = useState(false), [skips, setSkips] = useState(false), [shown, setShown] = useState<Shown | null>(null), short = !!asked && view.moments, [fast, setFast] = useState(false);
   // Back stops the game and asks; the way out lies there too
   useBack(onLeave && (decided ? onLeave : () => setSheet('view')));
   // what the running game looks at, whatever is drawn
-  const run = useRef({ view, usual, waits: false, called: false, skip: null as number | null, moved: 0 }), hall = useRef<ReturnType<typeof createPlayer> | null>(null);
+  const run = useRef({ view, usual, waits: false, called: false, skip: null as number | null, why: undefined as Why | undefined, moved: 0 }), hall = useRef<ReturnType<typeof createPlayer> | null>(null);
   run.current.view = view;
   run.current.usual = usual;
   run.current.waits = !!sheet || paused || !!shown || !!wait;
@@ -240,8 +264,10 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
   useEffect(() => {
     alive.current = true;
     const me = run.current, first = stateAt(moves.current);
-    let at = first.parts[first.parts.length - 1].from - 1, why = -WHY, need = HOLD.word * 0.7;
+    let at = first.parts[first.parts.length - 1].from - 1, shownTo = at, why = -WHY, need = HOLD.word * 0.7;
     const h = createPlayer({} as Lab, 'a', 0), sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+    /** From one key moment to the next, unless he wants the end of the quarter or the whole game after all. */
+    const keys = () => !!asked && me.view.moments, pace = () => (keys() ? KEYS.run : me.view.speed);
     hall.current = h;
     h.run(true);
     /** Something is said and the clock stands: not while the game is paused or something is open over it, and no longer when you called a time-out or want the end of the quarter. */
@@ -249,7 +275,7 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
       for (let left = ms; (left > 0 || me.waits) && alive.current && !until?.(); ) {
         if (!me.waits && (me.called || me.skip !== null)) return;
         await sleep(40);
-        if (!me.waits) left -= 40 * Math.min(2.5, Math.max(1, me.view.speed / READ));
+        if (!me.waits) left -= 40 * Math.min(2.5, Math.max(1, pace() / READ));
       }
     };
     const tick = (c: Clock) => {
@@ -272,7 +298,7 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
       while (alive.current && (board.c.left > end || need > 0 || me.waits)) {
         if (!me.waits && ((me.called && at >= stateAt(moves.current).parts.slice(-1)[0].from) || me.skip !== null)) return;
         await new Promise((r) => requestAnimationFrame(r));
-        const t = performance.now(), ms = Math.min(100, t - was), v = me.view.speed, left = board.c.left - end, wait = need * Math.min(1, READ / v);
+        const t = performance.now(), ms = Math.min(100, t - was), v = pace(), left = board.c.left - end, wait = need * Math.min(1, READ / v);
         was = t;
         if (me.waits) continue;
         // the men have to get there too
@@ -294,12 +320,13 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
         return false;
       }
       alive.current = false;
-      onStop(l, board.c);
+      onStop(l, board.c, me.why);
       return true;
     };
     /** Is this the last play of its quarter? */
     const ends = (t: State, i: number) => (t.live!.moments[i + 1] ? t.live!.moments[i + 1].quarter > t.live!.moments[i].quarter : t.phase !== 'over' && t.clock.quarter > t.live!.moments[i].quarter);
     const ended = async (t: State) => {
+      shownTo = at;
       const q = t.live!.moments[at].quarter, spell = planLog({ parts: t.parts }, 0).pop()!;
       me.skip = null;
       need = 0;
@@ -332,6 +359,39 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
       if (ends(t, at)) await ended(t);
       else if (t.phase === 'over') me.skip = null;
     };
+    /** Over the plays nobody has to see, up to this one: the clock runs, the score goes up, and a line says how it went since the last one you saw (`shownTo`). `more`: there is more of it to come. */
+    const sweep = async (t: State, k: number, to: number, till: number, more: boolean) => {
+      const l = t.live!.moments, q = l[Math.max(to, t.parts[k].from)].quarter, began = board.c.quarter === q ? board.c.left : topOf(q), end = Math.min(began, Math.max(floorOf(q), till)), said = more ? null : sumUp(t.live!, shownTo, to, [us, rival.code]);
+      const ms = calm ? 500 : Math.min(KEYS.most, KEYS.sweep + ((began - end) / 60) * KEYS.more) * (said ? 1 : 0.5);
+      if (said) setHead({ i: null, ...said });
+      setFast(true);
+      for (let gone = 0, was = performance.now(), drawn = 0; gone < ms && alive.current && keys() && me.skip === null && !me.called; ) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const n = performance.now(), d = Math.min(100, n - was);
+        was = n;
+        if (me.waits) continue;
+        gone += d;
+        const x = Math.min(1, gone / ms), left = began - (began - end) * (x * x * (3 - 2 * x));
+        tick({ quarter: q, left });
+        let i = at;
+        while (i < to && Math.max(l[i + 1].left, floorOf(q)) >= left && l[i + 1].quarter === q) i++;
+        if (i > at && (n - drawn > 130 || i === to)) ((at = i), (drawn = n), setNow({ at, t, k }));
+      }
+      setFast(false);
+      if (!alive.current || !keys() || me.skip !== null || me.called) return;
+      at = to;
+      need = 0;
+      fresh = true;
+      tick({ quarter: q, left: end });
+      setNow({ at, t, k });
+    };
+    /** The whistle, why, and then the question. */
+    const whistle = async (why: Why, whose: string) => {
+      h.horn(false, false);
+      setHead({ i: null, text: whose, more: sayWhy(why) });
+      buzz(12);
+      await nap(KEYS.whistle);
+    };
     const watch = async (t: State) => {
       const k = t.parts.length - 1, p = t.parts[k], live = t.live!, l = live.moments, loose = looseIn(p), news = decided ? [] : signalsOf(match, t, k, rival.code), half = p.from + Math.floor((p.to - p.from) * 0.4);
       const close = (i: number) => Math.abs((l[i - 1] ?? l[i]).score[0] - (l[i - 1] ?? l[i]).score[1]);
@@ -340,6 +400,17 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
       for (let i = p.from; i < p.to; i++) if (l[i].quarter >= 3 && l[i].left <= LAST.left && close(i) <= LAST.margin && !/^(ft|steal)$/.test(happened(live, i)?.kind ?? 'ft')) last = i;
       // only when nothing of that quarter comes after this part
       if (last >= 0 && !p.last && t.phase !== 'over' && l[p.to - 1].quarter === l[last].quarter && t.clock.quarter === l[last].quarter) last = -1;
+      const seen = asked ? shownIn(match, t, k, rival.code) : [], dead = new Set<number>();
+      let found: { usual: Usual | null; at: number; stop: ReturnType<typeof stopIn> } | null = null;
+      /** Where it stops by itself: looked for again when what is usual is known, or when a whistle could not be one. */
+      const stopAt = () => {
+        if (!found || found.usual !== me.usual || (found.stop && dead.has(found.stop.i))) {
+          let from = Math.max(at, p.from), stop = stopIn(t, k, from, me.usual, asked!);
+          while (stop && dead.has(stop.i)) stop = stopIn(t, k, (from = stop.i + 1), me.usual, asked!);
+          found = { usual: me.usual, at, stop };
+        }
+        return found.stop;
+      };
       setNow({ at, t, k });
       if (p.last) {
         setHead({ i: null, text: lastLine(p.last, men, rival) });
@@ -350,6 +421,26 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
         if (me.skip !== null && !p.last) {
           await jump(t, k);
           continue;
+        }
+        const stop = keys() && !p.last ? stopAt() : null;
+        if (keys() && !p.last) {
+          let end = Math.max(at + 1, p.from);
+          while (end < p.to - 1 && !ends(t, end)) end++;
+          const next = seen.find((i) => i > at) ?? Infinity, to = Math.min(next, stop && stop.i > at ? stop.i : Infinity);
+          if (to > end) {
+            // nothing more to see here: to the horn, or to the next minutes
+            await sweep(t, k, end, ends(t, end) ? floorOf(l[end].quarter) : l[end].left, !ends(t, end));
+            if (alive.current && at === end && ends(t, end)) await ended(t);
+            if (!alive.current) return;
+            continue;
+          }
+          const x = l[to], lead = Math.min(topOf(x.quarter), x.left + KEYS.lead);
+          if (to > at + 1 && to > p.from) {
+            await sweep(t, k, to - 1, Math.min(lead, l[to - 1].quarter === x.quarter ? l[to - 1].left : topOf(x.quarter)), false);
+            if (!alive.current) return;
+            if (at !== to - 1) continue;
+          }
+          if (board.c.quarter !== x.quarter || board.c.left > lead) tick({ quarter: x.quarter, left: lead });
         }
         const i = Math.max(at + 1, p.from), m = l[i], w = happened(live, i), mine = m.play!.side === 0, film = i === last && !calm ? filmOf(live, i) : null;
         goes(t, i);
@@ -381,6 +472,24 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
         // the next minutes are worked out while a play stands
         if (t.phase === 'on' && i === half) window.setTimeout(() => alive.current && stateAt([...moves.current, { kind: 'on' }]), 60);
         need = note || r >= BIG || (told && !told.plain) ? HOLD.big : HOLD.play;
+        if (keys() && !p.last) {
+          // it stays long enough to be read, and the clock goes on
+          const then = i < p.to - 1 ? l[i + 1] : t.phase === 'over' ? undefined : t.clock, on = then?.quarter === m.quarter ? then.left : floorOf(m.quarter);
+          need = HOLD.big;
+          shownTo = i;
+          await flow({ quarter: m.quarter, left: ends(t, i) ? floorOf(m.quarter) : Math.min(m.left, Math.max(on, m.left - KEYS.tail)) });
+          if (!alive.current) return;
+          if (stop?.i === i && !me.called && me.skip === null) {
+            await whistle(stop.why, 'Time-out');
+            if (!alive.current) return;
+            me.why = stop.why;
+            me.called = true;
+            if (stops(t)) return;
+            me.why = undefined;
+            dead.add(i);
+          } else if (me.skip === null && !me.called && ends(t, i)) await ended(t);
+          continue;
+        }
         // on to the first play of the next minutes, or to the horn
         const then = i === p.to - 1 && t.phase === 'on' ? stateAt([...moves.current, { kind: 'on' }]) : null, next = then?.live!.moments[p.to];
         if (ends(t, i)) await flow(m);
@@ -413,6 +522,20 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
           }
           me.skip = null;
           setSkips(false);
+          if (keys()) {
+            const called = t.stops[t.stops.length - 1], why = whyAt(t, t.live!.moments.length, me.usual, asked!, true);
+            if (why) {
+              await whistle(why, called.auto ? 'Time-out' : `Time-out, ${rival.team}`);
+              if (!alive.current) return;
+              alive.current = false;
+              onStop(moves.current, board.c, why);
+              return;
+            }
+            moves.current = [...moves.current, { kind: 'plan', plan: t.plans![0] }];
+            fresh = true;
+            onMoves?.(moves.current);
+            continue;
+          }
           setOffer(true);
           let yes: boolean | null = null;
           answer.current = (v) => (yes = v);
@@ -465,12 +588,19 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
     const late = performance.now() - run.current.moved < 350 && !run.current.waits ? filmOf(live, i - 1) : null, film = late ?? filmOf(live, i);
     if (film) (buzz(8), setShown({ x: film, live }));
   }, [live, filmOf]);
+  /** What your last answer does so far. */
+  const since = useMemo(() => {
+    const s = short && usual && at > spell.from ? spentOf(t, usual, spell.from, upTo) : null;
+    return s && s.minutes >= SINCE ? didOf((t.parts.find((p) => p.from >= spell.from) ?? part).fives, tripsIn(match), spell.plan, s) : null;
+  }, [short, usual, match, t, part, spell, at, upTo]);
+  /** The plays that were shown: the others have no line of their own. */
+  const only = useMemo(() => (short ? new Set([...t.parts.flatMap((p, j) => [...shownIn(match, t, j, rival.code), ...(t.stops.some((x) => x.moment === p.to) ? [p.to - 1] : [])])]) : undefined), [short, match, t, rival]);
   const isFilm = useCallback((i: number) => !!filmOf(live, i), [live, filmOf]), above = head.i !== null, top = above && !skips ? filmOf(live, head.i!) : null;
-  const controls = <Controls paused={paused} speed={view.speed} quarter={quarter} skips={skips} onPause={pause} onSpeed={(speed) => (buzz(8), setPaused(false), onView({ ...view, speed }))} onSkip={!offer && !called && !skips && !part.last && !over ? skip : undefined} />;
-  const floor = (bare: boolean) => <LiveFloor board={board} live={live} shots={shots} upTo={upTo} rival={rival} plan={plan} seed={match.seed} speed={view.speed} still={calm || skips} arrows={view.arrows} bare={bare} />;
+  const controls = <Controls paused={paused} speed={view.speed} keys={asked && view.moments} onKeys={(moments) => (buzz(8), setPaused(false), onView({ ...view, moments }))} quarter={quarter} skips={skips} onPause={pause} onSpeed={(speed) => (buzz(8), setPaused(false), onView({ ...view, speed }))} onSkip={!offer && !called && !skips && !part.last && !over ? skip : undefined} />;
+  const floor = (bare: boolean) => <LiveFloor board={board} live={live} shots={shots} upTo={upTo} rival={rival} plan={plan} seed={match.seed} speed={short ? KEYS.run : view.speed} still={calm || skips || fast} arrows={view.arrows} bare={bare} />;
   const m = shown && shown.live.moments[shown.x.i];
   return (
-    <main className={cx('pg-play', panel && 'side')}>
+    <main className={cx('pg-play', panel && 'side', since && since.length > 0 && 'told')}>
       <Bug score={score} when={over ? 'Final' : <Ticker board={board} />} rival={rival} />
       {wide && controls}
       <Top live={live} i={head.i} line={head} rival={rival} paused={paused}>
@@ -480,9 +610,10 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
           </button>
         )}
       </Top>
+      {since && since.length > 0 && <Since l={since} first={!spell.from} />}
       {!wide && (view.floor || (decided && view.numbers)) && !numbers && floor(true)}
       {numbers && <Watch plan={part.plans[0]} report={report} men={men} since={spell.from ? whenOf(spell.at) : undefined} />}
-      <Tape live={live} upTo={above ? at : upTo} rival={rival} notes={notes} films={isFilm} calm={calm || skips} onWatch={look} />
+      <Tape live={live} upTo={above ? at : upTo} rival={rival} only={only} notes={only ? notes.filter((n) => !n.sub && n.text !== 'Automatic time-out' && !n.text.startsWith('Foul on')) : notes} films={isFilm} calm={calm || skips} onWatch={look} />
       {panel && <LiveStats match={match} live={live} upTo={upTo} rival={rival} marks={marks} shots={shots} plan={plan} floor={floor(false)} />}
       {x && !skips && <FoulLine live={live} fives={part.fives} at={at} rival={rival} />}
       {!wide && controls}
@@ -519,7 +650,7 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
           </button>
         </div>
       )}
-      {sheet === 'view' && <ViewSheet view={view} plain={!!decided} wide={wide} set={onView} onClose={() => setSheet(null)} onLeave={onLeave} />}
+      {sheet === 'view' && <ViewSheet view={view} keys={!!asked} plain={!!decided} wide={wide} set={onView} onClose={() => setSheet(null)} onLeave={onLeave} />}
       {sheet === 'stats' && <PlanStats match={match} live={live} upTo={upTo} rival={rival} marks={marks} shots={shots} plan={plan} onClose={() => setSheet(null)} />}
       {shown && m && <Replay x={shown.x} when={timeOf(m)} score={[(shown.live.moments[shown.x.i - 1]?.score ?? [0, 0]).join(':'), m.score.join(':')]} colours={{ a: CREAM, b: rival.bg }} before={shown.before} auto={!!shown.done} line={{ text: callOf(shown.live, shown.x.i, [us, rival.code], cast.names), tone: (shown.x.what.pts ? shown.x.what.side === 0 : shown.x.what.side === 1) ? 'up' : 'dn' }} onClose={shown.done ?? (() => setShown(null))} />}
     </main>

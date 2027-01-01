@@ -9,6 +9,8 @@ import { primeOf } from '../engine/prime';
 import { COVER, draftSoon, legendOf, list, type RunRival } from '../engine/run';
 import { isGame, mapAt, reachable, rivalOf, ROUNDS } from '../engine/runMap';
 import type { Lesson } from '../engine/planGame';
+import { collect, collectGames, collectSigned } from './collectionCards';
+import { CollectionNews } from '../night/collectionParts';
 import { duosOf, mates } from '../engine/runMates';
 import { nightAfter, nightMatch } from '../engine/runNight';
 import {
@@ -213,6 +215,7 @@ export default function TheRun({ onBack }: { onBack?: () => void }) {
   const keep = (r: RunState | null) => {
     saveRun(r);
     setRun(r);
+    if (r) collectRun(r);
   };
   const dialogs = dialog && (
     <div className="nt dlg-host">
@@ -343,6 +346,13 @@ function Start({ seed, links, onPick }: { seed: string; links: NavLinks; onPick:
   );
 }
 
+/** Whoever you sign is in The Collection, and with all three rounds won he has a title with you. */
+function collectRun(r: RunState) {
+  const id = `run:${r.seed}`, men = r.men.map((m) => m.span);
+  collectSigned(id, men);
+  if (r.phase === 'over') collect(id, men, { title: !!r.won });
+}
+
 /** A game of the run, from the scouting report to the last minute, on the screen every game has. `run`: with the rival in it, and before the tip-off not kept yet. */
 function Game({ run, over, onTip, onOver, onBack }: { run: RunState; /** The run after it. */ over?: RunState; onTip: () => void; onOver: (r: RunState) => void; onBack: () => void }) {
   const rival = run.next!, code = codeOf(rival), old = legendOf(rival), [match] = useState(() => nightMatch(run, code)), g = over?.games[over.games.length - 1], bet = run.bet && g && (g.you - g.them >= BET.by ? `The bet gives you ${BET.win} more.` : `The bet costs you ${BET.lose}.`);
@@ -359,6 +369,7 @@ function Game({ run, over, onTip, onOver, onBack }: { run: RunState; /** The run
       onBack={onBack}
       onOver={(t) => {
         const r = afterGame(run, nightAfter(match, t));
+        collectGames(`run:${run.seed}`, run.men.map((m) => m.span), [{ lines: t.lines[0], by: t.score[0] - t.score[1] }]);
         onOver(r.phase === 'over' ? { ...r, best: keepBest(winsOf(r)) } : r);
       }}
     />
@@ -535,6 +546,7 @@ function Night({ run, onRun, onNew, links }: { run: RunState; onRun: (r: RunStat
             Share
           </Btn>
         </div>
+        <CollectionNews id={`run:${run.seed}`} />
         {squad('The squad you ended with', `${fmtCaps(used)} / ${fmtCaps(run.cap)} caps`)}
         <div className="rn-two">
           <TeamStats five={run.five} />

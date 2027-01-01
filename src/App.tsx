@@ -86,6 +86,8 @@ const ModeIntroCard = lazy(() => import('./night/ModeIntroCard'));
 const QuickFive = lazy(() => loadGameModule(() => import('./components/QuickFive')));
 const MultiMini = lazy(() => loadGameModule(() => import('./components/MultiMini')));
 const TheRun = lazy(() => loadGameModule(() => import('./components/TheRun')));
+/** The Collection (2027-01-01), over whatever is on the screen. */
+const Collection = lazy(() => loadGameModule(() => import('./night/Collection')));
 const LiveTestBench = lazy(() => loadGameModule(() => import('./components/LiveTestBench')));
 
 function useLoadStatus(): LoadStatus {
@@ -319,9 +321,28 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [confirmNewDraft]);
 
+  // opened from the menu, from the news after a draft, from a card: `openCollection`
+  const [binder, setBinder] = useState<string | null>(null), closeBinder = useCallback(() => setBinder(null), []);
+  useEffect(() => {
+    const open = (e: Event) => setBinder(String((e as CustomEvent).detail ?? ''));
+    window.addEventListener('primeball:collection', open);
+    return () => window.removeEventListener('primeball:collection', open);
+  }, []);
+
   return (
     <div className="app-shell">
       <CapsInfoHost />
+      {binder !== null && (
+        <Suspense
+          fallback={
+            <div className="binder-wait">
+              <LoadingPanel />
+            </div>
+          }
+        >
+          <Collection key={binder} start={binder} onClose={closeBinder} />
+        </Suspense>
+      )}
       {backAsk && (
         <NightConfirm
           title="Back to the menu?"

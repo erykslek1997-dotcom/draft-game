@@ -82,3 +82,9 @@ export function spanAwards(playerName: string, spanLabel: string): string[] {
   cache.set(cacheKey, out);
   return out;
 }
+
+/** Every award of his career, by the year its season ended (The Collection). */
+export function careerAwards(playerName: string): { mvp: number[]; fmvp: number[]; dpoy: number[]; nba: number[]; def: number[] } {
+  const name = normalizeAwardName(playerName), years = (x?: Iterable<number>) => [...(x ?? [])].sort((a, b) => a - b);
+  return { mvp: years(mvp.get(name)), fmvp: years(finalsMvp.get(name)), dpoy: years(dpoy.get(name)), nba: years(allNba.get(name)?.keys()), def: years(allDefense.get(name)?.keys()) };
+}

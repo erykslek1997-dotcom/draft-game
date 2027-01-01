@@ -31,12 +31,18 @@ export const TEMPO = {
   stuck: 15000,
 };
 
-/** Tale of the tape: position by position before Submit. */
+/** Tale of the tape: position by position before Submit. Yours land face up, and theirs turn over one after another across from them. */
 export function TaleOfTheTape({ yours, theirs, theirLabel }: { yours: Lineup; theirs: Lineup; theirLabel: string }) {
+  useEffect(() => {
+    if (reducedMotion()) return;
+    const turns = STARTER_SLOTS.map((_, i) => window.setTimeout(() => deckSfx.flip(), 2000 + i * 420));
+    return () => turns.forEach((t) => window.clearTimeout(t));
+  }, []);
   const five = (x: Lineup, side: 'you' | 'them') =>
     STARTER_SLOTS.map((s, i) => (
       <div key={side + s} className={`vs-c ${side}`} style={{ '--i': i } as CSSProperties}>
         {x[s] && <PrimeMini span={x[s]!} pos={s} letters openable />}
+        {side === 'them' && <CardBack />}
       </div>
     ));
   return (

@@ -4,6 +4,7 @@ import { per36 } from '../engine/minutesPerGame';
 import { ballShare } from '../engine/ballHandling';
 import { playableMinutesCap } from '../engine/rotationRoleMinutes';
 import { MAX_MINUTES_PER_PLAYER } from '../engine/rotation';
+import { defenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
 
 /**
  * 2026-10-07, the UI simplification (the user: "dużo graczy ma podobny TAL"): the draft card shows
@@ -82,29 +83,37 @@ export function styleRoles(span: PlayerSpan): string[] {
   return roles;
 }
 
+/** A letter this good makes him one of a kind: B- or better on his card. */
+const KIND_FROM = 'B-';
+const LETTERS = ['S', 'A+', 'A', 'A-', 'B+', 'B', 'B-'];
+const good = (letter: string) => LETTERS.indexOf(letter) >= 0 && LETTERS.indexOf(letter) <= LETTERS.indexOf(KIND_FROM);
+/** Blocks a game that make a shot blocker, whatever his role is called. */
+const BLOCKS = 1.3;
+const styled = (labels: readonly string[]) => (span: PlayerSpan) => cardRoles(span).some((role) => labels.includes(role));
+const blocker = styled(['Rim protector', 'Shot blocker']);
+
 /**
  * 2026-10-08 (the user: "po 1-2 rundach na boardzie zostają gracze na których nam nie zależy, i
- * trzeba długo szukać"): role filters for the draft board, built on the same style labels the cards
- * show — they find a kind of player, they don't judge fit.
+ * trzeba długo szukać"): role filters for the draft board; they find a kind of player, they don't judge fit.
+ * 2026-12-31: the first five read the letters on the card and his blocks. By style labels Curry and Bird were no shooters.
  */
-export const ROLE_FILTERS: Record<string, readonly string[]> = {
-  Shooter: ['Spot-up shooter', 'Movement shooter', 'Off-screen shooter', 'Stretch big'],
-  Creator: ['Shot creator', 'Slasher'],
-  Playmaker: ['Floor general', 'Playmaker', 'Playmaking big'],
-  'Rim protector': ['Rim protector', 'Shot blocker'],
-  'Perimeter D': ['On-ball defender', 'Wing stopper', 'Ball hawk'],
-  'Big man': ['Post scorer', 'Roll man', 'Rebounder', 'Versatile big', 'Post defender', 'Mobile defender', 'Switchable big'],
+export const ROLE_FILTERS: Record<string, (span: PlayerSpan) => boolean> = {
+  Shooter: (s) => good(shootingGrade(s)),
+  Passer: (s) => good(playmakingRatingGrade(s)),
+  Rebounder: (s) => good(reboundingRatingGrade(s)),
+  Defender: (s) => good(defenseRatingGrade(s)),
+  Blocker: (s) => s.box.bpg >= BLOCKS || blocker(s),
+  Creator: styled(['Shot creator', 'Slasher']),
+  'Perimeter D': styled(['On-ball defender', 'Wing stopper', 'Ball hawk']),
+  'Big man': styled(['Post scorer', 'Roll man', 'Rebounder', 'Versatile big', 'Post defender', 'Mobile defender', 'Switchable big']),
 };
+/** What the pick bar counts in your ten (2026-12-31): how many of each you have, no word on whom to take. */
+export const TEAM_KINDS = ['Shooter', 'Passer', 'Rebounder', 'Defender', 'Blocker'] as const;
 
 /** The positions a role filter makes sense for; roles not listed fit every position. */
 export const ROLE_POSITIONS: Record<string, readonly Position[]> = {
-  'Rim protector': ['PF', 'C'],
   'Perimeter D': ['PG', 'SG', 'SF'],
   'Big man': ['PF', 'C'],
 };
 
-export function matchesRoleFilter(span: PlayerSpan, filter: string | null): boolean {
-  if (!filter) return true;
-  const wanted = ROLE_FILTERS[filter];
-  return cardRoles(span).some((role) => wanted.includes(role));
-}
+export const matchesRoleFilter = (span: PlayerSpan, filter: string | null): boolean => !filter || !ROLE_FILTERS[filter] || ROLE_FILTERS[filter](span);

@@ -4,6 +4,7 @@ import { FILM_BEFORE, FILM_CAP, FILM_FIVE, FILM_GAME, FILM_SHAQ, type FilmCard }
 import { headshotUrl } from '../data/headshots';
 import { reducedMotion } from '../settings';
 import PLAY from './filmPlay.json';
+import { finishOf } from './finish';
 import { cx, fmtCaps } from './frame';
 import { GOLD, flare, useGround } from './groundMood';
 
@@ -54,9 +55,16 @@ const Climb = ({ of, turn, years, still }: { of: FilmCard; turn: number; years?:
   );
 };
 
+/** What his card is made of in each of those seasons, never less than it was: the frame and the plate get better with him. */
+const Metal = ({ of, turn, plate, still }: { of: FilmCard; turn: number; plate?: boolean; still: boolean }) => {
+  const steps = of.climb!, each = CLIMB_MS / (steps.length - 1), from = (k: number) => turn * TURN + (k && CLIMB_AT + (k - 1) * each), best = steps.map((_, k) => finishOf(Math.max(...steps.slice(0, k + 1).map((s) => s[1]))));
+  return best.map((m, k) => (still ? k === best.length - 1 : m !== best[k - 1]) && <u key={m} className={cx('ff-metal', m, plate && 'plate')} style={{ animationDelay: `${from(k)}ms` }} />);
+};
+
 /** `PrimeCard` without the player data, which is still on its way. */
 const Big = ({ of, side, turn, still }: { of: FilmCard; side: number; turn: number; still: boolean }) => (
-  <div className={cx('card', 'pcard', of.prime >= 95 && 'gold')} data-spot={of.pos} style={{ '--team': of.colour, '--side': side, '--turn': turn } as CSSProperties}>
+  <div className={cx('card', 'pcard', 'fin', finishOf(of.prime))} data-spot={of.pos} style={{ '--team': of.colour, '--side': side, '--turn': turn } as CSSProperties}>
+    <Metal of={of} turn={turn} still={still} />
     <div className="pc-lab">
       <div className="pc-lab-l">
         <span>
@@ -65,6 +73,7 @@ const Big = ({ of, side, turn, still }: { of: FilmCard; side: number; turn: numb
         <b>{of.name}</b>
       </div>
       <div className="pc-lab-r">
+        <Metal of={of} turn={turn} plate still={still} />
         <span>PRIME</span>
         <b>
           <Climb of={of} turn={turn} still={still} />
@@ -439,7 +448,7 @@ export function FirstFilm({ onPlay, onSkip, onStill }: { onPlay: () => void; onS
 /** His card in the five: the photo, the name, and what he costs or scores. */
 function Small({ of, out, over, next, children }: { of: FilmCard; out?: boolean; over?: boolean; next?: boolean; children: ReactNode }) {
   return (
-    <div className={cx('ff-small', out && 'out', over && 'over', next && 'next')} style={{ '--team': of.colour } as CSSProperties}>
+    <div className={cx('ff-small', finishOf(of.prime), out && 'out', over && 'over', next && 'next')} style={{ '--team': of.colour } as CSSProperties}>
       <i>
         <Photo of={of} />
       </i>

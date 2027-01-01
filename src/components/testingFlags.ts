@@ -34,3 +34,5 @@ export const TEAM_EXPORT_FOR_TESTING = TESTING_TOOLS;
 export const LIVE_TEST_BENCH_FOR_TESTING = TESTING_TOOLS;
 /** The menu as somebody sees it who comes in for the first time (`firstGame.ts`); in the preview build for everybody. */
 export const AS_NEW_FOR_TESTING = TESTING_TOOLS || import.meta.env.VITE_PREVIEW === '1';
+/** Every card of The Collection, to look through them all (`collectionFull.ts`); in the preview build only. */
+export const FULL_COLLECTION_FOR_PREVIEW = import.meta.env.VITE_PREVIEW === '1';
