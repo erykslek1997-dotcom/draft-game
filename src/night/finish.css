@@ -1,14 +1,21 @@
 /* What a card is made of, by his PRIME: paper to 84, silver from 85, a hologram from 90, gold from 95. Only the frame and the plate
    under the number (2027-01-01, the user: "tylko ramki i rating, ale trochę bardziej widoczne"): the photo and the letters stay as they
-   are. Draw Five's table, and the card in the air over it (`fn`). Nothing here moves: the light of a card that turns (`.rv-shine`) is
-   enough for it. */
+   are. Every card is built the same, the paper one too, so a row of them lines up and his number always has a place of its own: on the
+   end of the label, or on a phone beside the photo, never on his face. Draw Five's table, and the card in the air over it (`fn`).
+   Nothing here moves: the light of a card that turns (`.rv-shine`) is enough for it. */
 .nt:is(.d5:not(.rn), .fn) {
-  :is(.card.pcard, .pmini):is(.silver, .holo, .gold) {
-    /* the paper lies on the metal, with a dark hair around it */
-    background:
-      linear-gradient(var(--card) 0 0) center / calc(100% - 2 * var(--fr)) calc(100% - 2 * var(--fr)) no-repeat,
-      linear-gradient(var(--hair) 0 0) center / calc(100% - 2 * var(--fr) + 2px) calc(100% - 2 * var(--fr) + 2px) no-repeat,
-      var(--metal);
+  /* one rounding for everything on the table (the user: "jeśli jest zaokrąglenie to powinno być wszędzie"): --r is the corner of a card, of
+     its back and of the place it goes to, --ri the corner of whatever lies on it */
+  --r: 6px; --ri: 3px;
+  .hand { --r: 8px; --ri: 4px; }
+  :is(.slot, .back, .d5-confirm), .hand :is(.back, .rv-back, .rv-shade, .rv-shine, .rv-flash, .rv-ring, .rv-lift, .rv-gleam) { border-radius: var(--r); }
+  :is(.card.pcard, .pmini).fin { position: relative; isolation: isolate; border-radius: var(--r); background: var(--metal); }
+  /* the paper lies on the metal, with a dark hair around it */
+  :is(.card.pcard, .pmini).fin::before { content: ''; position: absolute; z-index: -1; inset: var(--fr); border-radius: var(--ri); background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
+  .paper {
+    --hair: #A39C8E; --on: var(--cink);
+    --metal: linear-gradient(135deg, #DAD3C6, #EFEAE0 30%, #E0DACE 60%, #F2EDE4);
+    --plate: linear-gradient(150deg, #C2BBAD, #DCD6CA 45%, #C9C2B5);
   }
   .silver {
     --hair: #4C545E; --on: #1D232A;
@@ -25,54 +32,78 @@
     --metal: linear-gradient(135deg, #8A5F10, #FFE68F 16%, #B88118 32%, #FFF4C4 48%, #9A6A10 64%, #FFDB6B 82%, #8C6012);
     --plate: linear-gradient(150deg, #CF9A2C, #FFF0B5 38%, #E0B043 62%, #FFE08A);
   }
+  .pcard.gold .pc-lab, .pmini.gold .pm-lab { border-color: var(--team); }
 
-  /* the card in your hand, as high as the paper ones beside it */
-  .card.pcard:is(.silver, .holo, .gold) { --fr: 7px; padding: calc(var(--fr) + 4px); }
-  .card.pcard:is(.silver, .holo, .gold) .pc-win { height: 142px; }
-  .card.pcard:is(.silver, .holo, .gold):not(.sel, .chosen, .ai-took, .you-took, :focus-visible) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+  .pcard.fin :is(.pc-lab, .pc-win, .pc-bar), .pmini.fin :is(.pm-lab, .pm-win, .pm-bar) { border-radius: var(--ri); }
+
+  /* the card in your hand */
+  .card.pcard.fin { --fr: 6px; padding: calc(var(--fr) + 3px); }
+  .card.pcard.fin .pc-win { height: 146px; }
+  .pcard.fin .pc-lab { gap: 4px; padding-left: 7px; }
+  .card.pcard.fin:not(.sel, .chosen, .ai-took, .you-took, :focus-visible) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
   .card.pcard.holo:not(.sel, .chosen, .ai-took, .you-took, :focus-visible) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 18px rgba(150, 110, 255, 0.4); }
   .card.pcard.gold:not(.sel, .chosen, .ai-took, .you-took, :focus-visible) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 24px rgba(229, 192, 106, 0.5); }
   /* the man you picked: his ring stands off the metal, or gold would be lost on gold */
-  .card.pcard:is(.silver, .holo, .gold):is(.chosen, .you-took) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--gold); }
-  .card.pcard:is(.silver, .holo, .gold).ai-took { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--red); }
-  .pcard.gold .pc-lab, .pmini.gold .pm-lab { border-color: var(--team); }
+  .card.pcard.fin:is(.chosen, .you-took) { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--gold); }
+  .card.pcard.fin.ai-took { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--red); }
   /* the number on its plate, to the edge of the label */
-  .pcard:is(.silver, .holo, .gold) .pc-lab-r { margin: -5px -8px -5px 0; padding: 5px 9px; border-left: 0; background: var(--plate); box-shadow: inset 1px 0 0 var(--hair); }
-  .pcard:is(.silver, .holo, .gold) .pc-lab-r :is(b, span) { color: var(--on); background: none; }
+  .pcard.fin .pc-lab-r { align-items: center; margin: -5px -8px -5px 0; padding: 5px 7px; border-left: 0; border-radius: 0 calc(var(--ri) - 2px) calc(var(--ri) - 2px) 0; background: var(--plate); box-shadow: inset 1px 0 0 var(--hair); }
+  .pcard.fin .pc-lab-r :is(b, span) { color: var(--on); background: none; }
+  /* four cards beside the menu on a computer: room for Stoudemire */
+  @container (max-width: 145px) { .pcard.fin .pc-lab-l b { font-size: 16px; } .pcard.fin .pc-lab-r b { font-size: 30px; } }
 
-  /* the small one: your five, the Machine's row, the tale of the tape */
-  .pmini:is(.silver, .holo, .gold) { --fr: 4px; }
-  .pmini:is(.silver, .holo, .gold):not(.ring) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), var(--flat, 0 0 transparent); }
-  .pmini:is(.silver, .holo, .gold) .pm-in { padding: 7px; }
-  /* the plate is the whole end of the label, from edge to edge, as on the big card (the user: "to 93 tak wisi, lepiej to jakoś wypełnić") */
-  .pmini:is(.silver, .holo, .gold) .pm-lab { --py: 3px; --px: 7px; padding: var(--py) var(--px); overflow: hidden; }
-  .pmini:is(.silver, .holo, .gold) .pm-pr { align-self: stretch; display: flex; align-items: center; margin: calc(-1 * var(--py)) calc(-1 * var(--px)) calc(-1 * var(--py)) 0; padding: 0 8px; background: var(--plate); box-shadow: inset 1px 0 0 var(--hair); color: var(--on); text-shadow: none; }
-  .opp .pmini:is(.silver, .holo, .gold) .pm-lab { --py: 1px; --px: 6px; }
+  /* the small one: your five, the Machine's row, the tale of the tape, the results. The plate is the whole end of the label, from edge to
+     edge (the user: "to 93 tak wisi, lepiej to jakoś wypełnić") */
+  .pmini.fin { --fr: 4px; }
+  .pmini.fin:not(.ring) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), var(--flat, 0 0 transparent); }
+  .pmini.fin .pm-in { padding: 7px; }
+  .pmini.fin .pm-lab { --py: 3px; --px: 7px; padding: var(--py) var(--px); overflow: hidden; }
+  .pmini.fin .pm-pr { align-self: stretch; display: flex; align-items: center; justify-content: center; margin: calc(-1 * var(--py)) calc(-1 * var(--px)) calc(-1 * var(--py)) 0; padding: 0 8px; background: var(--plate); box-shadow: inset 1px 0 0 var(--hair); color: var(--on); text-shadow: none; }
+  .pmini.fin .pm-pr::before { content: none; }
+  .pmini.bn .pm-in { border-top: 0; }
+  #d5-five { --ph: 84px; } .opp { --ph: 44px; }
+  .opp .pmini.fin .pm-lab { --py: 1px; --px: 5px; column-gap: 3px; }
+  .opp .pmini.fin .pm-pr { padding: 0 5px; }
+  .opp .pmini.fin .pm-meta { letter-spacing: -0.05em; }
+  @media (min-width: 1101px) { .opp .pmini.fin .pm-in { grid-template-columns: 44px minmax(0, 1fr); padding: 6px; } }
   /* where the card is a narrow column, it is a band under the photo */
   @container (max-width: 130px) {
-    .pmini:is(.silver, .holo, .gold) .pm-lab { --py: 0px; --px: 0px; justify-content: flex-start; padding-bottom: 5px; }
-    .pmini:is(.silver, .holo, .gold) .pm-pr { justify-content: center; padding: 2px 0 3px; box-shadow: inset 0 1px 0 var(--hair); }
+    .pmini.fin .pm-in { padding: 4px; border-radius: 0; overflow: visible; }
+    .pmini.fin .pm-win { border-radius: var(--ri) var(--ri) 0 0; }
+    .pmini.fin .pm-lab { --py: 0px; --px: 0px; justify-content: flex-start; padding-bottom: 5px; }
+    .pmini.fin .pm-pr { padding: 3px 0; border-radius: 0 0 var(--ri) var(--ri); box-shadow: inset 0 1px 0 var(--hair); }
   }
-  .vs-c .pmini:is(.silver, .holo, .gold) .pm-pr::before { color: var(--on); }
 }
 @media (max-width: 600px) {
   .nt:is(.d5:not(.rn), .fn) {
-    .card.pcard:is(.silver, .holo, .gold) { --fr: 5px; padding: 8px; }
-    .card.pcard:is(.silver, .holo, .gold) .pc-win { height: 80px; }
-    .pcard:is(.silver, .holo, .gold) .pc-lab-r { margin: -3px -5px -3px 0; padding: 3px 6px; }
+    .card.pcard.fin { --fr: 5px; padding: 8px; }
+    .pcard.fin .pc-lab { padding-left: 5px; }
+    .card.pcard.fin .pc-win { height: 80px; }
+    .pcard.fin .pc-lab-r { margin: -3px -5px -3px 0; padding: 3px 6px; }
+
+    .pmini.fin { --fr: 3px; }
+    .pmini.fin .pm-in { padding: 4px; }
+    /* the tale of the tape: the band is the top of the label */
+    .vs-c .pmini.fin .pm-lab { padding: 0 0 2px; }
+    .vs-c .pmini.fin .pm-win { border-radius: var(--ri); }
+    .vs-c .pmini.fin .pm-pr { margin: 0; padding: 2px 0; border-radius: 0; box-shadow: inset 0 -1px 0 var(--hair); }
+    #d5-five { --ph: 48px; } .opp { --ph: 34px; }
+    .opp :is(.back, .pmini.fin) { min-height: 60px; }
   }
 }
-/* the narrow small card: the metal takes the place of its edge, and in the tale of the tape the plate is the whole top of the label */
-@media (max-width: 600px) {
-  .nt:is(.d5:not(.rn), .fn) {
-    .pmini:is(.silver, .holo, .gold) { --fr: 3px; }
-    .pmini:is(.silver, .holo, .gold) .pm-in { padding: 4px; }
-    .vs-c .pmini:is(.silver, .holo, .gold) .pm-lab { padding: 0 0 2px; }
-    .vs-c .pmini:is(.silver, .holo, .gold) .pm-pr { justify-content: space-between; margin: 0; padding: 1px 4px 0; box-shadow: none; }
-    .vs-c .pmini:is(.silver, .holo, .gold) .pm-pr::before { letter-spacing: 0; }
-    /* your five and the Machine's row: the plate in the corner of the photo, which keeps the row as high as it was */
-    :is(#d5-five, .opp) .pmini:is(.silver, .holo, .gold) .pm-pr { top: 4px; right: 4px; margin: 0; padding: 0 4px 1px; box-shadow: none; border-radius: 0 0 0 3px; font-size: 18px; color: var(--on); text-shadow: none; }
-    :is(#d5-five, .opp) .pmini:is(.silver, .holo, .gold) .pm-lab { justify-content: center; padding: 1px 2px 2px; }
-    #d5-five .pmini:is(.silver, .holo, .gold) :is(.pm-win, .pm-win .face-btn, .pm-win img) { height: 48px; }
+/* your five and the Machine's row wherever they are narrow (a phone, a tablet): the photo and, beside it and as high, his number (the user: "zasłania
+   twarze"), the name under both */
+@container (max-width: 130px) {
+  .nt:is(.d5:not(.rn), .fn) :is(#d5-five, .opp) .pmini.fin {
+    .pm-in { position: relative; display: flex; flex-direction: column; gap: 0; padding: 4px; }
+    .pm-win { flex: none; justify-content: center; height: var(--ph); min-height: 0; margin-right: 25px; padding: 0; border-radius: var(--ri) 0 0 var(--ri); }
+    .pm-win .face-btn { width: 100%; height: var(--ph); justify-content: center; }
+    /* always as high as the place, whatever its width: the sides go and never the top of a head */
+    .pm-win img { flex: none; width: auto; max-width: none; height: var(--ph); }
+    .pm-win .ini { margin: 0; font-size: 16px; }
+    .pm-pr { position: absolute; top: 4px; right: 4px; width: 25px; height: var(--ph); margin: 0; padding: 0; border-radius: 0 var(--ri) var(--ri) 0; box-shadow: inset 1px 0 0 var(--hair); font-size: 18px; color: var(--on); text-shadow: none; }
+    .pm-lab { display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 1px 0 2px; border: 0; background: none; }
+    .pm-nm { margin: 0; font-size: 13px; text-align: center; }
+    .pm-meta { display: none; }
   }
 }
