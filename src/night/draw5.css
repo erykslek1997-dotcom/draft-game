@@ -569,21 +569,50 @@
 .nt .vs-go .btn { flex: none; width: 320px; }
 @media (max-width: 600px) { .nt .vs-go { justify-content: center; } .nt .vs-go p { font-size: 14px; } .nt .vs-go .btn { display: none; } }
 .nt .vs-b { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 12px; }
-.nt .vs-c { display: grid; min-width: 0; }
-.nt .vs-c .pmini { height: auto; }
+.nt .vs-c { display: grid; min-width: 0; --flat: 0 1px 0 #CFC6B2, 0 3px 0 #6E685B, 0 9px 14px rgba(0, 0, 0, 0.55); }
+/* a card: it has a thickness and lies on the table */
+.nt .vs-c > * { grid-area: 1 / 1; }
+.nt .vs-c .pmini { height: auto; box-shadow: inset 0 0 0 1px var(--cline), var(--flat); } .nt .vs-c .pmini.gold { box-shadow: inset 0 0 0 2px var(--gold), var(--flat); }
+.nt .vs-c > .back { width: auto; height: auto; min-width: 0; box-shadow: var(--flat); visibility: hidden; pointer-events: none; }
 .nt .vs-pos { position: relative; z-index: 1; justify-self: center; min-width: 46px; margin: 6px 0; padding: 3px 8px 4px; border-radius: 3px; background: var(--red); font: 400 20px/1.15 var(--head); color: #fff; text-align: center; }
 @media (min-width: 601px) { .nt .vs-c .pm-win { min-height: 92px; } .nt .vs-c .pm-win :is(.face-btn, img) { height: 92px; } }
 @media (min-width: 601px) and (min-height: 960px) { .nt .vs-c .pm-win { min-height: 132px; } .nt .vs-c .pm-win :is(.face-btn, img) { height: 130px; } }
-@media (max-width: 600px) { .nt .vs-b { gap: 0 6px; } .nt .vs-pos { min-width: 34px; margin: 5px 0; padding: 2px 6px 3px; font-size: 15px; } .nt .vs-c .pmini .pm-win, .nt .vs-c .pmini .pm-win :is(.face-btn, img) { height: 62px; } }
-@media (max-width: 600px) and (min-height: 740px) { .nt .vs-c .pmini .pm-win, .nt .vs-c .pmini .pm-win :is(.face-btn, img) { height: 80px; } }
+/* a narrow one (2027-01-01, the user on a phone: "może ten podgląd bardziej w stylu kart"): the card as it came out of the pack, its frame, its label and its bar */
+.nt .vs-c { --win: 118px; }
+@container (max-width: 130px) {
+  .nt .vs-c .pm-in { padding: 3px; gap: 3px; overflow: visible; }
+  .nt .vs-c .pm-lab { order: -2; flex: none; display: block; padding: 1px 3px 2px; border: 1.5px solid var(--team); border-radius: 3px; background: #FBF8F1; } .nt .vs-c .gold .pm-lab { border-color: #C99A2E; }
+  .nt .vs-c .pm-meta { display: none; }
+  .nt .vs-c .pm-pr { display: flex; align-items: center; justify-content: space-between; font-size: 21px; line-height: 1.1; } .nt .vs-c .pm-pr::before { content: 'PRIME'; font: 700 9px/1 var(--cond); letter-spacing: 0.06em; color: var(--cink2); }
+  .nt .vs-c .pm-nm { margin: 0; line-height: 1.15; }
+  .nt .vs-c .pmini .pm-win { height: var(--win); min-height: 0; border-radius: 3px; } .nt .vs-c .pmini .pm-win .face-btn { width: 100%; height: var(--win); justify-content: center; }
+  .nt .vs-c .pmini .pm-win img { width: 100%; height: var(--win); object-fit: cover; object-position: 50% 100%; }
+  .nt .vs-c .pm-bar { padding: 1px 0 2px; border-radius: 2px; }
+}
+@container (max-width: 64px) { .nt .vs-c .pm-pr { justify-content: center; } .nt .vs-c .pm-pr::before { display: none; } }
+@media (max-width: 600px) {
+  .nt .vs-b { gap: 0 6px; } .nt .vs-pos { min-width: 34px; margin: 8px 0 5px; padding: 2px 6px 3px; font-size: 15px; }
+  .nt .vs-c { --win: 64px; }
+  .nt .vs-c .pmini { border-radius: 5px; } .nt .vs-c .pmini.gold { box-shadow: 0 0 0 2px var(--gold), var(--flat); }
+  .nt .vs-c > .back .mark { min-width: 0; padding: 3px 7px; font-size: 17px; }
+  /* dealt by hand, so none of them lies quite straight */
+  .nt .vs-c:nth-child(5n + 1) { rotate: -1.5deg; } .nt .vs-c:nth-child(5n + 2) { rotate: 0.9deg; } .nt .vs-c:nth-child(5n + 3) { rotate: -0.6deg; } .nt .vs-c:nth-child(5n + 4) { rotate: 1.4deg; } .nt .vs-c:nth-child(5n) { rotate: -1deg; }
+  .nt .vs-c.them:nth-child(5n + 1) { rotate: 1.2deg; } .nt .vs-c.them:nth-child(5n + 3) { rotate: 1deg; } .nt .vs-c.them:nth-child(5n + 4) { rotate: -1.2deg; }
+}
+@media (max-width: 600px) and (min-height: 740px) { .nt .vs-c { --win: 104px; } }
 /* one movement a card, no stops on the way (2026-12-30, the user: "płynność, tempo") */
 .nt .vs-c { animation: vs-you 0.9s cubic-bezier(0.16, 0.9, 0.24, 1.03) calc(150ms + var(--i) * 210ms) backwards; }
 .nt .vs-c.them { animation-name: vs-them; }
-.nt .vs-pos { animation: vs-pos 0.5s cubic-bezier(0.2, 0.85, 0.25, 1) calc(560ms + var(--i) * 210ms) backwards; }
+/* theirs lie face down until yours are out, then turn over one after another (drawTable.tsx plays the sound of it) */
+.nt .vs-c.them > .back { animation: vs-down 0.24s ease-in calc(2s + var(--i) * 420ms) backwards; }
+.nt .vs-c.them > .pmini { animation: vs-up 0.42s cubic-bezier(0.2, 0.85, 0.25, 1) calc(2.24s + var(--i) * 420ms) backwards; }
+.nt .vs-pos { animation: vs-pos 0.5s cubic-bezier(0.2, 0.85, 0.25, 1) calc(2.24s + var(--i) * 420ms) backwards; }
 @keyframes vs-you { from { opacity: 0; transform: translateY(-64px) rotate(-4deg); } 40% { opacity: 1; } }
 @keyframes vs-them { from { opacity: 0; transform: translateY(64px) rotate(4deg); } 40% { opacity: 1; } }
+@keyframes vs-down { from { visibility: visible; transform: perspective(700px) rotateY(0deg); } to { visibility: visible; transform: perspective(700px) rotateY(90deg) scale(1.05); } }
+@keyframes vs-up { from { visibility: hidden; transform: perspective(700px) rotateY(-90deg) scale(1.05); } 1% { visibility: visible; } to { visibility: visible; transform: perspective(700px) rotateY(0deg); } }
 @keyframes vs-pos { from { opacity: 0; transform: scale(1.8); } }
-:root[data-motion="reduced"] .nt :is(.vs-c, .vs-pos, .opp .new .pmini) { animation: none; }
+:root[data-motion="reduced"] .nt :is(.vs-c, .vs-c > *, .vs-pos, .opp .new .pmini) { animation: none; }
 .ph-dock button > span { display: inline-block; animation: d5-pop 0.24s ease-out; }
 .nt .btn:not(:disabled):active, .nt .pg-tabs button:active, .nt .pg-men li > button:active { transform: scale(0.98); }
 .nt.d5.res .hero2 h2 { transform-origin: 0 50%; animation: d5-land 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }

@@ -120,7 +120,7 @@ export function DrawFiveIntro({
         <ol>
           <li>
             <div className="d5i-pic pack" aria-hidden>
-              <PackPicture print={{ name: SLOT_NAME[first], lines: [`${cards} cards`], look: jokers ? 'gold' : undefined }} />
+              <PackPicture print={{ name: SLOT_NAME[first], lines: [`${cards} cards`], look: jokers ? 'gold' : undefined, pos: first }} />
             </div>
             <b>1. Open a pack</b>
             <span>{cards} players at one position{jokers ? ', sometimes a Joker' : ''}</span>

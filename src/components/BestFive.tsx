@@ -675,7 +675,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
             </>
           )
         }
-        pack={{ name: SLOT_NAME[aiTurn.slot], lines: [`${aiTurn.hand.length} cards`], look: 'machine' }}
+        pack={{ name: SLOT_NAME[aiTurn.slot], lines: [`${aiTurn.hand.length} cards`], look: 'machine', pos: aiTurn.slot }}
         joker={false}
         daily={false}
         onDone={() => setAiTurn((a) => a && { ...a, phase: 'think' })}
@@ -750,6 +750,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
           name: SLOT_NAME[activeSlot],
           lines: jokerHere ? [`${hand.length - 1} cards and a Joker`, '50% legend, 50% scrub'] : [`${hand.length} cards`],
           look: daily ? 'gold' : undefined,
+          pos: activeSlot,
         }}
         onOpen={() => setOpened(activeSlot)}
         tip={words ?? (filledCount > 0 ? null : undefined)}
