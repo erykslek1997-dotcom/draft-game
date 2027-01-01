@@ -25,7 +25,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 78 | Michael Adams | 1990-92 |
 | 78 | Andrew Bynum | 2010-12 |
 | 78 | Larry Costello | 1958-60 |
-| 78 | Brad Daugherty | 1991-93 |
 | 78 | Cedric Maxwell | 1979-81 |
 | 78 | Nate McMillan | 1991-93 |
 | 78 | Willie Naulls | 1959-61 |
