@@ -347,7 +347,7 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
           at = to;
           tick(l[at]);
           setNow({ at, t, k });
-          setHead({ i: at, ...retell(live, at), more: undefined });
+          setHead({ i: at, ...retell(t.live!, at), more: undefined });
         }
         await sleep(45);
       }
