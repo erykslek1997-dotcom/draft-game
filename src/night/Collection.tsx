@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COLLECTION_SIZE, type Mine } from '../components/collection';
-import { collectionPool, PAGES, cardsOf, isElder, shortName, specialOf } from '../components/collectionCards';
+import { collectionPool, PAGES, cardsOf, isElder, shortName, specialOf, type Kind } from '../components/collectionCards';
+import { everything } from '../components/collectionFull';
+import { FULL_COLLECTION_FOR_PREVIEW } from '../components/testingFlags';
 import { surnameOf } from '../data/nicknames';
 import { teamColors } from '../data/teamColors';
 import type { PlayerSpan, Position } from '../data/schema';
@@ -135,10 +137,14 @@ function Man({ p, mine, first }: { p: PlayerSpan; mine?: Mine; first?: string })
   );
 }
 
+/** Special cards drawn at a time, and how many there are before they are sorted by kind. */
+const AT_ONCE = 60, MANY = 24;
+const SHELVES: { k: Kind | null; t: string }[] = [{ k: null, t: 'All' }, { k: 'moment', t: 'Moments' }, { k: 'award', t: 'Awards' }, { k: 'champion', t: 'Champions' }, { k: 'rookie', t: 'Rookies' }, { k: 'night', t: 'Nights' }];
+
 export default function Collection({ start, onClose }: { start: string; onClose: () => void }) {
-  const { men } = useCollection(), wide = useWide(), [from, fromCard] = start.split('|');
+  const yours = useCollection().men, men = useMemo(() => (FULL_COLLECTION_FOR_PREVIEW ? everything(yours) : yours), [yours]), wide = useWide(), [from, fromCard] = start.split('|');
   const [page, setPage] = useState<string | null>(null), [man, setMan] = useState<{ p: PlayerSpan; card?: string } | null>(() => (byName.get(from) ? { p: byName.get(from)!, card: fromCard } : null));
-  const [filter, setFilter] = useState<Filter>('All'), [spread, setSpread] = useState(0), [find, setFind] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>('All'), [spread, setSpread] = useState(0), [kind, setKind] = useState<Kind | null>(null), [upTo, setUpTo] = useState(AT_ONCE), [find, setFind] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null), all = Object.keys(men).length, mine = (p: PlayerSpan) => !!men[p.playerName];
   useBack(onClose);
   useBack(page !== null && (() => setPage(null)));
@@ -162,7 +168,7 @@ export default function Collection({ start, onClose }: { start: string; onClose:
   }, [where, man]);
   const remember = () => void at.current.set(where, box.current?.scrollTop ?? 0);
   const openMan = (p: PlayerSpan, card?: string) => (remember(), setMan({ p, card }));
-  const openPage = (code: string | null) => (remember(), setMan(null), setFind(null), setPage(code), setFilter('All'), setSpread(0));
+  const openPage = (code: string | null) => (remember(), setMan(null), setFind(null), setPage(code), setFilter('All'), setSpread(0), setKind(null), setUpTo(AT_ONCE));
 
   const counts = useMemo(() => new Map([...pages].map(([c, l]) => [c, l.filter((p) => men[p.playerName]).length])), [men]);
   const teams = useMemo(() => [...PAGES].sort((a, b) => counts.get(b.code)! - counts.get(a.code)!), [counts]);
@@ -177,6 +183,15 @@ export default function Collection({ start, onClose }: { start: string; onClose:
         .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.card.prime - a.card.prime)),
     [men],
   );
+  // a shelf of hundreds grows as you come to its end
+  const onShelf = kind ? special.filter((x) => x.card.kind === kind) : special, next = useRef<HTMLElement>(null), shelf = page === 'special' && !man && find === null;
+  useEffect(() => {
+    const el = next.current;
+    if (!shelf || !el) return;
+    const seen = new IntersectionObserver((l) => l.some((x) => x.isIntersecting) && setUpTo((n) => n + AT_ONCE));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [shelf, kind, upTo]);
   const q = plain(find ?? '').trim(), hits = useMemo(() => (q.length > 1 ? searched.filter((x) => x.s.includes(q)).slice(0, 48).map((x) => x.p) : []), [q]);
 
   const list = page && page !== 'special' ? pages.get(page)! : [], surnames = list.map((p) => surnameOf(p.playerName));
@@ -220,7 +235,7 @@ export default function Collection({ start, onClose }: { start: string; onClose:
           );
         })}
       </div>
-      <Head t="Special cards" r={special.length > 4 ? <button type="button" onClick={() => openPage('special')}>See all {special.length}</button> : special.length ? `${special.length} yours` : undefined} />
+      <Head t="Special cards" r={special.length > 4 ? <button type="button" onClick={() => openPage('special')}>See all {num(special.length)}</button> : special.length ? `${special.length} yours` : undefined} />
       {special.length ? (
         <div className="cl-kinds strip">
           {special.slice(0, wide ? 8 : 4).map(({ p, card }) => (
@@ -326,12 +341,22 @@ export default function Collection({ start, onClose }: { start: string; onClose:
   );
   const all2 = (
     <>
-      <Head t="Special cards" r={`${special.length} yours`} />
+      <Head t="Special cards" r={`${num(special.length)} yours`} />
+      {special.length > MANY && (
+        <div className="cl-chips kinds" role="group" aria-label="Show">
+          {SHELVES.map(({ k, t }) => (
+            <button type="button" key={t} className={k === kind ? 'on' : undefined} aria-pressed={k === kind} onClick={() => (setKind(k), setUpTo(AT_ONCE))}>
+              {t} {num(k ? special.filter((x) => x.card.kind === k).length : special.length)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="cl-kinds many">
-        {special.map(({ p, card }) => (
+        {onShelf.slice(0, upTo).map(({ p, card }) => (
           <KindPocket key={p.id + card.key} p={p} card={card} mine named onClick={() => openMan(p, card.key)} />
         ))}
       </div>
+      {onShelf.length > upTo && <i className="cl-next" ref={next} />}
     </>
   );
   const found = find !== null && (
@@ -365,7 +390,7 @@ export default function Collection({ start, onClose }: { start: string; onClose:
                 <li>
                   <button type="button" className={cx(page === 'special' && !man && q.length < 2 && 'on')} onClick={() => openPage('special')}>
                     <b>Special cards</b>
-                    <span>{special.length}</span>
+                    <span>{num(special.length)}</span>
                   </button>
                 </li>
               )}

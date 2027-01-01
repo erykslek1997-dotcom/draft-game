@@ -1,4 +1,4 @@
-import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
+import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING, FULL_COLLECTION_FOR_PREVIEW } from '../components/testingFlags';
 import { untell } from './story';
 import { asNewcomer, filmDue, filmSeen, firstGameOver, newcomer, pretending } from '../components/firstGame';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -109,7 +109,7 @@ export function NightMenu({
 }) {
   const [synced, setSynced] = useState(0);
   // 2026-12-29 (the first-game audit): who has never finished a game sees one, and everything else under it
-  const owned = useSyncExternalStore(onCollection, ownedCount);
+  const drafted = useSyncExternalStore(onCollection, ownedCount), owned = FULL_COLLECTION_FOR_PREVIEW ? COLLECTION_SIZE : drafted;
   const [fresh, setFresh] = useState(newcomer), first = fresh && (pretending() || (!savedDraft && sharedSeed === null));
   // 2026-12-30 (the user): what the game is, before anything else, once
   const [film, setFilm] = useState(filmDue);
@@ -409,7 +409,7 @@ export function NightMenu({
                         {howBtn(m)}
                       </li>
                     ))}
-                  {!first && (
+                  {(!first || FULL_COLLECTION_FOR_PREVIEW) && (
                     <li>
                       <button type="button" className="f3-row" onClick={() => openCollection()}>
                         <span className="f3-big">{owned}</span>

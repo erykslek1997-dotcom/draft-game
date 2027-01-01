@@ -38,6 +38,7 @@
   .kd.miss .ck-ph img { filter: brightness(0.34) saturate(0.7); }
   .ck-nm.two { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: center; min-height: 36px; padding: 3px 1px; white-space: normal; font-size: 13px; line-height: 1.12; }
   .ck-nm.two > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .ck-nm.two > span:only-child { -webkit-line-clamp: 3; }
   .ck-who { display: block; overflow: hidden; white-space: nowrap; font: 500 13px/1.2 var(--cond); color: #6A6458; }
   .ck-nm.two.full > span:first-child { display: block; white-space: nowrap; } .ck-nm.two.full > span:last-child { font-size: 14px; line-height: 1.2; } .ck.miss .ck-who { color: inherit; }
   .kd.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
@@ -89,7 +90,7 @@
   .cl-bar i { display: block; height: 100%; border-radius: 2px; background: var(--gold); transform-origin: 0 50%; }
   .cl-sum { display: flex; align-items: baseline; gap: 10px; }
   .cl-sum b { font: 400 64px/1 var(--head); color: var(--ink); } .cl-sum span { font: 400 17px/1 var(--sans); color: var(--ink2); }
-  .cl-metals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+  .cl-metals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 8px; margin-top: 18px; }
   .cl-metals > div { padding: 4px; border-radius: var(--r); background: var(--metal); text-align: center; }
   .cl-metals b { display: flex; align-items: baseline; justify-content: center; gap: 4px; padding: 6px 0 4px; border-radius: var(--ri) var(--ri) 0 0; background: var(--plate); font: 400 22px/1 var(--head); color: var(--on); white-space: nowrap; }
   .cl-metals b i { font: 600 13px/1 var(--cond); font-style: normal; }
@@ -109,6 +110,8 @@
   .cl-chips { display: flex; gap: 5px; margin-top: 12px; }
   .cl-chips button { flex: 1 1 auto; text-align: center; white-space: nowrap; min-width: 34px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 4px; background: var(--surf2); font: 700 15px/1 var(--cond); color: var(--ink2); cursor: pointer; }
   .cl-chips .on { background: var(--card); color: var(--cink); }
+  .cl-kinds.many { grid-template-columns: repeat(4, minmax(0, 1fr)); --ckh: 74px; } .cl-kinds.many .ck-nm.two > span:first-child { -webkit-line-clamp: 3; }
+  .cl-chips.kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; } .cl-next { display: block; height: 900px; margin-top: -900px; pointer-events: none; }
   .cl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .cl-grid.solo { margin-top: 16px; }
   .cl-find { position: relative; display: flex; align-items: center; } .cl-find svg { position: absolute; left: 11px; color: var(--ink3); }
   .cl-find input { width: 100%; height: 46px; margin: 0; padding: 0 12px 0 42px; border: 1px solid var(--rule3); border-radius: 4px; background: var(--surf); font: 400 16px/1 var(--sans); color: var(--ink); }
@@ -137,6 +140,7 @@
   .cl-deskbar { display: flex; align-items: center; justify-content: space-between; height: 36px; margin-bottom: 10px; } .cl-deskbar button { height: 36px; margin: 0; padding: 0; border: 0; background: none; font: 600 16px/1 var(--cond); color: var(--ink2); cursor: pointer; } .cl-deskbar button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   &.cl.wide {
     .cl-metals { max-width: 640px; } .cl-tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; } .cl-kinds.strip { grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 1000px; } .cl-kinds.many { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); --ckh: 84px; }
+    .cl-chips.kinds { display: flex; }
     .cl-grid.solo { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); --ckh: 84px; } .cl-chips button { flex: none; min-width: 48px; min-height: 38px; padding: 0 14px; }
     .cl-man { grid-template-columns: 300px minmax(0, 1fr); column-gap: 32px; max-width: 1120px; } .cl-man .cl-big { grid-row: 1 / 3; } .cl-man .cl-big .card.pcard.fin { height: 428px; } .cl-man > .cl-with { grid-column: 2; }
     .cl-facts p { max-width: 56ch; font-size: 16px; } .cl-facts dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } .cl-facts dl div { border-bottom: 1px solid var(--rule); } .cl-his .cl-kinds { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; --ckh: 78px; }
