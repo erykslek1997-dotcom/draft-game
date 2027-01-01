@@ -31,7 +31,9 @@ fast-paced basketball during his run with the Phoenix Suns in the mid-2000s."
    together by rule, and it talks the same way: "Send two at him, and pray nobody finds Gilmore under the basket."
 6. **The price stays clear.** However loud it is, the player has to see what he does and who gets open for it. Both choices sound like they can work.
 7. **A weak defender is funny, never pathetic.** "The smartest guy in the gym, with concrete in his shoes."
-8. **No two cards on one screen with the same skeleton**, and no joke twice in one game.
+8. **Built differently, every time.** The user on a first batch: "to też potrzebuje różnorodności bo wszędzie będziesz używać Will". "Will" opens
+   the line on Harden and hardly any other. Change the way in: a scene, his nickname, a stop in the middle ("Slow, slow, stop, gone."), a memory
+   ("Ask Patrick Ewing."), a warning to the bench, one short joke. No two cards on a screen with the same skeleton, no joke twice in one game.
 
 ## Facts
 
@@ -55,6 +57,12 @@ fast-paced basketball during his run with the Phoenix Suns in the mid-2000s."
 | Price, 23 points a game. Shoots from everywhere. | Says nothing about him. |
 | Takes 13 threes a game and makes 4 of 10, most of them off the dribble. Leave him a step and he shoots. | Mechanical. |
 | Lefty with the step-back. You know it is coming, and it goes in anyway. | Artificial, no emotion. |
+
+## Where the words are
+
+- `src/data/playerTalk.ts`: every player by hand, three pieces (what he does to you, why you go at him, what he does to a defender like that). A new man gets all three.
+- `src/components/askWords.ts`: what depends on tonight, several lines for each case, chosen by `oneOf` so that no line stands twice on a screen.
+- `scripts/testPlayerTalk.ts` counts openings and "will", and fails when they pile up. Don't loosen it, write another line.
 
 ## How to do it
 
