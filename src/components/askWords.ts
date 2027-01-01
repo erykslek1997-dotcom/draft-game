@@ -110,8 +110,11 @@ const COST: Record<Gets, string[]> = {
   rim: ['{do}, and {n} has more room at the rim.', '{do}. {n} gets a free road to the rim.', '{do}, and pray that nobody finds {n} inside.', '{do}. The back door is open for {n}.'],
   shots: ['{do}, and make {n} beat you.', '{do}. {n} gets his shots instead.', '{do}, and the ball goes to {n}.', '{do}. Now it’s {n} against you.'],
 };
+/** "Pack the paint, and pray …": only after something you are told to do. */
+const TOLD = /^(Give|Chase|Stay|Don’t|Pack|Build|Close|Put|Send|Double|Make|Trap|Let) /, ORDER = /, and (hope|pray|make) /;
 export function stopCost(d: keyof typeof DO, at: PlayerSpan, by: PlayerSpan, next: PlayerSpan, gets: Gets, said: Said): string {
-  return put(oneOf(COST[gets], at.id + next.id, said), { do: put(oneOf(DO[d], at.id, said), { by: nameOf(by) }), n: nameOf(next) });
+  const way = oneOf(DO[d], at.id, said), ends = TOLD.test(way) ? COST[gets] : COST[gets].filter((l) => !ORDER.test(l));
+  return put(oneOf(ends, at.id + next.id, said), { do: put(way, { by: nameOf(by) }), n: nameOf(next) });
 }
 const GETS: Record<Gets, string[]> = {
   threes: ['{n} gets open threes.', '{n} is left alone at the arc.', 'Hope that {n} misses from out there.'],

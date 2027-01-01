@@ -274,12 +274,12 @@ export function didOf(fives: [Lineup, Lineup], trips: number, plan: Plan, s: Spe
   const out: Did[] = [], [own, foes] = menUnder(trips, fives, plan);
   const of = (side: Side, id: string) => {
     const l = s.line(side, id);
-    return l && { pts: Math.round(l.pts), shots: `${l.fgm} of ${l.fga}`, has: `${pts(Math.round(l.pts))}, ${l.fga ? `${l.fgm} of ${l.fga}` : 'no shots'}`, usually: Math.round(s.usual(side, 'pts', id)) };
+    return l && { pts: Math.round(l.pts), fga: l.fga, shots: `${l.fgm} of ${l.fga}`, has: `${pts(Math.round(l.pts))}, ${l.fga ? `${l.fgm} of ${l.fga}` : 'no shots'}`, usually: Math.round(s.usual(side, 'pts', id)) };
   };
   const at = plan.defense && ['threes', 'paint', 'trap', 'box'].includes(plan.defense) ? foes.find((x) => x.p.id === plan.stop) : undefined, his = at && of(1, at.p.id);
   if (at && his) {
     const n = nameOf(at.p), rest = foes.filter((x) => x !== at).flatMap((x) => { const y = of(1, x.p.id); return y ? [{ ...y, p: x.p }] : []; }), free = top(rest, (x) => x.pts - x.usually)[0], tone = share(his.pts, his.usually);
-    out.push({ key: `stop${at.p.id}`, man: at.p, what: plan.defense === 'trap' ? `Two men on ${n}` : plan.defense === 'box' ? `${nameOf(at.by)} on ${n}, everywhere` : plan.defense === 'threes' ? `You stayed on ${n}` : `Help inside against ${n}`, facts: `He had ${his.pts} points on ${his.shots}.${his.usually ? ` Usually ${his.usually}.` : ''}`, more: free && free.pts - free.usually >= 3 ? `${nameOf(free.p)} had ${free.pts}${free.usually ? `, usually ${free.usually}` : ''}.` : tone === 'dn' ? 'Nobody else made up for it.' : undefined, tone: tone === 'dn' ? 'up' : tone === 'up' ? 'dn' : undefined, now: [n, his.has, his.usually ? `usually ${his.usually}` : ''] });
+    out.push({ key: `stop${at.p.id}`, man: at.p, what: plan.defense === 'trap' ? `Two men on ${n}` : plan.defense === 'box' ? `${nameOf(at.by)} on ${n}, everywhere` : plan.defense === 'threes' ? `You stayed on ${n}` : `Help inside against ${n}`, facts: `${his.fga ? `He had ${his.pts} points on ${his.shots}.` : his.pts ? `He had ${his.pts} points without a shot.` : 'He hasn’t taken a shot yet.'}${his.usually ? ` Usually ${his.usually}.` : ''}`, more: free && free.pts - free.usually >= 3 ? `${nameOf(free.p)} had ${free.pts}${free.usually ? `, usually ${free.usually}` : ''}.` : tone === 'dn' ? 'Nobody else made up for it.' : undefined, tone: tone === 'dn' ? 'up' : tone === 'up' ? 'dn' : undefined, now: [n, his.has, his.usually ? `usually ${his.usually}` : ''] });
   }
   const a = base && attackKey(base) === attackKey(plan) ? undefined : plan.attack, one1 = a === 'hunt' ? own.find((x) => x.by.id === plan.hunt) : own.find((x) => x.p.id === (a === 'pick' ? plan.roll : plan.star)), mine = one1 && of(0, one1.p.id), other = a === 'pick' ? own.find((x) => x.p.id === plan.star) : undefined, too = other && of(0, other.p.id);
   if (a && one1 && mine && ['hunt', 'iso', 'pick', 'inside', 'threes'].includes(a)) {
@@ -288,7 +288,7 @@ export function didOf(fives: [Lineup, Lineup], trips: number, plan: Plan, s: Spe
       const made = s.team(0, 'tpm'), all = s.team(0, 'tpa'), usually = Math.round(s.usual(0, 'tpm'));
       out.push({ key: 'go', man: one1.p, what: 'You shot threes', facts: `${made} of ${all} went in. Usually you make ${usually}.`, more: `${n} had ${mine.pts} points, usually ${mine.usually}.`, tone: share(made, usually), now: ['Your threes', `${made} of ${all}`, `usually ${usually} go in`] });
     } else if (other && too) out.push({ key: 'go', man: other.p, what: `${nameOf(other.p)} and ${n} ran the pick and roll`, facts: `${too.pts} points and ${mine.pts}. Usually ${too.usually} and ${mine.usually}.`, tone: share(too.pts + mine.pts, too.usually + mine.usually), now: [`${nameOf(other.p)} and ${n}`, pts(too.pts + mine.pts), `usually ${too.usually + mine.usually}`] });
-    else out.push({ key: 'go', man: one1.p, what: a === 'hunt' ? `${n} went at ${nameOf(one1.by)}` : a === 'iso' ? `${n} got the ball` : `You went inside with ${n}`, facts: `${mine.pts} points on ${mine.shots}.${mine.usually ? ` Usually ${mine.usually}.` : ''}`, tone: share(mine.pts, mine.usually), now: [n, mine.has, mine.usually ? `usually ${mine.usually}` : ''] });
+    else out.push({ key: 'go', man: one1.p, what: a === 'hunt' ? `${n} went at ${nameOf(one1.by)}` : a === 'iso' ? `${n} got the ball` : `You went inside with ${n}`, facts: `${mine.fga ? `${mine.pts} points on ${mine.shots}.` : mine.pts ? `${mine.pts} points without a shot.` : 'No shot for him yet.'}${mine.usually ? ` Usually ${mine.usually}.` : ''}`, tone: share(mine.pts, mine.usually), now: [n, mine.has, mine.usually ? `usually ${mine.usually}` : ''] });
   }
   return out;
 }
