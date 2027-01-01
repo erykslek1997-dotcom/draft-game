@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { COLLECTION_SIZE, type Mine } from '../components/collection';
-import { collectionPool, PAGES, cardsOf, isElder, shortName, specialOf, type Kind } from '../components/collectionCards';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { asideCount, COLLECTION_SIZE, hunt, hunting, hunts, HUNTS, type Mine } from '../components/collection';
+import { collectionPool, PAGES, TOP, cardsOf, isElder, nearWords, shortName, specialOf, type Kind } from '../components/collectionCards';
 import { everything } from '../components/collectionFull';
+import { TeamLogo } from '../components/TeamLogo';
+import { TEAM_KITS } from '../components/teamKits';
+import { generateCrest } from '../components/teamLogoKit';
+import { readMyCrest, saveMyCrest, type FranchiseLogo } from '../data/franchises';
 import { FULL_COLLECTION_FOR_PREVIEW } from '../components/testingFlags';
 import { surnameOf } from '../data/nicknames';
 import { teamColors } from '../data/teamColors';
 import type { PlayerSpan, Position } from '../data/schema';
 import { primeOf } from '../engine/prime';
+import { signInWithGoogle } from '../online/account';
+import { collectionKept, onCollectionKept } from '../online/collectionSync';
 import { useBack } from './back';
 import { KINDS, KindCard, KindPocket, Pocket, byName, cutOut, pageOf, pages, teamName, useCollection } from './collectionParts';
 import { finishOf } from './finish';
@@ -19,7 +25,7 @@ import { reducedMotion } from '../settings';
  * he can have. It lies over whatever is on the screen, so results stay where they were. A phone goes from page to page, a computer has
  * an open binder with the teams beside it.
  */
-const TOP = 12, LEAF = 12, FILTERS = ['All', 'Missing', 'PG', 'SG', 'SF', 'PF', 'C'] as const;
+const LEAF = 12, FILTERS = ['All', 'Missing', 'PG', 'SG', 'SF', 'PF', 'C'] as const;
 type Filter = (typeof FILTERS)[number];
 const METALS: { m: ReturnType<typeof finishOf>; name: string }[] = [{ m: 'gold', name: 'Gold' }, { m: 'holo', name: 'Hologram' }, { m: 'silver', name: 'Silver' }, { m: 'paper', name: 'Paper' }];
 const plain = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f.'’-]/g, '').toLowerCase();
@@ -37,6 +43,17 @@ function useWide() {
   }, []);
   return wide;
 }
+/** Where the cards are kept: on the account, or only here. Nothing in a build without accounts. */
+function WhereKept({ n }: { n: number }) {
+  const kept = useSyncExternalStore(onCollectionKept, collectionKept), [aside] = useState(asideCount);
+  if (!kept || (!n && !(kept === 'guest' && aside))) return null;
+  const signIn = <button type="button" onClick={() => void signInWithGoogle()}>Sign in</button>;
+  return (
+    <p className="cl-kept">
+      {kept === 'saved' ? 'Saved on your account.' : kept === 'waiting' ? 'Safe in this browser. Your account will catch up.' : aside > n ? <>You are signed out. {signIn} to see your {num(aside)} cards.</> : <>Kept only in this browser. {signIn} to keep them on your account.</>}
+    </p>
+  );
+}
 const Head = ({ t, r }: { t: string; r?: ReactNode }) => (
   <h3 className="cl-h">
     <b>{t}</b>
@@ -52,6 +69,78 @@ const colors = (code: string) => {
   const k = teamColors(code, 2000);
   return { '--a': k.primary, '--b': k.secondary } as CSSProperties;
 };
+
+/** A team whose top twelve is yours: its colours and its pattern for your crest. */
+function GoldPage({ code }: { code: string }) {
+  const [crest, setCrest] = useState(() => {
+    let name = '';
+    try {
+      name = localStorage.getItem('primeball.team.v1') ?? '';
+    } catch {
+      /* private mode */
+    }
+    const mine = readMyCrest();
+    return { name, logo: mine && mine.name === name ? mine.logo : generateCrest(name) };
+  });
+  const k = TEAM_KITS[code], logo: FranchiseLogo = { shape: crest.logo.shape, symbol: crest.logo.symbol, ...k };
+  const on = (['field', 'accent', 'rim', 'pattern'] as const).every((x) => crest.logo[x] === k[x]) && !crest.logo.stripe;
+  if (!crest.name) return null;
+  return (
+    <div className="cl-gold">
+      <TeamLogo name={crest.name} logo={logo} size={76} />
+      <div>
+        <b>The top twelve is yours</b>
+        <p>{on ? 'Your crest wears their colours.' : `The ${teamName(code)} colours and pattern are open for your crest.`}</p>
+        {!on && (
+          <button type="button" onClick={() => (saveMyCrest({ name: crest.name, logo, designed: true }), setCrest({ ...crest, logo }))}>
+            Wear them
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A card you miss: after it, or not any more. Three at a time. */
+function HuntButton({ p, k }: { p: PlayerSpan; k: string }) {
+  const on = hunting(p.playerName, k), full = !on && hunts().length >= HUNTS;
+  return (
+    <div className="cl-hunt">
+      <button type="button" aria-pressed={on} disabled={full} onClick={() => hunt(p.playerName, k, !on)}>
+        {on ? 'Stop the hunt' : 'Hunt this card'}
+      </button>
+      <span>{on ? 'He is marked in every draft.' : full ? 'You hunt three already. Stop one of them first.' : 'He will be marked in every draft.'}</span>
+    </div>
+  );
+}
+/** The cards you are after: what they take, and how close you have come. */
+function Hunted({ open }: { open: (p: PlayerSpan, key: string) => void }) {
+  const l = hunts().flatMap((h) => {
+    const p = byName.get(h.who), card = p && cardsOf(p).find((c) => c.key === h.key);
+    return p && card ? [{ h, p, card }] : [];
+  });
+  return (
+    <>
+      <Head t="The hunt" r={l.length ? `${l.length} of ${HUNTS}` : undefined} />
+      {l.length ? (
+        <div className="cl-hunts">
+          {l.map(({ h, p, card }) => (
+            <button type="button" key={h.who + h.key} onClick={() => open(p, h.key)}>
+              {card.kind === 'regular' ? <Pocket p={p} mine={false} /> : <KindPocket p={p} card={card} mine={false} />}
+              <span>
+                <b>{card.kind === 'regular' ? p.playerName : `${p.playerName}, ${card.big}`}</b>
+                <span>{card.how}</span>
+                {h.best !== undefined && <em>{nearWords(h.who, h.key, h.best).split('. ')[0]}.</em>}
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="cl-p">Open a card you miss and hunt it. He is marked in every draft, and after a game you see how close you came. Three at a time.</p>
+      )}
+    </>
+  );
+}
 
 /** His page: the card, his seasons, what he did with you, and all his cards. */
 function Man({ p, mine, first }: { p: PlayerSpan; mine?: Mine; first?: string }) {
@@ -99,10 +188,12 @@ function Man({ p, mine, first }: { p: PlayerSpan; mine?: Mine; first?: string })
             <p className="got">Yours since {since(mine!.x![card.key])}.</p>
           ) : (
             <p className="how">
-              <small>How to get it</small>
+              <small>{card.usual ? 'How to get it today' : 'How to get it'}</small>
               {card.how}
+              {card.usual && <i>It happened on this day, so it takes less. Any other day: {card.usual.replace(/^You/, 'you')}</i>}
             </p>
           )}
+          {!yours && <HuntButton p={p} k={card.key} />}
         </div>
       )}
       <div className="cl-with">
@@ -122,7 +213,10 @@ function Man({ p, mine, first }: { p: PlayerSpan; mine?: Mine; first?: string })
             ))}
           </div>
         ) : (
-          <p className="cl-p">Not yours yet. Draft {who} in {isElder(p.playerName) ? 'Draw Five or The Run' : 'any mode'}.</p>
+          <>
+            <p className="cl-p">Not yours yet. Draft {who} in {isElder(p.playerName) ? 'Draw Five or The Run' : 'any mode'}.</p>
+            {card.kind === 'regular' && <HuntButton p={p} k="regular" />}
+          </>
         )}
       </div>
       <div className="cl-his">
@@ -142,7 +236,7 @@ const AT_ONCE = 60, MANY = 24;
 const SHELVES: { k: Kind | null; t: string }[] = [{ k: null, t: 'All' }, { k: 'moment', t: 'Moments' }, { k: 'award', t: 'Awards' }, { k: 'champion', t: 'Champions' }, { k: 'rookie', t: 'Rookies' }, { k: 'night', t: 'Nights' }];
 
 export default function Collection({ start, onClose }: { start: string; onClose: () => void }) {
-  const yours = useCollection().men, men = useMemo(() => (FULL_COLLECTION_FOR_PREVIEW ? everything(yours) : yours), [yours]), wide = useWide(), [from, fromCard] = start.split('|');
+  const yours = useCollection().men, [full, setFull] = useState(FULL_COLLECTION_FOR_PREVIEW), men = useMemo(() => (full ? everything(yours) : yours), [yours, full]), wide = useWide(), [from, fromCard] = start.split('|');
   const [page, setPage] = useState<string | null>(null), [man, setMan] = useState<{ p: PlayerSpan; card?: string } | null>(() => (byName.get(from) ? { p: byName.get(from)!, card: fromCard } : null));
   const [filter, setFilter] = useState<Filter>('All'), [spread, setSpread] = useState(0), [kind, setKind] = useState<Kind | null>(null), [upTo, setUpTo] = useState(AT_ONCE), [find, setFind] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null), all = Object.keys(men).length, mine = (p: PlayerSpan) => !!men[p.playerName];
@@ -167,6 +261,7 @@ export default function Collection({ start, onClose }: { start: string; onClose:
     was.current = where;
   }, [where, man]);
   const remember = () => void at.current.set(where, box.current?.scrollTop ?? 0);
+  const golden = (code: string) => pages.get(code)!.slice(0, TOP).every(mine);
   const openMan = (p: PlayerSpan, card?: string) => (remember(), setMan({ p, card }));
   const openPage = (code: string | null) => (remember(), setMan(null), setFind(null), setPage(code), setFilter('All'), setSpread(0), setKind(null), setUpTo(AT_ONCE));
 
@@ -220,6 +315,12 @@ export default function Collection({ start, onClose }: { start: string; onClose:
         <span>of {num(COLLECTION_SIZE)} cards</span>
       </div>
       <Bar n={all} of={COLLECTION_SIZE} />
+      <WhereKept n={all} />
+      {FULL_COLLECTION_FOR_PREVIEW && (
+        <p className="cl-kept">
+          {full ? 'In this preview every card is yours.' : 'These are the cards you drafted in this preview.'} <button type="button" onClick={() => setFull(!full)}>{full ? 'See it as a player' : 'See all of them'}</button>
+        </p>
+      )}
       {all === 0 && <p className="cl-p">Every player you draft, in any mode, has his card here from then on.</p>}
       <div className="cl-metals">
         {METALS.map(({ m, name }) => {
@@ -235,6 +336,7 @@ export default function Collection({ start, onClose }: { start: string; onClose:
           );
         })}
       </div>
+      {all < COLLECTION_SIZE && <Hunted open={openMan} />}
       <Head t="Special cards" r={special.length > 4 ? <button type="button" onClick={() => openPage('special')}>See all {num(special.length)}</button> : special.length ? `${special.length} yours` : undefined} />
       {special.length ? (
         <div className="cl-kinds strip">
@@ -250,7 +352,7 @@ export default function Collection({ start, onClose }: { start: string; onClose:
         {teams.map(({ code, name }) => {
           const l = pages.get(code)!, faces = l.filter((p) => mine(p) && cutOut(p.playerName)).slice(0, 3);
           return (
-            <button type="button" key={code} className="cl-tile" style={colors(code)} onClick={() => openPage(code)}>
+            <button type="button" key={code} className={cx('cl-tile', golden(code) && 'gold')} style={colors(code)} onClick={() => openPage(code)}>
               <i className="cl-code" aria-hidden>
                 {code}
               </i>
@@ -273,7 +375,7 @@ export default function Collection({ start, onClose }: { start: string; onClose:
   );
   const team = page && page !== 'special' && (
     <>
-      <div className="cl-club" style={colors(page)}>
+      <div className={cx('cl-club', golden(page) && 'gold')} style={colors(page)}>
         <i className="cl-code" aria-hidden>
           {page}
         </i>
@@ -292,6 +394,7 @@ export default function Collection({ start, onClose }: { start: string; onClose:
           </button>
         ))}
       </div>
+      {filter === 'All' && (golden(page) ? <GoldPage key={page} code={page} /> : <p className="cl-p">Collect the top twelve and the page turns gold. Their colours are yours for your crest.</p>)}
       {!shown.length ? (
         <p className="cl-p">Nobody is missing. The whole page is yours.</p>
       ) : wide ? (

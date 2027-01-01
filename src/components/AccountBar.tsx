@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { deleteAccount, setNickname, suggestNicknames, signInWithGoogle, signOut, useAccount, type NicknameResult } from '../online/account';
 import { Dialog } from '../night/frame';
 import { onlineEnabled } from '../online/supabase';
+import { syncCollection } from '../online/collectionSync';
 import { pullDailyHistory } from '../online/sync';
 import { careerStats, clearCareer, levelOf, setCareerUser, syncCareer } from '../online/career';
 import { levelTitle } from '../online/careerPoints';
+import { putAside, takeBack } from './collection';
 import { clearAllDailyDrafts, dailyDraftTotals } from './dailyDraftProgress';
 
 /**
@@ -19,7 +21,9 @@ function claimProgress(id: string | null): boolean {
     if (owner && owner !== id) {
       clearCareer();
       clearAllDailyDrafts();
+      putAside(owner);
     }
+    if (id) takeBack(id);
     if (id) localStorage.setItem(OWNER_KEY, id);
     else localStorage.removeItem(OWNER_KEY);
     return Boolean(owner && owner !== id);
@@ -63,6 +67,7 @@ export function AccountBar({ onSynced, menu, quiet, passive }: {
   useEffect(() => {
     if (passive || account !== null) return;
     setCareerUser(null);
+    void syncCollection(null);
     if (claimProgress(null)) onSynced?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account === null]);
@@ -72,6 +77,7 @@ export function AccountBar({ onSynced, menu, quiet, passive }: {
     if (account.needsName) setName(account.nickname);
     let alive = true;
     setCareerUser(account.needsName ? null : account.id);
+    void syncCollection(account.needsName ? null : account.id);
     void Promise.all([pullDailyHistory(account.id), account.needsName ? false : syncCareer(account.id)]).then(([n, more]) => alive && (n > 0 || more) && onSynced?.());
     // The menu closes when a game opens, and the player is still signed in there: his results go up as they come (until 2027-01-01
     // they waited for the next visit, and for good after an hour).
@@ -268,7 +274,7 @@ function DeleteAccount() {
   }
   return (
     <span className="acct-del-confirm" role="alert">
-      {step === 'failed' ? 'Could not delete it. Try again, or write to hello@primeball.app. ' : 'Delete your account, name, scores and leaderboard places for good? '}
+      {step === 'failed' ? 'Could not delete it. Try again, or write to hello@primeball.app. ' : 'Delete your account, name, scores and leaderboard places for good? Your cards stay in this browser. '}
       <button
         type="button"
         className="lk-inline acct-del"
