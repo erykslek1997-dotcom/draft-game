@@ -19,13 +19,9 @@
 @keyframes ff-ring { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(3.4); } }
 @keyframes ff-buy { from { opacity: 0; transform: translateY(-26px) scale(1.08); } }
 @keyframes ff-stay { from { opacity: 0; } }
-/* the one they can't pay for turns over, and the other side is the one they can */
-@keyframes ff-turn { from { transform: skewY(0deg) rotateY(0deg); } to { transform: skewY(7deg) rotateY(90deg); } }
-@keyframes ff-round { from { transform: skewY(-7deg) rotateY(-90deg); } to { transform: skewY(0deg) rotateY(0deg); } }
-@keyframes ff-all { 40% { transform: translateY(-7px); } }
+@keyframes ff-in { from { opacity: 0; transform: translateY(-34px) rotate(-5deg) scale(1.16); } 55% { opacity: 1; } }
 @keyframes ff-win { from { transform: scale(1.35); } }
-@keyframes ff-now { 45% { transform: scale(1.035); } }
-@keyframes ff-no { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
 .nt main.ff { min-height: 100dvh; max-width: 980px; margin: 0 auto; padding: 0 24px 28px; display: flex; flex-direction: column; gap: 0; cursor: pointer; user-select: none; -webkit-user-select: none; overflow: hidden; }
 /* first the name of the game alone, then the rest */
 .nt .ff:not(.ready) > *, .nt .ff:not(.on) > .ff-pages { opacity: 0; }
@@ -35,7 +31,7 @@
 .nt .ff-top i { font-style: normal; }
 .nt .ff-top button { min-width: 64px; min-height: 44px; margin-right: -12px; padding: 0 12px; border: 0; background: none; color: var(--ink2); font: 700 17px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
 .nt .ff-top button:hover { color: var(--ink); }
-.nt .ff-pages { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.nt .ff-pages { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .nt .ff-pages i { height: 3px; background: var(--rule); overflow: hidden; }
 .nt .ff-pages u { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
 .nt .ff-pages .runs u, .nt .ff-pages .full u { transform: none; }
@@ -51,17 +47,12 @@
 .nt .ff-stage { position: relative; flex: none; display: flex; flex-direction: column; gap: 20px; --body: clamp(200px, 100dvh - 470px, 380px); --big: 1.3; --off: 262px; }
 .nt .ff-body { position: relative; height: var(--body); }
 .nt .ff-line { min-height: 74px; display: grid; align-items: end; }
-.nt .ff-line > *, .nt .ff-five { opacity: 0; }
-.nt .ff-line.on > * { opacity: 1; animation: ff-stay 0.3s ease-out 0.1s backwards; }
-.nt .ff-five.on { opacity: 1; animation: ff-stay 0.25s ease-out; }
-.nt .ff-cap p { margin: 0 0 10px; font: 600 20px/1 var(--num); color: var(--ink2); }
-.nt .ff-cap b { font: 700 44px/1 var(--num); letter-spacing: -0.04em; color: var(--ink); }
-.nt .ff-cap em { float: right; margin-top: 22px; font: 700 20px/1 var(--cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
-.nt .ff-cap i { display: block; height: 6px; background: var(--rule); overflow: hidden; }
-.nt .ff-cap u { display: block; height: 100%; background: var(--gold); transform-origin: 0 50%; }
-.nt .ff-cap.over b, .nt .ff-cap.over em { color: var(--red); }
-.nt .ff-cap.over em { animation: ff-no 0.45s ease-in-out 0.35s; }
-.nt .ff-cap.over u { background: var(--red); }
+/* a page with no number over its cards */
+.nt .ff-line.on > * { animation: ff-stay 0.4s ease-out 0.55s backwards; }
+.nt .ff-count { margin: 0; font: 600 20px/1 var(--num); color: var(--ink2); }
+.nt .ff-count b { font: 700 44px/1 var(--num); letter-spacing: -0.04em; color: var(--gold); }
+.nt .ff-count em { float: right; margin-top: 22px; font: 700 20px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink2); animation: ff-say 0.45s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.nt .ff-count em u { margin-left: 4px; text-decoration: none; color: var(--gold); }
 .nt .ff-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 18px; }
 .nt .ff-score p { margin: 0; display: flex; align-items: baseline; justify-content: flex-end; gap: 14px; }
 .nt .ff-score p:last-child { justify-content: flex-start; }
@@ -72,23 +63,14 @@
 .nt .ff-score.over p:first-child b, .nt .ff-score.over p:first-child span, .nt .ff-score.over small { color: var(--gold); }
 .nt .ff-score small.late { font-size: 26px; padding-bottom: 5px; color: var(--ink); }
 .nt .ff-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; height: 100%; max-height: 300px; }
-/* the five are out on the floor: nothing is left behind */
-.nt .ff-five.ff-late .ff-slot { border-color: transparent; }
-.nt .ff-five.ff-late .ff-slot > span { opacity: 0; }
-/* they are five */
-.nt .ff-five.all .ff-slot { animation: ff-all 0.6s ease-in-out calc(1.2s + var(--turn) * 0.1s); }
-.nt .ff-slot { position: relative; min-height: 0; border: 1px dashed #4A4B50; border-radius: 6px; display: grid; place-items: center; }
-.nt .ff-slot > span { font: 700 26px var(--cond); color: var(--ink3); }
+.nt .ff-slot { position: relative; min-height: 0; }
 /* made of the same as every card (`finish.css`): the metal, and the paper on it */
-.nt .ff-small { --fr: 4px; position: absolute; inset: -1px; isolation: isolate; display: flex; flex-direction: column; padding: calc(var(--fr) + 3px); border-radius: 6px; background: var(--metal); color: var(--cink); text-align: center; }
+.nt .ff-small { --fr: 4px; position: absolute; inset: 0; isolation: isolate; display: flex; flex-direction: column; padding: calc(var(--fr) + 3px); border-radius: 6px; background: var(--metal); color: var(--cink); text-align: center; }
 .nt .ff-small::before { content: ''; position: absolute; z-index: -1; inset: var(--fr); border-radius: 3px; background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
-.nt .ff-slot[data-spot="SF"] .ff-small, .nt .ff-slot .ff-small.over { animation: ff-buy 0.55s cubic-bezier(0.2, 0.8, 0.25, 1); }
-.nt .ff-slot .ff-small.out { animation: ff-turn 0.35s cubic-bezier(0.45, 0, 0.85, 0.7) forwards; }
-.nt .ff-slot .ff-small.next { animation: ff-round 0.55s cubic-bezier(0.15, 0.4, 0.2, 1) 0.35s backwards; }
+.nt .ff-small.dealt { animation: ff-buy 0.6s cubic-bezier(0.2, 0.8, 0.25, 1) 0.35s backwards; }
 .nt .ff-small i { flex: 1; min-height: 0; border-radius: 3px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; background: var(--team); }
 .nt .ff-small img { height: 100%; max-width: 100%; object-fit: cover; object-position: 50% 0; }
 .nt .ff-small b { margin-top: 6px; font: 700 21px/1.05 var(--cond); text-transform: uppercase; white-space: nowrap; }
-.nt .ff-small.over span { background: var(--red); color: #FFF; }
 .nt .ff-small span { margin-top: 3px; padding: 5px 0; border-radius: 3px; background: var(--cink); color: var(--card); font: 600 16px/1 var(--num); white-space: nowrap; animation: ff-stay 0.25s ease-out; }
 .nt .ff-fan { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .nt .ff-fan > .card.pcard { grid-area: 1 / 1; width: 232px; min-width: 0; height: auto; cursor: inherit; transform: scale(var(--big)); animation: ff-card calc(var(--each) + 0.55s) linear calc(var(--turn) * var(--each)) both; }
@@ -107,6 +89,35 @@
 .nt .ff-fan .pc-lab-r > :not(.ff-metal) { position: relative; z-index: 1; }
 .nt .ff-fan .pc-lab-r .ff-climb { justify-items: center; }
 .nt .ff-fan .pc-lab-r .ff-climb u:last-child { transform-origin: 50% 50%; animation: ff-peak 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+/* the modes: cards like the rest, with the minutes where a man has his PRIME. The one in the light is at its place, the others wait in the dark */
+.nt .ff-ways { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-content: center; pointer-events: none; }
+.nt.nt.nt .ff-way { display: flex; flex-direction: column; gap: 7px; width: 100%; min-width: 0; max-width: none; height: auto; aspect-ratio: 0.69; margin: 0; cursor: inherit; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1), opacity 0.45s ease-out; }
+.nt .ff-ways.one .ff-way:not(.on) { opacity: 0.34; }
+.nt .ff-ways.one .ff-way.on { transform: scale(1.05); }
+.nt .ff-way:last-child { animation: ff-deal 0.8s cubic-bezier(0.2, 0.8, 0.25, 1) 0.45s backwards; --big: 1 !important; }
+.nt .ff-ways.left .ff-way { animation: none; }
+.nt.nt.nt .ff-way .pc-win { position: relative; flex: 1; height: auto; min-height: 0; max-height: none; display: grid; place-items: center; overflow: hidden; background: radial-gradient(70% 60% at 50% 45%, #FFFFFF14, transparent), var(--art) 50% 50% / cover; }
+.nt.nt.nt .ff-way .pc-win::before, .nt.nt.nt .ff-way .pc-win::after { content: none; }
+.nt .ff-way svg { display: block; width: 100%; height: 100%; }
+.nt .ff-way text { font: 400 17px/1 var(--head); text-anchor: middle; fill: #F4EFE3; } .nt .ff-way text.big { font-size: 30px; }
+.nt .w-o { --hair: #6B2F10; --on: #3A1504; --metal: linear-gradient(135deg, #7A2F12, #FF9A4D 18%, #A84819 34%, #FFC38E 50%, #8A3814 66%, #FF9A4D 84%, #7A2F12); --plate: linear-gradient(150deg, #E8793A, #FFC79A 42%, #F08F4F); }
+.nt .w-b { --hair: #0A1633; --on: #0A1633; --metal: linear-gradient(135deg, #12365A, #6FA8DA 18%, #1D5080 34%, #A9D1F0 50%, #163E6D 66%, #5F9ACF 84%, #12365A); --plate: linear-gradient(150deg, #5C97CF, #BBDCF6 42%, #7DB2E2); }
+.nt .w-g { --hair: #0C3320; --on: #07281A; --metal: linear-gradient(135deg, #124A30, #5FC48F 18%, #1E6E48 34%, #A6E8C4 50%, #175A3A 66%, #54B582 84%, #124A30); --plate: linear-gradient(150deg, #4DAE7B, #B4EBCD 42%, #6CC796); }
+.nt .w-y { --hair: #6E5217; --on: #3B2A06; --metal: linear-gradient(135deg, #7E5D1B, #F0D58C 18%, #B0872F 34%, #FFF0BE 50%, #96712A 66%, #EBCB79 84%, #7E5D1B); --plate: linear-gradient(150deg, #DDB65A, #FBE9B4 42%, #E3BF68); }
+/* a page of The Collection (`kindFace.css`), and the next one under it */
+.nt .ff-wall { position: absolute; inset: 0; --r: 6px; --ri: 3px; --cols: 10; --rows: 3; --gap: 10px; }
+.nt .ff-pockets { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: calc((var(--body) - (var(--rows) - 1) * var(--gap)) / var(--rows)); gap: var(--gap); transition: opacity 0.6s ease-out; }
+.nt .ff-pockets.dark { animation: ff-stay 0.8s ease-out 0.35s backwards; }
+.nt .ff-pockets.mine { position: absolute; inset: 0; z-index: 2; }
+.nt .ff-wall.low .ff-pockets { opacity: 0.26; }
+.nt .ff-pocket { position: relative; }
+.nt.nt.nt .ff-pocket .ck { position: absolute; inset: 0; cursor: inherit; }
+.nt.nt.nt .ff-pocket .ck-ph { flex: 1; height: auto; min-height: 0; }
+.nt.nt.nt .ff-pocket .ck-ph img { position: absolute; left: 50%; bottom: 0; height: 96%; transform: translateX(-50%); }
+.nt.nt.nt .ff-pocket .ck-pr { font-size: 19px; }
+.nt .ff-pocket .ff-new { animation: ff-in 0.6s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--turn) * 0.11s) backwards; }
+.nt .ff-star { position: absolute; z-index: 5; inset: 0; margin: auto; height: 100%; aspect-ratio: 0.7; }
+.nt.nt.nt .ff-star .card.pcard.fin { width: 100%; max-width: none; height: 100%; margin: 0; cursor: inherit; }
 /* the last shot: the floor from above, as in the live game */
 .nt .ff-floor { position: absolute; inset: 0; display: grid; place-content: center; pointer-events: none; }
 .nt .ff-court { position: relative; height: var(--body); aspect-ratio: 50 / 35; }
@@ -130,13 +141,16 @@
 :root .nt .ff-foot .f3-go { width: 100%; max-width: 420px; min-height: 60px; font-size: 22px; background: var(--card); color: var(--cink); text-align: center; animation: ff-say 0.4s cubic-bezier(0.2, 0.8, 0.25, 1); }
 :root .nt .ff-foot .f3-go.now { animation: ff-now 0.6s ease-in-out 1.4s; }
 /* a tall window: the same, larger */
-@media (min-width: 900px) and (min-height: 1000px) {
+@media (min-width: 900px) and (min-height: 1100px) {
   .nt main.ff { max-width: 1080px; }
   .nt .ff-say { min-height: 200px; }
   .nt .ff-say h1 { font-size: 92px; }
   .nt .ff-say p { font-size: 21px; }
   .nt .ff-stage { gap: 26px; --body: clamp(380px, 100dvh - 660px, 580px); --big: 1.7; --off: 344px; }
   .nt .ff-five { max-height: 430px; }
+  .nt .ff-ways { gap: 20px; }
+  .nt.nt.nt .ff-pocket .ck-pr { font-size: 26px; }
+  .nt.nt.nt .ff-star .kc-say b { font-size: 36px; } .nt.nt.nt .ff-star .kc-say span { font-size: 18px; }
   .nt .ff-small b { font-size: 25px; }
   .nt .ff-small span { font-size: 18px; }
   .nt .ff-man em b { font-size: 20px; }
@@ -162,9 +176,14 @@
   .nt .ff-court { height: auto; max-height: var(--body); justify-self: center; width: min(100%, calc(var(--body) * 50 / 35)); }
   .nt .ff-line { min-height: 62px; }
   .nt .ff-foot { margin: 14px 0 0; }
-  .nt .ff-cap p { margin-bottom: 8px; font-size: 16px; }
-  .nt .ff-cap b { font-size: 36px; }
-  .nt .ff-cap em { margin-top: 17px; font-size: 18px; }
+  .nt .ff-count { font-size: 17px; }
+  .nt .ff-count b { font-size: 38px; }
+  .nt .ff-count em { margin-top: 18px; font-size: 17px; }
+  .nt .ff-ways { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 10px; align-content: stretch; }
+  .nt.nt.nt .ff-way { height: 100%; aspect-ratio: auto; gap: 5px; }
+  .nt .ff-wall { --cols: 5; --rows: 4; --gap: 7px; }
+  .nt .ff-pocket:nth-child(n + 21) { display: none; }
+  .nt.nt.nt .ff-pocket .ck-pr { font-size: 16px; }
   .nt .ff-score { gap: 8px; }
   .nt .ff-score p { flex-direction: column; align-items: flex-start; gap: 5px; }
   .nt .ff-score p:last-child { justify-content: flex-end; flex-direction: column-reverse; align-items: flex-end; }
@@ -175,7 +194,6 @@
   .nt .ff-five { gap: 8px; grid-template: repeat(2, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); }
   .nt .ff-slot { grid-column: span 2; }
   .nt .ff-slot[data-spot="PF"] { grid-column: 2 / span 2; }
-  .nt .ff-slot > span { font-size: 20px; }
   .nt .ff-small { --fr: 3px; }
   .nt .ff-small b { margin-top: 4px; font-size: 15px; }
   .nt .ff-small span { padding: 4px 0; font-size: 13px; letter-spacing: -0.03em; }
@@ -202,6 +220,6 @@
   .nt .ff-stage { --body: clamp(190px, 100dvh - 376px, 78vw); --big: 0.9; }
   .nt .ff-foot { margin-top: 10px; min-height: 56px; }
 }
-:root[data-motion="reduced"] .nt .ff * { animation: none !important; }
+:root[data-motion="reduced"] .nt .ff * { animation: none !important; transition: none !important; }
 :root[data-motion="reduced"] .nt .ff-climb u:last-child { opacity: 1; }
 :root[data-motion="reduced"] .nt .ff-fan > .card.pcard:not(:last-child) { transform: translate(calc(var(--side) * var(--off)), 14px) rotate(calc(var(--side) * 7deg)) scale(calc(var(--big) * 0.76)); }

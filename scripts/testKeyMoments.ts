@@ -66,6 +66,7 @@ const mean = (l: number[]) => (l.reduce((a, b) => a + b, 0) / l.length).toFixed(
 console.log(`${N} games. Questions a game: ${mean(asks)} (${count(asks)})`);
 console.log('why', JSON.stringify(why), 'took', JSON.stringify(took));
 console.log(`plays shown ${mean(shows)}, about ${mean(secs)} s, from ${Math.min(...secs)} to ${Math.max(...secs)}; decided by ${mean(late)}; looking for a stop took ${slow.toFixed(0)} ms at most`);
-if (asks.some((v) => v < 1 || v > 7)) fail('a game without a question, or with too many');
+// (two overtimes ask about their own ends, too)
+if (asks.some((v) => v < 1 || v > 9)) fail('a game without a question, or with too many');
 console.log(bad ? `${bad} wrong` : 'all fine');
 if (bad) process.exit(1);

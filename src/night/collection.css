@@ -1,67 +1,6 @@
 /* The Collection (2027-01-01): a binder of every card, one page a team. Yours are the cards of the game with the frames of `finish.css`, the
-   missing ones dark shapes with the number of the card that waits there. The special kinds have a frame and a ground of their own: hot metal,
-   silk, the lights of an arena, foil, a storm. They are made by code (no photographs, nobody's design). */
+   missing ones dark shapes with the number of the card that waits there (`kindFace.css`). */
 .nt.nt.nt {
-  .k-mo { --hair: #6B2F10; --on: #3A1504; --glow: #FF8A3A; --deep: #0D0502F2; --metal: linear-gradient(135deg, #7A2F12, #FF9A4D 18%, #A84819 34%, #FFC38E 50%, #8A3814 66%, #FF9A4D 84%, #7A2F12); --plate: linear-gradient(150deg, #E8793A, #FFC79A 42%, #F08F4F); --dim: linear-gradient(135deg, #3D1B0D, #8A4F28 30%, #3D1B0D 60%, #8A4F28); --dimn: #C9793F; }
-  .k-aw { --hair: #3E0813; --on: #FFF3CF; --glow: #FFD36A; --deep: #1C020AF2; --metal: linear-gradient(135deg, #4F0C1B, #C23A55 18%, #6D1226 34%, #DE6A80 50%, #5A0E1E 66%, #B5334D 84%, #4F0C1B); --plate: linear-gradient(150deg, #6D1226, #B5334D 42%, #7C172D); --dim: linear-gradient(135deg, #2E0911, #702434 30%, #2E0911 60%, #702434); --dimn: #BF5A6E; }
-  .k-ch { --hair: #0A1633; --on: #F3F7FF; --glow: #8FC4FF; --deep: #030A1FF2; --metal: linear-gradient(135deg, #12265A, #6F93DA 18%, #1D3A80 34%, #A9C1F0 50%, #16306D 66%, #5F84CF 84%, #12265A); --plate: linear-gradient(150deg, #1D3A80, #4F76C6 42%, #234596); --dim: linear-gradient(135deg, #0D1A3D, #35528F 30%, #0D1A3D 60%, #35528F); --dimn: #7F9EDB; }
-  .k-ro { --hair: #12474F; --on: #08282D; --glow: #EAFFFB; --deep: #06343AF2; --metal: linear-gradient(135deg, #1D6B79, #7FD0DC 18%, #2D8C9E 34%, #B5ECF3 50%, #227685 66%, #6CC4D1 84%, #1D6B79); --plate: linear-gradient(150deg, #5FB8C6, #B5ECF3 42%, #74C8D5); --dim: linear-gradient(135deg, #123C44, #3F7E89 30%, #123C44 60%, #3F7E89); --dimn: #6DB4C0; }
-  .k-yo { --hair: #220C58; --on: #FFFFFF; --glow: #B06BFF; --deep: #0D0330F2; --metal: linear-gradient(135deg, #3A1A8C, #A58BFF 18%, #5A34C4 34%, #CFC1FF 50%, #452299 66%, #9A7DFF 84%, #3A1A8C); --plate: linear-gradient(150deg, #4A25A8, #8A6AF0 42%, #5630B8); --dim: linear-gradient(135deg, #1D0E45, #5A44A0 30%, #1D0E45 60%, #5A44A0); --dimn: #A48CF0; }
-  .ck.gold { --dim: linear-gradient(135deg, #4D3A12, #8D7030 30%, #4D3A12 60%, #8D7030); --dimn: #B89548; }
-  .ck.holo { --dim: linear-gradient(128deg, #164A5C, #43327C 30%, #6B2450 55%, #5F4A1C 75%, #1D5A42); --dimn: #9887D6; }
-  .ck.silver { --dim: linear-gradient(135deg, #3F454D, #6E7680 30%, #3F454D 60%, #6E7680); --dimn: #9AA3AE; }
-  .ck.paper { --dim: #2B2D33; --dimn: #7C7F88; }
-
-  /* ---- a card in its pocket ---- */
-  .ck { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; width: 100%; margin: 0; padding: 4px; border: 0; border-radius: var(--r); background: var(--metal); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); font: inherit; text-align: center; color: var(--cink); cursor: pointer; }
-  div.ck { cursor: default; }
-  .ck::before { content: ''; position: absolute; z-index: -1; inset: 3px; border-radius: var(--ri); background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
-  .ck-ph { position: relative; display: flex; align-items: flex-end; justify-content: center; height: var(--ckh, 64px); overflow: hidden; border-radius: var(--ri) var(--ri) 0 0; background: radial-gradient(90% 90% at 50% 20%, color-mix(in srgb, var(--team) 82%, #fff 12%), var(--team)); }
-  .ck-ph img { display: block; flex: none; height: calc(var(--ckh, 64px) - 3px); width: auto; max-width: none; }
-  .ck-ph .ini { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; background: none; font: 400 22px/1 var(--head); color: #FFFFFFD9; }
-  .ck-pr { padding: 3px 0 2px; background: var(--plate); box-shadow: inset 0 1px 0 var(--hair); font: 400 20px/1.05 var(--head); color: var(--on); }
-  .ck-nm { display: block; padding: 3px 2px 4px; overflow: hidden; white-space: nowrap; font: 700 14px/1.2 var(--cond); color: var(--cink); }
-  .ck.miss { background: var(--dim); }
-  .ck.miss::before { background: #15171B; box-shadow: none; }
-  .ck.miss .ck-ph { background: #0E1013; }
-  .ck.miss .ck-ph img { filter: brightness(0) drop-shadow(0 0 0.6px #FFFFFF77); }
-  .ck.miss .ck-ph .ini { color: #3B3E46; }
-  .ck.miss .ck-pr { background: #1C1E23; box-shadow: inset 0 1px 0 #2A2C31; color: var(--dimn); }
-  .ck.miss .ck-nm { color: var(--ink3); }
-  .ck.flat .ck-ph img { display: none; }
-  button.ck:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-
-  /* ---- one of his special cards, small ---- */
-  .kd:is(.k-mo, .k-aw, .k-ch, .k-ro, .k-yo) .ck-ph { background: var(--art) 50% 22% / 190% auto; }
-  .kd:is(.k-mo, .k-aw, .k-ch, .k-ro, .k-yo) .ck-ph img { filter: drop-shadow(0 0 5px var(--glow)) drop-shadow(0 2px 4px #000A); }
-  .kd.miss:is(.k-mo, .k-aw, .k-ch, .k-ro, .k-yo) .ck-ph { background: linear-gradient(#0B0D11B3, #0B0D11B3), var(--art) 50% 22% / 190% auto; }
-  .kd.miss .ck-ph img { filter: brightness(0.34) saturate(0.7); }
-  .ck-nm.two { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: center; min-height: 36px; padding: 3px 1px; white-space: normal; font-size: 13px; line-height: 1.12; }
-  .ck-nm.two > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .ck-nm.two > span:only-child { -webkit-line-clamp: 3; }
-  .ck-who { display: block; overflow: hidden; white-space: nowrap; font: 500 13px/1.2 var(--cond); color: #6A6458; }
-  .ck-nm.two.full > span:first-child { display: block; white-space: nowrap; } .ck-nm.two.full > span:last-child { font-size: 14px; line-height: 1.2; } .ck.miss .ck-who { color: inherit; }
-  .kd.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
-
-  /* ---- and in the hand ---- */
-  .kc { width: 100%; }
-  .kc .card.pcard.fin { width: 100%; max-width: none; margin: 0; cursor: default; }
-  .kcard.fin { display: flex; flex-direction: column; gap: 6px; }
-  .card.pcard.fin.kcard:not(.sel) { box-shadow: 0 0 0 1px #0008, 0 0 24px color-mix(in srgb, var(--glow) 34%, transparent); }
-  .kcard.fin .pc-lab { border-color: var(--hair); }
-  .card.pcard.fin.kcard .pc-win { position: relative; flex: 1; height: auto; max-height: none; min-height: 0; overflow: hidden; background: #000; }
-  .kcard.fin .pc-win::before, .kcard.fin .pc-win::after { content: none; }
-  .kc-art { position: absolute; inset: 0; background: var(--art) 50% 30% / cover; }
-  .kc-art.front { z-index: 3; background-position: 50% 70%; mix-blend-mode: screen; transform: scaleX(-1); -webkit-mask: linear-gradient(transparent 56%, #000A 80%, #0007); mask: linear-gradient(transparent 56%, #000A 80%, #0007); }
-  .card.pcard.fin.kcard .pc-win img { position: absolute; z-index: 2; left: 50%; bottom: 15%; top: auto; width: auto !important; max-width: none; height: 74% !important; transform: translateX(-50%); -webkit-mask: linear-gradient(#000 70%, transparent 98%); mask: linear-gradient(#000 70%, transparent 98%); filter: drop-shadow(0 0 9px var(--glow)) drop-shadow(0 3px 8px #000C); }
-  .kcard .pc-win .ini { position: absolute; z-index: 2; inset: 0 0 24%; display: flex; align-items: center; justify-content: center; width: auto; height: auto; margin: 0; border: 0; background: none; font: 400 64px/1 var(--head); color: #FFFFFFE0; text-shadow: 0 0 18px var(--glow), 0 3px 10px #000C; }
-  .kc-say { position: absolute; z-index: 4; inset: auto 0 0; display: flex; flex-direction: column; align-items: center; padding: 40px 8px 11px; text-align: center; background: linear-gradient(transparent, var(--deep) 62%); }
-  .kc-say b { font: 400 25px/1.1 var(--head); text-transform: uppercase; text-wrap: balance; color: #FFF; text-shadow: 0 2px 10px #000A; }
-  .kc-say.long b { font-size: 20px; }
-  .kc-say span { margin-top: 3px; font: 600 15px/1.1 var(--cond); color: #FFFFFFD9; }
-  /* not yours yet: the same card with the lights down */
-  .kc.miss .card.pcard.fin { background: var(--dim, #2B2D33); filter: brightness(0.5) saturate(0.75); box-shadow: 0 0 0 1px #0008; }
-
   /* ---- the news after a draft ---- */
   .cl-news { margin: 20px 0 0; padding: 16px; border-radius: 6px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--rule); text-align: left; }
   .cl-news h2 { margin: 0 0 12px; font: 400 26px/1 var(--head); text-transform: uppercase; color: var(--ink); }

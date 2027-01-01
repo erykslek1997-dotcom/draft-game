@@ -1,4 +1,4 @@
-import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING, FULL_COLLECTION_FOR_PREVIEW } from '../components/testingFlags';
+import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING, FULL_COLLECTION_FOR_PREVIEW, LEAGUES_FOR_PREVIEW } from '../components/testingFlags';
 import { untell } from './story';
 import { asNewcomer, filmDue, filmSeen, firstGameOver, newcomer, pretending } from '../components/firstGame';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -24,20 +24,17 @@ import { leagueAt } from '../engine/leagues';
 import { scoutFiles } from '../online/scouting';
 import { LeagueBar } from './Leagues';
 import { Ranks } from './Ranks';
+import { CrewDialog, useCrews, type CrewView } from './Crew';
+import { crewFromUrl, lastCrew, readCrews } from '../online/crews';
+import { standing } from '../components/crewTable';
 import { ScoutRoom } from './Scout';
+import type { DayCard } from './DayCard';
 import { FirstFilm } from './FirstFilm';
+import { MODES, type MenuMode } from './modes';
 import { levelTitle } from '../online/careerPoints';
 
-export type MenuMode = 'bestfive' | 'run' | 'quickfive' | 'draft' | 'duel';
+export type { MenuMode };
 
-/** `online`: only against people (the Duel since 2026-12-25, the user: "Duel zostaw jako tryb multiplayer"). */
-const MODES: { id: MenuMode; name: string; line: string; time: string; online?: boolean }[] = [
-  { id: 'bestfive', name: 'Draw Five', line: 'Keep one card in four at every position, then play the Machine', time: '5 min' },
-  { id: 'run', name: 'The Run', line: 'Take eight players through three rounds of games', time: '15 min' },
-  { id: 'quickfive', name: 'Mini Draft', line: 'Draft a starting five against 15 CPU teams', time: '8 min' },
-  { id: 'draft', name: 'All-Time Draft', line: 'Draft ten players, then play the season', time: '30 min' },
-  { id: 'duel', name: 'Duel', line: 'Pick five each with a friend, then play one game', time: '5 min', online: true },
-];
 
 /** The day's number on the stamp: the dailies started with the new menu, 2026-11-13. */
 const DAILY_NO_FROM = Date.UTC(2026, 10, 13);
@@ -115,9 +112,21 @@ export function NightMenu({
   const [nights, setNights] = useState<NightOfDay[]>([]);
   useEffect(() => void import('../data/momentDays.json').then((m) => setNights((m.default as unknown as Record<string, NightOfDay[]>)[new Date().toLocaleDateString('sv-SE').slice(5)] ?? [])).catch(() => {}), []);
   const tonight = nights.find(([id, who]) => !ownedBy(who)?.x?.[`m:${id}`]);
+  /** His card over the menu (the user: "bez dodatkowego ładowania"): it is here with its pictures before anybody taps. */
+  const [night, setNight] = useState<NightOfDay | null>(null), [Day, setDay] = useState<{ Card: typeof DayCard } | null>(null), ahead = tonight?.[0];
+  useEffect(() => {
+    if (!tonight) return;
+    const t = setTimeout(() => void import('./DayCard').then((m) => (m.warmDay(tonight), setDay({ Card: m.DayCard }))).catch(() => {}), 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ahead]);
   const [fresh, setFresh] = useState(newcomer), first = fresh && (pretending() || (!savedDraft && sharedSeed === null));
   // 2026-12-30 (the user): what the game is, before anything else, once
-  const [film, setFilm] = useState(filmDue);
+  const [crewView, setCrewView] = useState<CrewView | null>(() => {
+    const code = crewFromUrl();
+    return code ? { at: 'join', code } : null;
+  });
+  const [film, setFilm] = useState(() => !crewView && filmDue());
   const [ranked, setRanked] = useState(false);
   const stand = myStand();
   const [dialog, setDialog] = useState<'settings' | 'howto' | 'you' | 'scouts' | null>(null);
@@ -137,6 +146,10 @@ export function NightMenu({
   const [howToMode, setHowToMode] = useState<MenuMode>('bestfive');
   const today = localDayKey(), files = Object.keys(scoutFiles()).length;
   const { account } = useAccount();
+  // the results of the daily he comes from go up first, then the table is read; again when somebody signs in or out
+  const leagues = useCrews(), league = leagues?.find((c) => c.code === lastCrew()) ?? leagues?.[0];
+  const whose = account === undefined ? undefined : (account?.id ?? '');
+  useEffect(() => void (whose !== undefined && readCrews(true)), [whose]);
   const onlineFor = (id: MenuMode) => (id === 'quickfive' ? onFriends : id === 'draft' ? onAllTimeOnline : id === 'duel' ? onDuel : undefined);
   const hasOnline = MODES.some((m) => onlineFor(m.id));
   const [online0, setPlayOnline] = useState(() => {
@@ -356,8 +369,17 @@ export function NightMenu({
                     </span>
                     <em>{miniCell.played ? '' : 'Play'}</em>
                   </button>
+                  {league && (
+                    <button type="button" className="f3-day" onClick={() => setCrewView({ at: 'table', code: league.code })}>
+                      <span>
+                        <small>{league.name}, this week</small>
+                        <b>{standing(league)}</b>
+                      </span>
+                      <em>{league.men.length < 2 ? 'Invite' : 'Table'}</em>
+                    </button>
+                  )}
                   {tonight && (
-                    <button type="button" className="f3-day" onClick={() => openCollection(`${tonight[1]}|m:${tonight[0]}`)}>
+                    <button type="button" className="f3-day" onClick={() => setNight(tonight)}>
                       <span>
                         <small>On this day in {tonight[3]}</small>
                         <b>
@@ -432,6 +454,20 @@ export function NightMenu({
                         <span className="f3-row-t">
                           <b>The Collection</b>
                           <small>{owned ? `of ${COLLECTION_SIZE.toLocaleString('en-US')} cards are yours` : 'Every player you draft stays here'}</small>
+                        </span>
+                        <span className="f3-arr" aria-hidden>
+                          →
+                        </span>
+                      </button>
+                    </li>
+                  )}
+                  {!first && leagues?.length === 0 && (
+                    <li>
+                      <button type="button" className="f3-row" onClick={() => setCrewView({ at: 'new' })}>
+                        <span className="f3-big">20</span>
+                        <span className="f3-row-t">
+                          <b>League with friends</b>
+                          <small>The same three dailies for all of you, one table</small>
                         </span>
                         <span className="f3-arr" aria-hidden>
                           →
@@ -548,6 +584,11 @@ export function NightMenu({
                     See it as a new player (testing)
                   </button>
                 )}
+                {LEAGUES_FOR_PREVIEW && !first && (
+                  <button type="button" onClick={() => setCrewView({ at: 'join', code: 'FRIEND' })}>
+                    Open a friend’s league link (testing)
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -583,6 +624,28 @@ export function NightMenu({
           </ol>
           <Btn onClick={() => setDialog(null)}>Got it</Btn>
         </Dialog>
+      )}
+      {night && Day && <Day.Card night={night} day={new Date().toLocaleDateString('sv-SE')} onClose={() => setNight(null)} />}
+      {crewView && (
+        <CrewDialog
+          view={crewView}
+          account={account}
+          next={
+            !drawFive
+              ? { name: 'Draw Five', play: onDailyDrawFive }
+              : !miniCell.played
+                ? { name: 'the Mini daily', play: () => onDailyDraft(miniCell.day) }
+                : !allTime.played
+                  ? { name: 'the All-Time daily', play: () => onDailyDraft(allTime.day) }
+                  : null
+          }
+          onView={(v) => {
+            // who came by a friend's link finds the three dailies on the menu
+            if (crewView.at === 'join') setFresh(false);
+            setCrewView(v);
+          }}
+          onClose={() => setCrewView(null)}
+        />
       )}
       {confirm}
     </div>

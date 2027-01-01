@@ -530,6 +530,8 @@ begin
   if uid is null then raise exception 'not signed in'; end if;
   delete from public.rate_events where user_id = uid;
   delete from auth.users where id = uid;
+  -- a league with nobody left in it
+  delete from public.crews c where not exists (select 1 from public.crew_members m where m.crew_id = c.id);
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
@@ -835,3 +837,214 @@ end $$;
 revoke all on function public.collection_add(jsonb) from public, anon;
 grant execute on function public.collection_add(jsonb) to authenticated;
 revoke all on function public.collection_man(jsonb, jsonb) from public, anon, authenticated;
+
+-- ============================================================================================
+-- 2027-01-01: a league with friends. A name and a link; everybody in it is on one table, today's and the week's (Monday to
+-- Sunday), counted from the three dailies, where everybody has the same cards. Guests play too, with a name of their own.
+-- Nobody reads or writes these tables directly: everything goes through the functions below. Safe to run again.
+-- ============================================================================================
+create table if not exists public.crews (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z2-9]{6}$'),
+  name text not null check (char_length(name) between 2 and 24),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.crew_members (
+  id bigint generated always as identity primary key,
+  crew_id uuid not null references public.crews (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  -- a guest's name; who has an account goes by his name on the leaderboards
+  nickname text not null check (char_length(nickname) between 2 and 24),
+  guest boolean not null default false,
+  -- a guest's own secret: with it he takes his place along when he signs in
+  key uuid not null default gen_random_uuid() unique,
+  joined_at timestamptz not null default now(),
+  unique (crew_id, user_id)
+);
+create index if not exists crew_members_user on public.crew_members (user_id);
+-- One daily of one player: `draft` and `later` (the season, or Draw Five's game) make the points.
+create table if not exists public.crew_scores (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  mode text not null check (mode in ('alltime', 'mini', 'five')),
+  draft numeric(5, 1) not null check (draft between 0 and 100),
+  later numeric(5, 1) not null default 0 check (later between 0 and 60),
+  primary key (user_id, day, mode)
+);
+alter table public.crews enable row level security;
+alter table public.crew_members enable row level security;
+alter table public.crew_scores enable row level security;
+revoke all on public.crews, public.crew_members, public.crew_scores from anon, authenticated;
+
+create or replace function public.crew_guest() returns boolean
+language sql stable as $$ select coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) $$;
+
+-- Puts the caller on the table. A guest brings a name, and no two players of a league share one.
+create or replace function public.crew_enter(p_crew uuid, p_nick text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  v_nick text := btrim(regexp_replace(coalesce(p_nick, ''), '\s+', ' ', 'g'));
+  v_key uuid;
+begin
+  if uid is null then raise exception 'not signed in' using errcode = 'P0001'; end if;
+  -- one at a time: the last place can't be taken twice
+  perform 1 from crews where id = p_crew for update;
+  select key into v_key from crew_members where crew_id = p_crew and user_id = uid;
+  if found then return v_key; end if;
+  if not crew_guest() then select p.nickname into v_nick from profiles p where p.id = uid; end if;
+  if v_nick is null or char_length(v_nick) not between 2 and 24 then raise exception 'bad_name' using errcode = 'P0001'; end if;
+  if (select count(*) from crew_members where user_id = uid) >= 5 then raise exception 'too_many' using errcode = 'P0001'; end if;
+  if (select count(*) from crew_members where crew_id = p_crew) >= 20 then raise exception 'full' using errcode = 'P0001'; end if;
+  if crew_guest() and exists (select 1 from crew_members m left join profiles p on p.id = m.user_id
+                              where m.crew_id = p_crew and lower(coalesce(p.nickname, m.nickname)) = lower(v_nick)) then
+    raise exception 'taken' using errcode = 'P0001';
+  end if;
+  insert into crew_members (crew_id, user_id, nickname, guest) values (p_crew, uid, v_nick, crew_guest()) returning key into v_key;
+  return v_key;
+end $$;
+
+create or replace function public.crew_make(p_name text, p_nick text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_name text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
+  v_id uuid;
+  v_code text;
+  v_key uuid;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = 'P0001'; end if;
+  if char_length(v_name) not between 2 and 24 then raise exception 'bad_league' using errcode = 'P0001'; end if;
+  perform rate_check('crew', 10, interval '1 day');
+  loop
+    select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '') into v_code from generate_series(1, 6);
+    insert into crews (code, name) values (v_code, v_name) on conflict (code) do nothing returning id into v_id;
+    exit when v_id is not null;
+  end loop;
+  v_key := crew_enter(v_id, p_nick);
+  return jsonb_build_object('code', v_code, 'key', v_key);
+end $$;
+
+-- What a link opens: the league's name and who is in it. No code: only whether this database has leagues at all.
+create or replace function public.crew_look(p_code text) returns jsonb
+language sql security definer stable set search_path = public as $$
+  select jsonb_build_object('code', c.code, 'name', c.name, 'players', (select count(*) from crew_members where crew_id = c.id),
+    'host', (select coalesce(p.nickname, m.nickname) from crew_members m left join profiles p on p.id = m.user_id where m.crew_id = c.id order by m.id limit 1),
+    'mine', exists (select 1 from crew_members where crew_id = c.id and user_id = auth.uid()))
+  from crews c where c.code = upper(p_code)
+$$;
+
+create or replace function public.crew_join(p_code text, p_nick text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  perform rate_check('crew_join', 30, interval '1 hour');
+  select id into v_id from crews where code = upper(p_code);
+  if v_id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  return jsonb_build_object('code', upper(p_code), 'key', crew_enter(v_id, p_nick));
+end $$;
+
+-- You leave; or whoever started the league (after him, who has been in it longest) takes somebody off it.
+create or replace function public.crew_leave(p_code text, p_member bigint default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  v_crew uuid;
+  v_gone uuid;
+begin
+  select m.crew_id into v_crew from crew_members m join crews c on c.id = m.crew_id where c.code = upper(p_code) and m.user_id = uid;
+  if v_crew is null then return; end if;
+  if p_member is null then
+    delete from crew_members where crew_id = v_crew and user_id = uid returning user_id into v_gone;
+  elsif (select user_id from crew_members where crew_id = v_crew order by id limit 1) = uid then
+    delete from crew_members where crew_id = v_crew and id = p_member returning user_id into v_gone;
+  end if;
+  delete from crews where id = v_crew and not exists (select 1 from crew_members where crew_id = v_crew);
+  -- results are kept for a table somebody can see
+  delete from crew_scores where user_id = v_gone and not exists (select 1 from crew_members where user_id = v_gone);
+end $$;
+
+-- The caller's dailies: [{"day", "mode", "place", "field", "draft", "later"}]. The first result of a day stays; what comes after
+-- the draft (the season, the game) is added once. The points of a place are worked out here, as for the public tables.
+create or replace function public.crew_post(p_rows jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  r record;
+  v_draft numeric;
+  n int := 0;
+begin
+  if uid is null or not exists (select 1 from crew_members where user_id = uid) then return 0; end if;
+  if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) > 12 then raise exception 'bad results' using errcode = 'P0001'; end if;
+  perform rate_check('crew_post', 60, interval '10 minutes');
+  for r in select * from jsonb_to_recordset(p_rows) as x(day date, mode text, place int, field int, draft numeric, later numeric) loop
+    continue when r.day is null or r.day not between (now() at time zone 'utc')::date - 2 and (now() at time zone 'utc')::date + 1;
+    continue when r.mode is null or r.mode not in ('alltime', 'mini', 'five');
+    if r.mode = 'five' then
+      v_draft := least(50, greatest(0, coalesce(r.draft, 0)));
+    else
+      if r.place is null or r.field is null or r.field not between 2 and 40 or r.place not between 1 and r.field then raise exception 'bad results' using errcode = 'P0001'; end if;
+      v_draft := place_points(r.place, r.field);
+      if r.mode = 'mini' then v_draft := greatest(v_draft * 2, least(v_draft * 2 + 20, coalesce(r.draft, 0))); end if;
+    end if;
+    insert into crew_scores (user_id, day, mode, draft, later)
+      values (uid, r.day, r.mode, v_draft, case r.mode when 'mini' then 0 when 'five' then least(50, greatest(0, coalesce(r.later, 0))) else least(60, greatest(0, coalesce(r.later, 0))) end)
+      on conflict (user_id, day, mode) do update set later = excluded.later where crew_scores.later = 0 and excluded.later > 0;
+    n := n + 1;
+  end loop;
+  delete from crew_scores where user_id = uid and day < current_date - 200;
+  return n;
+end $$;
+
+-- Every league the caller is in, on his own date: the table of the day and of the week, and who won the weeks before.
+create or replace function public.crew_mine(p_day date) returns jsonb
+language sql security definer stable set search_path = public as $$
+  with mine as (
+    select c.* from crews c join crew_members m on m.crew_id = c.id where m.user_id = auth.uid()
+  ), people as (
+    select m.*, coalesce(p.nickname, m.nickname) as nick from crew_members m join mine c on c.id = m.crew_id left join profiles p on p.id = m.user_id
+  ), weeks as (
+    select m.crew_id, m.id, date_trunc('week', s.day)::date as week, sum(s.draft + s.later) as points
+    from people m join mine c on c.id = m.crew_id join crew_scores s on s.user_id = m.user_id
+    where s.day between date_trunc('week', greatest(c.created_at::date - 1, p_day - 182)::timestamp)::date and p_day + 1
+    group by m.crew_id, m.id, week
+  ), won as (
+    select * from (select w.*, rank() over (partition by crew_id, week order by points desc) as at from weeks w where week < date_trunc('week', p_day::timestamp)::date and points > 0) x where at = 1
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'code', c.code, 'name', c.name,
+    'host', (select m.user_id = auth.uid() from people m where m.crew_id = c.id order by m.id limit 1),
+    'last', (select jsonb_build_object('points', w.points, 'names', jsonb_agg(m.nick order by m.id)) from won w join people m on m.id = w.id
+             where w.crew_id = c.id and w.week = date_trunc('week', p_day::timestamp)::date - 7 group by w.points),
+    'men', (select jsonb_agg(jsonb_build_object(
+        'id', m.id, 'name', m.nick, 'me', m.user_id = auth.uid(),
+        'day', coalesce((select jsonb_object_agg(s.mode, s.draft + s.later) from crew_scores s where s.user_id = m.user_id and s.day = p_day), '{}'),
+        'week', coalesce((select w.points from weeks w where w.id = m.id and w.week = date_trunc('week', p_day::timestamp)::date), 0),
+        'crown', exists (select 1 from won w where w.id = m.id and w.week = date_trunc('week', p_day::timestamp)::date - 7),
+        'titles', (select count(*) from won w where w.id = m.id)) order by m.id) from people m where m.crew_id = c.id)
+  ) order by c.created_at), '[]') from mine c
+$$;
+
+-- A guest signs in: his places and his results go to the account. Where the account already plays, its own stay.
+create or replace function public.crew_claim(p_key uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  v_was uuid;
+  n int;
+begin
+  if uid is null or crew_guest() then raise exception 'not signed in' using errcode = 'P0001'; end if;
+  select user_id into v_was from crew_members where key = p_key and guest;
+  if v_was is null or v_was = uid then return 0; end if;
+  insert into crew_scores select uid, day, mode, draft, later from crew_scores where user_id = v_was on conflict do nothing;
+  delete from crew_members m where m.user_id = v_was and exists (select 1 from crew_members x where x.crew_id = m.crew_id and x.user_id = uid);
+  update crew_members set user_id = uid, guest = false, key = gen_random_uuid() where user_id = v_was;
+  get diagnostics n = row_count;
+  delete from crew_scores where user_id = v_was;
+  return n;
+end $$;
+
+revoke all on function public.crew_enter(uuid, text) from public, anon, authenticated;
+revoke all on function public.crew_make(text, text), public.crew_join(text, text), public.crew_leave(text, bigint), public.crew_post(jsonb), public.crew_mine(date), public.crew_claim(uuid), public.crew_look(text) from public, anon;
+grant execute on function public.crew_make(text, text), public.crew_join(text, text), public.crew_leave(text, bigint), public.crew_post(jsonb), public.crew_mine(date), public.crew_claim(uuid) to authenticated;
+-- a link is looked at before anybody signs in
+grant execute on function public.crew_look(text) to anon, authenticated;

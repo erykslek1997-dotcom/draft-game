@@ -1,43 +1,27 @@
-import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useMemo, useSyncExternalStore, type CSSProperties } from 'react';
 import { collection, newsOf, onCollection, openCollection, COLLECTION_SIZE, hunting } from '../components/collection';
-import { collectionPool, PAGES, TOP, cardsOf, nearWords, pagesBy, specialOf, type Kind, type SpecialCard } from '../components/collectionCards';
-import flatPhotos from '../data/flatPhotos.json';
+import { collectionPool, PAGES, TOP, cardsOf, nearWords, pagesBy, specialOf, type SpecialCard } from '../components/collectionCards';
 import photoIds from '../data/headshotIds.json';
-import { headshotUrl } from '../data/headshots';
 import { surnameOf } from '../data/nicknames';
 import type { PlayerSpan } from '../data/schema';
 import { primeOf } from '../engine/prime';
-import awardArt from './cards/award.webp';
-import championArt from './cards/champion.webp';
-import momentArt from './cards/moment.webp';
-import nightArt from './cards/night.webp';
-import rookieArt from './cards/rookie.webp';
 import { finishOf } from './finish';
 import { FitName, cx } from './frame';
+import { cutOut as cutOutOf, KindFace, KINDS } from './kindFace';
 import { PrimeCard } from './PrimeCard';
 import { NFace, fitForms, phoneSlotForms, spanBand, initials } from './ui';
 import './collection.css';
 
 /** What The Collection and the news after a draft are made of: a card in its pocket, a special card small and big. */
-export const KINDS: Record<Exclude<Kind, 'regular'>, { cls: string; name: string; art: string }> = {
-  moment: { cls: 'k-mo', name: 'Moment', art: momentArt },
-  award: { cls: 'k-aw', name: 'Award', art: awardArt },
-  champion: { cls: 'k-ch', name: 'Champion', art: championArt },
-  rookie: { cls: 'k-ro', name: 'Rookie', art: rookieArt },
-  night: { cls: 'k-yo', name: 'Your night', art: nightArt },
-};
+export { KINDS };
 export const useCollection = () => useSyncExternalStore(onCollection, collection);
 export const byName = new Map(collectionPool.map((p) => [p.playerName, p]));
 export const pages = pagesBy((p) => spanBand(p).code);
 export const pageOf = new Map([...pages].flatMap(([code, l]) => l.map((p) => [p.playerName, code] as const)));
 export const teamName = (code: string) => PAGES.find((t) => t.code === code)?.name ?? code;
 
-const flat = new Set(flatPhotos as string[]);
-/** A photo with nothing behind him: only that one makes a shape. */
-export const cutOut = (name: string): string | null => {
-  const id = (photoIds as Record<string, string>)[name];
-  return id && !flat.has(id) ? headshotUrl(name) : null;
-};
+/** A photo with nothing behind him, or none. */
+export const cutOut = (name: string): string | null => cutOutOf(name, (photoIds as Record<string, string>)[name]);
 
 /** His card in its pocket; a dark shape where he is missing. */
 export function Pocket({ p, mine, onClick, fresh, name }: { p: PlayerSpan; mine: boolean; onClick?: () => void; fresh?: boolean; /** Where surnames repeat: with his initial, or the whole name on two lines. */ name?: 'initial' | 'full' }) {
@@ -78,37 +62,13 @@ export function KindPocket({ p, card, mine, on, named, onClick }: { p: PlayerSpa
 }
 /** One of his cards in the hand. */
 export function KindCard({ p, card, mine }: { p: PlayerSpan; card: SpecialCard; mine: boolean }) {
-  const [failed, setFailed] = useState(false);
-  if (card.kind === 'regular')
-    return (
-      <div className={cx('kc', !mine && 'miss')}>
-        <PrimeCard span={p} />
-      </div>
-    );
-  const k = KINDS[card.kind], src = cutOut(p.playerName);
   return (
     <div className={cx('kc', !mine && 'miss')}>
-      <div className={cx('card', 'pcard', 'fin', 'kcard', k.cls)} style={{ '--team': spanBand(p).color, '--art': `url(${k.art})` } as CSSProperties}>
-        <div className="pc-lab">
-          <div className="pc-lab-l">
-            <span>{k.name}</span>
-            <FitName as="b" forms={fitForms(p.playerName, (n) => [n, ...phoneSlotForms(n)])} />
-          </div>
-          <div className="pc-lab-r">
-            <span>PRIME</span>
-            <b>{card.prime || '?'}</b>
-          </div>
-        </div>
-        <div className="pc-win">
-          <i className="kc-art" />
-          {src && !failed ? <img src={src} alt="" decoding="async" onError={() => setFailed(true)} /> : <NFace name={p.playerName} className="kc-flat" />}
-          <i className="kc-art front" />
-          <div className={cx('kc-say', card.big.length > 14 && 'long')}>
-            <b>{card.big}</b>
-            <span>{card.sub}</span>
-          </div>
-        </div>
-      </div>
+      {card.kind === 'regular' ? (
+        <PrimeCard span={p} />
+      ) : (
+        <KindFace kind={card.kind} color={spanBand(p).color} forms={fitForms(p.playerName, (n) => [n, ...phoneSlotForms(n)])} prime={card.prime} big={card.big} sub={card.sub} src={cutOut(p.playerName)} face={<NFace name={p.playerName} className="kc-flat" />} />
+      )}
     </div>
   );
 }

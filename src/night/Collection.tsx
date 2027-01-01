@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { asideCount, COLLECTION_SIZE, hunt, hunting, hunts, HUNTS, type Mine } from '../components/collection';
+import { asideCount, COLLECTION_SIZE, hunts, HUNTS, type Mine } from '../components/collection';
 import { collectionPool, PAGES, TOP, cardsOf, isElder, nearWords, shortName, specialOf, type Kind } from '../components/collectionCards';
 import { everything } from '../components/collectionFull';
 import { TeamLogo } from '../components/TeamLogo';
@@ -17,6 +17,7 @@ import { useBack } from './back';
 import { KINDS, KindCard, KindPocket, Pocket, byName, cutOut, pageOf, pages, teamName, useCollection } from './collectionParts';
 import { finishOf } from './finish';
 import { cx } from './frame';
+import { HuntButton } from './kindFace';
 import { reducedMotion } from '../settings';
 
 /**
@@ -101,18 +102,6 @@ function GoldPage({ code }: { code: string }) {
   );
 }
 
-/** A card you miss: after it, or not any more. Three at a time. */
-function HuntButton({ p, k }: { p: PlayerSpan; k: string }) {
-  const on = hunting(p.playerName, k), full = !on && hunts().length >= HUNTS;
-  return (
-    <div className="cl-hunt">
-      <button type="button" aria-pressed={on} disabled={full} onClick={() => hunt(p.playerName, k, !on)}>
-        {on ? 'Stop the hunt' : 'Hunt this card'}
-      </button>
-      <span>{on ? 'He is marked in every draft.' : full ? 'You hunt three already. Stop one of them first.' : 'He will be marked in every draft.'}</span>
-    </div>
-  );
-}
 /** The cards you are after: what they take, and how close you have come. */
 function Hunted({ open }: { open: (p: PlayerSpan, key: string) => void }) {
   const l = hunts().flatMap((h) => {
@@ -193,7 +182,7 @@ function Man({ p, mine, first }: { p: PlayerSpan; mine?: Mine; first?: string })
               {card.usual && <i>It happened on this day, so it takes less. Any other day: {card.usual.replace(/^You/, 'you')}</i>}
             </p>
           )}
-          {!yours && <HuntButton p={p} k={card.key} />}
+          {!yours && <HuntButton who={p.playerName} k={card.key} />}
         </div>
       )}
       <div className="cl-with">
@@ -215,7 +204,7 @@ function Man({ p, mine, first }: { p: PlayerSpan; mine?: Mine; first?: string })
         ) : (
           <>
             <p className="cl-p">Not yours yet. Draft {who} in {isElder(p.playerName) ? 'Draw Five or The Run' : 'any mode'}.</p>
-            {card.kind === 'regular' && <HuntButton p={p} k="regular" />}
+            {card.kind === 'regular' && <HuntButton who={p.playerName} k="regular" />}
           </>
         )}
       </div>

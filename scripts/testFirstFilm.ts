@@ -1,4 +1,6 @@
-import { FILM_BEFORE, FILM_CAP, FILM_FIVE, FILM_GAME, FILM_SHAQ } from '../src/components/firstFilmCards';
+import { cardsOf, collectionPool } from '../src/components/collectionCards';
+import { FILM_BEFORE, FILM_FIVE, FILM_GAME, FILM_OWN, FILM_STAR, FILM_WALL } from '../src/components/firstFilmCards';
+import flat from '../src/data/flatPhotos.json';
 import photos from '../src/data/headshotIds.json';
 import play from '../src/night/filmPlay.json';
 import { players } from '../src/data/players';
@@ -14,7 +16,7 @@ const check = (ok: boolean, what: string) => {
   if (!ok) bad++;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
 };
-for (const c of [...FILM_FIVE, FILM_SHAQ]) {
+for (const c of FILM_FIVE) {
   const p = spanById(c.id);
   if (!p) {
     check(false, `${c.name}: there is no ${c.id}`);
@@ -31,9 +33,15 @@ for (const c of [...FILM_FIVE, FILM_SHAQ]) {
     check(all.every((x) => x[1] <= c.prime), `${c.years} are his best years`);
   }
 }
-const sum = (list: { caps: number }[]) => Math.round(10 * list.reduce((s, c) => s + c.caps, 0)) / 10;
-check(sum(FILM_FIVE) <= FILM_CAP, `the five cost ${sum(FILM_FIVE)} of ${FILM_CAP}`);
-check(sum([...FILM_FIVE.slice(0, 4), FILM_SHAQ]) > FILM_CAP, `with Shaq it is ${sum([...FILM_FIVE.slice(0, 4), FILM_SHAQ])}`);
+// the page of The Collection
+for (const [name, prime, colour] of FILM_WALL) {
+  const p = collectionPool.find((x) => x.playerName === name), t = p && teamsForSpan(p)[0], id = (photos as Record<string, string>)[name], want = p && t ? [primeOf(p), teamColors(t.code, t.seasonEnd).primary].join(' ') : 'nobody';
+  check(want === [prime, colour].join(' ') && Boolean(id) && !(flat as string[]).includes(id), `${name} in The Collection: ${prime} ${colour}${want === [prime, colour].join(' ') ? '' : `, the game has ${want}`}`);
+}
+const own = FILM_OWN.flat(), [star] = FILM_WALL[FILM_STAR.at];
+check(new Set(own).size === own.length && own.every((i) => i in FILM_WALL) && !own.includes(FILM_STAR.at) && FILM_OWN[0].map((i) => FILM_WALL[i][0]).join() === FILM_FIVE.map((c) => c.name).join(), 'each of them comes in once, the five of the game first');
+const night = cardsOf(collectionPool.find((x) => x.playerName === star)!).find((c) => c.big === FILM_STAR.big);
+check(night?.prime === FILM_STAR.prime && night.sub === FILM_STAR.sub && (night.usual ?? night.how) === `Bryant scores ${FILM_STAR.need} for you in a game.`, `${star}, ${FILM_STAR.big}: ${night?.prime}, ${night?.sub}. ${night?.usual ?? night?.how}`);
 check(FILM_FIVE.reduce((s, c) => s + c.pts, 0) === FILM_GAME.at(-1)![0], 'their points add up to the score');
 // their last trip, and the shot that turns the game
 const [last] = play.frames.slice(-1), shot = play.frames.findIndex((f, k) => k > 0 && f[3] < 0 && play.frames.slice(k).every((x) => x[3] < 0)), name = FILM_FIVE[play.shooter].name;

@@ -8,6 +8,8 @@ Lista rzeczy, które może zrobić tylko właściciel. Najnowszy stan zawsze w t
 - Wystarczy raz, na samym końcu: plik zawiera wszystkie zmiany naraz.
 - Co to włączy: drabinkę lig i tabelę tygodnia, punkty liczone na serwerze, pełne pokoje All-Time.
 - Po wgraniu dodatków do The Collection: także zapis kolekcji na koncie. Bez tego karty zostają w przeglądarce gracza i nic się nie psuje.
+- Po wgraniu ligi ze znajomymi: także ligi. Bez tego gra po prostu ich nie pokazuje.
+- [ ] Supabase → Authentication → Sign In / Providers → włącz „Allow anonymous sign-ins”. Potrzebują tego goście w lidze i w pokojach online.
 
 ## 2. Kopie bazy (GitHub)
 - [ ] Settings → Secrets and variables → Actions → New repository secret, nazwa `BACKUP_PASSPHRASE`, hasło 20+ znaków. Hasło zapisz u siebie, nigdy na czacie.

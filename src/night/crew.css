@@ -1,0 +1,41 @@
+/* 2027-01-01, a league with friends (Crew.tsx): the two forms and the table. */
+.nt .cw form { display: grid; gap: 16px; }
+.nt .cw .lead { margin: 12px 0 0; } .nt .cw > .lead { margin-bottom: 20px; }
+.nt .cw label { display: grid; gap: 6px; font: 700 14px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink2); }
+.nt .cw input { width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--rule3); border-radius: 3px; background: var(--surf); color: var(--ink); font: 500 17px var(--sans); text-transform: none; letter-spacing: 0; }
+.nt .cw input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.nt .cw form > .btn { width: 100%; }
+.nt .cw-as { margin: 0; font: 400 16px var(--sans); color: var(--ink2); } .nt .cw-as b { color: var(--ink); }
+.nt .cw-err { margin: 0; font: 400 15px/1.45 var(--sans); color: var(--red); } .nt .cw-err .lk-inline { font-size: 15px; }
+
+.nt .cw-all { display: flex; gap: 18px; margin: 10px 0 0; overflow-x: auto; scrollbar-width: none; }
+.nt .cw-all button { flex: none; min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; font: 700 16px var(--cond); text-transform: uppercase; color: var(--ink2); cursor: pointer; }
+.nt .cw-all button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--gold); }
+.nt .cw-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 14px 0 4px; }
+.nt .cw-h .m2-sw button { min-height: 32px; padding: 0 14px; font-size: 13px; }
+.nt .cw-h p { margin: 0; font: 400 14px/1.4 var(--sans); color: var(--ink2); }
+
+.nt .cw-rows { width: 100%; border-collapse: separate; border-spacing: 0; }
+.nt .cw-rows thead th { padding: 10px 4px 6px; font: 700 12px/1.1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; text-align: right; color: var(--ink3); border-bottom: 1px solid var(--rule2); }
+.nt .cw-rows thead th:last-child { padding-right: 8px; color: var(--ink2); }
+.nt .cw-rows td { width: 58px; height: 50px; padding: 0 4px; text-align: right; font: 400 14px var(--num); color: var(--ink2); border-bottom: 1px solid var(--rule); }
+.nt .cw-rows td:first-child { width: 26px; padding-left: 8px; text-align: left; color: var(--ink3); }
+.nt .cw-rows td:last-child { width: 62px; padding-right: 8px; font-weight: 600; font-size: 16px; color: var(--ink); }
+.nt .cw-rows tbody th { max-width: 0; padding: 6px 4px; text-align: left; font-weight: 400; border-bottom: 1px solid var(--rule); }
+.nt .cw-rows th > span { display: flex; align-items: center; gap: 7px; }
+.nt .cw-rows th b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px/1.25 var(--sans); }
+.nt .cw-rows th small { display: block; font: 400 12.5px/1.2 var(--sans); color: var(--ink3); }
+.nt .cw-rows th .lk-inline { padding: 6px 0; }
+.nt .cw-rows .no { display: inline-block; width: 10px; height: 2px; background: var(--rule3); vertical-align: middle; }
+.nt .cw-crown { flex: none; color: var(--gold); }
+.nt .cw-rows tbody tr:first-child:not(.me) td:first-child { color: var(--gold); }
+.nt .cw-rows tr.me > * { background-color: var(--you-bg); border-left: 0; border-right: 0; color: var(--you-ink); border-bottom-color: transparent; }
+/* the cells meet on half a pixel: each covers the seam to the next */
+.nt .cw-rows :is(tr.me > :not(:last-child)) { box-shadow: 1px 0 0 var(--you-bg); }
+.nt .cw-rows tr.me > :first-child { border-radius: 3px 0 0 3px; } .nt .cw-rows tr.me > :last-child { border-radius: 0 3px 3px 0; }
+.nt .cw-rows tr.me :is(td:not(:last-child), small) { color: var(--you-ink2); } .nt .cw-rows tr.me .cw-crown { color: var(--you-ink); } .nt .cw-rows tr.me .no { background: var(--you-ink2); }
+.nt .cw-note { margin: 12px 0 16px; font: 400 14px/1.45 var(--sans); color: var(--ink2); }
+.nt .cw-do { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.nt .cw-link { margin-top: 10px; }
+.nt .cw-more { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 12px; } .nt .cw-more .lk-inline { min-height: 44px; }
+@media (max-width: 600px) { .nt .cw-rows td { width: 46px; } .nt .cw-rows td:last-child { width: 54px; } .nt .cw-rows td:first-child { width: 22px; } .nt .cw-do { grid-auto-flow: row; } }

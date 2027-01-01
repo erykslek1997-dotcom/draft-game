@@ -5,7 +5,7 @@ import { teamsForSpan } from '../src/engine/spanTeams';
 import { primeOf } from '../src/engine/prime';
 import type { BoxLineStats } from '../src/engine/liveGame';
 import { COLLECTION_SIZE, hunt, hunting, hunts, joined, newsOf, ownedBy, ownedCount, sought, todays } from '../src/components/collection';
-import { cardsOf, collect, collectionPool, collectSigned, momentList, momentsToday, nearWords, PAGES, pagesBy, ROOKIE_AFTER, TOP } from '../src/components/collectionCards';
+import { cardsOf, collect, dayFace, collectionPool, collectSigned, momentList, momentsToday, nearWords, PAGES, pagesBy, ROOKIE_AFTER, TOP } from '../src/components/collectionCards';
 import { momentDays } from '../src/components/momentDays';
 import days from '../src/data/momentDays.json';
 import twelve from '../src/data/topTwelve.json';
@@ -73,7 +73,7 @@ ok('and one you let go', hunts().length === 0);
 const a = ownedBy('Kobe Bryant')!, b2 = { ...a, d: '2026-01-01', n: 1, b: [70, 1, 1, 1, 1, 60, '2026-01-01'] as typeof a.b, x: { night: '2026-01-01', 'm:x': '2026-01-01' } }, both = joined(a, b2);
 ok('two copies keep the best of both', both.d === '2026-01-01' && both.n === a.n && both.b![0] === 70 && Object.keys(both.x!).length === new Set([...Object.keys(a.x!), 'night', 'm:x']).size && JSON.stringify(joined(both, a)) === JSON.stringify(both));
 // the anniversary: every famous night, on its own day, takes less
-ok('the menu knows the same days', JSON.stringify(days) === JSON.stringify(momentDays(momentList)));
+ok('the menu knows the same days', JSON.stringify(days) === JSON.stringify(momentDays(momentList, dayFace)));
 const easier = momentList.filter((m) => {
   on(`2027-${m.date.slice(5)}`);
   return momentsToday().some((x) => x.id === m.id);

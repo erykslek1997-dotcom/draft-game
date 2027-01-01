@@ -76,9 +76,9 @@ export const JOURNEYS = {
   async first(t) {
     // a tap while the name is still on the screen only ends the opening
     await t.page.waitForSelector('.ff.on', { timeout: 15000 });
-    for (const page of ['players', 'five', 'game']) {
+    for (const page of ['players', 'modes', 'game', 'collection']) {
       await t.at(`first film, the ${page}`);
-      if (page !== 'game') await t.tap('.ff-say');
+      if (page !== 'collection') await t.tap('.ff-say');
     }
     if (!(await t.has(/^Play$/))) throw new Error('the film has no Play at the end');
     await t.tap(/^Skip$/);
