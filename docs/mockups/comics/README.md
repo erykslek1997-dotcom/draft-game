@@ -29,3 +29,9 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Marques Johnson | comic-marques-johnson.png | 2027-01-01 |
 | Ron Harper | comic-ron-harper.png | 2027-01-01 |
 | Alex English | comic-alex-english.png | 2027-01-01 |
+| Ray Williams | comic-ray-williams.png | 2027-01-01 |
+| George McGinnis | comic-george-mcginnis.png | 2027-01-01 |
+| Calvin Murphy | comic-calvin-murphy.png | 2027-01-01 |
+| Mark Aguirre | comic-mark-aguirre.png | 2027-01-01 |
+| Alvin Robertson | comic-alvin-robertson.png | 2027-01-01 |
+| Clifford Robinson | comic-clifford-robinson.png | 2027-01-01 |
