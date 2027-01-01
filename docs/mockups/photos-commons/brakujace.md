@@ -4,9 +4,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 83 | Maurice Cheeks | 1980-82 |
-| 83 | Paul Pressey | 1984-86 |
-| 83 | Brandon Roy | 2008-10 |
 | 83 | Paul Westphal | 1975-77 |
 | 83 | Ray Williams | 1979-81 |
 | 82 | Alex English | 1981-83 |

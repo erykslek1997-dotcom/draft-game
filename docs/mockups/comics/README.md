@@ -21,3 +21,6 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Larry Nance | 77685.png | 2026-12-30 |
 | Arvydas Sabonis | 717.png | 2026-12-30 |
 | Alvan Adams | 76011.png | 2026-12-30 |
+| Maurice Cheeks | comic-maurice-cheeks.png | 2027-01-01 |
+| Paul Pressey | comic-paul-pressey.png | 2027-01-01 |
+| Brandon Roy | comic-brandon-roy.png | 2027-01-01 |
