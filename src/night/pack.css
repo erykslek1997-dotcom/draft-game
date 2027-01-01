@@ -9,15 +9,15 @@
 .pk-body { overflow: hidden; }
 .pk-strip { will-change: transform; }
 .pk::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -10px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent); }
-.pk-brand { font: 400 13px var(--head); letter-spacing: 0.16em; text-anchor: middle; }
-.pk-name { font-family: var(--head); font-weight: 400; letter-spacing: 0.01em; text-anchor: middle; }
-.pk-line { font: 700 17px var(--cond); letter-spacing: 0.04em; text-anchor: middle; }
+.pk-wall { font: 400 19px var(--head); letter-spacing: 0.05em; }
+.pk-name { font: 400 21px var(--head); letter-spacing: 0.055em; text-anchor: middle; }
+.pk-line { font: 800 18px var(--cond); letter-spacing: 0.06em; text-anchor: middle; }
 .pk-small { font: 600 14px var(--cond); letter-spacing: 0.02em; text-anchor: middle; }
 /* the light in it comes out as far as it is torn */
 .pk-table { --light: 255, 238, 205; }
 .pk-table.star { --light: 255, 190, 60; }
 .pk-mouth, .pk-glow, .pk-rays { position: absolute; pointer-events: none; }
-.pk-mouth { left: 3%; right: 3%; top: 9%; height: 12%; border-radius: 4px; background: linear-gradient(rgba(var(--light), 0.15), rgba(var(--light), 1) 55%); opacity: 0; }
+.pk-mouth { left: 3%; right: 3%; top: 11.3%; height: 12%; border-radius: 4px; background: linear-gradient(rgba(var(--light), 0.15), rgba(var(--light), 1) 55%); opacity: 0; }
 .pk-glow { left: -45%; right: -45%; top: -34%; height: 96%; background: radial-gradient(closest-side, rgba(var(--light), 0.62), rgba(var(--light), 0.16) 55%, transparent); opacity: 0; transform: scale(0.55); }
 .pk-rays { left: -70%; right: -70%; top: -72%; aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(rgba(var(--light), 0.34) 0 7deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 12%, transparent 88%); mask: radial-gradient(closest-side, #000 12%, transparent 88%); opacity: 0; animation: pk-turn 26s linear infinite; }
 .pk.open .pk-in { animation: pk-burst 0.4s ease-out; }
@@ -27,7 +27,7 @@
 .pk-off { position: fixed; z-index: 60; pointer-events: none; transform-origin: 50% 15%; will-change: transform; background: none; min-height: 0; }
 .pk-sheen { position: absolute; inset: -10% -60%; background: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, 0.3) 50%, transparent 56%); transform: translateX(-60%); animation: pk-sheen 4.6s ease-in-out 0.9s infinite; }
 /* where it tears: a glint along the line until somebody pulls */
-.pk-hint { position: absolute; left: 0; top: calc(100% * 47 / 308 - 1.5px); width: 26%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff, transparent); animation: pk-hint 2.3s ease-in-out 0.8s infinite; pointer-events: none; }
+.pk-hint { position: absolute; left: 0; top: calc(100% * 54 / 308 - 1.5px); width: 26%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff, transparent); animation: pk-hint 2.3s ease-in-out 0.8s infinite; pointer-events: none; }
 .touched .pk-hint { display: none; }
 .nt .pk-say { margin: 0; font: italic 500 13px var(--sans); color: var(--ink2); transition: opacity 0.2s; }
 .touched .pk-say { opacity: 0; }
@@ -78,9 +78,10 @@
 @media (hover: hover) { .nt .hand.yours:not(.ai-hand) .down:not(.turned) .rv-back:hover .back { transform: perspective(700px) translateY(-7px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); box-shadow: 0 1px 0 #CFC6B2, 0 3px 0 #6E685B, 0 18px 24px rgba(0, 0, 0, 0.6); } .hand.yours .rv-back:hover .back::before { opacity: 1; } }
 .nt .hand.yours:not(.ai-hand) .down:not(.turned) .rv-back:active .back { transform: perspective(700px) translateY(-3px) scale(1.02); }
 /* the card you picked out: the question stands beside the cards on a computer, so the page grows by nothing */
-.nt .hand-ask { display: none; }
+/* (named with its row: the phone's rule for what stands in it comes later and would show it) */
+.nt .hand > .hand-deal > .hand-ask { display: none; }
 @media (min-width: 1001px) {
-  .nt .hand-ask { display: grid; gap: 10px; width: 100%; animation: ai-in 0.2s ease-out; }
+  .nt .hand > .hand-deal > .hand-ask { display: grid; gap: 10px; width: 100%; animation: ai-in 0.2s ease-out; }
   .nt .hand-ask p { margin: 0; font: italic 500 15px/1.35 var(--sans); color: var(--ink2); }
   .nt .hand-ask p b { font: 600 15px var(--num); color: var(--ink); }
   .nt .hand-ask .btn { width: 100%; padding-inline: 8px; }

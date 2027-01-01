@@ -87,7 +87,7 @@ const Row = memo(function Row({ live, i, who, film, onWatch }: { live: Live; i: 
   );
 });
 /** Everything before the play on top, the newest first. It makes room for the next one by moving down. */
-export function Tape({ live, upTo, rival, notes, films, calm, onWatch }: { live: Live; upTo: number; rival: Rival; notes: Note[]; films: (i: number) => boolean; calm: boolean; onWatch: (i: number) => void }) {
+export function Tape({ live, upTo, rival, notes, films, only, calm, onWatch }: { live: Live; upTo: number; rival: Rival; notes: Note[]; films: (i: number) => boolean; /** The plays worth a line, when the others were run over. */ only?: Set<number>; calm: boolean; onWatch: (i: number) => void }) {
   const box = useRef<HTMLDivElement>(null), list = useRef<HTMLOListElement>(null), high = useRef(0), was = useRef(upTo);
   useLayoutEffect(() => {
     const l = list.current!, h = l.offsetHeight, d = h - high.current;
@@ -101,7 +101,7 @@ export function Tape({ live, upTo, rival, notes, films, calm, onWatch }: { live:
     if (next && next.quarter !== m.quarter) rows.push(<li key={`q${m.quarter}`} className="quarter">{`End of ${quarterName(m.quarter)}`}<b>{m.score.join(':')}</b></li>);
     // what was said after a play stands over it
     for (const n of notes) if (n.i === i) rows.push(<li key={`n${i}${n.text}`} className={cx('note', n.tone, n.sub && 'sub')}>{n.text}</li>);
-    if (m.play) rows.push(<li key={i}><Row live={live} i={i} who={m.play.side ? rival.code : usIn(rival).code} film={films(i)} onWatch={onWatch} /></li>);
+    if (m.play && (!only || only.has(i))) rows.push(<li key={i}><Row live={live} i={i} who={m.play.side ? rival.code : usIn(rival).code} film={films(i)} onWatch={onWatch} /></li>);
   }
   return (
     <div className="pg-tape" ref={box} tabIndex={0} role="region" aria-label="The plays so far">

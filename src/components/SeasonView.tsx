@@ -473,6 +473,10 @@ export interface SeasonEnd {
   onMenu: () => void;
   /** 2026-11-12, the run's summary (draft rank, season, points, XP), shown once the finals are done. */
   summary?: ReactNode;
+  /** The Finals have been shown. */
+  onFinished?: () => void;
+  /** The Collection: the special cards this season has earned. */
+  news?: ReactNode;
 }
 
 export default function SeasonView({
@@ -731,6 +735,10 @@ function SeasonBody({
   const yourRuns = rounds.flatMap((r) => r.filter((x) => x.teamAId === you.id || x.teamBId === you.id));
   const lastRun = yourRuns[yourRuns.length - 1];
   const champ = playoffs?.championId;
+  const finished = end?.onFinished;
+  useEffect(() => {
+    if (finalsDone) finished?.();
+  }, [finalsDone, finished]);
   useGround({ seam: finalsDone && champ === you.id ? GOLD : undefined });
   const runWL = (s: LivePlayoffSeries) => (s.teamAId === you.id ? [s.gamesWonA, s.gamesWonB] : [s.gamesWonB, s.gamesWonA]);
   const poW = yourRuns.reduce((n, s) => n + runWL(s)[0], 0);
@@ -958,6 +966,7 @@ function SeasonBody({
 <FaceContext.Provider value={openFace}>
 <TeamContext.Provider value={openTeam}>
         <PlayoffsChapter
+          news={end?.news}
           onPlayed={onPlayed}
           teams={teams}
           byId={byId}
@@ -1552,6 +1561,7 @@ function Awards({ season, playoffs, byId, youId, codes }: { season: LiveSeasonRe
 /* ── The playoffs chapter ─────────────────────────────────────────────────────────────────── */
 
 function PlayoffsChapter({
+  news,
   teams,
   byId,
   codes,
@@ -1570,6 +1580,7 @@ function PlayoffsChapter({
   onPlayed,
   again,
 }: {
+  news?: ReactNode;
   /** A new draft: the way on once you are out. */
   again?: () => void;
   teams: Team[];
@@ -1870,7 +1881,7 @@ function PlayoffsChapter({
   if (all) {
     return (
       <NightGame aside={aside(path)} overlay={overlay}>
-        <Finale season={season} playoffs={playoffs} you={you} byId={byId} mark={mark} yourRuns={yourRuns.map((r) => rounds[r.round][r.index])} seedOf={seedOf} roster={roster} />
+        <Finale season={season} playoffs={playoffs} you={you} byId={byId} mark={mark} yourRuns={yourRuns.map((r) => rounds[r.round][r.index])} seedOf={seedOf} roster={roster} news={news} />
         <section>
           <H3>Bracket</H3>
           <Bracket rounds={rounds} shown={shown} youId={youId} byId={byId} mark={mark} />
@@ -2059,6 +2070,7 @@ function Bracket({
 /** After the playoffs (mockups `#finale`, `#finaleOut`): the title or the end of your run, your
  * path, the awards your team won and your team's numbers. */
 function Finale({
+  news,
   season,
   playoffs,
   you,
@@ -2068,6 +2080,7 @@ function Finale({
   seedOf,
   roster,
 }: {
+  news?: ReactNode;
   season: LiveSeasonResult;
   playoffs: LivePlayoffResult;
   you: Team;
@@ -2151,6 +2164,7 @@ function Finale({
           )}
         </div>
       )}
+      {news}
       {yourRuns.length > 0 && (
         <section>
           <H3 note="best of seven">Your path</H3>

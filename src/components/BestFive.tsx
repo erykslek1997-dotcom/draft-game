@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newDraftId, recordDraft } from '../online/career';
+import { collect } from './collectionCards';
+import { CollectionNews } from '../night/collectionParts';
 import { deckSfx } from './deckSounds';
 import { clearDailyResult, DAILY_REPLAY_FOR_TESTING, currentStreak, dailySeed, recordDailyGame, recordDailyResult, savedDailyLineup, tomorrowKey, STREAK_TIERS, type Streak } from './dailyProgress';
 import { dailyMeta, DAILY_HAND_SIZE, JOKERS_MAX, JOKERS_MIN, type LegendFive } from '../engine/dailyMeta';
@@ -71,9 +73,8 @@ import {
 import { usualOf, type Match, type State } from '../engine/planGame';
 import { asked, firstPlan } from './planAsk';
 import { finished, fivesMatch, forgetOne } from './oneGame';
-import OneMatch from './OneMatch';
+import { OneMatch, WatchGame, readyMatch } from './matchScreens';
 import { rivalNamed } from './PlanPieces';
-import WatchGame from './WatchGame';
 import { NightHowTo, NightSettings } from '../night/Dialogs';
 import { LevelLine } from '../night/LevelLine';
 import { Tomorrow } from '../night/Tomorrow';
@@ -227,6 +228,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   const aiPhase = aiTurn?.phase ?? null;
   const picking = stage === 'draft' && (!STARTER_SLOTS.every((s) => lineup[s]) || !!aiTurn);
   useOnePlace(picking ? `${activeSlot}|${aiTurn?.slot}|${aiPhase}|${freshSlot}` : null, !!daily);
+  useEffect(readyMatch, []);
   // What Submit needs is worked out while you compare the two fives, a piece at a time once the cards lie there: the button used to stand
   // still for a third of a second, and for a whole one on a phone.
   useEffect(() => {
@@ -245,6 +247,11 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   // the five to lock in comes to the top of a phone
   useStepScroll(stage === 'draft' && !picking ? 'set' : null, '#d5-hand');
   useEffect(() => {
+    // whatever goes wrong with its pack or its cards, the game goes on without them
+    if (aiPhase === 'deal') {
+      const t = window.setTimeout(() => setAiTurn((a) => (a?.phase === 'deal' ? { ...a, phase: 'take' } : a)), TEMPO.stuck);
+      return () => window.clearTimeout(t);
+    }
     if (aiPhase === 'think') {
       const t = window.setTimeout(() => setAiTurn((a) => a && { ...a, phase: 'take' }), TEMPO.think);
       return () => window.clearTimeout(t);
@@ -361,12 +368,15 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     if (daily) setStreak(recordDailyResult(daily, lineup, next.grade, next.score.composite, { jokers: jokers.map((j) => ({ name: j.span.playerName, legend: j.legend, slot: j.slot })) }));
   }
   /** The draft for your career: with the game still to play it counts as one you did not win. */
-  const record = (overall: number, won: boolean, alone = false) =>
-    recordDraft({ id: draftId.current || dayId, mode: 'drawfive', daily: !!daily, place: won || alone ? 1 : 2, field: 2, overall, won }, Object.values(lineup).filter(Boolean).map((x) => (x as { id: string }).id));
+  const record = (overall: number, won: boolean, alone = false, t?: State) => {
+    const five = Object.values(lineup).filter((x): x is PlayerSpan => !!x), id = draftId.current || dayId;
+    collect(id, five, { won }, t && [{ lines: t.lines[0], by: t.score[0] - t.score[1] }]);
+    recordDraft({ id, mode: 'drawfive', daily: !!daily, place: won || alone ? 1 : 2, field: 2, overall, won }, five.map((x) => x.id));
+  };
   function played(t: State) {
     setMatch(t.live);
     if (testDay || board.again || !result) return;
-    record(result.score.composite, t.score[0] > t.score[1]);
+    record(result.score.composite, t.score[0] > t.score[1], false, t);
     if (daily && meta) recordDailyGame(daily, { you: t.score[0], them: t.score[1], opponent: meta.opponent.short });
   }
 
@@ -675,7 +685,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
             </>
           )
         }
-        pack={{ name: SLOT_NAME[aiTurn.slot], lines: [`${aiTurn.hand.length} cards`], look: 'machine' }}
+        pack={{ name: SLOT_NAME[aiTurn.slot], lines: [`${aiTurn.hand.length} cards`], look: 'machine', pos: aiTurn.slot }}
         joker={false}
         daily={false}
         onDone={() => setAiTurn((a) => a && { ...a, phase: 'think' })}
@@ -750,6 +760,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
           name: SLOT_NAME[activeSlot],
           lines: jokerHere ? [`${hand.length - 1} cards and a Joker`, '50% legend, 50% scrub'] : [`${hand.length} cards`],
           look: daily ? 'gold' : undefined,
+          pos: activeSlot,
         }}
         onOpen={() => setOpened(activeSlot)}
         tip={words ?? (filledCount > 0 ? null : undefined)}
@@ -1314,6 +1325,7 @@ function BestFiveResult({
         </div>
       </div>
       {careerId ? <LevelLine careerId={careerId} /> : second && <EmptyNote>The same cards for the second time don’t count for your level.</EmptyNote>}
+      {careerId && <CollectionNews id={careerId} />}
       <section>
         <H3 note={`${hits.length} of 5 match the best`}>Starting five</H3>
         <div className="cmp">

@@ -55,6 +55,22 @@ const draftScreens = async (t, name) => {
   }
 };
 
+/** The Collection from a result: the teams, one of them, a man, his next card, and back out. */
+async function collection(t) {
+  await t.tap('.cl-open');
+  await t.until('.cl-tile, .cl-tiles button', [], { label: 'The Collection' });
+  await t.at('collection');
+  await t.tap('.cl-tile');
+  await t.at('collection team');
+  await t.tap('.cl .ck:not(.miss)');
+  await t.until('.cl-man', [], { label: 'a card in The Collection' });
+  await t.at('collection card');
+  await t.page.keyboard.press('Escape');
+  await t.page.keyboard.press('Escape');
+  await t.page.keyboard.press('Escape');
+  await t.page.waitForSelector('.nt.cl', { state: 'detached' });
+}
+
 export const JOURNEYS = {
   /** Somebody's first visit: the film, one button, five picks, the game with the plan his assistant set, and on to the big draft. */
   async first(t) {
@@ -100,7 +116,7 @@ export const JOURNEYS = {
     if (t.phone) for (const tab of ['Daily', 'Play', 'You']) { await t.tap(new RegExp(`^${tab}$`)); await t.at(`menu, ${tab}`); }
   },
   async drawfive(t) {
-    await start(t, /^\d*Draw Five/);
+    await start(t, /^\d*\s*Draw Five(?! daily)/); // the real game: in the daily the Machine opens no packs
     await t.until('.btn.go', [], { label: 'Draw Five pre-game' });
     await t.at('draw five pre-game');
     await t.until('.hand .card.pcard:not([inert])', DRAW);
@@ -159,9 +175,19 @@ export const JOURNEYS = {
     await t.until('button:has-text("Skip to the "), button:has-text("Sim to the ")', [/^Continue/], { label: 'the season again', limit: 60 });
     if (await t.has(/^Play game 1/)) {
       await t.tap(/^Play game 1/);
-      await t.until('.pg-report', [], { label: 'the report' });
+      await t.until('.pg-before.pg-ask .ask-card', [], { label: 'the first question' });
       await t.page.evaluate(() => history.back());
       await t.until('button:has-text("Sim to the ")', [], { label: 'the season, one step back', limit: 10 });
+      // the report is one tap further, and then the game in its key moments: a question before each half of the plan, one in every stop
+      await t.tap(/^Play game 1/);
+      await t.tap(/^Full report/);
+      await t.until('.pg-report', [], { label: 'the report' });
+      await t.at('season report');
+      await t.page.evaluate(() => history.back());
+      await t.until('.pg-before.pg-ask .ask-card', [], { label: 'the question again', limit: 10 });
+      await answers(t, 'season game');
+      await t.tap(/^Back to the season/);
+      await t.until('button:has-text("Sim to the ")', [], { label: 'the season after a game', limit: 20 });
     }
     await t.open('season how to play', /^How to play/);
     await t.open('season settings', /^Settings/);
@@ -174,6 +200,10 @@ export const JOURNEYS = {
     await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the |^Play the (first round|conf|semi|quarter|final)/i, /^Sim the /, /^Sim (your game|game \d)/, /^Sim to the playoffs/, /^Lift the trophy/, /^See who wins it/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
+    if (t.phone) await t.page.evaluate(() => history.back()); // its bar goes to the menu from here
+    else await t.tap(/^Back to the results/);
+    await t.at('results after the season');
+    await collection(t);
   },
   /** The Run: a squad built from the board, the map, the first game; then on until the run is over. */
   async run(t) {

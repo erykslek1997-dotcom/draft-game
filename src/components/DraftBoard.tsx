@@ -1,7 +1,7 @@
 import { spanAwards } from '../engine/spanAwards';
 import { offenseRatingGrade, defenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ROLE_FILTERS, ROLE_POSITIONS, matchesRoleFilter } from './cardRoles';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ROLE_FILTERS, ROLE_POSITIONS, TEAM_KINDS, matchesRoleFilter } from './cardRoles';
 import type { PlayerSpan, Position } from '../data/schema';
 import { normalizePlayerName } from '../data/schema';
 import { TEAM_COUNT, ROUNDS, currentTeamIndex, dailyAlternative, draftBombSpan, draftCapLimit, isDailyRuleBlocked, isPickLegal, pickBlockReason, pickBudget, playerPositionOf, POSITION_SLOTS, pairsIn, positionFull, type DraftState } from '../engine/draft';
@@ -46,6 +46,7 @@ import { flare } from '../night/groundMood';
 import { NSelect, Actions, Btn, CapBar, ClockBar, cx, EmptyNote, FaceContext, H3, Kv, Mast, NFace, NightGame, PhoneDock, Prompt, SubNote, TAP_TO_SHOW, Tally, buzz, fmtCaps, lastName, useStepScroll } from '../night/ui';
 import { CapsBar, LoadMore, Notice, PickLog, PlayerTable, PosTabs, type NightRow } from '../night/draft';
 import { BoardGrid, NineSlots, StretchTable } from '../night/alltime';
+import { hunts } from './collection';
 import { flyTo } from '../night/flight';
 import { ScoutFile } from '../night/Scout';
 import { NightConfirm, NightHowTo, NightSettings } from '../night/Dialogs';
@@ -846,36 +847,30 @@ export default function DraftBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPick, state.complete, hasGhosts]);
 
-  // "Show players that fit" lists only the players this pick can take (a daily's rule can bury
-  // them under rows it blocks); any change to the filters, or the next pick, ends that view.
-  const [fitView, setFitView] = useState<string | null>(null);
-  const viewKey = (t: Position | 'ALL', lo: string, hi: string) => `${state.history.length}|${t}|${lo}|${hi}`;
-  // 2026-12-28: when nobody at the top of the plain list fits the pick, the list shows the ones who do by itself, for this pick.
-  const [autoFit, setAutoFit] = useState<{ pick: number; on: boolean } | null>(null);
-  const plainList = !search && !roleFilter && !warRoomSet && fgaMin === '0' && fgaMax === '30';
-  const autoFitOn = canPick && plainList && autoFit?.pick === state.history.length && autoFit.on;
-  const fitOnly = autoFitOn || (canPick && fitView === viewKey(on, fgaMin, fgaMax) && !search && !roleFilter);
-  // 2026-12-24 (the user: "w daily po prostu powinni być pokazani tylko dostępni"): a daily lists, counts and finds only
-  // the players you can take: the ones this pick allows, or on a rival's pick the ones your next one would.
-  const dailyOpen = useCallback(
-    (g: { spans: PlayerSpan[] }) => {
-      if (!state.dailyDay || state.commissionerMode || state.complete) return true;
-      if (canPick) return g.spans.some((sp) => isPickLegal(state, sp.id));
-      const { maxThisPick } = pickBudget(state, humanTeam);
-      return g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp) && (humanTeam.roster.length >= ROSTER_SIZE || !positionFull(humanTeam.roster, sp, state)));
-    },
-    [state, canPick, humanTeam],
-  );
-  const { groups, totalMatched } = useMemo(() => {
+  // 2026-12-31 (the user's yes): the list keeps to the players you can take, on a rival's pick to the ones your next one could.
+  // In round eight two of a dozen cards could be drafted, on a phone the first one was thirteen cards down. A search still finds
+  // everybody, a full position shows its players, and one tap brings all of them back. In a daily there is no way back
+  // (2026-12-24, the user: "w daily po prostu powinni być pokazani tylko dostępni").
+  const [everyone, setEveryone] = useState(false);
+  // The tab of a position you have your two at.
+  const tabFull = humanTeam.roster.length < ROSTER_SIZE && on !== 'ALL' && positionFull(humanTeam.roster, { primaryPosition: on } as PlayerSpan, state);
+  const showsAll = !state.dailyDay && (everyone || !!search || tabFull);
+  const canTake = useMemo(() => {
+    if (state.commissionerMode || state.complete) return () => true;
+    if (canPick) return (g: { spans: PlayerSpan[] }) => g.spans.some((sp) => isPickLegal(state, sp.id));
+    const { maxThisPick } = pickBudget(state, humanTeam), done = humanTeam.roster.length >= ROSTER_SIZE;
+    return (g: { spans: PlayerSpan[] }) => g.spans.some((sp) => sp.fga <= maxThisPick && !isDailyRuleBlocked(state, sp) && (done || !positionFull(humanTeam.roster, sp, state)));
+  }, [state, canPick, humanTeam]);
+  const { groups, totalMatched, open: takeable, closed } = useMemo(() => {
     const q = search.toLowerCase();
+    let closed = 0;
     const matched = enrichedGroups
       .filter((g) => !state.draftedIds.has(g.spans[0].id) || ghosts.has(normalizePlayerName(g.playerName)))
       .filter((g) => !hiddenPositions.has(careerPosition(g)))
       .filter((g) => g.playerName.toLowerCase().includes(q))
       .filter((g) => matchesRoleFilter(g.bestTalentSpan, roleFilter))
       .filter((g) => !warRoomSet || warRoomSet.has(normalizePlayerName(g.playerName)))
-      .filter((g) => !fitOnly || g.spans.some((s) => isPickLegal(state, s.id)))
-      .filter((g) => ghosts.has(normalizePlayerName(g.playerName)) || dailyOpen(g))
+      .filter((g) => ghosts.has(normalizePlayerName(g.playerName)) || canTake(g) || (closed++, showsAll))
       .sort((a, b) => {
         // Onoffsky's War Room: no order, no numbers — just grouped by position.
         if (warRoomSet) {
@@ -919,9 +914,9 @@ export default function DraftBoard({
         }
         return b.bestTalent - a.bestTalent || tierRank(b.bestTier) - tierRank(a.bestTier);
       });
-    return { groups: matched.slice(0, DRAFT_LIST_LIMIT), totalMatched: matched.length };
+    return { groups: matched.slice(0, DRAFT_LIST_LIMIT), totalMatched: matched.length, open: matched.length - matched.filter((g) => ghosts.has(normalizePlayerName(g.playerName))).length, closed };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet, fitOnly, dailyOpen, state]);
+  }, [enrichedGroups, state.draftedIds, ghosts, hiddenPositions, search, mode, needBiasActive, openStarterPositions, roleFilter, boardSort, warRoomSet, showsAll, canTake, state]);
   // Position tab counts: everyone still on the board for the search, role and caps shown.
   const counts = useMemo(() => {
     const c: Record<Position, number> = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 };
@@ -929,11 +924,11 @@ export default function DraftBoard({
     for (const g of enrichedGroups) {
       if (state.draftedIds.has(g.spans[0].id)) continue;
       if (q && !g.playerName.toLowerCase().includes(q)) continue;
-      if (!matchesRoleFilter(g.bestTalentSpan, roleFilter) || !dailyOpen(g)) continue;
+      if (!matchesRoleFilter(g.bestTalentSpan, roleFilter) || !(showsAll || canTake(g))) continue;
       c[careerPosition(g)] += 1;
     }
     return c;
-  }, [enrichedGroups, state.draftedIds, search, roleFilter, dailyOpen]);
+  }, [enrichedGroups, state.draftedIds, search, roleFilter, showsAll, canTake]);
   const humanPicksAway = useMemo(() => {
     const start = state.round * TEAM_COUNT + state.pickInRound;
     for (let k = start; k < TEAM_COUNT * ROUNDS; k++) {
@@ -958,8 +953,6 @@ export default function DraftBoard({
   // 2026-09-24: budget for whoever is on the clock (the human outside Commissioner Mode) — drives
   // the "Your pick" banner, the stuck-board notice below it and the sidebar's own budget line.
   const currentBudget = useMemo(() => pickBudget(state), [state]);
-  // The tab of a position you have your two at.
-  const tabFull = humanTeam.roster.length < ROSTER_SIZE && on !== 'ALL' && positionFull(humanTeam.roster, { primaryPosition: on } as PlayerSpan, state);
   const anyVisibleLegal = useMemo(
     () =>
       !canPick ||
@@ -967,9 +960,6 @@ export default function DraftBoard({
       groups.slice(0, visibleCount).some((g) => g.spans.some((s) => isPickLegal(state, s.id))),
     [canPick, hasGhosts, groups, visibleCount, state],
   );
-  useLayoutEffect(() => {
-    if (canPick && !anyVisibleLegal && plainList && !tabFull && autoFit?.pick !== state.history.length) setAutoFit({ pick: state.history.length, on: true });
-  }, [canPick, anyVisibleLegal, plainList, autoFit, state.history.length, tabFull]);
   // The human's own budget (the strip and the "Only what I can afford" switch read it on CPU turns too).
   const humanBudget = useMemo(() => pickBudget(state, humanTeam), [state, humanTeam]);
   /** The best years the board shows for a player: his best, or — when a daily's rule keeps those
@@ -997,18 +987,14 @@ export default function DraftBoard({
   // 2.1–2.8, and a forced last pick (the cheapest player left, over the max) never showed at all:
   // the draft sat on "None of these fit". It now opens the range and the position of the players
   // you can actually draft.
+  /** Every filter off, and only who fits. */
   function showAffordable() {
-    const legal = allGroups.filter((g) => !state.draftedIds.has(g.spans[0].id) && g.spans.some((s) => isPickLegal(state, s.id)));
-    const fgas = legal.flatMap((g) => g.spans.filter((s) => isPickLegal(state, s.id)).map((s) => s.fga));
-    const positions = new Set(legal.map(careerPosition));
+    setEveryone(false);
     setSearch('');
     setRoleFilter(null);
-    const t = positions.size === 1 ? [...positions][0] : 'ALL';
-    const hi = String(Math.max(1, Math.ceil(fgas.length ? Math.max(...fgas) : humanBudget.maxThisPick)));
-    setTab(t);
+    setTab('ALL');
     setFgaMin('0');
-    setFgaMax(hi);
-    setFitView(viewKey(t, '0', hi));
+    setFgaMax('30');
   }
 
   // A short buzz when you come on the clock (settings: Vibration), and a glint along the line in the ground.
@@ -1040,6 +1026,14 @@ export default function DraftBoard({
     const span = pickSpans.get(h.pickNumber);
     return team && span ? [{ n: h.pickNumber, team, code: codeOf(team), span }] : [];
   });
+  /** Who went since your last pick: the ones you starred first, then the best. */
+  const gone = state.history
+    .slice(state.history.reduce((from, h, i) => (h.teamId === humanTeam.id ? i + 1 : from), 0))
+    .flatMap((h) => {
+      const span = pickSpans.get(h.pickNumber), team = state.teams.find((t) => t.id === h.teamId);
+      return span && team ? [{ n: h.pickNumber, code: codeOf(team), name: maskName(span.playerName), span, starred: bigBoard.some((b) => normalizePlayerName(b) === normalizePlayerName(span.playerName)) }] : [];
+    })
+    .sort((x, y) => +y.starred - +x.starred || primeOf(y.span) - primeOf(x.span));
   const takenAt = (name: string) => {
     const key = normalizePlayerName(name);
     return state.history.find((h) => {
@@ -1704,8 +1698,16 @@ export default function DraftBoard({
             slots={POSITION_SLOTS ?? 2}
             selected={on === 'ALL' ? null : on}
             onPosition={(pos) => setTab((t) => (t === pos ? 'ALL' : pos))}
-            recent={logRows.slice(-3).reverse().map((r) => ({ n: r.n, code: r.code, name: maskName(r.span.playerName) }))}
+            gone={gone}
+            kinds={humanTeam.roster.length ? TEAM_KINDS.map((kind) => ({ kind, n: humanTeam.roster.filter((p) => matchesRoleFilter(p, kind)).length })) : undefined}
+            kind={roleFilter}
+            onKind={(kind) => setRoleFilter((k) => (k === kind ? null : kind))}
             full={used / capLimit}
+            hunted={[...new Set(hunts().map((h) => h.who))].filter((who) => enrichedGroups.some((g) => g.playerName === who && !state.draftedIds.has(g.spans[0].id)))}
+            onHunted={(name) => {
+              showAffordable();
+              setSearch(name);
+            }}
             next={humanUpcoming[1] ? { pick: humanUpcoming[1].pick, away: humanUpcoming[1].pick - overall } : null}
           />
         ) : youOnClock ? (
@@ -1750,11 +1752,6 @@ export default function DraftBoard({
           <section className={cx(!filtersOpen && 'f-shut')}>
             {callLog.warRoomPick === callPickNo && callLog.warRoom && youOnClock && (
               <WarRoomBanner count={callLog.warRoom.length} showAll={warRoomShowAll} onToggle={() => setWarRoomShowAll((v) => !v)} />
-            )}
-            {autoFitOn && anyVisibleLegal && (
-              <Notice action="Show everyone" onAction={() => setAutoFit({ pick: state.history.length, on: false })}>
-                <b>You can spend up to {fmtCaps(currentBudget.maxThisPick)} caps here.</b> The list shows who fits.
-              </Notice>
             )}
             {tabFull && (canPick || !!state.dailyDay) && !search && (
               <Notice action="Show open positions" onAction={() => setTab('ALL')}>
@@ -1808,6 +1805,14 @@ export default function DraftBoard({
                 setFgaMax(String(hi));
               }}
             />
+            {!state.dailyDay && !search && !tabFull && !state.commissionerMode && closed > 0 && (
+              <p className="can-take">
+                <span>{everyone ? 'Everybody is here, also those you can’t take.' : <><b>{takeable.toLocaleString('en-US')}</b> you can take.</>}</span>
+                <button type="button" onClick={() => setEveryone(!everyone)}>
+                  {everyone ? 'Only who I can take' : `Show the other ${closed.toLocaleString('en-US')}`}
+                </button>
+              </p>
+            )}
             <PlayerTable rows={rows} variant="alltime" onDraft={take} onOpen={(name) => setPeekPlayer(name)} onYears={(name) => setYearsFor({ name, from: 'draft' })} onStar={toggleBigBoard} waiting={!canPick && !state.complete} />
             {/* 2026-11-13 (UI audit): one clear "Show more" button, the count beside it. */}
             <div className="more more2">

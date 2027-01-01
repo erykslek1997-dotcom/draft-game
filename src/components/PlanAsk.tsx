@@ -7,7 +7,7 @@ import { useBack } from '../night/back';
 import { bandStyle, buzz, cx } from '../night/ui';
 import { reducedMotion } from '../settings';
 import { asked, firstPlan, type Answer, type Did, type Reaction } from './planAsk';
-import { Sketch, Up, years } from './PlanPieces';
+import { Face, Sketch, Up, years } from './PlanPieces';
 
 /**
  * A question in place of a page of tables (2026-12-30): the whole card is the answer, a tap on it is the only thing to do. What it is made
@@ -30,9 +30,9 @@ function Portrait({ p }: { p: PlayerSpan }) {
   return <span className="ask-ph">{src ? <img src={src} alt="" decoding="async" /> : <i>{p.playerName.split(' ').map((w) => w[0]).join('').slice(0, 2)}</i>}</span>;
 }
 /** `n`: which card it is, for the way they come in. */
-function Card({ man, art, name, sub, says, price, n, state, onTake }: { man?: PlayerSpan; art?: ReactNode; name: string; sub?: string; says?: string; price: string; n: number; state?: 'on' | 'off'; onTake: () => void }) {
+function Card({ man, art, tint, name, sub, says, price, n, state, onTake }: { man?: PlayerSpan; art?: ReactNode; /** Whose face the drawing is. */ tint?: PlayerSpan; name: string; sub?: string; says?: string; price: string; n: number; state?: 'on' | 'off'; onTake: () => void }) {
   return (
-    <button type="button" className={cx('ask-card', !man && 'plain', state)} style={{ ...(man ? bandStyle(man) : {}), animationDelay: `${120 + n * 90}ms` }} aria-pressed={state === 'on'} onClick={onTake}>
+    <button type="button" className={cx('ask-card', !man && 'plain', state)} style={{ ...(man || tint ? bandStyle((man ?? tint)!) : {}), animationDelay: `${120 + n * 90}ms` }} aria-pressed={state === 'on'} onClick={onTake}>
       {man ? (
         <span className="who">
           <Portrait p={man} />
@@ -95,19 +95,19 @@ export default function PlanAsk({ match, n, head, onStart, onFull, onBack }: { m
           <Card key={a.key} n={i} man={a.man} name={a.man.playerName} sub={`${years(a.man.spanLabel)}, ${a.man.primaryPosition}`} says={a.says} price={a.price} state={took ? (took === a ? 'on' : 'off') : undefined} onTake={() => take(a)} />
         ))}
       </div>
-      <Links of={[['Full report', () => onFull(0, plan(so))], ['Full settings', () => onFull(1, plan(so))]]} />
+      <Links of={[...(match.home?.style ? [['Our usual game', () => onStart(plan(so))] as [string, () => void]] : []), ['Full report', () => onFull(0, plan(so))], ['Full settings', () => onFull(1, plan(so))]]} />
     </main>
   );
 }
 /** In a time-out. */
-export function StopAsk({ ask, of, onTake }: { ask: string; of: Reaction[]; onTake: (p: Partial<Plan>) => void }) {
-  const [took, take] = useTaken<Reaction>((r) => onTake(r.plan));
+export function StopAsk({ ask, of, onTake }: { ask: string; of: Reaction[]; onTake: (r: Reaction) => void }) {
+  const [took, take] = useTaken<Reaction>(onTake);
   return (
     <section className="ask-stop">
       <h2>{ask}</h2>
       <div className={cx('ask-cards', `n${of.length}`)} role="group" aria-label={ask}>
         {of.map((r, i) => (
-          <Card key={r.key} n={i} art={r.on ? <Sketch on={r.on} /> : <Keep />} name={r.name} price={r.says} state={took ? (took === r ? 'on' : 'off') : undefined} onTake={() => take(r)} />
+          <Card key={r.key} n={i} {...(r.last ? { man: r.man, sub: r.says, price: r.more! } : { art: r.man ? <Portrait p={r.man} /> : r.on ? <Sketch on={r.on} /> : <Keep />, tint: r.man, price: r.says })} name={r.name} state={took ? (took === r ? 'on' : 'off') : undefined} onTake={() => take(r)} />
         ))}
       </div>
     </section>
@@ -121,6 +121,22 @@ const Keep = () => (
     <path className="line" d="M23 24v16l15-8z" />
   </svg>
 );
+/** While the game runs: what your last answer does, against what is usual by now. */
+export function Since({ l, first }: { l: Did[]; /** Nothing was changed since the tip. */ first: boolean }) {
+  return (
+    <div className="pg-since" role="group" aria-label={first ? 'Your plan so far' : 'Since your call'}>
+      <span>{first ? 'Your plan' : 'Since your call'}</span>
+      {l.map((d) => (
+        <p key={d.key} className={d.tone}>
+          <Face p={d.man} size="sm" />
+          <b>{d.now[0]}</b>
+          <span key={d.now[1]}>{d.now[1]}</span>
+          <small>{d.now[2]}</small>
+        </p>
+      ))}
+    </div>
+  );
+}
 /** What your answers did, a man and his numbers each. */
 export function WhatItDid({ l }: { l: Did[] }) {
   return (

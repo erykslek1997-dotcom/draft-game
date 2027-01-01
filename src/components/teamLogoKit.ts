@@ -1,4 +1,5 @@
 import { franchiseByName, type FranchiseLogo } from '../data/franchises';
+import { TEAM_PATTERNS } from './teamKits';
 
 /**
  * 2026-10-14, the franchise logos (data/franchises.ts): a crest shape, a field pattern and a symbol
@@ -64,7 +65,7 @@ function starPathFor(cx: number, cy: number, R: number, r: number): string {
   return `M${pts.map((p) => p.join(' ')).join(' L')} Z`;
 }
 
-const PATTERNS: Record<FranchiseLogo['pattern'], (c: string) => string> = {
+const OPEN_PATTERNS = {
   solid: () => '',
   split: (c) => `<rect x="50" y="0" width="50" height="100" fill="${c}"/>`,
   band: (c) => `<path d="M-10 92 L92 -10" stroke="${c}" stroke-width="24"/>`,
@@ -83,7 +84,8 @@ const PATTERNS: Record<FranchiseLogo['pattern'], (c: string) => string> = {
     return out;
   },
   pale: (c) => `<rect x="34" y="0" width="32" height="100" fill="${c}"/>`,
-};
+} satisfies Record<string, (c: string) => string>;
+const PATTERNS: Record<FranchiseLogo['pattern'], (c: string) => string> = { ...OPEN_PATTERNS, ...TEAM_PATTERNS };
 
 function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
   const a = ((deg - 90) * Math.PI) / 180;
@@ -326,7 +328,8 @@ const patternColor = (field: string) => (luminance(field) < 0.16 ? shade(field, 
 export function logoMarkup(logo: FranchiseLogo, clipId: string, code = ''): string {
   const { shape, pattern, symbol, field, accent, rim } = logo;
   const fit = SYMBOL_FIT[shape];
-  const draw = SYMBOLS[symbol] ?? GENERIC_SYMBOLS.star;
+  // 'none' is the editor's: a pattern shown with nothing on it
+  const draw = symbol === 'none' ? () => '' : (SYMBOLS[symbol] ?? GENERIC_SYMBOLS.star);
   return (
     `<defs><clipPath id="${clipId}"><path d="${SHAPES[shape]}" transform="translate(50 50) scale(.86) translate(-50 -50)"/></clipPath></defs>` +
     `<path d="${SHAPES[shape]}" fill="${rim}"/>` +
@@ -387,7 +390,8 @@ export function matchupHues(a: string, b: string): [number, number] {
  * ------------------------------------------------------------------------------------------- */
 
 export const CREST_SHAPES = Object.keys(SHAPES) as FranchiseLogo['shape'][];
-export const CREST_PATTERNS = Object.keys(PATTERNS) as FranchiseLogo['pattern'][];
+/** The patterns everybody has; a team's own comes with its top twelve (`teamKits.ts`). */
+export const CREST_PATTERNS = Object.keys(OPEN_PATTERNS) as FranchiseLogo['pattern'][];
 
 /** Every symbol by kind, for the editor's tabs. Each symbol sits in exactly one. */
 export const SYMBOL_GROUPS: { id: string; label: string; symbols: string[] }[] = [
@@ -548,7 +552,7 @@ export function sanitizeCrest(x: unknown): FranchiseLogo | null {
   const o = x as Record<string, unknown>;
   const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : null);
   const shape = CREST_SHAPES.find((s) => s === o.shape);
-  const pattern = CREST_PATTERNS.find((p) => p === o.pattern);
+  const pattern = (Object.keys(PATTERNS) as FranchiseLogo['pattern'][]).find((p) => p === o.pattern);
   const symbol = typeof o.symbol === 'string' && Object.prototype.hasOwnProperty.call(SYMBOLS, o.symbol) ? o.symbol : null;
   const field = hex(o.field), accent = hex(o.accent), rim = hex(o.rim), stripe = hex(o.stripe);
   if (!shape || !pattern || !symbol || !field || !accent || !rim) return null;

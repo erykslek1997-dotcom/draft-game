@@ -1,3 +1,4 @@
+import type { State } from '../engine/planGame';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Team } from '../engine/types';
 import { MINI_ROUNDS, exitRound, playMiniGame, simulateMiniTournament, type MiniGame } from '../engine/miniTournament';
@@ -6,9 +7,8 @@ import { teamNickname } from '../engine/teamNames';
 import { Actions, Btn, H3, Kv, Mast, NightGame, Prompt, cx } from '../night/ui';
 import { leagueColors } from '../night/league';
 import { begun, miniMatch, scoreOf } from './oneGame';
-import OneMatch from './OneMatch';
+import { OneMatch, WatchGame } from './matchScreens';
 import { rivalNamed } from './PlanPieces';
-import WatchGame from './WatchGame';
 import { TeamLogo } from './TeamLogo';
 
 /** What your game meant. */
@@ -43,7 +43,9 @@ export function MiniTournamentView({
   onBack,
   onNewDraft,
   onFinished,
+  onGame,
   summary,
+  news,
   onShare,
   overlay,
   gate,
@@ -68,6 +70,10 @@ export function MiniTournamentView({
   onNewDraft?: () => void;
   /** Called once the whole bracket has been shown. */
   onFinished?: (summary: MiniTournamentSummary) => void;
+  /** A game you played yourself is over. */
+  onGame?: (t: State) => void;
+  /** The Collection: the special cards the tournament has earned. */
+  news?: ReactNode;
   /** 2026-11-12, the run's summary, shown once the final is played. */
   summary?: ReactNode;
   onShare?: () => void;
@@ -124,7 +130,7 @@ export function MiniTournamentView({
           after={after(g.round, scoreOf(g.seed))}
           back="Back to the bracket"
           onBack={() => (scoreOf(g.seed) ? on() : close())}
-          onOver={() => setHands((n) => n + 1)}
+          onOver={(t) => (setHands((n) => n + 1), onGame?.(t))}
         />
       );
     const game = playMiniGame(seeded, g);
@@ -378,6 +384,7 @@ export function MiniTournamentView({
         {road}
         <div className="stackb phone-only">{buttons}</div>
       </div>
+      {finished && news}
       <section className="mt-bracket">
         <H3 note="seeded by the draft">The bracket</H3>
         {tree}

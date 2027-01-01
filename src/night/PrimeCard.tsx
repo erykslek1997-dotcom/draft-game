@@ -2,9 +2,11 @@ import { useContext, useState, type CSSProperties, type ReactNode } from 'react'
 import type { PlayerSpan, Position } from '../data/schema';
 import { headshotUrl } from '../data/headshots';
 import { isBombMasked, maskName, maskYears } from '../components/bombMask';
+import { isNewTo, sought } from '../components/collection';
 import { primeOf } from '../engine/prime';
 import { defenseRatingGrade, offenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
 import { initialAndSurname } from '../data/nicknames';
+import { finishOf } from './finish';
 import { FaceContext, FitName, cx, fmtCaps } from './frame';
 import { NFace, fitForms, phoneSlotForms, spanBand } from './ui';
 
@@ -12,7 +14,7 @@ import { NFace, fitForms, phoneSlotForms, spanBand } from './ui';
  * The Draw Five card (2026-12-23, the user's pick from the card canvas, "najlepsza wersja"): a
  * graded label on top (years, team, position, the name, and his PRIME as the grade), the photo on
  * the team's colour, his scouting letters on the one scale, and the price on a bar that is the same
- * for every card. PRIME 95+ is gold.
+ * for every card. What its frame is made of: `finish.css`.
  */
 export const LETTERS: { key: string; grade: (s: PlayerSpan) => string }[] = [
   { key: 'OFF', grade: offenseRatingGrade },
@@ -57,6 +59,8 @@ export function PrimeCard({
   const masked = isBombMasked(span.playerName);
   const src = masked ? null : headshotUrl(span.playerName);
   const [failed, setFailed] = useState(false);
+  /** A man to choose whose card you are after, or who is not in The Collection yet. */
+  const tag = !!onClick && !masked && (sought(span.playerName) ?? (isNewTo(span.playerName) && 'NEW'));
   const inner: ReactNode = (
     <>
       <div className="pc-lab">
@@ -72,7 +76,7 @@ export function PrimeCard({
           <b>{masked ? '?' : prime}</b>
         </div>
       </div>
-      <div className="pc-win">{src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className="pc-ini">{masked ? '?' : initials(span.playerName)}</span>}</div>
+      <div className="pc-win">{tag && <em className={cx('nw', tag !== 'NEW' && 'ht')}>{tag}</em>}{src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className="pc-ini">{masked ? '?' : initials(span.playerName)}</span>}</div>
       <ul className="pc-rep">
         {LETTERS.map(({ key, grade }) => {
           const g = grade(span);
@@ -98,7 +102,7 @@ export function PrimeCard({
     </>
   );
   const style = { '--team': band.color } as CSSProperties;
-  const className = cx('card', 'pcard', !masked && prime >= 95 && 'gold', cls);
+  const className = cx('card', 'pcard', 'fin', masked ? 'paper' : finishOf(prime), cls);
   return onClick ? (
     <button type="button" className={className} style={style} onClick={onClick} title={title}>
       {inner}
@@ -155,18 +159,20 @@ export function PrimeRow({
 }) {
   const band = spanBand(span);
   const masked = isBombMasked(span.playerName);
+  const tag = !!onDraft && !masked && (sought(span.playerName) ?? (isNewTo(span.playerName) && 'NEW'));
   const prime = primeOf(span);
   const name = maskName(span.playerName);
   const label = <FitName as="b" forms={fitForms(span.playerName, (n) => [n, initialAndSurname(n)])} />;
   return (
     <div
       data-id={span.id}
-      className={cx('prow', !masked && prime >= 95 && 'gold', onOpen && 'clk', cls)}
+      className={cx('prow', 'fin', masked ? 'paper' : finishOf(prime), onOpen && 'clk', cls)}
       style={{ '--team': band.color } as CSSProperties}
       title={title}
       onClick={onOpen ? (e) => { if (!(e.target as HTMLElement).closest('button')) onOpen(); } : undefined}
     >
       <div className="pr-ph">
+        {tag && <em className={cx('nw', tag !== 'NEW' && 'ht')}>{tag}</em>}
         <NFace name={span.playerName} />
       </div>
       <div className="pr-bd">
@@ -238,7 +244,7 @@ export function PrimeRow({
 /** The face-down Joker in the same frame: "PRIME ?", a gold window, his price on the bar. */
 export function PrimeJoker({ price, pos, blocked, chosen, onPick }: { price: number; pos: string; blocked: boolean; chosen?: boolean; onPick: () => void }) {
   return (
-    <button type="button" className={cx('card', 'pcard', 'pjoker', blocked && 'dim', chosen && 'chosen')} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
+    <button type="button" className={cx('card', 'pcard', 'fin', 'paper', 'pjoker', blocked && 'dim', chosen && 'chosen')} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
       <div className="pc-lab">
         <div className="pc-lab-l">
           <span>{pos}, face down</span>
@@ -304,7 +310,7 @@ export function PrimeMini({
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick } : {})}
-      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring', land && 'lands', bench && 'bn')}
+      className={cx('pmini', 'filled', 'fin', masked ? 'paper' : finishOf(prime), (land || mark) && 'ring', land && 'lands', bench && 'bn')}
       style={{ '--team': spanBand(span).color } as CSSProperties}
       title={title ?? maskName(span.playerName)}
     >

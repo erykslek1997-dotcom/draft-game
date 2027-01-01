@@ -1,6 +1,9 @@
 import { BRAND } from '../brand';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ladderResults, myStand, newDraftId, recordDraft } from '../online/career';
+import type { State } from '../engine/planGame';
+import { collect } from './collectionCards';
+import { CollectionNews } from '../night/collectionParts';
 import { moveOf } from '../online/ladder';
 import { openFiles } from '../online/scouting';
 import { franchiseByName } from '../data/franchises';
@@ -60,9 +63,8 @@ import { ModeIntro, introSkipped } from '../night/ModeIntro';
 import ModeIntroCard from '../night/ModeIntroCard';
 import { MINI_ROUNDS, duelGame, playMiniGame } from '../engine/miniTournament';
 import { miniMatch } from './oneGame';
-import OneMatch from './OneMatch';
+import { OneMatch, WatchGame } from './matchScreens';
 import { rivalNamed } from './PlanPieces';
-import WatchGame from './WatchGame';
 import { dayTitle, type DailyDraftDay } from '../dailyDraftDay';
 import { DailyLeaderboard } from './DailyLeaderboard';
 import { dailyPoints, medianOf } from '../online/points';
@@ -921,6 +923,7 @@ function QuickResults({
   const [newFiles, setNewFiles] = useState(0);
   const [filesOpen, setFilesOpen] = useState(false);
   useEffect(() => {
+    if (!daily?.testing) collect(careerId, human.team.roster, { title: tourneyResult?.out === null });
     // The Duel is a test mode: no career entry yet.
     if (!daily?.testing && TEAM_COUNT !== 2) recordDraft({ id: careerId, mode: 'mini', daily: !!daily, place: humanRank, field: TEAM_COUNT, overall: human.score.composite, title: tourneyResult ? tourneyResult.out === null : undefined, ...(onLadder ? { league: state.league } : {}) }, human.team.roster.map((s) => s.id));
     if (onLadder) setMove(moveOf(ladderResults(), careerId));
@@ -932,6 +935,8 @@ function QuickResults({
   useEffect(() => {
     if (daily && !daily.testing) saveDailyDraftResult('mini', daily.day, { place: humanRank, field: TEAM_COUNT, overall: human.score.composite, median: medianOf(ranked.map((r) => r.score.composite)) });
   }, [daily, humanRank, human.score.composite]);
+  /** A game you played yourself, for The Collection. */
+  const gamePlayed = (t: State, won = false) => !daily?.testing && collect(careerId, human.team.roster, { won }, [{ lines: t.lines[0], by: t.score[0] - t.score[1] }]);
   const [dailyCopied, setDailyCopied] = useState(false);
   async function copyDailyResult() {
     if (!daily) return;
@@ -1059,7 +1064,7 @@ function QuickResults({
   const dayPts = dayResult ? dailyPoints({ mode: 'mini', ...dayResult, streak: dailyDraftStreak('mini', daily!.day) }).total : null;
   if (tourney && TEAM_COUNT === 2) {
     const seeded = ranked.map((r) => r.team), opp = seeded.find((t) => !t.isHuman)!, match = miniMatch(duelGame(seeded, String(state.seed)), human.team, opp, codeOf(opp)), close = () => setTourney(false);
-    if (match) return <OneMatch match={match} rival={{ ...rivalNamed(opp.name, codeOf(opp)), ours: rivalNamed(human.team.name, '').bg }} head="Duel. One game." back="Back to the results" onBack={close} onOver={() => undefined} />;
+    if (match) return <OneMatch match={match} rival={{ ...rivalNamed(opp.name, codeOf(opp)), ours: rivalNamed(human.team.name, '').bg }} head="Duel. One game." back="Back to the results" onBack={close} onOver={(t) => gamePlayed(t, t.score[0] > t.score[1])} />;
   }
   if (tourney) {
     return (
@@ -1073,6 +1078,8 @@ function QuickResults({
         onBack={() => setTourney(false)}
         onNewDraft={daily ? undefined : onNewDraft}
         onFinished={setTourneyResult}
+        onGame={gamePlayed}
+        news={<CollectionNews id={careerId} special />}
         gate={tourneyGate?.gate}
         waiting={tourneyGate?.waiting}
         onShown={tourneyGate?.onShown}
@@ -1221,6 +1228,7 @@ function QuickResults({
           </div>
         </section>
       )}
+      <CollectionNews id={careerId} />
       {move && <LeagueMove move={move} />}
       {newFiles > 0 && (
         <button type="button" className="sc-new" onClick={() => setFilesOpen(true)}>

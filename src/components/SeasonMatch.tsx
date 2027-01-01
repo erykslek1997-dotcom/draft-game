@@ -87,6 +87,7 @@ export default function SeasonMatch({
   const { at } = game;
   const counts: Counted = {
     ...game,
+    moments: true,
     onMoves: (l) => keepMoves(league, fixture.seed, packed(l)),
     onOver: (l, t) => {
       keepGame(league, fixture.seed, playedIn(at, l, t), night === undefined);

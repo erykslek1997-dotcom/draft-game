@@ -5,7 +5,7 @@
 :root .nt .rn-won small, :root .nt .rn-end small { font: 700 14px var(--cond); color: var(--ink2); }
 :root .nt .rn-won h2, :root .nt .rn-end h2 { margin: 2px 0 4px; font: 400 40px/1 var(--head); text-transform: uppercase; color: var(--ink); }
 :root .nt .rn-won p, :root .nt .rn-end p { margin: 0; font: 600 16px var(--num); color: var(--ink2); }
-:root .nt .rn-end { padding: 26px 28px; background: var(--card); color: var(--cink); border-radius: 4px; }
+:root .nt .rn-end { padding: 26px 28px; background: var(--card); color: var(--cink); border-radius: var(--r); }
 :root .nt .rn-end > b { font-size: 150px; color: var(--cink); }
 :root .nt .rn-end small, :root .nt .rn-end p { color: var(--cink2); }
 :root .nt .rn-end h2 { font-size: 52px; color: var(--cink); }
@@ -15,7 +15,7 @@
 
 
 /* a rival: what he has going for him, who he is, his five */
-:root .nt .rn-rival { background: var(--surf); border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
+:root .nt .rn-rival { background: var(--surf); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; }
 :root .nt .rn-twist { margin: 0; padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; border-bottom: 1px solid var(--rule); font: 400 14px/1.4 var(--sans); color: var(--ink2); }
 :root .nt .rn-twist b { font: 400 22px/1 var(--head); text-transform: uppercase; color: var(--ink); }
 :root .nt .rn-rival.hard .rn-twist { background: var(--gold); color: var(--cink); }
@@ -28,16 +28,16 @@
 :root .nt .rn-rival dt { font: 700 14px var(--cond); opacity: 0.85; white-space: nowrap; }
 :root .nt .rn-rival dd { margin: 0; font: 600 24px var(--num); }
 :root .nt .rn-rival .five-row { padding: 14px; gap: 8px; }
-:root .nt .rn-covered > div { height: 128px; border: 1px solid var(--rule2, var(--rule)); border-radius: 4px; display: grid; place-items: center; background: repeating-linear-gradient(135deg, var(--surf2) 0 8px, var(--surf) 8px 16px); }
+:root .nt .rn-covered > div { height: 128px; border: 1px solid var(--rule2, var(--rule)); border-radius: var(--r); display: grid; place-items: center; background: repeating-linear-gradient(135deg, var(--surf2) 0 8px, var(--surf) 8px 16px); }
 :root .nt .rn-covered b { font: 400 24px var(--head); color: var(--ink3); }
 
 /* your men: five on the floor, three beside it; a tap picks one up */
-:root .nt .rn-man { position: relative; display: block; min-width: 0; width: 100%; text-align: inherit; border-radius: 4px; transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
+:root .nt .rn-man { position: relative; display: block; min-width: 0; width: 100%; text-align: inherit; border-radius: var(--r); transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
 :root .nt button.rn-man { cursor: pointer; }
 :root .nt .rn-man > .pmini { height: auto; }
 :root .nt .rn-man > em { position: absolute; right: 9px; top: 58px; padding: 3px 8px; border-radius: 3px; background: var(--red); color: #fff; font: 700 13px var(--cond); white-space: nowrap; }
-:root .nt .rn-man.held { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-5px); }
-:root .nt .rn-man.can { box-shadow: 0 0 0 2px var(--ink); }
+:root .nt .rn-man.held { box-shadow: 0 0 0 1px var(--bg), 0 0 0 4px var(--gold); transform: translateY(-5px); }
+:root .nt .rn-man.can { box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--ink); }
 :root .nt .rn-man.no { filter: brightness(0.38); }
 :root .nt .rn-row2 { margin-top: 12px; }
 :root .nt .rn-row2-l { grid-column: 4 / 6; align-self: center; padding-left: 8px; font: 400 26px var(--head); text-transform: uppercase; color: var(--ink4, var(--ink3)); }
@@ -54,7 +54,7 @@
 :root .nt .rn-coach em { flex: none; font: 700 15px var(--cond); }
 :root .nt aside .rn-coach { padding: 10px 0; border-bottom: 1px solid var(--rule); }
 :root .nt .rn-list { display: grid; gap: 10px; }
-:root .nt .rn-list button { padding: 16px 18px; text-align: left; background: var(--card); color: var(--cink); border-radius: 4px; transition: box-shadow 0.18s ease; }
+:root .nt .rn-list button { padding: 16px 18px; text-align: left; background: var(--card); color: var(--cink); border-radius: var(--r); transition: box-shadow 0.18s ease; }
 :root .nt .rn-list .rn-coach span { color: var(--cink2); }
 :root .nt .rn-list .rn-coach b { font: 400 24px/1.1 var(--head); text-transform: uppercase; }
 :root .nt .rn-list .rn-coach em { padding: 9px 14px; border-radius: 3px; background: var(--cink); color: var(--card); }
@@ -127,7 +127,7 @@
 :root .nt .rn-door h2, :root .nt .rn-event h2 { margin: 0 0 8px; font: 400 40px/1.02 var(--head); text-transform: uppercase; color: var(--ink); }
 :root .nt .rn-door p, :root .nt .rn-event p { margin: 0 0 16px; max-width: 52ch; font: 400 17px/1.5 var(--sans); color: var(--ink2); }
 :root .nt .rn-door .btn { width: auto; min-width: 230px; margin: 0 10px 8px 0; }
-:root .nt .rn-event { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 28px; background: var(--surf); border-radius: 4px; }
+:root .nt .rn-event { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 28px; background: var(--surf); border-radius: var(--r); }
 :root .nt .rn-event-b { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
 :root .nt .rn-back .btn { min-width: 150px; min-height: 48px; }
 :root .nt .rn-event-b .btn { width: auto; min-width: 180px; min-height: 52px; padding-block: 0; margin: 0; }
@@ -138,7 +138,7 @@
 
 /* the rewards */
 :root .nt .rn-rw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-:root .nt .rn-rw button { display: flex; flex-direction: column; text-align: left; background: var(--card); color: var(--cink); border-radius: 4px; overflow: hidden; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+:root .nt .rn-rw button { display: flex; flex-direction: column; text-align: left; background: var(--card); color: var(--cink); border-radius: var(--r); overflow: hidden; transition: transform 0.18s ease, box-shadow 0.18s ease; }
 :root .nt .rn-rw i { display: grid; place-items: center; height: 116px; background: var(--red); color: #fff; font: 400 62px/1 var(--head); }
 :root .nt .rn-rw .top i { background: var(--gold); color: var(--cink); }
 :root .nt .rn-rw div { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 5px; }
@@ -147,7 +147,7 @@
 @media (hover: hover) { :root .nt .rn-rw button:not(:disabled):hover, :root .nt .rn-slots button:not(:disabled):hover { box-shadow: 0 0 0 2px var(--gold); transform: translateY(-3px); } }
 :root .nt .rn-rw.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 :root .nt .rn-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-:root .nt .rn-slots button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 6px; background: var(--card); color: var(--cink); border-radius: 4px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+:root .nt .rn-slots button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 6px; background: var(--card); color: var(--cink); border-radius: var(--r); transition: transform 0.18s ease, box-shadow 0.18s ease; }
 :root .nt .rn-slots button:disabled { opacity: 0.4; }
 :root .nt .rn-slots b { font: 400 32px/1 var(--head); }
 :root .nt .rn-slots span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 600 14px var(--cond); color: var(--cink2); }

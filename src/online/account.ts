@@ -30,6 +30,11 @@ export async function deleteAccount(): Promise<boolean> {
   if (!supabase) return false;
   const { error } = await supabase.rpc('delete_my_account');
   if (error) return false;
+  try {
+    localStorage.removeItem('draftverse.owner.v1'); // nobody's now: signing out below leaves them here (AccountBar's claimProgress)
+  } catch {
+    // nothing was kept
+  }
   await supabase.auth.signOut();
   return true;
 }
@@ -40,6 +45,17 @@ function defaultNickname(session: Session): string {
   return name.slice(0, 24).padEnd(2, '.');
 }
 
+/** The name he had last time, for a visit that can't reach the server (never the one from Google: a room would show it). */
+const NICK_KEY = 'draftverse.nick.v1';
+function lastNickname(id: string): string {
+  try {
+    const x = JSON.parse(localStorage.getItem(NICK_KEY) ?? 'null') as { id: string; nickname: string } | null;
+    return x?.id === id ? x.nickname : 'Player';
+  } catch {
+    return 'Player';
+  }
+}
+
 /** Reads the player's profile; on first sign-in there is none yet and the player picks a name. */
 async function loadAccount(session: Session): Promise<Account | null> {
   if (!supabase) return null;
@@ -48,13 +64,22 @@ async function loadAccount(session: Session): Promise<Account | null> {
   const id = session.user.id;
   // 2026-11-12: a session can outlive its account (deleted in the dashboard): ask the server, and if
   // the user is gone, sign out instead of asking a ghost for a name (a softlock in the playtest).
+  // 2027-01-01: only when the server says so. Without a connection he is still signed in, and nobody asks him for a name.
   const { data: who, error: whoError } = await supabase.auth.getUser();
-  if (whoError || !who.user) {
+  if (whoError ? (whoError.status ?? 0) >= 400 && whoError.status! < 500 && whoError.status !== 429 : !who.user) {
     await supabase.auth.signOut({ scope: 'local' });
     return null;
   }
-  const { data } = await supabase.from('profiles').select('nickname').eq('id', id).maybeSingle();
-  if (data?.nickname) return { id, nickname: data.nickname as string };
+  const { data, error } = await supabase.from('profiles').select('nickname').eq('id', id).maybeSingle();
+  if (data?.nickname) {
+    try {
+      localStorage.setItem(NICK_KEY, JSON.stringify({ id, nickname: data.nickname }));
+    } catch {
+      // asked again next time
+    }
+    return { id, nickname: data.nickname as string };
+  }
+  if (error) return { id, nickname: lastNickname(id) };
   return { id, nickname: defaultNickname(session), needsName: true };
 }
 

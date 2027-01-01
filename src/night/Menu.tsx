@@ -1,10 +1,12 @@
-import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
+import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING, FULL_COLLECTION_FOR_PREVIEW } from '../components/testingFlags';
 import { untell } from './story';
 import { asNewcomer, filmDue, filmSeen, firstGameOver, newcomer, pretending } from '../components/firstGame';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { COLLECTION_SIZE, onCollection, openCollection, ownedBy, ownedCount } from '../components/collection';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, tomorrowKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
+import type { NightOfDay } from '../components/momentDays';
 import { dailyDayLabel, dailyDraftDay, dayTitle, type DailyDraftDay, type DailyDraftMode } from '../dailyDraftDay';
 import { dailyDraftResult, ordinal } from '../components/dailyDraftProgress';
 import { readDraftSaveSummary, type DraftSaveSummary } from '../draftSaveSummary';
@@ -108,6 +110,11 @@ export function NightMenu({
 }) {
   const [synced, setSynced] = useState(0);
   // 2026-12-29 (the first-game audit): who has never finished a game sees one, and everything else under it
+  const drafted = useSyncExternalStore(onCollection, ownedCount), owned = FULL_COLLECTION_FOR_PREVIEW ? COLLECTION_SIZE : drafted;
+  /** A famous night with its anniversary today, unless its card is yours already. */
+  const [nights, setNights] = useState<NightOfDay[]>([]);
+  useEffect(() => void import('../data/momentDays.json').then((m) => setNights((m.default as unknown as Record<string, NightOfDay[]>)[new Date().toLocaleDateString('sv-SE').slice(5)] ?? [])).catch(() => {}), []);
+  const tonight = nights.find(([id, who]) => !ownedBy(who)?.x?.[`m:${id}`]);
   const [fresh, setFresh] = useState(newcomer), first = fresh && (pretending() || (!savedDraft && sharedSeed === null));
   // 2026-12-30 (the user): what the game is, before anything else, once
   const [film, setFilm] = useState(filmDue);
@@ -349,6 +356,17 @@ export function NightMenu({
                     </span>
                     <em>{miniCell.played ? '' : 'Play'}</em>
                   </button>
+                  {tonight && (
+                    <button type="button" className="f3-day" onClick={() => openCollection(`${tonight[1]}|m:${tonight[0]}`)}>
+                      <span>
+                        <small>On this day in {tonight[3]}</small>
+                        <b>
+                          {tonight[1]}, {tonight[2]}
+                        </b>
+                      </span>
+                      <em>His card</em>
+                    </button>
+                  )}
                 </div>
               </div>}
               <div className="f3-play" id="f3-play">
@@ -407,6 +425,20 @@ export function NightMenu({
                         {howBtn(m)}
                       </li>
                     ))}
+                  {(!first || FULL_COLLECTION_FOR_PREVIEW) && (
+                    <li>
+                      <button type="button" className="f3-row" onClick={() => openCollection()}>
+                        <span className="f3-big">{owned}</span>
+                        <span className="f3-row-t">
+                          <b>The Collection</b>
+                          <small>{owned ? `of ${COLLECTION_SIZE.toLocaleString('en-US')} cards are yours` : 'Every player you draft stays here'}</small>
+                        </span>
+                        <span className="f3-arr" aria-hidden>
+                          →
+                        </span>
+                      </button>
+                    </li>
+                  )}
                   {first && (
                     <li>
                       <button type="button" className="f3-row" onClick={() => (window.scrollTo({ top: 0 }), firstGameOver(), setFresh(false))}>
