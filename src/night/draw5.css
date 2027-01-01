@@ -119,10 +119,6 @@
   .pcard .pc-bar.over { background: var(--cred); }
   .pcard .pc-bar.over span { font: italic 600 13px var(--sans); letter-spacing: 0; opacity: 1; text-transform: none; }
   .pcard .took { top: 68px; right: 12px; }
-  /* PRIME 95+ on the intro film's card; everywhere else `finish.css` */
-  .card.pcard.gold { box-shadow: inset 0 0 0 2px var(--gold); }
-  .pcard.gold .pc-lab { border-color: #C99A2E; }
-  .pcard.gold .pc-lab-r b { background: linear-gradient(160deg, #7A5A12, #C99A2E 40%, #8C6A18 55%, #B8902F); -webkit-background-clip: text; background-clip: text; color: transparent; }
   /* the face-down Joker */
   .card.pcard.pjoker { background: var(--card); }
   .pjoker .pc-lab { border-color: var(--gold); }

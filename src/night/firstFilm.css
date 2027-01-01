@@ -77,26 +77,36 @@
 .nt .ff-five.ff-late .ff-slot > span { opacity: 0; }
 /* they are five */
 .nt .ff-five.all .ff-slot { animation: ff-all 0.6s ease-in-out calc(1.2s + var(--turn) * 0.1s); }
-.nt .ff-slot { position: relative; min-height: 0; border: 1px dashed #4A4B50; border-radius: 3px; display: grid; place-items: center; }
+.nt .ff-slot { position: relative; min-height: 0; border: 1px dashed #4A4B50; border-radius: 6px; display: grid; place-items: center; }
 .nt .ff-slot > span { font: 700 26px var(--cond); color: var(--ink3); }
-.nt .ff-small { position: absolute; inset: -1px; display: flex; flex-direction: column; padding: 5px; border-radius: 3px; background: var(--card); color: var(--cink); text-align: center; }
+/* made of the same as every card (`finish.css`): the metal, and the paper on it */
+.nt .ff-small { --fr: 4px; position: absolute; inset: -1px; isolation: isolate; display: flex; flex-direction: column; padding: calc(var(--fr) + 3px); border-radius: 6px; background: var(--metal); color: var(--cink); text-align: center; }
+.nt .ff-small::before { content: ''; position: absolute; z-index: -1; inset: var(--fr); border-radius: 3px; background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
 .nt .ff-slot[data-spot="SF"] .ff-small, .nt .ff-slot .ff-small.over { animation: ff-buy 0.55s cubic-bezier(0.2, 0.8, 0.25, 1); }
 .nt .ff-slot .ff-small.out { animation: ff-turn 0.35s cubic-bezier(0.45, 0, 0.85, 0.7) forwards; }
 .nt .ff-slot .ff-small.next { animation: ff-round 0.55s cubic-bezier(0.15, 0.4, 0.2, 1) 0.35s backwards; }
-.nt .ff-small i { flex: 1; min-height: 0; border-radius: 2px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; background: var(--team); }
+.nt .ff-small i { flex: 1; min-height: 0; border-radius: 3px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; background: var(--team); }
 .nt .ff-small img { height: 100%; max-width: 100%; object-fit: cover; object-position: 50% 0; }
 .nt .ff-small b { margin-top: 6px; font: 700 21px/1.05 var(--cond); text-transform: uppercase; white-space: nowrap; }
 .nt .ff-small.over span { background: var(--red); color: #FFF; }
-.nt .ff-small span { margin-top: 3px; padding: 5px 0; border-radius: 2px; background: var(--cink); color: var(--card); font: 600 16px/1 var(--num); white-space: nowrap; animation: ff-stay 0.25s ease-out; }
+.nt .ff-small span { margin-top: 3px; padding: 5px 0; border-radius: 3px; background: var(--cink); color: var(--card); font: 600 16px/1 var(--num); white-space: nowrap; animation: ff-stay 0.25s ease-out; }
 .nt .ff-fan { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .nt .ff-fan > .card.pcard { grid-area: 1 / 1; width: 232px; min-width: 0; height: auto; cursor: inherit; transform: scale(var(--big)); animation: ff-card calc(var(--each) + 0.55s) linear calc(var(--turn) * var(--each)) both; }
 .nt .ff-fan > .card.pcard:last-child { animation: ff-deal 0.8s cubic-bezier(0.2, 0.8, 0.25, 1) calc(var(--turn) * var(--each)) backwards; }
 .nt .ff-climb { display: inline-grid; font-style: normal; }
 .nt .ff-climb u { grid-area: 1 / 1; text-decoration: none; opacity: 0; animation: ff-while linear both; }
 .nt .ff-climb u:last-child { animation: ff-stays 0.2s linear both; }
-.nt .ff-fan .card .pc-lab-r b { background: none; color: var(--cink); }
-.nt .ff-fan .pc-lab-r .ff-climb { justify-items: end; }
-.nt .ff-fan .pc-lab-r u:last-child { background: linear-gradient(160deg, #7A5A12, #C99A2E 40%, #8C6A18 55%, #B8902F); -webkit-background-clip: text; background-clip: text; color: transparent; transform-origin: 100% 50%; animation: ff-peak 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+/* his frame and the plate under his number, one over another as he gets better */
+.nt .ff-metal { position: absolute; z-index: -2; inset: 0; border-radius: inherit; background: var(--metal); animation: ff-stay 0.18s linear both; }
+.nt .ff-metal:first-child { animation: none; }
+.nt .ff-metal.plate { z-index: 0; background: var(--plate); }
+/* the light of gold comes with the gold */
+.nt.nt.nt .ff-fan .card.pcard.gold:not(.sel) { box-shadow: none; overflow: visible; }
+.nt .ff-metal.gold:not(.plate) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 24px rgba(229, 192, 106, 0.5); }
+.nt .ff-fan .pc-lab-r { position: relative; }
+.nt .ff-fan .pc-lab-r > :not(.ff-metal) { position: relative; z-index: 1; }
+.nt .ff-fan .pc-lab-r .ff-climb { justify-items: center; }
+.nt .ff-fan .pc-lab-r .ff-climb u:last-child { transform-origin: 50% 50%; animation: ff-peak 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 /* the last shot: the floor from above, as in the live game */
 .nt .ff-floor { position: absolute; inset: 0; display: grid; place-content: center; pointer-events: none; }
 .nt .ff-court { position: relative; height: var(--body); aspect-ratio: 50 / 35; }
@@ -166,18 +176,18 @@
   .nt .ff-slot { grid-column: span 2; }
   .nt .ff-slot[data-spot="PF"] { grid-column: 2 / span 2; }
   .nt .ff-slot > span { font-size: 20px; }
-  .nt .ff-small { padding: 3px; }
+  .nt .ff-small { --fr: 3px; }
   .nt .ff-small b { margin-top: 4px; font-size: 15px; }
   .nt .ff-small span { padding: 4px 0; font-size: 13px; letter-spacing: -0.03em; }
   /* the card at its full size, not the small one of a phone's hand */
-  .nt .ff-fan .pcard { padding: 7px; gap: 7px; }
+  .nt .ff-fan .pcard { gap: 7px; }
   .nt .ff-fan .pc-lab { padding: 5px 8px; border-width: 2px; }
   .nt .ff-fan .pc-lab-l span { font-size: 11px; }
   .nt .ff-fan .pc-lab-l b { font-size: 19px !important; }
-  .nt .ff-fan .pc-lab-r { padding-left: 8px; }
+  .nt.nt.nt .ff-fan .pcard.fin .pc-lab-r { margin: -5px -8px -5px 0; padding: 5px 7px; }
   .nt .ff-fan .pc-lab-r span { font-size: 10px; letter-spacing: 0.14em; }
   .nt .ff-fan .pc-lab-r b { font-size: 34px; }
-  .nt .ff-fan .pc-win { height: 168px; }
+  .nt.nt.nt .ff-fan .card.pcard.fin .pc-win { height: 168px; }
   .nt .ff-fan .pc-rep b { font-size: 22px; }
   .nt .ff-fan .pc-rep span { margin-top: 3px; font-size: 10px; letter-spacing: 0.1em; }
   .nt .ff-fan .pc-bar { padding: 6px 0 7px; }
