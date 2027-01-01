@@ -38,3 +38,5 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Rashard Lewis | 1740.png | 2027-01-01 |
 | Andrei Kirilenko | 1905.png | 2027-01-01 |
 | Jason Kidd | 467.png | 2027-01-01 |
+| Shane Battier | 2203.png | 2027-01-01 |
+| Lamar Odom | 1885.png | 2027-01-01 |
