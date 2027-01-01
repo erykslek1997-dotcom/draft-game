@@ -49,3 +49,6 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Tom Chambers | comic-tom-chambers.png | 2027-01-01 |
 | Fat Lever | comic-fat-lever.png | 2027-01-01 |
 | Ralph Sampson | comic-ralph-sampson.png | 2027-01-01 |
+| John Starks | comic-john-starks.png | 2027-01-01 |
+| Detlef Schrempf | comic-detlef-schrempf.png | 2027-01-01 |
+| Slick Watts | comic-slick-watts.png | 2027-01-01 |
