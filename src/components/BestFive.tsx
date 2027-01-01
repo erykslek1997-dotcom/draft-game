@@ -73,9 +73,8 @@ import {
 import { usualOf, type Match, type State } from '../engine/planGame';
 import { asked, firstPlan } from './planAsk';
 import { finished, fivesMatch, forgetOne } from './oneGame';
-import OneMatch from './OneMatch';
+import { OneMatch, WatchGame, readyMatch } from './matchScreens';
 import { rivalNamed } from './PlanPieces';
-import WatchGame from './WatchGame';
 import { NightHowTo, NightSettings } from '../night/Dialogs';
 import { LevelLine } from '../night/LevelLine';
 import { Tomorrow } from '../night/Tomorrow';
@@ -229,6 +228,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
   const aiPhase = aiTurn?.phase ?? null;
   const picking = stage === 'draft' && (!STARTER_SLOTS.every((s) => lineup[s]) || !!aiTurn);
   useOnePlace(picking ? `${activeSlot}|${aiTurn?.slot}|${aiPhase}|${freshSlot}` : null, !!daily);
+  useEffect(readyMatch, []);
   // What Submit needs is worked out while you compare the two fives, a piece at a time once the cards lie there: the button used to stand
   // still for a third of a second, and for a whole one on a phone.
   useEffect(() => {
