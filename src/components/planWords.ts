@@ -4,13 +4,13 @@ import type { Lineup } from '../engine/bestFive';
 import { chasedBy, gameThree, onWhom, OPEN, RIM, type BoxLineStats, type DefenseFocus } from '../engine/liveGame';
 import { breakPoints, elapsed, FOUL_OUT, foulsOf, freshOf, linesOf, menOf, paceIn, runAt, samePlan, secondsOf, seenOf, shotsOver, TROUBLE, whereFrom, type Clock, type Match, type Plan, type Side, type State, type Usual } from '../engine/planGame';
 import { surprises } from '../engine/planTargets';
-import { attackSeen, defenseSeen, nameOf, tempoSeen, type Men } from './planNames';
+import { attackSeen, capital, defenseSeen, nameOf, tempoSeen, type Men } from './planNames';
+import { saidOf } from './playWords';
 
 /** What the match with a plan says: the choices by name, how a squad fits them, what comes out of them, and what one sees from the bench. */
 export * from './planNames';
 export const everybody = (m: Match): Men => new Map(m.teams.flatMap((c) => c.men.map((p) => [p.id, p])));
 const best = (l: PlayerSpan[], f: (p: PlayerSpan) => number, n = 1) => [...l].sort((a, b) => f(b) - f(a)).slice(0, n);
-const both = (l: PlayerSpan[]) => l.map(nameOf).join(', ');
 
 /* ------------------------------ the scouting report ------------------------------ */
 /** What an average team does here in a game (`scripts/simPlan.ts`, 120 teams). */
@@ -37,7 +37,7 @@ export function looseShooter(off: Lineup, def: Lineup, d: Pick<Partial<Plan>, 'd
 }
 /** For both sides, by who has the ball, while a plan is on. */
 export const looseIn = (p: Pick<State['parts'][number], 'fives' | 'plans'>): [Loose | null, Loose | null] => [looseShooter(p.fives[0], p.fives[1], p.plans[1]), looseShooter(p.fives[1], p.fives[0], p.plans[0])];
-export const looseFact = (l: Loose) => `${nameOf(l.by)} has to guard ${nameOf(l.p)}: open threes.`;
+export const looseFact = (l: Loose) => `${nameOf(l.by)} on ${nameOf(l.p)}. That’s open threes all night.`;
 
 /* ------------------------------ what comes out of it ------------------------------ */
 /** One line under a plan: today, and what is usual here after as many minutes. `tone`: good or bad for you. */
@@ -160,61 +160,68 @@ export interface Line {
   more?: string;
   tone?: 'up' | 'dn';
 }
-const MAKES: Partial<Record<Happened['kind'], string>> = { three: 'hits the three', corner: 'hits the three from the corner', mid: 'hits the jumper', hook: 'hooks it in', floater: 'floats it in', layup: 'scores at the rim', dunk: 'throws it down', lob: 'finishes the lob', putback: 'cleans up the miss' };
+const MAKES: Partial<Record<Happened['kind'], string>> = { three: 'hits the three', corner: 'hits the three from the corner', mid: 'hits the jumper', hook: 'hooks it in', floater: 'floats it in', layup: 'scores at the rim', dunk: 'throws it down', lob: 'finishes the lob', putback: 'cleans up the mess' };
 /** What happened in a play, said with the plan behind it. `plain`: no plan had anything to do with it. */
 export function playLine(live: NonNullable<State['live']>, w: Happened, plans: [Plan, Plan], men: Men, loose: [Loose | null, Loose | null]): Line & { plain?: boolean } {
   const a = plans[w.side], d = plans[w.side ? 0 : 1], mine = w.side === 0, p = live.players[w.side][w.by], by = nameOf(p), other = w.stop === null ? null : nameOf(live.players[w.side ? 0 : 1][w.stop]);
   const made = w.pts > 0 && w.kind !== 'ft', three = w.kind === 'three' || w.kind === 'corner' || w.kind === 'miss3', rim = /dunk|layup|lob|putback|hook/.test(w.kind), chased = chasedBy(d), doubled = chased.includes(p.id), trapped = d.defense === 'trap' && d.stop === p.id, star = chased.length ? men.get(chased[0]) : undefined, left = d.defense === 'leave' && d.stop === p.id;
-  const say = (text: string): Line => ({ text, tone: w.kind === 'ft' ? (w.made ? (mine ? 'up' : 'dn') : undefined) : made === mine ? 'up' : 'dn' }), We = mine ? 'You' : 'They', Them = mine ? 'They' : 'You';
+  const say = (text: string): Line => ({ text, tone: w.kind === 'ft' ? (w.made ? (mine ? 'up' : 'dn') : undefined) : made === mine ? 'up' : 'dn' }), We = mine ? 'You' : 'They', Them = mine ? 'They' : 'You', them = mine ? 'them' : 'you', their = mine ? 'their' : 'your';
   // the same thing is not said the same way every time
   const one = (...l: string[]) => say(l[w.i % l.length]);
-  if (w.kind === 'ft') return d.defense === 'hack' && d.stop === p.id ? say(`${Them} foul ${by} on purpose: ${w.made} of 2`) : { ...say(`${by} makes ${w.made} of 2 at the line`), plain: true };
-  if (trapped && w.kind === 'steal') return one(`${Them} double ${by}, and ${other} takes the ball`, `Two men jump at ${by}: ${other} steals it`);
-  if (d.defense === 'scramble' && w.kind === 'steal') return one(`Hands everywhere: ${other} steals it from ${by}`, `${by} looks for the free man, and ${other} takes the ball`);
-  if (d.defense === 'zone131' && w.kind === 'steal') return one(`A hand in the lane: ${other} takes the pass from ${by}`, `${other} waits for the pass, and takes it from ${by}`);
-  if (doubled) return made ? one(`${by} never gets a free step, and it still goes in`, `${by} scores with a man all over him`) : w.kind === 'steal' ? one(`${other} follows ${by} everywhere, and steals the ball`, `${by} can't shake ${other}, who takes the ball`) : w.kind === 'block' ? say(`${by} shoots over his shadow, and ${other} blocks it`) : one(`${by} can't get free: the shot misses`, `${by} shoots with a man on him and misses`);
-  if (w.kind === 'steal') return a.tempo === 'push' && w.i % 2 ? say(`${We} run too fast: ${other} steals it from ${by}`) : a.attack === 'iso' && a.star === p.id ? say(`${by} goes alone, and ${other} steals the ball`) : { ...say(`${other} steals it from ${by}`), plain: true };
-  if (w.kind === 'block') return d.defense === 'drop' ? one(`${other} waits under the basket and blocks ${by}`, `${by} comes off the screen, and ${other} blocks him`) : d.defense === 'zone23' ? one(`Three men under the basket, and ${other} blocks ${by}`, `${by} goes into the zone, and ${other} blocks him`) : d.defense === 'paint' ? one(`The paint is closed: ${other} blocks ${by}`, `${other} waits at the rim and blocks ${by}`) : { ...say(`${other} blocks ${by}`), plain: true };
+  if (w.kind === 'ft') return d.defense === 'hack' && d.stop === p.id ? one(`${Them} foul ${by} on purpose, and he makes ${w.made} of 2`, `${by} has to shoot two. ${w.made ? `He makes ${w.made}` : 'Look away'}`) : { ...say(`${by} makes ${w.made} of 2 at the line`), plain: true };
+  if (trapped && w.kind === 'steal') return one(`Four arms around ${by}, and two of them belong to ${other}. Gone`, `Two men jump at ${by}, and ${other} runs off with the ball`);
+  if (d.defense === 'scramble' && w.kind === 'steal') return one(`Hands everywhere, and ${other} rips it from ${by}`, `${by} looks for the free man, and ${other} says thank you`);
+  if (d.defense === 'zone131' && w.kind === 'steal') return one(`${by} throws it right into the arms of ${other}`, `${other} was waiting for that pass from ${by}`);
+  if (doubled) return made ? one(`${by} has a man in his jersey and scores anyway`, `Nothing ${Them === 'You' ? 'you' : 'they'} can do. ${by} scores with a man all over him`) : w.kind === 'steal' ? one(`${by} can’t shake ${other}, and now the ball is gone, too`, `${other} sticks to ${by} and comes away with the ball`) : w.kind === 'block' ? say(`${by} shoots over his shadow, and the shadow swats it. ${other}`) : one(`${by} can’t breathe out there, and the shot shows it`, `${by} shoots with a man all over him, and misses`);
+  if (w.kind === 'steal') return a.tempo === 'push' && w.i % 2 ? say(`${We} run faster than the ball, and ${other} takes it from ${by}`) : a.attack === 'iso' && a.star === p.id ? say(`${by} goes alone, and ${other} picks his pocket`) : { ...say(`${other} steals it from ${by}`), plain: true };
+  if (w.kind === 'block') return d.defense === 'drop' ? one(`${other} never left the rim, and ${by} finds out`, `${by} comes off the screen, and ${other} sends it back`) : d.defense === 'zone23' ? one(`Three men under the rim, and ${other} swats ${by}`, `${by} walks into a wall, and the wall is called ${other}`) : d.defense === 'paint' ? one(`The lane is locked. ${other} swats ${by}`, `${other} and the whole family were waiting for ${by}`) : { ...say(`${other} blocks ${by}`), plain: true };
   // the last shot of the trip, and the man it went over
   const m = live.moments[w.i], tested = m?.over?.length ? live.players[w.side ? 0 : 1][m.over[m.over.length - 1][0]] : undefined, prey = a.attack === 'hunt' && tested?.id === a.hunt ? nameOf(tested) : null;
-  if (prey && !w.brk) return made ? one(`${We} go at ${prey}, and ${by} scores over him`, `${by} takes ${prey} on and scores`, `${prey} again, and ${by} scores`) : one(`${We} go at ${prey}, but ${by} misses`, `${by} takes ${prey} on: no good`);
-  if (made && !w.brk && a.attack === 'glass' && (m?.second ?? 0) > 0) return w.kind === 'putback' ? one(`${by} gets the miss back and scores`, `${We} go for every miss: ${by} puts it in`) : one(`Second shot, and ${by} makes it`, `${We} get the miss back, and ${by} scores`);
-  if (w.brk && d.attack === 'glass' && a.tempo !== 'push') return one(`${Them} all went for the rebound, and ${by} runs: two points`, `Nobody is back, and ${by} scores`);
+  if (prey && !w.brk) return made ? one(`${We} find ${prey}, and ${by} scores right over him`, `${by} looks for ${prey}, finds him and scores`, `Poor ${prey}. ${by} scores`, `${prey} on ${by}. You know how that ends`, `${by} licks his lips and goes right at ${prey}`, `Somebody help ${prey}. ${by} scores`, `${by} against ${prey} should be illegal`) : one(`${We} go at ${prey}, and for once he survives. ${by} misses`, `${by} has ${prey} where he wants him, and misses`, `${prey} holds on for dear life, and ${by} misses`);
+  if (made && !w.brk && a.attack === 'glass' && (m?.second ?? 0) > 0) return w.kind === 'putback' ? one(`Nobody boxes out ${by}, and he cleans up the mess`, `Miss it, get it, score it. ${by}`) : one(`A second chance, and ${by} takes it`, `${We} get the miss back, and ${by} says thank you`);
+  if (w.brk && d.attack === 'glass' && a.tempo !== 'push') return one(`${Them} all went for the rebound, and ${by} is all alone down there`, `Nobody is back, and ${by} can take his time`);
   // a weak man on a shooter: that is why he is open
   const late = three && loose[w.side]?.p.id === p.id ? nameOf(loose[w.side]!.by) : null;
-  if (late) return made ? one(`${by} loses ${late} and makes the three`, `${late} is late, and ${by} makes the three`) : one(`${by} loses ${late}, but the three misses`, `${late} is late, but ${by} misses the three`);
+  if (late) return made ? one(`${late} is a step late, and ${by} makes him pay, three`, `${by} loses ${late} and buries the three`) : one(`${late} is late, and ${by} lets him off the hook, no three`, `${by} loses ${late}, and the three rims out`);
   // your own attack first: you called it
-  if (a.tempo === 'push' && w.brk) return one(`${We} run, and ${by} scores before ${mine ? 'they' : 'you'} are back`, `${We} are off again: ${by} on the break`, `Nobody is back in time, and ${by} scores`);
-  if (a.attack === 'iso' && a.star === p.id) return made ? one(`Everybody clears out, and ${by} scores`, `${by} takes his man alone and scores`, `${by} again, and it is good`) : one(`Everybody clears out, but ${by} misses`, `${by} takes his man alone: no good`);
-  if (left) return made ? one(`${Them} leave ${by} alone, and he makes it`, `Nobody goes out to ${by}, and it falls`) : one(`${Them} leave ${by} alone, and he misses`, `Nobody goes out to ${by}: no good`);
+  if (a.tempo === 'push' && w.brk) return one(`${We} run, and ${by} scores before ${mine ? 'they' : 'you'} turn around`, `${We} take off, and nobody catches ${by}`, `Blink and you miss it. ${by} on the break`, `${Them} are still walking, and ${by} has scored`);
+  // on the break nobody has a defense or a play yet
+  if (w.brk && made) return { ...say(`${by} beats them down the floor`), plain: true };
+  if (a.attack === 'iso' && a.star === p.id) return made ? one(`Everybody gets out of the way, and ${by} goes to work`, `${by}, one on one. That was never fair`, `${by} is enjoying this`, `Four men watch, and ${by} scores`, `${by} waves everybody away and scores`, `Nobody helps, and nobody could. ${by}`) : one(`Everybody gets out of the way, and ${by} misses`, `${by} goes alone, and this one doesn’t fall`, `Four men watch ${by} miss`);
+  if (left) return made ? one(`${Them} leave ${by} alone, and he makes ${them} sorry`, `Nobody goes out to ${by}, and he doesn’t mind at all`) : one(`${Them} leave ${by} alone, and you can see why`, `All the time in the world, and ${by} misses`);
   if (a.attack === 'pick' && (p.id === a.star || p.id === a.roll)) {
     const mate = nameOf(men.get(p.id === a.star ? a.roll! : a.star)!);
-if (p.id === a.roll) return made ? one(`${mate} finds ${by} off the screen, and he ${three ? 'makes the three' : 'scores'}`, three ? `${by} sets the screen, pops out and makes the three` : `${by} sets the screen, rolls and scores`) : one(`${by} rolls to the rim, but misses`, `${mate} finds ${by} off the screen: no good`);
-    return made ? one(`${by} comes off ${mate}'s screen and scores`, `${mate} sets the screen, and ${by} makes it`) : one(`${by} comes off ${mate}'s screen and misses`, `${mate} sets the screen: ${by} misses`);
+    if (p.id === a.roll) return made ? one(three ? `${by} sets the screen, pops out and buries the three` : `${by} sets the screen, rolls, and ${mate} finds him`, `${mate} sees ${by} come off the screen, and it’s ${three ? 'three' : 'two'}`) : one(`${mate} finds ${by}, and he can’t finish it`, `${by} comes off the screen all alone and misses`);
+    return made ? one(`${mate} flattens somebody, and ${by} walks through the door`, `${by} comes off ${mate}’s screen, and nobody is there`) : one(`${by} comes off ${mate}’s screen and misses`, `${mate} sets the screen, and ${by} wastes it`);
   }
-  if (d.defense === 'threes' && three) return made ? one(`${Them} guard the line, ${by} hits the three anyway`, `A hand in the face, and ${by} makes the three`) : one(`${Them} guard the line: ${by} misses the three`, `A hand in the face: ${by} misses the three`);
-  if (d.defense === 'threes' && rim) return one(`${Them} guard the line, so the rim is open: ${by} scores`, `Everybody is out on the shooters, and ${by} scores inside`);
-  if (d.defense === 'paint' && three) return made ? one(`${Them} close the paint, so ${by} is open from three`, `Five men in the paint, and ${by} makes the three`) : say(`${Them} close the paint. ${by} is open from three, and misses`);
-  if (d.defense === 'paint' && rim) return one(`${Them} close the paint, and ${by} scores anyway`, `The paint is full, and ${by} still scores`);
-  if (d.defense === 'zone23' && three) return made ? one(`The zone is late to the ${w.kind === 'corner' ? 'corner' : 'ball'}, and ${by} makes the three`, `Three men under the basket, and ${by} is free: three points`) : one(`${by} is free outside the zone, and misses`, `The zone lets ${by} shoot: no good`);
-  if (d.defense === 'zone23' && rim) return one(`Through the middle of the zone, and ${by} scores`, `The zone is closed, and ${by} still scores`);
-  if (d.defense === 'zone32' && rim) return one(`Nobody is home behind the zone, and ${by} scores`, `The ball gets behind the zone, and ${by} scores`);
-  if (d.defense === 'zone32' && three) return made ? one(`A hand in his face at the line, and ${by} makes it`, `The zone is out there, and ${by} makes the three anyway`) : one(`Three men at the line: ${by} misses`, `The zone gets out to ${by}: no good`);
-  if (d.defense === 'zone131' && made && three) return one(`One pass too many for the zone: ${by} makes the three`, `${by} waits in the corner of the zone, and makes it`);
-  if (d.defense === 'switch' && made) return one(`${Them} switch, and ${by} scores over the new man`, `Another switch, and ${by} takes it to the basket`);
-  if (d.defense === 'drop' && made && w.kind === 'mid') return one(`${mine ? 'Their' : 'Your'} big man stays back, and ${by} hits the jumper`, `${by} stops in front of the big man, and it is good`);
-  if (star && star.id !== p.id && made) return one(`${Them} watch ${nameOf(star)}, so ${by} is open and scores`, `${by} is left alone and scores`);
-  if ((d.defense === 'trap' || d.defense === 'scramble') && made) return one(`The ball gets out of the ${d.defense === 'trap' ? 'trap' : 'double team'}, and ${by} is free: he scores`, `Somebody is free, and it is ${by}, who scores`);
-  if (a.attack === 'move' && made && /assist/.test(live.moments[w.i].play!.text)) return one(`The ball goes round until ${by} is free, and he scores`, `One pass more, and ${by} scores`);
-  if (a.attack === 'hunt' && a.hunt === RIM && rim) return one(`${We} go at the rim, and ${by} scores`, `Nobody protects the rim: ${by} scores`);
-  if (a.attack === 'inside' && rim) return one(`${We} go inside, and ${by} scores`, `The ball goes inside to ${by}: two points`);
-  if (a.attack === 'threes' && three) return made ? one(`${We} look for the three, and ${by} makes it`, `Another three: ${by} makes it`) : say(`${We} look for the three: ${by} misses`);
+  if (d.defense === 'threes' && three) return made ? one(`A hand in his face, and ${by} hits the three anyway`, `${by} gets no air at all, and it’s still three`) : one(`No air out there, and ${by} misses the three`, `A hand in his face, and ${by} misses the three`);
+  if (d.defense === 'threes' && rim) return one(`Everybody is out on the shooters, and ${by} has the rim to himself`, `The lane is empty, and ${by} noticed`, `Nobody helps under the basket, and ${by} scores`, `${by} gets by his man, and there’s nobody behind him`, `${Them} guard the arc, so ${by} takes the front door`);
+  if (d.defense === 'paint' && three) return made ? one(`Five men in the lane, and ${by} is all alone at the arc. Three`, `${Them} lock the lane, so ${by} just shoots the three`) : say(`${Them} lock the lane, and ${by} misses a wide open three`);
+  if (d.defense === 'paint' && rim) return one(`The lane is full, and ${by} goes through all of ${them}`, `${by} finds a door in there and scores`, `Arms everywhere in the lane, and ${by} scores through them`);
+  if (d.defense === 'zone23' && three) return made ? one(w.kind === 'corner' ? `Nobody is in the corner except ${by}. Three` : `The zone gets there late, and ${by} drills the three`, `Three men guard the rim, and ${by} stands alone. Three`) : one(`The zone forgets ${by}, and he misses the three`, `The zone lets ${by} shoot, and it works`);
+  if (d.defense === 'zone23' && rim) return one(`Right through the middle of the zone, and ${by} scores`, `Three men under the rim, and ${by} still gets his two`, `The zone closes, and ${by} is already inside`);
+  if (d.defense === 'zone32' && rim) return one(`Nobody is home behind the zone, and ${by} lets himself in`, `The ball gets behind the zone, and ${by} says thank you`);
+  if (d.defense === 'zone32' && three) return made ? one(`Three men at the arc, and ${by} shoots over all of them`, `The zone is right there, and ${by} hits the three anyway`) : one(`Three men at the arc, and ${by} misses`, `The zone jumps out at ${by}, and he misses the three`);
+  if (d.defense === 'zone131' && made && three) return one(`One pass too many for the zone, and ${by} hits the three`, `${by} waits in the corner until somebody finds him. Three`);
+  if (d.defense === 'switch' && made) return one(`${Them} switch, and ${by} likes the new man a lot better`, `A new man on ${by}, and ${by} goes right at him`);
+  if (d.defense === 'drop' && made && w.kind === 'mid') return one(`${mine ? 'Their' : 'Your'} big man stays home, and ${by} shoots right in front of him`, `${by} stops in front of ${their} big man and hits it`);
+  if (star && star.id !== p.id && made) return one(`Everybody watches ${nameOf(star)}, and ${by} scores`, `${by} waves his arms, gets the ball and scores`);
+  if ((d.defense === 'trap' || d.defense === 'scramble') && made) return one(`Two men on the ball, so ${by} is free, and he scores`, `The ball gets out, and ${by} is all alone`, `Two on one means four on three. ${by} scores`, `${Them} forgot somebody, and his name is ${by}`);
+  if (a.attack === 'move' && made && /assist/.test(live.moments[w.i].play!.text)) return one(`The ball goes round and round until ${by} is free`, `One more pass, and ${by} can’t miss`, `Everybody touches it, and ${by} finishes it`, `The pass beats everybody, and ${by} scores`);
+  if (a.attack === 'hunt' && a.hunt === RIM && rim) return one(`${We} go straight at the rim, and ${by} finishes`, `Nobody gets in his way, and ${by} scores`);
+  if (a.attack === 'inside' && rim) return one(`Down low to ${by}, and that’s two`, `${We} feed ${by}, and he eats`);
+  if (a.attack === 'threes' && three) return made ? one(`Green light, and ${by} hits the three`, `Bombs away. ${by}, three`) : one(`Green light, and ${by} misses the three`, `The three goes up, and ${by} misses`);
   return { ...say(made ? `${by} ${MAKES[w.kind] ?? 'scores'}` : three ? `${by} misses the three` : `${by} misses the jumper`), plain: true };
 }
 /** The engine's own line for the list, without the dashes: what he did, `by` whose pass or into whose hands, and `more`: that, and what it did to the score. */
 export function tell(text: string): { text: string; by?: string; more?: string } {
   const m = /^(.*?)(?: — (.+ rebound)| \((.+ assist)\))(.*)$/.exec(text), by = m ? (m[2] ?? m[3]) : undefined, all = (m ? m[1] + m[4] : text).replace(/ — /g, ', '), x = /^(.+), (cuts it to \d+|ties it|go-ahead|fouled on purpose)$/.exec(all);
   return { text: x ? x[1] : all, by, more: [by, x?.[2]].filter(Boolean).join(', ') || undefined };
+}
+/** A play of the list as somebody tells it: `tell` with the words of `playWords.ts`. */
+export function retell(live: NonNullable<State['live']>, i: number): ReturnType<typeof tell> {
+  const p = live.moments[i].play!, k = actorOf(live, i), name = k < 0 ? null : live.labels[p.side][k];
+  return tell(name ? `${name} ${saidOf(p.text.slice(name.length + 1), i)}` : p.text);
 }
 /** Whose play it is: his place in the roster. */
 export function actorOf(live: NonNullable<State['live']>, i: number): number {
@@ -237,7 +244,7 @@ export function quarterLine(live: NonNullable<State['live']>, q: number, report:
 export function hurtsLine(m: Match, t: Pick<State, 'lines' | 'live'>, u: Usual): Line & { who?: PlayerSpan } {
   const l = theirMen(m, t, u).map((x) => ({ ...x, over: x.usually ? x.line.pts - x.pts : 0 })), hot = [...l].sort((a, b) => b.over - a.over)[0], top = [...l].sort((a, b) => b.line.pts - a.line.pts)[0];
   const hurts = hot.over >= 3, who = hurts ? hot : top;
-  return { text: hurts ? `${nameOf(who.p)} hurts you: ${who.line.pts} points` : who.line.pts ? `Nobody hurts you. ${nameOf(who.p)} leads them with ${who.line.pts}` : 'Nobody has scored on you yet', more: who.line.fga ? `${who.line.fgm}/${who.line.fga} from the floor.${who.usually && who.line.pts - who.over >= 2 ? ` Usually ${Math.round(who.line.pts - who.over)} by now.` : ''}` : undefined, tone: hurts ? 'dn' : undefined, ...(hurts ? { who: who.p } : {}) };
+  return { text: hurts ? `${nameOf(who.p)} is killing you: ${who.line.pts} points` : who.line.pts ? `${who.line.pts < 8 ? 'Nobody has hurt you yet' : 'Nobody is killing you'}. ${nameOf(who.p)} leads them with ${who.line.pts}` : 'Nobody has scored on you yet', more: who.line.fga ? `${who.line.fgm}/${who.line.fga} from the floor.${who.usually && who.line.pts - who.over >= 2 ? ` Usually ${Math.round(who.line.pts - who.over)} by now.` : ''}` : undefined, tone: hurts ? 'dn' : undefined, ...(hurts ? { who: who.p } : {}) };
 }
 
 /* ------------------------------ what one sees from the bench ------------------------------ */
@@ -249,9 +256,9 @@ export interface Signal {
   loose?: boolean;
 }
 const HOT = 5;
+const WORD = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const nth = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n] ?? 'th'}`;
 export const THING: Partial<Record<DefenseFocus, string>> = { zone23: '2-3 zone', zone32: '3-2 zone', zone131: '1-3-1 zone', trap: 'double team', scramble: 'scramble', box: 'box and one', triangle: 'triangle and two', leave: 'trick', switch: 'switching' };
-const an = (n: number) => (n === 8 || n === 11 || n === 18 || (n >= 80 && n < 90) ? 'an' : 'a');
 /** What there is to see in a part of the game, in the order it happens. */
 export function signalsOf(m: Match, t: State, k: number, code: string): Signal[] {
   const p = t.parts[k], live = t.live!, l = live.moments, men = everybody(m), out: Signal[] = [], stop = Math.max(0, ...t.stops.map((s) => s.moment).filter((x) => x <= p.from));
@@ -265,14 +272,14 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
         if (!shot) return;
         const now = made === shot ? (streak.get(man.id) ?? 0) + made : 0;
         streak.set(man.id, now);
-        if (now === HOT && i >= p.from) out.push({ i, text: `${nameOf(man)}: ${HOT} shots, ${HOT} makes`, tone: side ? 'dn' : 'up' });
+        if (now === HOT && i >= p.from) out.push({ i, text: `${nameOf(man)} can’t miss. ${capital(WORD[HOT])} in a row`, tone: side ? 'dn' : 'up' });
       });
     if (i < p.from) continue;
     const r = runAt(live, i, stop);
     if (r.points < 8) told = 0;
     else if (r.points >= told + 4 || !told) {
       told = r.points;
-      out.push({ i, text: r.side ? `${code} on ${an(r.points)} ${r.points}:0 run` : `You are on ${an(r.points)} ${r.points}:0 run`, tone: r.side ? 'dn' : 'up' });
+      out.push({ i, text: r.side ? `${r.points} straight points for ${code}. Somebody call a time-out` : `${r.points} straight points, and they look lost`, tone: r.side ? 'dn' : 'up' });
     }
   }
   // a shooter your man can't stay with, or the other way round: said at his third three, and at his sixth
@@ -280,7 +287,7 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
     const y = x ? live.players[side].findIndex((q) => q.id === x.p.id) : -1;
     for (let i = p.from; x && i < p.to; i++) {
       const now = l[i].lines[side as Side][y].tpm, was = i ? l[i - 1].lines[side as Side][y].tpm : 0;
-      if (now > was && now % 3 === 0) out.push({ i, text: `${nameOf(x.p)}: ${now} threes. ${nameOf(x.by)} can't stay with him`, tone: side ? 'dn' : 'up', loose: true });
+      if (now > was && now % 3 === 0) out.push({ i, text: `${capital(WORD[now] ?? `${now}`)} threes for ${nameOf(x.p)}. ${nameOf(x.by)} just waves at him`, tone: side ? 'dn' : 'up', loose: true });
     }
   });
   const seen = seenOf(t, p.to), his = p.plans[1];
@@ -288,7 +295,7 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
   // a defense that is no longer new: this is when a coach changes it
   for (const side of [0, 1] as const) {
     const d = p.plans[side].defense, now = surprises(d) ? freshOf(m, t.parts.slice(0, k), side, d) : 1, was = k ? freshOf(m, t.parts.slice(0, k - 1), side, d) : 1;
-    if (now <= 0 && was > 0 && (!side || seen.defense !== undefined)) out.push({ i: Math.min(p.to - 1, p.from + 2), text: side ? `You know their ${THING[d]} by now` : `They know your ${THING[d]} by now`, tone: side ? 'up' : 'dn' });
+    if (now <= 0 && was > 0 && (!side || seen.defense !== undefined)) out.push({ i: Math.min(p.to - 1, p.from + 2), text: side ? `You’ve figured out their ${THING[d]}` : `They’ve figured out your ${THING[d]}`, tone: side ? 'up' : 'dn' });
   }
   if (seen.attack !== undefined && seen.attack >= p.from) out.push({ i: seen.attack, text: `${attackSeen(his, men)}.` });
   // how fast they play shows after a few trips
@@ -302,7 +309,7 @@ export function signalsOf(m: Match, t: State, k: number, code: string): Signal[]
       }
     });
   const weary = menOf(p.fives[0]).filter((man) => p.energy[0][man.id] < 48);
-  if (weary.length) out.push({ i: p.from + 3, text: weary.length > 1 ? `Tired legs: ${both(weary.slice(0, 2))}` : `${nameOf(weary[0])} is tired`, tone: 'dn' });
+  if (weary.length) out.push({ i: p.from + 3, text: weary.length > 1 ? `${weary.slice(0, 2).map(nameOf).join(' and ')} can barely run` : `${nameOf(weary[0])} can barely run`, tone: 'dn' });
   return out.sort((a, b) => a.i - b.i);
 }
 /** So many fouls, by quarter, and the screen keeps saying it: in the second half already when the next one would make him careful. */

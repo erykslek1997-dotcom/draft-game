@@ -31,16 +31,16 @@ export interface League {
 }
 
 export const LEAGUES: readonly League[] = [
-  { name: 'High School', short: 'HS', fame: 1, byName: 0.78, wide: 5, ten: [1, 8], steps: 600, line: 'The rivals draft the names everybody knows.' },
-  { name: 'NCAA', short: 'NCAA', fame: 0.9, byName: 0.66, wide: 5, ten: [0.8, 7], steps: 800, line: 'Mostly big names, with a planned pick now and then.' },
-  { name: 'Overseas', short: 'OVS', fame: 0.8, byName: 0.62, wide: 5, ten: [0.68, 6], steps: 950, line: 'A big name in two picks out of three. The rest is planned.' },
-  { name: 'Summer League', short: 'SUM', fame: 0.7, byName: 0.57, wide: 5, steps: 1100, line: 'A big name in a bit more than half the picks.' },
-  { name: 'Rookie', short: 'ROOK', fame: 0.55, byName: 0.52, wide: 5, steps: 1300, line: 'Half the picks are planned, so the cheap good ones go early.' },
-  { name: 'Starter', short: 'STAR', fame: 0.42, byName: 0.46, wide: 5, steps: 1600, line: 'More planned picks than big names.' },
-  { name: 'All-Star', short: 'ALST', fame: 0.3, byName: 0.39, wide: 4, steps: 2000, line: 'Six picks out of 10 are planned.' },
-  { name: 'All-League', short: 'ALL', fame: 0.18, byName: 0.3, wide: 4, steps: 2600, line: 'Seven picks out of 10 are planned.' },
-  { name: 'MVP', short: 'MVP', fame: 0.08, byName: 0.16, wide: 4, steps: 3400, line: 'Only one pick in six is still made for the name.' },
-  { name: 'Hall of Fame', short: 'HOF', fame: 0, byName: 0, wide: 1, steps: 4500, line: 'Every rival plans every pick.' },
+  { name: 'High School', short: 'HS', fame: 1, byName: 0.78, wide: 5, ten: [1, 8], steps: 600, line: 'They draft the names from their bedroom posters.' },
+  { name: 'NCAA', short: 'NCAA', fame: 0.9, byName: 0.66, wide: 5, ten: [0.8, 7], steps: 800, line: 'Still the posters, with a clever pick now and then.' },
+  { name: 'Overseas', short: 'OVS', fame: 0.8, byName: 0.62, wide: 5, ten: [0.68, 6], steps: 950, line: 'Two picks out of three go to a big name. The third one hurts.' },
+  { name: 'Summer League', short: 'SUM', fame: 0.7, byName: 0.57, wide: 5, steps: 1100, line: 'Nearly half the picks have a plan behind them.' },
+  { name: 'Rookie', short: 'ROOK', fame: 0.55, byName: 0.52, wide: 5, steps: 1300, line: 'Half the picks are planned. Your favorite bargains don’t last.' },
+  { name: 'Starter', short: 'STAR', fame: 0.42, byName: 0.46, wide: 5, steps: 1600, line: 'They’ve done their homework. Most of it.' },
+  { name: 'All-Star', short: 'ALST', fame: 0.3, byName: 0.39, wide: 4, steps: 2000, line: 'Six picks out of 10 are planned, and some of them were yours.' },
+  { name: 'All-League', short: 'ALL', fame: 0.18, byName: 0.3, wide: 4, steps: 2600, line: 'Seven picks out of 10 come straight from the war room.' },
+  { name: 'MVP', short: 'MVP', fame: 0.08, byName: 0.16, wide: 4, steps: 3400, line: 'One pick in six still comes from the heart. The rest is ice cold.' },
+  { name: 'Hall of Fame', short: 'HOF', fame: 0, byName: 0, wide: 1, steps: 4500, line: 'Every rival plans every pick. Nobody here makes you a gift.' },
 ];
 
 /**

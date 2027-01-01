@@ -8,7 +8,7 @@ import { useBack } from '../night/back';
 import { cx } from '../night/ui';
 import { reducedMotion } from '../settings';
 import { Face, usIn, type Rival } from './PlanPieces';
-import { actorOf, clockOf, quarterName, tell, type Line } from './planWords';
+import { actorOf, clockOf, quarterName, retell, type Line } from './planWords';
 
 /**
  * The game play by play (2026-12-27, the user: "zamiast animacji nie lepiej zostawić normalne play to play z możliwością podglądu
@@ -56,7 +56,7 @@ export function Top({ live, i, line, rival, paused, children }: { live: Live; i:
 }
 
 const Row = memo(function Row({ live, i, who, film, onWatch }: { live: Live; i: number; who: string; film: boolean; onWatch: (i: number) => void }) {
-  const m = live.moments[i], p = m.play!, got = gotAt(live, i), k = actorOf(live, i), { text, more } = tell(p.text), scored = got[0] + got[1] > 0, stop = / blocks | steals /.test(p.text);
+  const m = live.moments[i], p = m.play!, got = gotAt(live, i), k = actorOf(live, i), { text, more } = retell(live, i), scored = got[0] + got[1] > 0, stop = / blocks | steals /.test(p.text);
   const inside = (
     <>
       <i>{clockOf(m)}</i>

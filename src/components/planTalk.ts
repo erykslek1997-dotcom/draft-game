@@ -6,169 +6,162 @@ import { menOf, preyOf, whereFrom, type Plan } from '../engine/planGame';
 import { aimOf, pairOf, planOn } from '../engine/planTargets';
 import { chaser } from '../engine/defenderFile';
 import { defenseRating, offenseRating } from '../engine/ratingScale';
-import { assists, blocks, boards, canShoot, deep, fromField, fromThree, getsBack, guardWord, inTen, names, one, passes, rimGuard, runs, scored, shooters, thefts, top, wordCap } from './planFacts';
+import { canShoot, deep, getsBack, hitFrom, inTen, one, passes, rimGuard, rimOf, runs, steals, top } from './planFacts';
 import { nameOf } from './planNames';
+import { guardSays, say } from './planSays';
 
 /**
- * What there is for each plan (2026-12-26, the user: "zamiast fair strong weak może być to bardziej opisowe"; 2026-12-27: "czuć że teksty są
- * generowane"): whom it is about and one or two numbers, and what they mean is for you to say. What to expect is in `planAhead.ts`.
+ * What there is for each plan (2026-12-26, the user: "zamiast fair strong weak może być to bardziej opisowe"): whom it is about and what it
+ * costs, and whether it is worth it is for you to say. The words are in `planSays.ts`, what to expect is in `planAhead.ts`.
  */
 /** Who scores inside: Ben Wallace took nearly all his shots there, and hardly any. */
 const inside = (p: PlayerSpan) => whereFrom(p).rim * Math.max(0, offenseRating(p) - 45);
-const guns = (l: PlayerSpan[]) => top(l.filter(canShoot), (p) => deep(p).v * Math.min(1, p.box.threePA / 4) + 0.02 * p.box.threePA, 5);
-const inches = (p: PlayerSpan) => getHeightInches(p.playerName);
-const COUNT = ['None', 'One', 'Two', 'Three', 'Four', 'All five'];
-const SITS = 'He sits right now. It starts when he comes in.';
+export const guns = (l: PlayerSpan[]) => top(l.filter(canShoot), (p) => deep(p).v * Math.min(1, p.box.threePA / 4) + 0.02 * p.box.threePA, 5);
+const inches = (p: PlayerSpan) => getHeightInches(p.playerName) ?? 78;
+const WORD = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 type Aim = Pick<Plan, 'stop' | 'also' | 'guard'>;
-/** Two lines on a phone: the whole of it, or what matters more. */
-const short = (whole: string, less: string) => (whole.length <= 76 ? whole : less);
+/** Two lines on a phone. */
+const MOST = 76;
+const made = (p: PlayerSpan) => Math.round(p.box.ftPct * 100);
 
-/** What there is to leave open outside. */
-const outsideFact = (his: PlayerSpan[]) => {
-  const [gun] = guns(his);
-  return gun ? `${fromThree(gun)}.` : `Nobody there is a shooter.`;
-};
 /** Your defense against these five. `stop`: the one of theirs it is about; `guard`: who has whom, if you said so. */
 export function talkDefense(five: Lineup, foes: Lineup, d: DefenseFocus, aim: Aim): string {
   const own = menOf(five), his = menOf(foes), at = his.findIndex((p) => p.id === aim.stop), him = his[at], on = onWhom(his, own, { defense: d, ...aim }), by = (p: PlayerSpan) => on[his.indexOf(p)].by;
-  const [star, second] = top(his, offenseRating, 2);
+  const [star, second] = top(his, offenseRating, 2), thief = nameOf(top(own, steals)[0]), wall = nameOf(top(own, rimGuard)[0]), [gun] = guns(his), [big] = top(his, inside);
   switch (d) {
-    case 'switch': {
-      const soft = top(own, (p) => -defenseRating(p))[0];
-      return `Everybody guards everybody. ${nameOf(star)} can end up with ${nameOf(soft)}.`;
-    }
-    case 'drop': {
-      const ball = top(his.slice(0, 3), offenseRating)[0];
-      return short(`${nameOf(top(own, rimGuard)[0])} stays under the basket. ${nameOf(ball)} can shoot in front of him.`, `${nameOf(top(own, rimGuard)[0])} stays under the basket. ${nameOf(ball)} can shoot.`);
-    }
+    case 'switch':
+      return say('d.switch', { star: nameOf(star), soft: nameOf(top(own, (p) => -defenseRating(p))[0]) }, MOST);
+    case 'drop':
+      return say('d.drop', { wall, ball: nameOf(top(his.slice(0, 3), offenseRating)[0]) }, MOST);
     case 'zone23':
-      return `Two up, three under the basket. ${outsideFact(his)}`;
-    case 'zone32': {
-      const [big] = top(his, inside);
-      return short(`Three up, two under the basket. ${nameOf(big)} takes ${inTen(big, 'rim')} of 10 shots at the rim.`, `Three up, two at the rim. ${nameOf(big)} takes ${inTen(big, 'rim')} of 10 shots there.`);
-    }
+      return gun ? say('d.zone23', { gun: nameOf(gun), hit: hitFrom(gun) }, MOST) : say('d.zone23.none');
+    case 'zone32':
+      return say('d.zone32', { big: nameOf(big), n: inTen(big, 'rim') }, MOST);
     case 'zone131':
-      return short(`One up, three across, one back. ${thefts(own)}`, thefts(own));
+      return say('d.zone131', { thief }, MOST);
     case 'man':
-      return `${nameOf(by(star))} has ${nameOf(star)}, ${nameOf(by(second))} has ${nameOf(second)}. Nobody helps them.`;
+      return say('d.man', { a: nameOf(by(star)), star: nameOf(star), b: nameOf(by(second)), two: nameOf(second) }, MOST);
     case 'trap': {
       const ball = him ?? handlerOf(his);
-      return `Two men on ${nameOf(ball)}. ${passes(ball) >= 3 ? `He had ${one(passes(ball))} assists a game.` : thefts(own)}`;
+      return say(passes(ball) >= 3.5 ? 'd.trap.pass' : 'd.trap.blind', { ball: nameOf(ball), n: one(passes(ball)) }, MOST);
     }
     case 'scramble':
-      return thefts(own);
+      return say('d.scramble', { thief }, MOST);
     case 'triangle': {
       const two = [aim.stop, aim.also].flatMap((id) => his.filter((p) => p.id === id));
-      return two.length < 2 ? 'One of the two sits right now.' : `${two.map((p) => `${nameOf(by(p))} follows ${nameOf(p)}`).join(', ')}. Three guard three.`;
+      return two.length < 2 ? say('d.triangle.sits') : say('d.triangle', { a: nameOf(by(two[0])), x: nameOf(two[0]), b: nameOf(by(two[1])), y: nameOf(two[1]) }, MOST);
     }
     case 'leave': {
-      if (!him) return SITS;
-      const where = leftAt(him), l = nameOf(him), helps = `${nameOf(by(him))} helps the others.`;
-      if (where === 'rim') return `${l} takes ${inTen(him, 'rim')} of 10 shots at the rim. ${helps}`;
-      if (where === 'high') return `${l} had ${one(passes(him))} assists a game. ${helps}`;
-      return where === 'shooter' ? `${fromThree(him)}. ${helps}` : `${scored(him)}. ${helps}`;
+      if (!him) return say('d.sits');
+      const where = leftAt(him);
+      return say(where === 'high' && passes(him) < 4 ? 'd.leave.big' : `d.leave.${where}`, { l: nameOf(him), by: nameOf(by(him)), hit: hitFrom(him), n: one(where === 'high' ? passes(him) : him.box.ppg) }, MOST);
     }
     case 'hack':
-      return him ? `${nameOf(him)} shot ${Math.round(him.box.ftPct * 100)}% from the line. Most men shoot about 75%.` : SITS;
-    case 'paint': {
-      const [big] = top(his, inside);
-      return `${nameOf(big)} goes inside. ${blocks(own)}`;
-    }
-    case 'threes': {
-      const [gun] = guns(his);
-      return gun ? `${fromThree(gun)}. ${nameOf(by(gun))} stays with him.` : `Nobody there is a shooter. ${fromThree(top(his, (p) => deep(p).v)[0])}.`;
-    }
+      return him ? say(made(him) >= 70 ? 'd.hack.good' : 'd.hack', { l: nameOf(him), n: made(him) }, MOST) : say('d.sits');
+    case 'paint':
+      return say('d.paint', { big: nameOf(big), wall }, MOST);
+    case 'threes':
+      return gun ? say('d.threes', { gun: nameOf(gun), by: nameOf(by(gun)), hit: hitFrom(gun) }, MOST) : say('d.threes.none');
     case 'box':
-      return him ? `${nameOf(by(him))} follows ${nameOf(him)} everywhere. ${wordCap(guardWord(by(him)))}.` : SITS;
-    default:
-      return `${names(top(his, runs, 2))} like to run. ${names(top(own, getsBack, 2))} get back first.`;
+      return him ? say('d.box', { by: nameOf(by(him)), him: nameOf(him) }, MOST) : say('d.sits');
+    default: {
+      const [a, b] = top(own, getsBack, 2);
+      return say('d.breaks', { r: nameOf(top(his, runs)[0]), a: nameOf(a), b: nameOf(b) }, MOST);
+    }
   }
+}
+
+/* ------------------------------ the same with an opponent and without one (`styleTalk.ts`) ------------------------------ */
+export function shootersSay(own: PlayerSpan[]): string {
+  const [a, b, ...more] = guns(own);
+  if (!a) return say('a.threes.none');
+  if (!b) return say('a.threes.one', { a: nameOf(a), hit: hitFrom(a) }, MOST);
+  const count = more.length + 2;
+  return more.length ? say('a.threes.many', { Count: count === 5 ? 'All five' : WORD[count][0].toUpperCase() + WORD[count].slice(1), a: nameOf(a), hit: hitFrom(a), k: WORD[count - 1] }, MOST) : say('a.threes.two', { a: nameOf(a), b: nameOf(b) }, MOST);
+}
+export const pairSays = (x: PlayerSpan, y: PlayerSpan): string => say(canShoot(y) && whereFrom(y).three >= 0.3 ? 'a.pick.pop' : passes(x) >= 7 ? 'a.pick.pass' : 'a.pick.roll', { x: nameOf(x), y: nameOf(y), n: one(passes(x)) }, MOST);
+export function passersSay(own: PlayerSpan[]): string {
+  const [x, y] = top(own, passes, 2);
+  return say(passes(x) >= 5 ? 'a.move.good' : 'a.move.weak', { x: nameOf(x), y: nameOf(y), n: one(passes(x)) }, MOST);
 }
 
 /** Your attack against these five, with the men you would name for it. `theirs`: how they defend, if you know it. */
 export function talkAttack(five: Lineup, foes: Lineup, a: AttackFocus, { star, roll, hunt }: Pick<Plan, 'star' | 'roll' | 'hunt'>, theirs?: Plan): string {
-  const own = menOf(five), his = menOf(foes), on = onWhom(own, his, theirs ?? {}), man = (id?: string) => own.find((p) => p.id === id);
+  const own = menOf(five), his = menOf(foes), on = onWhom(own, his, theirs ?? {}), man = (id?: string) => own.find((p) => p.id === id), rim = rimOf(his), at = { wall: nameOf(rim.p), n: one(rim.p.box.bpg) };
   switch (a) {
     case 'inside': {
       const [x, y] = top(own, inside, 2);
-      return short(`${fromField(x)}, ${nameOf(y)} ${Math.round(y.box.fgPct * 100)}%. ${blocks(his)}`, `${fromField(x)}. ${blocks(his)}`);
+      return say(`a.inside.${rim.how}`, { x: nameOf(x), y: nameOf(y), ...at }, MOST);
     }
-    case 'threes': {
-      const l = guns(own);
-      return l.length ? short(`${COUNT[l.length]} of your men can shoot. ${shooters(l)}`, shooters(l)) : `None of your five is a shooter. ${fromThree(top(own, (p) => deep(p).v)[0])}.`;
-    }
+    case 'threes':
+      return shootersSay(own);
     case 'iso': {
       const s = man(star) ?? top(own, offenseRating)[0], g = on[own.indexOf(s)].by;
-      return `${scored(s)}. ${nameOf(g)} guards him, ${guardWord(g)}.`;
+      return say('a.iso', { s: nameOf(s), by: nameOf(g), G: guardSays(g) }, MOST);
     }
     case 'pick': {
-      const p = planOn({ defense: 'man', attack: 'pick', stop: '', star, roll, hunt }, five, foes), x = man(p.star)!, y = man(p.roll)!;
-      return `${assists([x])} ${canShoot(y) && whereFrom(y).three >= 0.3 ? fromThree(y) : `${fromField(y)} from the field`}.`;
+      const p = planOn({ defense: 'man', attack: 'pick', stop: '', star, roll, hunt }, five, foes);
+      return pairSays(man(p.star)!, man(p.roll)!);
     }
     case 'move':
-      return assists(top(own, passes, 2));
+      return passersSay(own);
     case 'glass': {
-      const mine = top(own, (p) => p.box.rpg, 2), [big] = top(his, (p) => p.box.rpg);
-      const theirs = `${nameOf(big)} had ${one(big.box.rpg)} for them.`;
-      return short(`${boards(mine)} ${theirs}`, `${boards(mine.slice(0, 1))} ${theirs}`);
+      const [mine] = top(own, (p) => p.box.rpg), [big] = top(his, (p) => p.box.rpg);
+      return say('a.glass', { a: nameOf(mine), n: one(mine.box.rpg), big: nameOf(big), m: one(big.box.rpg) }, MOST);
     }
     default: {
-      if (hunt === RIM) return blocks(his);
+      if (hunt === RIM) return say(`a.rim.${rim.how}`, at);
       if (hunt === OPEN) {
         const free = theirs && openMan(own, planOn(theirs, foes, five));
-        return free ? `They leave ${nameOf(free)} alone. ${scored(free, 'He')}.` : 'They guard all five of yours.';
+        return free ? say('a.open', { free: nameOf(free), n: one(free.box.ppg) }, MOST) : say('a.open.none');
       }
       // the game goes at the weakest one there while the one you named sits, and so does this line
-      const prey = his.find((p) => p.id === hunt) ?? preyOf(five, foes), m = own[Math.max(0, on.findIndex((x) => x.by.id === prey.id))], less = (inches(m) ?? 78) - (inches(prey) ?? 78);
-      return `${nameOf(prey)} guards ${nameOf(m)}. ${wordCap(guardWord(prey))}${less >= 3 ? `, and ${less} inches shorter` : ''}.`;
+      const prey = his.find((p) => p.id === hunt) ?? preyOf(five, foes), m = own[Math.max(0, on.findIndex((x) => x.by.id === prey.id))], less = inches(m) - inches(prey);
+      return say(less >= 3 ? 'a.prey.small' : 'a.prey', { prey: nameOf(prey), m: nameOf(m), n: WORD[less] ?? less, G: guardSays(prey) }, MOST);
     }
   }
 }
 /** What their coach always does, with the men it is about. */
 export function coachDefends(foes: Lineup, five: Lineup, d: DefenseFocus): string {
-  const his = menOf(foes), own = menOf(five), { stop, also } = aimOf(d, own), [him, two] = [stop, also].map((id) => own.find((p) => p.id === id)), [gun] = guns(own);
+  const his = menOf(foes), own = menOf(five), { stop, also } = aimOf(d, own), [him, two] = [stop, also].map((id) => own.find((p) => p.id === id)), [gun] = guns(own), pair = (l: PlayerSpan[]) => ({ a: nameOf(l[0]), b: nameOf(l[1]) }), wall = nameOf(top(his, rimGuard)[0]);
   switch (d) {
-    case 'man':
-      return 'Everybody has his own man. No double teams.';
-    case 'paint':
-      return blocks(his);
     case 'threes':
-      return gun ? `${nameOf(onWhom(own, his, { defense: d })[own.indexOf(gun)].by)} stays with ${nameOf(gun)}.` : 'Everybody stays with his man outside.';
+      return gun ? say('c.threes', { by: nameOf(onWhom(own, his, { defense: d })[own.indexOf(gun)].by), gun: nameOf(gun) }) : say('c.threes.none');
     case 'breaks':
-      return `${names(top(his, getsBack, 2))} run back first.`;
+      return say('c.breaks', pair(top(his, getsBack, 2)));
     case 'switch':
-      return `${names(top(his, chaser, 2))} can guard anybody.`;
-    case 'drop':
-      return blocks(his);
-    case 'zone23':
-      return `Two up, three under the basket. ${blocks(his)}`;
-    case 'zone32':
-      return 'Three up, two under the basket.';
+      return say('c.switch', pair(top(his, chaser, 2)));
     case 'zone131':
-      return `One up, three across, one back. ${thefts(his)}`;
+      return say('c.zone131', { thief: nameOf(top(his, steals)[0]) });
     case 'trap':
-      return `Two men on ${nameOf(handlerOf(own))} at half court.`;
-    case 'scramble':
-      return 'Two men on whoever has the ball.';
+      return say('c.trap', { ball: nameOf(handlerOf(own)) });
     case 'box':
-      return `One man on ${nameOf(him!)} all night, the other four in a zone.`;
-    case 'triangle':
-      return `One man each on ${nameOf(him!)} and ${nameOf(two!)} all night, the other three in a zone.`;
     case 'leave':
-      return `Nobody goes out to ${nameOf(him!)}.`;
+      return say(`c.${d}`, { him: nameOf(him!) });
+    case 'triangle':
+      return say('c.triangle', { him: nameOf(him!), two: nameOf(two!) });
+    case 'hack':
+      return say('c.hack', { him: nameOf(him!), n: made(him!) });
     default:
-      return `${nameOf(him!)} shot ${Math.round(him!.box.ftPct * 100)}% from the line.`;
+      return say(`c.${d}`, { wall });
   }
 }
 export function coachAttacks(foes: Lineup, five: Lineup, a: AttackFocus): string {
   const his = menOf(foes), own = menOf(five);
   if (a === 'hunt') {
     const prey = preyOf(foes, five);
-    return `That is ${nameOf(prey)}, ${guardWord(prey)}.`;
+    return say('c.a.hunt', { prey: nameOf(prey), G: guardSays(prey) });
   }
-  if (a === 'iso') return `${scored(top(his, offenseRating)[0])}.`;
-  if (a === 'pick') return `${names(pairOf(his, own))} run it.`;
-  if (a === 'threes') return guns(his).length ? shooters(guns(his)) : `${fromThree(top(his, (p) => deep(p).v)[0])}.`;
-  if (a === 'inside') return `${nameOf(top(his, inside)[0])} takes ${inTen(top(his, inside)[0], 'rim')} of 10 shots at the rim.`;
-  return a === 'move' ? assists(top(his, passes, 2)) : boards(top(his, (p) => p.box.rpg, 2));
+  if (a === 'iso') return say('c.a.iso', { s: nameOf(top(his, offenseRating)[0]) });
+  if (a === 'pick') {
+    const [x, y] = pairOf(his, own);
+    return say('c.a.pick', { a: nameOf(x), b: nameOf(y) });
+  }
+  if (a === 'threes') {
+    const [gun] = guns(his);
+    return gun ? say('c.a.threes', { gun: nameOf(gun), hit: hitFrom(gun) }) : say('c.a.threes.none');
+  }
+  if (a === 'inside') return say('c.a.inside', { big: nameOf(top(his, inside)[0]) });
+  const [x] = top(his, a === 'move' ? passes : (p) => p.box.rpg);
+  return say(a === 'move' ? 'c.a.move' : 'c.a.glass', { a: nameOf(x), n: one(a === 'move' ? passes(x) : x.box.rpg) });
 }

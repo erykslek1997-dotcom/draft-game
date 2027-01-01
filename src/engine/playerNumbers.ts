@@ -206,15 +206,11 @@ export function defenseFacts(p: PlayerSpan): Fact[] {
   const c = company(p);
   return choose([...honored(p), ...DEFENSE.map((x) => counted(p, x)), c?.back ? c : null, ...among(p, DEFENSE)]);
 }
-/** What he is worth knowing for, as one line of the scouting report: only the years on the card, and his plain numbers where nothing stands out. */
-export function inShort(p: PlayerSpan, end: 'attack' | 'defense'): string {
-  const b = p.box, y = spanEndYears(p.spanLabel);
-  if (end === 'attack') {
-    const [f] = found(p).filter((x) => x.kind[0] !== 'pair' && x.kind[0] !== 'club' && x.kind[0] !== 'lost').sort((x, z) => z.much - x.much);
-    return f?.short ?? `${one(b.ppg)} points a game, ${Math.round(b.fgPct * 100)}% from the field`;
-  }
-  const [won, team] = [dpoyAwards(p), allDefenseSelections(p)], when = y.filter((v) => (won ? dpoyAwards : allDefenseSelections)({ ...p, spanLabel: `${v - 1}-${String(v).slice(2)}` }) > 0).join(' and ');
+/** What he stood out with in the league in the years on the card, in one line; null where nothing did. */
+export function stoodOut(p: PlayerSpan, end: 'attack' | 'defense'): string | null {
+  const best = (l: (Found | null)[]) => l.filter((x): x is Found => !!x?.short).sort((x, z) => z.much - x.much)[0]?.short ?? null;
+  if (end === 'attack') return best(found(p).filter((x) => !['pair', 'club', 'lost'].includes(x.kind[0])));
+  const [won, team] = [dpoyAwards(p), allDefenseSelections(p)], when = spanEndYears(p.spanLabel).filter((v) => (won ? dpoyAwards : allDefenseSelections)({ ...p, spanLabel: `${v - 1}-${String(v).slice(2)}` }) > 0).join(' and ');
   if (won || team) return `${won ? 'Defensive Player of the Year' : 'All-Defense'}${when ? ` in ${when}` : ''}`;
-  const [f] = [...DEFENSE.map((x) => counted(p, x)), ...among(p, DEFENSE)].filter((x): x is Found => !!x).sort((x, z) => z.much - x.much);
-  return f?.short ?? `${one(b.rpg)} rebounds${first(p) >= 1973 ? `, ${one(b.spg)} steals, ${one(b.bpg)} blocks` : ' a game'}`;
+  return best([...DEFENSE.map((x) => counted(p, x)), ...among(p, DEFENSE)]);
 }

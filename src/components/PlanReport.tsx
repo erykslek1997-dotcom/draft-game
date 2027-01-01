@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerSpan } from '../data/schema';
 import { gameThree, type BoxLineStats } from '../engine/liveGame';
-import { inShort } from '../engine/playerNumbers';
 import { assistantPlan, coachOf, freshOf, longestOf, meantFor, menOf, NIGHTS, preyOf, rumorOf, samePlan, starOf, stateOf, weakOf, type Match, type Plan, type Usual } from '../engine/planGame';
 import type { Lineup } from '../engine/bestFive';
 import { aimOf, surprises } from '../engine/planTargets';
@@ -17,6 +16,7 @@ import { useWide } from './useWide';
 import { ordinal, type Scout } from './planScout';
 import Subs from './PlanSubs';
 import { blocks, getsBack, guardWord, names, runs, top } from './planFacts';
+import { reportGuards, reportSays, type Said } from './askWords';
 import { coachAttacks, coachDefends } from './planTalk';
 import { attacksHow, capital, COACH, defendsHow, everybody, MOST, nameOf, REACTS, teamNumbers, THING } from './planWords';
 import PlayerPage, { type End, type PlayerRow } from './PlayerPage';
@@ -78,12 +78,13 @@ function Man({ p, line, right, heat, open }: { p: PlayerSpan; line: ReactNode; r
 }
 function Attack({ match, usual, scout, open }: { match: Match; usual: Usual | null; scout?: Scout; open: Open }) {
   const his = menOf(match.teams[1].five), n = usual && teamNumbers(usual, 1, his), most = (v: number) => `most teams ${v}`;
+  const said: Said = new Set(), says = his.map((p) => reportSays(p, said));
   const of = (p: PlayerSpan) => (scout ? scout.lines[p.id] : usual ? rested(usual.lines[1][p.id], p) : undefined), show = (v?: number) => (v === undefined ? null : <Count v={v} from={0} ms={600} />);
   return (
     <>
       <ul className="pg-men">
-        {his.map((p) => (
-          <Man key={p.id} p={p} line={inShort(p, 'attack')} right={[show(of(p)?.pts), 'points']} heat open={open} />
+        {his.map((p, i) => (
+          <Man key={p.id} p={p} line={says[i]} right={[show(of(p)?.pts), 'points']} heat open={open} />
         ))}
       </ul>
       <Numbers of={[['At the rim', show(n?.rim), 'shots', most(MOST.rim)], ['From three', show(n?.threes), 'shots', most(MOST.threes)], ['On the break', show(n?.breaks), 'points', most(MOST.breaks)]]} />
@@ -103,17 +104,17 @@ function Facts({ of }: { of: readonly (readonly [string, ReactNode])[] }) {
   );
 }
 function Defense({ match, open }: { match: Match; open: Open }) {
-  const his = menOf(match.teams[1].five), weak = weakOf(match.teams[1].five), [arc] = top(his, chaser), last = top(his, (p) => -runs(p) - 0.5 * chaser(p))[0];
+  const his = menOf(match.teams[1].five), weak = weakOf(match.teams[1].five), [arc] = top(his, chaser), last = top(his, (p) => -runs(p) - 0.5 * chaser(p))[0], said: Said = new Set(), says = his.map((p) => reportGuards(p, p === weak, said));
   return (
     <>
       <ul className="pg-men">
-        {his.map((p) => (
-          <Man key={p.id} p={p} line={p === weak ? 'Their weakest defender' : inShort(p, 'defense')} right={[defenseRatingGrade(p), 'defense']} open={open} />
+        {his.map((p, i) => (
+          <Man key={p.id} p={p} line={says[i]} right={[defenseRatingGrade(p), 'defense']} open={open} />
         ))}
       </ul>
       <Facts
         of={[
-          ['At the rim', blocks(his).slice(0, -1)],
+          ['At the rim', blocks(his)],
           ['Best on the ball', `${nameOf(arc)}, ${guardWord(arc)}`],
           ['Getting back', `${names(top(his, getsBack, 2))} first, ${nameOf(last)} last`],
         ]}
@@ -122,12 +123,12 @@ function Defense({ match, open }: { match: Match; open: Open }) {
   );
 }
 function Bench({ match, scout, open }: { match: Match; scout?: Scout; open: Open }) {
-  const t = match.teams[1], first = menOf(t.five), men = t.men.filter((p) => !first.includes(p) && !t.deep?.includes(p.id));
+  const t = match.teams[1], first = menOf(t.five), men = t.men.filter((p) => !first.includes(p) && !t.deep?.includes(p.id)), said: Said = new Set(), says = men.map((p) => reportSays(p, said));
   return (
     <ul className="pg-men">
-      {men.map((p) => {
+      {men.map((p, i) => {
         const l = scout?.lines[p.id];
-        return <Man key={p.id} p={p} line={<>{inShort(p, 'attack')}<i>Offense {offenseRatingGrade(p)}, defense {defenseRatingGrade(p)}</i></>} right={l ? [Math.round(l.min), 'min'] : [p.primaryPosition, '']} heat open={open} />;
+        return <Man key={p.id} p={p} line={<>{says[i]}<i>Offense {offenseRatingGrade(p)}, defense {defenseRatingGrade(p)}</i></>} right={l ? [Math.round(l.min), 'min'] : [p.primaryPosition, '']} heat open={open} />;
       })}
     </ul>
   );

@@ -4,6 +4,7 @@ import type { PlayerSpan } from '../data/schema';
 import { chaser } from '../engine/defenderFile';
 import type { AttackFocus } from '../engine/liveGame';
 import { whereFrom } from '../engine/planGame';
+import { stoodOut } from '../engine/playerNumbers';
 import { defenseRating } from '../engine/ratingScale';
 import { canShoot, passes } from './planFacts';
 import { nameOf } from './planNames';
@@ -14,7 +15,7 @@ import { nameOf } from './planNames';
  */
 /** What has been said on this screen; no line comes twice. */
 export type Said = Set<string>;
-const hash = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+export const hash = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 /** One of these lines, always the same one for the same men, and not one that stands on this screen already. */
 export function oneOf(lines: readonly string[], seed: string, said?: Said): string {
   const at = hash(seed) % lines.length, all = lines.map((_, i) => lines[(at + i) % lines.length]), x = all.find((l) => !said?.has(l)) ?? all[0];
@@ -68,6 +69,27 @@ export function whatHeDoes(p: PlayerSpan, said: Said): string {
   return oneOf(UP[kind], p.id, said);
 }
 
+/* ------------------------------ the scouting report ------------------------------ */
+const sentences = (t: string) => (t.match(/(?:(?:Mr|Dr|St|Jr)\.|[A-Z]\.(?=[A-Z])|[^.])+\.(?=\s|$)/g) ?? [t]).map((x) => x.trim());
+/** As much of what he does to you as three short lines hold: from the start if it fits, and without the nickname if only that is too much. */
+export function inBrief(text: string, most = 96): string {
+  const l = sentences(text), runs = l.flatMap((_, i) => l.slice(i).map((__, k) => [i, l.slice(i, i + k + 1).join(' ')] as const)).filter(([, x]) => x.length >= 20 && x.length <= most);
+  const best = (from: boolean) => runs.filter(([i]) => !i === from).sort((a, b) => b[1].length - a[1].length)[0]?.[1];
+  return best(true) ?? best(false) ?? (l[0].length >= 20 ? l[0] : l.slice(0, 2).join(' '));
+}
+/** One line of the report on a man with the ball: by hand, or what he stood out with, or what such men do. */
+export const reportSays = (p: PlayerSpan, said: Said): string => {
+  const own = PLAYER_TALK[p.playerName]?.[0], fact = own ? null : stoodOut(p, 'attack');
+  return own ? inBrief(own) : fact ? `${fact}.` : inBrief(whatHeDoes(p, said));
+};
+const AWAY = ['Go somewhere else with the ball.', 'He has ruined better nights than yours.', 'Nobody scores on him for free.', 'Leave him alone and he can’t hurt you.', 'Find another door.'];
+/** And on him without it: why to stay away, or why to go at him. */
+export function reportGuards(p: PlayerSpan, weakest: boolean, said: Said): string {
+  const own = PLAYER_TALK[p.playerName]?.[1], fact = stoodOut(p, 'defense');
+  if (weakest) return `Their weakest defender. ${own || soft(p, false, said)}`;
+  return fact && (/Defen/.test(fact) || defenseRating(p) >= 78) ? `${fact}. ${oneOf(AWAY, p.id, said)}` : own || (defenseRating(p) >= 78 ? oneOf(AWAY, p.id, said) : soft(p, false, said));
+}
+
 /* ------------------------------ why you go at him ------------------------------ */
 const SOFT = {
   small: ['Everybody can see right over him.', 'Brave, and a head too short for this.', 'He can jump as high as he wants, it isn’t enough.'],
@@ -84,11 +106,13 @@ const GOES = {
 };
 /** With the pick and roll it is not one man who beats him: he has to come out. */
 const OUT = ['Now make him chase {n} all the way out to the arc.', '{n} is waiting for him out there.', 'Out at the arc, against {n}, he is just a tall man.', 'Every time {n} comes around the screen, he has to come out.', 'Far from home, with {n} coming at him, he is half the man.', 'Drag him out there and let {n} do the rest.'];
+function soft(d: PlayerSpan, pick: boolean, said: Said): string {
+  const v = defenseRating(d), tall = getHeightInches(d.playerName) ?? 78;
+  return oneOf(SOFT[pick && d.box.bpg >= 1.2 ? 'rim' : v >= 78 ? 'good' : tall <= 73 ? 'small' : tall >= 81 && chaser(d) < 0 ? 'slow' : v < 62 ? 'weak' : 'fair'], d.id, said);
+}
 export function whyHim(d: PlayerSpan, mine: PlayerSpan, attack: AttackFocus | undefined, ball: PlayerSpan, said: Said): string {
-  const pick = attack === 'pick', own = PLAYER_TALK[d.playerName]?.[1], v = defenseRating(d), tall = getHeightInches(d.playerName) ?? 78;
-  const soft = own || oneOf(SOFT[pick && d.box.bpg >= 1.2 ? 'rim' : v >= 78 ? 'good' : tall <= 73 ? 'small' : tall >= 81 && chaser(d) < 0 ? 'slow' : v < 62 ? 'weak' : 'fair'], d.id, said);
-  if (pick) return `${soft} ${put(oneOf(OUT, d.id + ball.id, said), { n: nameOf(ball) })}`;
-  return `${soft} ${goesAt(mine, said)}`;
+  const pick = attack === 'pick', why = PLAYER_TALK[d.playerName]?.[1] || soft(d, pick, said);
+  return `${why} ${pick ? put(oneOf(OUT, d.id + ball.id, said), { n: nameOf(ball) }) : goesAt(mine, said)}`;
 }
 /** What he does to a defender who isn't good enough; "him" is the defender. */
 export function goesAt(p: PlayerSpan, said: Said): string {
