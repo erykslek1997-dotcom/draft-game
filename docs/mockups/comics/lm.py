@@ -5,7 +5,8 @@ def pts(rgb,box=None):
     if box is None:
         r,s,_=det.run(rgb,1,-.3)
         if not r: return None
-        box=[r[0].left(),r[0].top(),r[0].right(),r[0].bottom()]
+        b=max(zip(r,s),key=lambda t:t[0].width()*(1 if t[1]>0 else .4))[0] # the player, not a face in the crowd
+        box=[b.left(),b.top(),b.right(),b.bottom()]
     q=sp(rgb,dlib.rectangle(*map(int,box)));return np.array([(p.x,p.y) for p in q.parts()],float)
 def meas(q):
     l,r=q[36:42].mean(0),q[42:48].mean(0);e=(l+r)/2;c=q[8];n=q[30]

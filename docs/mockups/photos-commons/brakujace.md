@@ -8,7 +8,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 79 | Cliff Hagan | 1957-59 |
 | 79 | Derek Harper | 1985-87 |
 | 79 | Bailey Howell | 1960-62 |
-| 79 | Mark Jackson | 1987-89 |
 | 79 | Neil Johnston | 1952-54 |
 | 79 | Clyde Lovellette | 1955-57 |
 | 79 | Kevin Porter | 1973-75 |
