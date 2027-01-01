@@ -4,7 +4,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 81 | Jack Sikma | 1981-83 |
 | 80 | John Starks | 1992-94 |
 | 80 | Slick Watts | 1974-76 |
 | 79 | Richie Guerin | 1957-59 |
