@@ -4,7 +4,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 81 | Walter Davis | 1977-79 |
 | 81 | Jack Sikma | 1981-83 |
 | 80 | John Starks | 1992-94 |
 | 80 | Slick Watts | 1974-76 |
@@ -30,7 +29,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 78 | Cedric Maxwell | 1979-81 |
 | 78 | Nate McMillan | 1991-93 |
 | 78 | Willie Naulls | 1959-61 |
-| 78 | Jermaine O'Neal | 2002-04 |
 | 78 | Ralph Sampson | 1983-85 |
 | 78 | Kenny Sears | 1957-59 |
 | 78 | Gerald Wallace | 2008-10 |

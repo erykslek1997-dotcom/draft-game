@@ -42,3 +42,5 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Lamar Odom | 1885.png | 2027-01-01 |
 | Antawn Jamison | 1712.png | 2027-01-01 |
 | Raja Bell | 1952.png | 2027-01-01 |
+| Walter Davis | comic-walter-davis.png | 2027-01-01 |
+| Jermaine O'Neal | comic-jermaine-o-neal.png | 2027-01-01 |
