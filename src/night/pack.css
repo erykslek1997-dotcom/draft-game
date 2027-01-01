@@ -78,9 +78,10 @@
 @media (hover: hover) { .nt .hand.yours:not(.ai-hand) .down:not(.turned) .rv-back:hover .back { transform: perspective(700px) translateY(-7px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); box-shadow: 0 1px 0 #CFC6B2, 0 3px 0 #6E685B, 0 18px 24px rgba(0, 0, 0, 0.6); } .hand.yours .rv-back:hover .back::before { opacity: 1; } }
 .nt .hand.yours:not(.ai-hand) .down:not(.turned) .rv-back:active .back { transform: perspective(700px) translateY(-3px) scale(1.02); }
 /* the card you picked out: the question stands beside the cards on a computer, so the page grows by nothing */
-.nt .hand-ask { display: none; }
+/* (named with its row: the phone's rule for what stands in it comes later and would show it) */
+.nt .hand > .hand-deal > .hand-ask { display: none; }
 @media (min-width: 1001px) {
-  .nt .hand-ask { display: grid; gap: 10px; width: 100%; animation: ai-in 0.2s ease-out; }
+  .nt .hand > .hand-deal > .hand-ask { display: grid; gap: 10px; width: 100%; animation: ai-in 0.2s ease-out; }
   .nt .hand-ask p { margin: 0; font: italic 500 15px/1.35 var(--sans); color: var(--ink2); }
   .nt .hand-ask p b { font: 600 15px var(--num); color: var(--ink); }
   .nt .hand-ask .btn { width: 100%; padding-inline: 8px; }

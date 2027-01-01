@@ -21,6 +21,9 @@ export const LETTERS: { key: string; grade: (s: PlayerSpan) => string }[] = [
   { key: 'REB', grade: reboundingRatingGrade },
   { key: 'PLY', grade: playmakingRatingGrade },
 ];
+/** 2027-01-01 (the user: "jakieś odcienie kart, i tego typu bajery", then "żeby to były tylko ramki i rating"): what the frame of his
+ * card and the plate under his PRIME are made of. In sixty boards of Draw Five seven cards in ten stay paper, and one in fifty is gold. */
+const finishOf = (prime: number) => (prime >= 95 ? 'gold' : prime >= 90 ? 'holo' : prime >= 85 ? 'silver' : undefined);
 const letterTone = (g: string) => (g[0] === 'S' || g[0] === 'A' ? 'hi' : g[0] === 'D' || g[0] === 'F' ? 'lo' : undefined);
 
 function initials(name: string): string {
@@ -98,7 +101,7 @@ export function PrimeCard({
     </>
   );
   const style = { '--team': band.color } as CSSProperties;
-  const className = cx('card', 'pcard', !masked && prime >= 95 && 'gold', cls);
+  const className = cx('card', 'pcard', !masked && finishOf(prime), cls);
   return onClick ? (
     <button type="button" className={className} style={style} onClick={onClick} title={title}>
       {inner}
@@ -304,7 +307,7 @@ export function PrimeMini({
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick } : {})}
-      className={cx('pmini', 'filled', !masked && prime >= 95 && 'gold', (land || mark) && 'ring', land && 'lands', bench && 'bn')}
+      className={cx('pmini', 'filled', !masked && finishOf(prime), (land || mark) && 'ring', land && 'lands', bench && 'bn')}
       style={{ '--team': spanBand(span).color } as CSSProperties}
       title={title ?? maskName(span.playerName)}
     >
