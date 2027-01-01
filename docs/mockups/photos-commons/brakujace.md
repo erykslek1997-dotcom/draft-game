@@ -4,20 +4,14 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 
 | PRIME | Gracz | Najlepsze lata |
 |---|---|---|
-| 81 | Walter Davis | 1977-79 |
-| 81 | Jack Sikma | 1981-83 |
-| 80 | John Starks | 1992-94 |
-| 80 | Slick Watts | 1974-76 |
 | 79 | Richie Guerin | 1957-59 |
 | 79 | Cliff Hagan | 1957-59 |
 | 79 | Derek Harper | 1985-87 |
 | 79 | Bailey Howell | 1960-62 |
 | 79 | Mark Jackson | 1987-89 |
 | 79 | Neil Johnston | 1952-54 |
-| 79 | Fat Lever | 1986-88 |
 | 79 | Clyde Lovellette | 1955-57 |
 | 79 | Kevin Porter | 1973-75 |
-| 79 | Detlef Schrempf | 1994-96 |
 | 79 | David Thompson | 1976-78 |
 | 79 | Jack Twyman | 1957-59 |
 | 79 | Norm Van Lier | 1970-72 |
@@ -26,12 +20,9 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 78 | Michael Adams | 1990-92 |
 | 78 | Andrew Bynum | 2010-12 |
 | 78 | Larry Costello | 1958-60 |
-| 78 | Brad Daugherty | 1991-93 |
 | 78 | Cedric Maxwell | 1979-81 |
 | 78 | Nate McMillan | 1991-93 |
 | 78 | Willie Naulls | 1959-61 |
-| 78 | Jermaine O'Neal | 2002-04 |
-| 78 | Ralph Sampson | 1983-85 |
 | 78 | Kenny Sears | 1957-59 |
 | 78 | Gerald Wallace | 2008-10 |
 | 77 | Kenny Anderson | 1995-97 |
@@ -44,7 +35,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 77 | Hot Rod Williams | 1988-90 |
 | 77 | Micheal Williams | 1990-92 |
 | 76 | Cedric Ceballos | 1992-94 |
-| 76 | Tom Chambers | 1988-90 |
 | 76 | Sleepy Floyd | 1985-87 |
 | 76 | Rich Kelley | 1977-79 |
 | 76 | Sam Lacey | 1977-79 |

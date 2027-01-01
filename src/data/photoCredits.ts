@@ -14,13 +14,6 @@ export interface PhotoCredit {
 }
 
 export const PHOTO_CREDITS: PhotoCredit[] = [
-  { player: 'Jason Kidd', title: 'Jason Kidd.jpg', author: 'Keith Allison from Owings Mills, USA', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Jason_Kidd.jpg' },
-  { player: 'Andrei Kirilenko', title: 'Kirilenko (cropped).jpg', author: 'Stephanie Young Merzel', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0', source: 'https://commons.wikimedia.org/wiki/File:Kirilenko_(cropped).jpg' },
-  { player: 'Rashard Lewis', title: 'Rashard Lewis.jpg', author: 'Keith Allison from Baltimore, USA', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Rashard_Lewis.jpg' },
-  { player: 'Lamar Odom', title: 'LamarOdomLakers.jpg', author: 'Bridget Samuels from College Park, MD', license: 'CC BY 2.0', licenseUrl: 'https://creativecommons.org/licenses/by/2.0', source: 'https://commons.wikimedia.org/wiki/File:LamarOdomLakers.jpg' },
-  { player: 'Shane Battier', title: 'Shane Battier Houston.jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Shane_Battier_Houston.jpg' },
-  { player: 'Antawn Jamison', title: 'Antawn Jamison Wizards 2007-08.jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Antawn_Jamison_Wizards_2007-08.jpg' },
-  { player: 'Raja Bell', title: 'Raja Bell Suns 2007-08 (1).jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Raja_Bell_Suns_2007-08_(1).jpg' },
   { player: 'Damon Jones', title: 'Damon Jones.jpg', author: 'Keith Allison from Baltimore, USA', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Damon_Jones.jpg' },
   { player: 'Daniel Gibson', title: 'GibsonCavs.jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:GibsonCavs.jpg' },
   { player: 'Neal Walk', title: 'Neal Walk 1969.jpg', author: 'Phoenix Suns / NBA', license: 'Public domain', licenseUrl: '', source: 'https://commons.wikimedia.org/wiki/File:Neal_Walk_1969.jpg' },
