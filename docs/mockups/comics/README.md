@@ -52,3 +52,4 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | John Starks | comic-john-starks.png | 2027-01-01 |
 | Detlef Schrempf | comic-detlef-schrempf.png | 2027-01-01 |
 | Slick Watts | comic-slick-watts.png | 2027-01-01 |
+| David Thompson | comic-david-thompson.png | 2027-01-01 |

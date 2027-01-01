@@ -12,7 +12,6 @@ Na Commons nie ma dla nich wolnego, podpisanego zdjęcia z czasów gry z wyraźn
 | 79 | Neil Johnston | 1952-54 |
 | 79 | Clyde Lovellette | 1955-57 |
 | 79 | Kevin Porter | 1973-75 |
-| 79 | David Thompson | 1976-78 |
 | 79 | Jack Twyman | 1957-59 |
 | 79 | Norm Van Lier | 1970-72 |
 | 79 | George Yardley | 1957-59 |
