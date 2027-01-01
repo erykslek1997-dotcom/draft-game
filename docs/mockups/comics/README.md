@@ -35,3 +35,6 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Mark Aguirre | comic-mark-aguirre.png | 2027-01-01 |
 | Alvin Robertson | comic-alvin-robertson.png | 2027-01-01 |
 | Clifford Robinson | comic-clifford-robinson.png | 2027-01-01 |
+| Rashard Lewis | 1740.png | 2027-01-01 |
+| Andrei Kirilenko | 1905.png | 2027-01-01 |
+| Jason Kidd | 467.png | 2027-01-01 |
