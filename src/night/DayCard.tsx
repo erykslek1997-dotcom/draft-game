@@ -7,6 +7,8 @@ import { headshotUrl } from '../data/headshots';
 import { nameForms, surnameOf } from '../data/nicknames';
 import { Dialog } from './frame';
 import { cutOut, HuntButton, KindFace, KINDS } from './kindFace';
+import './collection.css';
+import './dayCard.css';
 
 /**
  * Tonight's famous night from the menu (2027-01-01, the user: "po prostu jako podgląd karty, bez dodatkowego ładowania"): his card over the

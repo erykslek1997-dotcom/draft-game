@@ -9,7 +9,7 @@ import momentArt from './cards/moment.webp';
 import nightArt from './cards/night.webp';
 import rookieArt from './cards/rookie.webp';
 import { FitName, cx } from './frame';
-import './collection.css';
+import './kindFace.css';
 
 /** A special card as it looks, and its hunt. Nothing here needs the player data: the menu shows tonight's card before it is there (`DayCard.tsx`). */
 export const KINDS: Record<Exclude<Kind, 'regular'>, { cls: string; name: string; art: string }> = {
