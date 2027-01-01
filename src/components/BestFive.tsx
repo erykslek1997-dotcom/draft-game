@@ -74,6 +74,7 @@ import { usualOf, type Match, type State } from '../engine/planGame';
 import { asked, firstPlan } from './planAsk';
 import { finished, fivesMatch, forgetOne } from './oneGame';
 import { OneMatch, WatchGame, readyMatch } from './matchScreens';
+import { postDailies } from '../online/crews';
 import { rivalNamed } from './PlanPieces';
 import { NightHowTo, NightSettings } from '../night/Dialogs';
 import { LevelLine } from '../night/LevelLine';
@@ -365,7 +366,8 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     if (testDay || board.again) return;
     draftId.current = daily ? dayId : newDraftId('drawfive');
     record(next.score.composite, false, !game);
-    if (daily) setStreak(recordDailyResult(daily, lineup, next.grade, next.score.composite, { jokers: jokers.map((j) => ({ name: j.span.playerName, legend: j.legend, slot: j.slot })) }));
+    if (daily) setStreak(recordDailyResult(daily, lineup, next.grade, next.score.composite, { best: next.targets.optimal, jokers: jokers.map((j) => ({ name: j.span.playerName, legend: j.legend, slot: j.slot })) }));
+    if (daily) postDailies();
   }
   /** The draft for your career: with the game still to play it counts as one you did not win. */
   const record = (overall: number, won: boolean, alone = false, t?: State) => {
@@ -377,7 +379,7 @@ export default function BestFive({ onBack, onNextStep, first, challenge, daily, 
     setMatch(t.live);
     if (testDay || board.again || !result) return;
     record(result.score.composite, t.score[0] > t.score[1], false, t);
-    if (daily && meta) recordDailyGame(daily, { you: t.score[0], them: t.score[1], opponent: meta.opponent.short });
+    if (daily && meta) (recordDailyGame(daily, { you: t.score[0], them: t.score[1], opponent: meta.opponent.short }), postDailies());
   }
 
   function resetPicks() {

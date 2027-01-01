@@ -83,6 +83,9 @@ export const MP_ERROR_TEXT: Record<MpError, string> = {
 
 /** A guest plays too: without an account the game signs in anonymously (no name on the boards). */
 async function ensureSession(): Promise<string | null> {
+  return guestSession();
+}
+export async function guestSession(): Promise<string | null> {
   if (!supabase) return null;
   const { data } = await supabase.auth.getSession();
   if (data.session) return data.session.user.id;
