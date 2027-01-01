@@ -1,6 +1,6 @@
 import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { collection, newsOf, onCollection, openCollection, COLLECTION_SIZE } from '../components/collection';
-import { collectionPool, PAGES, cardsOf, pagesBy, specialOf, type Kind, type SpecialCard } from '../components/collectionCards';
+import { collection, newsOf, onCollection, openCollection, COLLECTION_SIZE, hunting } from '../components/collection';
+import { collectionPool, PAGES, TOP, cardsOf, nearWords, pagesBy, specialOf, type Kind, type SpecialCard } from '../components/collectionCards';
 import flatPhotos from '../data/flatPhotos.json';
 import photoIds from '../data/headshotIds.json';
 import { headshotUrl } from '../data/headshots';
@@ -121,15 +121,18 @@ export function CollectionNews({ id, special: only }: { id: string; special?: bo
     for (const n of fresh ?? []) at.set(pageOf.get(n) ?? '', (at.get(pageOf.get(n) ?? '') ?? 0) + 1);
     return [...at].filter(([c]) => c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => `${teamName(c)} ${pages.get(c)!.filter((p) => s.men[p.playerName]).length} of ${pages.get(c)!.length}`);
   }, [fresh, s]);
-  if (!fresh?.length && !news?.cards?.length) return null;
-  const special = (news?.cards ?? []).flatMap(([n, key]) => {
+  const gold = teams.length ? [...pages].filter(([, l]) => l.slice(0, TOP).every((p) => s.men[p.playerName]) && l.slice(0, TOP).some((p) => fresh?.includes(p.playerName))).map(([c]) => c) : [];
+  const near = (news?.near ?? []).map(([who, key, got]) => ({ who, key, line: nearWords(who, key, got) })).filter((x) => x.line), caught = news?.caught ?? [], after = (n: string, key: string) => caught.some(([who, k]) => who === n && k === key);
+  if (!fresh?.length && !news?.cards?.length && !near.length) return null;
+  const special = [...(news?.cards ?? [])].sort(([a, k], [b, l]) => +after(b, l) - +after(a, k)).flatMap(([n, key]) => {
     const p = byName.get(n), card = p && specialOf(p, key, s.men[n]);
     return p && card ? [{ p, card }] : [];
   });
-  const men = (fresh ?? []).flatMap((n) => byName.get(n) ?? []);
+  const men = [...(fresh ?? [])].sort((a, b) => +after(b, 'regular') - +after(a, 'regular')).flatMap((n) => byName.get(n) ?? []), count = men.length + special.length;
   return (
     <section className="cl-news">
-      <h2>{!men.length ? (special.length === 1 ? 'A special card' : `${special.length} special cards`) : men.length + special.length === 1 ? 'A new card' : `${men.length + special.length} new cards`}</h2>
+      <h2>{!count ? 'The hunt' : !men.length ? (count === 1 ? 'A special card' : `${count} special cards`) : count === 1 ? 'A new card' : `${count} new cards`}</h2>
+      {caught.length > 0 && <p className="cl-caught">From your hunt: {caught.map(([n, key]) => `${n}${key === 'regular' ? '' : `, ${specialOf(byName.get(n)!, key, s.men[n])?.big}`}`).join(' and ')}.</p>}
       <div className="cl-kinds">
         {special.slice(0, 15).map(({ p, card }) => (
           <KindPocket key={p.playerName + card.key} p={p} card={card} mine named onClick={() => openCollection(`${p.playerName}|${card.key}`)} />
@@ -139,6 +142,24 @@ export function CollectionNews({ id, special: only }: { id: string; special?: bo
         ))}
       </div>
       {teams.length > 0 && <p>{teams.join(', ')}</p>}
+      {gold.map((c) => (
+        <button key={c} type="button" className="cl-full" onClick={() => openCollection(c)}>
+          <b>The top twelve of the {teamName(c)} is yours</b>
+          <span>Their colours and pattern are open for your crest.</span>
+        </button>
+      ))}
+      {near.length > 0 && (
+        <ul className="cl-near">
+          {near.map(({ who, key, line }) => (
+            <li key={who + key}>
+              <button type="button" onClick={() => openCollection(`${who}|${key}`)}>
+                <b>{hunting(who, key) ? 'The hunt' : 'On this day'}</b>
+                <span>{line}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <button type="button" className="cl-open" onClick={() => openCollection()}>
         <span>The Collection</span>
         <em>

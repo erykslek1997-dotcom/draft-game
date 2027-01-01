@@ -7,9 +7,8 @@ import { teamNickname } from '../engine/teamNames';
 import { Actions, Btn, H3, Kv, Mast, NightGame, Prompt, cx } from '../night/ui';
 import { leagueColors } from '../night/league';
 import { begun, miniMatch, scoreOf } from './oneGame';
-import OneMatch from './OneMatch';
+import { OneMatch, WatchGame } from './matchScreens';
 import { rivalNamed } from './PlanPieces';
-import WatchGame from './WatchGame';
 import { TeamLogo } from './TeamLogo';
 
 /** What your game meant. */

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { DailyDraftMode } from '../dailyDraftDay';
 import { setNickname, signInWithGoogle, signOut, useAccount } from '../online/account';
 import { fetchDailyLeaderboard, fetchWeeklyLeaderboard, submitDailyScore, type LeaderboardRow } from '../online/leaderboard';
+import { postDailies } from '../online/crews';
 import { dailyPoints, type PointsBreakdown } from '../online/points';
 import type { DailyProof } from '../online/verifyDaily';
 import { onlineEnabled } from '../online/supabase';
@@ -28,6 +29,7 @@ export function DailyLeaderboard({ mode, day, testing, version = 0, proof }: { m
   useEffect(() => {
     if (!onlineEnabled || testing) return;
     let alive = true;
+    postDailies();
     void (async () => {
       const result = dailyDraftResult(mode, day);
       const points = result ? dailyPoints({ mode, ...result, streak: dailyDraftStreak(mode, day) }) : null;

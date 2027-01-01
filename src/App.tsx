@@ -1,6 +1,6 @@
 import { trackEvent } from './online/telemetry';
 import { ModeIntro, introSkipped } from './night/ModeIntro';
-import { firstDraft, firstDraftOn } from './components/firstGame';
+import { firstDraft, firstDraftOn, newcomer } from './components/firstGame';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import './night/index.css';
@@ -311,9 +311,11 @@ function App() {
   useEffect(() => {
     // 2026-11-05, the UI audit (the first CPU pick took 4-8 s while the AI worker loaded): once the
     // game data is down, the worker starts too, so its engine is warm before the draft.
-    const t = setTimeout(() => void prefetchGameData().then(() => aiWorkerClient()), 300);
+    // 2027-01-01: not for somebody's first visit, whose first game has no CPU drafters: the worker is half a megabyte more and
+    // reads all the data a second time, on a phone that plays the film.
+    const t = setTimeout(() => void prefetchGameData().then(() => (view === 'game' || !newcomer()) && aiWorkerClient()), 300);
     return () => clearTimeout(t);
-  }, []);
+  }, [view]);
   useEffect(() => {
     if (!confirmNewDraft) return;
     const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && setConfirmNewDraft(false);

@@ -1,3 +1,4 @@
+import type { TeamPattern } from '../components/teamKits';
 import type { AiGmProfile } from '../engine/aiDrafter';
 
 /**
@@ -26,7 +27,9 @@ export interface FranchiseLogo {
     | 'pennant' | 'seal' | 'heater' | 'french' | 'drop' | 'star' | 'triangle' | 'arch' | 'ticket' | 'patch' | 'oval' | 'banner' | 'pentagon' | 'kite';
   pattern:
     | 'solid' | 'split' | 'band' | 'base' | 'chief' | 'chevron' | 'ring' | 'quarters'
-    | 'stripes' | 'hoops' | 'cross' | 'saltire' | 'dots' | 'pale';
+    | 'stripes' | 'hoops' | 'cross' | 'saltire' | 'dots' | 'pale'
+    // 2027-01-01: a team's own, from The Collection
+    | TeamPattern;
   symbol: string;
   /** Crest fill; the pattern is a shade of it (teamLogoKit.ts `patternColor`). */
   field: string;

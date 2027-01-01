@@ -31,6 +31,8 @@ interface DailyEntry {
   lineupIds: Partial<Record<Position, string>>;
   grade: GolfGrade;
   composite: number;
+  /** The best five the day's cards had: a league's points go by how close he came (`crewTable.ts`). */
+  best?: number;
   game?: DailyGameRecord;
   jokers?: DailyJokerRecord[];
 }
@@ -91,9 +93,9 @@ export function currentStreak(today: string): Streak {
 }
 
 /** Today's result, if already played. */
-export function dailyEntry(today: string): { grade: GolfGrade; composite: number; game?: DailyGameRecord } | null {
+export function dailyEntry(today: string): { grade: GolfGrade; composite: number; best?: number; game?: DailyGameRecord } | null {
   const entry = read().daily[today];
-  return entry ? { grade: entry.grade, composite: entry.composite, game: entry.game } : null;
+  return entry ? { grade: entry.grade, composite: entry.composite, best: entry.best, game: entry.game } : null;
 }
 
 /** Yesterday's Jokers, if yesterday's board was played — shown on the menu the day after, so
@@ -123,7 +125,7 @@ export function recordDailyResult(
   lineup: Lineup,
   grade: GolfGrade,
   composite: number,
-  extra: { game?: DailyGameRecord; jokers?: DailyJokerRecord[] } = {},
+  extra: { best?: number; game?: DailyGameRecord; jokers?: DailyJokerRecord[] } = {},
 ): Streak {
   const progress = read();
   if (progress.daily[today]) return currentStreak(today);
