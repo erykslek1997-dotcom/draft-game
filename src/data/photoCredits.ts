@@ -14,7 +14,6 @@ export interface PhotoCredit {
 }
 
 export const PHOTO_CREDITS: PhotoCredit[] = [
-  { player: 'Raja Bell', title: 'Raja Bell Suns 2007-08 (1).jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Raja_Bell_Suns_2007-08_(1).jpg' },
   { player: 'Damon Jones', title: 'Damon Jones.jpg', author: 'Keith Allison from Baltimore, USA', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:Damon_Jones.jpg' },
   { player: 'Daniel Gibson', title: 'GibsonCavs.jpg', author: 'Keith Allison', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0', source: 'https://commons.wikimedia.org/wiki/File:GibsonCavs.jpg' },
   { player: 'Neal Walk', title: 'Neal Walk 1969.jpg', author: 'Phoenix Suns / NBA', license: 'Public domain', licenseUrl: '', source: 'https://commons.wikimedia.org/wiki/File:Neal_Walk_1969.jpg' },

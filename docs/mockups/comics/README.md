@@ -41,3 +41,4 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Shane Battier | 2203.png | 2027-01-01 |
 | Lamar Odom | 1885.png | 2027-01-01 |
 | Antawn Jamison | 1712.png | 2027-01-01 |
+| Raja Bell | 1952.png | 2027-01-01 |
