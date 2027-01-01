@@ -24,3 +24,5 @@ The user draws them elsewhere and accepts each one on a card before it goes into
 | Maurice Cheeks | comic-maurice-cheeks.png | 2027-01-01 |
 | Paul Pressey | comic-paul-pressey.png | 2027-01-01 |
 | Brandon Roy | comic-brandon-roy.png | 2027-01-01 |
+| Paul Westphal | comic-paul-westphal.png | 2027-01-01 |
+| Michael Ray Richardson | comic-michael-ray-richardson.png | 2027-01-01 |
