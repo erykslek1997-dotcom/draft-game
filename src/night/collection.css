@@ -186,3 +186,13 @@
 :root.cl-on { overflow: hidden; }
 .binder-wait { position: fixed; z-index: 60; inset: 0; background: #0B0D11; }
 :root[data-motion='reduced'] .nt.nt.nt :is(.cl-man .cl-big), :root[data-motion='reduced'] .nt.nt.nt.cl { animation: none; }
+
+/* tonight's card over the menu (DayCard.tsx) */
+.nt .dcd-in { display: grid; gap: 16px; justify-items: center; padding-top: 10px; }
+.nt.nt.nt .dcd .kc { width: 226px; } .nt.nt.nt .dcd .kc .card.pcard.fin { height: 324px; }
+.nt.nt.nt .dcd .cl-facts { width: 100%; } .nt.nt.nt .dcd .cl-facts small { margin-top: 14px; } .nt .dcd .cl-facts > .lk-inline { margin-top: 10px; min-height: 44px; }
+@media (min-width: 700px) {
+  .nt .dlg.dcd { width: min(680px, calc(100% - 32px)); }
+  .nt .dcd-in { grid-template-columns: 262px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .nt.nt.nt .dcd .kc { width: 262px; } .nt.nt.nt .dcd .kc .card.pcard.fin { height: 372px; }
+}

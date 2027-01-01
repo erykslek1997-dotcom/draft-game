@@ -28,6 +28,7 @@ import { CrewDialog, useCrews, type CrewView } from './Crew';
 import { crewFromUrl, lastCrew, readCrews } from '../online/crews';
 import { standing } from '../components/crewTable';
 import { ScoutRoom } from './Scout';
+import type { DayCard } from './DayCard';
 import { FirstFilm } from './FirstFilm';
 import { levelTitle } from '../online/careerPoints';
 
@@ -118,6 +119,14 @@ export function NightMenu({
   const [nights, setNights] = useState<NightOfDay[]>([]);
   useEffect(() => void import('../data/momentDays.json').then((m) => setNights((m.default as unknown as Record<string, NightOfDay[]>)[new Date().toLocaleDateString('sv-SE').slice(5)] ?? [])).catch(() => {}), []);
   const tonight = nights.find(([id, who]) => !ownedBy(who)?.x?.[`m:${id}`]);
+  /** His card over the menu (the user: "bez dodatkowego ładowania"): it is here with its pictures before anybody taps. */
+  const [night, setNight] = useState<NightOfDay | null>(null), [Day, setDay] = useState<{ Card: typeof DayCard } | null>(null), ahead = tonight?.[0];
+  useEffect(() => {
+    if (!tonight) return;
+    const t = setTimeout(() => void import('./DayCard').then((m) => (m.warmDay(tonight), setDay({ Card: m.DayCard }))).catch(() => {}), 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ahead]);
   const [fresh, setFresh] = useState(newcomer), first = fresh && (pretending() || (!savedDraft && sharedSeed === null));
   // 2026-12-30 (the user): what the game is, before anything else, once
   const [crewView, setCrewView] = useState<CrewView | null>(() => {
@@ -377,7 +386,7 @@ export function NightMenu({
                     </button>
                   )}
                   {tonight && (
-                    <button type="button" className="f3-day" onClick={() => openCollection(`${tonight[1]}|m:${tonight[0]}`)}>
+                    <button type="button" className="f3-day" onClick={() => setNight(tonight)}>
                       <span>
                         <small>On this day in {tonight[3]}</small>
                         <b>
@@ -623,6 +632,7 @@ export function NightMenu({
           <Btn onClick={() => setDialog(null)}>Got it</Btn>
         </Dialog>
       )}
+      {night && Day && <Day.Card night={night} day={new Date().toLocaleDateString('sv-SE')} onClose={() => setNight(null)} />}
       {crewView && (
         <CrewDialog
           view={crewView}

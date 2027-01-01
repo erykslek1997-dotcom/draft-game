@@ -2,6 +2,7 @@ import momentData from '../data/moments.json';
 import ringData from '../data/rings.json';
 import { draftPool } from '../data/draftPool';
 import type { PlayerSpan } from '../data/schema';
+import { teamColors } from '../data/teamColors';
 import { allStarYears } from '../engine/allStarLookup';
 import { activeDraftPool } from '../engine/draft';
 import type { BoxLineStats } from '../engine/liveGame';
@@ -9,6 +10,9 @@ import type { SeasonAwards, SeasonPlayerLine } from '../engine/liveSeason';
 import { isBannedOldWindow } from '../engine/oldEra';
 import { primeOf } from '../engine/prime';
 import { careerAwards } from '../engine/spanAwards';
+import { teamsForSpan } from '../engine/spanTeams';
+import { dated, margin, needWords, num, onItsDay, shortName, todayWords, type Need } from './momentWords';
+export { shortName };
 import { collectChanges, collectDraft, collectOne, collection, hunts, newsOf, todays, type BestNight, type Change, type Honor, type Mine, type Near } from './collection';
 
 /**
@@ -31,7 +35,6 @@ export interface SpecialCard {
   /** On the day of the night itself: what it takes on any other day. */
   usual?: string;
 }
-type Stat = 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'tpm';
 /** A famous night: its box score is from Basketball-Reference, `need` is what he has to do for you (`po`: in the playoffs). */
 export interface Moment {
   id: string;
@@ -40,7 +43,7 @@ export interface Moment {
   date: string;
   prime: number;
   about: string;
-  need: [Stat, number] | ['one'] | ['close'];
+  need: Need;
   po?: 1;
 }
 const moments = momentData.list as unknown as Moment[], rings = ringData.years as Record<string, number[]>;
@@ -50,7 +53,6 @@ const momentById = new Map(moments.map((m) => [m.id, m]));
 const monthDay = () => new Date().toLocaleDateString('sv-SE').slice(5);
 /** Its anniversary (2027-01-01): that day a card takes a fifth less, and no playoffs. Everyone can still earn it on any other day. */
 const isToday = (m: Moment) => m.date.slice(5) === monthDay();
-const onItsDay = (m: Moment): Moment => ({ ...m, po: undefined, need: m.need[0] === 'one' || m.need[0] === 'close' ? m.need : [m.need[0], Math.ceil(m.need[1] * 0.8)] });
 /** Tonight's famous nights, the greatest first. */
 export const momentsToday = (): Moment[] => moments.filter(isToday).sort((a, b) => b.prime - a.prime);
 for (const m of momentsToday()) todays.set(m.who, [...(todays.get(m.who) ?? []), `m:${m.id}`]);
@@ -64,18 +66,12 @@ export const worthOf = (l: BoxLineStats): number => l.pts + 0.4 * l.fgm - 0.7 * 
 /** PRIME of a night of yours: half its points, half its worth. */
 export const nightPrime = (b: BestNight): number => Math.round(60 + 0.45 * (b[0] + b[5]));
 
-const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
-const num = (n: number) => NUM[n] ?? String(n);
 const season = (end: number) => `${end - 1}-${String(end % 100).padStart(2, '0')}`;
 /** "1991, 92, 93 and 3 more". */
 const yearList = (l: number[], show = 5) => {
   const s = l.slice(0, l.length > show ? show - 1 : show).map((y, i) => (i && Math.floor(y / 100) === Math.floor(l[i - 1] / 100) ? String(y % 100).padStart(2, '0') : String(y))).join(', ');
   return l.length > show ? `${s} and ${l.length - show + 1} more` : s;
 };
-const dated = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-/** What people call him: the last name, or what stands for it. */
-export const shortName = (p: string) => p.replace(/ \([^)]*\)$/, '').replace(/ (Jr\.|Sr\.|II|III|IV)$/, '').replace(/^\S+ (?=\S)/, '');
-
 const HONORS: { key: Honor; big: string; many: string; plus: number; how: string }[] = [
   { key: 'mvp', big: 'MVP', many: 'MVPs', plus: 3, how: 'is the MVP of a season on your team' },
   { key: 'fmvp', big: 'Finals MVP', many: 'Finals MVPs', plus: 3, how: 'is the Finals MVP on your team' },
@@ -89,15 +85,6 @@ function honorOf(name: string): { h: (typeof HONORS)[number]; years: number[] } 
   const a = careerAwards(name), all: Record<Honor, number[]> = { ...a, star: allStarYears(name) }, h = HONORS.find((x) => all[x.key].length);
   return h ? { h, years: all[h.key] } : null;
 }
-/** By how much a close one is won; on its day a little more will do. */
-const margin = (m: Moment) => (m.need[0] === 'one' ? 1 : 2) + (isToday(m) ? 3 : 0);
-const needWords = (m: Moment, who: string, within = m.need[0] === 'one' ? 1 : 2): string => {
-  const in_ = m.po ? ' in a playoff game' : ' in a game';
-  if (m.need[0] === 'one' || m.need[0] === 'close') return `You win a ${m.po ? 'playoff ' : ''}game by ${within === 1 ? 'one point' : `${num(within).toLowerCase()} points or less`} with ${who} on the floor.`;
-  const n = m.need[1], what: Record<Stat, string> = { pts: `scores ${n}`, tpm: `makes ${n} threes`, reb: `takes ${n} rebounds`, ast: `has ${n} assists`, stl: `has ${n} steals`, blk: `blocks ${n} shots` };
-  return `${who} ${what[m.need[0]]} for you${in_}.`;
-};
-
 /**
  * Every man of the game on his one card, in his best years: the All-Time draft's pool (which has no seasons before the three, so Bill
  * Walton is a better man here than there), and the men of the fifties to the seventies whom only Draw Five and The Run deal (2027-01-01:
@@ -126,7 +113,7 @@ export function cardsOf(any: PlayerSpan, mine?: Mine): SpecialCard[] {
   if (!l) {
     const own = primeOf(p), h = honorOf(p.playerName), won = rings[p.playerName] ?? [], rookie = first.get(p.playerName)!;
     l = [{ key: 'regular', kind: 'regular', big: 'Regular', sub: p.spanLabel, prime: own, about: `His best years, ${p.spanLabel}.`, how: `You draft him in ${elder.has(p.playerName) ? 'Draw Five or The Run' : 'any mode'}.` }];
-    for (const m of momentsBy.get(p.playerName) ?? []) l.push({ key: `m:${m.id}`, kind: 'moment', big: m.big, sub: dated(m.date), prime: Math.max(m.prime, own + 3), about: m.about, how: needWords(m, who) });
+    for (const m of momentsBy.get(p.playerName) ?? []) l.push({ key: `m:${m.id}`, kind: 'moment', big: m.big, sub: dated(m.date), prime: momentPrime(m), about: m.about, how: needWords(m, who) });
     if (h) l.push({ key: 'award', kind: 'award', big: h.h.big, sub: h.years.length > 1 ? yearList(h.years) : season(h.years[0]), prime: own + h.h.plus, about: h.years.length > 1 ? `${num(h.years.length)} ${h.h.many}.` : `In ${season(h.years[0])}.`, how: elder.has(p.playerName) ? `You win ${ELDER_WINS} games with ${who}.` : `${who} ${h.h.how}.` });
     l.push({ key: 'champion', kind: 'champion', big: won.length ? (won.length > 1 ? `${num(won.length)} titles` : 'Champion') : 'First title', sub: won.length ? yearList(won) : 'with you', prime: own + 2, about: won.length ? `He won ${won.length > 1 ? `${num(won.length).toLowerCase()} of them` : 'it once'}, in ${yearList(won, 12)}.` : 'He never won one in his career.', how: `You win a title with ${who}.` });
     // where the seasons we have begin in the middle of a career, or are all there is of it, there is no young one to show
@@ -137,7 +124,7 @@ export function cardsOf(any: PlayerSpan, mine?: Mine): SpecialCard[] {
   if (todays.has(p.playerName))
     l = l.map((c) => {
       const m = c.kind === 'moment' ? momentById.get(c.key.slice(2)) : undefined;
-      return m && isToday(m) ? { ...c, how: needWords(onItsDay(m), who, margin(m)), usual: c.how } : c;
+      return m && isToday(m) ? { ...c, ...todayWords(m, who) } : c;
     });
   return [...l, { key: 'night', kind: 'night', big: good ? `${b[0]} for you` : 'Your night', sub: good ? dated(b[6]) : 'still to come', prime: good ? nightPrime(b) : 0, about: good ? `His best game for you: ${b[0]} points, ${b[1]} rebounds and ${b[2]} assists.` : 'His best game for you, once it is a great one.', how: `${who} has a night of about 30 points for you, or as good in another way.` }];
 }
@@ -159,7 +146,7 @@ const came = (any: Moment, g: YourLines, l: BoxLineStats): number | null => {
 const closer = (m: Moment, a: number | undefined, b: number): number => (a === undefined ? b : m.need[0] === 'one' || m.need[0] === 'close' ? Math.min(a, b) : Math.max(a, b));
 const did = (m: Moment, g: YourLines, l: BoxLineStats): boolean => {
   const n = came(m, g, l);
-  return n !== null && (m.need[0] === 'one' || m.need[0] === 'close' ? n <= margin(m) : n >= (isToday(m) ? onItsDay(m) : m).need[1]!);
+  return n !== null && (m.need[0] === 'one' || m.need[0] === 'close' ? n <= margin(m, isToday(m)) : n >= (isToday(m) ? onItsDay(m) : m).need[1]!);
 };
 /** How close a hunted card was: "Bryant got to 47 points. The card takes 50." */
 export function nearWords(who: string, key: string, got: number): string {
@@ -168,8 +155,8 @@ export function nearWords(who: string, key: string, got: number): string {
   const any = momentById.get(key.slice(2));
   if (!any) return '';
   const m = isToday(any) ? onItsDay(any) : any;
-  if (m.need[0] === 'one' || m.need[0] === 'close') return `Your closest win with ${name}: by ${got}. The card takes ${margin(m)}${margin(m) > 1 ? ' or less' : ''}.`;
-  const what: Record<Stat, string> = { pts: 'point', tpm: 'three', reb: 'rebound', ast: 'assist', stl: 'steal', blk: 'block' };
+  if (m.need[0] === 'one' || m.need[0] === 'close') return `Your closest win with ${name}: by ${got}. The card takes ${margin(m, isToday(any))}${margin(m, isToday(any)) > 1 ? ' or less' : ''}.`;
+  const what = { pts: 'point', tpm: 'three', reb: 'rebound', ast: 'assist', stl: 'steal', blk: 'block' };
   return `${name} got to ${got} ${what[m.need[0]]}${got === 1 ? '' : 's'}. The card takes ${m.need[1]}.`;
 }
 /** What the men of a draft did in its games: their best nights, and the special cards they have earned. */
@@ -251,3 +238,10 @@ export function pagesBy(codeOf: (p: PlayerSpan) => string): Map<string, PlayerSp
   return out;
 }
 export const momentList = moments;
+/** A moment is always worth more than his regular card. */
+export const momentPrime = (m: Moment): number => Math.max(m.prime, primeOf(card.get(m.who)!) + 3);
+/** What the menu can't work out without the player data (`momentDays.json`): the PRIME on the card and the colour of his team. */
+export const dayFace = (m: Moment): { prime: number; color: string } => {
+  const t = teamsForSpan(card.get(m.who)!)[0];
+  return { prime: momentPrime(m), color: t ? teamColors(t.code, t.seasonEnd).primary : '#5B564C' };
+};
