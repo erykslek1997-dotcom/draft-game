@@ -68,6 +68,6 @@ export function nameForms(name: string, forms: string[]): string[] {
  * ("Klay" for Thompson; 2026-10-29, the user: "Może być po prostu 'Klay'"). */
 export function surnameOf(shown: string): string {
   if (shown === FAMILY_FIRST) return 'Yao';
-  const w = shown.split(' ');
+  const w = shown.replace(/ \(.*\)$/, '').split(' '); // "Reggie Williams (VMI)" is a Williams
   return w.length > 2 && /^(Jr\.?|Sr\.?|II|III|IV)$/i.test(w[w.length - 1]) ? w.slice(-2).join(' ') : w[w.length - 1];
 }

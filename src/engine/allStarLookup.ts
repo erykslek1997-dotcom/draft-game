@@ -39,3 +39,5 @@ export function allStarSelectionsIn(playerName: string, endYears: readonly numbe
   const years = yearsByName.get(normalizeAwardName(playerName));
   return years ? endYears.filter((y) => years.has(y)).length : 0;
 }
+/** The years of all his All-Star Games. */
+export const allStarYears = (playerName: string): number[] => [...(yearsByName.get(normalizeAwardName(playerName)) ?? [])].sort((a, b) => a - b);

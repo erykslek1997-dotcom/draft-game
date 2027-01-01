@@ -1,8 +1,11 @@
 import { BRAND, BRAND_SLUG } from '../brand';
 import { powerRanking } from '../engine/powerRanking';
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { DC, ROT_PAIRS, rankMinutes } from '../engine/rotation';
 import { ladderResults, recordDraft } from '../online/career';
+import { newsOf } from './collection';
+import { collect, honorsIn, type YourLines } from './collectionCards';
+import { CollectionNews } from '../night/collectionParts';
 import { RunSummary } from './RunSummary';
 import { offenseRating, defenseRating, RATING_MEDIAN } from '../engine/ratingScale';
 import { ballSharers, rankTeams, offenseScoreBreakdown, talentOnDefenseScale, offenseParts, defenseParts, type ScoreBreakdown, type ScoreGroup } from '../engine/scoring';
@@ -736,6 +739,8 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
   // in slices, so the page stays usable — and opened from the hero's "Your season".
   const [seasonState, setSeasonState] = useState<SeasonState>({ status: 'running', progress: null });
   const [seasonOpen, setSeasonOpen] = useState(inSeason === true);
+  /** The Finals have just been shown: what a played season brings (`seasonDone`) counts from now on, not from when its screen is closed. */
+  const [, seasonEnded] = useReducer((n: number) => n + 1, 0);
   const seasonOpenRef = useRef(false);
   seasonOpenRef.current = seasonOpen;
   // Scores, ranking and matchup simulation must all read the same corrected rotations as the
@@ -1102,6 +1107,18 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       if (fresh) setNewFiles(fresh);
     }
   }, [careerId, careerMode, daily, humanRanked, ranked, careerTitle, league, onLadder]);
+  // 2027-01-01, The Collection: the men of this draft, and once the season is over everything they did in it, game by game
+  useEffect(() => {
+    if (!humanRanked || daily?.testing || league === BEST_AI) return;
+    const { id, roster } = humanRanked.team, before = daily ? dailyDraftResult(daily.mode, daily.day)?.season : undefined;
+    if (careerTitle === undefined || seasonState.status !== 'done' || !seasonState.playoffs || newsOf(careerId)?.season) return collect(careerId, roster, { title: before?.playoffs === 'Champions' });
+    const { season, playoffs } = seasonState, yours = (l: { spanId: string; line: YourLines['lines'][string] }[]) => Object.fromEntries(l.map((x) => [x.spanId, x.line]));
+    const games: YourLines[] = [
+      ...season.games.filter((g) => g.aId === id || g.bId === id).map((g) => (g.aId === id ? { lines: yours(g.lines[0]), by: g.final[0] - g.final[1] } : { lines: yours(g.lines[1]), by: g.final[1] - g.final[0] })),
+      ...playoffs.rounds.flat().filter((s) => s.teamAId === id || s.teamBId === id).flatMap((s) => s.games.map((g) => (s.teamAId === id ? { lines: yours(g.lines[0]), by: g.final[0] - g.final[1], playoffs: true } : { lines: yours(g.lines[1]), by: g.final[1] - g.final[0], playoffs: true }))),
+    ];
+    collect(careerId, roster, { title: careerTitle }, games, honorsIn(season.awards, playoffs.finalsMvp, id), true);
+  }, [careerId, daily, humanRanked, careerTitle, seasonState, league]);
   /** The season this daily has already had, before you opened it again. */
   const [seasonBefore] = useState(() => (daily && !daily.testing ? dailyDraftResult(daily.mode, daily.day)?.season : undefined));
   const [dailyCopied, setDailyCopied] = useState(false);
@@ -1403,7 +1420,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
     return (
       <>
         {held && syncPlayoffs && <div className="mp-busy">The room plays the playoffs together: the next round opens when {syncPlayoffs.waiting ?? 'everyone'} has seen this one.</div>}
-        <SeasonView teams={scoredTeams} place={humanRanked?.rank} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} onPlayed={syncPlayoffs ? undefined : recount} end={{ onMenu: () => (seasonPlayed(scoredTeams) && onSeason?.(false), onRestart()), onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary }} />
+        <SeasonView teams={scoredTeams} place={humanRanked?.rank} codes={codeByTeamId} state={seasonState} onClose={() => setSeasonOpen(false)} help={{ onHowTo, onSettings, open: helpOpen !== null }} sync={syncPlayoffs ? { ...syncPlayoffs, onHeld: setHeld } : undefined} onPlayed={syncPlayoffs ? undefined : recount} end={{ onMenu: () => (seasonPlayed(scoredTeams) && onSeason?.(false), onRestart()), onNewDraft: !daily && onRematch ? () => onRematch() : undefined, summary, onFinished: seasonEnded, news: !daily?.testing && league !== BEST_AI && <CollectionNews id={careerId} special /> }} />
         {helpWindow && <div className="nt">{helpWindow}</div>}
       </>
     );
@@ -1533,6 +1550,7 @@ export default function ResultsScreen({ teams, history, onRestart, onRematch: re
       )}
       {firstSeason && <section className="phone-only">{firstSeason}</section>}
       {yourSeason}
+      {humanRanked && !daily?.testing && league !== BEST_AI && <CollectionNews id={careerId} />}
       {quote && (
         <p className="host">
           <b>{DESK_CAST[quote.who].name}:</b> “{maskText(quote.text).replace(/\s*\*.+?\*\s*/g, ' ').trim()}”

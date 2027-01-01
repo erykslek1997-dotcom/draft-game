@@ -55,6 +55,22 @@ const draftScreens = async (t, name) => {
   }
 };
 
+/** The Collection from a result: the teams, one of them, a man, his next card, and back out. */
+async function collection(t) {
+  await t.tap('.cl-open');
+  await t.until('.cl-tile, .cl-tiles button', [], { label: 'The Collection' });
+  await t.at('collection');
+  await t.tap('.cl-tile');
+  await t.at('collection team');
+  await t.tap('.cl .ck:not(.miss)');
+  await t.until('.cl-man', [], { label: 'a card in The Collection' });
+  await t.at('collection card');
+  await t.page.keyboard.press('Escape');
+  await t.page.keyboard.press('Escape');
+  await t.page.keyboard.press('Escape');
+  await t.page.waitForSelector('.nt.cl', { state: 'detached' });
+}
+
 export const JOURNEYS = {
   /** Somebody's first visit: the film, one button, five picks, the game with the plan his assistant set, and on to the big draft. */
   async first(t) {
@@ -184,6 +200,10 @@ export const JOURNEYS = {
     await t.until('button:has-text("Share your season")', [/^Sim to the end/, /On to the |^Play the (first round|conf|semi|quarter|final)/i, /^Sim the /, /^Sim (your game|game \d)/, /^Sim to the playoffs/, /^Lift the trophy/, /^See who wins it/, /See the playoffs|Back to the playoffs/, /^Playoffs/], { label: 'the end of the playoffs' });
     await t.at('playoffs over');
     await t.share('season', /^Share your season/);
+    if (t.phone) await t.page.evaluate(() => history.back()); // its bar goes to the menu from here
+    else await t.tap(/^Back to the results/);
+    await t.at('results after the season');
+    await collection(t);
   },
   /** The Run: a squad built from the board, the map, the first game; then on until the run is over. */
   async run(t) {

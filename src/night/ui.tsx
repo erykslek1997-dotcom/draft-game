@@ -81,8 +81,8 @@ export function lastName(name: string): string {
   return shown === name ? nicknameIfNeeded(name, regular) : regular;
 }
 
-function initials(name: string): string {
-  const p = maskName(name).split(/\s+/).filter(Boolean);
+export function initials(name: string): string {
+  const p = maskName(name).split(/\s+/).filter((w) => w && w[0] !== '(');
   return ((p[0]?.[0] ?? '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
 }
 

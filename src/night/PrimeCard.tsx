@@ -2,6 +2,7 @@ import { useContext, useState, type CSSProperties, type ReactNode } from 'react'
 import type { PlayerSpan, Position } from '../data/schema';
 import { headshotUrl } from '../data/headshots';
 import { isBombMasked, maskName, maskYears } from '../components/bombMask';
+import { isNewTo } from '../components/collection';
 import { primeOf } from '../engine/prime';
 import { defenseRatingGrade, offenseRatingGrade, playmakingRatingGrade, reboundingRatingGrade, shootingGrade } from '../engine/ratingScale';
 import { initialAndSurname } from '../data/nicknames';
@@ -58,6 +59,8 @@ export function PrimeCard({
   const masked = isBombMasked(span.playerName);
   const src = masked ? null : headshotUrl(span.playerName);
   const [failed, setFailed] = useState(false);
+  /** A man to choose who is not in The Collection yet. */
+  const fresh = !!onClick && !masked && isNewTo(span.playerName);
   const inner: ReactNode = (
     <>
       <div className="pc-lab">
@@ -73,7 +76,7 @@ export function PrimeCard({
           <b>{masked ? '?' : prime}</b>
         </div>
       </div>
-      <div className="pc-win">{src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className="pc-ini">{masked ? '?' : initials(span.playerName)}</span>}</div>
+      <div className="pc-win">{fresh && <em className="nw">NEW</em>}{src && !failed ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className="pc-ini">{masked ? '?' : initials(span.playerName)}</span>}</div>
       <ul className="pc-rep">
         {LETTERS.map(({ key, grade }) => {
           const g = grade(span);
@@ -168,6 +171,7 @@ export function PrimeRow({
       onClick={onOpen ? (e) => { if (!(e.target as HTMLElement).closest('button')) onOpen(); } : undefined}
     >
       <div className="pr-ph">
+        {onDraft && !masked && isNewTo(span.playerName) && <em className="nw">NEW</em>}
         <NFace name={span.playerName} />
       </div>
       <div className="pr-bd">

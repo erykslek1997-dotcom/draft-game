@@ -1,7 +1,8 @@
 import { AS_NEW_FOR_TESTING, AUTO_FINISH_FOR_TESTING } from '../components/testingFlags';
 import { untell } from './story';
 import { asNewcomer, filmDue, filmSeen, firstGameOver, newcomer, pretending } from '../components/firstGame';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { COLLECTION_SIZE, onCollection, openCollection, ownedCount } from '../components/collection';
 import { BRAND } from '../brand';
 import { DAILY_REPLAY_FOR_TESTING, currentStreak, dailyEntry, dailySeed, localDayKey, tomorrowKey, untilTomorrow, yesterdayJokers } from '../components/dailyProgress';
 import { dailyMeta } from '../engine/dailyMeta';
@@ -108,6 +109,7 @@ export function NightMenu({
 }) {
   const [synced, setSynced] = useState(0);
   // 2026-12-29 (the first-game audit): who has never finished a game sees one, and everything else under it
+  const owned = useSyncExternalStore(onCollection, ownedCount);
   const [fresh, setFresh] = useState(newcomer), first = fresh && (pretending() || (!savedDraft && sharedSeed === null));
   // 2026-12-30 (the user): what the game is, before anything else, once
   const [film, setFilm] = useState(filmDue);
@@ -407,6 +409,20 @@ export function NightMenu({
                         {howBtn(m)}
                       </li>
                     ))}
+                  {!first && (
+                    <li>
+                      <button type="button" className="f3-row" onClick={() => openCollection()}>
+                        <span className="f3-big">{owned}</span>
+                        <span className="f3-row-t">
+                          <b>The Collection</b>
+                          <small>{owned ? `of ${COLLECTION_SIZE.toLocaleString('en-US')} cards are yours` : 'Every player you draft stays here'}</small>
+                        </span>
+                        <span className="f3-arr" aria-hidden>
+                          →
+                        </span>
+                      </button>
+                    </li>
+                  )}
                   {first && (
                     <li>
                       <button type="button" className="f3-row" onClick={() => (window.scrollTo({ top: 0 }), firstGameOver(), setFresh(false))}>

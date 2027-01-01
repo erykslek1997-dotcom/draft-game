@@ -60,15 +60,16 @@ const FACE: Record<Position, { url: string; gold: string; machine: string }> = {
   PF: { url: facePF, gold: goldPF, machine: redPF },
   C: { url: faceC, gold: goldC, machine: redC },
 };
-/** What a pack is made of (drawn with arithmetic, scratch `packart.py`): lightning, fire, silk, crystal, steel; the daily's gold, the Machine's carbon. And its light: the words, the line, the wall behind the man. */
+/** What a pack is made of: one sheet of dark steel, drawn with arithmetic, in the colour of its position (a material of its own for each, fire and lightning
+ * and the rest, was "przesadzone"); the daily's in gold, the Machine's in red. And its light: the words, the line, the wall behind the man. */
 const LOOKS = {
-  PG: { art: artPG, light: '#C9F3FF' },
-  SG: { art: artSG, light: '#FFE6B0' },
-  SF: { art: artSF, light: '#D6FFE9' },
-  PF: { art: artPF, light: '#EFD8FF' },
-  C: { art: artC, light: '#F1F5FA' },
-  gold: { art: artGold, light: '#FFF0BD' },
-  machine: { art: artMachine, light: '#FF9A8E' },
+  PG: { art: artPG, light: '#CFE3F0' },
+  SG: { art: artSG, light: '#F0DCBE' },
+  SF: { art: artSF, light: '#D2EBDD' },
+  PF: { art: artPF, light: '#DFD6F2' },
+  C: { art: artC, light: '#E6EAEE' },
+  gold: { art: artGold, light: '#F6E3B0' },
+  machine: { art: artMachine, light: '#F0A79C' },
 };
 /** The print of it, as one drawing: every piece is this drawing cut another way, so nothing shows before it tears.
  * 2027-01-01, the user on the packs by position: "twarze graczy mogą być bardziej w tle", "może zamiast PRIMEBALL to tam
@@ -105,11 +106,11 @@ function PackArt({ name, lines, look, pos = 'PG', top: cap }: PackPrint & { /** 
           <stop offset="1" stopColor="#07080B" stopOpacity="0.9" />
         </linearGradient>
         <radialGradient id={`${id}k`}>
-          <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
+          <stop offset="0" stopColor="#fff" stopOpacity="0.14" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}d`}>
-          <stop offset="0" stopColor="#000" stopOpacity="0.26" />
+          <stop offset="0" stopColor="#000" stopOpacity="0.12" />
           <stop offset="1" stopColor="#000" stopOpacity="0" />
         </radialGradient>
         <pattern id={`${id}c`} width="4" height="22" patternUnits="userSpaceOnUse">
@@ -125,9 +126,9 @@ function PackArt({ name, lines, look, pos = 'PG', top: cap }: PackPrint & { /** 
         {!cap && (
           <>
             {Array.from({ length: 8 }, (_, i) => (
-              <text key={i} x={i % 2 ? -46 : 6} y={78 + i * 24.5} className="pk-wall" fill={light} opacity={i % 2 ? 0.13 : 0.08}>{`${word}\u2003${word}\u2003${word}`}</text>
+              <text key={i} x={i % 2 ? -46 : 6} y={78 + i * 24.5} className="pk-wall" fill={light} opacity={i % 2 ? 0.09 : 0.055}>{`${word}\u2003${word}\u2003${word}`}</text>
             ))}
-            <image mask={`url(#${id}m)`} href={look ? face[look] : face.url} y={H * 0.14} width={W} height={H * 0.7} preserveAspectRatio="none" />
+            <image mask={`url(#${id}m)`} opacity="0.85" href={look ? face[look] : face.url} y={H * 0.14} width={W} height={H * 0.7} preserveAspectRatio="none" />
             <rect y="206" width={W} height={H - 206} fill={`url(#${id}b)`} />
             {lines.map((l, i) => (
               <text key={l} x={W / 2} y={two ? 259 + i * 16 : 271} className={two ? 'pk-small' : 'pk-line'} fill={light}>{l}</text>
