@@ -13,8 +13,7 @@ export function flyTo(card: Element | null | undefined, to: Element | null | und
   const a = card.getBoundingClientRect(), b = to.getBoundingClientRect();
   if (!a.width || !b.width) return;
   const layer = document.createElement('div'), copy = card.cloneNode(true) as HTMLElement;
-  // `fn`: in the air it keeps the frame it has on Draw Five's table
-  layer.className = card.closest('.nt.d5:not(.rn)') ? 'nt pb-fly fn' : 'nt pb-fly';
+  layer.className = 'nt pb-fly';
   layer.setAttribute('aria-hidden', 'true');
   layer.inert = true;
   Object.assign(layer.style, { left: `${a.left + window.scrollX}px`, top: `${a.top + window.scrollY}px`, width: `${a.width}px`, height: `${a.height}px` });

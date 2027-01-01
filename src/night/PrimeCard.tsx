@@ -12,7 +12,7 @@ import { NFace, fitForms, phoneSlotForms, spanBand } from './ui';
  * The Draw Five card (2026-12-23, the user's pick from the card canvas, "najlepsza wersja"): a
  * graded label on top (years, team, position, the name, and his PRIME as the grade), the photo on
  * the team's colour, his scouting letters on the one scale, and the price on a bar that is the same
- * for every card. PRIME 95+ is gold.
+ * for every card. What its frame is made of: `finish.css`.
  */
 export const LETTERS: { key: string; grade: (s: PlayerSpan) => string }[] = [
   { key: 'OFF', grade: offenseRatingGrade },
@@ -164,7 +164,7 @@ export function PrimeRow({
   return (
     <div
       data-id={span.id}
-      className={cx('prow', !masked && prime >= 95 && 'gold', onOpen && 'clk', cls)}
+      className={cx('prow', 'fin', masked ? 'paper' : finishOf(prime), onOpen && 'clk', cls)}
       style={{ '--team': band.color } as CSSProperties}
       title={title}
       onClick={onOpen ? (e) => { if (!(e.target as HTMLElement).closest('button')) onOpen(); } : undefined}
@@ -241,7 +241,7 @@ export function PrimeRow({
 /** The face-down Joker in the same frame: "PRIME ?", a gold window, his price on the bar. */
 export function PrimeJoker({ price, pos, blocked, chosen, onPick }: { price: number; pos: string; blocked: boolean; chosen?: boolean; onPick: () => void }) {
   return (
-    <button type="button" className={cx('card', 'pcard', 'pjoker', blocked && 'dim', chosen && 'chosen')} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
+    <button type="button" className={cx('card', 'pcard', 'fin', 'paper', 'pjoker', blocked && 'dim', chosen && 'chosen')} disabled={blocked} onClick={onPick} title="A Joker: even odds a legend or a scrub">
       <div className="pc-lab">
         <div className="pc-lab-l">
           <span>{pos}, face down</span>

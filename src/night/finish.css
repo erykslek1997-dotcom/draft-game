@@ -1,17 +1,17 @@
 /* What a card is made of, by his PRIME: paper to 84, silver from 85, a hologram from 90, gold from 95. Only the frame and the plate
    under the number (2027-01-01, the user: "tylko ramki i rating, ale trochę bardziej widoczne"): the photo and the letters stay as they
    are. Every card is built the same, the paper one too, so a row of them lines up and his number always has a place of its own: on the
-   end of the label, or on a phone beside the photo, never on his face. Draw Five's table, and the card in the air over it (`fn`).
-   Nothing here moves: the light of a card that turns (`.rv-shine`) is enough for it. */
-.nt:is(.d5:not(.rn), .fn) {
-  /* one rounding for everything on the table (the user: "jeśli jest zaokrąglenie to powinno być wszędzie"): --r is the corner of a card, of
+   end of the label, or on a phone beside the photo, never on his face. Every mode has them ("dodaj te ramki kart też w The Run i
+   drafcie"). Nothing here moves: the light of a card that turns (`.rv-shine`) is enough for it. */
+.nt.nt.nt {
+  /* one rounding for every card and every place one goes to (the user: "jeśli jest zaokrąglenie to powinno być wszędzie"): --r is the corner of a card, of
      its back and of the place it goes to, --ri the corner of whatever lies on it */
   --r: 6px; --ri: 3px;
   .hand { --r: 8px; --ri: 4px; }
-  :is(.slot, .back, .d5-confirm), .hand :is(.back, .rv-back, .rv-shade, .rv-shine, .rv-flash, .rv-ring, .rv-lift, .rv-gleam) { border-radius: var(--r); }
-  :is(.card.pcard, .pmini).fin { position: relative; isolation: isolate; border-radius: var(--r); background: var(--metal); }
+  :is(.slot, .back, .d5-confirm, .bench .b), .hand :is(.back, .rv-back, .rv-shade, .rv-shine, .rv-flash, .rv-ring, .rv-lift, .rv-gleam) { border-radius: var(--r); }
+  :is(.card.pcard, .pmini, .prow).fin { position: relative; isolation: isolate; border-radius: var(--r); background: var(--metal); }
   /* the paper lies on the metal, with a dark hair around it */
-  :is(.card.pcard, .pmini).fin::before { content: ''; position: absolute; z-index: -1; inset: var(--fr); border-radius: var(--ri); background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
+  :is(.card.pcard, .pmini, .prow).fin::before { content: ''; position: absolute; z-index: -1; inset: var(--fr); border-radius: var(--ri); background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
   .paper {
     --hair: #A39C8E; --on: var(--cink);
     --metal: linear-gradient(135deg, #DAD3C6, #EFEAE0 30%, #E0DACE 60%, #F2EDE4);
@@ -32,9 +32,7 @@
     --metal: linear-gradient(135deg, #8A5F10, #FFE68F 16%, #B88118 32%, #FFF4C4 48%, #9A6A10 64%, #FFDB6B 82%, #8C6012);
     --plate: linear-gradient(150deg, #CF9A2C, #FFF0B5 38%, #E0B043 62%, #FFE08A);
   }
-  .pcard.gold .pc-lab, .pmini.gold .pm-lab { border-color: var(--team); }
-
-  .pcard.fin :is(.pc-lab, .pc-win, .pc-bar), .pmini.fin :is(.pm-lab, .pm-win, .pm-bar) { border-radius: var(--ri); }
+  .pcard.fin :is(.pc-lab, .pc-win, .pc-bar), .pmini.fin :is(.pm-lab, .pm-win, .pm-bar), .prow.fin :is(.pr-ph, .pr-lab, .pr-ct) { border-radius: var(--ri); }
 
   /* the card in your hand */
   .card.pcard.fin { --fr: 6px; padding: calc(var(--fr) + 3px); }
@@ -51,6 +49,16 @@
   .pcard.fin .pc-lab-r :is(b, span) { color: var(--on); background: none; }
   /* four cards beside the menu on a computer: room for Stoudemire */
   @container (max-width: 145px) { .pcard.fin .pc-lab-l b { font-size: 16px; } .pcard.fin .pc-lab-r b { font-size: 30px; } }
+
+  /* laid flat: the draft's list, the rotation on a phone. The plate is the end of its label too, the star stands before it */
+  .prow.fin { --fr: 4px; padding: calc(var(--fr) + 3px); }
+  .prow.fin:not(.hot) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+  .prow.fin.hot { box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--red); }
+  .prow.fin.second::before { background: var(--cface); }
+  .prow.fin .pr-lab { overflow: hidden; }
+  .prow.fin .pr-pr { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-right: -6px; padding: 0 7px; background: var(--plate); box-shadow: inset 1px 0 0 var(--hair); }
+  .prow.fin .pr-pr :is(span, b) { color: var(--on); }
+  .prow.fin .draft { border-radius: calc(var(--ri) - 1px); }
 
   /* the small one: your five, the Machine's row, the tale of the tape, the results. The plate is the whole end of the label, from edge to
      edge (the user: "to 93 tak wisi, lepiej to jakoś wypełnić") */
@@ -77,7 +85,7 @@
   }
 }
 @media (max-width: 600px) {
-  .nt:is(.d5:not(.rn), .fn) {
+  .nt.nt.nt {
     .card.pcard.fin { --fr: 5px; padding: 8px; }
     .pcard.fin .pc-lab { padding-left: 5px; }
     .card.pcard.fin .pc-win { height: 80px; }
@@ -93,10 +101,12 @@
     .opp :is(.back, .pmini.fin) { min-height: 60px; }
   }
 }
+/* your team in a draft on a tablet: its places are tall, the photo takes what is left */
+@media (min-width: 601px) { @container (max-width: 130px) { .nt.nt.nt .slots .pmini.fin :is(.pm-win, .pm-win .face-btn, .pm-win img) { height: 84px; } } }
 /* your five and the Machine's row wherever they are narrow (a phone, a tablet): the photo and, beside it and as high, his number (the user: "zasłania
    twarze"), the name under both */
 @container (max-width: 130px) {
-  .nt:is(.d5:not(.rn), .fn) :is(#d5-five, .opp) .pmini.fin {
+  .nt.nt.nt :is(#d5-five, .opp) .pmini.fin {
     .pm-in { position: relative; display: flex; flex-direction: column; gap: 0; padding: 4px; }
     .pm-win { flex: none; justify-content: center; height: var(--ph); min-height: 0; margin-right: 25px; padding: 0; border-radius: var(--ri) 0 0 var(--ri); }
     .pm-win .face-btn { width: 100%; height: var(--ph); justify-content: center; }
