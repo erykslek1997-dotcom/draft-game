@@ -658,6 +658,7 @@
 .nt .pb-kinds > button.none b { color: var(--gold); }
 /* a tablet: five of them in one row, without the words before them */
 @media (min-width: 601px) and (max-width: 1000px) { .nt .pb-kinds { justify-content: space-between; } .nt .pb-kinds > .pb-k { display: none; } .nt .pb-kinds > button { padding: 4px 6px; } }
+.nt .pb-hunt > button { color: var(--ink); text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .nt .pb-kinds > button:hover { background: var(--surf2); }
 .nt .pb-kinds > button.sel, .nt .pb-kinds > button.sel b { background: var(--gold); color: var(--cink); }
 .nt .pb-gone { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -682,6 +683,7 @@
   .nt .pb-kinds > .pb-k { display: none; }
   .nt .pb-kinds > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 44px; padding: 3px 0; font-size: 13px; }
   .nt .pb-kinds > button b { margin: 0; font-size: 16px; }
+  .nt .pb-hunt { display: flex; gap: 4px; padding: 0 12px; } .nt .pb-hunt > .pb-k { display: block; } .nt .pb-hunt > button { flex-direction: row; padding: 0 10px; font-size: 16px; }
   .nt .pb-gone { width: 100%; gap: 0; justify-content: space-between; }
   .nt .pb-gone > .pb-k { display: none; }
   .nt .pb-gone ul { flex: 1; justify-content: space-between; gap: 4px; }

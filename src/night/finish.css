@@ -11,6 +11,7 @@
   :is(.slot, .back, .d5-confirm, .bench .b), .hand :is(.back, .rv-back, .rv-shade, .rv-shine, .rv-flash, .rv-ring, .rv-lift, .rv-gleam) { border-radius: var(--r); }
   /* a man you don't have in The Collection yet: on the corner of his photo, off his face */
   .nw { position: absolute; z-index: 3; left: 4px; top: 4px; padding: 2px 5px; border-radius: 3px; background: var(--card); font: normal 700 13px/1.15 var(--cond); letter-spacing: 0.04em; color: var(--cink); box-shadow: 0 1px 4px #0006; pointer-events: none; }
+  .nw.ht { background: var(--red); color: #FFF; }
   .pr-ph { position: relative; }
   :is(.card.pcard, .pmini, .prow).fin { position: relative; isolation: isolate; border-radius: var(--r); background: var(--metal); }
   /* the paper lies on the metal, with a dark hair around it */

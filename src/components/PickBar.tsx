@@ -45,9 +45,12 @@ export interface PickBarProps {
   next: { pick: number; away: number } | null;
   /** How much of the cap is spent, 0 to 1. */
   full?: number;
+  /** Men whose cards you hunt and who are still there; pressing one finds him in the list. */
+  hunted?: string[];
+  onHunted?: (name: string) => void;
 }
 
-export function PickBar({ round, pick, clock, capsLeft, hint, positions, slots, selected, onPosition, gone, kinds, kind, onKind, next, full }: PickBarProps) {
+export function PickBar({ round, pick, clock, capsLeft, hint, positions, slots, selected, onPosition, gone, kinds, kind, onKind, next, full, hunted = [], onHunted }: PickBarProps) {
   return (
     <section className="pickbar stick" aria-label="Your pick">
       <div className="pb-top">
@@ -91,6 +94,16 @@ export function PickBar({ round, pick, clock, capsLeft, hint, positions, slots, 
           {kinds.map((k) => (
             <button key={k.kind} type="button" className={cx(!k.n && 'none', kind === k.kind && 'sel')} aria-pressed={kind === k.kind} title={`Show ${k.kind.toLowerCase()}s you can take`} onClick={() => onKind(k.kind)}>
               <b>{k.n}</b> {k.n === 1 ? k.kind : `${k.kind}s`}
+            </button>
+          ))}
+        </div>
+      )}
+      {hunted.length > 0 && (
+        <div className="pb-kinds pb-hunt" role="group" aria-label="Your hunt">
+          <span className="pb-k">Your hunt</span>
+          {hunted.map((name) => (
+            <button key={name} type="button" title={`Find ${name} in the list`} onClick={() => onHunted?.(name)}>
+              {lastName(name)}
             </button>
           ))}
         </div>
