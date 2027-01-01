@@ -39,20 +39,20 @@ export const attacksHow = (p: Plan, men: Men): string =>
 export const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** What they do, once you can see it. */
 export const defenseSeen = (p: Plan, men: Men): string =>
-  ({ man: 'They play man to man, and nobody helps', paint: 'They pack the paint', threes: 'They stay on your shooters', breaks: 'They get back before you can run', switch: 'They switch every screen', drop: 'Their big man stays under the basket', zone23: 'They play a 2-3 zone', zone32: 'They play a 3-2 zone', zone131: 'They play a 1-3-1 zone', trap: `They double ${of(men, p.stop)}`, scramble: 'They double everybody and scramble', box: `They play box and one on ${of(men, p.stop)}`, triangle: `They play triangle and two on ${of(men, p.stop)} and ${of(men, p.also)}`, leave: `They leave ${of(men, p.stop)} open`, hack: `They foul ${of(men, p.stop)} on purpose` })[p.defense];
+  ({ man: 'Man to man, and everybody is on his own', paint: 'They’ve parked all five under the basket', threes: 'They’re glued to your shooters', breaks: 'They’re back before you can even run', switch: 'They switch every screen you set', drop: 'Their big man won’t leave the basket', zone23: 'It’s a 2-3 zone. The lane is closed', zone32: 'It’s a 3-2 zone, all arms at the arc', zone131: 'It’s a 1-3-1 zone, a trap at every corner', trap: `Two men jump at ${of(men, p.stop)} every time`, scramble: 'They double everybody and run like mad', box: `Box and one, and ${of(men, p.stop)} has a new shadow`, triangle: `They shadow ${of(men, p.stop)} and ${of(men, p.also)}, both of them`, leave: `They don’t even look at ${of(men, p.stop)}`, hack: `They foul ${of(men, p.stop)} on purpose` })[p.defense];
 export const attackSeen = (p: Plan, men: Men): string =>
-  ({ hunt: p.hunt === RIM ? 'They go at the rim every time' : p.hunt === OPEN ? 'They look for the man you leave' : `They go at ${of(men, p.hunt)}`, iso: `They clear out for ${of(men, p.star)}`, pick: `${of(men, p.star)} and ${of(men, p.roll)} run pick and roll`, move: 'They move the ball until somebody is free', inside: 'They go inside every time', threes: 'They let it fly from three', glass: 'They go after every miss' })[p.attack];
-export const tempoSeen = (p: Plan): string => (p.tempo === 'push' ? 'They run whenever they can' : p.tempo ? 'They slow the game down' : 'They play at the usual pace again');
+  ({ hunt: p.hunt === RIM ? 'They go at the rim every single time' : p.hunt === OPEN ? 'They keep finding the man you leave' : `They’ve found ${of(men, p.hunt)}, and they won’t stop`, iso: `Everybody clears out for ${of(men, p.star)}`, pick: `${of(men, p.star)} and ${of(men, p.roll)}, pick and roll, all night`, move: 'The ball never stops moving', inside: 'They feed the big man again and again', threes: 'They let it fly from everywhere', glass: 'They send everybody after every miss' })[p.attack];
+export const tempoSeen = (p: Plan): string => (p.tempo === 'push' ? 'They run at every chance' : p.tempo ? 'They walk the ball up and kill the clock' : 'They’re back to the usual pace');
 /** What he does between two games of a series: after one he won, and after one he lost. */
 export const REACTS: Record<Temper, [won: string, lost: string]> = {
-  stubborn: ['He plays the same again', 'He changes one thing, if anything'],
-  calm: ['He changes little', 'He changes what did not work'],
-  restless: ['He still changes something', 'He changes almost everything'],
+  stubborn: ['He won, so he does it all again', 'Too proud to change more than one thing'],
+  calm: ['A small change here and there', 'He throws out what didn’t work'],
+  restless: ['He won, and he still can’t sit still', 'He tears it all up and starts over'],
 };
 /** What their coach always does, in the report. */
 export const COACH: { defense: Record<DefenseFocus, string>; attack: Record<AttackFocus, string>; tempo: Record<Tempo, string>; temper: Record<Temper, string> } = {
-  defense: { man: 'Man to man, nobody helps', paint: 'Everybody in the paint', threes: 'Nobody leaves a shooter', breaks: 'Gets back before you run', switch: 'Switches every screen', drop: 'Keeps the big man under the basket', zone23: 'Plays a 2-3 zone', zone32: 'Plays a 3-2 zone', zone131: 'Plays a 1-3-1 zone', trap: 'Doubles whoever brings the ball', scramble: 'Doubles everybody', box: 'Box and one on your best scorer', triangle: 'Triangle and two on your best two', leave: 'Leaves your worst shooter open', hack: 'Fouls your worst free throw shooter' },
-  attack: { hunt: 'Goes at your weakest defender', iso: 'The star, one on one', pick: 'Pick and roll', move: 'Moves the ball around', inside: 'Goes inside', threes: 'Shoots threes', glass: 'Sends everybody to the glass' },
-  tempo: { slow: 'Slows the game down', push: 'Runs on every rebound' },
-  temper: { stubborn: 'Sticks with the plan for long', calm: 'Changes what does not work', restless: 'Changes something almost every time' },
+  defense: { man: 'Man to man, nobody helps', paint: 'All five in the paint', threes: 'Glued to your shooters', breaks: 'Back before you can run', switch: 'Switches every screen', drop: 'The big man stays home', zone23: 'A 2-3 zone', zone32: 'A 3-2 zone', zone131: 'A 1-3-1 zone', trap: 'Two men on whoever brings the ball', scramble: 'Doubles everybody', box: 'A shadow for your best scorer', triangle: 'A shadow for each of your best two', leave: 'Dares your worst shooter to shoot', hack: 'Fouls your worst free throw shooter' },
+  attack: { hunt: 'Picks on your weakest defender', iso: 'Ball to the star, everybody else away', pick: 'Pick and roll, all night', move: 'The ball never stops', inside: 'Ball inside, every time', threes: 'Bombs away from three', glass: 'Everybody to the glass' },
+  tempo: { slow: 'Walks the ball up', push: 'Runs on every rebound' },
+  temper: { stubborn: 'Goes down with his plan', calm: 'Changes what doesn’t work', restless: 'Can’t sit still, always changes something' },
 };

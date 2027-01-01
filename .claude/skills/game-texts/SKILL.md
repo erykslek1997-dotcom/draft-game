@@ -62,6 +62,10 @@ fast-paced basketball during his run with the Phoenix Suns in the mid-2000s."
 
 - `src/data/playerTalk.ts`: every player by hand, three pieces (what he does to you, why you go at him, what he does to a defender like that). A new man gets all three.
 - `src/components/askWords.ts`: what depends on tonight, several lines for each case, chosen by `oneOf` so that no line stands twice on a screen.
+- `src/components/planSays.ts`: everything the scouting report, the Game plan, How we play and the predictions say, as pools of lines by key. Put a new line in a pool, don't write one in a component.
+- `src/components/playWords.ts`: the list of plays (the engine keeps its short words, other code reads those). `src/broadcast/calls.ts`: the big line over the live game. `playLine` in `planWords.ts`: a play with the plan behind it. Never "again" in a line that can be the first one.
+- `src/engine/deskSeries.ts`: the experts after a playoff game and in a time-out. A punch line is used once in a series. `src/data/starLines.ts`: their lines about stars, by hand.
+- `src/components/runWords.ts`, `src/engine/runState.ts`, `src/engine/runStaff.ts`: The Run. `src/night/modes.ts`: one line a mode. `src/engine/leagues.ts`: one line a league.
 - `scripts/testPlayerTalk.ts` counts openings and "will", and fails when they pile up. Don't loosen it, write another line.
 
 ## How to do it

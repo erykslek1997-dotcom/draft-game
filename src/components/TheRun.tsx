@@ -221,7 +221,7 @@ export default function TheRun({ onBack }: { onBack?: () => void }) {
   };
   const dialogs = dialog && (
     <div className="nt dlg-host">
-      {dialog === 'howto' && <NightHowTo lead="Take eight players through three rounds of games." rules={RULES} onClose={() => setDialog(null)} />}
+      {dialog === 'howto' && <NightHowTo lead="Eight players, three rounds, and no mercy at the end." rules={RULES} onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <NightSettings onClose={() => setDialog(null)} />}
     </div>
   );

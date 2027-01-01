@@ -8,45 +8,37 @@ import { menOf, whereFrom } from '../engine/planGame';
 import { pairOf, scorers } from '../engine/planTargets';
 import { defenseRating, defenseRatingGrade, offenseRating } from '../engine/ratingScale';
 import { styleAt, styleKey, type Style, type StyleFrom } from '../engine/seasonStyle';
-import { assists, blocks, boards, canShoot, deep, fromField, fromThree, getsBack, names, passes, rimGuard, runs, scored, shooters, thefts, top } from './planFacts';
+import { getsBack, one, rimGuard, rimOf, runs, steals, top } from './planFacts';
 import { ATTACK_NAME, defenseName, nameOf, TEMPO_NAME } from './planNames';
+import { say } from './planSays';
+import { pairSays, passersSay, shootersSay } from './planTalk';
 
-/**
- * What your own five have for each way to play a season (2026-12-28, "How we play"): a name and a number, as on the plan of one game
- * (`planTalk.ts`), only without an opponent.
- */
-const COUNT = ['None', 'One', 'Two', 'Three', 'Four', 'All five'];
-const feet = (p: PlayerSpan) => { const v = getHeightInches(p.playerName); return v ? `${Math.floor(v / 12)}′${v % 12}″` : null; };
-const grade = (p: PlayerSpan) => defenseRatingGrade(p);
+/** What your own five have for each way to play a season (2026-12-28, "How we play"): as on the plan of one game (`planTalk.ts`), without an opponent. */
+const feet = (p: PlayerSpan) => { const v = getHeightInches(p.playerName); return v ? `, ${Math.floor(v / 12)}′${v % 12}″,` : ''; };
 export function styleDefends(five: Lineup, d: DefenseFocus): string {
-  const own = menOf(five), [best] = top(own, defenseRating), [soft] = top(own, (p) => -defenseRating(p));
+  const own = menOf(five), [best] = top(own, defenseRating), [soft] = top(own, (p) => -defenseRating(p)), rim = rimOf(own), wall = nameOf(top(own, rimGuard)[0]), thief = nameOf(top(own, steals)[0]), pair = ([a, b]: PlayerSpan[]) => ({ a: nameOf(a), b: nameOf(b) });
   switch (d) {
     case 'man':
-      return `Every man on his own. ${nameOf(best)} has defense ${grade(best)}, ${nameOf(soft)} ${grade(soft)}.`;
+      return say('SAB'.includes(defenseRatingGrade(soft)[0]) ? 's.man.fine' : 's.man', { best: nameOf(best), soft: nameOf(soft) });
     case 'paint':
-      return blocks(own);
+      return say(`s.paint.${rim.how}`, { wall: nameOf(rim.p), n: one(rim.p.box.bpg) });
     case 'threes':
-      return `${names(top(own, chaser, 2))} run after the shooters.`;
+      return say('s.threes', pair(top(own, chaser, 2)));
     case 'breaks':
-      return `${names(top(own, getsBack, 2))} get back first.`;
+      return say('s.breaks', pair(top(own, getsBack, 2)));
     case 'switch': {
-      const [slow] = top(own, (p) => -chaser(p)), h = feet(slow);
-      return `${nameOf(slow)}${h ? `, ${h},` : ''} guards point guards too.`;
+      const [slow] = top(own, (p) => -chaser(p));
+      return say('s.switch', { slow: nameOf(slow), tall: feet(slow) });
     }
     case 'drop':
-      return `${nameOf(top(own, rimGuard)[0])} stays under the basket. ${blocks(own)}`;
     case 'zone23':
-      return `Two up, three under the basket. ${blocks(own)}`;
     case 'zone32':
-      return `Three up, two under the basket. ${names(top(own, chaser, 2))} run after the shooters.`;
-    case 'zone131':
-      return `One up, three across, one back. ${thefts(own)}`;
-    case 'trap':
-      return `Two men on whoever brings the ball. ${thefts(own)}`;
-    case 'scramble':
-      return `All five go for the ball. ${thefts(own)}`;
     case 'leave':
-      return `Their worst shooter stands alone. ${nameOf(top(own, rimGuard)[0])} helps the others.`;
+      return say(`s.${d}`, { wall });
+    case 'zone131':
+    case 'trap':
+    case 'scramble':
+      return say(`s.${d}`, { thief });
     default:
       return '';
   }
@@ -55,30 +47,28 @@ export function styleAttacks(five: Lineup, a: AttackFocus): string {
   const own = menOf(five), [star] = scorers(own);
   switch (a) {
     case 'hunt':
-      return `${scored(star)}. The ball goes to whoever has the weakest man on him.`;
+      return say('s.hunt', { star: nameOf(star) });
     case 'iso':
-      return `${scored(star)}. ${fromField(star, 'He')} from the field.`;
-    case 'pick': {
-      const [x, y] = pairOf(own, own);
-      return `${assists([x])} ${canShoot(y) && whereFrom(y).three >= 0.3 ? fromThree(y) : `${fromField(y)} from the field`}.`;
-    }
+      return say('s.iso', { star: nameOf(star), n: one(star.box.ppg) });
+    case 'pick':
+      return pairSays(...pairOf(own, own));
     case 'move':
-      return assists(top(own, passes, 2));
+      return passersSay(own);
     case 'inside': {
       const [x, y] = top(own, (p) => whereFrom(p).rim * Math.max(0, offenseRating(p) - 45), 2);
-      return `${fromField(x)}, ${nameOf(y)} ${Math.round(y.box.fgPct * 100)}%.`;
+      return say('s.inside', { x: nameOf(x), y: nameOf(y) });
     }
-    case 'threes': {
-      const l = top(own.filter(canShoot), (p) => deep(p).v * Math.min(1, p.box.threePA / 4) + 0.02 * p.box.threePA, 5);
-      return l.length ? `${COUNT[l.length]} of the five can shoot. ${shooters(l)}` : `None of the five is a shooter. ${fromThree(top(own, (p) => deep(p).v)[0])}.`;
+    case 'threes':
+      return shootersSay(own);
+    default: {
+      const [x] = top(own, (p) => p.box.rpg);
+      return say('s.glass', { a: nameOf(x), n: one(x.box.rpg) });
     }
-    default:
-      return boards(top(own, (p) => p.box.rpg, 2));
   }
 }
 export function styleRuns(five: Lineup): string {
-  const own = menOf(five), l = top(own, runs, 5), last = l[4];
-  return `${names(l.slice(0, 2))} like to run${runs(last) < -0.5 ? `, ${nameOf(last)} doesn’t` : ''}.`;
+  const own = menOf(five), l = top(own, runs, 5);
+  return say(runs(l[4]) < -0.5 ? 's.runs.not' : 's.runs', { a: nameOf(l[0]), b: nameOf(l[1]), c: nameOf(l[4]) });
 }
 /** The three settings in a word or two. */
 export const styleNames = (s: Style): { defense: string; attack: string; tempo: string } => ({

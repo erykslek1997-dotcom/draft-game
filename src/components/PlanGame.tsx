@@ -9,11 +9,13 @@ import '../night/plan.css';
 import { useBack } from '../night/back';
 import { buzz, cx, H3 } from '../night/ui';
 import { attackSeen, attacksHow, capital, changes, defendsHow, defenseSeen, everybody, hurtsLine, inTrouble, legsOf, marksOf, nameOf, planLog, tempoSeen, theirFive, theirMen, timeOf, whenOf, type Men, type Spell } from './planWords';
-import { aheadOf, spentOf } from './planAhead';
+import { spentOf } from './planAhead';
 import { keyOf, whyAt, type Asked, type Why } from './keyMoments';
 import { askStop, askWhy, didOf, firstPlan } from './planAsk';
 import PlanAsk, { Links, StopAsk, WhatItDid } from './PlanAsk';
-import PlanBoard, { CameTrue, Pairs } from './PlanBoard';
+import PlanBoard, { Pairs } from './PlanBoard';
+import { betsOf } from './planBet';
+import { HowItGoes } from './BetCard';
 import { flare, GOLD, useGround } from '../night/groundMood';
 import { Bug, Face, Men5, rivalOf, seamOf, Tabs, usIn, type Draft, type Rival } from './PlanPieces';
 import Play, { loadView, saveView, type View } from './PlanPlay';
@@ -175,7 +177,7 @@ function Simmed({ match, start, rival, men, onDone }: { match: Match; start: Mov
 /** After fewer minutes nobody can say whether a plan works. */
 const TELLS = 4;
 /** What was to be expected of a plan when it began. */
-const expected = (m: Match, t: State, x: Spell) => aheadOf(m, t.parts.find((p) => p.from >= x.from)!.fives, x.plan).flat();
+const expected = (m: Match, t: State, x: Spell) => betsOf(m, t.parts.find((p) => p.from >= x.from)!.fives, x.plan);
 
 /* ------------------------------ a time-out ------------------------------ */
 function Stopped({ match, moves, clock, numbers, rival, men, usual, asks, short, why, asked, onCall }: { asks?: number; /** The game stops by itself, and here is why. */ short: boolean; why?: Why; asked: Asked[]; match: Match; moves: Move[]; clock?: Clock; rival: Rival; men: Men; usual: Usual | null; numbers: boolean; onCall: (m: Move) => void }) {
@@ -222,7 +224,7 @@ function Stopped({ match, moves, clock, numbers, rival, men, usual, asks, short,
           <h2>
             Your plan so far <span>{spell.from ? `since ${whenOf(spell.at)}` : 'since tip-off'}</span>
           </h2>
-          <CameTrue l={expected(match, t, spell)} spent={so} />
+          <HowItGoes l={expected(match, t, spell).map((x) => ({ x, came: x.came(so) }))} />
         </section>
       )}
       {numbers && !wide && (
@@ -364,7 +366,7 @@ function End({ match, t, rival, men, usual, game, asks, drawn }: { asks?: number
                     <p className="pg-was">
                       <b>{whenOf(x.at)}</b> You {defendsHow(x.plan, men)} and {attacksHow(x.plan, men)}
                     </p>
-                    {usual && <CameTrue l={expected(match, t, x)} spent={spentOf(t, usual, x.from, x.to)} />}
+                    {usual && <HowItGoes l={expected(match, t, x).map((y) => ({ x: y, came: y.came(spentOf(t, usual, x.from, x.to)) }))} />}
                   </Fragment>
                 ))}
               </section>

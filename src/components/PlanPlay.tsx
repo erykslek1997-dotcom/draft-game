@@ -24,7 +24,7 @@ import { shotsOf } from './planShots';
 import PlanStats, { LiveStats } from './PlanStats';
 import { useWide } from './useWide';
 import type { Told } from './watched';
-import { attacksHow, capital, changes, defendsHow, factOf, foulsNow, looseIn, marksOf, nameOf, planLog, playLine, quarterLine, quarterName, reportOf, signalsOf, tell, timeOf, whenOf, type Line, type Men } from './planWords';
+import { attacksHow, capital, changes, defendsHow, factOf, foulsNow, looseIn, marksOf, nameOf, planLog, playLine, quarterLine, quarterName, reportOf, signalsOf, retell, timeOf, whenOf, type Line, type Men } from './planWords';
 
 /** The match with a plan while it runs: every play in words, one after another, until somebody takes a time-out. */
 
@@ -347,7 +347,7 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
           at = to;
           tick(l[at]);
           setNow({ at, t, k });
-          setHead({ i: at, ...tell(l[at].play!.text), more: undefined });
+          setHead({ i: at, ...retell(t.live!, at), more: undefined });
         }
         await sleep(45);
       }
@@ -465,7 +465,7 @@ export default function Play({ match, wait, decided, start, from, rival, men, us
         const r = w ? rate(live, w) : 0, got = m.score[0] + m.score[1] > (l[i - 1] ? l[i - 1].score[0] + l[i - 1].score[1] : 0), note = news.filter((x) => x.i === i).pop(), told = !decided && w && (w.pts > 0 || w.stop !== null) && i - why >= WHY && !note ? playLine(live, w, p.plans, men, loose) : null;
         if (told && !told.plain) why = i;
         const tone = got ? (m.score[0] > (l[i - 1]?.score[0] ?? 0) ? 'up' : 'dn') : w && w.stop !== null ? (mine ? 'up' : 'dn') : undefined;
-        setHead({ i, text: (w && callOf(live, i, [us, rival.code], cast.names)) || tell(m.play!.text).text, more: note?.text ?? (told && !told.plain ? told.text : factOf(live, i)), tone });
+        setHead({ i, text: (w && callOf(live, i, [us, rival.code], cast.names)) || retell(live, i).text, more: note?.text ?? (told && !told.plain ? told.text : factOf(live, i)), tone });
         if (note || r >= BIG) flare();
         else if (got && m.score[0] + m.score[1] - (l[i - 1] ? l[i - 1].score[0] + l[i - 1].score[1] : 0) >= 3) flare(0.6);
         if (r >= BIG && !film) h.react(tone === 'up' ? 'a' : 'b', Math.min(0.9, r / 9));
