@@ -63,6 +63,15 @@ async function run(browser, name, device) {
     // a slow phone with the ground moving is never idle (2026-12-28: the season waited for that and never started)
     window.requestIdleCallback = (fn, o) => (o?.timeout ? setTimeout(fn, o.timeout) : 0);
     window.cancelIdleCallback = (x) => clearTimeout(x);
+    // a finger on the Machine's pack while it tears (2027-01-01, the user: the game stood still there): it has to open all the same
+    setInterval(() => {
+      const pk = document.querySelector('.pk-table.auto:not([data-poked]) .pk');
+      if (!pk || !(+pk.querySelector('.pk-mouth')?.style.opacity > 0.2)) return;
+      pk.parentElement.dataset.poked = '1';
+      // on what lies in the button, where a finger lands: the button itself is switched off
+      for (const type of ['pointerdown', 'pointerup']) pk.querySelector('.pk-in').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 300 }));
+      setTimeout(() => { if (pk.isConnected) throw new Error("the Machine's pack stopped under a finger"); }, 5000);
+    }, 50);
   }, [SEED, name === 'first', device === 'desk']);
 
   let pics = 0;

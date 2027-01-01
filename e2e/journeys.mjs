@@ -100,7 +100,7 @@ export const JOURNEYS = {
     if (t.phone) for (const tab of ['Daily', 'Play', 'You']) { await t.tap(new RegExp(`^${tab}$`)); await t.at(`menu, ${tab}`); }
   },
   async drawfive(t) {
-    await start(t, /^\d*Draw Five/);
+    await start(t, /^\d*\s*Draw Five(?! daily)/); // the real game: in the daily the Machine opens no packs
     await t.until('.btn.go', [], { label: 'Draw Five pre-game' });
     await t.at('draw five pre-game');
     await t.until('.hand .card.pcard:not([inert])', DRAW);
