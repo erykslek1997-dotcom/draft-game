@@ -61,8 +61,9 @@ export function AccountBar({ onSynced, menu, quiet, passive }: {
   };
   const errorText = error === 'short' ? 'At least 2 characters.' : error === 'taken' ? 'That name is taken. Try another.' : error === 'error' ? 'Couldn’t save. Try again.' : null;
   useEffect(() => {
-    if (passive) return;
-    if (account === null && claimProgress(null)) onSynced?.();
+    if (passive || account !== null) return;
+    setCareerUser(null);
+    if (claimProgress(null)) onSynced?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account === null]);
   useEffect(() => {
@@ -72,9 +73,10 @@ export function AccountBar({ onSynced, menu, quiet, passive }: {
     let alive = true;
     setCareerUser(account.needsName ? null : account.id);
     void Promise.all([pullDailyHistory(account.id), account.needsName ? false : syncCareer(account.id)]).then(([n, more]) => alive && (n > 0 || more) && onSynced?.());
+    // The menu closes when a game opens, and the player is still signed in there: his results go up as they come (until 2027-01-01
+    // they waited for the next visit, and for good after an hour).
     return () => {
       alive = false;
-      setCareerUser(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account?.id, account?.needsName]);
