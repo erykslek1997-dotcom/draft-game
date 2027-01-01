@@ -56,6 +56,8 @@
      edge (the user: "to 93 tak wisi, lepiej to jakoś wypełnić") */
   .pmini.fin { --fr: 4px; }
   .pmini.fin:not(.ring) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), var(--flat, 0 0 transparent); }
+  /* in the best five too, or just landed: not in gold, which now says 95 and more */
+  .pmini.fin.ring { box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--ink); }
   .pmini.fin .pm-in { padding: 7px; }
   .pmini.fin .pm-lab { --py: 3px; --px: 7px; padding: var(--py) var(--px); overflow: hidden; }
   .pmini.fin .pm-pr { align-self: stretch; display: flex; align-items: center; justify-content: center; margin: calc(-1 * var(--py)) calc(-1 * var(--px)) calc(-1 * var(--py)) 0; padding: 0 8px; background: var(--plate); box-shadow: inset 1px 0 0 var(--hair); color: var(--on); text-shadow: none; }
